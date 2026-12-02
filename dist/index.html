@@ -121,6 +121,17 @@ h2.dead{color:var(--red)}
 .chip.on{box-shadow:inset 0 0 0 2px var(--red);background:#2c1432}
 .chip.on b{color:#ffb0a8}
 .sub.chal{color:#ffb0a8;margin-top:-10px}
+.dmg{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:4px;text-align:left}
+.dmg li{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto 36px;gap:8px;align-items:center;background:var(--edge);padding:5px 8px;font-size:14px;overflow:hidden}
+.dmg li>i{position:absolute;left:0;top:0;bottom:0;background:rgba(255,213,74,.14);box-shadow:inset -2px 0 0 rgba(255,213,74,.55)}
+.dmg img{position:relative;width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
+.dmg span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmg b{position:relative;font:9px/1 "Press Start 2P",monospace;color:var(--gold)}
+.dmg em{position:relative;font-style:normal;font-size:12px;color:var(--mute);text-align:right}
+.pas{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:0 0 8px}
+.pas span{position:relative;display:grid;place-items:center;width:30px;height:30px;background:var(--edge);box-shadow:inset 0 0 0 1px var(--violet)}
+.pas img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
+.pas b{position:absolute;right:-3px;bottom:-4px;font:7px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 .ptip.new{box-shadow:inset 3px 0 0 var(--gold);color:var(--gold)}
 .hrow.locked .pt{filter:brightness(.45) saturate(.3)}
 .hinfo{display:grid;gap:3px;min-width:0}
@@ -1711,6 +1722,7 @@ function createGame(seed, opts = {}) {
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
+    dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
     finale: false, won: false,         // the Dusk Lord has come / has been beaten
@@ -2108,6 +2120,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
+  if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg; e.flash = 0.1;
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
   addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, crit, t: 0, life: crit ? 0.8 : 0.6 });
@@ -2197,7 +2210,8 @@ function nearestTo(s, x, y, r, skip) {
 function weaponSystem(s, dt) {
   const h = s.hero, st = s.stats;
   for (const w of s.weapons) {
-    const ws = w.st;
+    const ws = w.st, n0 = s.projectiles.length;
+    s.dmgSrc = w.id;
     switch (WEAPONS[w.id].kind || w.id) {
       case 'bolt': {
         w.cd -= dt;
@@ -2334,12 +2348,15 @@ function weaponSystem(s, dt) {
         break;
       }
     }
+    // shots remember which weapon fired them
+    for (let i = n0; i < s.projectiles.length; i++) if (!s.projectiles[i].src) s.projectiles[i].src = w.id;
   }
 }
 
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
+    s.dmgSrc = p.src || null;
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -2593,6 +2610,18 @@ function applyUpgrade(s, c) {
 // meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
 
 // heroes: meta.heroes lists the unlocked ids (the wanderer is always free)
+// Damage per weapon the hero holds now; an evolved weapon also counts what its base form dealt.
+function damageReport(s) {
+  const rows = s.weapons.map(w => {
+    const from = WEAPONS[w.id].from;
+    return { id: w.id, level: w.level, dmg: Math.round((s.dmgBy[w.id] || 0) + (from ? s.dmgBy[from] || 0 : 0)) };
+  });
+  const total = rows.reduce((n, r) => n + r.dmg, 0);
+  for (const r of rows) r.share = total ? r.dmg / total : 0;
+  rows.sort((a, b) => b.dmg - a.dmg);
+  return { rows, total, dps: s.t > 0 ? total / s.t : 0 };
+}
+
 // ---------- save & resume ----------
 // A run in progress is saved as plain JSON so a phone that kills the tab does not lose it.
 // Projectiles and effects live a second or two and are dropped; the RNG restarts from a fresh seed.
@@ -2617,6 +2646,7 @@ function loadRun(json) {
   for (const w of s.weapons) { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level)); w.blades = []; }
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
+  s.dmgBy = s.dmgBy || {};
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
   s.buildVersion++;
@@ -3774,6 +3804,21 @@ function buildList() {
     `<li><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${lv}</b></li>`).join('')}</ul>`;
 }
 
+// weapons ranked by the damage they dealt this run, then the passives as a row of icons
+const fmtNum = n => Math.round(n).toLocaleString('ru-RU');
+function damageList() {
+  const r = damageReport(game);
+  if (!r.total) return buildList();
+  const rows = r.rows.map(x => {
+    const d = WEAPONS[x.id];
+    return `<li><i style="width:${(x.share * 100).toFixed(1)}%"></i><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${fmtNum(x.dmg)}</b><em>${Math.round(x.share * 100)}%</em></li>`;
+  }).join('');
+  const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('');
+  return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
+    <ul class="dmg">${rows}</ul>
+    ${pas ? `<div class="pas">${pas}</div>` : ''}`;
+}
+
 function showPause() {
   persistRun();
   mode = 'pause';
@@ -3783,7 +3828,7 @@ function showPause() {
     <h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
     ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
-    ${buildList()}
+    ${damageList()}
     <button class="btn" id="resumeBtn">Продолжить</button>
     <div class="row2">
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
@@ -3820,7 +3865,7 @@ function showGameOver() {
     </div>
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.earned}</b> золота${game.earned !== game.gold ? ` (×${goldMultiplier(game.challenges).toFixed(1)})` : ''} · всего ${meta.gold}</p>
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
-    ${buildList()}
+    ${damageList()}
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}

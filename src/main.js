@@ -363,6 +363,21 @@ function buildList() {
     `<li><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${lv}</b></li>`).join('')}</ul>`;
 }
 
+// weapons ranked by the damage they dealt this run, then the passives as a row of icons
+const fmtNum = n => Math.round(n).toLocaleString('ru-RU');
+function damageList() {
+  const r = damageReport(game);
+  if (!r.total) return buildList();
+  const rows = r.rows.map(x => {
+    const d = WEAPONS[x.id];
+    return `<li><i style="width:${(x.share * 100).toFixed(1)}%"></i><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${fmtNum(x.dmg)}</b><em>${Math.round(x.share * 100)}%</em></li>`;
+  }).join('');
+  const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('');
+  return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
+    <ul class="dmg">${rows}</ul>
+    ${pas ? `<div class="pas">${pas}</div>` : ''}`;
+}
+
 function showPause() {
   persistRun();
   mode = 'pause';
@@ -372,7 +387,7 @@ function showPause() {
     <h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
     ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
-    ${buildList()}
+    ${damageList()}
     <button class="btn" id="resumeBtn">Продолжить</button>
     <div class="row2">
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
@@ -409,7 +424,7 @@ function showGameOver() {
     </div>
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.earned}</b> золота${game.earned !== game.gold ? ` (×${goldMultiplier(game.challenges).toFixed(1)})` : ''} · всего ${meta.gold}</p>
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
-    ${buildList()}
+    ${damageList()}
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}

@@ -121,6 +121,17 @@ h2.dead{color:var(--red)}
 .chip.on{box-shadow:inset 0 0 0 2px var(--red);background:#2c1432}
 .chip.on b{color:#ffb0a8}
 .sub.chal{color:#ffb0a8;margin-top:-10px}
+.dmg{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:4px;text-align:left}
+.dmg li{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto 36px;gap:8px;align-items:center;background:var(--edge);padding:5px 8px;font-size:14px;overflow:hidden}
+.dmg li>i{position:absolute;left:0;top:0;bottom:0;background:rgba(255,213,74,.14);box-shadow:inset -2px 0 0 rgba(255,213,74,.55)}
+.dmg img{position:relative;width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
+.dmg span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmg b{position:relative;font:9px/1 "Press Start 2P",monospace;color:var(--gold)}
+.dmg em{position:relative;font-style:normal;font-size:12px;color:var(--mute);text-align:right}
+.pas{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:0 0 8px}
+.pas span{position:relative;display:grid;place-items:center;width:30px;height:30px;background:var(--edge);box-shadow:inset 0 0 0 1px var(--violet)}
+.pas img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
+.pas b{position:absolute;right:-3px;bottom:-4px;font:7px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 .ptip.new{box-shadow:inset 3px 0 0 var(--gold);color:var(--gold)}
 .hrow.locked .pt{filter:brightness(.45) saturate(.3)}
 .hinfo{display:grid;gap:3px;min-width:0}
