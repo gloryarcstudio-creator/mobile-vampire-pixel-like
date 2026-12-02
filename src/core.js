@@ -450,8 +450,8 @@ function enemySystem(s, dt) {
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
     } else if (def.lord) {
-      lordAct(s, e, dt);
-      if (e.state === 'cast') vx = vy = 0;
+      const mv = lordAct(s, e, dt, dx / d, dy / d, d);
+      if (mv) { vx = mv[0]; vy = mv[1]; }
     } else if (def.thief) {
       // flies off in bursts away from the hero, perches to rest; slower once well away so it stays in sight
       const T = CONFIG.thief;
@@ -729,36 +729,24 @@ function guardianSlam(s, e, S) {
   s.events.push('slam');
 }
 
-// The Dusk Lord: rings of orbs (a second, offset ring once enraged) and wraith summons.
-function lordAct(s, e, dt) {
-  const L = ENEMIES[e.type].lord;
-  const enraged = e.hp < e.maxHp * L.enrage;
-  if (enraged && !e.enraged) {
-    e.enraged = true; e.actCd = Math.min(e.actCd, 0.5);
-    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 60, c: '#c58cff', t: 0, life: 0.8 });
-    s.events.push('enrage');
+// The Dusk Lord fights in three stages by health (L.phases). 1: rings of orbs and wraith summons.
+// 2: adds a rush along a lane he shows first, ending in a burst of orbs. 3 (enraged): double rings, a spinning spiral of orbs, quicker
+// summons. A stage change stops him for a roar. Returns the velocity he moves at, or null to walk as usual.
+function lordAct(s, e, dt, ux, uy, d) {
+  const L = ENEMIES[e.type].lord, frac = e.hp / e.maxHp;
+  const stage = frac < L.phases[1] ? 3 : frac < L.phases[0] ? 2 : 1;
+  if (!e.stage) e.stage = 1;
+  if (stage > e.stage) {
+    e.stage = stage; e.enraged = stage === 3;
+    e.state = 'roar'; e.stateT = L.roar; e.actCd = Math.min(e.actCd, 0.4);
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 60, c: stage === 3 ? '#c58cff' : '#ff5a8a', t: 0, life: 0.8 });
+    s.events.push(stage === 3 ? 'enrage' : 'lordrise');
   }
+  const pace = L.pace[e.stage - 1], R = L.rush, P = L.spin;
   if (e.summonCd === undefined) e.summonCd = L.summonEvery * 0.6;
   e.summonCd -= dt;
-  if (e.state === 'cast') {
-    e.stateT -= dt;
-    if (e.stateT <= 0) {
-      e.state = null; e.actCd = L.every * (enraged ? 0.7 : 1);
-      const off = s.rng() * Math.PI * 2;
-      const ring = (n, sp, o) => {
-        for (let i = 0; i < n; i++) {
-          const a = o + (i / n) * Math.PI * 2;
-          const c = Math.cos(a), sn = Math.sin(a);
-          s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false });
-        }
-      };
-      ring(L.n, L.speed, off);
-      if (enraged) ring(L.n, L.speed * 0.7, off + Math.PI / L.n);
-      s.events.push('volley');
-    }
-  } else if (e.actCd <= 0) { e.state = 'cast'; e.stateT = L.windup; }
-  if (e.summonCd <= 0) {
-    e.summonCd = L.summonEvery * (enraged ? 0.75 : 1);
+  if (e.summonCd <= 0 && e.state !== 'rush') {
+    e.summonCd = L.summonEvery * (e.enraged ? 0.75 : 1);
     for (let i = 0; i < L.summonN; i++) {
       const a = (i / L.summonN) * Math.PI * 2;
       spawnEnemy(s, L.summon, e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 20);
@@ -766,6 +754,61 @@ function lordAct(s, e, dt) {
     addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#9fe8ff', t: 0, life: 0.6 });
     s.events.push('summon');
   }
+  const orb = (a, sp) => {
+    const c = Math.cos(a), sn = Math.sin(a);
+    s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false });
+  };
+  const done = () => { e.state = null; e.actCd = L.every * pace; };
+  if (!e.state) {
+    if (e.actCd > 0) return null;
+    const plan = L.plans[e.stage - 1];
+    let act = plan[(e.actN = (e.actN || 0) + 1) % plan.length];
+    if (act === 'rush' && d > R.range) act = 'ring';
+    if (act === 'ring') { e.state = 'cast'; e.stateT = L.windup; }
+    else if (act === 'rush') { e.state = 'aim'; e.stateT = R.windup; e.cdx = ux; e.cdy = uy; s.events.push('lordaim'); }
+    else { e.state = 'spin'; e.stateT = P.lead + P.dur; e.spinA = Math.atan2(uy, ux); e.spinDir = e.actN % 2 ? 1 : -1; e.spinT = 0; s.events.push('lordspin'); }
+    return [0, 0];
+  }
+  e.stateT -= dt;
+  if (e.state === 'roar') { if (e.stateT <= 0) e.state = null; return [0, 0]; }
+  if (e.state === 'cast') {
+    if (e.stateT <= 0) {
+      const off = s.rng() * Math.PI * 2;
+      for (let i = 0; i < L.n; i++) orb(off + (i / L.n) * Math.PI * 2, L.speed);
+      if (e.enraged) for (let i = 0; i < L.n; i++) orb(off + Math.PI / L.n + (i / L.n) * Math.PI * 2, L.speed * 0.7);
+      s.events.push('volley');
+      done();
+    }
+    return [0, 0];
+  }
+  if (e.state === 'aim') {   // the lane is locked when he starts to aim
+    if (e.stateT <= 0) { e.state = 'rush'; e.stateT = R.len / R.speed; s.events.push('lordrush'); }
+    return [0, 0];
+  }
+  if (e.state === 'rush') {
+    if (Math.floor(e.stateT * 14) !== Math.floor((e.stateT + dt) * 14)) addFx(s, { type: 'puff', x: e.x - e.cdx * 8, y: e.y + 8, r: 4, t: 0, life: 0.4 });
+    if (e.stateT <= 0) {
+      e.state = 'rest'; e.stateT = R.rest;
+      const off = Math.atan2(e.cdy, e.cdx) + Math.PI / R.burst;
+      for (let i = 0; i < R.burst; i++) orb(off + (i / R.burst) * Math.PI * 2, L.speed * 0.8);
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: 34, c: '#ff5a8a', t: 0, life: 0.5 });
+      s.events.push('volley');
+    }
+    return [e.cdx * R.speed, e.cdy * R.speed];
+  }
+  if (e.state === 'rest') { if (e.stateT <= 0) done(); return [0, 0]; }
+  if (e.state === 'spin') {   // after a short lead, two arms of orbs sweep round him
+    if (e.stateT < P.dur) {
+      e.spinA += P.turn * e.spinDir * dt;
+      if ((e.spinT -= dt) <= 0) {
+        e.spinT += P.rate;
+        for (let i = 0; i < P.arms; i++) orb(e.spinA + (i / P.arms) * Math.PI * 2, P.speed);
+      }
+    }
+    if (e.stateT <= 0) done();
+    return [0, 0];
+  }
+  return null;
 }
 
 function hurtHero(s, dmg) {

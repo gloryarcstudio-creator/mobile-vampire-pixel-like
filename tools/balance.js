@@ -39,6 +39,13 @@ function fleeInput(S, s, altars) {
     const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
     if (d < sl.r + 12) { fx += dx / d * 5; fy += dy / d * 5; }
   }
+  for (const e of s.enemies) {                              // step off the Dusk Lord's lane while he aims a rush
+    if (e.state !== 'aim' || !S.ENEMIES[e.type].lord) continue;
+    const px = h.x - e.x, py = h.y - e.y, along = px * e.cdx + py * e.cdy, side = py * e.cdx - px * e.cdy;
+    if (along > -10 && along < S.ENEMIES[e.type].lord.rush.len + 10 && Math.abs(side) < e.r + h.r + 6) {
+      const sg = side >= 0 ? 1 : -1; fx += -e.cdy * sg * 6; fy += e.cdx * sg * 6;
+    }
+  }
   for (const z of s.hazards) {                             // step out of a falling stone's mark
     if (z.kind !== 'meteor') continue;
     const dx = h.x - z.x, dy = h.y + S.CONFIG.bog.foot - z.y, d = Math.hypot(dx, dy) || 1;

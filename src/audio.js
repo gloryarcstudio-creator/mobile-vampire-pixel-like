@@ -149,6 +149,10 @@ function createAudio() {
     charge:  [250, () => { tone(160, 80, 0.22, 'sawtooth', 0.035); }],
     volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
+    lordrise:[500, () => { tone(130, 65, 0.6, 'sawtooth', 0.055); tone(196, 98, 0.5, 'square', 0.03, 0.06); }],
+    lordaim: [300, () => { tone(70, 140, 0.8, 'sawtooth', 0.04); }],   // a growl that rises while he aims
+    lordrush:[300, () => { tone(900, 120, 0.35, 'sawtooth', 0.035); tone(80, 40, 0.4, 'square', 0.04, 0.02); }],
+    lordspin:[400, () => { [660, 880, 990, 1320].forEach((f, i) => tone(f, f * 0.7, 0.4, 'triangle', 0.025, i * 0.12)); }],
     enrage:  [500, () => { tone(110, 55, 0.7, 'sawtooth', 0.06); tone(165, 80, 0.6, 'square', 0.035, 0.08); }],
     finale:  [500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); }],
     victory: [800, () => { [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, f, i === 6 ? 0.6 : 0.16, 'square', 0.05, i * 0.11)); }],

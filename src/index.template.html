@@ -45,6 +45,12 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 #bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
 #bossfill{display:block;height:100%;background:var(--red)}
+#bossbar div{position:relative}
+#bossbar.lord div::before,#bossbar.lord div::after{content:"";position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--gold)}
+#bossbar.lord div::before{left:var(--p2,40%)}
+#bossbar.lord div::after{left:var(--p1,70%)}
+#bossbar.s3 #bossfill{background:#b03ad0;animation:lordfill .5s steps(2) infinite}
+@keyframes lordfill{50%{background:var(--red)}}
 #vowbar{margin:10px auto 0;max-width:260px;text-align:center}
 #vowbar span{font:8px/1 "Press Start 2P",monospace;color:#d9c4ff;text-shadow:1px 1px 0 var(--edge)}
 #vowbar div{position:relative;height:6px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px #a979ff}

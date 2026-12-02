@@ -351,7 +351,12 @@ const ENEMIES = {
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8d0e4', raise: { type: 'skeleton', n: 2 } } },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
-                      summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
+                      summonEvery: 12, summonN: 5, summon: 'wraith',
+                      // three stages by health: below phases[0] he starts to rush, below phases[1] he is enraged
+                      phases: [0.7, 0.4], roar: 0.8, pace: [1, 0.8, 0.65],
+                      plans: [['ring'], ['ring', 'rush'], ['ring', 'rush', 'spin']],
+                      rush: { windup: 0.85, speed: 150, len: 130, range: 140, rest: 0.5, burst: 8 },   // burst: a ring of orbs where he stops
+                      spin: { lead: 0.5, dur: 2.4, rate: 0.12, arms: 3, turn: 2.2, speed: 50 } } },
 };
 
 // Bestiary: one line per enemy, shown once the player has beaten one.
@@ -383,7 +388,7 @@ const LORE = {
   armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
   irongolem: 'Страж заставы, окованный железом. Ударом оземь поднимает из-под плит двух скелетов. Приходит раз в три минуты и роняет сундук.',
   boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
-  dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов, а раненый впадает в ярость.',
+  dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов. Раненый бросается напролом по прямой, а на последней трети сил впадает в ярость и крутит спираль из сгустков.',
 };
 
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.

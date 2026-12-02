@@ -717,6 +717,25 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    // the Dusk Lord aiming a rush: his lane reddens and chevrons run along it toward the far end
+    for (const e of s.enemies) {
+      if (e.state !== 'aim' || !ENEMIES[e.type].lord) continue;
+      const Rr = ENEMIES[e.type].lord.rush, k = 1 - e.stateT / Rr.windup, half = (e.r + h.r) * PPU, len = Rr.len * PPU;
+      l.save(); l.translate(X(e.x), Y(e.y) + 6); l.rotate(Math.atan2(e.cdy, e.cdx));
+      l.fillStyle = `rgba(255,50,90,${(0.08 + 0.18 * k).toFixed(3)})`;
+      l.fillRect(0, -half, len * Math.min(1, 0.35 + k * 1.3), half * 2);
+      l.strokeStyle = `rgba(255,90,120,${(0.35 + 0.5 * k).toFixed(3)})`; l.lineWidth = 2;
+      l.setLineDash([6, 4]); l.lineDashOffset = -s.t * 30;
+      l.beginPath(); l.moveTo(0, -half); l.lineTo(len, -half); l.moveTo(0, half); l.lineTo(len, half); l.stroke();
+      l.setLineDash([]);
+      l.fillStyle = `rgba(255,150,170,${(0.3 + 0.5 * k).toFixed(3)})`;
+      const step = 16, sh = (s.t * 60) % step;
+      for (let x = sh; x < len - 6; x += step) {   // chevrons: two little steps of pixels pointing along the lane
+        for (let j = 0; j < 5; j++) { l.fillRect(Math.round(x - j), -j - 1, 2, 2); l.fillRect(Math.round(x - j), j - 1, 2, 2); }
+      }
+      l.restore();
+    }
+
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'meteor') continue;
@@ -886,6 +905,14 @@ function createRenderer(canvas) {
       const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = !ice && (d.ghost || d.float) ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
       if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
+      if (d.lord && a.state === 'rush') {   // afterimages streaming behind a rush
+        for (const [o, al] of [[18, 0.16], [11, 0.26], [5, 0.4]]) spr(d.sprite, 0, sx - a.cdx * o * PPU, sy + bob - a.cdy * o * PPU, a.cdx < 0, false, al);
+      }
+      if (d.lord && a.state === 'spin' && !ice) {   // a slow violet halo while the spiral turns
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 4, 40, 'rgba(197,140,255,A)', 0.18 + Math.sin(s.t * 14) * 0.06);
+        l.globalCompositeOperation = 'source-over';
+      }
       if (d.lord && a.state === 'cast') {   // gathering ring before a volley
         const k = 1 - a.stateT / d.lord.windup, rr = Math.round((1 - k) * 46 + 12);
         l.globalAlpha = 0.3 + k * 0.6; l.strokeStyle = '#ff5a8a'; l.lineWidth = 2;
@@ -942,16 +969,16 @@ function createRenderer(canvas) {
         if (tr) eliteSign(tr, sx + 7, cy0 - 2);
         continue;
       }
-      const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
+      const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
       const flip = charging || d.thief ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies
-      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
+        : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       spr(d.sprite, a.state === 'slam' ? 0 : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
-      if (a.state === 'cast' && !ice) {
-        const k = 1 - a.stateT / (d.ranged || d.lord).windup;
+      if ((a.state === 'cast' || a.state === 'spin') && !ice) {
+        const k = a.state === 'spin' ? 0.8 : 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), d.ranged && d.ranged.arrow ? 'rgba(255,200,120,A)' : 'rgba(255,60,110,A)', (d.ranged && d.ranged.arrow ? 0.25 : 0.5) + k * 0.4);

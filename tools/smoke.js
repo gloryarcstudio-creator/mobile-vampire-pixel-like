@@ -187,6 +187,23 @@ const META = {
   await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; });
   check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled }));
 
+  // Владыка сумерек: below 70% of his health he roars and starts to rush along a lane he marks first,
+  // below 40% he is enraged and spins a spiral of orbs
+  const lord = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    const L = S.spawnEnemy(g, 'dusklord', h.x + 60, h.y); L.dmg = 0; L.summonCd = 1e9; L.actCd = 0; L.maxHp = 1e6; L.hp = 6e5;
+    const states = new Set(), ev = new Set();
+    for (let i = 0; i < 60 * 12; i++) {
+      if (i === 60 * 6) L.hp = 3.5e5;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); states.add(L.state); g.events.forEach(e => ev.add(e));
+    }
+    const out = { stage: L.stage, states: [...states].filter(Boolean), ev: [...ev].filter(e => /^lord|enrage/.test(e)) };
+    L.dead = true; g.hazards.length = 0;
+    return out;
+  });
+  check('Владыка: три стадии, рывок по полосе, спираль', lord.stage === 3 && ['roar', 'aim', 'rush', 'spin'].every(x => lord.states.includes(x)) &&
+    ['lordrise', 'lordaim', 'lordrush', 'enrage', 'lordspin'].every(x => lord.ev.includes(x)), JSON.stringify(lord));
+
   // Странствующий торговец: he comes, the hero stands by him, the wares open over a paused run, a potion is bought
   // with run gold, leaving sends him off. Level-up cards would pause the run first, so take any that are open
   // and stop new levels for the rest of these checks

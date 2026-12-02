@@ -966,8 +966,14 @@ function updateHud() {
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
       Object.entries(g.passives).map(([id, lv]) => `<span class="slot p"><img src="${icon(PASSIVES[id].icon)}" alt=""><i>${lv}</i></span>`).join('');
   }
-  const b = g.boss;
+  const b = g.boss, lord = b && ENEMIES[b.type].final;
   $('bossbar').hidden = !b;
+  if (lord && !$('bossbar').classList.contains('lord')) {   // the Dusk Lord's bar is cut where his stages change
+    const P = ENEMIES[b.type].lord.phases;
+    $('bossbar').style.setProperty('--p1', P[0] * 100 + '%'); $('bossbar').style.setProperty('--p2', P[1] * 100 + '%');
+  }
+  $('bossbar').classList.toggle('lord', !!lord);
+  $('bossbar').classList.toggle('s3', !!lord && b.stage === 3);
   if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
   const v = g.vow;   // Алтарь обета: kills so far / needed, and a thin gold line of the time left
@@ -1031,7 +1037,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -1044,6 +1050,7 @@ const BANNERS = {
   revive: ['Второе дыхание!', 'good'],
   dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
   finale: ['Явился Владыка сумерек!', 'boss'],
+  lordrise: ['Владыка бросается напролом!', 'boss'],
   enrage: ['Владыка в ярости!', 'boss'],
   victory: ['Рассвет! Рубеж выстоял', 'good'],
   thief: ['Сорока-воровка с кладом! Догони', ''],
