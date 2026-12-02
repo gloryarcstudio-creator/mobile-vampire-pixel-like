@@ -46,6 +46,9 @@ const CONFIG = {
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
   // usual number of them (kills per second, smoothed) in time drops a chest and coins. A missed vow costs nothing.
+  // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
+  // the hero at `push` (quicker downwind, slower against it), carries crystals at `gems` and blows floating enemies along
+  blizzard: { first: 270, every: 150, dur: 14, ramp: 1.5, push: 14, gems: 6, floaters: 0.6 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -347,10 +350,10 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее.',
+  pass: { name: 'Снежный перевал', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Временами налетает метель.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 150, troll: 210 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem',
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true,
     look: { ambient: 'snow', ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
@@ -410,6 +413,7 @@ const TIPS = {
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },

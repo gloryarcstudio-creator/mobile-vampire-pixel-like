@@ -45,6 +45,18 @@ function createAudio() {
     o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
   }
 
+  // a howling gust: band-passed noise that swells and fades, its pitch wandering, with a low moan under it
+  function howl(dur, vol) {
+    if (!ctx || !on || !noise) return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; src.loop = true;
+    f.type = 'bandpass'; f.Q.value = 6;
+    f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.4); f.frequency.linearRampToValueAtTime(500, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
+    tone(110, 160, dur * 0.8, 'sine', vol * 0.25, 0.2);
+  }
+
   // ---------- music ----------
   let track = null, step = 0, nextT = 0, paused = false;
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -138,6 +150,8 @@ function createAudio() {
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
     banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
     slamup:  [600, () => { tone(70, 110, 1.0, 'sawtooth', 0.03); tone(55, 80, 1.0, 'square', 0.015); }],   // a guardian winds up
+    blizzard: [1500, () => howl(2.6, 0.12)],   // the wind rises on the pass
+    blizzardend: [800, () => howl(1.4, 0.05)],
     rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain
     meteor:  [110, () => { tone(160, 40, 0.3, 'square', 0.025); tone(900, 150, 0.12, 'triangle', 0.012); }],
     meteornear: [110, () => { tone(130, 30, 0.45, 'square', 0.06); tone(70, 25, 0.5, 'sawtooth', 0.04, 0.02); }],

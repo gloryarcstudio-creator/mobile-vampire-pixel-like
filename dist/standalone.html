@@ -353,6 +353,9 @@ const CONFIG = {
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
   // usual number of them (kills per second, smoothed) in time drops a chest and coins. A missed vow costs nothing.
+  // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
+  // the hero at `push` (quicker downwind, slower against it), carries crystals at `gems` and blows floating enemies along
+  blizzard: { first: 270, every: 150, dur: 14, ramp: 1.5, push: 14, gems: 6, floaters: 0.6 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -654,10 +657,10 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее.',
+  pass: { name: 'Снежный перевал', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Временами налетает метель.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 150, troll: 210 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem',
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true,
     look: { ambient: 'snow', ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
@@ -717,6 +720,7 @@ const TIPS = {
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
@@ -2641,6 +2645,7 @@ function createGame(seed, opts = {}) {
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
+    windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
@@ -2653,6 +2658,7 @@ function createGame(seed, opts = {}) {
     grid: new Map(),
   };
   if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
+  if (MAPS[s.mapId].blizzard) s.windT = CONFIG.blizzard.first;
   addWeapon(s, HEROES[s.heroId].weapon);
   recalcStats(s);
   s.hero.hp = s.hero.maxHp;
@@ -2728,7 +2734,7 @@ function stepGame(s, dt, input) {
   if (h.chillT > 0) h.chillT -= dt;
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
-  h.x += ix * sp * dt; h.y += iy * sp * dt;
+  h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt;   // Метель blows the hero along
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
@@ -2741,6 +2747,7 @@ function stepGame(s, dt, input) {
   propSystem(s, dt);
   altarSystem(s, dt);
   meteorSystem(s, dt);
+  blizzardSystem(s, dt);
   buildGrid(s);
   enemySystem(s, dt);
   weaponSystem(s, dt);
@@ -3119,6 +3126,29 @@ function enemySystem(s, dt) {
       }
     } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
   }
+}
+
+// Метель (maps with `blizzard`): every CONFIG.blizzard.every seconds the wind rises for a while, left or right.
+// s.wind is its strength with sign; the hero's step adds it, loose crystals and floating enemies are carried along.
+// Not during the Dusk Lord's finale.
+function blizzardSystem(s, dt) {
+  const B = CONFIG.blizzard;
+  if (!s.windOn && s.t >= s.windT) {
+    s.windT = s.t + B.every;
+    if (!(s.finale && !s.endless)) {
+      s.windOn = true; s.windEnd = s.t + B.dur; s.windDir = s.rng() < 0.5 ? -1 : 1;
+      s.events.push('blizzard');
+    }
+  }
+  let k = 0;
+  if (s.windOn) {
+    if (s.t >= s.windEnd) { s.windOn = false; s.events.push('blizzardend'); }
+    else k = Math.max(0, Math.min(1, (s.t - (s.windEnd - B.dur)) / B.ramp, (s.windEnd - s.t) / B.ramp));
+  }
+  s.wind = k * s.windDir;
+  if (!s.wind) return;
+  for (const g of s.gems) if (!g.mag) g.x += s.wind * B.gems * dt;
+  for (const e of s.enemies) if (!e.boss && !e.dead && ENEMIES[e.type].float) e.x += s.wind * B.push * B.floaters * dt;
 }
 
 // Огненный дождь (maps with `meteors`): a shower of burning stones every CONFIG.meteor.every seconds.
@@ -4143,6 +4173,7 @@ function loadRun(json) {
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.windT = s.windT ?? (MAPS[s.mapId].blizzard ? s.t + 30 : 1e9); s.windOn = !!s.windOn; s.windEnd = s.windEnd || 0; s.windDir = s.windDir || 1; s.wind = s.wind || 0;
   s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
@@ -4289,7 +4320,7 @@ function createRenderer(canvas) {
   // image-rendering: pixelated, so there is no full-screen blit at device resolution.
   const l = canvas.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
-  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
+  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
   const opt = { flash: true, nums: true, life: true };   // screen options from Настройки
   function setOptions(o) { Object.assign(opt, o); }
@@ -4346,6 +4377,10 @@ function createRenderer(canvas) {
     const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
     g.addColorStop(0, 'rgba(24,10,56,0)'); g.addColorStop(1, 'rgba(24,10,56,0.55)');
     v.fillStyle = g; v.fillRect(0, 0, W, H);
+    whiteout = document.createElement('canvas'); whiteout.width = W; whiteout.height = H;   // Метель: snow haze closing in from the edges
+    const wv = whiteout.getContext('2d'), wg = wv.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+    wg.addColorStop(0, 'rgba(226,236,252,0)'); wg.addColorStop(0.55, 'rgba(226,236,252,0.35)'); wg.addColorStop(1, 'rgba(236,244,255,0.8)');
+    wv.fillStyle = wg; wv.fillRect(0, 0, W, H);
   }
 
   const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50', bogLamp: '170,240,110' };   // warm or cold flame of each lantern
@@ -4435,6 +4470,7 @@ function createRenderer(canvas) {
   // Погода и живность (look.ambient / look.glowLife): small life over the field. `drawAmbient` runs over the actors
   // and under the night, so the dark covers it like everything else; `drawGlowLife` runs after the night and glows.
   const wrap = (a, m) => ((a % m) + m) % m;
+  let windAcc = 0;   // how far the blizzard has carried the falling snow, in pixels
   // rising embers of the ash wastes, shared by the day pass and the glowing night pass
   function emberAt(i, t, camX, camY) {
     const sp = 10 + (i % 4) * 4, x = wrap(hash(i, 41) * 1531 + Math.sin(t * 1.3 + i) * 5 - camX, W + 10) - 5;
@@ -4444,7 +4480,7 @@ function createRenderer(canvas) {
     if (kind === 'snow') {   // two layers of flakes, the near one bigger and faster, both swaying
       for (let i = 0; i < 72; i++) {
         const near = i % 3 === 0, par = near ? 1.2 : 0.75;
-        const x = wrap(hash(i, 3) * 977 + t * (near ? 9 : 5) + Math.sin(t * 0.9 + i) * 3 - camX * par, W + 8) - 4;
+        const x = wrap(hash(i, 3) * 977 + t * (near ? 9 : 5) + windAcc * (near ? 1.3 : 0.8) + Math.sin(t * 0.9 + i) * 3 - camX * par, W + 8) - 4;
         const y = wrap(hash(i, 7) * 911 + t * (near ? 26 : 14) - camY * par, H + 8) - 4;
         l.fillStyle = near ? 'rgba(255,255,255,0.85)' : 'rgba(228,238,255,0.55)';
         l.fillRect(Math.round(x), Math.round(y), near ? 2 : 1, near ? 2 : 1);
@@ -4593,6 +4629,7 @@ function createRenderer(canvas) {
     s.view.w = W / PPU; s.view.h = H / PPU;
     const h = s.hero;
     const now = performance.now() / 1000, fdt = Math.min(0.05, now - lastNow); lastNow = now;
+    windAcc += (s.wind || 0) * 110 * fdt;
     let sx0 = 0, sy0 = 0;
     if (shakeT > 0) {
       shakeT -= fdt;
@@ -5189,6 +5226,19 @@ function createRenderer(canvas) {
         l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 3 === 0));
       }
     }
+    if (s.wind) {   // Метель: haze from the edges and snow driven sideways in streaks
+      const k = Math.abs(s.wind), dir = Math.sign(s.wind);
+      l.globalAlpha = k; l.drawImage(whiteout, 0, 0); l.globalAlpha = 1;
+      l.fillStyle = `rgba(230,240,255,${(0.07 * k).toFixed(3)})`; l.fillRect(0, 0, W, H);
+      for (let i = 0; i < 80; i++) {
+        const len = 4 + (i % 5) * 2, x = wrap(hash(i, 51) * 1777 + windAcc * (1.6 + (i % 3) * 0.5) - camX * 1.2, W + 40) - 20;
+        const y = wrap(hash(i, 53) * 1543 + s.t * (10 + i % 5 * 4) + Math.sin(s.t * 2 + i) * 3 - camY * 1.2, H + 10) - 5;
+        const sx = Math.round(x - (dir > 0 ? len : 0)), sy = Math.round(y);
+        l.fillStyle = `rgba(90,110,160,${(0.22 * k).toFixed(3)})`; l.fillRect(sx, sy + 1, len, 1);   // a faint shadow so it shows on snow
+        l.fillStyle = `rgba(255,255,255,${((i % 3 ? 0.6 : 0.95) * k).toFixed(3)})`; l.fillRect(sx, sy, len, 1);
+        if (i % 7 === 0) l.fillRect(sx + (dir > 0 ? len - 2 : 0), sy - 1, 2, 1);   // the flake at the head of the streak
+      }
+    }
     if (s.freezeT > 0) {   // Ледяная печать: frosted edges while the world stands still
       const k = Math.min(1, s.freezeT / 0.6);
       l.fillStyle = `rgba(170,225,255,${(0.1 * k).toFixed(3)})`; l.fillRect(0, 0, W, H);
@@ -5366,6 +5416,18 @@ function createAudio() {
     o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
   }
 
+  // a howling gust: band-passed noise that swells and fades, its pitch wandering, with a low moan under it
+  function howl(dur, vol) {
+    if (!ctx || !on || !noise) return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; src.loop = true;
+    f.type = 'bandpass'; f.Q.value = 6;
+    f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.4); f.frequency.linearRampToValueAtTime(500, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
+    tone(110, 160, dur * 0.8, 'sine', vol * 0.25, 0.2);
+  }
+
   // ---------- music ----------
   let track = null, step = 0, nextT = 0, paused = false;
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -5459,6 +5521,8 @@ function createAudio() {
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
     banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
     slamup:  [600, () => { tone(70, 110, 1.0, 'sawtooth', 0.03); tone(55, 80, 1.0, 'square', 0.015); }],   // a guardian winds up
+    blizzard: [1500, () => howl(2.6, 0.12)],   // the wind rises on the pass
+    blizzardend: [800, () => howl(1.4, 0.05)],
     rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain
     meteor:  [110, () => { tone(160, 40, 0.3, 'square', 0.025); tone(900, 150, 0.12, 'triangle', 0.012); }],
     meteornear: [110, () => { tone(130, 30, 0.45, 'square', 0.06); tone(70, 25, 0.5, 'sawtooth', 0.04, 0.02); }],
@@ -6421,6 +6485,7 @@ const BANNERS = {
   thiefgone: ['Сорока улетела с кладом', ''],
   rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
   rainend: ['Огненный дождь стих', ''],
+  blizzardend: ['Метель утихла', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
   vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
@@ -6456,9 +6521,11 @@ function handleEvents() {
     if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
     else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');
+    else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
     else if (ev === 'rain') wantTip('meteor', 1.2);
+    else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }

@@ -890,6 +890,7 @@ const BANNERS = {
   thiefgone: ['Сорока улетела с кладом', ''],
   rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
   rainend: ['Огненный дождь стих', ''],
+  blizzardend: ['Метель утихла', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
   vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
@@ -925,9 +926,11 @@ function handleEvents() {
     if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
     else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');
+    else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
     else if (ev === 'rain') wantTip('meteor', 1.2);
+    else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }

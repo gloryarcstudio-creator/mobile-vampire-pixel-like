@@ -34,6 +34,7 @@ function createGame(seed, opts = {}) {
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
+    windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
@@ -46,6 +47,7 @@ function createGame(seed, opts = {}) {
     grid: new Map(),
   };
   if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
+  if (MAPS[s.mapId].blizzard) s.windT = CONFIG.blizzard.first;
   addWeapon(s, HEROES[s.heroId].weapon);
   recalcStats(s);
   s.hero.hp = s.hero.maxHp;
@@ -121,7 +123,7 @@ function stepGame(s, dt, input) {
   if (h.chillT > 0) h.chillT -= dt;
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
-  h.x += ix * sp * dt; h.y += iy * sp * dt;
+  h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt;   // Метель blows the hero along
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
@@ -134,6 +136,7 @@ function stepGame(s, dt, input) {
   propSystem(s, dt);
   altarSystem(s, dt);
   meteorSystem(s, dt);
+  blizzardSystem(s, dt);
   buildGrid(s);
   enemySystem(s, dt);
   weaponSystem(s, dt);
@@ -512,6 +515,29 @@ function enemySystem(s, dt) {
       }
     } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
   }
+}
+
+// Метель (maps with `blizzard`): every CONFIG.blizzard.every seconds the wind rises for a while, left or right.
+// s.wind is its strength with sign; the hero's step adds it, loose crystals and floating enemies are carried along.
+// Not during the Dusk Lord's finale.
+function blizzardSystem(s, dt) {
+  const B = CONFIG.blizzard;
+  if (!s.windOn && s.t >= s.windT) {
+    s.windT = s.t + B.every;
+    if (!(s.finale && !s.endless)) {
+      s.windOn = true; s.windEnd = s.t + B.dur; s.windDir = s.rng() < 0.5 ? -1 : 1;
+      s.events.push('blizzard');
+    }
+  }
+  let k = 0;
+  if (s.windOn) {
+    if (s.t >= s.windEnd) { s.windOn = false; s.events.push('blizzardend'); }
+    else k = Math.max(0, Math.min(1, (s.t - (s.windEnd - B.dur)) / B.ramp, (s.windEnd - s.t) / B.ramp));
+  }
+  s.wind = k * s.windDir;
+  if (!s.wind) return;
+  for (const g of s.gems) if (!g.mag) g.x += s.wind * B.gems * dt;
+  for (const e of s.enemies) if (!e.boss && !e.dead && ENEMIES[e.type].float) e.x += s.wind * B.push * B.floaters * dt;
 }
 
 // Огненный дождь (maps with `meteors`): a shower of burning stones every CONFIG.meteor.every seconds.
@@ -1536,6 +1562,7 @@ function loadRun(json) {
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.windT = s.windT ?? (MAPS[s.mapId].blizzard ? s.t + 30 : 1e9); s.windOn = !!s.windOn; s.windEnd = s.windEnd || 0; s.windDir = s.windDir || 1; s.wind = s.wind || 0;
   s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;

@@ -15,7 +15,7 @@ function createRenderer(canvas) {
   // image-rendering: pixelated, so there is no full-screen blit at device resolution.
   const l = canvas.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
-  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
+  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
   const opt = { flash: true, nums: true, life: true };   // screen options from Настройки
   function setOptions(o) { Object.assign(opt, o); }
@@ -72,6 +72,10 @@ function createRenderer(canvas) {
     const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
     g.addColorStop(0, 'rgba(24,10,56,0)'); g.addColorStop(1, 'rgba(24,10,56,0.55)');
     v.fillStyle = g; v.fillRect(0, 0, W, H);
+    whiteout = document.createElement('canvas'); whiteout.width = W; whiteout.height = H;   // Метель: snow haze closing in from the edges
+    const wv = whiteout.getContext('2d'), wg = wv.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+    wg.addColorStop(0, 'rgba(226,236,252,0)'); wg.addColorStop(0.55, 'rgba(226,236,252,0.35)'); wg.addColorStop(1, 'rgba(236,244,255,0.8)');
+    wv.fillStyle = wg; wv.fillRect(0, 0, W, H);
   }
 
   const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50', bogLamp: '170,240,110' };   // warm or cold flame of each lantern
@@ -161,6 +165,7 @@ function createRenderer(canvas) {
   // Погода и живность (look.ambient / look.glowLife): small life over the field. `drawAmbient` runs over the actors
   // and under the night, so the dark covers it like everything else; `drawGlowLife` runs after the night and glows.
   const wrap = (a, m) => ((a % m) + m) % m;
+  let windAcc = 0;   // how far the blizzard has carried the falling snow, in pixels
   // rising embers of the ash wastes, shared by the day pass and the glowing night pass
   function emberAt(i, t, camX, camY) {
     const sp = 10 + (i % 4) * 4, x = wrap(hash(i, 41) * 1531 + Math.sin(t * 1.3 + i) * 5 - camX, W + 10) - 5;
@@ -170,7 +175,7 @@ function createRenderer(canvas) {
     if (kind === 'snow') {   // two layers of flakes, the near one bigger and faster, both swaying
       for (let i = 0; i < 72; i++) {
         const near = i % 3 === 0, par = near ? 1.2 : 0.75;
-        const x = wrap(hash(i, 3) * 977 + t * (near ? 9 : 5) + Math.sin(t * 0.9 + i) * 3 - camX * par, W + 8) - 4;
+        const x = wrap(hash(i, 3) * 977 + t * (near ? 9 : 5) + windAcc * (near ? 1.3 : 0.8) + Math.sin(t * 0.9 + i) * 3 - camX * par, W + 8) - 4;
         const y = wrap(hash(i, 7) * 911 + t * (near ? 26 : 14) - camY * par, H + 8) - 4;
         l.fillStyle = near ? 'rgba(255,255,255,0.85)' : 'rgba(228,238,255,0.55)';
         l.fillRect(Math.round(x), Math.round(y), near ? 2 : 1, near ? 2 : 1);
@@ -319,6 +324,7 @@ function createRenderer(canvas) {
     s.view.w = W / PPU; s.view.h = H / PPU;
     const h = s.hero;
     const now = performance.now() / 1000, fdt = Math.min(0.05, now - lastNow); lastNow = now;
+    windAcc += (s.wind || 0) * 110 * fdt;
     let sx0 = 0, sy0 = 0;
     if (shakeT > 0) {
       shakeT -= fdt;
@@ -913,6 +919,19 @@ function createRenderer(canvas) {
         const x = (i * 53.7 + s.t * (14 + i % 5 * 3)) % (W + 20) - 10, y = (i * 97.3 + s.t * (40 + i % 7 * 6)) % (H + 20) - 10;
         l.fillStyle = i % 4 ? `rgba(255,160,70,${(0.55 * k).toFixed(3)})` : `rgba(255,236,160,${(0.7 * k).toFixed(3)})`;
         l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 3 === 0));
+      }
+    }
+    if (s.wind) {   // Метель: haze from the edges and snow driven sideways in streaks
+      const k = Math.abs(s.wind), dir = Math.sign(s.wind);
+      l.globalAlpha = k; l.drawImage(whiteout, 0, 0); l.globalAlpha = 1;
+      l.fillStyle = `rgba(230,240,255,${(0.07 * k).toFixed(3)})`; l.fillRect(0, 0, W, H);
+      for (let i = 0; i < 80; i++) {
+        const len = 4 + (i % 5) * 2, x = wrap(hash(i, 51) * 1777 + windAcc * (1.6 + (i % 3) * 0.5) - camX * 1.2, W + 40) - 20;
+        const y = wrap(hash(i, 53) * 1543 + s.t * (10 + i % 5 * 4) + Math.sin(s.t * 2 + i) * 3 - camY * 1.2, H + 10) - 5;
+        const sx = Math.round(x - (dir > 0 ? len : 0)), sy = Math.round(y);
+        l.fillStyle = `rgba(90,110,160,${(0.22 * k).toFixed(3)})`; l.fillRect(sx, sy + 1, len, 1);   // a faint shadow so it shows on snow
+        l.fillStyle = `rgba(255,255,255,${((i % 3 ? 0.6 : 0.95) * k).toFixed(3)})`; l.fillRect(sx, sy, len, 1);
+        if (i % 7 === 0) l.fillRect(sx + (dir > 0 ? len - 2 : 0), sy - 1, 2, 1);   // the flake at the head of the streak
       }
     }
     if (s.freezeT > 0) {   // Ледяная печать: frosted edges while the world stands still

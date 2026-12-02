@@ -130,6 +130,13 @@ const META = {
   await game(() => { const g = window.__sr.game; g.raining = false; g.rainT = 1e9; g.hazards.length = 0; });
   check('огненный дождь: метки, камни, баннер', rain.on && rain.marks > 0 && landed && /дождь/i.test(rain.banner), JSON.stringify({ ...rain, landed }));
 
+  // Метель: the wind rises on cue, the banner says which way it blows
+  await game(() => { const g = window.__sr.game; g.windT = g.t; });
+  await wait(1900);
+  const gust = await game(() => { const g = window.__sr.game; return { on: g.windOn, wind: g.wind, banner: document.getElementById('banner').textContent }; });
+  await game(() => { const g = window.__sr.game; g.windOn = false; g.wind = 0; g.windT = 1e9; });
+  check('метель: ветер поднялся, баннер с направлением', gust.on && Math.abs(gust.wind) > 0.5 && /Метель.*(вправо|влево)/.test(gust.banner), JSON.stringify(gust));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }
