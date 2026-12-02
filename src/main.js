@@ -207,7 +207,7 @@ function updateHud() {
 
 // ---------- loop ----------
 
-const SHAKE = { revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -217,6 +217,7 @@ const BANNERS = {
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
   revive: ['Второе дыхание!', 'good'],
+  dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
 };
 let bannerTimer = 0;
 function showBanner(text, cls) {
@@ -279,4 +280,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices };
+window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy };

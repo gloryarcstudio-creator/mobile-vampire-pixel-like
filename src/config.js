@@ -12,6 +12,7 @@ const CONFIG = {
   xpForLevel: (lvl) => Math.round(4 + (lvl - 1) * 3 + Math.pow(lvl - 1, 1.45)),
   spawn: { base: 1.0, perMin: 1.3, max: 14 },   // enemies per second
   hpScalePerMin: 0.25,                           // enemy HP multiplier growth
+  late: { from: 8, hp: 0.06, dmg: 0.012, spawnMax: 24, spawnPerMin: 2 },   // after minute 8 growth turns quadratic
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
   bossEvery: 180,                                // seconds
   swarmEvery: 70,                                // seconds, ring of bats
@@ -20,7 +21,7 @@ const CONFIG = {
   critChance: 0.08, critMult: 2,
   levelUpWave: { radius: 48, push: 260 },
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
-  gold: { coinChance: 0.035, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
+  gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -156,6 +157,11 @@ const ENEMIES = {
   skeleton: { name: 'Костяной воин',    sprite: 'skeleton', hp: 20,  speed: 26, dmg: 8,  r: 5,  xp: 2, from: 70,  weight: 7 },
   wraith:   { name: 'Блуждающий дух',   sprite: 'wraith',   hp: 16,  speed: 44, dmg: 9,  r: 5,  xp: 3, from: 140, weight: 5, ghost: true },
   troll:    { name: 'Топяной тролль',   sprite: 'troll',    hp: 80,  speed: 18, dmg: 14, r: 7,  xp: 8, from: 200, weight: 3 },
+  ooze:     { name: 'Лиловый студень',  sprite: 'ooze',     hp: 30,  speed: 16, dmg: 9,  r: 7,  xp: 2, from: 170, weight: 3, split: { into: 'slime', n: 3 } },
+  shaman:   { name: 'Гоблин-шаман',     sprite: 'shaman',   hp: 22,  speed: 26, dmg: 6,  r: 5,  xp: 4, from: 270, weight: 3,
+              ranged: { keep: 62, every: 3.2, windup: 0.55, speed: 58, dmg: 7, r: 3, life: 4 } },
+  boar:     { name: 'Клыкастый вепрь',  sprite: 'boar',     hp: 42,  speed: 30, dmg: 12, r: 6,  xp: 5, from: 360, weight: 3,
+              charge: { range: 70, windup: 0.7, dash: 0.55, speed: 165, rest: 0.5, cd: 2.6 } },
   golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
 };
 
