@@ -131,6 +131,18 @@ h2.dead{color:var(--red)}
 .btraits dt{font:9px/1.6 "Press Start 2P",monospace;color:var(--gold)}
 .btraits dd{margin:0}
 .cards{display:grid;gap:10px}
+.cards.wait{display:none}
+.cards.reveal .card{animation:cardin .3s ease-out backwards}
+.cards.reveal .card:nth-child(2){animation-delay:.06s}
+.cards.reveal .card:nth-child(3){animation-delay:.12s}
+@keyframes cardin{from{opacity:0;transform:translateY(14px)}}
+.chestfx{position:relative;margin:4px auto 6px;max-height:240px;overflow:hidden;cursor:pointer;transition:max-height .3s ease,opacity .25s ease,margin .3s ease}
+.chestfx canvas{display:block;width:min(300px,76vw);height:auto;margin:0 auto;image-rendering:pixelated}
+.chestfx b{position:absolute;left:50%;top:8%;font:14px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:2px 2px 0 var(--edge);white-space:nowrap;opacity:0;transform:translateX(-50%)}
+.chestfx b img{width:20px;height:20px;vertical-align:-4px;margin-right:6px;image-rendering:pixelated}
+.chestfx b.pop{animation:goldpop .9s ease-out forwards}
+@keyframes goldpop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}30%{opacity:1;transform:translate(-50%,0) scale(1.15)}45%{transform:translate(-50%,0) scale(1)}100%{opacity:1;transform:translate(-50%,-6px)}}
+.chestfx.done{max-height:0;opacity:0;margin:0}
 .card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;row-gap:3px;align-items:center;text-align:left;width:100%;padding:12px;border:3px solid var(--edge);background:var(--stone2);box-shadow:inset 0 0 0 2px #4a3a7a;color:var(--ink);font:inherit;cursor:pointer}
 .card:hover,.card:active{box-shadow:inset 0 0 0 2px var(--gold);background:#3a2a66}
 .card:disabled{opacity:.7}
@@ -1668,6 +1680,23 @@ function mkChest() {
   return PF.outline(p);
 }
 
+// the same chest with its lid thrown back: dark underside of the lid, a heap of gold shining inside
+function mkChestOpen() {
+  const p = PF.create(18, 19);
+  PF.box(p, 1.5, 1, 15, 6, R.wood.slice(0, 3), { r: 1.5 });   // the lid, seen from below
+  PF.line(p, 3, 5.5, 15, 5.5, R.wood[0]);
+  for (const x of [3, 14]) PF.box(p, x - 1, 1, 2.2, 6, R.steel.slice(0, 3), { r: 0.5 });
+  PF.box(p, 1, 9, 16, 9, R.wood, { r: 1 });   // the body
+  PF.ellipse(p, 9, 9.2, 6.6, 2.8, R.gold, { bias: 0.45 });   // gold heaped over the brim
+  for (const [x, y] of [[6, 8], [10, 7], [12, 9], [8, 9], [5, 10]]) PF.px(p, x, y, R.gold[3]);
+  PF.px(p, 9, 7, '#ffffff'); PF.px(p, 11, 8, R.gold[0]); PF.px(p, 7, 10, R.gold[1]);
+  for (const x of [3, 14]) PF.box(p, x - 1, 9.5, 2.2, 8.5, R.steel, { r: 0.5 });
+  PF.line(p, 2, 14, 15, 14, R.wood[1]);
+  PF.box(p, 7.5, 11, 3, 3.4, R.gold, { r: 0.8 });
+  PF.px(p, 9, 12.5, R.gold[0]);
+  return PF.outline(p);
+}
+
 function mkCompass() {
   const p = PF.create(14, 14);
   PF.ellipse(p, 7, 7, 6.2, 6.2, R.gold);
@@ -2592,6 +2621,7 @@ const SPRITES = {
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
   potion:   { n: 1, make: mkPotion },
   chest:    { n: 1, make: mkChest },
+  chestOpen:{ n: 1, make: mkChestOpen },
   magnet:   { n: 1, make: mkCompass },
   coin:     { n: 4, make: mkCoin },
   bolt:     { n: 1, make: mkBolt },
@@ -3924,8 +3954,9 @@ function pickupSystem(s, dt) {
       if (p.kind === 'potion') { h.hp = Math.min(h.maxHp, h.hp + 30); s.events.push('heal'); }
       if (p.kind === 'chest') {
         s.pendingChests++; s.events.push('chest');
-        const [a, b] = CONFIG.gold.chest;
+        const [a, b] = CONFIG.gold.chest, had = s.gold;
         addGold(s, a + Math.floor(s.rng() * (b - a + 1)));
+        s.chestGold = s.gold - had;   // shown when the chest is opened
       }
       if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
       if (p.kind === 'scroll') thunderScroll(s);
@@ -5513,7 +5544,8 @@ function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize, iconURL, spriteSize, mapPreviewURL, shake, setOptions };
+  const sprite = (name, f = 0) => SP[name][f % SP[name].length].n;   // a sprite frame's canvas, for scenes outside the field
+  return { draw, resize, iconURL, spriteSize, sprite, mapPreviewURL, shake, setOptions };
 }
 // ---- input.js ----
 // input.js — virtual joystick (touch/mouse drag anywhere) + keyboard.
@@ -5763,7 +5795,10 @@ function createAudio() {
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
-    chest:   [200, () => { [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.14, 'triangle', 0.05, i * 0.08)); }],
+    chest:   [200, () => { tone(150, 80, 0.12, 'square', 0.05); tone(600, 900, 0.06, 'triangle', 0.02, 0.05); }],   // picked up: a heavy thunk
+    chestshake: [300, () => { [0, 0.14, 0.26, 0.36, 0.44].forEach((d, i) => { tone(320 + i * 70, 200 + i * 50, 0.05, 'square', 0.025, d); tone(1400 + i * 200, 900, 0.03, 'triangle', 0.012, d + 0.01); }); }],   // the lid rattles
+    chestopen: [300, () => { tone(90, 50, 0.25, 'sawtooth', 0.04); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, 0.04 + i * 0.07)); [1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.02, 0.3, 'sine', 0.02, 0.4 + i * 0.05)); }],
+    evoopen: [300, () => { tone(70, 40, 0.4, 'sawtooth', 0.05); [262, 392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.22, 'square', 0.04, 0.05 + i * 0.08)); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f * 1.03, 0.4, 'sine', 0.025, 0.6 + i * 0.06)); }],
     boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
     bossdown:[500, () => { tone(400, 40, 0.6, 'square', 0.06); }],
     swarm:   [500, () => { tone(600, 200, 0.4, 'triangle', 0.04); }],
@@ -6345,20 +6380,121 @@ function startGame(o) {
   mode = 'play';
 }
 
+// Открытие сундука: before a chest's cards a short scene plays on a small canvas that CSS scales up,
+// so it stays pixel art. The chest rattles, light leaks from under the lid, then the lid flies open: a flash,
+// turning rays, a spray of coins and sparks. From an evolution chest the reborn weapon rises in violet light.
+// `done` is called once the scene has played (about a second) or when the player taps it.
+function chestScene(evoIcon, done) {
+  const cv = $('chestCv'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.imageSmoothingEnabled = false;
+  const OPEN = 0.55, END = 1.25, cx = W / 2, cy = H - 30;
+  const closed = renderer.sprite('chest'), open = renderer.sprite('chestOpen'), item = evoIcon ? renderer.sprite(evoIcon) : null;
+  const ray = evoIcon ? ['169,121,255', '255,213,74'] : ['255,213,74', '255,240,190'];
+  const bits = [];
+  let t0 = performance.now(), opened = false, over = false;
+  const finish = () => { if (over) return; over = true; done(); };
+  $('chestFx').onclick = finish;
+  sfx.play('chestshake');
+  function burst() {
+    opened = true;
+    sfx.play(evoIcon ? 'evoopen' : 'chestopen');
+    const coins = evoIcon ? 6 : 11;
+    for (let i = 0; i < coins; i++) bits.push({ coin: true, x: cx, y: cy - 6, vx: (Math.random() - 0.5) * 90, vy: -70 - Math.random() * 55, f: Math.random() * 4, t: 0 });
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, v = 25 + Math.random() * 60;
+      bits.push({ x: cx, y: cy - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 3 ? ray[0] : '255,255,255', t: 0 });
+    }
+    if (game.chestGold) { const g = $('chestGold'); g.innerHTML = `<img src="${icon('iCoin')}" alt="">+${game.chestGold}`; g.className = 'pop'; }
+  }
+  let last = 0;
+  function tick(now) {
+    if (over || !cv.isConnected) return;
+    const t = (now - t0) / 1000, dt = Math.min(0.05, t - last); last = t;
+    if (!opened && t >= OPEN) burst();
+    c.clearRect(0, 0, W, H);
+    // glow behind the chest: a seam of light before, a wide halo after
+    const k = opened ? Math.min(1, (t - OPEN) / 0.2) : t / OPEN;
+    const halo = c.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, opened ? 46 : 10 + k * 10);
+    halo.addColorStop(0, `rgba(${ray[1]},${(opened ? 0.55 : 0.35 * k).toFixed(2)})`); halo.addColorStop(1, `rgba(${ray[0]},0)`);
+    c.fillStyle = halo; c.fillRect(0, 0, W, H);
+    if (opened) {   // rays turning behind the open chest
+      const a0 = t * 0.7, len = 64 * Math.min(1, (t - OPEN) / 0.25);
+      const fade = [0, 1].map(j => {   // each ray fades out before the edge of the scene
+        const g = c.createRadialGradient(cx, cy - 6, 4, cx, cy - 6, len);
+        g.addColorStop(0, `rgba(${ray[j]},${(0.4 * k).toFixed(2)})`); g.addColorStop(1, `rgba(${ray[j]},0)`);
+        return g;
+      });
+      for (let i = 0; i < 12; i++) {
+        const a = a0 + i / 12 * Math.PI * 2;
+        c.fillStyle = fade[i % 2];
+        c.beginPath(); c.moveTo(cx, cy - 6);
+        c.lineTo(cx + Math.cos(a - 0.08) * len, cy - 6 + Math.sin(a - 0.08) * len);
+        c.lineTo(cx + Math.cos(a + 0.08) * len, cy - 6 + Math.sin(a + 0.08) * len);
+        c.fill();
+      }
+    }
+    // the chest, drawn at twice its size: rattling and hopping before it opens
+    let dx = 0, dy = 0;
+    if (!opened) { const amp = 0.4 + t * 2.6; dx = Math.round(Math.sin(t * 55) * amp); dy = t > 0.3 ? -Math.round(Math.abs(Math.sin(t * 24)) * 2) : 0; }
+    const img = opened ? open : closed, cw = img.width * 2, ch = img.height * 2;
+    c.drawImage(img, Math.round(cx - cw / 2) + dx, Math.round(cy + 15 - ch) + dy, cw, ch);
+    if (!opened && t > 0.15) {   // light leaking from under the lid
+      c.fillStyle = `rgba(255,240,190,${(0.4 + 0.6 * k).toFixed(2)})`;
+      c.fillRect(Math.round(cx - 14) + dx, Math.round(cy + 15 - ch + 12) + dy, 28, 1);
+    }
+    if (item) {   // the reborn weapon rises out of the chest
+      const q = Math.min(1, Math.max(0, (t - OPEN - 0.1) / 0.45)), e = 1 - (1 - q) * (1 - q);
+      if (q > 0) {
+        const iy = cy - 10 - e * 24 + Math.sin(t * 4) * 1.5;
+        const g2 = c.createRadialGradient(cx, iy, 1, cx, iy, 22);
+        g2.addColorStop(0, `rgba(230,210,255,${(0.7 * e).toFixed(2)})`); g2.addColorStop(1, 'rgba(169,121,255,0)');
+        c.fillStyle = g2; c.fillRect(cx - 24, iy - 24, 48, 48);
+        c.globalAlpha = Math.min(1, q * 2);
+        c.drawImage(item, Math.round(cx - item.width), Math.round(iy - item.height), item.width * 2, item.height * 2);
+        c.globalAlpha = 1;
+      }
+    }
+    for (const b of bits) {   // coins and sparks fly out and fall
+      b.t += dt; b.vy += (b.coin ? 170 : 60) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.coin) {
+        if (b.y > cy + 13) { b.y = cy + 13; b.vy *= -0.35; b.vx *= 0.6; }
+        c.globalAlpha = Math.max(0, Math.min(1, 1.6 - b.t));
+        const ci = renderer.sprite('coin', Math.floor(b.f + b.t * 12));
+        c.drawImage(ci, Math.round(b.x - ci.width / 2), Math.round(b.y - ci.height / 2));
+      } else {
+        c.globalAlpha = Math.max(0, 1 - b.t / 0.7);
+        c.fillStyle = `rgb(${b.c})`; c.fillRect(Math.round(b.x), Math.round(b.y), 1, 1);
+      }
+    }
+    c.globalAlpha = 1;
+    if (opened && opts.flash && t - OPEN < 0.25) {   // a white burst where the lid flew off
+      const f = c.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, 50);
+      f.addColorStop(0, `rgba(255,255,255,${(0.9 * (1 - (t - OPEN) / 0.25)).toFixed(2)})`); f.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = f; c.fillRect(0, 0, W, H);
+    }
+    if (t >= END) finish();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
+  const fresh = !game.offer;   // a reload shows the same cards again without the opening scene
   const choices = currentOffer(game);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
   persistRun();
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
   const sub = isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
+  const opening = isChest && fresh;
   mode = 'choice';
   input.reset();
   openPanel(`
     <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
     <p class="sub" id="choiceSub">${sub}</p>
-    <div class="cards" id="cards"></div>
+    ${opening ? '<div class="chestfx" id="chestFx"><canvas id="chestCv" width="120" height="84"></canvas><b id="chestGold"></b></div>' : ''}
+    <div class="cards${opening ? ' wait' : ''}" id="cards"></div>
     <div class="tweak" id="tweak"></div>
     ${tipHtml}
   `, 'choice');
@@ -6401,7 +6537,13 @@ function showChoice() {
     $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250); } };
     $('banishBtn').onclick = () => { banishing = !banishing; sfx.play('gem'); draw(0); };
   };
-  draw(350);
+  if (!opening) { draw(350); return; }
+  $('tweak').hidden = true;
+  chestScene(isEvo ? describeChoice(choices[0], game).icon : null, () => {
+    $('chestFx').classList.add('done');
+    $('cards').classList.remove('wait'); $('cards').classList.add('reveal');
+    draw(300);
+  });
 }
 
 function buildList() {

@@ -93,8 +93,12 @@ const META = {
   await wait(1500);
   check('алтарь: обет дан, полоса обета на экране', await game(() => !!window.__sr.game.vow && !document.getElementById('vowbar').hidden));
   await game(() => { const v = window.__sr.game.vow; v.k0 -= v.need; });
-  await wait(500);
-  check('алтарь: обет исполнен, сундук открыт', await game(() => window.__sr.game.vowsKept === 1 && !window.__sr.game.vow && document.querySelectorAll('.card').length > 0));
+  // the chest opens with a short scene first (Открытие сундука), then the cards come
+  const scene = await p.waitForSelector('#chestFx', { timeout: 3000 }).then(() => true, () => false);
+  const early = await game(() => document.querySelectorAll('.card').length);
+  await p.waitForSelector('.card', { timeout: 4000 }).catch(() => {});
+  check('алтарь: обет исполнен, сундук открылся сценой, потом карточки', await game(() => window.__sr.game.vowsKept === 1 && !window.__sr.game.vow && document.querySelectorAll('.card').length > 0) && scene && !early,
+    JSON.stringify({ scene, early }));
   await p.tap('.card[data-i="0"]'); await wait(300);
 
   // an elite comes with a gift, and the banner names it

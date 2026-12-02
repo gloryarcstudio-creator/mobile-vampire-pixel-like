@@ -737,6 +737,23 @@ function mkChest() {
   return PF.outline(p);
 }
 
+// the same chest with its lid thrown back: dark underside of the lid, a heap of gold shining inside
+function mkChestOpen() {
+  const p = PF.create(18, 19);
+  PF.box(p, 1.5, 1, 15, 6, R.wood.slice(0, 3), { r: 1.5 });   // the lid, seen from below
+  PF.line(p, 3, 5.5, 15, 5.5, R.wood[0]);
+  for (const x of [3, 14]) PF.box(p, x - 1, 1, 2.2, 6, R.steel.slice(0, 3), { r: 0.5 });
+  PF.box(p, 1, 9, 16, 9, R.wood, { r: 1 });   // the body
+  PF.ellipse(p, 9, 9.2, 6.6, 2.8, R.gold, { bias: 0.45 });   // gold heaped over the brim
+  for (const [x, y] of [[6, 8], [10, 7], [12, 9], [8, 9], [5, 10]]) PF.px(p, x, y, R.gold[3]);
+  PF.px(p, 9, 7, '#ffffff'); PF.px(p, 11, 8, R.gold[0]); PF.px(p, 7, 10, R.gold[1]);
+  for (const x of [3, 14]) PF.box(p, x - 1, 9.5, 2.2, 8.5, R.steel, { r: 0.5 });
+  PF.line(p, 2, 14, 15, 14, R.wood[1]);
+  PF.box(p, 7.5, 11, 3, 3.4, R.gold, { r: 0.8 });
+  PF.px(p, 9, 12.5, R.gold[0]);
+  return PF.outline(p);
+}
+
 function mkCompass() {
   const p = PF.create(14, 14);
   PF.ellipse(p, 7, 7, 6.2, 6.2, R.gold);
@@ -1661,6 +1678,7 @@ const SPRITES = {
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
   potion:   { n: 1, make: mkPotion },
   chest:    { n: 1, make: mkChest },
+  chestOpen:{ n: 1, make: mkChestOpen },
   magnet:   { n: 1, make: mkCompass },
   coin:     { n: 4, make: mkCoin },
   bolt:     { n: 1, make: mkBolt },

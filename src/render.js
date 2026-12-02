@@ -1066,5 +1066,6 @@ function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize, iconURL, spriteSize, mapPreviewURL, shake, setOptions };
+  const sprite = (name, f = 0) => SP[name][f % SP[name].length].n;   // a sprite frame's canvas, for scenes outside the field
+  return { draw, resize, iconURL, spriteSize, sprite, mapPreviewURL, shake, setOptions };
 }

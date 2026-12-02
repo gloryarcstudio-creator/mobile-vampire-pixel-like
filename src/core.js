@@ -1261,8 +1261,9 @@ function pickupSystem(s, dt) {
       if (p.kind === 'potion') { h.hp = Math.min(h.maxHp, h.hp + 30); s.events.push('heal'); }
       if (p.kind === 'chest') {
         s.pendingChests++; s.events.push('chest');
-        const [a, b] = CONFIG.gold.chest;
+        const [a, b] = CONFIG.gold.chest, had = s.gold;
         addGold(s, a + Math.floor(s.rng() * (b - a + 1)));
+        s.chestGold = s.gold - had;   // shown when the chest is opened
       }
       if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
       if (p.kind === 'scroll') thunderScroll(s);

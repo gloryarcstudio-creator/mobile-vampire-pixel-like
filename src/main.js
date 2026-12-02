@@ -531,20 +531,121 @@ function startGame(o) {
   mode = 'play';
 }
 
+// Открытие сундука: before a chest's cards a short scene plays on a small canvas that CSS scales up,
+// so it stays pixel art. The chest rattles, light leaks from under the lid, then the lid flies open: a flash,
+// turning rays, a spray of coins and sparks. From an evolution chest the reborn weapon rises in violet light.
+// `done` is called once the scene has played (about a second) or when the player taps it.
+function chestScene(evoIcon, done) {
+  const cv = $('chestCv'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.imageSmoothingEnabled = false;
+  const OPEN = 0.55, END = 1.25, cx = W / 2, cy = H - 30;
+  const closed = renderer.sprite('chest'), open = renderer.sprite('chestOpen'), item = evoIcon ? renderer.sprite(evoIcon) : null;
+  const ray = evoIcon ? ['169,121,255', '255,213,74'] : ['255,213,74', '255,240,190'];
+  const bits = [];
+  let t0 = performance.now(), opened = false, over = false;
+  const finish = () => { if (over) return; over = true; done(); };
+  $('chestFx').onclick = finish;
+  sfx.play('chestshake');
+  function burst() {
+    opened = true;
+    sfx.play(evoIcon ? 'evoopen' : 'chestopen');
+    const coins = evoIcon ? 6 : 11;
+    for (let i = 0; i < coins; i++) bits.push({ coin: true, x: cx, y: cy - 6, vx: (Math.random() - 0.5) * 90, vy: -70 - Math.random() * 55, f: Math.random() * 4, t: 0 });
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, v = 25 + Math.random() * 60;
+      bits.push({ x: cx, y: cy - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 3 ? ray[0] : '255,255,255', t: 0 });
+    }
+    if (game.chestGold) { const g = $('chestGold'); g.innerHTML = `<img src="${icon('iCoin')}" alt="">+${game.chestGold}`; g.className = 'pop'; }
+  }
+  let last = 0;
+  function tick(now) {
+    if (over || !cv.isConnected) return;
+    const t = (now - t0) / 1000, dt = Math.min(0.05, t - last); last = t;
+    if (!opened && t >= OPEN) burst();
+    c.clearRect(0, 0, W, H);
+    // glow behind the chest: a seam of light before, a wide halo after
+    const k = opened ? Math.min(1, (t - OPEN) / 0.2) : t / OPEN;
+    const halo = c.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, opened ? 46 : 10 + k * 10);
+    halo.addColorStop(0, `rgba(${ray[1]},${(opened ? 0.55 : 0.35 * k).toFixed(2)})`); halo.addColorStop(1, `rgba(${ray[0]},0)`);
+    c.fillStyle = halo; c.fillRect(0, 0, W, H);
+    if (opened) {   // rays turning behind the open chest
+      const a0 = t * 0.7, len = 64 * Math.min(1, (t - OPEN) / 0.25);
+      const fade = [0, 1].map(j => {   // each ray fades out before the edge of the scene
+        const g = c.createRadialGradient(cx, cy - 6, 4, cx, cy - 6, len);
+        g.addColorStop(0, `rgba(${ray[j]},${(0.4 * k).toFixed(2)})`); g.addColorStop(1, `rgba(${ray[j]},0)`);
+        return g;
+      });
+      for (let i = 0; i < 12; i++) {
+        const a = a0 + i / 12 * Math.PI * 2;
+        c.fillStyle = fade[i % 2];
+        c.beginPath(); c.moveTo(cx, cy - 6);
+        c.lineTo(cx + Math.cos(a - 0.08) * len, cy - 6 + Math.sin(a - 0.08) * len);
+        c.lineTo(cx + Math.cos(a + 0.08) * len, cy - 6 + Math.sin(a + 0.08) * len);
+        c.fill();
+      }
+    }
+    // the chest, drawn at twice its size: rattling and hopping before it opens
+    let dx = 0, dy = 0;
+    if (!opened) { const amp = 0.4 + t * 2.6; dx = Math.round(Math.sin(t * 55) * amp); dy = t > 0.3 ? -Math.round(Math.abs(Math.sin(t * 24)) * 2) : 0; }
+    const img = opened ? open : closed, cw = img.width * 2, ch = img.height * 2;
+    c.drawImage(img, Math.round(cx - cw / 2) + dx, Math.round(cy + 15 - ch) + dy, cw, ch);
+    if (!opened && t > 0.15) {   // light leaking from under the lid
+      c.fillStyle = `rgba(255,240,190,${(0.4 + 0.6 * k).toFixed(2)})`;
+      c.fillRect(Math.round(cx - 14) + dx, Math.round(cy + 15 - ch + 12) + dy, 28, 1);
+    }
+    if (item) {   // the reborn weapon rises out of the chest
+      const q = Math.min(1, Math.max(0, (t - OPEN - 0.1) / 0.45)), e = 1 - (1 - q) * (1 - q);
+      if (q > 0) {
+        const iy = cy - 10 - e * 24 + Math.sin(t * 4) * 1.5;
+        const g2 = c.createRadialGradient(cx, iy, 1, cx, iy, 22);
+        g2.addColorStop(0, `rgba(230,210,255,${(0.7 * e).toFixed(2)})`); g2.addColorStop(1, 'rgba(169,121,255,0)');
+        c.fillStyle = g2; c.fillRect(cx - 24, iy - 24, 48, 48);
+        c.globalAlpha = Math.min(1, q * 2);
+        c.drawImage(item, Math.round(cx - item.width), Math.round(iy - item.height), item.width * 2, item.height * 2);
+        c.globalAlpha = 1;
+      }
+    }
+    for (const b of bits) {   // coins and sparks fly out and fall
+      b.t += dt; b.vy += (b.coin ? 170 : 60) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.coin) {
+        if (b.y > cy + 13) { b.y = cy + 13; b.vy *= -0.35; b.vx *= 0.6; }
+        c.globalAlpha = Math.max(0, Math.min(1, 1.6 - b.t));
+        const ci = renderer.sprite('coin', Math.floor(b.f + b.t * 12));
+        c.drawImage(ci, Math.round(b.x - ci.width / 2), Math.round(b.y - ci.height / 2));
+      } else {
+        c.globalAlpha = Math.max(0, 1 - b.t / 0.7);
+        c.fillStyle = `rgb(${b.c})`; c.fillRect(Math.round(b.x), Math.round(b.y), 1, 1);
+      }
+    }
+    c.globalAlpha = 1;
+    if (opened && opts.flash && t - OPEN < 0.25) {   // a white burst where the lid flew off
+      const f = c.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, 50);
+      f.addColorStop(0, `rgba(255,255,255,${(0.9 * (1 - (t - OPEN) / 0.25)).toFixed(2)})`); f.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = f; c.fillRect(0, 0, W, H);
+    }
+    if (t >= END) finish();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
+  const fresh = !game.offer;   // a reload shows the same cards again without the opening scene
   const choices = currentOffer(game);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
   persistRun();
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
   const sub = isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
+  const opening = isChest && fresh;
   mode = 'choice';
   input.reset();
   openPanel(`
     <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
     <p class="sub" id="choiceSub">${sub}</p>
-    <div class="cards" id="cards"></div>
+    ${opening ? '<div class="chestfx" id="chestFx"><canvas id="chestCv" width="120" height="84"></canvas><b id="chestGold"></b></div>' : ''}
+    <div class="cards${opening ? ' wait' : ''}" id="cards"></div>
     <div class="tweak" id="tweak"></div>
     ${tipHtml}
   `, 'choice');
@@ -587,7 +688,13 @@ function showChoice() {
     $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250); } };
     $('banishBtn').onclick = () => { banishing = !banishing; sfx.play('gem'); draw(0); };
   };
-  draw(350);
+  if (!opening) { draw(350); return; }
+  $('tweak').hidden = true;
+  chestScene(isEvo ? describeChoice(choices[0], game).icon : null, () => {
+    $('chestFx').classList.add('done');
+    $('cards').classList.remove('wait'); $('cards').classList.add('reveal');
+    draw(300);
+  });
 }
 
 function buildList() {
