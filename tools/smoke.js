@@ -242,6 +242,10 @@ const META = {
     JSON.stringify({ runs: end.runs.length, first: end.runs[0], n: end.recs.n }));
   await p.tap('#menuBtn'); await wait(300); await p.tap('#chronBtn'); await wait(300);
   check('Летопись открывается', await game(() => document.querySelectorAll('.crow').length === 3 && document.querySelectorAll('.crec').length >= 4));
+  const hw = end.recs.heroes && end.recs.heroes.warden;   // the old save had no hero records: they are rebuilt from the kept runs
+  check('у героя свой счёт забегов и побед', hw && hw.runs === 3 && hw.wins === 1 && hw.best === 900 &&
+    await game(() => document.querySelectorAll('.crec.hero').length >= 8 && /победили Владыку 1 из \d/.test(document.body.textContent) && document.querySelectorAll('.crec.hero.won').length === 1),
+    JSON.stringify({ hw, cards: await game(() => document.querySelectorAll('.crec.hero').length) }));
 
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();

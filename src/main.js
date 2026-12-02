@@ -204,12 +204,17 @@ function showHelp(back) {
   $('helpBack').onclick = back;
 }
 
+// goals that add up across runs show how far along they are
+const ACH_SO_FAR = {
+  beasts: () => beastsKnown(meta).length, evoKinds: () => evolutionsKnown(meta).length,
+  heroesWon: () => heroesWon(meta), magpies: () => (meta.beasts && meta.beasts.magpie) || 0,
+};
 function showAchievements(back) {
   const rows = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
-    const done = meta.ach.includes(id);
+    const done = meta.ach.includes(id), far = !done && ACH_SO_FAR[a.stat] ? Math.min(a.goal, ACH_SO_FAR[a.stat]()) : -1;
     return `<div class="srow arow${done ? ' done' : ''}">
       <img src="${icon('iTrophy')}" alt="">
-      <div class="sinfo"><b>${a.name}</b><span>${a.text}</span></div>
+      <div class="sinfo"><b>${a.name}</b><span>${a.text}</span>${far >= 0 ? `<i class="afar"><em style="width:${Math.round(100 * far / a.goal)}%"></em><u>${far} из ${a.goal}</u></i>` : ''}</div>
       <span class="reward">${done ? 'Есть' : '+' + a.gold}</span>
     </div>`;
   }).join('');
@@ -256,6 +261,12 @@ function showChronicle(back) {
     return `<div class="crec${open ? '' : ' locked'}"><img src="${mapPic(id)}" alt=""><b>${MAPS[id].name}</b>
       ${r && r.runs ? `<span>Лучшее <em>${fmt(r.best)}</em></span><span>Побед <em>${r.wins}</em> из ${r.runs}</span>` : `<span>${open ? 'Ещё не было забегов' : 'Карта закрыта'}</span>`}</div>`;
   }).join('');
+  const HR = heroRecs(meta);
+  const heroCards = Object.keys(HEROES).map(id => {
+    const r = HR[id], open = heroUnlocked(meta, id);
+    return `<div class="crec hero${open ? '' : ' locked'}${r && r.wins ? ' won' : ''}"><img src="${portrait(id)}" alt=""><b>${HEROES[id].name}</b>
+      ${r && r.runs ? `<span>Лучшее <em>${fmt(r.best)}</em></span><span>Побед <em>${r.wins}</em> из ${r.runs}</span>` : `<span>${open ? 'Ещё не было забегов' : 'Герой не открыт'}</span>`}</div>`;
+  }).join('');
   const rows = (meta.runs || []).map(e => {
     const [label, cls] = CHRON_RES[e.r] || CHRON_RES.dead, hero = HEROES[e.h] ? e.h : 'wanderer';
     const arms = (e.w || []).filter(id => WEAPONS[id]).map(id => `<img src="${armPic(id, false, 2)}" alt="${WEAPONS[id].name}"${id === e.top ? ' class="top"' : ''}>`).join('');
@@ -270,6 +281,8 @@ function showChronicle(back) {
     <p class="sub">${R.n ? `${fmtNum(R.n)} ${runsWord(R.n)} · в бою ${hoursLabel(R.time || 0)} · побеждено ${fmtNum(R.kills || 0)}` : 'Здесь появятся твои забеги'}</p>
     <p class="lbl">Карты</p>
     <div class="crecs">${maps}</div>
+    <p class="lbl">Герои · победили Владыку ${heroesWon(meta)} из ${Object.keys(HEROES).length}</p>
+    <div class="crecs heroes">${heroCards}</div>
     <p class="lbl">Последние забеги${(meta.runs || []).length ? ` · ${meta.runs.length}` : ''}</p>
     <div class="slist chron">${rows || '<p class="cempty">Пока пусто. Сыграй забег, и он ляжет сюда строчкой.</p>'}</div>
     <button class="btn" id="chronBack">Готово</button>
@@ -463,12 +476,14 @@ const challengesOpen = () => meta.wins > 0 || best >= CHALLENGE_UNLOCK;
 function showHeroes() {
   sfx.unlock();
   mode = 'menu';
+  const HR = heroRecs(meta);
   const rows = Object.entries(HEROES).map(([id, h]) => {
-    const open = heroUnlocked(meta, id), w = WEAPONS[h.weapon];
+    const open = heroUnlocked(meta, id), w = WEAPONS[h.weapon], r = HR[id];
     const perks = h.perks.map(([sign, t]) => `<span class="${sign === '-' ? 'minus' : 'plus'}">${t}</span>`).join('');
+    const rec = r && r.runs ? `<span class="hrec">${r.wins ? `Побед ${r.wins} · ` : ''}лучшее ${fmt(r.best)}</span>` : '';
     return `<div class="hrow${id === meta.hero ? ' sel' : ''}${open ? '' : ' locked'}">
       <img class="pt" src="${portrait(id)}" alt="">
-      <div class="hinfo"><b>${h.name}</b><span class="hw"><img src="${icon(w.icon)}" alt="">${w.name}</span>${perks}</div>
+      <div class="hinfo"><b>${h.name}${r && r.wins ? `<img class="won" src="${icon('iLaurel')}" alt="Побеждал Владыку">` : ''}</b><span class="hw"><img src="${icon(w.icon)}" alt="">${w.name}</span>${perks}${rec}</div>
       ${open ? `<button class="pick" data-id="${id}">Играть</button>`
              : `<button class="buy" data-id="${id}" ${meta.gold < h.cost ? 'disabled' : ''}><img src="${icon('iCoin')}" alt="">${h.cost}</button>`}
     </div>`;

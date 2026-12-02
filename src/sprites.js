@@ -1019,6 +1019,16 @@ const ICON_MAKERS = {
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
+  iLaurel: p => {   // a golden laurel wreath, open at the top, tied with a red ribbon
+    for (const side of [-1, 1]) {
+      for (let i = 0; i <= 10; i++) { const a = Math.PI * (0.5 + i * 0.075); PF.px(p, 8 + side * Math.cos(a) * -5.2, 8.4 + Math.sin(a) * 5.2, R.gold[1]); }   // the stem
+      for (let i = 0; i < 4; i++) {   // leaves pointing out and up along it
+        const a = Math.PI * (0.62 + i * 0.2), cx = 8 + side * Math.cos(a) * -5.2, cy = 8.4 + Math.sin(a) * 5.2;
+        const nx = side * Math.cos(a) * -1, ny = Math.sin(a), tx = side * Math.sin(a), ty = -Math.cos(a) * -1;
+        PF.poly(p, [[cx, cy], [cx + nx * 2.6 + tx * 1.2, cy + ny * 2.6 - 1.4], [cx + tx * 2.2, cy - 2]], R.gold.slice(1), { rim: false, flat: 0.4 });
+      }
+    }
+    PF.box(p, 6.5, 13, 3, 2, R.red, { rim: false, flat: 0.6 }); PF.px(p, 6, 15, R.red[2]); PF.px(p, 10, 15, R.red[2]); },
   iHammer: p => { PF.capsule(p, 8, 6, 8, 14.5, 1, 1, R.wood); for (const y of [11, 13]) PF.line(p, 7, y, 9, y, R.leather[2]); PF.px(p, 8, 15, R.gold[2]);
     PF.box(p, 1.5, 0.5, 13, 6, R.steel, { r: 0.6, flat: 0.45 }); PF.line(p, 2, 1, 12, 1, R.steel[4]); PF.line(p, 2, 5, 13, 5, R.steel[1]);
     PF.box(p, 6.5, 5.5, 3, 2, R.gold, { r: 0.3, rim: false, flat: 0.7 }); PF.px(p, 8, 3, R.gold[3]); },

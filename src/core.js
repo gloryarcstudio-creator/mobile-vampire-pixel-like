@@ -1791,7 +1791,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -1842,10 +1842,29 @@ function chronicleEntry(s, result, day, gold) {
     w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
     n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0 };
 }
+// runs, wins and the longest run of each hero; an older save rebuilds them from the runs it still keeps
+function heroRecs(meta) {
+  const R = meta.recs = meta.recs || {};
+  if (!R.heroes) {
+    R.heroes = {};
+    for (const e of meta.runs || []) {
+      const hr = R.heroes[e.h] = R.heroes[e.h] || { runs: 0, wins: 0, best: 0 };
+      hr.runs++; if (e.r === 'win' || e.r === 'night') hr.wins++; hr.best = Math.max(hr.best, e.t || 0);
+    }
+  }
+  return R.heroes;
+}
+// how many heroes have beaten the Dusk Lord, this run's hero included once it has
+function heroesWon(meta, s) {
+  const H = meta ? heroRecs(meta) : {}, ids = new Set(Object.keys(H).filter(id => HEROES[id] && H[id].wins > 0));
+  if (s && s.won) ids.add(s.heroId);
+  return ids.size;
+}
 function bankChronicle(s, meta, e) {
   const R = meta.recs = meta.recs || {};
   R.n = R.n || 0; R.time = R.time || 0; R.kills = R.kills || 0; R.maps = R.maps || {};
   const mr = R.maps[e.m] = R.maps[e.m] || { runs: 0, wins: 0, best: 0 };
+  const H = heroRecs(meta), hr = H[e.h] = H[e.h] || { runs: 0, wins: 0, best: 0 };
   meta.runs = meta.runs || [];
   const prev = s.chronId ? meta.runs.find(x => x.id === s.chronId) : null;
   if (prev) {   // the night after a win: one run, one line
@@ -1854,11 +1873,12 @@ function bankChronicle(s, meta, e) {
   } else {
     R.n++; R.time += e.t; R.kills += e.k;
     mr.runs++; if (e.r === 'win') mr.wins++;
+    hr.runs++; if (e.r === 'win') hr.wins++;
     e.id = R.n; s.chronId = e.id;
     meta.runs.unshift(e);
     meta.runs.length = Math.min(meta.runs.length, CONFIG.chronicle.keep);
   }
-  mr.best = Math.max(mr.best, e.t);
+  mr.best = Math.max(mr.best, e.t); hr.best = Math.max(hr.best, e.t);
 }
 function bankBeasts(s, meta) {
   meta.beasts = meta.beasts || {};
