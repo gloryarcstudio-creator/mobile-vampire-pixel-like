@@ -11,11 +11,13 @@ function buildSprite(pixels) {
 }
 
 function createRenderer(canvas) {
-  const ctx = canvas.getContext('2d');
-  const low = document.createElement('canvas');
-  const l = low.getContext('2d');
+  // The visible canvas IS the low-res buffer; CSS upscales it by an exact integer with
+  // image-rendering: pixelated, so there is no full-screen blit at device resolution.
+  const l = canvas.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
+  let shakeAmp = 0, shakeT = 0, lastNow = 0;
+  function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
 
   const SP = {};
   for (const k in SPRITES) {
@@ -53,12 +55,13 @@ function createRenderer(canvas) {
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const cw = canvas.clientWidth, ch = canvas.clientHeight;
-    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-    const short = Math.min(canvas.width, canvas.height * 0.62);
+    const box = canvas.parentElement || document.body;
+    const dw = Math.round(box.clientWidth * dpr), dh = Math.round(box.clientHeight * dpr);
+    const short = Math.min(dw, dh * 0.62);
     scale = Math.max(1, Math.round(short / CONFIG.targetViewWidth));
-    W = Math.ceil(canvas.width / scale); H = Math.ceil(canvas.height / scale);
-    low.width = W; low.height = H;
+    W = Math.ceil(dw / scale); H = Math.ceil(dh / scale);
+    canvas.width = W; canvas.height = H;
+    canvas.style.width = (W * scale / dpr) + 'px'; canvas.style.height = (H * scale / dpr) + 'px';
     vignette = document.createElement('canvas'); vignette.width = W; vignette.height = H;
     const v = vignette.getContext('2d');
     const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
@@ -82,30 +85,60 @@ function createRenderer(canvas) {
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
   }
 
+  // soft glows are pre-rendered once per (colour, radius) and stamped with globalAlpha
+  const glowCache = new Map();
   function glow(x, y, r, color, a) {
-    const g = l.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color.replace('A', a)); g.addColorStop(1, color.replace('A', 0));
-    l.fillStyle = g; l.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-
-  function digits(x, y, n, color) {
-    const str = String(n), w = str.length * 4 - 1;
-    let px = Math.round(x - w / 2); const py = Math.round(y);
-    for (const ch of str) {
-      const d = DIGITS[ch.charCodeAt(0) - 48];
-      for (let i = 0; i < 15; i++) if (d[i] === '1') {
-        const dx = px + (i % 3), dy = py + Math.floor(i / 3);
-        l.fillStyle = '#120a1c'; l.fillRect(dx + 1, dy + 1, 1, 1); l.fillRect(dx - 1, dy, 1, 1);
-        l.fillStyle = color; l.fillRect(dx, dy, 1, 1);
-      }
-      px += 4;
+    r = Math.max(1, Math.round(r));
+    const key = color + r;
+    let c = glowCache.get(key);
+    if (!c) {
+      if (glowCache.size > 256) glowCache.clear();
+      c = document.createElement('canvas'); c.width = c.height = r * 2;
+      const gc = c.getContext('2d'), g = gc.createRadialGradient(r, r, 0, r, r, r);
+      g.addColorStop(0, color.replace('A', 1)); g.addColorStop(1, color.replace('A', 0));
+      gc.fillStyle = g; gc.fillRect(0, 0, r * 2, r * 2);
+      glowCache.set(key, c);
     }
+    const ga = l.globalAlpha;
+    l.globalAlpha = ga * Math.max(0, Math.min(1, a));
+    l.drawImage(c, Math.round(x) - r, Math.round(y) - r);
+    l.globalAlpha = ga;
   }
 
-  function draw(s, joy, focusY = 0.5) {
+  // outlined 3x5 digit glyphs, cached per colour and size
+  const glyphCache = new Map();
+  function glyph(ch, color, k) {
+    const key = ch + color + k;
+    let c = glyphCache.get(key);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = 3 * k + 2; c.height = 5 * k + 2;
+      const g = c.getContext('2d'), d = DIGITS[ch.charCodeAt(0) - 48];
+      for (const pass of [0, 1]) for (let i = 0; i < 15; i++) if (d[i] === '1') {
+        const dx = 1 + (i % 3) * k, dy = 1 + Math.floor(i / 3) * k;
+        if (pass === 0) { g.fillStyle = '#120a1c'; g.fillRect(dx - 1, dy - 1, k + 2, k + 2); }
+        else { g.fillStyle = color; g.fillRect(dx, dy, k, k); }
+      }
+      glyphCache.set(key, c);
+    }
+    return c;
+  }
+  function digits(x, y, n, color, k = 1) {
+    const str = String(n), w = (str.length * 4 - 1) * k;
+    let cx = Math.round(x - w / 2); const py = Math.round(y);
+    for (const ch of str) { l.drawImage(glyph(ch, color, k), cx - 1, py - 1); cx += 4 * k; }
+  }
+
+  function draw(s, joy, focusY = 0.5, dim = 0) {
     s.view.w = W / PPU; s.view.h = H / PPU;
     const h = s.hero;
-    const camX = Math.round(h.x * PPU - W / 2), camY = Math.round(h.y * PPU - H * focusY);
+    const now = performance.now() / 1000, fdt = Math.min(0.05, now - lastNow); lastNow = now;
+    let sx0 = 0, sy0 = 0;
+    if (shakeT > 0) {
+      shakeT -= fdt;
+      const a = shakeAmp * Math.max(0, shakeT / 0.3);
+      sx0 = Math.round((Math.random() * 2 - 1) * a); sy0 = Math.round((Math.random() * 2 - 1) * a);
+    }
+    const camX = Math.round(h.x * PPU - W / 2) + sx0, camY = Math.round(h.y * PPU - H * focusY) + sy0;
     const X = x => Math.round(x * PPU) - camX, Y = y => Math.round(y * PPU) - camY;
     l.imageSmoothingEnabled = false;
 
@@ -127,16 +160,18 @@ function createRenderer(canvas) {
       }
 
     // aura: warm disc with a ring of dancing flames
-    for (const w of s.weapons) if (w.id === 'aura') {
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
+      if (s.over) break;
+      const phx = w.id === 'phoenix';
       const R = w.radius * PPU, cx = X(h.x), cy = Y(h.y) + 6;
-      l.fillStyle = 'rgba(255,170,60,0.12)';
+      l.fillStyle = phx ? 'rgba(255,90,90,0.14)' : 'rgba(255,170,60,0.12)';
       l.beginPath(); l.ellipse(cx, cy, R, R * 0.78, 0, 0, Math.PI * 2); l.fill();
       l.fillStyle = 'rgba(255,200,90,0.10)';
       l.beginPath(); l.ellipse(cx, cy, R * 0.65, R * 0.5, 0, 0, Math.PI * 2); l.fill();
       const n = Math.max(8, Math.floor(R / 5));
       for (let i = 0; i < n; i++) {
         const a = i / n * Math.PI * 2 + s.t * 0.9;
-        spr('flame', Math.floor(s.t * 10 + i), cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.78 - 4);
+        spr(phx ? 'flameP' : 'flame', Math.floor(s.t * 10 + i), cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.78 - 4);
       }
     }
 
@@ -151,8 +186,23 @@ function createRenderer(canvas) {
     for (const p of s.pickups) {
       const px = X(p.x), py = Y(p.y);
       if (p.kind === 'chest') glow(px, py, 22, 'rgba(255,210,90,A)', 0.35 + Math.sin(s.t * 4) * 0.1);
+      if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
+      if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, 12);
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
+    }
+
+    // charge lanes: telegraph where a winding-up enemy is about to dash
+    for (const e of s.enemies) {
+      if (e.state !== 'windup') continue;
+      const C = ENEMIES[e.type].charge, k = 1 - e.stateT / C.windup;
+      const len = C.speed * C.dash * PPU, ex = X(e.x), ey = Y(e.y) + 5;
+      if (ex < -len || ey < -len || ex > W + len || ey > H + len) continue;
+      l.fillStyle = `rgba(255,70,90,${0.18 + 0.4 * k})`;
+      for (let d = 8; d < len; d += 5) {
+        const sz = d < len * k + 8 ? 3 : 2;
+        l.fillRect(Math.round(ex + e.cdx * d) - 1, Math.round(ey + e.cdy * d) - 1, sz, sz);
+      }
     }
 
     // actors sorted by y
@@ -163,6 +213,12 @@ function createRenderer(canvas) {
       if (a === h) {
         const sx = X(h.x), sy = Y(h.y);
         shadow(sx, sy + 12, 12);
+        if (s.over && !s.won) {   // fallen hero
+          const hs = SP.hero[4];
+          l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * Math.PI / 2);
+          l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
+          continue;
+        }
         const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr('hero', fr, sx, sy, h.facing < 0, h.hurt > 0);
@@ -178,16 +234,46 @@ function createRenderer(canvas) {
       const sx = X(a.x), sy = Y(a.y);
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
       const sz = SP[d.sprite][0];
-      if (!d.ghost) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
-      else shadow(sx, sy + sz.h / 2 + 3, 8);
-      const fr = Math.floor(s.t * (d.wobble ? 12 : 7) + a.phase);
-      const bob = d.ghost ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
-      if (a.boss) glow(sx, sy, 36, 'rgba(255,120,40,A)', 0.12);
-      spr(d.sprite, fr, sx, sy + bob, h.x < a.x, a.flash > 0, d.ghost ? 0.85 : undefined);
+      if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
+      else shadow(sx, sy + sz.h / 2 + 3, d.float ? 22 : 8);
+      const fr = Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const bob = d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
+      if (d.lord && a.state === 'cast') {   // gathering ring before a volley
+        const k = 1 - a.stateT / d.lord.windup, rr = Math.round((1 - k) * 46 + 12);
+        l.globalAlpha = 0.3 + k * 0.6; l.strokeStyle = '#ff5a8a'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      }
+      if (a.elite) {
+        const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((fr % list.length) + list.length) % list.length];
+        const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x, img = a.flash > 0 ? (flip ? im.wf : im.wn) : (flip ? im.f : im.n);
+        glow(sx, sy, 26, 'rgba(255,210,80,A)', 0.35 + Math.sin(s.t * 6) * 0.1);
+        const dw = Math.round(im.w * k), dh = Math.round(im.h * k);
+        if (d.ghost) l.globalAlpha = 0.85;
+        l.drawImage(img, Math.round(sx - dw / 2), Math.round(sy + bob - dh / 2 - (k - 1) * 4), dw, dh);
+        l.globalAlpha = 1;
+        // crown marker
+        l.fillStyle = '#ffd54a'; const cy0 = Math.round(sy - dh / 2 - (k - 1) * 4 - 5);
+        l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
+        continue;
+      }
+      const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
+      const flip = charging ? a.cdx < 0 : h.x < a.x;
+      const jit = a.state === 'windup' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const afr = a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
+      spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0, d.ghost ? 0.85 : undefined);
+      if (a.state === 'cast') {
+        const k = 1 - a.stateT / (d.ranged || d.lord).windup;
+        const ox = d.lord ? 14 : 6, oy = d.lord ? -21 : -10;
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), 'rgba(255,60,110,A)', 0.5 + k * 0.4);
+        l.globalCompositeOperation = 'source-over';
+      }
     }
 
     // orbit blades with a faint trail
-    for (const w of s.weapons) if (w.id === 'orbit') {
+    for (const w of s.weapons) if ((WEAPONS[w.id].kind === 'orbit' || w.id === 'orbit') && !s.over) {
+      const big = w.id === 'maelstrom';
       const R = w.st.radius * s.stats.area * PPU;
       for (const b of w.blades) {
         for (let k = 1; k <= 3; k++) {
@@ -195,30 +281,73 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(185,239,255,${0.35 - k * 0.1})`;
           l.fillRect(Math.round(X(h.x) + Math.cos(ta) * R) - 1, Math.round(Y(h.y) + Math.sin(ta) * R) - 1, 3, 3);
         }
-        spr('blade', 0, X(b.x), Y(b.y));
+        spr(big ? 'bladeBig' : 'blade', 0, X(b.x), Y(b.y));
       }
     }
 
     // projectiles
     l.globalCompositeOperation = 'lighter';
+    for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'bolt') {
-      glow(X(p.x), Y(p.y), 9, 'rgba(160,100,255,A)', 0.5);
+      glow(X(p.x), Y(p.y), p.star ? 11 : 9, p.star ? 'rgba(255,200,80,A)' : 'rgba(160,100,255,A)', 0.5);
       for (let k = 1; k <= 3; k++) {
-        l.fillStyle = `rgba(185,140,255,${0.5 - k * 0.13})`;
+        l.fillStyle = p.star ? `rgba(255,220,120,${0.55 - k * 0.13})` : `rgba(185,140,255,${0.5 - k * 0.13})`;
         l.fillRect(Math.round(X(p.x - p.vx * 0.012 * k)) - 1, Math.round(Y(p.y - p.vy * 0.012 * k)) - 1, 3 - (k > 2), 3 - (k > 2));
       }
     }
     l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
-      if (p.kind === 'bolt') spr('bolt', 0, X(p.x), Y(p.y));
-      else if (p.kind === 'axe') {
+      if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'axe' || p.kind === 'whirl') {
         const sa = SP.axe[0];
         l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(Math.round(p.rot / (Math.PI / 4)) * (Math.PI / 4));
         l.drawImage(p.vx < 0 ? sa.f : sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
       }
     }
 
+    // dusk: the world darkens as the late game sets in; enemy orbs stay bright on top
+    const duskK = s.won ? 0 : Math.max(0, Math.min(1, (s.t / 60 - CONFIG.late.from) / 4));
+    if (duskK > 0) { l.fillStyle = `rgba(24,12,64,${(duskK * 0.24).toFixed(3)})`; l.fillRect(0, 0, W, H); }
+
+    // enemy orbs
+    l.globalCompositeOperation = 'lighter';
+    for (const z of s.hazards) {
+      if (z.dead) continue;
+      const zx = X(z.x), zy = Y(z.y);
+      if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
+      glow(zx, zy, 10 + Math.sin(s.t * 12 + z.x) * 1.5, 'rgba(255,50,100,A)', 0.55);
+      for (let k = 1; k <= 3; k++) {
+        l.fillStyle = `rgba(255,90,140,${0.5 - k * 0.13})`;
+        l.fillRect(Math.round(X(z.x - z.vx * 0.04 * k)) - 1, Math.round(Y(z.y - z.vy * 0.04 * k)) - 1, 3 - (k > 1), 3 - (k > 1));
+      }
+    }
+    l.globalCompositeOperation = 'source-over';
+    for (const z of s.hazards) if (!z.dead) spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
+
     // effects
+    for (const f of s.fx) {
+      if (f.type === 'die') {
+        const k = f.t / f.life, sp = SP[f.sprite][0];
+        const dw = Math.round(sp.w * (1 + k * 0.5)), dh = Math.max(1, Math.round(sp.h * (1 - k)));
+        l.globalAlpha = 1 - k;
+        l.drawImage(f.flip ? sp.wf : sp.wn, X(f.x) - Math.floor(dw / 2), Y(f.y) + Math.floor(sp.h / 2) - dh, dw, dh);
+        l.globalAlpha = 1;
+      } else if (f.type === 'puff') {
+        const k = f.t / f.life, r = f.r * PPU * (0.6 + k);
+        l.fillStyle = `rgba(220,215,235,${0.45 * (1 - k)})`;
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + f.x;
+          const pr = Math.max(1, Math.round(3 * (1 - k) + 1));
+          l.fillRect(Math.round(X(f.x) + Math.cos(a) * r) - pr, Math.round(Y(f.y) + Math.sin(a) * r * 0.5) - pr, pr * 2, pr * 2);
+        }
+      } else if (f.type === 'ring') {
+        const k = f.t / f.life, r = f.r * PPU * (0.25 + 0.75 * Math.sqrt(k));
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = f.c; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(X(f.x), Y(f.y) + 4, r, r * 0.78, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      }
+    }
     for (const f of s.fx) {
       if (f.type === 'spark') {
         l.globalAlpha = 1 - f.t / f.life;
@@ -229,12 +358,13 @@ function createRenderer(canvas) {
       } else if (f.type === 'zap') {
         const rng = makeRng(f.seed + Math.floor(s.t * 30));
         const tx = X(f.x), ty = Y(f.y);
-        const sx0 = tx + (rng() - 0.5) * 30;
-        const pts = [[sx0, 0]];
-        const steps = 9;
+        const chain = f.fromX !== undefined;
+        const sx0 = chain ? X(f.fromX) : tx + (rng() - 0.5) * 30, sy0 = chain ? Y(f.fromY) : 0;
+        const pts = [[sx0, sy0]];
+        const steps = chain ? 5 : 9;
         for (let i = 1; i <= steps; i++) {
           const k = i / steps;
-          pts.push([sx0 + (tx - sx0) * k + (i < steps ? (rng() - 0.5) * 14 : 0), ty * k]);
+          pts.push([sx0 + (tx - sx0) * k + (i < steps ? (rng() - 0.5) * (chain ? 8 : 14) : 0), sy0 + (ty - sy0) * k]);
         }
         const fade = 1 - f.t / f.life;
         l.globalAlpha = fade;
@@ -250,7 +380,9 @@ function createRenderer(canvas) {
     }
     for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
-      digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
+      if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
+      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
       l.globalAlpha = 1;
     }
 
@@ -262,21 +394,35 @@ function createRenderer(canvas) {
     }
     if (h.hurt > 0) { l.fillStyle = 'rgba(224,67,63,0.15)'; l.fillRect(0, 0, W, H); }
 
-    // blit
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(low, 0, 0, W * scale, H * scale);
+    // arrow toward an off-screen boss
+    if (s.boss && !s.over) {
+      const bx = X(s.boss.x), by = Y(s.boss.y), m = 16;
+      if (bx < 0 || by < 0 || bx > W || by > H) {
+        const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
+        const t = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
+        const ax = cx + dx * t, ay = cy + dy * t, a = Math.atan2(dy, dx);
+        const pulse = 1 + Math.sin(s.t * 8) * 0.15;
+        l.save(); l.translate(Math.round(ax), Math.round(ay)); l.rotate(a); l.scale(pulse, pulse);
+        l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
+        l.fillStyle = '#e0433f'; l.beginPath(); l.moveTo(7, 0); l.lineTo(-4, -5); l.lineTo(-1.5, 0); l.lineTo(-4, 5); l.closePath(); l.fill();
+        l.restore();
+      }
+    }
+    if (dim > 0) { l.fillStyle = `rgba(30,4,16,${dim * 0.6})`; l.fillRect(0, 0, W, H); }
 
-    // virtual joystick (device pixels, crisp)
-    if (joy && joy.active) {
-      const ox = joy.ox * dpr, oy = joy.oy * dpr, kx = joy.kx * dpr, ky = joy.ky * dpr, R = joy.R * dpr;
-      ctx.lineWidth = 3 * dpr;
-      ctx.strokeStyle = 'rgba(255,245,220,0.5)'; ctx.fillStyle = 'rgba(20,10,40,0.25)';
-      ctx.beginPath(); ctx.arc(ox, oy, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,213,74,0.85)';
-      ctx.beginPath(); ctx.arc(kx, ky, R * 0.42, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(27,18,38,0.8)'; ctx.stroke();
+    // virtual joystick: two DOM circles, crisp at any pixel ratio
+    const on = !!(joy && joy.active);
+    if (on !== joyOn) { joyOn = on; joyEl.style.display = on ? 'block' : 'none'; }
+    if (on) {
+      const t1 = `translate(${joy.ox}px,${joy.oy}px)`, t2 = `translate(${joy.kx - joy.ox}px,${joy.ky - joy.oy}px)`;
+      if (t1 !== joyT1) { joyT1 = t1; joyEl.style.transform = t1; }
+      if (t2 !== joyT2) { joyT2 = t2; joyKnob.style.transform = t2; }
     }
   }
+  const joyEl = document.createElement('div'), joyKnob = document.createElement('i');
+  joyEl.className = 'joy'; joyEl.appendChild(joyKnob);
+  (canvas.parentElement || document.body).appendChild(joyEl);
+  let joyOn = false, joyT1 = '', joyT2 = '';
 
   function iconURL(name, px = 3) {
     const s = SP[name][0];
@@ -287,5 +433,5 @@ function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize, iconURL };
+  return { draw, resize, iconURL, shake };
 }

@@ -12,10 +12,17 @@ const CONFIG = {
   xpForLevel: (lvl) => Math.round(4 + (lvl - 1) * 3 + Math.pow(lvl - 1, 1.45)),
   spawn: { base: 1.0, perMin: 1.3, max: 14 },   // enemies per second
   hpScalePerMin: 0.25,                           // enemy HP multiplier growth
+  late: { from: 8, hp: 0.06, dmg: 0.012, spawnMax: 24, spawnPerMin: 2 },   // after minute 8 growth turns quadratic
+  finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
   bossEvery: 180,                                // seconds
   swarmEvery: 70,                                // seconds, ring of bats
   potionChance: 0.012,
+  magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
+  critChance: 0.08, critMult: 2,
+  levelUpWave: { radius: 48, push: 260 },
+  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
+  gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -83,6 +90,37 @@ const WEAPONS = {
   },
 };
 
+// Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
+// `kind` reuses a base behaviour in core.js; extra flags switch on the evolved twist.
+const WEAPONS_EVOLVED = {
+  starfall: {
+    name: 'Звёздный ливень', icon: 'iStarfall', kind: 'bolt', from: 'bolt', needs: 'tome', evolved: true, max: 1,
+    desc: 'Золотые звёзды сами доворачивают к врагам и прошивают их насквозь.',
+    base: { dmg: 26, cd: 0.45, speed: 210, count: 4, pierce: 4, homing: 1 },
+  },
+  maelstrom: {
+    name: 'Ледяной вихрь', icon: 'iMaelstrom', kind: 'orbit', from: 'orbit', needs: 'area', evolved: true, max: 1,
+    desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются.',
+    base: { dmg: 20, count: 6, radius: 34, spin: 3.8, hitCd: 0.35, slow: 1.2 },
+  },
+  phoenix: {
+    name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
+    desc: 'Широкий круг огня жжёт чаще и лечит героя, пока кого-то жжёт.',
+    base: { dmg: 11, radius: 42, tick: 0.3, heal: 0.6 },
+  },
+  wrath: {
+    name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,
+    desc: 'Град молний, каждая перескакивает ещё на двух врагов рядом.',
+    base: { dmg: 46, cd: 1.2, count: 6, splash: 18, chain: 2 },
+  },
+  axewhirl: {
+    name: 'Вихрь секир', icon: 'iAxeWhirl', kind: 'axewhirl', from: 'axe', needs: 'armor', evolved: true, max: 1,
+    desc: 'Секиры раскручиваются спиралью вокруг героя и возвращаются.',
+    base: { dmg: 42, cd: 2.6, count: 4, range: 70, life: 2.4 },
+  },
+};
+Object.assign(WEAPONS, WEAPONS_EVOLVED);
+
 // Passives: each level adds `per` to hero stat `stat`.
 const PASSIVES = {
   might:  { name: 'Кулак великана',    icon: 'iMight',  max: 5, stat: 'might',  per: 0.10, text: '+10% урона' },
@@ -95,7 +133,23 @@ const PASSIVES = {
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0 };
+
+// Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
+// cost(level) is the price of reaching that level (1-based).
+const SHRINE = {
+  might:   { name: 'Сила предков',     icon: 'iMight',  max: 5, stat: 'might',   per: 0.05, text: '+5% урона',             base: 30 },
+  vigor:   { name: 'Крепость',          icon: 'iHeart',  max: 5, stat: 'maxHp',   per: 10,   text: '+10 к здоровью',        base: 25 },
+  swift:   { name: 'Лёгкий шаг',        icon: 'iHaste',  max: 3, stat: 'speed',   per: 0.04, text: '+4% скорости',          base: 35 },
+  pull:    { name: 'Притяжение',        icon: 'iMagnet', max: 3, stat: 'magnet',  per: 0.15, text: '+15% радиуса сбора',    base: 25 },
+  mend:    { name: 'Живая вода',        icon: 'iRegen',  max: 3, stat: 'regen',   per: 0.1,  text: '+0.1 здоровья в секунду', base: 40 },
+  guard:   { name: 'Закалка',           icon: 'iArmor',  max: 2, stat: 'armor',   per: 1,    text: 'Удары по тебе слабее на 1', base: 60 },
+  wisdom:  { name: 'Мудрость',          icon: 'iBook',   max: 5, stat: 'growth',  per: 0.08, text: '+8% опыта',             base: 30 },
+  greed:   { name: 'Жадность',          icon: 'iCoin',   max: 5, stat: 'greed',   per: 0.10, text: '+10% золота',           base: 20 },
+  luck:    { name: 'Удача',             icon: 'iStarfall', max: 3, stat: 'crit',  per: 0.02, text: '+2% шанса крита',       base: 45 },
+  revive:  { name: 'Второе дыхание',    icon: 'iAnkh',   max: 1, stat: 'revives', per: 1,    text: 'Один раз за забег встаёшь с половиной здоровья', base: 150 },
+};
+const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));
 
 // Enemies. `from` = second when the type starts spawning.
 const ENEMIES = {
@@ -104,7 +158,15 @@ const ENEMIES = {
   skeleton: { name: 'Костяной воин',    sprite: 'skeleton', hp: 20,  speed: 26, dmg: 8,  r: 5,  xp: 2, from: 70,  weight: 7 },
   wraith:   { name: 'Блуждающий дух',   sprite: 'wraith',   hp: 16,  speed: 44, dmg: 9,  r: 5,  xp: 3, from: 140, weight: 5, ghost: true },
   troll:    { name: 'Топяной тролль',   sprite: 'troll',    hp: 80,  speed: 18, dmg: 14, r: 7,  xp: 8, from: 200, weight: 3 },
+  ooze:     { name: 'Лиловый студень',  sprite: 'ooze',     hp: 30,  speed: 16, dmg: 9,  r: 7,  xp: 2, from: 170, weight: 3, split: { into: 'slime', n: 3 } },
+  shaman:   { name: 'Гоблин-шаман',     sprite: 'shaman',   hp: 22,  speed: 26, dmg: 6,  r: 5,  xp: 4, from: 270, weight: 3,
+              ranged: { keep: 62, every: 3.2, windup: 0.55, speed: 58, dmg: 7, r: 3, life: 4 } },
+  boar:     { name: 'Клыкастый вепрь',  sprite: 'boar',     hp: 42,  speed: 30, dmg: 12, r: 6,  xp: 5, from: 360, weight: 3,
+              charge: { range: 70, windup: 0.7, dash: 0.55, speed: 165, rest: 0.5, cd: 2.6 } },
   golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
+  dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
+              lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
+                      summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

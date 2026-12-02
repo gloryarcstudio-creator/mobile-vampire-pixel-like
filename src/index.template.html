@@ -15,7 +15,9 @@
 html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #app{position:fixed;inset:0}
-#screen{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated;display:block}
+#screen{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;image-rendering:pixelated;display:block}
+.joy{position:fixed;left:0;top:0;width:92px;height:92px;margin:-49px 0 0 -49px;border:3px solid rgba(255,245,220,.5);border-radius:50%;background:rgba(20,10,40,.25);pointer-events:none;display:none}
+.joy i{position:absolute;left:50%;top:50%;width:39px;height:39px;margin:-22.5px 0 0 -22.5px;border:3px solid rgba(27,18,38,.8);border-radius:50%;background:rgba(255,213,74,.85)}
 #hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 6px) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));pointer-events:none}
 .xp{position:relative;height:16px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--gold2)}
 #xpfill{height:100%;width:0;background:linear-gradient(#7fb0ff,#3d6fd1);transition:width .12s}
@@ -31,6 +33,14 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 .kills{display:flex;align-items:center;gap:4px;font:9px/1 "Press Start 2P",monospace;text-shadow:1px 1px 0 var(--edge)}
 .kills img{width:16px;height:16px;image-rendering:pixelated}
 #pauseBtn{pointer-events:auto;width:40px;height:40px;border:2px solid var(--edge);background:var(--stone);box-shadow:inset 0 0 0 2px var(--gold2);color:var(--gold);font:12px/1 "Press Start 2P",monospace;cursor:pointer}
+#banner{margin:14px auto 0;width:max-content;max-width:100%;padding:8px 14px;background:rgba(18,10,28,.85);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--gold2);font:9px/1.5 "Press Start 2P",monospace;color:var(--ink);text-align:center;text-shadow:1px 1px 0 var(--edge)}
+#banner.boss{box-shadow:inset 0 0 0 2px var(--red);color:#ffb0a8}
+#banner.good{box-shadow:inset 0 0 0 2px var(--teal);color:#c6f1ff}
+#banner.show{animation:bannerIn 2.6s steps(12) forwards}
+@keyframes bannerIn{0%{opacity:0;transform:translateY(-8px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+.xp.flash{animation:xpFlash .6s steps(6)}
+@keyframes xpFlash{0%,50%{box-shadow:0 0 0 2px #fff,0 0 12px 2px var(--gold)}100%{box-shadow:0 0 0 2px var(--gold2)}}
+@media (prefers-reduced-motion:reduce){#banner.show,.xp.flash{animation:none}}
 #bossbar{margin:10px auto 0;max-width:320px;text-align:center}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 #bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
@@ -42,6 +52,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 h1{font:24px/1.35 "Press Start 2P",monospace;color:var(--gold);text-shadow:3px 3px 0 var(--edge),-1px -1px 0 #7a4f1a;margin:4px 0 16px;letter-spacing:-.02em}
 h2{font:16px/1.4 "Press Start 2P",monospace;color:var(--gold);text-shadow:2px 2px 0 var(--edge);margin:0 0 8px}
 h2.dead{color:var(--red)}
+.wins{font:9px/1.6 "Press Start 2P",monospace;color:var(--teal);margin:6px 0 0}
 .lead{font-size:17px;color:var(--ink);margin:0 0 20px}
 .sub{color:var(--mute);margin:0 0 16px}
 .hint{color:var(--mute);font-size:14px;margin:18px 0 0}
@@ -59,11 +70,29 @@ h2.dead{color:var(--red)}
 .cname{font-weight:700;font-size:17px;color:var(--gold)}
 .badge{font:8px/1 "Press Start 2P",monospace;padding:4px 5px;background:var(--edge);color:var(--mute);white-space:nowrap}
 .badge.new{background:var(--teal);color:var(--edge)}
+.badge.evo{background:var(--gold);color:#2a1606}
+.chint{grid-column:2/4;font-size:13px;color:var(--teal)}
 .ctext{grid-column:2/4;font-size:15px;color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
 .stats div{background:var(--edge);padding:10px 4px}
 .stats b{display:block;font:14px/1.2 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap}
 .stats span{font-size:13px;color:var(--mute)}
+.btn img{width:20px;height:20px;image-rendering:pixelated;vertical-align:-5px;margin-right:8px}
+.purse{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 12px;color:var(--mute)}
+.purse img{width:24px;height:24px;image-rendering:pixelated}
+.purse b{font:13px/1 "Press Start 2P",monospace;color:var(--gold)}
+.panel.shrine{width:min(460px,100%)}
+.slist{display:grid;gap:6px;text-align:left;max-height:min(56vh,520px);overflow-y:auto;padding-right:2px}
+.srow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px}
+.srow img{width:36px;height:36px;image-rendering:pixelated}
+.sinfo{display:grid;gap:2px}
+.sinfo b{color:var(--gold);font-weight:700;font-size:15px}
+.sinfo span{font-size:13px;color:var(--ink)}
+.pips{display:flex;gap:3px;margin-top:2px}
+.pips i{width:10px;height:6px;background:#3a2a66}
+.pips i.on{background:var(--gold)}
+.buy{min-width:64px;min-height:44px;border:2px solid var(--edge);background:var(--gold);color:#2a1606;font:10px/1 "Press Start 2P",monospace;box-shadow:inset 0 -3px 0 var(--gold2);cursor:pointer}
+.buy:disabled{background:var(--stone2);color:var(--mute);box-shadow:none;cursor:default}
 .build{list-style:none;margin:6px 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}
 .build li{display:flex;align-items:center;gap:6px;background:var(--edge);padding:5px 6px;font-size:14px}
 .build img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
@@ -75,16 +104,18 @@ h2.dead{color:var(--red)}
 <div id="app">
   <canvas id="screen"></canvas>
   <div id="hud" hidden>
-    <div class="xp"><div id="xpfill"></div><span id="lvl">Ур. 1</span></div>
+    <div class="xp" id="xpbox"><div id="xpfill"></div><span id="lvl">Ур. 1</span></div>
     <div class="bar">
       <div id="slots"></div>
       <div id="timer">00:00</div>
       <div class="right">
+        <span class="kills"><img id="coinIcon" alt=""><span id="gold">0</span></span>
         <span class="kills"><img id="skull" alt=""><span id="kills">0</span></span>
         <button id="pauseBtn" aria-label="Пауза">II</button>
       </div>
     </div>
-    <div id="bossbar" hidden><span>Каменный страж</span><div><i id="bossfill"></i></div></div>
+    <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
+    <div id="banner" hidden></div>
   </div>
   <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 </div>

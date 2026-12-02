@@ -14,19 +14,24 @@ function createGame(seed, opts = {}) {
     t: 0,
     rng: makeRng(seed ?? (Date.now() & 0x7fffffff)),
     god: !!opts.god,
+    meta: opts.meta || {},             // shrine levels bought between runs
+    gold: 0, revivesUsed: 0,
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, moving: false, iframes: 0, hurt: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
-    enemies: [], projectiles: [], gems: [], pickups: [], fx: [],
+    enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     kills: 0, pendingLevels: 0, pendingChests: 0,
-    spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextSwarm: CONFIG.swarmEvery,
+    spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
+    dusk: false,                       // late game has begun (minute CONFIG.late.from)
+    finale: false, won: false,         // the Dusk Lord has come / has been beaten
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
   addWeapon(s, 'bolt');
   recalcStats(s);
+  s.hero.hp = s.hero.maxHp;
   return s;
 }
 
@@ -49,6 +54,7 @@ function addWeapon(s, id) {
 
 function recalcStats(s) {
   const st = { ...BASE_STATS };
+  for (const id in s.meta) if (SHRINE[id]) st[SHRINE[id].stat] += SHRINE[id].per * Math.min(s.meta[id], SHRINE[id].max);
   for (const id in s.passives) {
     const p = PASSIVES[id];
     st[p.stat] += p.per * s.passives[id];
@@ -84,27 +90,62 @@ function stepGame(s, dt, input) {
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
+  hazardSystem(s, dt);
   pickupSystem(s, dt);
   fxSystem(s, dt);
 
   // cleanup
   if (s.enemies.some(e => e.dead)) s.enemies = s.enemies.filter(e => !e.dead);
+  if (s.hazards.some(z => z.dead)) s.hazards = s.hazards.filter(z => !z.dead);
   if (s.boss && s.boss.dead) s.boss = null;
+  if (s.won) { s.over = true; return; }
 
   if (s.god) h.hp = h.maxHp;
-  if (h.hp <= 0) { h.hp = 0; s.over = true; s.events.push('gameover'); }
+  if (h.hp <= 0 && s.revivesUsed < s.stats.revives) {
+    s.revivesUsed++;
+    h.hp = h.maxHp * 0.5; h.iframes = 2.5;
+    for (const e of s.enemies) {
+      if (e.boss) continue;
+      const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 90) { e.kbx += dx / d * 420; e.kby += dy / d * 420; }
+    }
+    addFx(s, { type: 'ring', x: h.x, y: h.y, r: 90, c: '#ffffff', t: 0, life: 0.7 });
+    clearHazards(s, h.x, h.y, 90);
+    s.events.push('revive');
+  }
+  if (h.hp <= 0) {
+    h.hp = 0; s.over = true; s.events.push('gameover');
+    clearHazards(s, h.x, h.y, 1e9);
+    for (let i = 0; i < 30; i++) {
+      const a = s.rng() * Math.PI * 2, v = 20 + s.rng() * 70;
+      addFx(s, { type: 'spark', x: h.x, y: h.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 3 ? '#e0433f' : '#4b84e6', t: 0, life: 0.6 + s.rng() * 0.6 });
+    }
+  }
 }
 
 // ---------- spawning ----------
 
+// Difficulty curves: linear early, quadratic once dusk falls.
+function lateMinutes(s) { return Math.max(0, s.t / 60 - CONFIG.late.from); }
+function enemyHpMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.hpScalePerMin * m + CONFIG.late.hp * L * L; }
+function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.dmgScalePerMin * m + CONFIG.late.dmg * L * L; }
+
 function spawnSystem(s, dt) {
   const minutes = s.t / 60;
-  const rate = Math.min(CONFIG.spawn.max, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes);
+  const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
+  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale ? CONFIG.finale.spawnMul : 1);
+  if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
+  if (!s.finale && s.t >= CONFIG.finale.at) {
+    s.finale = true;
+    s.boss = spawnEnemy(s, 'dusklord');
+    s.events.push('finale');
+  }
   s.spawnAcc += rate * dt;
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
     if (s.enemies.length < CONFIG.maxEnemies) spawnEnemy(s, pickEnemyType(s));
   }
+  if (s.finale) return;   // only the Lord and his summons from here on
   if (s.t >= s.nextSwarm) {
     s.nextSwarm += CONFIG.swarmEvery;
     const n = 18 + Math.floor(minutes * 4);
@@ -114,6 +155,12 @@ function spawnSystem(s, dt) {
       spawnEnemy(s, s.t > 150 ? 'wraith' : 'bat', s.hero.x + Math.cos(a) * R, s.hero.y + Math.sin(a) * R);
     }
     s.events.push('swarm');
+  }
+  if (s.t >= s.nextElite) {
+    s.nextElite += CONFIG.elite.every;
+    const e = spawnEnemy(s, pickEnemyType(s));
+    e.elite = true; e.hp *= CONFIG.elite.hpMul; e.maxHp = e.hp; e.r *= 1.6; e.xp *= CONFIG.elite.xpMul; e.speed *= 0.85;
+    s.events.push('elite');
   }
   if (s.t >= s.nextBoss) {
     s.nextBoss += CONFIG.bossEvery;
@@ -145,16 +192,19 @@ function spawnEnemy(s, type, x, y) {
     const R = Math.hypot(s.view.w, s.view.h) / 2 + 10 + s.rng() * 20;
     x = h.x + Math.cos(a) * R; y = h.y + Math.sin(a) * R;
   }
-  const minutes = s.t / 60;
-  const hpMul = 1 + CONFIG.hpScalePerMin * minutes;
+  const hpMul = enemyHpMul(s), dmgMul = enemyDmgMul(s);
   const e = {
     id: s.nextId++, type, x, y, r: d.r,
     hp: d.hp * hpMul, maxHp: d.hp * hpMul,
     speed: d.speed * (0.9 + s.rng() * 0.2),
-    dmg: d.dmg * (1 + CONFIG.dmgScalePerMin * minutes),
+    dmg: d.dmg * dmgMul,
     xp: d.xp, boss: !!d.boss, kbx: 0, kby: 0, flash: 0, orbitCd: 0, dead: false,
     phase: s.rng() * 10,
+    state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
+    actCd: 1 + s.rng() * 2,
   };
+  const shot = d.ranged || d.lord;
+  if (shot) e.shotDmg = shot.dmg * dmgMul;
   s.enemies.push(e);
   return e;
 }
@@ -203,10 +253,50 @@ function enemySystem(s, dt) {
       dx = h.x - e.x; dy = h.y - e.y;
     }
     const d = Math.hypot(dx, dy) || 1;
-    let vx = dx / d * e.speed, vy = dy / d * e.speed;
-    if (ENEMIES[e.type].wobble) {
+    const def = ENEMIES[e.type];
+    const slow = e.slowT > 0 ? 0.45 : 1;
+    const spd = e.speed * slow;
+    if (e.slowT > 0) e.slowT -= dt;
+    let vx = dx / d * spd, vy = dy / d * spd;
+    if (def.wobble) {
       const w = Math.sin(s.t * 6 + e.phase) * 18;
       vx += -dy / d * w; vy += dx / d * w;
+    }
+    if (e.actCd > 0) e.actCd -= dt;
+    if (def.ranged) {
+      // keep at range, strafe, stop to cast an orb aimed where the hero stands
+      const R = def.ranged;
+      if (d < R.keep * 0.75) { vx = -vx; vy = -vy; }
+      else if (d < R.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+      if (e.state === 'cast') {
+        vx = vy = 0; e.stateT -= dt;
+        if (e.stateT <= 0) {
+          e.state = null; e.actCd = R.every * (0.85 + s.rng() * 0.3);
+          const ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
+          const ax = h.x - ox, ay = h.y - oy, al = Math.hypot(ax, ay) || 1;
+          s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false });
+          s.events.push('cast');
+        }
+      } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+    } else if (def.lord) {
+      lordAct(s, e, dt);
+      if (e.state === 'cast') vx = vy = 0;
+    } else if (def.charge) {
+      // telegraphed dash along a lane locked at the start of the wind-up
+      const C = def.charge;
+      if (e.state === 'windup') {
+        vx = vy = 0; e.stateT -= dt;
+        if (e.stateT <= 0) { e.state = 'dash'; e.stateT = C.dash; s.events.push('charge'); }
+      } else if (e.state === 'dash') {
+        vx = e.cdx * C.speed * slow; vy = e.cdy * C.speed * slow; e.stateT -= dt;
+        if (Math.floor(e.stateT * 16) !== Math.floor((e.stateT + dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.35 });
+        if (e.stateT <= 0) { e.state = 'rest'; e.stateT = C.rest; }
+      } else if (e.state === 'rest') {
+        vx *= 0.2; vy *= 0.2; e.stateT -= dt;
+        if (e.stateT <= 0) { e.state = null; e.actCd = C.cd * (0.85 + s.rng() * 0.3); }
+      } else if (e.actCd <= 0 && d < C.range) {
+        e.state = 'windup'; e.stateT = C.windup; e.cdx = dx / d; e.cdy = dy / d;
+      }
     }
     e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
     e.kbx *= 0.86; e.kby *= 0.86;
@@ -229,33 +319,112 @@ function enemySystem(s, dt) {
     }
 
     // contact damage
-    if (h.iframes <= 0 && d < e.r + h.r) {
-      const dmg = Math.max(1, e.dmg - s.stats.armor);
-      h.hp -= dmg; h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
-      s.events.push('hurt');
+    if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
+  }
+}
+
+// The Dusk Lord: rings of orbs (a second, offset ring once enraged) and wraith summons.
+function lordAct(s, e, dt) {
+  const L = ENEMIES[e.type].lord;
+  const enraged = e.hp < e.maxHp * L.enrage;
+  if (enraged && !e.enraged) {
+    e.enraged = true; e.actCd = Math.min(e.actCd, 0.5);
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 60, c: '#c58cff', t: 0, life: 0.8 });
+    s.events.push('enrage');
+  }
+  if (e.summonCd === undefined) e.summonCd = L.summonEvery * 0.6;
+  e.summonCd -= dt;
+  if (e.state === 'cast') {
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      e.state = null; e.actCd = L.every * (enraged ? 0.7 : 1);
+      const off = s.rng() * Math.PI * 2;
+      const ring = (n, sp, o) => {
+        for (let i = 0; i < n; i++) {
+          const a = o + (i / n) * Math.PI * 2;
+          const c = Math.cos(a), sn = Math.sin(a);
+          s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false });
+        }
+      };
+      ring(L.n, L.speed, off);
+      if (enraged) ring(L.n, L.speed * 0.7, off + Math.PI / L.n);
+      s.events.push('volley');
     }
+  } else if (e.actCd <= 0) { e.state = 'cast'; e.stateT = L.windup; }
+  if (e.summonCd <= 0) {
+    e.summonCd = L.summonEvery * (enraged ? 0.75 : 1);
+    for (let i = 0; i < L.summonN; i++) {
+      const a = (i / L.summonN) * Math.PI * 2;
+      spawnEnemy(s, L.summon, e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 20);
+    }
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#9fe8ff', t: 0, life: 0.6 });
+    s.events.push('summon');
+  }
+}
+
+function hurtHero(s, dmg) {
+  const h = s.hero;
+  h.hp -= Math.max(1, dmg - s.stats.armor); h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+  s.events.push('hurt');
+}
+
+// ---------- enemy projectiles ----------
+
+function hazardSystem(s, dt) {
+  const h = s.hero;
+  for (const z of s.hazards) {
+    if (z.dead) continue;
+    z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
+    if (z.t >= z.life) { z.dead = true; continue; }
+    const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+    if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
+      z.dead = true; hurtHero(s, z.dmg);
+      addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
+    }
+  }
+}
+
+function clearHazards(s, x, y, r) {
+  for (const z of s.hazards) {
+    if (z.dead || Math.hypot(z.x - x, z.y - y) > r) continue;
+    z.dead = true;
+    addFx(s, { type: 'puff', x: z.x, y: z.y, r: 3, t: 0, life: 0.3 });
   }
 }
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
-  dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2));
+  const crit = s.rng() < CONFIG.critChance + s.stats.crit;
+  dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   e.hp -= dmg; e.flash = 0.1;
-  if (kb && !e.boss) { e.kbx += nx * kb; e.kby += ny * kb; }
-  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, t: 0, life: 0.6 });
+  if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
+  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, crit, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
   if (e.hp <= 0) killEnemy(s, e);
 }
 
 function killEnemy(s, e) {
   e.dead = true; s.kills++;
+  if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
-  if (e.boss) {
+  const sp = ENEMIES[e.type].split;
+  if (sp) for (let i = 0; i < sp.n; i++) {
+    const a = (i / sp.n) * Math.PI * 2 + s.rng(), c = spawnEnemy(s, sp.into, e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3);
+    c.kbx = Math.cos(a) * 140; c.kby = Math.sin(a) * 140; c.flash = 0.15;
+  }
+  const G = CONFIG.gold;
+  if (e.boss || e.elite) s.pickups.push({ kind: 'coin', x: e.x + 8, y: e.y + 4, v: e.boss ? G.boss : G.elite });
+  else if (s.rng() < G.coinChance) s.pickups.push({ kind: 'coin', x: e.x + 3, y: e.y, v: G.coinMin + Math.floor(s.rng() * (G.coinMax - G.coinMin + 1)) });
+  if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
-    s.events.push('bossdown');
+    s.events.push(e.boss ? 'bossdown' : 'elitedown');
   } else if (s.rng() < CONFIG.potionChance) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
+  } else if (s.rng() < CONFIG.magnetChance) {
+    s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
+  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
+  addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   const col = ENEMY_BLOOD[e.type] || '#fff';
   for (let i = 0; i < (e.boss ? 24 : 5); i++) {
     const a = s.rng() * Math.PI * 2, v = 20 + s.rng() * 50;
@@ -264,7 +433,28 @@ function killEnemy(s, e) {
   s.events.push('kill');
 }
 
-const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8' };
+// Beating the Dusk Lord: dawn breaks, every remaining foe fades, bonus gold.
+function winRun(s, lord) {
+  s.won = true;
+  addGold(s, CONFIG.finale.gold);
+  clearHazards(s, s.hero.x, s.hero.y, 1e9);
+  for (const e of s.enemies) {
+    if (e === lord || e.dead) continue;
+    e.dead = true;
+    if (Math.abs(e.x - s.hero.x) < s.view.w && Math.abs(e.y - s.hero.y) < s.view.h)
+      addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
+  }
+  addFx(s, { type: 'die', x: lord.x, y: lord.y, sprite: ENEMIES[lord.type].sprite, flip: s.hero.x < lord.x, t: 0, life: 1.2 });
+  addFx(s, { type: 'ring', x: lord.x, y: lord.y, r: 120, c: '#ffe48a', t: 0, life: 1.2 });
+  for (let i = 0; i < 40; i++) {
+    const a = s.rng() * Math.PI * 2, v = 30 + s.rng() * 90;
+    addFx(s, { type: 'spark', x: lord.x, y: lord.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 2 ? '#ffe48a' : '#c58cff', t: 0, life: 0.8 + s.rng() * 0.6 });
+  }
+  s.events.push('victory');
+}
+
+const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a' };
 
 // ---------- weapons ----------
 
@@ -280,11 +470,21 @@ function nearestEnemies(s, n) {
   return list.slice(0, n).map(p => p[1]);
 }
 
+function nearestTo(s, x, y, r, skip) {
+  let best = null, bd = r;
+  forEnemiesNear(s, x, y, r, e => {
+    if (skip && skip.has(e.id)) return;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d < bd) { bd = d; best = e; }
+  });
+  return best;
+}
+
 function weaponSystem(s, dt) {
   const h = s.hero, st = s.stats;
   for (const w of s.weapons) {
     const ws = w.st;
-    switch (w.id) {
+    switch (WEAPONS[w.id].kind || w.id) {
       case 'bolt': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -296,7 +496,8 @@ function weaponSystem(s, dt) {
           let a = Math.atan2(t.y - h.y, t.x - h.x);
           if (i >= targets.length) a += (s.rng() - 0.5) * 0.5;
           s.projectiles.push({ kind: 'bolt', x: h.x, y: h.y - 2, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed,
-            dmg: ws.dmg, pierce: ws.pierce, r: 3 * st.area, life: 1.6, hit: new Set(), kb: 40 });
+            dmg: ws.dmg, pierce: ws.pierce, r: (ws.homing ? 4 : 3) * st.area, life: ws.homing ? 2.2 : 1.6, hit: new Set(), kb: 40,
+            homing: ws.homing || 0, star: !!ws.homing, seek: 0 });
         }
         s.events.push('shoot');
         break;
@@ -324,7 +525,23 @@ function weaponSystem(s, dt) {
           const t = vis.splice(Math.floor(s.rng() * vis.length), 1)[0];
           const tx = t.x, ty = t.y;
           addFx(s, { type: 'zap', x: tx, y: ty, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
-          forEnemiesNear(s, tx, ty, ws.splash * st.area, e => damageEnemy(s, e, ws.dmg, 0, 0, 0));
+          const struck = new Set();
+          forEnemiesNear(s, tx, ty, ws.splash * st.area, e => { struck.add(e.id); damageEnemy(s, e, ws.dmg, 0, 0, 0); });
+          // evolved: the bolt jumps on to nearby enemies
+          let fx = tx, fy = ty;
+          for (let c = 0; c < (ws.chain || 0); c++) {
+            let best = null, bd = 45;
+            forEnemiesNear(s, fx, fy, 45, e => {
+              if (struck.has(e.id)) return;
+              const d = Math.hypot(e.x - fx, e.y - fy);
+              if (d < bd) { bd = d; best = e; }
+            });
+            if (!best) break;
+            struck.add(best.id);
+            addFx(s, { type: 'zap', x: best.x, y: best.y, fromX: fx, fromY: fy, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
+            fx = best.x; fy = best.y;
+            damageEnemy(s, best, ws.dmg * 0.7, 0, 0, 0);
+          }
         }
         s.events.push('zap');
         break;
@@ -336,9 +553,10 @@ function weaponSystem(s, dt) {
           const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2;
           const bx = h.x + Math.cos(a) * R, by = h.y + Math.sin(a) * R;
           w.blades.push({ x: bx, y: by, a });
-          forEnemiesNear(s, bx, by, 4 * st.area, e => {
+          forEnemiesNear(s, bx, by, (ws.slow ? 5 : 4) * st.area, e => {
             if (e.orbitCd > 0) return;
             e.orbitCd = ws.hitCd;
+            if (ws.slow) e.slowT = ws.slow;
             const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
             damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 90);
           });
@@ -350,10 +568,25 @@ function weaponSystem(s, dt) {
         w.tick -= dt;
         if (w.tick > 0) break;
         w.tick = Math.max(0.15, ws.tick);
+        let burned = 0;
         forEnemiesNear(s, h.x, h.y, w.radius, e => {
           const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
           damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 25);
+          burned++;
         });
+        if (ws.heal && burned) h.hp = Math.min(h.maxHp, h.hp + ws.heal);
+        break;
+      }
+      case 'axewhirl': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        w.cd = ws.cd * st.cd;
+        for (let i = 0; i < ws.count; i++) {
+          s.projectiles.push({ kind: 'whirl', x: h.x, y: h.y, vx: 0, vy: 0, a0: i / ws.count * Math.PI * 2, age: 0,
+            range: ws.range * st.area, life: ws.life, maxLife: ws.life, dmg: ws.dmg, pierce: 1e9, r: 7 * st.area,
+            rot: 0, spin: 16, hitT: new Map(), kb: 60 });
+        }
+        s.events.push('throw');
         break;
       }
     }
@@ -363,11 +596,37 @@ function weaponSystem(s, dt) {
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
-    if (p.g) p.vy += p.g * dt;
-    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.kind === 'whirl') {
+      // spiral out and back around the hero
+      p.age += dt;
+      const k = p.age / p.maxLife, R = p.range * Math.sin(Math.PI * Math.min(1, k)), a = p.a0 + p.age * 4.2;
+      const nx = h.x + Math.cos(a) * R, ny = h.y + Math.sin(a) * R * 0.85;
+      p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; p.x = nx; p.y = ny;
+    } else {
+      if (p.g) p.vy += p.g * dt;
+      if (p.homing) {
+        p.seek -= dt;
+        if (p.seek <= 0) { p.seek = 0.12; const t = nearestTo(s, p.x, p.y, 90, p.hit); p.tx = t ? t.x : null; p.ty = t ? t.y : null; }
+        if (p.tx != null) {
+          const sp = Math.hypot(p.vx, p.vy), cur = Math.atan2(p.vy, p.vx), want = Math.atan2(p.ty - p.y, p.tx - p.x);
+          let da = want - cur; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+          const na = cur + Math.max(-7 * dt, Math.min(7 * dt, da));
+          p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp;
+        }
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
     p.life -= dt;
     if (p.spin) p.rot += p.spin * dt;
     forEnemiesNear(s, p.x, p.y, p.r, e => {
+      if (p.hitT) {   // re-hits allowed every 0.4 s
+        const last = p.hitT.get(e.id);
+        if (last !== undefined && s.t - last < 0.4) return;
+        p.hitT.set(e.id, s.t);
+        const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+        damageEnemy(s, e, p.dmg, (e.x - h.x) / d, (e.y - h.y) / d, p.kb);
+        return;
+      }
       if (p.hit.has(e.id) || p.pierce <= 0) return;
       p.hit.add(e.id);
       const sp = Math.hypot(p.vx, p.vy) || 1;
@@ -376,7 +635,7 @@ function projectileSystem(s, dt) {
       if (p.pierce <= 0) return false;
     });
     if (p.pierce <= 0) p.life = 0;
-    if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0;
+    if (p.kind !== 'whirl' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
   }
   s.projectiles = s.projectiles.filter(p => p.life > 0);
 }
@@ -413,8 +672,10 @@ function pickupSystem(s, dt) {
     const g = s.gems[i];
     if (pull(g)) {
       s.gems.splice(i, 1);
-      gainXp(s, g.v);
+      gainXp(s, g.v * s.stats.growth);
       s.events.push('gem');
+      const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
+      for (let k = 0; k < 2; k++) addFx(s, { type: 'spark', x: h.x + (s.rng() - 0.5) * 6, y: h.y - 2, vx: (s.rng() - 0.5) * 30, vy: -30 - s.rng() * 30, c, t: 0, life: 0.35 });
     }
   }
   for (let i = s.pickups.length - 1; i >= 0; i--) {
@@ -422,9 +683,26 @@ function pickupSystem(s, dt) {
     if (pull(p)) {
       s.pickups.splice(i, 1);
       if (p.kind === 'potion') { h.hp = Math.min(h.maxHp, h.hp + 30); s.events.push('heal'); }
-      if (p.kind === 'chest') { s.pendingChests++; s.events.push('chest'); }
+      if (p.kind === 'chest') {
+        s.pendingChests++; s.events.push('chest');
+        const [a, b] = CONFIG.gold.chest;
+        addGold(s, a + Math.floor(s.rng() * (b - a + 1)));
+      }
+      if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
+      if (p.kind === 'magnet') {
+        for (const g of s.gems) { g.mag = true; g.age = 0; }
+        for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 120, c: '#93d2ff', t: 0, life: 0.6 });
+        s.events.push('magnet');
+      }
     }
   }
+}
+
+function addGold(s, v) {
+  const g = Math.max(1, Math.round(v * s.stats.greed));
+  s.gold += g;
+  addFx(s, { type: 'num', x: s.hero.x, y: s.hero.y - 14, v: g, gold: true, t: 0, life: 0.7 });
 }
 
 function gainXp(s, v) {
@@ -435,7 +713,22 @@ function gainXp(s, v) {
     s.xpNext = CONFIG.xpForLevel(s.level);
     s.pendingLevels++;
     s.events.push('levelup');
+    levelUpWave(s);
   }
+}
+
+// a burst that shoves nearby enemies away, so a level-up is a breather, not a trap
+function levelUpWave(s) {
+  const h = s.hero, R = CONFIG.levelUpWave.radius;
+  for (const e of s.enemies) {
+    if (e.dead || e.boss) continue;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (d > R) continue;
+    const k = CONFIG.levelUpWave.push * (1 - d / R * 0.5);
+    e.kbx += dx / d * k; e.kby += dy / d * k;
+  }
+  addFx(s, { type: 'ring', x: h.x, y: h.y, r: R, c: '#ffd54a', t: 0, life: 0.5 });
+  clearHazards(s, h.x, h.y, R);
 }
 
 // ---------- effects ----------
@@ -458,10 +751,10 @@ function fxSystem(s, dt) {
 
 function getUpgradeChoices(s, n = 3) {
   const pool = [];
-  const owned = new Set(s.weapons.map(w => w.id));
+  const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
   for (const w of s.weapons) if (w.level < WEAPONS[w.id].max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
   if (s.weapons.length < CONFIG.maxWeapons)
-    for (const id in WEAPONS) if (!owned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
+    for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
   const pCount = Object.keys(s.passives).length;
   for (const id in PASSIVES) {
     const lvl = s.passives[id] || 0;
@@ -480,18 +773,62 @@ function getUpgradeChoices(s, n = 3) {
   return out;
 }
 
-function describeChoice(c) {
+// Evolutions available right now: a maxed weapon whose partner passive is owned
+function getEvolutions(s) {
+  const out = [];
+  for (const w of s.weapons) {
+    if (w.level < WEAPONS[w.id].max) continue;
+    for (const id in WEAPONS_EVOLVED) {
+      const ev = WEAPONS_EVOLVED[id];
+      if (ev.from === w.id && s.passives[ev.needs]) out.push({ kind: 'evolve', id, from: w.id });
+    }
+  }
+  return out;
+}
+
+// A chest evolves a weapon when it can, otherwise it offers normal upgrades
+function getChestChoices(s) {
+  const ev = getEvolutions(s);
+  return ev.length ? ev : getUpgradeChoices(s, 3);
+}
+
+function evolutionOf(weaponId) {
+  for (const id in WEAPONS_EVOLVED) if (WEAPONS_EVOLVED[id].from === weaponId) return WEAPONS_EVOLVED[id];
+  return null;
+}
+
+function describeChoice(c, s) {
   if (c.kind === 'heal') return { name: HEAL_OPTION.name, icon: HEAL_OPTION.icon, badge: '', text: HEAL_OPTION.text };
+  if (c.kind === 'evolve') {
+    const d = WEAPONS[c.id];
+    return { name: d.name, icon: d.icon, badge: 'Эволюция', text: d.desc };
+  }
   const def = c.kind === 'weapon' ? WEAPONS[c.id] : PASSIVES[c.id];
-  let text;
-  if (c.kind === 'weapon') text = c.level === 1 ? def.desc : def.levels[c.level - 2].text;
-  else text = def.text;
-  return { name: def.name, icon: def.icon, badge: c.level === 1 ? 'Новое' : 'Ур. ' + c.level, text };
+  let text, hint = '';
+  if (c.kind === 'weapon') {
+    text = c.level === 1 ? def.desc : def.levels[c.level - 2].text;
+    const ev = evolutionOf(c.id);
+    if (ev) hint = `Эволюция: максимум + «${PASSIVES[ev.needs].name}»`;
+  } else {
+    text = def.text;
+    const owned = s ? s.weapons.map(w => w.id) : [];
+    for (const wid of owned) {
+      const ev = evolutionOf(wid);
+      if (ev && ev.needs === c.id) { hint = `Ключ к эволюции «${WEAPONS[wid].name}»`; break; }
+    }
+  }
+  return { name: def.name, icon: def.icon, badge: c.level === 1 ? 'Новое' : 'Ур. ' + c.level, text, hint };
 }
 
 function applyUpgrade(s, c) {
   const h = s.hero;
   if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
+  if (c.kind === 'evolve') {
+    const w = s.weapons.find(x => x.id === c.from);
+    if (w) { w.id = c.id; w.level = 1; w.st = weaponStats(c.id, 1); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    s.events.push('evolve');
+    return;
+  }
   if (c.kind === 'weapon') {
     const w = s.weapons.find(x => x.id === c.id);
     if (!w) addWeapon(s, c.id);
@@ -502,4 +839,20 @@ function applyUpgrade(s, c) {
     recalcStats(s);
     if (c.id === 'heart') h.hp = Math.min(h.maxHp, h.hp + 20);
   }
+}
+
+// ---------- shrine (meta progression) ----------
+// meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
+
+function shrineCanBuy(meta, id) {
+  const lvl = meta.levels[id] || 0, def = SHRINE[id];
+  return lvl < def.max && meta.gold >= shrineCost(id, lvl + 1);
+}
+
+function shrineBuy(meta, id) {
+  if (!shrineCanBuy(meta, id)) return false;
+  const lvl = meta.levels[id] || 0;
+  meta.gold -= shrineCost(id, lvl + 1);
+  meta.levels[id] = lvl + 1;
+  return true;
 }

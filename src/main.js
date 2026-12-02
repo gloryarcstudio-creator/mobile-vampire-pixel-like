@@ -7,13 +7,19 @@ const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
 
 const STEP = 1 / 60;
-let mode = 'menu';        // menu | play | choice | pause | over
+let mode = 'menu';        // menu | play | choice | pause | dying | over
+let burstT = -1, dyingT = 0;
 let game = null;
 let demo = makeDemo();
 let acc = 0, last = performance.now();
 let shownBuild = -1;
 let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
+
+// meta progression lives on the device; core only sees the levels
+let meta = { gold: 0, levels: {}, wins: 0 };
+try { const m = JSON.parse(localStorage.getItem('sr_meta') || 'null'); if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0 }; } catch (_) {}
+function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
 
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
@@ -48,19 +54,47 @@ function showMenu() {
   $('hud').hidden = true;
   openPanel(`
     <h1>Сумеречный<br>рубеж</h1>
-    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело выжить.</p>
+    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
     <button class="btn" id="startBtn">В бой</button>
+    <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}</button>
     <p class="hint">Телефон: веди пальцем в любом месте экрана.<br>Компьютер: WASD или стрелки, Esc — пауза.</p>
     ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
+    ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
   $('startBtn').onclick = startGame;
+  $('shrineBtn').onclick = () => showShrine(showMenu);
+}
+
+function showShrine(back) {
+  mode = mode === 'over' ? 'over' : 'menu';
+  const rows = Object.entries(SHRINE).map(([id, d]) => {
+    const lvl = meta.levels[id] || 0, maxed = lvl >= d.max, cost = maxed ? 0 : shrineCost(id, lvl + 1);
+    const pips = Array.from({ length: d.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
+    return `<div class="srow">
+      <img src="${icon(d.icon)}" alt="">
+      <div class="sinfo"><b>${d.name}</b><span>${d.text}</span><span class="pips">${pips}</span></div>
+      <button class="buy" data-id="${id}" ${maxed || meta.gold < cost ? 'disabled' : ''}>${maxed ? 'Макс.' : cost}</button>
+    </div>`;
+  }).join('');
+  openPanel(`
+    <h2>Святилище</h2>
+    <p class="sub">Постоянные улучшения для всех будущих забегов</p>
+    <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
+    <div class="slist">${rows}</div>
+    <button class="btn" id="shrineBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.buy').forEach(b => b.onclick = () => {
+    if (shrineBuy(meta, b.dataset.id)) { saveMeta(); sfx.unlock(); sfx.play('levelup'); showShrine(back); }
+  });
+  $('shrineBack').onclick = back;
 }
 
 function startGame() {
   sfx.unlock();
-  game = createGame();
+  game = createGame(undefined, { meta: meta.levels });
   input.reset();
-  acc = 0; shownBuild = -1;
+  acc = 0; shownBuild = -1; burstT = -1;
+  $('banner').hidden = true;
   closePanel();
   $('hud').hidden = false;
   mode = 'play';
@@ -68,19 +102,21 @@ function startGame() {
 
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
-  const choices = getUpgradeChoices(game, 3);
+  const choices = isChest ? getChestChoices(game) : getUpgradeChoices(game, 3);
+  const isEvo = choices[0] && choices[0].kind === 'evolve';
   mode = 'choice';
   input.reset();
   openPanel(`
-    <h2>${isChest ? 'Сундук стража!' : 'Новый уровень!'}</h2>
-    <p class="sub">${isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
+    <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
+    <p class="sub">${isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
     <div class="cards">${choices.map((c, i) => {
-      const d = describeChoice(c);
+      const d = describeChoice(c, game);
       return `<button class="card" data-i="${i}">
         <img src="${icon(d.icon)}" alt="">
         <span class="cname">${d.name}</span>
-        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : ''}">${d.badge}</span>` : ''}
+        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : ''}">${d.badge}</span>` : ''}
         <span class="ctext">${d.text}</span>
+        ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
     }).join('')}</div>
   `, 'choice');
@@ -125,20 +161,28 @@ function resume() { closePanel(); mode = 'play'; last = performance.now(); }
 
 function showGameOver() {
   mode = 'over';
+  const won = game.won;
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
+  if (!game.banked) { meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1; game.banked = true; saveMeta(); }
   openPanel(`
-    <h2 class="dead">Ты пал</h2>
+    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>` : `<h2 class="dead">Ты пал</h2>`}
     <div class="stats">
-      <div><b>${fmt(game.t)}</b><span>${rec ? 'новый рекорд' : 'продержался'}</span></div>
+      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : rec ? 'новый рекорд' : 'продержался'}</span></div>
       <div><b>${game.level}</b><span>уровень</span></div>
       <div><b>${game.kills}</b><span>побеждено</span></div>
     </div>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
+    ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${buildList()}
     <button class="btn" id="againBtn">Ещё раз</button>
-    <button class="btn ghost" id="menuBtn">В меню</button>
+    <div class="row2">
+      <button class="btn ghost" id="shrineBtn2">Святилище</button>
+      <button class="btn ghost" id="menuBtn">В меню</button>
+    </div>
   `, 'over');
   $('againBtn').onclick = startGame;
+  $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
 }
 
@@ -153,6 +197,7 @@ function updateHud() {
   $('lvl').textContent = 'Ур. ' + g.level;
   $('timer').textContent = fmt(g.t);
   $('kills').textContent = g.kills;
+  $('gold').textContent = g.gold;
   if (g.buildVersion !== shownBuild) {
     shownBuild = g.buildVersion;
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
@@ -160,39 +205,86 @@ function updateHud() {
   }
   const b = g.boss;
   $('bossbar').hidden = !b;
+  if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
 }
 
 // ---------- loop ----------
 
+const SHAKE = { finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const BANNERS = {
+  swarm: ['Стая налетает!', ''],
+  boss: ['Пробудился Каменный страж', 'boss'],
+  bossdown: ['Страж повержен! Забери сундук', 'good'],
+  magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
+  elite: ['Элитный враг несёт сундук', ''],
+  elitedown: ['Элита повержена! Забери сундук', 'good'],
+  evolve: ['Оружие переродилось!', 'good'],
+  revive: ['Второе дыхание!', 'good'],
+  dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
+  finale: ['Явился Владыка сумерек!', 'boss'],
+  enrage: ['Владыка в ярости!', 'boss'],
+  victory: ['Рассвет! Рубеж выстоял', 'good'],
+};
+let bannerTimer = 0;
+function showBanner(text, cls) {
+  const b = $('banner');
+  b.textContent = text; b.className = cls; b.hidden = false;
+  void b.offsetWidth; b.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { b.hidden = true; }, 2600);
+}
+
+function handleEvents() {
+  for (const ev of game.events) {
+    sfx.play(ev);
+    if (SHAKE[ev]) renderer.shake(SHAKE[ev]);
+    if (BANNERS[ev]) showBanner(...BANNERS[ev]);
+    if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
+  }
+  game.events.length = 0;
+}
+
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  let dim = 0;
   if (mode === 'play') {
     acc += dt;
     while (acc >= STEP) {
       stepGame(game, STEP, input.get());
       acc -= STEP;
-      if (game.over || game.pendingLevels || game.pendingChests) { acc = 0; break; }
+      if (game.over) { acc = 0; break; }
     }
-    for (const ev of game.events) sfx.play(ev);
-    game.events.length = 0;
+    handleEvents();
     updateHud();
-    if (game.over) showGameOver();
-    else if (game.pendingLevels || game.pendingChests) showChoice();
+    if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); }
+    else if (game.pendingLevels || game.pendingChests) {
+      // let the level-up shockwave play out briefly before the cards appear
+      if (burstT < 0) burstT = 0.35;
+      burstT -= dt;
+      if (burstT <= 0) { burstT = -1; showChoice(); }
+    }
+  } else if (mode === 'dying') {
+    dyingT += dt;
+    fxSystem(game, dt * 0.5);
+    handleEvents();
+    dim = Math.min(1, dyingT / 1.4) * (game.won ? 0.4 : 1);
+    if (dyingT > 1.4) showGameOver();
   } else if (mode === 'menu') {
     stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
     demo.events.length = 0;
   }
   const shown = mode === 'menu' ? demo : game;
-  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5);
+  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won ? 0.4 : 1) : dim);
   requestAnimationFrame(frame);
 }
 
 $('skull').src = icon('iSkull');
+$('coinIcon').src = icon('iCoin');
 window.addEventListener('resize', () => renderer.resize());
 showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices };
+window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy };

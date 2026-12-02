@@ -23,6 +23,8 @@ const R = {
   stone:   ['#1f2030', '#383a52', '#595d7c', '#868ca8', '#bcc2d8'],
   moss:    ['#183418', '#2f5e28', '#4f8f3a', '#7cbb52'],
   ember:   ['#6e180c', '#c83c18', '#ff7a24', '#ffc54a', '#fff3b8'],
+  phoenix: ['#7a1236', '#d2304a', '#ff7a5a', '#ffd27a', '#ffffff'],
+  starG:   ['#8a4a0a', '#e09a1a', '#ffd54a', '#fff2a8', '#ffffff'],
   arcane:  ['#2e1060', '#6a32c8', '#a979ff', '#e2ccff', '#ffffff'],
   ice:     ['#163a62', '#2b73ad', '#5dbfe9', '#b9efff', '#ffffff'],
   red:     ['#40091a', '#861b2c', '#cc3434', '#ff6e5e', '#ffcabd'],
@@ -35,6 +37,11 @@ const R = {
   petalV:  ['#4b2780', '#8a5ad6', '#c9a6ff'],
   petalW:  ['#8f95b8', '#dfe3f5', '#ffffff'],
   bread:   ['#5a2a10', '#9a531e', '#d08838', '#f2bd66', '#ffe6a8'],
+  ooze:    ['#240c40', '#45207a', '#7038b4', '#a674ea', '#e6d0ff'],
+  goblin:  ['#1b2e12', '#36571d', '#5a8a2c', '#8ac046', '#c2e683'],
+  boar:    ['#1a0f0a', '#352015', '#553421', '#7a4d30', '#a06a44'],
+  snout:   ['#3a1a1c', '#7a3e3c', '#b0685a', '#d89a86'],
+  hex:     ['#4a0820', '#a3123e', '#ff3d6e', '#ff9fb8', '#ffffff'],
 };
 const INK = '#120a1c';
 
@@ -274,6 +281,144 @@ function mkGolem(f) {
   return PF.outline(p);
 }
 
+function mkOoze(f) {
+  const p = PF.create(26, 20);
+  const sq = [0, 0.08, 0.15, 0.06][f];
+  const rx = 10 * (1 + sq), ry = 8 * (1 - sq), cy = 19 - ry, cx = 13;
+  const clip = (x, y) => y <= 18;
+  PF.ellipse(p, cx, cy + 0.6, rx, ry + 0.6, R.ooze, { clip, bias: 0.3 });
+  // little slimes taking shape inside: it bursts into them when killed
+  for (const [x, y, r] of [[-4.5, 3, 2.4], [2, 4.5, 2.2], [-1, 0.5, 1.7]]) {
+    PF.ellipse(p, cx + x, cy + y, r * 1.2, r, R.slime.slice(1, 4), { rim: false, dither: 0.5, clip });
+    PF.px(p, cx + x + 0.5, cy + y - 0.5, R.slime[4]);
+  }
+  PF.px(p, cx - 7, cy + 1, R.ooze[4]); PF.px(p, cx + 6, cy + 4, R.ooze[3]); PF.px(p, cx - 2, cy + 6, R.ooze[4]);
+  // eyes looking right
+  const ey = Math.round(cy - 2.5);
+  for (const ex of [cx + 0.5, cx + 4.5]) {
+    PF.ellipse(p, ex + 0.5, ey + 0.5, 1.6, 2.1, ['#f6f0e1', '#ffffff'], { rim: false, flat: 1 });
+    PF.px(p, ex + 1, ey + 1, INK); PF.px(p, ex + 1, ey, INK);
+  }
+  PF.line(p, cx + 2, ey + 4, cx + 6, ey + 4, R.ooze[0]); PF.px(p, cx + 5, ey + 5, R.ooze[3]);
+  // specular
+  const top = Math.round(cy - ry);
+  PF.px(p, cx - 6, top + 3, '#ffffff'); PF.px(p, cx - 5, top + 2, '#ffffff'); PF.px(p, cx - 4, top + 2, R.ooze[4]); PF.px(p, cx - 7, top + 4, R.ooze[4]);
+  return PF.outline(p, { amount: 0.75 });
+}
+
+function mkShaman(f) {
+  const p = PF.create(22, 27);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.5, b = f % 2 ? 1 : 0;
+  // feet
+  PF.ellipse(p, 8 - sw, 25.3, 1.8, 1.1, R.goblin.slice(0, 4));
+  PF.ellipse(p, 12.5 + sw, 25.3, 1.9, 1.1, R.goblin);
+  // back arm
+  PF.capsule(p, 7, 13 + b, 4.5, 18 + b, 1.3, 1, R.rag);
+  PF.ellipse(p, 4.5, 18.6 + b, 1.2, 1.2, R.goblin.slice(0, 4));
+  // ragged robe with a belt and bone charms
+  PF.poly(p, [[6, 12 + b], [14, 12 + b], [16, 23.5], [13.5, 22.5], [11, 24.5], [8.5, 22.5], [5, 24]], R.rag, { vShade: -0.5 });
+  PF.line(p, 6.5, 17 + b, 14.5, 17 + b, R.leather[2]);
+  PF.px(p, 10, 18 + b, R.gold[2]);
+  for (let x = 7; x <= 13; x++) PF.px(p, x, 12.5 + b, x % 2 ? R.bone[3] : R.rag[0]);
+  // head: big ears, long nose, yellow eyes
+  PF.poly(p, [[8, 6.5 + b], [1.5, 4 + b], [3, 5.6 + b], [8.5, 9.5 + b]], R.goblin);
+  PF.ellipse(p, 11, 8 + b, 4.3, 3.9, R.goblin);
+  PF.ellipse(p, 15.4, 9 + b, 1.8, 1.2, R.goblin);
+  PF.px(p, 13, 7 + b, '#fff2a0'); PF.px(p, 14, 7 + b, R.gold[2]); PF.px(p, 13, 8 + b, R.gold[1]);
+  PF.line(p, 12, 6 + b, 14.5, 5.5 + b, R.goblin[0]);   // brow
+  PF.line(p, 12, 10.8 + b, 14.5, 10.8 + b, R.goblin[0]); PF.px(p, 13, 11.6 + b, R.bone[4]);
+  // feathers
+  PF.line(p, 9, 4.5 + b, 7.5, 0.5 + b, R.red[2]); PF.px(p, 7.5, 0.5 + b, R.red[3]);
+  PF.line(p, 10, 4.5 + b, 10.5, 1 + b, R.gold[2]); PF.px(p, 10.5, 1 + b, R.gold[3]);
+  // staff topped with a hex crystal (it glows before each cast)
+  PF.capsule(p, 16.8, 25, 17.4, 6, 0.6, 0.6, R.wood, { rim: false });
+  PF.poly(p, [[17.5, 0.5], [20, 3.6], [17.5, 7], [15, 3.6]], R.hex);
+  PF.px(p, 17, 3, '#ffffff');
+  // front arm gripping the staff
+  PF.capsule(p, 12.5, 13 + b, 15.5, 16 + b, 1.3, 1, R.rag);
+  PF.ellipse(p, 16.8, 16 + b, 1.4, 1.3, R.goblin);
+  return PF.outline(p);
+}
+
+function mkBoar(f) {
+  const p = PF.create(30, 20);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? 1 : 0;
+  const dark = R.boar.slice(0, 4);
+  // far legs
+  PF.capsule(p, 9, 13, 9 + sw, 18, 1.4, 1.1, dark);
+  PF.capsule(p, 19, 13, 19 - sw, 18, 1.4, 1.1, dark);
+  // body with a lighter belly
+  PF.ellipse(p, 14, 10 + b * 0.5, 9.6, 5.8, R.boar, { bias: 0.15 });
+  PF.ellipse(p, 15, 13 + b * 0.5, 6, 2.4, R.boar.slice(2), { rim: false, dither: 0.6 });
+  // bristle ridge along the back
+  for (let x = 7; x <= 20; x += 2) PF.line(p, x, 5 + b * 0.5 + Math.abs(x - 13) * 0.12, x - 1, 2.8 + b * 0.5 + Math.abs(x - 13) * 0.15, R.boar[0]);
+  PF.line(p, 4.5, 8, 2.5, 6.5, R.boar[1]); PF.px(p, 2, 7, R.boar[0]);   // tail
+  // near legs
+  PF.capsule(p, 7, 13.5, 6.5 - sw, 18.5, 1.6, 1.2, R.boar);
+  PF.capsule(p, 17.5, 13.5, 18 + sw, 18.5, 1.6, 1.2, R.boar);
+  for (const x of [6.5 - sw, 9 + sw, 18 + sw, 19 - sw]) PF.px(p, Math.round(x), 19, R.boar[0]);
+  // head, low and forward
+  PF.ellipse(p, 23, 11 + b * 0.5, 4.8, 4.2, R.boar, { bias: 0.1 });
+  PF.poly(p, [[20, 7.5], [21.5, 3.5], [23, 7.5]], R.boar);
+  PF.box(p, 25.5, 10.5 + b * 0.5, 3.5, 3.2, R.snout, { r: 1 });
+  PF.px(p, 28, 11 + b * 0.5, R.snout[0]); PF.px(p, 28, 12.5 + b * 0.5, R.snout[0]);
+  // tusks
+  PF.line(p, 25.5, 14 + b * 0.5, 27, 13 + b * 0.5, R.bone[3]); PF.px(p, 27.5, 12 + b * 0.5, R.bone[4]); PF.px(p, 27.5, 11 + b * 0.5, R.bone[4]);
+  PF.px(p, 24, 14 + b * 0.5, R.bone[2]); PF.px(p, 24.5, 13 + b * 0.5, R.bone[3]);
+  // angry eye
+  PF.px(p, 23, 9 + b * 0.5, R.red[3]); PF.px(p, 24, 9 + b * 0.5, R.red[2]); PF.line(p, 22, 8 + b * 0.5, 25, 8.5 + b * 0.5, R.boar[0]);
+  return PF.outline(p);
+}
+
+function mkDuskLord(f) {
+  const p = PF.create(42, 52);
+  const w = Math.sin(f / 4 * Math.PI * 2), bob = f % 2 ? 1 : 0;
+  // floating motes under the hem
+  for (const [x, y] of [[12, 49], [20, 51], [28, 49], [16, 50], [25, 51]]) if ((x + y + f) % 3) PF.px(p, x + (f % 2), y - (f % 3), R.arcane[2]);
+  // back arm, skeletal hand
+  PF.capsule(p, 13, 20 + bob, 8.5, 30 + bob, 2, 1.6, R.cape.slice(0, 3));
+  PF.ellipse(p, 8.3, 31.5 + bob, 1.6, 1.6, R.bone.slice(0, 3));
+  // flared robe with a tattered hem
+  PF.poly(p, [[13, 18 + bob], [29, 18 + bob], [32, 31], [35, 46], [31, 44 + w], [28, 48], [24.5, 45], [21, 48.5 - w], [17.5, 45], [14, 48], [11, 44 + w], [7, 46], [10, 31]], R.cape, { vShade: -0.4 });
+  // void opening trimmed with gold
+  PF.poly(p, [[19, 23 + bob], [23, 23 + bob], [25.5, 45], [21, 47 - w], [16.5, 45]], R.void, { flat: 1, rim: false });
+  PF.line(p, 19, 23 + bob, 16.5, 45, R.gold[2]); PF.line(p, 23, 23 + bob, 25.5, 45, R.gold[1]);
+  for (const [x, y] of [[20, 30], [22, 36], [19.5, 40], [21.5, 26]]) PF.px(p, x, y + bob, R.arcane[3]);   // stars inside
+  // mantle
+  PF.ellipse(p, 21, 19 + bob, 10, 4.2, R.cape, { bias: 0.35 });
+  PF.line(p, 12, 21 + bob, 30, 21 + bob, R.gold[2]);
+  // tall hood with horns and a circlet
+  PF.poly(p, [[15, 9 + bob], [21, 0.5 + bob], [27, 9 + bob]], R.cape);
+  PF.ellipse(p, 21, 12 + bob, 6.8, 7.2, R.cape);
+  PF.poly(p, [[15.5, 7 + bob], [10, 1 + bob], [9, 4 + bob], [14.5, 10 + bob]], R.bone);
+  PF.poly(p, [[26.5, 7 + bob], [32, 1 + bob], [33, 4 + bob], [27.5, 10 + bob]], R.bone);
+  PF.line(p, 15, 8 + bob, 27, 8 + bob, R.gold[2]);
+  for (const x of [17, 21, 25]) PF.px(p, x, 7 + bob, R.gold[3]);
+  PF.px(p, 21, 6 + bob, R.gold[3]);
+  // void face, burning violet eyes
+  PF.ellipse(p, 22, 13 + bob, 4, 4.4, R.void, { flat: 0.5, rim: false });
+  const eye = f % 2 ? R.arcane[4] : R.arcane[3];
+  PF.px(p, 20, 12 + bob, eye); PF.px(p, 24, 12 + bob, eye); PF.px(p, 21, 12 + bob, R.arcane[2]); PF.px(p, 25, 12 + bob, R.arcane[2]);
+  PF.px(p, 20, 13 + bob, R.arcane[1]); PF.px(p, 24, 13 + bob, R.arcane[1]);
+  // staff with a dusk orb in a forked head
+  const sx = 35, top = 9 + bob;
+  PF.capsule(p, sx, 47, sx + 0.4, top, 0.7, 0.7, R.leather, { rim: false });
+  PF.line(p, sx, top + 1, sx - 2.5, top - 3, R.gold[1]); PF.line(p, sx, top + 1, sx + 2.5, top - 3, R.gold[2]);
+  PF.ellipse(p, sx, top - 4, 3.2, 3.2, R.arcane, { bias: 0.5 });
+  PF.px(p, sx - 1, top - 5, '#ffffff');
+  // front arm gripping the staff
+  PF.capsule(p, 27, 20 + bob, 32, 27 + bob, 2, 1.6, R.cape);
+  PF.ellipse(p, 34.6, 27.5 + bob, 1.7, 1.6, R.bone.slice(0, 4));
+  return PF.outline(p);
+}
+
+function mkHex(f) {
+  const p = PF.create(9, 9);
+  PF.ellipse(p, 4.5, 4.5, 3.6, 3.6, R.hex, { bias: 0.25 });
+  PF.px(p, 3 + f, 3, '#ffffff'); PF.px(p, 4, 4, R.hex[4]);
+  return PF.outline(p, { ink: '#2a0412' });
+}
+
 // ---------- pickups & projectiles ----------
 
 function mkGem(ramp, big) {
@@ -308,6 +453,23 @@ function mkChest() {
   return PF.outline(p);
 }
 
+function mkCompass() {
+  const p = PF.create(14, 14);
+  PF.ellipse(p, 7, 7, 6.2, 6.2, R.gold);
+  PF.ellipse(p, 7, 7, 4.4, 4.4, R.cape, { flat: 0.3, rim: false });
+  PF.poly(p, [[7, 2.5], [8.2, 5.8], [11.5, 7], [8.2, 8.2], [7, 11.5], [5.8, 8.2], [2.5, 7], [5.8, 5.8]], R.blue, { bias: 0.6, rim: false });
+  PF.px(p, 7, 7, '#ffffff'); PF.px(p, 6, 6, R.blue[4]); PF.px(p, 3, 3, R.gold[3]);
+  return PF.outline(p);
+}
+
+function mkCoin(f) {
+  const p = PF.create(9, 9);
+  const rx = [3.8, 2.6, 1.2, 2.6][f];
+  PF.ellipse(p, 4.5, 4.5, rx, 3.8, R.gold, { bias: 0.5 });
+  if (rx > 2) { PF.line(p, 4, 2, 4, 6, R.gold[1]); PF.px(p, 3, 3, R.gold[3]); }
+  return PF.outline(p, { ink: '#3a1a00', amount: 0.6 });
+}
+
 function mkBolt() {
   const p = PF.create(11, 11);
   PF.ellipse(p, 5.5, 5.5, 4.6, 4.6, R.arcane, { rim: false, bias: 0.55 });
@@ -332,12 +494,31 @@ function mkBlade() {
   return PF.outline(p, { ink: '#0b2340', amount: 0.6 });
 }
 
-function mkFlame(f) {
+function starPts(cx, cy, R, r, n = 5, rot = -Math.PI / 2) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, rr = i % 2 ? r : R; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+  return pts;
+}
+function mkStar() {
+  const p = PF.create(13, 13);
+  PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
+  PF.px(p, 6, 6, '#ffffff'); PF.px(p, 5, 7, R.starG[3]);
+  return PF.outline(p, { ink: '#5a2a00', amount: 0.5 });
+}
+function mkBladeBig() {
+  const p = PF.create(13, 17);
+  PF.poly(p, [[6.5, 0], [12.5, 7], [6.5, 16.5], [0.5, 7]], R.ice, { sideShade: -0.8, vShade: 0.6 });
+  PF.poly(p, [[6.5, 3], [9.5, 7], [6.5, 12.5], [3.5, 7]], R.ice.slice(2), { sideShade: -0.8, rim: false });
+  PF.line(p, 6, 3, 6, 12, '#ffffff');
+  return PF.outline(p, { ink: '#0b2340', amount: 0.55 });
+}
+
+function mkFlame(f, ramp = R.ember) {
   const p = PF.create(7, 10);
   const s = [0, 1, 0.4][f];
-  PF.ellipse(p, 3.5, 6.5, 3, 3.2, R.ember, { rim: false, bias: 0.55 });
-  PF.poly(p, [[0.8, 6], [3.5 + s, 0], [6.2, 6]], R.ember, { rim: false, flat: 0.75 });
-  PF.ellipse(p, 3.5, 7, 1.4, 1.8, R.ember.slice(3), { rim: false });
+  PF.ellipse(p, 3.5, 6.5, 3, 3.2, ramp, { rim: false, bias: 0.55 });
+  PF.poly(p, [[0.8, 6], [3.5 + s, 0], [6.2, 6]], ramp, { rim: false, flat: 0.75 });
+  PF.ellipse(p, 3.5, 7, 1.4, 1.8, ramp.slice(3), { rim: false });
   return p;
 }
 
@@ -443,6 +624,27 @@ const ICON_MAKERS = {
   iArea: p => { PF.poly(p, [[7, 0.5], [10.5, 5], [9.5, 15], [4.5, 15], [3.5, 5]], R.ice, { sideShade: -0.8 }); PF.poly(p, [[12.5, 5], [15, 9], [14, 15], [10, 15], [10.5, 9]], R.ice, { sideShade: -0.8 });
     PF.poly(p, [[2, 8], [4, 11], [4, 15], [0.5, 15], [0.5, 11]], R.ice, { sideShade: -0.8 }); PF.line(p, 6, 3, 6, 12, R.ice[4]); },
   iBread: p => { PF.ellipse(p, 8, 9, 7, 5, R.bread); for (const x of [5, 8, 11]) PF.line(p, x - 1, 6, x + 1, 9, R.bread[1]); PF.px(p, 4, 6, R.bread[4]); },
+  iStarfall: p => { PF.poly(p, starPts(9, 8.5, 6.8, 3), R.starG, { bias: 0.38, sideShade: -0.5 });
+    PF.line(p, 1, 1, 4, 4, R.starG[3]); PF.line(p, 1, 5, 3, 7, R.starG[2]); PF.line(p, 5, 0, 7, 2, R.starG[2]); PF.px(p, 8, 8, '#ffffff'); },
+  iMaelstrom: p => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = 8 + Math.cos(a) * 5.2, y = 8 + Math.sin(a) * 5.2;
+      PF.poly(p, [[x, y - 2.3], [x + 1.8, y], [x, y + 2.3], [x - 1.8, y]], R.ice, { sideShade: -0.8 }); }
+    PF.ellipse(p, 8, 8, 1.8, 1.8, R.ice.slice(2), { rim: false }); },
+  iPhoenix: p => { PF.poly(p, [[8, 4], [1, 1], [3, 7], [0.5, 9], [5, 10], [8, 15.5], [11, 10], [15.5, 9], [13, 7], [15, 1]], R.phoenix, { bias: 0.3 });
+    PF.ellipse(p, 8, 7.5, 2.2, 3, R.starG, { rim: false }); PF.px(p, 8, 6, '#ffffff'); },
+  iWrath: p => { PF.ellipse(p, 6, 3.5, 4, 2.8, R.stone); PF.ellipse(p, 10.5, 3.5, 4.5, 3.2, R.stone);
+    PF.poly(p, [[6, 5], [3, 10], [5.5, 10], [4, 15.5], [9, 8.5], [6.5, 8.5], [8, 5]], R.gold, { bias: 0.6 });
+    PF.poly(p, [[11.5, 6], [9.5, 10], [11.5, 10], [10.5, 14], [14.5, 9], [12.5, 9], [13.5, 6]], R.gold, { bias: 0.6 }); },
+  iAxeWhirl: p => { for (const sg of [1, -1]) {
+      PF.capsule(p, 8 - sg * 6, 14.5, 8 + sg * 4, 3.5, 1, 1, R.wood);
+      const x = 8 + sg * 4;
+      PF.poly(p, [[x - sg * 2, 4], [x, 0.5], [x + sg * 4, 1], [x + sg * 5, 6], [x + sg * 3, 8]], R.steel, { vShade: 0.9 }); }
+    PF.ellipse(p, 8, 9, 1.4, 1.4, R.gold, { rim: false }); },
+  iCoin: p => { for (const y of [13, 10.5, 8]) PF.ellipse(p, 6, y, 5, 2.2, R.gold, { bias: 0.4 });
+    PF.ellipse(p, 11, 7, 3.6, 4.8, R.gold, { bias: 0.5 }); PF.line(p, 11, 4, 11, 10, R.gold[1]); PF.px(p, 10, 4, R.gold[3]); },
+  iBook: p => { PF.box(p, 2, 2, 12, 12.5, R.red, { r: 1.5, bias: 0.05, dither: 0.2 }); PF.box(p, 3, 12, 11, 2.5, R.bone, { r: 0.5, flat: 0.8 });
+    PF.line(p, 4, 2.5, 4, 12, R.red[0]); PF.poly(p, [[7, 5], [11, 5], [11, 9], [7, 9]], R.gold, { flat: 0.6 }); PF.px(p, 9, 7, R.gold[3]); },
+  iAnkh: p => { PF.ellipse(p, 8, 4.5, 3.4, 3.6, R.gold); PF.ellipse(p, 8, 4.5, 1.5, 1.9, R.cape, { flat: 0.2, rim: false });
+    PF.box(p, 6.8, 7.5, 2.6, 8, R.gold, { r: 0.8 }); PF.box(p, 2.5, 8, 11, 2.6, R.gold, { r: 0.8 }); PF.px(p, 7, 2, '#ffffff'); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -456,15 +658,25 @@ const SPRITES = {
   wraith:   { n: 4, make: mkWraith },
   troll:    { n: 4, make: mkTroll },
   golem:    { n: 4, make: mkGolem },
+  ooze:     { n: 4, make: mkOoze },
+  shaman:   { n: 4, make: mkShaman },
+  boar:     { n: 4, make: mkBoar },
+  hex:      { n: 2, make: mkHex },
+  dusklord: { n: 4, make: mkDuskLord },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
   potion:   { n: 1, make: mkPotion },
   chest:    { n: 1, make: mkChest },
+  magnet:   { n: 1, make: mkCompass },
+  coin:     { n: 4, make: mkCoin },
   bolt:     { n: 1, make: mkBolt },
   axe:      { n: 1, make: mkAxe },
   blade:    { n: 1, make: mkBlade },
   flame:    { n: 3, make: mkFlame },
+  flameP:   { n: 3, make: f => mkFlame(f, R.phoenix.slice(0, 4)) },
+  star:     { n: 1, make: mkStar },
+  bladeBig: { n: 1, make: mkBladeBig },
   tuft:     { n: 3, make: mkTuft },
   flowerY:  { n: 1, make: () => mkFlower(R.petalY) },
   flowerP:  { n: 1, make: () => mkFlower(R.petalV) },
