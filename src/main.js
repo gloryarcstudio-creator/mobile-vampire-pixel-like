@@ -806,6 +806,15 @@ function updateHud() {
   $('bossbar').hidden = !b;
   if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
+  const v = g.vow;   // Алтарь обета: kills so far / needed, and a thin gold line of the time left
+  $('vowbar').hidden = !v;
+  if (v) {
+    const txt = `Обет ${Math.min(v.got, v.need)}/${v.need} · ${Math.ceil(v.t)} с`;
+    if ($('vowtext').textContent !== txt) $('vowtext').textContent = txt;
+    $('vowfill').style.width = Math.min(100, v.got / v.need * 100).toFixed(1) + '%';
+    $('vowtime').style.width = Math.max(0, v.t / v.time * 100).toFixed(1) + '%';
+    $('vowbar').classList.toggle('late', v.t < 6);
+  }
 }
 
 // ---------- first-run tips ----------
@@ -846,6 +855,7 @@ function updateTips(dt, mv) {
   }
   if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
   if (game.hero.wade) wantTip('bog');
+  if (!tipSeen('altar') && game.altar && !game.vow && Math.abs(game.altar.x - game.hero.x) < game.view.w * 0.42 && Math.abs(game.altar.y - game.hero.y) < game.view.h * 0.42) wantTip('altar', 0.3);
   if (!tipSeen('prop') && game.props.some(p => !p.dead && Math.abs(p.x - game.hero.x) < game.view.w * 0.42 && Math.abs(p.y - game.hero.y) < game.view.h * 0.42)) wantTip('prop', 0.4);
 }
 // tips that live inside a menu panel are shown once, then never again
@@ -857,7 +867,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { slam: 6, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { slam: 6, vow: 3, vowkept: 4, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -876,6 +886,9 @@ const BANNERS = {
   thief: ['Сорока-воровка с кладом! Догони', ''],
   thiefdown: ['Клад отбит!', 'good'],
   thiefgone: ['Сорока улетела с кладом', ''],
+  altarup: ['Поднялся древний алтарь', ''],
+  vowkept: ['Обет исполнен! Сундук твой', 'good'],
+  vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
   endless: ['Вечная ночь: враги не кончатся', 'boss'],
   lordback: ['Владыка сумерек вернулся!', 'boss'],
   lorddown: ['Владыка снова пал! +150 золота', 'good'],
@@ -899,6 +912,7 @@ function handleEvents() {
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
     if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
+    else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
     else if (ev === 'elite') wantTip('elite', 2.8);
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }

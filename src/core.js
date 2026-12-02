@@ -32,6 +32,7 @@ function createGame(seed, opts = {}) {
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
+    altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
@@ -128,6 +129,7 @@ function stepGame(s, dt, input) {
 
   spawnSystem(s, dt);
   propSystem(s, dt);
+  altarSystem(s, dt);
   buildGrid(s);
   enemySystem(s, dt);
   weaponSystem(s, dt);
@@ -176,7 +178,7 @@ function spawnSystem(s, dt) {
   const minutes = s.t / 60;
   const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
   const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale && !s.endless ? CONFIG.finale.spawnMul : 1)
-    * chMod(s, 'spawnMul', 1, (a, v) => a * v);
+    * chMod(s, 'spawnMul', 1, (a, v) => a * v) * (s.vow ? CONFIG.altar.spawnMul : 1);
   if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
   if (!s.finale && s.t >= CONFIG.finale.at) {
     s.finale = true;
@@ -1004,6 +1006,77 @@ function pickupSystem(s, dt) {
   }
 }
 
+// ---------- Алтарь обета ----------
+// An altar rises just past the edge of the view (where is hashed from the run seed, so the rng stream
+// is untouched until someone swears on it). Standing on it swears a vow: kill `need` in `time` seconds.
+function altarSystem(s, dt) {
+  const A = CONFIG.altar, h = s.hero;
+  s.kps += ((s.kills - s.killsSeen) / dt - s.kps) * Math.min(1, dt / 20);   // kills per second, smoothed over ~20 s
+  s.killsSeen = s.kills;
+  const a = s.altar, v = s.vow;
+  if (v) {
+    v.got = s.kills - v.k0; v.t -= dt;
+    if (v.got >= v.need) keepVow(s);
+    else if (v.t <= 0) breakVow(s);
+    return;
+  }
+  if (a) {
+    a.age += dt;
+    if (Math.hypot(a.x - h.x, a.y - (h.y + CONFIG.bog.foot)) < A.r) { a.charge += dt; if (a.charge >= A.hold) swearVow(s); }
+    else a.charge = Math.max(0, a.charge - dt * 2);
+    if (!s.vow && a.charge === 0 && (a.age > A.life || (s.finale && !s.endless))) {   // nobody came: it sinks back
+      addFx(s, { type: 'puff', x: a.x, y: a.y, r: 12, t: 0, life: 0.5 });
+      s.altar = null; s.altarT = A.every;
+    }
+    return;
+  }
+  if (!s.endless && s.t > CONFIG.finale.at - A.time - 15) return;   // no vow that would run into the finale
+  if ((s.altarT -= dt) > 0) return;
+  s.altarN++;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {   // mostly ahead of a walking hero, never in a mire pool
+    const u = bogHash(s.bogSeed, s.altarN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2.2 : u * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 26;
+    const x = h.x + c * R, y = h.y + sn * R;
+    if (bogAt(s, x, y) || bogAt(s, x + A.r, y) || bogAt(s, x - A.r, y)) continue;
+    s.altar = { x, y, age: 0, charge: 0, n: s.altarN };
+    s.events.push('altarup');
+    return;
+  }
+  s.altarT = 5;   // all spots were wet: try again a little later
+}
+
+function swearVow(s) {
+  const A = CONFIG.altar, a = s.altar;
+  const need = Math.max(A.minNeed, Math.round(s.kps * A.time * A.need / 5) * 5);
+  s.vow = { t: A.time, time: A.time, need, got: 0, k0: s.kills };
+  a.charge = A.hold;
+  addFx(s, { type: 'ring', x: a.x, y: a.y, r: 40, c: '#c9a6ff', t: 0, life: 0.7 });
+  s.events.push('vow');
+}
+
+function keepVow(s) {
+  const A = CONFIG.altar, a = s.altar, h = s.hero;
+  s.vow = null; s.altar = null; s.altarT = A.every; s.vowsKept++;
+  s.pickups.push({ kind: 'chest', x: h.x + 14, y: h.y - 4 });
+  for (let i = 0; i < A.coins; i++) {
+    const ang = i / A.coins * Math.PI * 2;
+    s.pickups.push({ kind: 'coin', x: h.x + 14 + Math.cos(ang) * 11, y: h.y - 4 + Math.sin(ang) * 8, v: A.coin[0] + i % (A.coin[1] - A.coin[0] + 1) });
+  }
+  addFx(s, { type: 'ring', x: a.x, y: a.y, r: 46, c: '#ffd27a', t: 0, life: 0.8 });
+  addFx(s, { type: 'die', x: a.x, y: a.y - 6, sprite: 'altarStone', flip: false, t: 0, life: 0.4 });
+  s.events.push('vowkept');
+}
+
+function breakVow(s) {
+  const a = s.altar;
+  s.vow = null; s.altar = null; s.altarT = CONFIG.altar.every;
+  for (let i = 0; i < 6; i++) addFx(s, { type: 'puff', x: a.x + (i % 3 - 1) * 8, y: a.y + (i < 3 ? -3 : 3), r: 6, t: 0, life: 0.5 });
+  addFx(s, { type: 'die', x: a.x, y: a.y - 6, sprite: 'altarStone', flip: false, t: 0, life: 0.4 });
+  s.events.push('vowbroken');
+}
+
 // ---------- lanterns ----------
 
 function propSystem(s, dt) {
@@ -1295,6 +1368,8 @@ function loadRun(json) {
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
+  s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
@@ -1309,7 +1384,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0),
+    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids

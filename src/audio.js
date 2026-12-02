@@ -142,6 +142,10 @@ function createAudio() {
     rise:    [300, () => { tone(70, 160, 0.35, 'sawtooth', 0.025); tone(110, 220, 0.3, 'sine', 0.02, 0.05); }],
     thief:   [400, () => { [1568, 1976, 1568, 2349].forEach((f, i) => tone(f, f * 1.08, 0.06, 'square', 0.02, i * 0.07)); }],
     thiefdown:[300, () => { [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.04, i * 0.05)); }],
+    altarup: [400, () => { [659, 988, 1319].forEach((f, i) => tone(f, f, 0.3, 'sine', 0.025, i * 0.12)); }],   // a chime: an altar has risen
+    vow:     [500, () => { tone(110, 220, 0.5, 'sawtooth', 0.035); [440, 554, 659].forEach((f, i) => tone(f, f, 0.2, 'square', 0.03, 0.1 + i * 0.08)); }],
+    vowkept: [500, () => { [523, 784, 659, 1046, 1318].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, i * 0.08)); }],
+    vowbroken:[400, () => { tone(330, 110, 0.5, 'triangle', 0.04); tone(220, 70, 0.6, 'sine', 0.035, 0.1); }],
     thiefgone:[400, () => { tone(1400, 2600, 0.25, 'sine', 0.02); tone(700, 300, 0.3, 'triangle', 0.02, 0.05); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],

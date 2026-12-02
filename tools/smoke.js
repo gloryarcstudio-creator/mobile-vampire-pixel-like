@@ -83,6 +83,17 @@ const META = {
   check('«Заново» с тем же героем и картой', await game(() => window.__sr.game.heroId === 'warden' && window.__sr.game.mapId === 'pass' && window.__sr.game.t < 1),
     await game(() => window.__sr.game.heroId + ' ' + window.__sr.game.mapId));
 
+  // Алтарь обета: stand on the altar, swear the vow, keep it, take the chest
+  await game(() => { const g = window.__sr.game; g.god = true; g.altarT = 0.02; });
+  await wait(200);
+  await game(() => { const g = window.__sr.game, a = g.altar; g.hero.x = a.x; g.hero.y = a.y - 5; });
+  await wait(1500);
+  check('алтарь: обет дан, полоса обета на экране', await game(() => !!window.__sr.game.vow && !document.getElementById('vowbar').hidden));
+  await game(() => { const v = window.__sr.game.vow; v.k0 -= v.need; });
+  await wait(500);
+  check('алтарь: обет исполнен, сундук открыт', await game(() => window.__sr.game.vowsKept === 1 && !window.__sr.game.vow && document.querySelectorAll('.card').length > 0));
+  await p.tap('.card[data-i="0"]'); await wait(300);
+
   // 4. the end of the run banks gold, the bestiary and the armory
   await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
   await wait(2600);

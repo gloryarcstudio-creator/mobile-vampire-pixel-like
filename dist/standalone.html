@@ -46,6 +46,12 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 #bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
 #bossfill{display:block;height:100%;background:var(--red)}
+#vowbar{margin:10px auto 0;max-width:260px;text-align:center}
+#vowbar span{font:8px/1 "Press Start 2P",monospace;color:#d9c4ff;text-shadow:1px 1px 0 var(--edge)}
+#vowbar div{position:relative;height:6px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px #a979ff}
+#vowfill{display:block;height:100%;background:#a979ff}
+#vowtime{position:absolute;left:0;bottom:-4px;height:2px;background:var(--gold)}
+#vowbar.late span{color:#ffb0a8}
 #overlay{position:absolute;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -289,6 +295,7 @@ h2.dead{color:var(--red)}
       </div>
     </div>
     <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
+    <div id="vowbar" hidden><span id="vowtext">Обет</span><div><i id="vowfill"></i><i id="vowtime"></i></div></div>
     <div id="banner" hidden></div>
   </div>
   <div id="tip" hidden></div>
@@ -332,6 +339,10 @@ const CONFIG = {
            drops: [['coin', 38], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4 },      // Ледяная печать: seconds every non-boss enemy stands frozen
+  // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
+  // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
+  // usual number of them (kills per second, smoothed) in time drops a chest and coins. A missed vow costs nothing.
+  altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
   daily: { bonus: 1.5, unlock: 60 },
@@ -665,6 +676,7 @@ const TIPS = {
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
@@ -693,6 +705,7 @@ const ACHIEVEMENTS = {
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
+  vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
 
@@ -2283,6 +2296,44 @@ function mkBogLamp(f) {
   return PF.outline(p, { color: '#121c10' });
 }
 
+// Алтарь обета: a raised round dais with runes in its rim, a standing stone behind it, a floating crystal
+function mkAltarDais(f) {
+  const p = PF.create(44, 24);
+  PF.ellipse(p, 22, 13.5, 20.5, 9, R.stone.slice(0, 3), { flat: 0.6 });   // the side of the slab
+  PF.ellipse(p, 22, 11, 20.5, 9, R.stone.slice(1, 5), { flat: 0.45 });     // the top
+  PF.ellipse(p, 22, 10.6, 15, 6, R.stone.slice(0, 4), { flat: 0.7 });      // the worn floor, a step lower
+  for (const [x, y] of [[9, 12], [33, 9], [17, 16], [29, 15], [14, 7]]) PF.px(p, x, y, R.stone[1]);   // cracks
+  PF.line(p, 30, 14, 33, 15, R.stone[1]); PF.line(p, 11, 8, 13, 7, R.stone[1]);
+  const lit = f === 1, rc = lit ? R.arcane : R.stone;
+  for (let i = 0; i < 10; i++) {   // ten runes around the rim
+    const a = i / 10 * Math.PI * 2 + 0.3, x = Math.round(22 + Math.cos(a) * 18), y = Math.round(11 + Math.sin(a) * 7.8);
+    PF.px(p, x, y, rc[lit ? 3 : 0]); PF.px(p, x + (i % 2 ? 1 : -1), y, rc[lit ? 2 : 1]);
+    if (i % 3 === 0) PF.px(p, x, y - 1, rc[lit ? 2 : 1]);
+  }
+  // a sun sign carved into the floor
+  for (const [x, y] of [[0, -2], [0, 2], [-3, 0], [3, 0], [-2, -1], [2, -1], [-2, 1], [2, 1]]) PF.px(p, 22 + x, 10.5 + y, lit ? R.arcane[2] : R.stone[1]);
+  PF.px(p, 22, 10.5, lit ? R.arcane[4] : R.stone[0]);
+  return PF.outline(p, { color: '#14121e' });
+}
+function mkAltarStone(f) {
+  const p = PF.create(16, 26);
+  PF.poly(p, [[2.5, 25], [1.5, 15], [2.5, 8], [5.5, 2.5], [9.5, 1.5], [12.5, 5], [14, 13], [13.5, 25]], R.stone.slice(1, 5), { flat: 0.25 });
+  PF.line(p, 3, 9, 5, 6, R.stone[1]); PF.px(p, 12, 18, R.stone[1]); PF.px(p, 13, 19, R.stone[1]);
+  PF.ellipse(p, 8, 24.5, 6, 1.6, R.moss, { flat: 0.4 });
+  PF.ellipse(p, 3.5, 22, 1.6, 2.4, R.moss, { flat: 0.4 });
+  const rc = f === 1 ? R.arcane : R.stone;   // a carved eye-and-ray glyph
+  for (const [x, y] of [[8, 8], [7, 9], [9, 9], [6, 10], [10, 10], [7, 11], [9, 11], [8, 12], [8, 14], [8, 15], [6, 16], [10, 16], [8, 17], [8, 18]]) PF.px(p, x, y, rc[f === 1 ? 3 : 1]);
+  PF.px(p, 8, 10, rc[f === 1 ? 4 : 0]);
+  PF.line(p, 4, 20, 6, 21, R.stone[1]); PF.line(p, 11, 5, 12, 7, R.stone[3]);
+  return PF.outline(p, { color: '#14121e' });
+}
+function mkAltarGem(f) {
+  const p = PF.create(9, 13), rc = f === 1 ? R.arcane : ['#2a2240', '#4a3c70', '#7a68a8', '#b0a0d8', '#e0d8f4'];
+  PF.poly(p, [[4.5, 0.5], [8, 6], [4.5, 12.5], [1, 6]], rc.slice(0, 4), { flat: 0.2 });
+  PF.line(p, 4, 2, 4, 9, rc[4]); PF.px(p, 3, 4, rc[3]);
+  return PF.outline(p, { color: '#120a24' });
+}
+
 // Лунный серп: a crescent blade; the eclipse one is dark with a silver rim
 const MOON = ['#3a3f66', '#7c86b8', '#c4cdf0', '#f2f5ff', '#ffffff'];
 const DUSK = ['#120a26', '#2c1a5a', '#4c3394', '#7a62c8', '#b7a6f2'];
@@ -2406,6 +2457,9 @@ const SPRITES = {
   mire:     { n: 2, make: mkMire },
   lily:     { n: 2, make: mkLily },
   bogLamp:  { n: 4, make: mkBogLamp },
+  altarDais:  { n: 2, make: mkAltarDais },
+  altarStone: { n: 2, make: mkAltarStone },
+  altarGem:   { n: 2, make: mkAltarGem },
   scroll:   { n: 1, make: mkScroll },
   sickle:   { n: 1, make: mkSickle },
   sickleBig:{ n: 1, make: mkSickleBig },
@@ -2453,6 +2507,7 @@ function createGame(seed, opts = {}) {
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
+    altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
@@ -2549,6 +2604,7 @@ function stepGame(s, dt, input) {
 
   spawnSystem(s, dt);
   propSystem(s, dt);
+  altarSystem(s, dt);
   buildGrid(s);
   enemySystem(s, dt);
   weaponSystem(s, dt);
@@ -2597,7 +2653,7 @@ function spawnSystem(s, dt) {
   const minutes = s.t / 60;
   const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
   const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale && !s.endless ? CONFIG.finale.spawnMul : 1)
-    * chMod(s, 'spawnMul', 1, (a, v) => a * v);
+    * chMod(s, 'spawnMul', 1, (a, v) => a * v) * (s.vow ? CONFIG.altar.spawnMul : 1);
   if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
   if (!s.finale && s.t >= CONFIG.finale.at) {
     s.finale = true;
@@ -3425,6 +3481,77 @@ function pickupSystem(s, dt) {
   }
 }
 
+// ---------- Алтарь обета ----------
+// An altar rises just past the edge of the view (where is hashed from the run seed, so the rng stream
+// is untouched until someone swears on it). Standing on it swears a vow: kill `need` in `time` seconds.
+function altarSystem(s, dt) {
+  const A = CONFIG.altar, h = s.hero;
+  s.kps += ((s.kills - s.killsSeen) / dt - s.kps) * Math.min(1, dt / 20);   // kills per second, smoothed over ~20 s
+  s.killsSeen = s.kills;
+  const a = s.altar, v = s.vow;
+  if (v) {
+    v.got = s.kills - v.k0; v.t -= dt;
+    if (v.got >= v.need) keepVow(s);
+    else if (v.t <= 0) breakVow(s);
+    return;
+  }
+  if (a) {
+    a.age += dt;
+    if (Math.hypot(a.x - h.x, a.y - (h.y + CONFIG.bog.foot)) < A.r) { a.charge += dt; if (a.charge >= A.hold) swearVow(s); }
+    else a.charge = Math.max(0, a.charge - dt * 2);
+    if (!s.vow && a.charge === 0 && (a.age > A.life || (s.finale && !s.endless))) {   // nobody came: it sinks back
+      addFx(s, { type: 'puff', x: a.x, y: a.y, r: 12, t: 0, life: 0.5 });
+      s.altar = null; s.altarT = A.every;
+    }
+    return;
+  }
+  if (!s.endless && s.t > CONFIG.finale.at - A.time - 15) return;   // no vow that would run into the finale
+  if ((s.altarT -= dt) > 0) return;
+  s.altarN++;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {   // mostly ahead of a walking hero, never in a mire pool
+    const u = bogHash(s.bogSeed, s.altarN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2.2 : u * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 26;
+    const x = h.x + c * R, y = h.y + sn * R;
+    if (bogAt(s, x, y) || bogAt(s, x + A.r, y) || bogAt(s, x - A.r, y)) continue;
+    s.altar = { x, y, age: 0, charge: 0, n: s.altarN };
+    s.events.push('altarup');
+    return;
+  }
+  s.altarT = 5;   // all spots were wet: try again a little later
+}
+
+function swearVow(s) {
+  const A = CONFIG.altar, a = s.altar;
+  const need = Math.max(A.minNeed, Math.round(s.kps * A.time * A.need / 5) * 5);
+  s.vow = { t: A.time, time: A.time, need, got: 0, k0: s.kills };
+  a.charge = A.hold;
+  addFx(s, { type: 'ring', x: a.x, y: a.y, r: 40, c: '#c9a6ff', t: 0, life: 0.7 });
+  s.events.push('vow');
+}
+
+function keepVow(s) {
+  const A = CONFIG.altar, a = s.altar, h = s.hero;
+  s.vow = null; s.altar = null; s.altarT = A.every; s.vowsKept++;
+  s.pickups.push({ kind: 'chest', x: h.x + 14, y: h.y - 4 });
+  for (let i = 0; i < A.coins; i++) {
+    const ang = i / A.coins * Math.PI * 2;
+    s.pickups.push({ kind: 'coin', x: h.x + 14 + Math.cos(ang) * 11, y: h.y - 4 + Math.sin(ang) * 8, v: A.coin[0] + i % (A.coin[1] - A.coin[0] + 1) });
+  }
+  addFx(s, { type: 'ring', x: a.x, y: a.y, r: 46, c: '#ffd27a', t: 0, life: 0.8 });
+  addFx(s, { type: 'die', x: a.x, y: a.y - 6, sprite: 'altarStone', flip: false, t: 0, life: 0.4 });
+  s.events.push('vowkept');
+}
+
+function breakVow(s) {
+  const a = s.altar;
+  s.vow = null; s.altar = null; s.altarT = CONFIG.altar.every;
+  for (let i = 0; i < 6; i++) addFx(s, { type: 'puff', x: a.x + (i % 3 - 1) * 8, y: a.y + (i < 3 ? -3 : 3), r: 6, t: 0, life: 0.5 });
+  addFx(s, { type: 'die', x: a.x, y: a.y - 6, sprite: 'altarStone', flip: false, t: 0, life: 0.4 });
+  s.events.push('vowbroken');
+}
+
 // ---------- lanterns ----------
 
 function propSystem(s, dt) {
@@ -3716,6 +3843,8 @@ function loadRun(json) {
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
+  s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
@@ -3730,7 +3859,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0),
+    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -4138,6 +4267,29 @@ function createRenderer(canvas) {
       l.fillStyle = '#7ab0a0'; l.fillRect(cx - 2 + Math.floor(s.t * 9) % 5, cy - 1 - Math.floor(s.t * 6) % 3, 1, 1);
     }
 
+    const al = s.altar;   // Алтарь обета: the dais, a charge ring while the hero stands on it, a pulse to draw the eye
+    if (al) {
+      const cx = X(al.x), cy = Y(al.y);
+      if (cx > -40 && cy > -40 && cx < W + 40 && cy < H + 40) {
+        const on = !!s.vow || al.charge > 0, A = CONFIG.altar;
+        spr('altarDais', on ? 1 : 0, cx, cy);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 1, 26, 'rgba(169,121,255,A)', s.vow ? 0.3 + Math.sin(s.t * 6) * 0.08 : on ? 0.25 : 0.1 + Math.sin(s.t * 3) * 0.06);
+        l.globalCompositeOperation = 'source-over';
+        if (!s.vow && al.charge > 0) {   // the vow fills in as a gold ring
+          const k = Math.min(1, al.charge / A.hold);
+          l.strokeStyle = 'rgba(18,10,28,0.45)'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy - 1, 22, 10, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = '#ffd27a'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy - 1, 22, 10, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); l.stroke();
+        } else if (!s.vow) {   // waiting: a slow ring rises off the rim
+          const k = (s.t * 0.7) % 1;
+          l.strokeStyle = `rgba(201,166,255,${(0.5 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy - 1 - k * 4, 20 + k * 6, 9 + k * 2.5, 0, 0, Math.PI * 2); l.stroke();
+        }
+      }
+    }
+
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
       if (s.over) break;
@@ -4256,6 +4408,7 @@ function createRenderer(canvas) {
     // actors sorted by y
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
+    if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
     actors.sort((a, b) => a.y - b.y);
@@ -4292,6 +4445,17 @@ function createRenderer(canvas) {
         l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
         l.fillStyle = '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
         l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+        continue;
+      }
+      if (a.altarStone) {   // the standing stone at the back of the dais, a crystal bobbing over it
+        const sx = X(a.x), sy = Y(al.y) - 21;
+        if (sx < -20 || sy < -50 || sx > W + 20 || sy > H + 30) continue;
+        const on = s.vow || al.charge > 0 ? 1 : 0, bob = Math.round(Math.sin(s.t * 2.4) * 1.5);
+        spr('altarStone', on, sx, sy);
+        spr('altarGem', on, sx, sy - 22 + bob);
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 22 + bob, 12, 'rgba(169,121,255,A)', on ? 0.5 : 0.25 + Math.sin(s.t * 3) * 0.08);
+        l.globalCompositeOperation = 'source-over';
         continue;
       }
       if (a.prop) {   // lantern: stands on its base, flame flickers
@@ -4460,6 +4624,7 @@ function createRenderer(canvas) {
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
+        if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
@@ -4573,20 +4738,21 @@ function createRenderer(canvas) {
     }
     if (opt.flash) for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }
 
-    // arrow toward an off-screen boss
-    if (s.boss && !s.over) {
-      const bx = X(s.boss.x), by = Y(s.boss.y), m = 16;
-      if (bx < 0 || by < 0 || bx > W || by > H) {
-        const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
-        const t = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
-        const ax = cx + dx * t, ay = cy + dy * t, a = Math.atan2(dy, dx);
-        const pulse = 1 + Math.sin(s.t * 8) * 0.15;
-        l.save(); l.translate(Math.round(ax), Math.round(ay)); l.rotate(a); l.scale(pulse, pulse);
-        l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
-        l.fillStyle = '#e0433f'; l.beginPath(); l.moveTo(7, 0); l.lineTo(-4, -5); l.lineTo(-1.5, 0); l.lineTo(-4, 5); l.closePath(); l.fill();
-        l.restore();
-      }
-    }
+    // arrows toward an off-screen boss (red) and a waiting altar (violet)
+    const edgeArrow = (wx, wy, col, m) => {
+      const bx = X(wx), by = Y(wy);
+      if (bx >= 0 && by >= 0 && bx <= W && by <= H) return;
+      const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
+      const t = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
+      const ax = cx + dx * t, ay = cy + dy * t, a = Math.atan2(dy, dx);
+      const pulse = 1 + Math.sin(s.t * 8) * 0.15;
+      l.save(); l.translate(Math.round(ax), Math.round(ay)); l.rotate(a); l.scale(pulse, pulse);
+      l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
+      l.fillStyle = col; l.beginPath(); l.moveTo(7, 0); l.lineTo(-4, -5); l.lineTo(-1.5, 0); l.lineTo(-4, 5); l.closePath(); l.fill();
+      l.restore();
+    };
+    if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 16);
+    if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (dim > 0) { l.fillStyle = `rgba(30,4,16,${dim * 0.6})`; l.fillRect(0, 0, W, H); }
 
     // virtual joystick: two DOM circles, crisp at any pixel ratio
@@ -4838,6 +5004,10 @@ function createAudio() {
     rise:    [300, () => { tone(70, 160, 0.35, 'sawtooth', 0.025); tone(110, 220, 0.3, 'sine', 0.02, 0.05); }],
     thief:   [400, () => { [1568, 1976, 1568, 2349].forEach((f, i) => tone(f, f * 1.08, 0.06, 'square', 0.02, i * 0.07)); }],
     thiefdown:[300, () => { [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.04, i * 0.05)); }],
+    altarup: [400, () => { [659, 988, 1319].forEach((f, i) => tone(f, f, 0.3, 'sine', 0.025, i * 0.12)); }],   // a chime: an altar has risen
+    vow:     [500, () => { tone(110, 220, 0.5, 'sawtooth', 0.035); [440, 554, 659].forEach((f, i) => tone(f, f, 0.2, 'square', 0.03, 0.1 + i * 0.08)); }],
+    vowkept: [500, () => { [523, 784, 659, 1046, 1318].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, i * 0.08)); }],
+    vowbroken:[400, () => { tone(330, 110, 0.5, 'triangle', 0.04); tone(220, 70, 0.6, 'sine', 0.035, 0.1); }],
     thiefgone:[400, () => { tone(1400, 2600, 0.25, 'sine', 0.02); tone(700, 300, 0.3, 'triangle', 0.02, 0.05); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
@@ -5700,6 +5870,15 @@ function updateHud() {
   $('bossbar').hidden = !b;
   if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
+  const v = g.vow;   // Алтарь обета: kills so far / needed, and a thin gold line of the time left
+  $('vowbar').hidden = !v;
+  if (v) {
+    const txt = `Обет ${Math.min(v.got, v.need)}/${v.need} · ${Math.ceil(v.t)} с`;
+    if ($('vowtext').textContent !== txt) $('vowtext').textContent = txt;
+    $('vowfill').style.width = Math.min(100, v.got / v.need * 100).toFixed(1) + '%';
+    $('vowtime').style.width = Math.max(0, v.t / v.time * 100).toFixed(1) + '%';
+    $('vowbar').classList.toggle('late', v.t < 6);
+  }
 }
 
 // ---------- first-run tips ----------
@@ -5740,6 +5919,7 @@ function updateTips(dt, mv) {
   }
   if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
   if (game.hero.wade) wantTip('bog');
+  if (!tipSeen('altar') && game.altar && !game.vow && Math.abs(game.altar.x - game.hero.x) < game.view.w * 0.42 && Math.abs(game.altar.y - game.hero.y) < game.view.h * 0.42) wantTip('altar', 0.3);
   if (!tipSeen('prop') && game.props.some(p => !p.dead && Math.abs(p.x - game.hero.x) < game.view.w * 0.42 && Math.abs(p.y - game.hero.y) < game.view.h * 0.42)) wantTip('prop', 0.4);
 }
 // tips that live inside a menu panel are shown once, then never again
@@ -5751,7 +5931,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { slam: 6, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { slam: 6, vow: 3, vowkept: 4, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -5770,6 +5950,9 @@ const BANNERS = {
   thief: ['Сорока-воровка с кладом! Догони', ''],
   thiefdown: ['Клад отбит!', 'good'],
   thiefgone: ['Сорока улетела с кладом', ''],
+  altarup: ['Поднялся древний алтарь', ''],
+  vowkept: ['Обет исполнен! Сундук твой', 'good'],
+  vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
   endless: ['Вечная ночь: враги не кончатся', 'boss'],
   lordback: ['Владыка сумерек вернулся!', 'boss'],
   lorddown: ['Владыка снова пал! +150 золота', 'good'],
@@ -5793,6 +5976,7 @@ function handleEvents() {
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
     if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
+    else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
     else if (ev === 'elite') wantTip('elite', 2.8);
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }

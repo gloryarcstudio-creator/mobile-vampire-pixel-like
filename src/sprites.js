@@ -1422,6 +1422,44 @@ function mkBogLamp(f) {
   return PF.outline(p, { color: '#121c10' });
 }
 
+// Алтарь обета: a raised round dais with runes in its rim, a standing stone behind it, a floating crystal
+function mkAltarDais(f) {
+  const p = PF.create(44, 24);
+  PF.ellipse(p, 22, 13.5, 20.5, 9, R.stone.slice(0, 3), { flat: 0.6 });   // the side of the slab
+  PF.ellipse(p, 22, 11, 20.5, 9, R.stone.slice(1, 5), { flat: 0.45 });     // the top
+  PF.ellipse(p, 22, 10.6, 15, 6, R.stone.slice(0, 4), { flat: 0.7 });      // the worn floor, a step lower
+  for (const [x, y] of [[9, 12], [33, 9], [17, 16], [29, 15], [14, 7]]) PF.px(p, x, y, R.stone[1]);   // cracks
+  PF.line(p, 30, 14, 33, 15, R.stone[1]); PF.line(p, 11, 8, 13, 7, R.stone[1]);
+  const lit = f === 1, rc = lit ? R.arcane : R.stone;
+  for (let i = 0; i < 10; i++) {   // ten runes around the rim
+    const a = i / 10 * Math.PI * 2 + 0.3, x = Math.round(22 + Math.cos(a) * 18), y = Math.round(11 + Math.sin(a) * 7.8);
+    PF.px(p, x, y, rc[lit ? 3 : 0]); PF.px(p, x + (i % 2 ? 1 : -1), y, rc[lit ? 2 : 1]);
+    if (i % 3 === 0) PF.px(p, x, y - 1, rc[lit ? 2 : 1]);
+  }
+  // a sun sign carved into the floor
+  for (const [x, y] of [[0, -2], [0, 2], [-3, 0], [3, 0], [-2, -1], [2, -1], [-2, 1], [2, 1]]) PF.px(p, 22 + x, 10.5 + y, lit ? R.arcane[2] : R.stone[1]);
+  PF.px(p, 22, 10.5, lit ? R.arcane[4] : R.stone[0]);
+  return PF.outline(p, { color: '#14121e' });
+}
+function mkAltarStone(f) {
+  const p = PF.create(16, 26);
+  PF.poly(p, [[2.5, 25], [1.5, 15], [2.5, 8], [5.5, 2.5], [9.5, 1.5], [12.5, 5], [14, 13], [13.5, 25]], R.stone.slice(1, 5), { flat: 0.25 });
+  PF.line(p, 3, 9, 5, 6, R.stone[1]); PF.px(p, 12, 18, R.stone[1]); PF.px(p, 13, 19, R.stone[1]);
+  PF.ellipse(p, 8, 24.5, 6, 1.6, R.moss, { flat: 0.4 });
+  PF.ellipse(p, 3.5, 22, 1.6, 2.4, R.moss, { flat: 0.4 });
+  const rc = f === 1 ? R.arcane : R.stone;   // a carved eye-and-ray glyph
+  for (const [x, y] of [[8, 8], [7, 9], [9, 9], [6, 10], [10, 10], [7, 11], [9, 11], [8, 12], [8, 14], [8, 15], [6, 16], [10, 16], [8, 17], [8, 18]]) PF.px(p, x, y, rc[f === 1 ? 3 : 1]);
+  PF.px(p, 8, 10, rc[f === 1 ? 4 : 0]);
+  PF.line(p, 4, 20, 6, 21, R.stone[1]); PF.line(p, 11, 5, 12, 7, R.stone[3]);
+  return PF.outline(p, { color: '#14121e' });
+}
+function mkAltarGem(f) {
+  const p = PF.create(9, 13), rc = f === 1 ? R.arcane : ['#2a2240', '#4a3c70', '#7a68a8', '#b0a0d8', '#e0d8f4'];
+  PF.poly(p, [[4.5, 0.5], [8, 6], [4.5, 12.5], [1, 6]], rc.slice(0, 4), { flat: 0.2 });
+  PF.line(p, 4, 2, 4, 9, rc[4]); PF.px(p, 3, 4, rc[3]);
+  return PF.outline(p, { color: '#120a24' });
+}
+
 // Лунный серп: a crescent blade; the eclipse one is dark with a silver rim
 const MOON = ['#3a3f66', '#7c86b8', '#c4cdf0', '#f2f5ff', '#ffffff'];
 const DUSK = ['#120a26', '#2c1a5a', '#4c3394', '#7a62c8', '#b7a6f2'];
@@ -1545,6 +1583,9 @@ const SPRITES = {
   mire:     { n: 2, make: mkMire },
   lily:     { n: 2, make: mkLily },
   bogLamp:  { n: 4, make: mkBogLamp },
+  altarDais:  { n: 2, make: mkAltarDais },
+  altarStone: { n: 2, make: mkAltarStone },
+  altarGem:   { n: 2, make: mkAltarGem },
   scroll:   { n: 1, make: mkScroll },
   sickle:   { n: 1, make: mkSickle },
   sickleBig:{ n: 1, make: mkSickleBig },

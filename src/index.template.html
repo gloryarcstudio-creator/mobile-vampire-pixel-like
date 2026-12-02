@@ -45,6 +45,12 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 #bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
 #bossfill{display:block;height:100%;background:var(--red)}
+#vowbar{margin:10px auto 0;max-width:260px;text-align:center}
+#vowbar span{font:8px/1 "Press Start 2P",monospace;color:#d9c4ff;text-shadow:1px 1px 0 var(--edge)}
+#vowbar div{position:relative;height:6px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px #a979ff}
+#vowfill{display:block;height:100%;background:#a979ff}
+#vowtime{position:absolute;left:0;bottom:-4px;height:2px;background:var(--gold)}
+#vowbar.late span{color:#ffb0a8}
 #overlay{position:absolute;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -288,6 +294,7 @@ h2.dead{color:var(--red)}
       </div>
     </div>
     <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
+    <div id="vowbar" hidden><span id="vowtext">Обет</span><div><i id="vowfill"></i><i id="vowtime"></i></div></div>
     <div id="banner" hidden></div>
   </div>
   <div id="tip" hidden></div>

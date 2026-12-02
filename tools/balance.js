@@ -20,7 +20,7 @@ function loadSim() {
   return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, createGame, stepGame, applyUpgrade, getUpgradeChoices, getChestChoices, getEvolutions, evolutionOf, enterEndless };')();
 }
 
-function fleeInput(S, s) {
+function fleeInput(S, s, altars) {
   const h = s.hero;
   let fx = 0, fy = 0;
   for (const e of s.enemies) {
@@ -45,7 +45,14 @@ function fleeInput(S, s) {
     fx += bx / bd * k; fy += by / bd * k;
   }
   const l = Math.hypot(fx, fy);
-  return l > 0.001 ? { x: fx / l, y: fy / l } : { x: Math.cos(s.t * 0.3), y: Math.sin(s.t * 0.3) };
+  const out = l > 0.001 ? { x: fx / l, y: fy / l } : { x: Math.cos(s.t * 0.3), y: Math.sin(s.t * 0.3) };
+  if (altars && s.altar && !s.vow) {   // --altars: head for a waiting altar (still shying from enemies) and stand on it
+    const dx = s.altar.x - h.x, dy = s.altar.y - (h.y + S.CONFIG.bog.foot), d = Math.hypot(dx, dy);
+    if (d < 3) return { x: 0, y: 0 };
+    const mx = out.x * 0.8 + dx / d, my = out.y * 0.8 + dy / d, ml = Math.hypot(mx, my) || 1;
+    return { x: mx / ml, y: my / ml };
+  }
+  return out;
 }
 const circleInput = s => ({ x: Math.cos(s.t * 0.25) * 0.6, y: Math.sin(s.t * 0.25) * 0.6 });
 
@@ -79,9 +86,11 @@ function runJob(job) {
     pick = () => S.getUpgradeChoices(s, 3)[0];
   }
   const got = {}, marks = {};
+  let sworn = 0;
   for (const w of s.weapons) got[base(w.id)] = 0;
   while (!s.over && s.t < job.tmax) {
-    S.stepGame(s, 1 / 60, job.bot === 'circle' ? circleInput(s) : fleeInput(S, s));
+    S.stepGame(s, 1 / 60, job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars));
+    if (s.events.includes('vow')) sworn++;
     if (job.endless && s.won && !s.endless) S.enterEndless(s);   // stay for Вечная ночь
     while (s.pendingLevels || s.pendingChests) {
       if (s.pendingLevels) { S.applyUpgrade(s, pick()); s.pendingLevels--; }
@@ -95,7 +104,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0,
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0,
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -147,14 +156,15 @@ async function solo(runs) {
 async function mix(runs, opts) {
   const jobs = [];
   for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1, hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee',
-    tmax: opts.endless ? 3600 : 1200, endless: opts.endless });
+    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars });
   const res = await runAll(jobs);
   if (opts.endless) {
     const n = res.filter(r => r.night !== null), ts = n.map(r => r.night);
     console.log(`Вечная ночь: ${n.length} runs stayed after the win  time after the win: median ${median(ts)}s  max ${Math.max(0, ...ts)}s` +
       `  reached 20:00 ${n.filter(r => r.t >= 1200).length}  Lord beaten again ${n.filter(r => r.lords > 0).length}`);
   }
-  console.log(`runs ${runs}  median survival ${median(res.map(r => r.t))}s  finale (15:00) ${res.filter(r => r.t >= 900).length}  wins ${res.filter(r => r.won).length}  lanterns/min ${(mean(res.map(r => r.props / Math.max(1, r.t / 60)))).toFixed(1)}`);
+  const sum = k => res.reduce((a, r) => a + (r[k] || 0), 0);
+  console.log(`runs ${runs}  median survival ${median(res.map(r => r.t))}s  finale (15:00) ${res.filter(r => r.t >= 900).length}  wins ${res.filter(r => r.won).length}  lanterns/min ${(mean(res.map(r => r.props / Math.max(1, r.t / 60)))).toFixed(1)}  vows ${sum('kept')}/${sum('sworn')}`);
   const agg = {};
   for (const r of res) for (const w of r.weapons) (agg[w.id] = agg[w.id] || []).push(w);
   console.log('weapon     owned  share  dmg/s while owned');
@@ -169,7 +179,7 @@ if (argv[0] === '--job') {
 } else if (argv[0] === 'solo') {
   solo(+arg('runs', 6));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { endless: argv.includes('--endless'), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
+  mix(+arg('runs', 24), { endless: argv.includes('--endless'), altars: argv.includes('--altars'), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
 }

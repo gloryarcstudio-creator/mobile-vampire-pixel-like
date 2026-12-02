@@ -293,6 +293,29 @@ function createRenderer(canvas) {
       l.fillStyle = '#7ab0a0'; l.fillRect(cx - 2 + Math.floor(s.t * 9) % 5, cy - 1 - Math.floor(s.t * 6) % 3, 1, 1);
     }
 
+    const al = s.altar;   // Алтарь обета: the dais, a charge ring while the hero stands on it, a pulse to draw the eye
+    if (al) {
+      const cx = X(al.x), cy = Y(al.y);
+      if (cx > -40 && cy > -40 && cx < W + 40 && cy < H + 40) {
+        const on = !!s.vow || al.charge > 0, A = CONFIG.altar;
+        spr('altarDais', on ? 1 : 0, cx, cy);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 1, 26, 'rgba(169,121,255,A)', s.vow ? 0.3 + Math.sin(s.t * 6) * 0.08 : on ? 0.25 : 0.1 + Math.sin(s.t * 3) * 0.06);
+        l.globalCompositeOperation = 'source-over';
+        if (!s.vow && al.charge > 0) {   // the vow fills in as a gold ring
+          const k = Math.min(1, al.charge / A.hold);
+          l.strokeStyle = 'rgba(18,10,28,0.45)'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy - 1, 22, 10, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = '#ffd27a'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy - 1, 22, 10, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); l.stroke();
+        } else if (!s.vow) {   // waiting: a slow ring rises off the rim
+          const k = (s.t * 0.7) % 1;
+          l.strokeStyle = `rgba(201,166,255,${(0.5 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy - 1 - k * 4, 20 + k * 6, 9 + k * 2.5, 0, 0, Math.PI * 2); l.stroke();
+        }
+      }
+    }
+
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
       if (s.over) break;
@@ -411,6 +434,7 @@ function createRenderer(canvas) {
     // actors sorted by y
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
+    if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
     actors.sort((a, b) => a.y - b.y);
@@ -447,6 +471,17 @@ function createRenderer(canvas) {
         l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
         l.fillStyle = '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
         l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+        continue;
+      }
+      if (a.altarStone) {   // the standing stone at the back of the dais, a crystal bobbing over it
+        const sx = X(a.x), sy = Y(al.y) - 21;
+        if (sx < -20 || sy < -50 || sx > W + 20 || sy > H + 30) continue;
+        const on = s.vow || al.charge > 0 ? 1 : 0, bob = Math.round(Math.sin(s.t * 2.4) * 1.5);
+        spr('altarStone', on, sx, sy);
+        spr('altarGem', on, sx, sy - 22 + bob);
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 22 + bob, 12, 'rgba(169,121,255,A)', on ? 0.5 : 0.25 + Math.sin(s.t * 3) * 0.08);
+        l.globalCompositeOperation = 'source-over';
         continue;
       }
       if (a.prop) {   // lantern: stands on its base, flame flickers
@@ -615,6 +650,7 @@ function createRenderer(canvas) {
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
+        if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
@@ -728,20 +764,21 @@ function createRenderer(canvas) {
     }
     if (opt.flash) for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }
 
-    // arrow toward an off-screen boss
-    if (s.boss && !s.over) {
-      const bx = X(s.boss.x), by = Y(s.boss.y), m = 16;
-      if (bx < 0 || by < 0 || bx > W || by > H) {
-        const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
-        const t = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
-        const ax = cx + dx * t, ay = cy + dy * t, a = Math.atan2(dy, dx);
-        const pulse = 1 + Math.sin(s.t * 8) * 0.15;
-        l.save(); l.translate(Math.round(ax), Math.round(ay)); l.rotate(a); l.scale(pulse, pulse);
-        l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
-        l.fillStyle = '#e0433f'; l.beginPath(); l.moveTo(7, 0); l.lineTo(-4, -5); l.lineTo(-1.5, 0); l.lineTo(-4, 5); l.closePath(); l.fill();
-        l.restore();
-      }
-    }
+    // arrows toward an off-screen boss (red) and a waiting altar (violet)
+    const edgeArrow = (wx, wy, col, m) => {
+      const bx = X(wx), by = Y(wy);
+      if (bx >= 0 && by >= 0 && bx <= W && by <= H) return;
+      const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
+      const t = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
+      const ax = cx + dx * t, ay = cy + dy * t, a = Math.atan2(dy, dx);
+      const pulse = 1 + Math.sin(s.t * 8) * 0.15;
+      l.save(); l.translate(Math.round(ax), Math.round(ay)); l.rotate(a); l.scale(pulse, pulse);
+      l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
+      l.fillStyle = col; l.beginPath(); l.moveTo(7, 0); l.lineTo(-4, -5); l.lineTo(-1.5, 0); l.lineTo(-4, 5); l.closePath(); l.fill();
+      l.restore();
+    };
+    if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 16);
+    if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (dim > 0) { l.fillStyle = `rgba(30,4,16,${dim * 0.6})`; l.fillRect(0, 0, W, H); }
 
     // virtual joystick: two DOM circles, crisp at any pixel ratio
