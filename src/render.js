@@ -192,7 +192,7 @@ function createRenderer(canvas) {
       if (a === h) {
         const sx = X(h.x), sy = Y(h.y);
         shadow(sx, sy + 12, 12);
-        if (s.over) {   // fallen hero
+        if (s.over && !s.won) {   // fallen hero
           const hs = SP.hero[4];
           l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * Math.PI / 2);
           l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
@@ -213,11 +213,16 @@ function createRenderer(canvas) {
       const sx = X(a.x), sy = Y(a.y);
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
       const sz = SP[d.sprite][0];
-      if (!d.ghost) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
-      else shadow(sx, sy + sz.h / 2 + 3, 8);
-      const fr = Math.floor(s.t * (d.wobble ? 12 : 7) + a.phase);
-      const bob = d.ghost ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
-      if (a.boss) glow(sx, sy, 36, 'rgba(255,120,40,A)', 0.12);
+      if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
+      else shadow(sx, sy + sz.h / 2 + 3, d.float ? 22 : 8);
+      const fr = Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const bob = d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
+      if (d.lord && a.state === 'cast') {   // gathering ring before a volley
+        const k = 1 - a.stateT / d.lord.windup, rr = Math.round((1 - k) * 46 + 12);
+        l.globalAlpha = 0.3 + k * 0.6; l.strokeStyle = '#ff5a8a'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      }
       if (a.elite) {
         const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((fr % list.length) + list.length) % list.length];
         const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x, img = a.flash > 0 ? (flip ? im.wf : im.wn) : (flip ? im.f : im.n);
@@ -237,9 +242,10 @@ function createRenderer(canvas) {
       const afr = a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
       spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast') {
-        const k = 1 - a.stateT / d.ranged.windup;
+        const k = 1 - a.stateT / (d.ranged || d.lord).windup;
+        const ox = d.lord ? 14 : 6, oy = d.lord ? -21 : -10;
         l.globalCompositeOperation = 'lighter';
-        glow(sx + (flip ? -6 : 6), sy - 10, 4 + k * 8, 'rgba(255,60,110,A)', 0.5 + k * 0.4);
+        glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), 'rgba(255,60,110,A)', 0.5 + k * 0.4);
         l.globalCompositeOperation = 'source-over';
       }
     }
@@ -279,7 +285,7 @@ function createRenderer(canvas) {
     }
 
     // dusk: the world darkens as the late game sets in; enemy orbs stay bright on top
-    const duskK = Math.max(0, Math.min(1, (s.t / 60 - CONFIG.late.from) / 4));
+    const duskK = s.won ? 0 : Math.max(0, Math.min(1, (s.t / 60 - CONFIG.late.from) / 4));
     if (duskK > 0) { l.fillStyle = `rgba(24,12,64,${(duskK * 0.24).toFixed(3)})`; l.fillRect(0, 0, W, H); }
 
     // enemy orbs
