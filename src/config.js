@@ -1,0 +1,109 @@
+// config.js — game data only (balance, weapons, passives, enemies).
+// No logic and no DOM: this file ports as-is to any engine (JSON/ScriptableObject/Resource).
+
+const CONFIG = {
+  targetViewWidth: 176,        // logical pixels across the short side of the screen
+  hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
+  maxEnemies: 320,
+  maxGems: 220,
+  maxWeapons: 4,
+  maxPassives: 4,
+  xpForLevel: (lvl) => Math.round(4 + (lvl - 1) * 3 + Math.pow(lvl - 1, 1.45)),
+  spawn: { base: 1.0, perMin: 1.3, max: 14 },   // enemies per second
+  hpScalePerMin: 0.25,                           // enemy HP multiplier growth
+  dmgScalePerMin: 0.08,                          // enemy contact damage growth
+  bossEvery: 180,                                // seconds
+  swarmEvery: 70,                                // seconds, ring of bats
+  potionChance: 0.012,
+};
+
+// Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
+const WEAPONS = {
+  bolt: {
+    name: 'Чародейская стрела', icon: 'iBolt', max: 7,
+    desc: 'Сама летит в ближайшего врага.',
+    base: { dmg: 10, cd: 1.0, speed: 170, count: 1, pierce: 1 },
+    levels: [
+      { text: '+1 стрела', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Перезарядка быстрее на 20%', mod: { cd: -0.2 } },
+      { text: '+1 стрела, пробивает ещё одного врага', mod: { count: 1, pierce: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: '+2 стрелы', mod: { count: 2 } },
+    ],
+  },
+  orbit: {
+    name: 'Рунные клинки', icon: 'iOrbit', max: 6,
+    desc: 'Клинки кружат вокруг героя и режут всех рядом.',
+    base: { dmg: 9, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
+    levels: [
+      { text: '+1 клинок', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Радиус больше на 25%', mod: { radius: 6 } },
+      { text: '+1 клинок', mod: { count: 1 } },
+      { text: '+1 клинок и +6 урона', mod: { count: 1, dmg: 6 } },
+    ],
+  },
+  aura: {
+    name: 'Святое пламя', icon: 'iAura', max: 6,
+    desc: 'Огненный круг жжёт врагов вокруг.',
+    base: { dmg: 4, radius: 22, tick: 0.5 },
+    levels: [
+      { text: 'Круг шире', mod: { radius: 5 } },
+      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: 'Жжёт чаще', mod: { tick: -0.1 } },
+      { text: 'Круг шире', mod: { radius: 6 } },
+      { text: '+4 урона и шире', mod: { dmg: 4, radius: 5 } },
+    ],
+  },
+  lightning: {
+    name: 'Гнев небес', icon: 'iZap', max: 6,
+    desc: 'Молнии бьют случайных врагов на экране.',
+    base: { dmg: 22, cd: 2.4, count: 2, splash: 12 },
+    levels: [
+      { text: '+1 молния', mod: { count: 1 } },
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.4 } },
+      { text: '+2 молнии', mod: { count: 2 } },
+      { text: '+10 урона, взрыв шире', mod: { dmg: 10, splash: 8 } },
+    ],
+  },
+  axe: {
+    name: 'Метательный топор', icon: 'iAxe', max: 6,
+    desc: 'Летит дугой вверх и прорубает всех на пути.',
+    base: { dmg: 20, cd: 1.7, count: 1 },
+    levels: [
+      { text: '+1 топор', mod: { count: 1 } },
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.3 } },
+      { text: '+1 топор', mod: { count: 1 } },
+      { text: '+15 урона', mod: { dmg: 15 } },
+    ],
+  },
+};
+
+// Passives: each level adds `per` to hero stat `stat`.
+const PASSIVES = {
+  might:  { name: 'Кулак великана',    icon: 'iMight',  max: 5, stat: 'might',  per: 0.10, text: '+10% урона' },
+  haste:  { name: 'Сапоги странника',  icon: 'iHaste',  max: 5, stat: 'speed',  per: 0.10, text: '+10% скорости бега' },
+  tome:   { name: 'Песочные часы',     icon: 'iTome',   max: 5, stat: 'cd',     per: -0.08, text: 'Оружие перезаряжается на 8% быстрее' },
+  heart:  { name: 'Сердце дракона',    icon: 'iHeart',  max: 5, stat: 'maxHp',  per: 20,   text: '+20 к здоровью и лечит 20' },
+  magnet: { name: 'Звёздный амулет',   icon: 'iMagnet', max: 5, stat: 'magnet', per: 0.40, text: 'Кристаллы опыта летят к тебе издалека' },
+  regen:  { name: 'Росток жизни',      icon: 'iRegen',  max: 5, stat: 'regen',  per: 0.30, text: '+0.3 здоровья в секунду' },
+  armor:  { name: 'Зачарованный щит',  icon: 'iArmor',  max: 5, stat: 'armor',  per: 1,    text: 'Каждый удар по тебе слабее на 1' },
+  area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
+};
+
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1 };
+
+// Enemies. `from` = second when the type starts spawning.
+const ENEMIES = {
+  slime:    { name: 'Болотный слизень', sprite: 'slime',    hp: 8,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
+  bat:      { name: 'Пещерная мышь',    sprite: 'bat',      hp: 5,   speed: 38, dmg: 4,  r: 4,  xp: 1, from: 25,  weight: 8, wobble: true },
+  skeleton: { name: 'Костяной воин',    sprite: 'skeleton', hp: 20,  speed: 26, dmg: 8,  r: 5,  xp: 2, from: 70,  weight: 7 },
+  wraith:   { name: 'Блуждающий дух',   sprite: 'wraith',   hp: 16,  speed: 44, dmg: 9,  r: 5,  xp: 3, from: 140, weight: 5, ghost: true },
+  troll:    { name: 'Топяной тролль',   sprite: 'troll',    hp: 80,  speed: 18, dmg: 14, r: 7,  xp: 8, from: 200, weight: 3 },
+  golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
+};
+
+const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iPotion', text: 'Восстанавливает 40 здоровья', heal: 40 };
