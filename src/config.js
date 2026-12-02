@@ -23,6 +23,11 @@ const CONFIG = {
   levelUpWave: { radius: 48, push: 260 },
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
+  // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
+  props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
+           drops: [['coin', 38], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9]],
+           scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
+           freeze: 4 },      // Ледяная печать: seconds every non-boss enemy stands frozen
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -249,7 +254,7 @@ const MAPS = {
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar'], swarm: ['bat', 'wraith'], boss: 'golem',
     look: { ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
-              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'],
+              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
   pass: { name: 'Снежный перевал', desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее.',
     cost: 200, unlockAt: 600,
@@ -257,7 +262,7 @@ const MAPS = {
     swarm: ['wolf', 'wraith'], boss: 'icegolem',
     look: { ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
-              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'],
+              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
   ash: { name: 'Пепельная пустошь', desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт.',
     cost: 400, unlockAt: 720,
@@ -265,7 +270,7 @@ const MAPS = {
     swarm: ['beetle', 'wraith'], boss: 'ashgolem',
     look: { ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
-              ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'],
+              ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
 };
 
@@ -297,6 +302,7 @@ const TIPS = {
   gems:   { run: true, text: 'Собирай кристаллы: они дают новый уровень' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
+  prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },

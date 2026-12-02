@@ -165,6 +165,7 @@ function showHelp(back) {
     ['gemBlue', 'Кристаллы дают опыт. На новом уровне выбери одно из трёх улучшений. Слотов 4 под оружие и 4 под предметы.'],
     ['chest', 'Элита и стражи роняют сундуки. Оружие на максимуме и нужный предмет: сундук предложит эволюцию.'],
     ['coin', 'Зелья лечат. Золото остаётся после забега: трать его в Святилище и на новых героев.'],
+    ['lantern', 'Фонари разбиваются оружием или на бегу. Внутри зелье, золото, кристалл, компас, громовой свиток или ледяная печать.'],
     ['iSkull', 'С 8-й минуты сгущаются сумерки. В 15:00 приходит Владыка сумерек. Победи его, и рубеж выстоит.'],
   ];
   openPanel(`
@@ -565,6 +566,7 @@ function updateTips(dt, mv) {
     showTip(tip.queue.shift());
   }
   if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
+  if (!tipSeen('prop') && game.props.some(p => !p.dead && Math.abs(p.x - game.hero.x) < game.view.w * 0.42 && Math.abs(p.y - game.hero.y) < game.view.h * 0.42)) wantTip('prop', 0.4);
 }
 // tips that live inside a menu panel are shown once, then never again
 function panelTip(id) {
@@ -575,12 +577,14 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { scroll: 4, finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
   magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
+  scroll: ['Громовой свиток: гром по врагам', 'good'],
+  freeze: ['Ледяная печать: враги застыли', 'good'],
   elite: ['Элитный враг несёт сундук', ''],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],

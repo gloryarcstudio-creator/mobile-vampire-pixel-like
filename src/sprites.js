@@ -1116,6 +1116,75 @@ function mkLavaPool(v) {
   return p;
 }
 
+// ---------- lanterns (break them for a find) ----------
+
+const WARM = ['#a8691a', '#eaa92e', '#ffd27a', '#fff3b8'];
+function flick(p, cx, cy, f, ramp, big = 1) {      // a small flame that sways over four frames
+  const sway = [0, 0.6, 0.2, -0.5][f], tall = [0, 1, 0.4, 0.8][f];
+  PF.ellipse(p, cx, cy, 1.9 * big, 2 * big, ramp, { rim: false, bias: 0.6 });
+  PF.poly(p, [[cx - 1.8 * big, cy], [cx + sway, cy - (3.6 + tall) * big], [cx + 1.8 * big, cy]], ramp, { rim: false, flat: 0.8 });
+  PF.px(p, Math.round(cx), Math.round(cy), ramp[ramp.length - 1]);
+}
+// forest: an iron lantern on a wooden post
+function mkLantern(f) {
+  const p = PF.create(13, 24);
+  PF.box(p, 2.5, 20.5, 8, 3, R.stone, { r: 1.2 });
+  PF.box(p, 5, 11, 3, 10.5, R.wood, { r: 0.6 });
+  PF.px(p, 5, 14, R.wood[0]); PF.px(p, 7, 17, R.wood[1]);
+  PF.box(p, 2, 4, 9, 8, R.steel.slice(0, 3), { r: 0.6 });
+  PF.box(p, 3, 5, 7, 6, ['#6e3a10', '#a8691a', '#eaa92e', '#ffd27a'], { rim: false, flat: 0.3, dither: 0.8 });
+  flick(p, 6.5, 9, f, R.ember.slice(1), 1.25);
+  PF.poly(p, [[1, 4.5], [6.5, 0.5], [12, 4.5]], R.steel.slice(0, 4), { flat: 0.4 });
+  PF.px(p, 6, 0, R.steel[2]); PF.px(p, 5, 2, R.steel[3]);
+  PF.box(p, 2.5, 11, 8, 1.5, R.steel.slice(0, 3), { r: 0.3 });
+  return PF.outline(p, { color: '#16301f' });
+}
+// pass: a cold blue flame in a niche of an ice block on a stone base
+function mkIceLamp(f) {
+  const p = PF.create(13, 23);
+  PF.box(p, 1.5, 17, 10, 5.5, R.stone, { r: 1.5 });
+  PF.ellipse(p, 6.5, 17.3, 5, 1.5, R.snow.slice(1), { flat: 0.6 });
+  PF.poly(p, [[2.5, 17], [2.5, 6], [6.5, 2.5], [10.5, 6], [10.5, 17]], R.ice.slice(0, 4), { dither: 0.5 });
+  PF.box(p, 4, 8, 5, 7.5, ['#0e1c3a', '#163a62', '#1f4f80'], { rim: false, r: 1.5, flat: 0.5 });
+  flick(p, 6.5, 13, f, ['#2b73ad', '#5dbfe9', '#b9efff', '#ffffff'], 1.2);
+  PF.ellipse(p, 6.5, 4, 3.4, 1.6, R.snow.slice(2), { flat: 0.6 });
+  PF.px(p, 3, 8, '#ffffff'); PF.px(p, 3, 9, R.ice[3]); PF.px(p, 9, 16, R.ice[3]);
+  return PF.outline(p, { color: '#1c2448' });
+}
+// wastes: an iron brazier on three legs, full of coals
+function mkBrazier(f) {
+  const p = PF.create(15, 22);
+  PF.line(p, 3, 21, 5, 13, R.obsid[2]); PF.line(p, 11, 21, 9, 13, R.obsid[2]); PF.line(p, 7, 21, 7, 14, R.obsid[1]);
+  PF.ellipse(p, 7, 12.5, 6.4, 3.4, R.obsid.slice(0, 4), { clip: (x, y) => y >= 11 });
+  PF.ellipse(p, 7, 11, 5.4, 1.6, R.lava.slice(0, 4), { rim: false, flat: 0.6 });
+  for (const [x, y] of [[4, 11], [7, 10], [10, 11]]) PF.px(p, x, y, R.lava[4]);
+  flick(p, 5.5, 9.5, (f + 1) % 4, R.ember, 1);
+  flick(p, 8.5, 9.5, f, R.ember, 1.3);
+  PF.box(p, 0.5, 11, 14, 1.5, R.obsid.slice(1, 5), { r: 0.5 });
+  return PF.outline(p, { color: '#140c10' });
+}
+
+// Громовой свиток: a sealed scroll with a lightning rune
+function mkScroll() {
+  const p = PF.create(15, 12);
+  PF.box(p, 3, 2, 9, 8, ['#8a6a3a', '#cfae78', '#efd9a8', '#fff3d6'], { r: 0.5, flat: 0.5 });
+  PF.capsule(p, 2, 1.5, 2, 10.5, 1.8, 1.8, ['#6e4a20', '#b08848', '#dcc08a'], {});
+  PF.capsule(p, 12.5, 1.5, 12.5, 10.5, 1.8, 1.8, ['#6e4a20', '#b08848', '#dcc08a'], {});
+  PF.line(p, 8, 2, 6, 5, R.blue[1]); PF.line(p, 6, 5, 9, 5, R.blue[1]); PF.line(p, 9, 5, 6, 9, R.blue[1]);
+  PF.px(p, 9, 2, R.blue[2]); PF.px(p, 7, 5, R.blue[3]); PF.px(p, 5, 9, R.blue[2]);
+  PF.box(p, 6, 9.5, 3, 2.2, R.red, { r: 0.8 });
+  return PF.outline(p);
+}
+// Ледяная печать: a frozen seal with a snowflake
+function mkFreeze() {
+  const p = PF.create(14, 14);
+  PF.ellipse(p, 7, 7, 6.2, 6.2, R.ice);
+  PF.ellipse(p, 7, 7, 4.4, 4.4, R.frost.slice(0, 3), { flat: 0.5, rim: false });
+  for (const [dx, dy] of [[0, 1], [0.87, 0.5], [0.87, -0.5]]) PF.line(p, Math.round(7 - dx * 3.6), Math.round(7 - dy * 3.6), Math.round(7 + dx * 3.6), Math.round(7 + dy * 3.6), '#dff4ff');
+  PF.px(p, 7, 7, '#ffffff'); PF.px(p, 4, 2, '#ffffff');
+  return PF.outline(p);
+}
+
 const SPRITES = {
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
@@ -1179,6 +1248,11 @@ const SPRITES = {
   obsidian: { n: 1, make: mkObsidian },
   charStump:{ n: 1, make: mkCharStump },
   lavaPool: { n: 2, make: mkLavaPool },
+  lantern:  { n: 4, make: mkLantern },
+  icelamp:  { n: 4, make: mkIceLamp },
+  brazier:  { n: 4, make: mkBrazier },
+  scroll:   { n: 1, make: mkScroll },
+  freeze:   { n: 1, make: mkFreeze },
 };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
 

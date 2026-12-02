@@ -2,8 +2,8 @@
 // Balance check: runs the pure simulation (config + core) headless with simple bots.
 //
 //   node tools/balance.js solo [--runs 6]                 one weapon only, ideal upgrade order
-//   node tools/balance.js mix  [--runs 24] [--hero id] [--map id] [--chal a,b]
-//                                                         normal runs, first offered upgrade
+//   node tools/balance.js mix  [--runs 24] [--hero id] [--map id] [--chal a,b] [--cfg '{"props":{"max":0}}']
+//                                                         normal runs, first offered upgrade; --cfg overrides CONFIG
 //
 // solo prints, per weapon: kills by 5 and 15 minutes with an immortal hero that circles and
 // lets enemies come to it (fair to close-range weapons), and the median survival time of a
@@ -43,9 +43,12 @@ function fleeInput(S, s) {
 }
 const circleInput = s => ({ x: Math.cos(s.t * 0.25) * 0.6, y: Math.sin(s.t * 0.25) * 0.6 });
 
+const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) merge(a[k], b[k]); else a[k] = b[k]; };
+
 // One job = one run. Returns a plain object.
 function runJob(job) {
   const S = loadSim();
+  if (job.cfg) merge(S.CONFIG, job.cfg);
   const base = id => S.WEAPONS[id].from || id;
   const s = S.createGame(job.seed, { hero: job.hero || 'wanderer', map: job.map || 'forest', god: !!job.god, challenges: job.chal || [] });
   s.view = { w: 234, h: 480 };
@@ -85,7 +88,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, k300: marks[300], k900: marks[900],
+    t: Math.round(s.t), won: !!s.won, k300: marks[300], k900: marks[900], props: s.propsBroken || 0,
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -136,9 +139,9 @@ async function solo(runs) {
 
 async function mix(runs, opts) {
   const jobs = [];
-  for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1, hero: opts.hero, map: opts.map, chal: opts.chal, bot: 'flee', tmax: 1200 });
+  for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1, hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee', tmax: 1200 });
   const res = await runAll(jobs);
-  console.log(`runs ${runs}  median survival ${median(res.map(r => r.t))}s  finale (15:00) ${res.filter(r => r.t >= 900).length}  wins ${res.filter(r => r.won).length}`);
+  console.log(`runs ${runs}  median survival ${median(res.map(r => r.t))}s  finale (15:00) ${res.filter(r => r.t >= 900).length}  wins ${res.filter(r => r.won).length}  lanterns/min ${(mean(res.map(r => r.props / Math.max(1, r.t / 60)))).toFixed(1)}`);
   const agg = {};
   for (const r of res) for (const w of r.weapons) (agg[w.id] = agg[w.id] || []).push(w);
   console.log('weapon     owned  share  dmg/s while owned');
@@ -153,7 +156,7 @@ if (argv[0] === '--job') {
 } else if (argv[0] === 'solo') {
   solo(+arg('runs', 6));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean) });
+  mix(+arg('runs', 24), { hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b]');
 }

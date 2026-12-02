@@ -242,6 +242,11 @@ const CONFIG = {
   levelUpWave: { radius: 48, push: 260 },
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
+  // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
+  props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
+           drops: [['coin', 38], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9]],
+           scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
+           freeze: 4 },      // Ледяная печать: seconds every non-boss enemy stands frozen
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -468,7 +473,7 @@ const MAPS = {
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar'], swarm: ['bat', 'wraith'], boss: 'golem',
     look: { ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
-              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'],
+              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
   pass: { name: 'Снежный перевал', desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее.',
     cost: 200, unlockAt: 600,
@@ -476,7 +481,7 @@ const MAPS = {
     swarm: ['wolf', 'wraith'], boss: 'icegolem',
     look: { ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
-              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'],
+              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
   ash: { name: 'Пепельная пустошь', desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт.',
     cost: 400, unlockAt: 720,
@@ -484,7 +489,7 @@ const MAPS = {
     swarm: ['beetle', 'wraith'], boss: 'ashgolem',
     look: { ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
-              ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'],
+              ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
 };
 
@@ -516,6 +521,7 @@ const TIPS = {
   gems:   { run: true, text: 'Собирай кристаллы: они дают новый уровень' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
+  prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
@@ -1823,6 +1829,75 @@ function mkLavaPool(v) {
   return p;
 }
 
+// ---------- lanterns (break them for a find) ----------
+
+const WARM = ['#a8691a', '#eaa92e', '#ffd27a', '#fff3b8'];
+function flick(p, cx, cy, f, ramp, big = 1) {      // a small flame that sways over four frames
+  const sway = [0, 0.6, 0.2, -0.5][f], tall = [0, 1, 0.4, 0.8][f];
+  PF.ellipse(p, cx, cy, 1.9 * big, 2 * big, ramp, { rim: false, bias: 0.6 });
+  PF.poly(p, [[cx - 1.8 * big, cy], [cx + sway, cy - (3.6 + tall) * big], [cx + 1.8 * big, cy]], ramp, { rim: false, flat: 0.8 });
+  PF.px(p, Math.round(cx), Math.round(cy), ramp[ramp.length - 1]);
+}
+// forest: an iron lantern on a wooden post
+function mkLantern(f) {
+  const p = PF.create(13, 24);
+  PF.box(p, 2.5, 20.5, 8, 3, R.stone, { r: 1.2 });
+  PF.box(p, 5, 11, 3, 10.5, R.wood, { r: 0.6 });
+  PF.px(p, 5, 14, R.wood[0]); PF.px(p, 7, 17, R.wood[1]);
+  PF.box(p, 2, 4, 9, 8, R.steel.slice(0, 3), { r: 0.6 });
+  PF.box(p, 3, 5, 7, 6, ['#6e3a10', '#a8691a', '#eaa92e', '#ffd27a'], { rim: false, flat: 0.3, dither: 0.8 });
+  flick(p, 6.5, 9, f, R.ember.slice(1), 1.25);
+  PF.poly(p, [[1, 4.5], [6.5, 0.5], [12, 4.5]], R.steel.slice(0, 4), { flat: 0.4 });
+  PF.px(p, 6, 0, R.steel[2]); PF.px(p, 5, 2, R.steel[3]);
+  PF.box(p, 2.5, 11, 8, 1.5, R.steel.slice(0, 3), { r: 0.3 });
+  return PF.outline(p, { color: '#16301f' });
+}
+// pass: a cold blue flame in a niche of an ice block on a stone base
+function mkIceLamp(f) {
+  const p = PF.create(13, 23);
+  PF.box(p, 1.5, 17, 10, 5.5, R.stone, { r: 1.5 });
+  PF.ellipse(p, 6.5, 17.3, 5, 1.5, R.snow.slice(1), { flat: 0.6 });
+  PF.poly(p, [[2.5, 17], [2.5, 6], [6.5, 2.5], [10.5, 6], [10.5, 17]], R.ice.slice(0, 4), { dither: 0.5 });
+  PF.box(p, 4, 8, 5, 7.5, ['#0e1c3a', '#163a62', '#1f4f80'], { rim: false, r: 1.5, flat: 0.5 });
+  flick(p, 6.5, 13, f, ['#2b73ad', '#5dbfe9', '#b9efff', '#ffffff'], 1.2);
+  PF.ellipse(p, 6.5, 4, 3.4, 1.6, R.snow.slice(2), { flat: 0.6 });
+  PF.px(p, 3, 8, '#ffffff'); PF.px(p, 3, 9, R.ice[3]); PF.px(p, 9, 16, R.ice[3]);
+  return PF.outline(p, { color: '#1c2448' });
+}
+// wastes: an iron brazier on three legs, full of coals
+function mkBrazier(f) {
+  const p = PF.create(15, 22);
+  PF.line(p, 3, 21, 5, 13, R.obsid[2]); PF.line(p, 11, 21, 9, 13, R.obsid[2]); PF.line(p, 7, 21, 7, 14, R.obsid[1]);
+  PF.ellipse(p, 7, 12.5, 6.4, 3.4, R.obsid.slice(0, 4), { clip: (x, y) => y >= 11 });
+  PF.ellipse(p, 7, 11, 5.4, 1.6, R.lava.slice(0, 4), { rim: false, flat: 0.6 });
+  for (const [x, y] of [[4, 11], [7, 10], [10, 11]]) PF.px(p, x, y, R.lava[4]);
+  flick(p, 5.5, 9.5, (f + 1) % 4, R.ember, 1);
+  flick(p, 8.5, 9.5, f, R.ember, 1.3);
+  PF.box(p, 0.5, 11, 14, 1.5, R.obsid.slice(1, 5), { r: 0.5 });
+  return PF.outline(p, { color: '#140c10' });
+}
+
+// Громовой свиток: a sealed scroll with a lightning rune
+function mkScroll() {
+  const p = PF.create(15, 12);
+  PF.box(p, 3, 2, 9, 8, ['#8a6a3a', '#cfae78', '#efd9a8', '#fff3d6'], { r: 0.5, flat: 0.5 });
+  PF.capsule(p, 2, 1.5, 2, 10.5, 1.8, 1.8, ['#6e4a20', '#b08848', '#dcc08a'], {});
+  PF.capsule(p, 12.5, 1.5, 12.5, 10.5, 1.8, 1.8, ['#6e4a20', '#b08848', '#dcc08a'], {});
+  PF.line(p, 8, 2, 6, 5, R.blue[1]); PF.line(p, 6, 5, 9, 5, R.blue[1]); PF.line(p, 9, 5, 6, 9, R.blue[1]);
+  PF.px(p, 9, 2, R.blue[2]); PF.px(p, 7, 5, R.blue[3]); PF.px(p, 5, 9, R.blue[2]);
+  PF.box(p, 6, 9.5, 3, 2.2, R.red, { r: 0.8 });
+  return PF.outline(p);
+}
+// Ледяная печать: a frozen seal with a snowflake
+function mkFreeze() {
+  const p = PF.create(14, 14);
+  PF.ellipse(p, 7, 7, 6.2, 6.2, R.ice);
+  PF.ellipse(p, 7, 7, 4.4, 4.4, R.frost.slice(0, 3), { flat: 0.5, rim: false });
+  for (const [dx, dy] of [[0, 1], [0.87, 0.5], [0.87, -0.5]]) PF.line(p, Math.round(7 - dx * 3.6), Math.round(7 - dy * 3.6), Math.round(7 + dx * 3.6), Math.round(7 + dy * 3.6), '#dff4ff');
+  PF.px(p, 7, 7, '#ffffff'); PF.px(p, 4, 2, '#ffffff');
+  return PF.outline(p);
+}
+
 const SPRITES = {
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
@@ -1886,6 +1961,11 @@ const SPRITES = {
   obsidian: { n: 1, make: mkObsidian },
   charStump:{ n: 1, make: mkCharStump },
   lavaPool: { n: 2, make: mkLavaPool },
+  lantern:  { n: 4, make: mkLantern },
+  icelamp:  { n: 4, make: mkIceLamp },
+  brazier:  { n: 4, make: mkBrazier },
+  scroll:   { n: 1, make: mkScroll },
+  freeze:   { n: 1, make: mkFreeze },
 };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
 
@@ -1922,6 +2002,7 @@ function createGame(seed, opts = {}) {
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
@@ -2000,8 +2081,10 @@ function stepGame(s, dt, input) {
   if (h.iframes > 0) h.iframes -= dt;
   if (h.hurt > 0) h.hurt -= dt;
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
+  if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
 
   spawnSystem(s, dt);
+  propSystem(s, dt);
   buildGrid(s);
   enemySystem(s, dt);
   weaponSystem(s, dt);
@@ -2143,6 +2226,14 @@ function buildGrid(s) {
     if (!a) { a = []; g.set(k, a); }
     a.push(e);
   }
+  // lanterns share the grid, so every weapon that hits enemies can break them too
+  for (const p of s.props) {
+    if (p.dead) continue;
+    const k = gkey(Math.floor(p.x / GRID_CELL), Math.floor(p.y / GRID_CELL));
+    let a = g.get(k);
+    if (!a) { a = []; g.set(k, a); }
+    a.push(p);
+  }
 }
 
 function forEnemiesNear(s, x, y, r, cb) {
@@ -2167,6 +2258,12 @@ function enemySystem(s, dt) {
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
   for (const e of s.enemies) {
     if (e.dead) continue;
+    if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
+      e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+      if (e.flash > 0) e.flash -= dt;
+      if (e.orbitCd > 0) e.orbitCd -= dt;
+      continue;
+    }
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
     if (!e.boss && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
@@ -2228,7 +2325,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e) continue;
+      if (o === e || o.prop) continue;
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -2324,6 +2421,7 @@ function clearHazards(s, x, y, r) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
+  if (e.prop) { breakProp(s, e); return; }
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp));
@@ -2408,7 +2506,7 @@ function nearestEnemies(s, n) {
 function nearestTo(s, x, y, r, skip) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
-    if (skip && skip.has(e.id)) return;
+    if (e.prop || (skip && skip.has(e.id))) return;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < bd) { bd = d; best = e; }
   });
@@ -2468,7 +2566,7 @@ function weaponSystem(s, dt) {
           for (let c = 0; c < (ws.chain || 0); c++) {
             let best = null, bd = 45;
             forEnemiesNear(s, fx, fy, 45, e => {
-              if (struck.has(e.id)) return;
+              if (e.prop || struck.has(e.id)) return;
               const d = Math.hypot(e.x - fx, e.y - fy);
               if (d < bd) { bd = d; best = e; }
             });
@@ -2508,7 +2606,7 @@ function weaponSystem(s, dt) {
         forEnemiesNear(s, h.x, h.y, w.radius, e => {
           const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
           damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 25);
-          burned++;
+          if (!e.prop) burned++;
         });
         if (ws.heal && burned) h.hp = Math.min(h.maxHp, h.hp + ws.heal);
         break;
@@ -2661,6 +2759,14 @@ function pickupSystem(s, dt) {
         addGold(s, a + Math.floor(s.rng() * (b - a + 1)));
       }
       if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
+      if (p.kind === 'scroll') thunderScroll(s);
+      if (p.kind === 'freeze') {
+        s.freezeT = CONFIG.props.freeze;
+        clearHazards(s, h.x, h.y, Math.hypot(s.view.w, s.view.h) / 2);   // orbs in flight shatter too
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 130, c: '#bfe6ff', t: 0, life: 0.7 });
+        addFx(s, { type: 'flash', c: '190,230,255', t: 0, life: 0.4 });
+        s.events.push('freeze');
+      }
       if (p.kind === 'magnet') {
         for (const g of s.gems) { g.mag = true; g.age = 0; }
         for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
@@ -2669,6 +2775,62 @@ function pickupSystem(s, dt) {
       }
     }
   }
+}
+
+// ---------- lanterns ----------
+
+function propSystem(s, dt) {
+  const P = CONFIG.props, h = s.hero, far = Math.hypot(s.view.w, s.view.h) * 0.9;
+  for (const p of s.props) {
+    if (p.dead) continue;
+    const d = Math.hypot(p.x - h.x, p.y - h.y);
+    if (d > far) p.dead = true;                  // left far behind: gone quietly
+    else if (d < p.r + h.r) breakProp(s, p);     // walked into it
+  }
+  if (s.props.some(p => p.dead)) s.props = s.props.filter(p => !p.dead);
+  if ((s.propT -= dt) > 0 || s.props.length >= P.max) return;
+  s.propT = P.every * (0.75 + s.rng() * 0.5);
+  // just past the edge of the view, mostly ahead of a walking hero
+  const a = h.moving && s.rng() < 0.7 ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.4 : s.rng() * Math.PI * 2;
+  const c = Math.cos(a), sn = Math.sin(a);
+  const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 14;
+  s.props.push({ id: s.nextId++, prop: true, x: h.x + c * R, y: h.y + sn * R, r: P.r, dead: false, seed: s.rng() });
+}
+
+function breakProp(s, p) {
+  if (p.dead) return;
+  p.dead = true; s.propsBroken++;
+  const P = CONFIG.props;
+  let r = s.rng() * P.drops.reduce((n, d) => n + d[1], 0), kind = P.drops[0][0];
+  for (const [k, w] of P.drops) if ((r -= w) <= 0) { kind = k; break; }
+  if (kind === 'potion' && chMod(s, 'potions', 1, (a, v) => a * v) <= 0) kind = 'coin';   // «Без зелий» holds here too
+  if (kind === 'coin') s.pickups.push({ kind, x: p.x, y: p.y, v: P.coin[0] + Math.floor(s.rng() * (P.coin[1] - P.coin[0] + 1)) });
+  else if (kind === 'gem') dropGem(s, p.x, p.y, P.gem);
+  else s.pickups.push({ kind, x: p.x, y: p.y });
+  const chips = MAPS[s.mapId].look.propChips || ['#ffb347', '#6b4a2e'];
+  addFx(s, { type: 'die', x: p.x, y: p.y - 4, sprite: MAPS[s.mapId].look.prop || 'lantern', flip: false, t: 0, life: 0.3 });
+  addFx(s, { type: 'puff', x: p.x, y: p.y + 2, r: 5, t: 0, life: 0.4 });
+  for (let i = 0; i < 9; i++) {
+    const a = s.rng() * Math.PI * 2, v = 25 + s.rng() * 45;
+    addFx(s, { type: 'spark', x: p.x, y: p.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 35, c: chips[i % chips.length], t: 0, life: 0.45 + s.rng() * 0.3 });
+  }
+  s.events.push('propbreak');
+}
+
+// Громовой свиток: lightning on every non-boss enemy on screen
+function thunderScroll(s) {
+  const h = s.hero, hw = s.view.w / 2 + 8, hh = s.view.h / 2 + 8, src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  let zaps = 0;
+  for (const e of s.enemies.slice()) {
+    if (e.dead || e.boss || Math.abs(e.x - h.x) > hw || Math.abs(e.y - h.y) > hh) continue;
+    if (zaps++ < 24) addFx(s, { type: 'zap', x: e.x, y: e.y, t: 0, life: 0.3, seed: Math.floor(s.rng() * 1e6) });
+    const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+    damageEnemy(s, e, e.maxHp * CONFIG.props.scroll + 10, (e.x - h.x) / d, (e.y - h.y) / d, 60);
+  }
+  s.dmgSrc = src;
+  addFx(s, { type: 'flash', c: '235,245,255', t: 0, life: 0.35 });
+  s.events.push('scroll');
 }
 
 function addGold(s, v) {
@@ -2856,6 +3018,8 @@ function loadRun(json) {
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
   s.killsBy = s.killsBy || {};
+  s.props = (s.props || []).filter(p => !p.dead);
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
   s.buildVersion++;
@@ -3005,9 +3169,27 @@ function createRenderer(canvas) {
     v.fillStyle = g; v.fillRect(0, 0, W, H);
   }
 
+  const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50' };   // warm or cold flame of each lantern
+
+  // frozen enemies (Ледяная печать) are drawn through an icy tint, made once per frame image
+  const iceCache = new WeakMap();
+  function icy(img) {
+    let c = iceCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(150,215,255,0.6)'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(0, 0, c.width, Math.ceil(c.height * 0.3));
+      iceCache.set(img, c);
+    }
+    return c;
+  }
+
   function spr(name, frame, x, y, flip, white, alpha) {
     const list = SP[name], s = list[((frame % list.length) + list.length) % list.length];
-    const img = white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
     if (alpha !== undefined) l.globalAlpha = alpha;
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
@@ -3151,6 +3333,8 @@ function createRenderer(canvas) {
       const px = X(p.x), py = Y(p.y);
       if (p.kind === 'chest') glow(px, py, 22, 'rgba(255,210,90,A)', 0.35 + Math.sin(s.t * 4) * 0.1);
       if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
+      if (p.kind === 'scroll') glow(px, py, 18, 'rgba(150,200,255,A)', 0.4 + Math.sin(s.t * 7) * 0.15);
+      if (p.kind === 'freeze') glow(px, py, 18, 'rgba(190,235,255,A)', 0.45 + Math.sin(s.t * 4) * 0.15);
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, 12);
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
@@ -3224,7 +3408,9 @@ function createRenderer(canvas) {
 
     // actors sorted by y
     const actors = s.enemies.slice();
+    for (const p of s.props) if (!p.dead) actors.push(p);
     actors.push(h);
+    const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
       if (a === h) {
@@ -3252,14 +3438,26 @@ function createRenderer(canvas) {
         l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
         continue;
       }
+      if (a.prop) {   // lantern: stands on its base, flame flickers
+        const sx = X(a.x), sy = Y(a.y);
+        if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 20) continue;
+        const ps = SP[propSpr][0];
+        shadow(sx, sy + 2, 14);
+        spr(propSpr, Math.floor(s.t * 8 + a.seed * 4), sx, sy + 3 - ps.h / 2);
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 13, 12, `rgba(${PROP_GLOW[propSpr] || PROP_GLOW.lantern},A)`, 0.22 + Math.sin(s.t * 9 + a.seed * 7) * 0.05);
+        l.globalCompositeOperation = 'source-over';
+        continue;
+      }
       const d = ENEMIES[a.type];
       const sx = X(a.x), sy = Y(a.y);
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
       const sz = SP[d.sprite][0];
+      const ice = frozen && !a.boss;
       if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
-      const fr = Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
-      const bob = d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const bob = !ice && (d.ghost || d.float) ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
       if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
       if (d.lord && a.state === 'cast') {   // gathering ring before a volley
         const k = 1 - a.stateT / d.lord.windup, rr = Math.round((1 - k) * 46 + 12);
@@ -3268,7 +3466,8 @@ function createRenderer(canvas) {
       }
       if (a.elite) {
         const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((fr % list.length) + list.length) % list.length];
-        const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x, img = a.flash > 0 ? (flip ? im.wf : im.wn) : (flip ? im.f : im.n);
+        const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
+        const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         glow(sx, sy, 26, 'rgba(255,210,80,A)', 0.35 + Math.sin(s.t * 6) * 0.1);
         const dw = Math.round(im.w * k), dh = Math.round(im.h * k);
         if (d.ghost) l.globalAlpha = 0.85;
@@ -3281,10 +3480,10 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
       const flip = charging ? a.cdx < 0 : h.x < a.x;
-      const jit = a.state === 'windup' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
-      const afr = a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
-      spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0, d.ghost ? 0.85 : undefined);
-      if (a.state === 'cast') {
+      const jit = a.state === 'windup' && !ice ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const afr = ice ? fr : a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
+      spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
+      if (a.state === 'cast' && !ice) {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
         l.globalCompositeOperation = 'lighter';
@@ -3373,7 +3572,8 @@ function createRenderer(canvas) {
           else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
           else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
         }
-        for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'magnet' ? 18 : 10, p.kind === 'chest' ? 0.85 : 0.5);
+        for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
+        for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
@@ -3388,6 +3588,8 @@ function createRenderer(canvas) {
         l.drawImage(dark, 0, 0);
         l.globalCompositeOperation = 'lighter';                               // warm flicker around the torch
         glow(hx, hy - 2, 44, 'rgba(255,160,80,A)', nightK * (0.1 + 0.03 * Math.sin(now * 9)));
+        const pg = `rgba(${PROP_GLOW[G.look.prop] || PROP_GLOW.lantern},A)`;
+        for (const p of s.props) if (!p.dead) glow(X(p.x), Y(p.y) - 13, 26, pg, nightK * (0.22 + 0.05 * Math.sin(now * 8 + p.seed * 9)));
         l.globalCompositeOperation = 'source-over';
       }
     }
@@ -3476,6 +3678,13 @@ function createRenderer(canvas) {
       l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
     }
     if (h.hurt > 0) { l.fillStyle = 'rgba(224,67,63,0.15)'; l.fillRect(0, 0, W, H); }
+    if (s.freezeT > 0) {   // Ледяная печать: frosted edges while the world stands still
+      const k = Math.min(1, s.freezeT / 0.6);
+      l.fillStyle = `rgba(170,225,255,${(0.1 * k).toFixed(3)})`; l.fillRect(0, 0, W, H);
+      l.fillStyle = `rgba(220,245,255,${(0.35 * k).toFixed(3)})`;
+      l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
+    }
+    for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }
 
     // arrow toward an off-screen boss
     if (s.boss && !s.over) {
@@ -3717,6 +3926,9 @@ function createAudio() {
     victory: [800, () => { [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, f, i === 6 ? 0.6 : 0.16, 'square', 0.05, i * 0.11)); }],
     dusk:    [500, () => { [330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.5, 'triangle', 0.04, i * 0.18)); }],
     revive:  [500, () => { [392, 523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.06, i * 0.09)); }],
+    propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
+    scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
+    freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
@@ -3938,6 +4150,7 @@ function showHelp(back) {
     ['gemBlue', 'Кристаллы дают опыт. На новом уровне выбери одно из трёх улучшений. Слотов 4 под оружие и 4 под предметы.'],
     ['chest', 'Элита и стражи роняют сундуки. Оружие на максимуме и нужный предмет: сундук предложит эволюцию.'],
     ['coin', 'Зелья лечат. Золото остаётся после забега: трать его в Святилище и на новых героев.'],
+    ['lantern', 'Фонари разбиваются оружием или на бегу. Внутри зелье, золото, кристалл, компас, громовой свиток или ледяная печать.'],
     ['iSkull', 'С 8-й минуты сгущаются сумерки. В 15:00 приходит Владыка сумерек. Победи его, и рубеж выстоит.'],
   ];
   openPanel(`
@@ -4338,6 +4551,7 @@ function updateTips(dt, mv) {
     showTip(tip.queue.shift());
   }
   if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
+  if (!tipSeen('prop') && game.props.some(p => !p.dead && Math.abs(p.x - game.hero.x) < game.view.w * 0.42 && Math.abs(p.y - game.hero.y) < game.view.h * 0.42)) wantTip('prop', 0.4);
 }
 // tips that live inside a menu panel are shown once, then never again
 function panelTip(id) {
@@ -4348,12 +4562,14 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { scroll: 4, finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
   magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
+  scroll: ['Громовой свиток: гром по врагам', 'good'],
+  freeze: ['Ледяная печать: враги застыли', 'good'],
   elite: ['Элитный враг несёт сундук', ''],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
