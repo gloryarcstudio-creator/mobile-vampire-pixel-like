@@ -19,9 +19,9 @@ const MUSIC = {
 };
 
 function createAudio() {
-  let ctx = null, on = true, musicOn = true, bus = null, musicBus = null, noise = null;
+  let ctx = null, on = true, musicOn = true, vibeOn = true, bus = null, musicBus = null, noise = null;
   const last = {};
-  try { on = localStorage.getItem('sr_sound') !== '0'; musicOn = localStorage.getItem('sr_music') !== '0'; } catch (_) {}
+  try { on = localStorage.getItem('sr_sound') !== '0'; musicOn = localStorage.getItem('sr_music') !== '0'; vibeOn = localStorage.getItem('sr_vibe') !== '0'; } catch (_) {}
 
   function unlock() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -126,6 +126,9 @@ function createAudio() {
     victory: [800, () => { [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, f, i === 6 ? 0.6 : 0.16, 'square', 0.05, i * 0.11)); }],
     dusk:    [500, () => { [330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.5, 'triangle', 0.04, i * 0.18)); }],
     revive:  [500, () => { [392, 523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.06, i * 0.09)); }],
+    propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
+    scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
+    freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
@@ -159,15 +162,23 @@ function createAudio() {
     fadeTo(level(), 0.25);
     return musicOn;
   }
-  // short buzz on phones that support it (Android); follows the sound setting
+  // short buzz on phones that support it (Android); has its own setting
   const lastBuzz = { t: 0 };
+  const canVibe = typeof navigator !== 'undefined' && !!navigator.vibrate;
+  function toggleVibe() {
+    vibeOn = !vibeOn;
+    try { localStorage.setItem('sr_vibe', vibeOn ? '1' : '0'); } catch (_) {}
+    if (vibeOn) buzz(60);
+    return vibeOn;
+  }
   function buzz(ms) {
-    if (!on || !navigator.vibrate) return;
+    if (!vibeOn || !canVibe) return;
     const now = performance.now();
     if (now - lastBuzz.t < 250) return;
     lastBuzz.t = now;
     try { navigator.vibrate(ms); } catch (_) {}
   }
 
-  return { unlock, play, toggle, toggleMusic, music, pauseMusic, buzz, get on() { return on; }, get musicOn() { return musicOn; } };
+  return { unlock, play, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe,
+    get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; } };
 }
