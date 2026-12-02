@@ -811,7 +811,7 @@ function killEnemy(s, e) {
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
     e.dead = true;
     s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0 } });
-    addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
+    addFx(s, { type: 'die', how: 'sink', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
     addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * 1.4, t: 0, life: 0.4 });
     s.events.push('sink');
     return;
@@ -881,7 +881,7 @@ function winRun(s, lord) {
     if (e === lord || e.dead) continue;
     e.dead = true;
     if (Math.abs(e.x - s.hero.x) < s.view.w && Math.abs(e.y - s.hero.y) < s.view.h)
-      addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
+      addFx(s, { type: 'die', how: 'fade', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
   }
   addFx(s, { type: 'die', x: lord.x, y: lord.y, sprite: ENEMIES[lord.type].sprite, flip: s.hero.x < lord.x, t: 0, life: 1.2 });
   addFx(s, { type: 'ring', x: lord.x, y: lord.y, r: 120, c: '#ffe48a', t: 0, life: 1.2 });
