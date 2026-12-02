@@ -271,7 +271,7 @@ const PASSIVES = {
   crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, petMight: 0, revives: 0, duskMight: 0, rerolls: 1, banishes: 1 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, rerolls: 1, banishes: 1 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -443,6 +443,9 @@ const HEROES = {
   tamer:     { name: 'Хозяйка стаи',  sprite: 'tamer',     weapon: 'spirit', cost: 400,
                perks: [['+', 'Волки кусают на 25% сильнее'], ['+', 'Скорость +5%'], ['-', 'Здоровья на 10 меньше']],
                mods: { petMight: 0.25, speed: 0.05, maxHp: -10 } },
+  smith:     { name: 'Кузнец',        sprite: 'smith',     weapon: 'hammer', cost: 350,
+               perks: [['+', 'Урон по элите и стражам +30%'], ['+', '+25 к здоровью'], ['-', 'Скорость −6%']],
+               mods: { bigMight: 0.3, maxHp: 25, speed: -0.06 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

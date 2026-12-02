@@ -279,6 +279,49 @@ function mkTamer(f) {
   PF.px(p, 11.8, 8.1 + b, hair[2]); PF.px(p, 12.8, 8.1 + b, hair[1]);
   return PF.outline(p);
 }
+// Кузнец: a broad bald smith with a big copper beard, a soot-dark shirt with the sleeves rolled up, a heavy leather
+// apron, a war hammer resting on the shoulder (head behind the back), an ember glowing in the free hand
+const SOOT = ['#121014', '#221e26', '#36303c', '#4e4656'];
+const APRON = ['#24120a', '#4a2614', '#73401f', '#9a5e30', '#c08048'];
+const BEARD = ['#3a140a', '#6e2c12', '#a84c1e', '#d8762e', '#f2a458'];
+function mkSmith(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  // the hammer on the shoulder: haft from the near hand up over the shoulder, the head hanging behind the back
+  PF.line(p, 13.5, 13.5 + b, 5, 6 + b, R.wood[2]); PF.line(p, 13.5, 14.5 + b, 5, 7 + b, R.wood[1]);
+  PF.box(p, 1.5, 3 + b, 5, 7, R.steel, { r: 0.6, flat: 0.45 }); PF.line(p, 2, 3.5 + b, 5.5, 3.5 + b, R.steel[4]); PF.line(p, 2, 9 + b, 5.5, 9 + b, R.steel[1]);
+  PF.box(p, 3.2, 9.5 + b, 2, 1.5, R.gold, { rim: false, flat: 0.7 });
+  // legs in dark trousers and heavy boots
+  PF.capsule(p, 8.8, 19 + b, 8.8 - sw, 23.3, 1.7, 1.5, SOOT);
+  PF.ellipse(p, 9.4 - sw, 24.6, 2.5, 1.4, R.leather);
+  PF.capsule(p, 11.6, 19 + b, 11.6 + sw, 23.3, 1.8, 1.6, SOOT, { bias: 0.3 });
+  PF.ellipse(p, 12.3 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.6, 1.5, R.leather);
+  // broad torso in a soot-dark shirt
+  PF.ellipse(p, 10.4, 14.6 + b, 5.2, 4.8, SOOT, { bias: 0.3 });
+  // the leather apron, a pocket with tongs, a strap round the neck
+  PF.poly(p, [[7.4, 12.5 + b], [13.6, 12.5 + b], [14.6, 21.8 + b - flow * 0.2], [6.4, 21.8 + b]], APRON, { vShade: 0.7, bias: 0.35 });
+  PF.line(p, 6.6, 21.6 + b, 14.4, 21.6 + b, APRON[1]);
+  PF.box(p, 9, 16.5 + b, 3.5, 2.5, APRON.slice(0, 4), { rim: false, flat: 0.6 }); PF.px(p, 9.6, 16 + b, R.steel[3]); PF.px(p, 10.4, 15.6 + b, R.steel[2]);
+  PF.line(p, 8, 12.5 + b, 9.5, 10.5 + b, APRON[2]); PF.line(p, 13, 12.5 + b, 11.8, 10.5 + b, APRON[2]);
+  for (const [x, y] of [[8, 19], [12.5, 20], [10.5, 14]]) PF.px(p, x, y + b, APRON[4]);   // scuffs and burns
+  // bare far arm on the haft, near arm down with an ember in the fist
+  PF.capsule(p, 7.4, 12 + b, 8.6, 14.5 + b, 1.6, 1.4, R.skin);
+  const ax = walk ? -sw * 0.4 : 0;
+  PF.capsule(p, 13.6, 12.4 + b, 14.6 + ax, 16.6 + b, 1.8, 1.6, R.skin, { bias: 0.3 });
+  PF.line(p, 13, 12 + b, 14.6, 12 + b, SOOT[2]);   // the rolled-up sleeve
+  PF.ellipse(p, 14.8 + ax, 17.6 + b, 1.5, 1.4, R.skin);
+  PF.px(p, 15.6 + ax, 17.2 + b, fl ? R.ember[3] : R.ember[2]); PF.px(p, 15.8 + ax, 16.2 + b - fl, R.ember[4]);
+  // bald head with a sooty headband, bushy brows, a big copper beard over the chest
+  PF.ellipse(p, 11, 7.2 + b, 4.4, 4.3, R.skin, { bias: 0.3 });
+  PF.line(p, 7, 5.4 + b, 14.6, 5.4 + b, R.red[1]); PF.px(p, 6.8, 6.4 + b, R.red[1]); PF.px(p, 6.2, 7.2 + b, R.red[2]);
+  PF.px(p, 10, 3.6 + b, R.skin[3]); PF.px(p, 11, 3.2 + b, R.skin[3]);   // shine on the scalp
+  PF.px(p, 9.4, 8 + b, R.skin[1]); PF.px(p, 9.6, 8.8 + b, R.skin[1]);   // the ear
+  PF.poly(p, [[10.4, 9.6 + b], [12.2, 10.4 + b], [15.4, 10 + b], [15.2, 12.2 + b], [13.4, 14.6 + b], [11.2, 13.8 + b], [10, 11.6 + b]], BEARD, { bias: 0.45 });
+  PF.line(p, 12.6, 10 + b, 15.2, 9.8 + b, BEARD[3]);   // the moustache
+  PF.line(p, 12.4, 6.4 + b, 14.4, 6.4 + b, BEARD[1]);   // the brow
+  PF.px(p, 13.4, 7.5 + b, INK); PF.px(p, 15.6, 8.4 + b, R.skin[1]); PF.px(p, 14.2, 11.6 + b, BEARD[1]); PF.px(p, 12.4, 12.6 + b, BEARD[1]);
+  return PF.outline(p);
+}
 // Pyre priestess: white robe with gold trim, fiery hair, a flame hovering over her palm
 // Лунная ведьма: wide-brimmed hat, silver hair, a dark robe sewn with moons, a crescent sickle in hand
 function mkWitch(f) {
@@ -1804,6 +1847,7 @@ const SPRITES = {
   druid:    { n: 6, make: mkDruid },
   witch:    { n: 6, make: mkWitch },
   tamer:    { n: 6, make: mkTamer },
+  smith:    { n: 6, make: mkSmith },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },

@@ -141,6 +141,15 @@ const META = {
     g.weapons.length = 0; g.weapons.push(...keep);
     return { a, b };
   });
+  // Кузнец: his blows land 30% harder on elites and guardians
+  const smith = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, st = g.stats, keep = { big: st.bigMight, crit: st.crit };
+    st.bigMight = 0.3; st.crit = -1;
+    const hit = elite => { const e = S.spawnEnemy(g, 'troll', h.x + 200, h.y); e.hp = e.maxHp = 1e4; if (elite) e.elite = true; /* no trait, so no ward soaks the blow */ const hp = e.hp; S.damageEnemy(g, e, 100, 0, 0, 0); const d = hp - e.hp; e.dead = true; return d; };
+    const out = { plain: hit(false), elite: hit(true), might: Math.round(st.might * 100) / 100 };
+    st.bigMight = keep.big; st.crit = keep.crit; return out;
+  });
+  check('Кузнец бьёт элиту сильнее', smith.elite >= Math.ceil(90 * smith.might * 1.3) && smith.plain <= Math.floor(110 * smith.might) + 1, JSON.stringify(smith));
   check('Боевой молот бьёт и отбрасывает, «Раскол земли» пускает трещины', hammer.a.up && hammer.a.hurt >= 30 && hammer.a.pushed > 1 && hammer.b.cracks >= 3, JSON.stringify(hammer));
 
   // Огненный дождь: a shower begins on cue, marks fall around the hero, the banner names it, stones land
