@@ -167,6 +167,20 @@ const WEAPONS = {
       { text: '+1 серп и +10 урона', mod: { count: 1, dmg: 10 } },
     ],
   },
+  // a war hammer: when a foe comes within reach, the hero raises it and brings it down on the ground in front of
+  // them, hurting and knocking back everyone in a circle. Few hits but heavy ones, so rusty plate barely blunts it
+  hammer: {
+    name: 'Боевой молот', icon: 'iHammer', kind: 'hammer', max: 6,
+    desc: 'Тяжёлый удар оземь перед героем бьёт и отбрасывает всех в круге. Броня его почти не держит.',
+    base: { dmg: 40, cd: 1.8, radius: 20, reach: 16, count: 1, knock: 110 },
+    levels: [
+      { text: '+12 урона', mod: { dmg: 12 } },
+      { text: 'Круг удара шире', mod: { radius: 5 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.4 } },
+      { text: 'Бьёт ещё и за спину', mod: { count: 1 } },
+      { text: '+20 урона, круг шире', mod: { dmg: 20, radius: 4 } },
+    ],
+  },
   // a spirit wolf runs down enemies within `range` of the hero and bites, one bite per `cd` seconds;
   // with no prey about it trots at the hero's side
   spirit: {
@@ -229,6 +243,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Лунная стая', icon: 'iMoonpack', kind: 'familiar', from: 'spirit', needs: 'crit', evolved: true, max: 1,
     desc: 'Четыре лунных волка, каждый укус рвёт и тех, кто рядом.',
     base: { dmg: 52, cd: 0.45, count: 4, range: 105, speed: 130, cleave: 11 },
+  },
+  quake: {
+    name: 'Раскол земли', icon: 'iQuake', kind: 'hammer', from: 'hammer', needs: 'might', evolved: true, max: 1,
+    desc: 'Молот бьёт с обеих сторон, и от каждого удара по земле бегут три огненные трещины.',
+    base: { dmg: 64, cd: 1.4, radius: 26, reach: 18, count: 2, knock: 130, cracks: 3 },
   },
   eclipse: {
     name: 'Затмение', icon: 'iEclipse', kind: 'sickle', from: 'sickle', needs: 'magnet', evolved: true, max: 1,

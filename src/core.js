@@ -1155,6 +1155,22 @@ function weaponSystem(s, dt) {
         s.events.push('sickle');
         break;
       }
+      case 'hammer': {   // Боевой молот: raised for HAMMER.windup s, then brought down in front (and behind with count 2)
+        w.cd -= dt;
+        if (w.swing) {
+          w.swing.t += dt;
+          if (!w.swing.hit && w.swing.t >= HAMMER.windup) { w.swing.hit = true; hammerStrike(s, w, ws); }
+          if (w.swing.t >= HAMMER.windup + HAMMER.hold) w.swing = null;
+          break;
+        }
+        if (w.cd > 0) break;
+        const t = nearestEnemies(s, 1)[0];
+        if (!t || Math.hypot(t.x - h.x, t.y - h.y) > (ws.reach + ws.radius) * st.area + 10) { w.cd = 0.1; break; }
+        w.cd = ws.cd * st.cd;
+        w.swing = { t: 0, a: Math.atan2(t.y - h.y, t.x - h.x), hit: false };
+        s.events.push('hammerup');
+        break;
+      }
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -1171,6 +1187,25 @@ function weaponSystem(s, dt) {
     // shots remember which weapon fired them
     for (let i = n0; i < s.projectiles.length; i++) if (!s.projectiles[i].src) s.projectiles[i].src = w.id;
   }
+}
+
+const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 0.5, spread: 0.55 } };
+function hammerStrike(s, w, ws) {
+  const h = s.hero, st = s.stats, R = ws.radius * st.area, D = ws.reach * st.area, C = HAMMER.crack;
+  for (let i = 0; i < ws.count; i++) {
+    const a = w.swing.a + i * Math.PI, cx = h.x + Math.cos(a) * D, cy = h.y + Math.sin(a) * D * 0.8;
+    forEnemiesNear(s, cx, cy, R, e => {
+      const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
+      damageEnemy(s, e, ws.dmg, dx / d, dy / d, ws.knock);
+    });
+    addFx(s, { type: 'quake', x: cx, y: cy, r: R, a, t: 0, life: ws.cracks ? 0.7 : 0.5, big: !!ws.cracks });
+    for (let c = 0; c < (ws.cracks || 0); c++) {   // Раскол земли: fiery cracks run on through the ground
+      const ca = a + (c - (ws.cracks - 1) / 2) * C.spread;
+      s.projectiles.push({ kind: 'crack', x: cx, y: cy, ox: cx, oy: cy, vx: Math.cos(ca) * C.speed, vy: Math.sin(ca) * C.speed,
+        dmg: ws.dmg * C.dmg, pierce: 1e9, r: 6 * st.area, life: C.life, maxLife: C.life, hit: new Set(), kb: 30 });
+    }
+  }
+  s.events.push('hammer');
 }
 
 function projectileSystem(s, dt) {

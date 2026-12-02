@@ -124,6 +124,25 @@ const META = {
   });
   check('Дух-волк охотится, Совиный глаз только рядом с ним', !wolf.before && wolf.after && wolf.pets === 1, JSON.stringify(wolf));
 
+  // Боевой молот: raised when a foe comes near, brought down on it, the foe takes heavy damage and is thrown back;
+  // evolved, the blow sends fiery cracks along the ground
+  const hammer = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice();
+    const run = (id, lvl) => {
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: lvl });
+      const w = g.weapons[0]; w.cd = 0;
+      const e = S.spawnEnemy(g, 'troll', h.x + 22, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
+      const x0 = e.x; let up = false, cracks = 0;
+      for (let i = 0; i < 40; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); up = up || !!w.swing; cracks = Math.max(cracks, g.projectiles.filter(p => p.kind === 'crack').length); }
+      const out = { up, hurt: 1e4 - e.hp, pushed: Math.round((e.x - x0) * 10) / 10, cracks };
+      e.dead = true; return out;
+    };
+    const a = run('hammer', 1), b = run('quake', 1);
+    g.weapons.length = 0; g.weapons.push(...keep);
+    return { a, b };
+  });
+  check('Боевой молот бьёт и отбрасывает, «Раскол земли» пускает трещины', hammer.a.up && hammer.a.hurt >= 30 && hammer.a.pushed > 1 && hammer.b.cracks >= 3, JSON.stringify(hammer));
+
   // Огненный дождь: a shower begins on cue, marks fall around the hero, the banner names it, stones land
   await game(() => { const g = window.__sr.game; g.rainT = g.t; });
   await wait(700);

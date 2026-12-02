@@ -788,6 +788,27 @@ function mkAxe() {
   return PF.outline(p);
 }
 
+// Боевой молот: an iron head with a brass collar on a long ash haft, grip wrapped in leather (head up, grip at the bottom)
+const QUAKE_IRON = ['#141826', '#262c44', '#3a4260', '#5e6a8c', '#8c98b8'];
+function mkHammer(big) {
+  const W = big ? 13 : 11, H = big ? 20 : 17, p = PF.create(W, H), cx = (W - 1) / 2, hh = big ? 7 : 6;
+  const head = big ? QUAKE_IRON : R.steel;
+  PF.capsule(p, cx, hh, cx, H - 2, 1, 1, R.wood);   // the haft
+  PF.line(p, cx + 1, hh + 2, cx + 1, H - 3, R.wood[1]);
+  for (let y = H - 6; y < H - 1; y += 2) PF.line(p, cx - 1, y, cx + 1, y, R.leather[2]);   // the wrapped grip
+  PF.px(p, cx, H - 1, R.gold[2]);   // pommel
+  PF.box(p, 0.5, 0.5, W - 1, hh, head, { r: 0.6, flat: 0.45 });   // the head
+  PF.line(p, 1, 1, W - 3, 1, head[4]);   // its lit top edge
+  PF.line(p, 1, hh - 1, W - 2, hh - 1, head[1]);   // and the shadowed underside
+  PF.box(p, cx - 1.5, hh - 0.5, 3, 2, R.gold, { r: 0.3, rim: false, flat: 0.7 });   // brass collar round the socket
+  PF.px(p, cx, 2, R.gold[3]); PF.px(p, cx, 3, R.gold[1]);   // a rivet through the head
+  if (big) {   // Раскол земли: glowing cracks run through the head
+    for (const [x, y] of [[2, 2], [2, 3], [3, 4], [9, 2], [10, 3], [10, 4], [11, 5]]) PF.px(p, x, y, R.ember[3]);
+    PF.px(p, 3, 3, R.ember[4]); PF.px(p, 10, 2, R.ember[2]);
+  }
+  return PF.outline(p);
+}
+
 function mkBlade() {
   const p = PF.create(11, 13);
   PF.poly(p, [[5.5, 0], [10, 6], [5.5, 12.5], [1, 6]], R.ice, { sideShade: -0.8, vShade: 0.6 });
@@ -955,6 +976,14 @@ const ICON_MAKERS = {
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
+  iHammer: p => { PF.capsule(p, 8, 6, 8, 14.5, 1, 1, R.wood); for (const y of [11, 13]) PF.line(p, 7, y, 9, y, R.leather[2]); PF.px(p, 8, 15, R.gold[2]);
+    PF.box(p, 1.5, 0.5, 13, 6, R.steel, { r: 0.6, flat: 0.45 }); PF.line(p, 2, 1, 12, 1, R.steel[4]); PF.line(p, 2, 5, 13, 5, R.steel[1]);
+    PF.box(p, 6.5, 5.5, 3, 2, R.gold, { r: 0.3, rim: false, flat: 0.7 }); PF.px(p, 8, 3, R.gold[3]); },
+  iQuake: p => { PF.box(p, 0.5, 11.5, 15, 4, R.stone, { r: 0.5, flat: 0.5 });
+    for (const [x, y] of [[7, 12], [6, 13], [7, 14], [9, 12], [10, 13], [4, 14], [12, 14]]) PF.px(p, x, y, R.ember[3]);
+    PF.px(p, 8, 12, R.ember[4]); PF.capsule(p, 8, 6, 8, 10.5, 1, 1, R.wood);
+    PF.box(p, 1.5, 0.5, 13, 6, QUAKE_IRON, { r: 0.6, flat: 0.45 }); PF.box(p, 6.5, 5.5, 3, 2, R.gold, { r: 0.3, rim: false, flat: 0.7 });
+    for (const [x, y] of [[3, 2], [3, 3], [4, 4], [12, 2], [12, 3], [11, 4]]) PF.px(p, x, y, R.ember[3]); PF.px(p, 1, 10, R.ember[2]); PF.px(p, 14, 9, R.ember[2]); },
   iSickle: p => { crescent(p, 8, 8, 7, MOON); PF.px(p, 2, 8, '#ffffff'); PF.px(p, 3, 11, MOON[3]); for (const [x, y] of [[13, 13], [14, 11], [11, 14]]) PF.px(p, x, y, MOON[2]); },
   iEclipse: p => { crescent(p, 8, 8, 7.4, MOON); crescent(p, 7.8, 8.3, 6.1, DUSK, 0.66); PF.px(p, 1, 8, '#ffffff'); PF.px(p, 3, 3, MOON[3]);
     PF.px(p, 13, 13, '#93d2ff'); PF.px(p, 14, 10, '#8af06c'); },
@@ -1815,6 +1844,8 @@ const SPRITES = {
   coin:     { n: 4, make: mkCoin },
   bolt:     { n: 1, make: mkBolt },
   axe:      { n: 1, make: mkAxe },
+  hammer:   { n: 1, make: () => mkHammer(false) },
+  hammerBig: { n: 1, make: () => mkHammer(true) },
   blade:    { n: 1, make: mkBlade },
   flame:    { n: 3, make: mkFlame },
   meteor:   { n: 2, make: mkMeteor },

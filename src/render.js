@@ -95,6 +95,50 @@ function createRenderer(canvas) {
     for (const m of marks) m.t += dt;
     marks = marks.filter(m => m.t < m.life);
   }
+  function quakeLines(f) {   // the cracks one hammer blow leaves: five jagged lines out from the middle
+    const seed = Math.floor(f.x * 7) ^ Math.floor(f.y * 13), out = [];
+    for (let i = 0; i < 5; i++) {
+      const a = f.a + (i / 5) * Math.PI * 2 + (hash(i, seed) - 0.5) * 0.8, len = f.r * PPU * (0.55 + hash(i + 9, seed) * 0.45), pts = [[0, 0]];
+      for (let k = 1; k <= 4; k++) { const q = k / 4, j = (hash(i * 5 + k, seed + 3) - 0.5) * 4; pts.push([Math.cos(a) * len * q - Math.sin(a) * j, (Math.sin(a) * len * q + Math.cos(a) * j) * 0.7]); }
+      out.push(pts);
+    }
+    return out;
+  }
+  function drawQuakes(X, Y, s) {   // Боевой молот: the ground cracks where it lands, then the cracks fade
+    for (const f of s.fx) {
+      if (f.type !== 'quake') continue;
+      const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 4;
+      if (!f.lines) f.lines = quakeLines(f);
+      l.globalAlpha = Math.min(1, (1 - k) * 2);
+      for (const [col, wdt] of f.big ? [['#140c0a', 3], [k < 0.6 ? '#ff7a24' : '#6e2a14', 1]] : [['#1a1614', 2]]) {
+        l.strokeStyle = col; l.lineWidth = wdt; l.beginPath();
+        for (const pts of f.lines) pts.forEach(([x, y], i) => i ? l.lineTo(Math.round(cx + x) + 0.5, Math.round(cy + y) + 0.5) : l.moveTo(cx + 0.5, cy + 0.5));
+        l.stroke();
+      }
+      l.globalAlpha = 1;
+    }
+  }
+  function drawHammer(X, Y, s, h, sx, sy) {   // the hammer raised over the hero's head, then down on the ground
+    for (const w of s.weapons) {
+      const sw = w.swing;
+      if (!sw || WEAPONS[w.id].kind !== 'hammer') continue;
+      const sp = SP[w.id === 'quake' ? 'hammerBig' : 'hammer'][0], side = Math.cos(sw.a) >= 0 ? 1 : -1, wu = 0.22;
+      const strike = Math.atan2(Math.sin(sw.a) * 0.8, Math.cos(sw.a)) + Math.PI / 2;
+      let th, a = 1;
+      if (sw.t < wu) th = -side * (0.25 + 1.0 * sw.t / wu);   // tipping back over the shoulder
+      else { th = strike; a = Math.min(1, (0.42 - sw.t) / 0.1); }
+      th = Math.round(th / (Math.PI / 8)) * (Math.PI / 8);
+      const px = sx + side * 4, py = sy + 2;
+      if (sw.t >= wu && sw.t < wu + 0.07) {   // the swing's white trail
+        l.globalAlpha = 0.5; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath();
+        const r0 = sp.h - 3, a0 = -Math.PI / 2 - side * 1.25, a1 = strike - Math.PI / 2;
+        l.arc(px, py, r0, Math.min(a0, a1), Math.max(a0, a1)); l.stroke(); l.globalAlpha = 1;
+      }
+      l.globalAlpha = Math.max(0, a);
+      l.save(); l.translate(px, py); l.rotate(th); l.drawImage(side < 0 ? sp.f : sp.n, -Math.floor(sp.w / 2), -sp.h + 2); l.restore();
+      l.globalAlpha = 1;
+    }
+  }
   function drawMarks(X, Y, s) {   // what the dead leave on the ground
     for (const m of marks) {
       const sx = X(m.x), sy = Y(m.y), a = Math.min(1, (m.life - m.t) / 1, m.t / 0.12), sc = m.big ? 2 : 1;
@@ -620,6 +664,7 @@ function createRenderer(canvas) {
 
     stepDeaths(s, fdt);
     drawMarks(X, Y, s);
+    drawQuakes(X, Y, s);
 
     // thorn thickets grow on the ground, under everyone
     for (const p of s.projectiles) {
@@ -725,6 +770,7 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
+        drawHammer(X, Y, s, h, sx, sy);
         if (h.wade && !blink) {   // knee-deep in the mire: water over the feet, rings when walking
           pxEllipse(l, sx, sy + 11, 8, 2.5, '#1b382f');
           l.fillStyle = '#3f6e5e'; l.fillRect(sx - 6, sy + 10, 4, 1); l.fillRect(sx + 2, sy + 12, 3, 1);
@@ -899,6 +945,7 @@ function createRenderer(canvas) {
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
     for (const p of s.projectiles) if (p.kind === 'spear') glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
+    for (const p of s.projectiles) if (p.kind === 'crack') glow(X(p.x), Y(p.y) + 4, 12, 'rgba(255,120,40,A)', 0.6 * Math.min(1, p.life / 0.15));
     for (const p of s.projectiles) if (p.kind === 'bolt') {
       glow(X(p.x), Y(p.y), p.star ? 11 : 9, p.star ? 'rgba(255,200,80,A)' : 'rgba(160,100,255,A)', 0.5);
       for (let k = 1; k <= 3; k++) {
@@ -912,6 +959,19 @@ function createRenderer(canvas) {
       else if (p.kind === 'spear') {
         const sp = SP[p.size > 1.2 ? 'spearBig' : 'spear'][0], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
         l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
+      }
+      else if (p.kind === 'crack') {   // Раскол земли: a fiery split runs along the ground behind the tip
+        const ox = X(p.ox), oy = Y(p.oy) + 4, tx = X(p.x), ty = Y(p.y) + 4, len = Math.hypot(tx - ox, ty - oy), n = Math.max(1, Math.round(len / 5));
+        const nx = -(ty - oy) / (len || 1), ny = (tx - ox) / (len || 1), seed = Math.floor(p.ox * 31) ^ Math.floor(p.vx);
+        l.globalAlpha = Math.min(1, p.life / 0.15);
+        const cool = 1 - p.life / p.maxLife;   // the split cools from the middle out
+        for (const [col, wdt] of [['#140c0a', 3], [cool < 0.55 ? '#ff7a24' : '#a8341a', 1]]) {
+          l.strokeStyle = col; l.lineWidth = wdt; l.beginPath(); l.moveTo(ox + 0.5, oy + 0.5);
+          for (let i = 1; i <= n; i++) { const q = i / n, j = i < n ? (hash(i, seed) - 0.5) * 4 : 0; l.lineTo(Math.round(ox + (tx - ox) * q + nx * j) + 0.5, Math.round(oy + (ty - oy) * q + ny * j) + 0.5); }
+          l.stroke();
+        }
+        l.fillStyle = '#ffe890'; l.fillRect(tx - 1, ty - 1, 2, 2);
+        l.globalAlpha = 1;
       }
       else if (p.kind === 'sickle') {   // spins in eighth turns, like the axes
         const sk = SP[p.big ? 'sickleBig' : 'sickle'][0];
@@ -988,11 +1048,13 @@ function createRenderer(canvas) {
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
           else if (p.kind === 'thorn') light(X(p.x), Y(p.y), p.r * PPU, 0.15);
           else if (p.kind === 'sickle') light(X(p.x), Y(p.y), p.big ? 22 : 14, 0.6);
+          else if (p.kind === 'crack') light(X(p.x), Y(p.y) + 4, 18, 0.7);
           else light(X(p.x), Y(p.y), 10, 0.35);
         }
         for (const f of s.fx) {
           if (f.type === 'zap') light(X(f.x), Y(f.y), 40, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
+          else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
         d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
         l.drawImage(dark, 0, 0);
@@ -1057,6 +1119,20 @@ function createRenderer(canvas) {
           const pr = Math.max(1, Math.round(3 * (1 - k) + 1));
           l.fillRect(Math.round(X(f.x) + Math.cos(a) * r) - pr, Math.round(Y(f.y) + Math.sin(a) * r * 0.5) - pr, pr * 2, pr * 2);
         }
+      } else if (f.type === 'quake') {   // a ring of dust rolls out and pebbles jump up
+        const k = Math.min(1, f.t / 0.4), cx = X(f.x), cy = Y(f.y) + 4, R = f.r * PPU;
+        if (k < 1) {
+          const r = R * (0.35 + 0.75 * Math.sqrt(k));
+          l.globalAlpha = 0.7 * (1 - k); l.strokeStyle = f.big ? '#ffb070' : '#e6dcc8'; l.lineWidth = k < 0.4 ? 3 : 2;
+          l.beginPath(); l.ellipse(cx, cy, r, r * 0.6, 0, 0, Math.PI * 2); l.stroke();
+          for (let i = 0; i < 8; i++) {
+            const a = i / 8 * Math.PI * 2 + f.a, d = R * 0.9 * k, z = Math.sin(Math.PI * k) * (6 + (i % 3) * 3);
+            l.fillStyle = i % 2 ? '#8a7e6c' : '#c2b49a'; l.globalAlpha = 1 - k * 0.6;
+            l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - z), 2, 2);
+          }
+          l.globalAlpha = 1;
+        }
+        if (f.t < 0.08 && opt.flash) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 0.8, f.big ? 'rgba(255,150,60,A)' : 'rgba(255,240,210,A)', 0.6); l.globalCompositeOperation = 'source-over'; }
       } else if (f.type === 'ring') {
         const k = f.t / f.life, r = f.r * PPU * (0.25 + 0.75 * Math.sqrt(k));
         l.globalAlpha = 1 - k;
