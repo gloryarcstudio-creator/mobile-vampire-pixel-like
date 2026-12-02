@@ -19,9 +19,9 @@ const MUSIC = {
 };
 
 function createAudio() {
-  let ctx = null, on = true, musicOn = true, bus = null, musicBus = null, noise = null;
+  let ctx = null, on = true, musicOn = true, vibeOn = true, bus = null, musicBus = null, noise = null;
   const last = {};
-  try { on = localStorage.getItem('sr_sound') !== '0'; musicOn = localStorage.getItem('sr_music') !== '0'; } catch (_) {}
+  try { on = localStorage.getItem('sr_sound') !== '0'; musicOn = localStorage.getItem('sr_music') !== '0'; vibeOn = localStorage.getItem('sr_vibe') !== '0'; } catch (_) {}
 
   function unlock() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -159,15 +159,23 @@ function createAudio() {
     fadeTo(level(), 0.25);
     return musicOn;
   }
-  // short buzz on phones that support it (Android); follows the sound setting
+  // short buzz on phones that support it (Android); has its own setting
   const lastBuzz = { t: 0 };
+  const canVibe = typeof navigator !== 'undefined' && !!navigator.vibrate;
+  function toggleVibe() {
+    vibeOn = !vibeOn;
+    try { localStorage.setItem('sr_vibe', vibeOn ? '1' : '0'); } catch (_) {}
+    if (vibeOn) buzz(60);
+    return vibeOn;
+  }
   function buzz(ms) {
-    if (!on || !navigator.vibrate) return;
+    if (!vibeOn || !canVibe) return;
     const now = performance.now();
     if (now - lastBuzz.t < 250) return;
     lastBuzz.t = now;
     try { navigator.vibrate(ms); } catch (_) {}
   }
 
-  return { unlock, play, toggle, toggleMusic, music, pauseMusic, buzz, get on() { return on; }, get musicOn() { return musicOn; } };
+  return { unlock, play, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe,
+    get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; } };
 }

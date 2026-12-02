@@ -112,6 +112,20 @@ h2.dead{color:var(--red)}
 .build img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
 .build span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .build b{font:9px/1 "Press Start 2P",monospace;color:var(--gold)}
+#tip{position:absolute;left:50%;top:63%;transform:translateX(-50%);width:max-content;max-width:min(320px,calc(100% - 32px));padding:10px 14px;background:rgba(18,10,28,.88);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--teal);color:var(--ink);font-size:15px;line-height:1.35;text-align:center;pointer-events:none;animation:tipIn .35s steps(5)}
+#tip.out{opacity:0;transition:opacity .3s steps(3)}
+@keyframes tipIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translateX(-50%)}}
+.gjoy{position:relative;display:block;width:64px;height:64px;margin:10px auto 2px;border:3px solid rgba(255,245,220,.5);border-radius:50%;background:rgba(20,10,40,.25)}
+.gjoy i{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border:3px solid rgba(27,18,38,.8);border-radius:50%;background:rgba(255,213,74,.85);animation:gjoy 2.4s ease-in-out infinite}
+@keyframes gjoy{0%,100%{transform:none}20%{transform:translate(17px,-5px)}45%{transform:translate(-15px,-9px)}70%{transform:translate(-5px,15px)}}
+.ptip{margin:12px 0 0;padding:8px 10px;background:var(--edge);box-shadow:inset 3px 0 0 var(--teal);color:#c6f1ff;font-size:14px;line-height:1.35;text-align:left}
+.dot{display:inline-block;width:8px;height:8px;margin-left:8px;background:var(--red);box-shadow:0 0 0 2px var(--edge);vertical-align:1px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.howto{list-style:none;margin:4px 0 6px;padding:0;display:grid;gap:6px;text-align:left}
+.howto li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;background:var(--edge);padding:8px;font-size:14px;line-height:1.35}
+.howto img{width:36px;height:36px;image-rendering:pixelated;object-fit:contain}
+.btn:disabled{opacity:.6;cursor:default}
+@media (prefers-reduced-motion:reduce){#tip,.gjoy i,.dot{animation:none}}
 @media (max-width:360px){h1{font-size:20px}.build{grid-template-columns:1fr}}
 </style>
 
@@ -131,6 +145,7 @@ h2.dead{color:var(--red)}
     <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
     <div id="banner" hidden></div>
   </div>
+  <div id="tip" hidden></div>
   <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 </div>
 

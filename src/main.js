@@ -17,11 +17,14 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer' };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', tips: null, tipsOff: false };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
-  if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer' };
+  if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
+    tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff };
 } catch (_) {}
+// players from before the tips existed already know the basics
+if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
 
 const ICONS = {};
@@ -53,8 +56,11 @@ function openPanel(html, cls = '') {
 }
 function closePanel() { $('overlay').hidden = true; $('panel').innerHTML = ''; }
 
-const soundLabel = () => 'Звук: ' + (sfx.on ? 'вкл' : 'выкл');
-const musicLabel = () => 'Музыка: ' + (sfx.musicOn ? 'вкл' : 'выкл');
+const onOff = v => v ? 'вкл' : 'выкл';
+const soundLabel = () => 'Звук: ' + onOff(sfx.on);
+const musicLabel = () => 'Музыка: ' + onOff(sfx.musicOn);
+const vibeLabel = () => 'Вибрация: ' + onOff(sfx.vibeOn);
+const tipsLabel = () => 'Подсказки: ' + onOff(!meta.tipsOff);
 function bindToggles() {
   $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); };
   $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); };
@@ -68,18 +74,62 @@ function showMenu() {
     <h1>Сумеречный<br>рубеж</h1>
     <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
     <button class="btn" id="startBtn">В бой</button>
-    <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}</button>
+    <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
     <div class="row2">
-      <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
-      <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+      <button class="btn ghost" id="helpBtn">Как играть</button>
+      <button class="btn ghost" id="setBtn">Настройки</button>
     </div>
-    <p class="hint">Телефон: веди пальцем в любом месте экрана.<br>Компьютер: WASD или стрелки, Esc — пауза.</p>
     ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
     ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
   $('startBtn').onclick = showHeroes;
   $('shrineBtn').onclick = () => showShrine(showMenu);
+  $('helpBtn').onclick = () => showHelp(showMenu);
+  $('setBtn').onclick = () => showSettings(showMenu);
+}
+
+// a blinking dot on the Shrine button when some upgrade is affordable
+function canShop() {
+  return Object.entries(SHRINE).some(([id, d]) => { const l = meta.levels[id] || 0; return l < d.max && meta.gold >= shrineCost(id, l + 1); });
+}
+const shopDot = () => canShop() ? '<span class="dot" aria-label="есть что купить"></span>' : '';
+
+function showHelp(back) {
+  const rows = [
+    ['iHaste', 'Ходи, ведя пальцем в любом месте экрана. На компьютере WASD или стрелки, Esc ставит паузу.'],
+    ['iBolt', 'Оружие бьёт само. Твоё дело уворачиваться и не давать толпе зажать тебя.'],
+    ['gemBlue', 'Кристаллы дают опыт. На новом уровне выбери одно из трёх улучшений. Слотов 4 под оружие и 4 под предметы.'],
+    ['chest', 'Элита и стражи роняют сундуки. Оружие на максимуме и нужный предмет: сундук предложит эволюцию.'],
+    ['coin', 'Зелья лечат. Золото остаётся после забега: трать его в Святилище и на новых героев.'],
+    ['iSkull', 'С 8-й минуты сгущаются сумерки. В 15:00 приходит Владыка сумерек. Победи его, и рубеж выстоит.'],
+  ];
+  openPanel(`
+    <h2>Как играть</h2>
+    <ul class="howto">${rows.map(([ic, t]) => `<li><img src="${icon(ic)}" alt=""><span>${t}</span></li>`).join('')}</ul>
+    <button class="btn" id="helpBack">Понятно</button>
+  `, 'shrine');
+  $('helpBack').onclick = back;
+}
+
+function showSettings(back) {
+  openPanel(`
+    <h2>Настройки</h2>
+    <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
+    <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+    ${sfx.canVibe ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
+    <button class="btn ghost" id="tipsBtn">${tipsLabel()}</button>
+    <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
+    <button class="btn" id="setBack">Готово</button>
+  `, 'pause');
   bindToggles();
+  if (sfx.canVibe) $('vibeBtn').onclick = () => { sfx.toggleVibe(); $('vibeBtn').textContent = vibeLabel(); };
+  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); $('tipsBtn').textContent = tipsLabel(); };
+  $('tipsReset').onclick = () => {
+    meta.tips = []; meta.tipsOff = false; saveMeta();
+    $('tipsBtn').textContent = tipsLabel();
+    $('tipsReset').textContent = 'Вернутся в новом забеге'; $('tipsReset').disabled = true;
+  };
+  $('setBack').onclick = back;
 }
 
 function showShrine(back) {
@@ -139,6 +189,8 @@ function startGame() {
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;
+  resetTips();
+  wantTip('move', 0.5);
   closePanel();
   $('hud').hidden = false;
   mode = 'play';
@@ -148,6 +200,8 @@ function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
   const choices = isChest ? getChestChoices(game) : getUpgradeChoices(game, 3);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
+  const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
+  const tipHtml = panelTip(tipId);
   mode = 'choice';
   input.reset();
   openPanel(`
@@ -163,6 +217,7 @@ function showChoice() {
         ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
     }).join('')}</div>
+    ${tipHtml}
   `, 'choice');
   // short guard so a finger that was steering does not tap a card by accident
   const cards = [...document.querySelectorAll('.card')];
@@ -222,9 +277,10 @@ function showGameOver() {
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${buildList()}
+    ${meta.gold > 0 ? panelTip('shrine') : ''}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
-      <button class="btn ghost" id="shrineBtn2">Святилище</button>
+      <button class="btn ghost" id="shrineBtn2">Святилище${shopDot()}</button>
       <button class="btn ghost" id="menuBtn">В меню</button>
     </div>
   `, 'over');
@@ -257,6 +313,51 @@ function updateHud() {
   $('bossbar').hidden = !b;
   if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
+}
+
+// ---------- first-run tips ----------
+
+const isTouch = matchMedia('(pointer: coarse)').matches;
+const TIP_ORDER = Object.keys(TIPS);
+const tip = { cur: null, t: 0, wait: 0, queue: [], moved: 0, shown: true };
+const tipSeen = id => meta.tipsOff || meta.tips.includes(id);
+function markTip(id) { if (!meta.tips.includes(id)) { meta.tips.push(id); saveMeta(); } }
+function wantTip(id, delay = 0) {
+  if (tipSeen(id) || tip.cur === id || tip.queue.includes(id)) return;
+  tip.queue.push(id);
+  tip.wait = Math.max(tip.wait, delay);
+}
+function showTip(id) {
+  const d = TIPS[id], el = $('tip');
+  tip.cur = id; tip.t = 4.5; tip.moved = 0;
+  el.innerHTML = `<span>${!isTouch && d.desk ? d.desk : d.text}</span>${id === 'move' && isTouch ? '<b class="gjoy"><i></i></b>' : ''}`;
+  el.className = ''; el.hidden = true; void el.offsetWidth; el.hidden = false;  // restart the pop-in animation
+  if (id !== 'move') markTip(id);  // "move" counts only once the player has actually walked
+}
+function hideTip() {
+  tip.cur = null; tip.wait = Math.max(tip.wait, 0.9);
+  $('tip').className = 'out';
+}
+function resetTips() { tip.cur = null; tip.queue.length = 0; tip.wait = 0; $('tip').hidden = true; }
+function updateTips(dt, mv) {
+  if (tip.cur && meta.tipsOff) { hideTip(); tip.queue.length = 0; }
+  if (tip.cur === 'move') {
+    if (mv.x || mv.y) tip.moved += dt;
+    if (tip.moved > 0.9) { markTip('move'); hideTip(); wantTip('auto'); }
+  } else if (tip.cur) {
+    tip.t -= dt;
+    if (tip.t <= 0) hideTip();
+  } else if (tip.queue.length && (tip.wait -= dt) <= 0) {
+    tip.queue.sort((a, b) => TIP_ORDER.indexOf(a) - TIP_ORDER.indexOf(b));
+    showTip(tip.queue.shift());
+  }
+  if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
+}
+// tips that live inside a menu panel are shown once, then never again
+function panelTip(id) {
+  if (!id || tipSeen(id)) return '';
+  markTip(id);
+  return `<p class="ptip">${TIPS[id].text}</p>`;
 }
 
 // ---------- loop ----------
@@ -294,6 +395,8 @@ function handleEvents() {
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
     if (SHAKE[ev]) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
+    if (ev === 'kill') wantTip('gems', 0.6);
+    else if (ev === 'elite') wantTip('elite', 2.8);
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }
   game.events.length = 0;
@@ -305,6 +408,8 @@ function frame(now) {
   let dim = 0;
   if (mode === 'play') {
     acc += dt;
+    const mv = input.get();
+    updateTips(dt, mv);
     while (acc >= STEP) {
       stepGame(game, STEP, input.get());
       acc -= STEP;
@@ -329,6 +434,7 @@ function frame(now) {
     stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
     demo.events.length = 0;
   }
+  if ((mode === 'play') !== tip.shown) { tip.shown = mode === 'play'; $('tip').style.visibility = tip.shown ? '' : 'hidden'; }
   const shown = mode === 'menu' ? demo : game;
   renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won ? 0.4 : 1) : dim);
   requestAnimationFrame(frame);

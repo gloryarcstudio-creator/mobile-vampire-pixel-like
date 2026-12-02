@@ -219,3 +219,17 @@ const HEROES = {
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
+
+// First-run tips, each shown once per device (ids kept in sr_meta.tips).
+// `run` tips pop up over the battlefield; `panel` tips sit inside a menu panel.
+const TIPS = {
+  move:   { run: true, text: 'Веди пальцем в любом месте экрана, чтобы идти', desk: 'Ходи на WASD или стрелках' },
+  auto:   { run: true, text: 'Оружие бьёт само. Твоё дело не попасться толпе' },
+  gems:   { run: true, text: 'Собирай кристаллы: они дают новый уровень' },
+  lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
+  elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
+  choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится' },
+  chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
+  shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
+};
+const TIP_LOWHP = 0.35;  // share of max HP that triggers the low-health tip
