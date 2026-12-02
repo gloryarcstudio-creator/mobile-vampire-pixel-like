@@ -17,11 +17,11 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', tips: null, tipsOff: false };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
-    tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff };
+    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
@@ -30,6 +30,7 @@ function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
 const portrait = id => (ICONS['@' + id] ||= renderer.iconURL(HEROES[id].sprite, 3, 4));
+const mapPic = id => (ICONS['#' + id] ||= renderer.mapPreviewURL(id));
 
 function makeDemo() {
   const d = createGame(12345, { god: true });
@@ -169,12 +170,31 @@ function showHeroes() {
              : `<button class="buy" data-id="${id}" ${meta.gold < h.cost ? 'disabled' : ''}><img src="${icon('iCoin')}" alt="">${h.cost}</button>`}
     </div>`;
   }).join('');
+  if (!mapUnlocked(meta, meta.map)) meta.map = 'forest';
+  const maps = Object.entries(MAPS).map(([id, m]) => {
+    const open = mapUnlocked(meta, id);
+    return `<button class="mcard${id === meta.map ? ' sel' : ''}${open ? '' : ' locked'}" data-id="${id}">
+      <img src="${mapPic(id)}" alt=""><b>${m.name}</b>
+      ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost} или ${Math.round(m.unlockAt / 60)} мин в забеге</span>`}
+    </button>`;
+  }).join('');
   openPanel(`
-    <h2>Выбери героя</h2>
+    <h2>В бой</h2>
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
+    <p class="lbl">Карта</p>
+    <div class="maps">${maps}</div>
+    <p class="mdesc">${MAPS[meta.map].desc}</p>
+    <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
     <button class="btn ghost" id="heroBack">Назад</button>
   `, 'shrine');
+  document.querySelectorAll('.mcard').forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    if (mapUnlocked(meta, id) || mapBuy(meta, id)) {
+      if (meta.map !== id || b.classList.contains('locked')) sfx.play('levelup');
+      meta.map = id; saveMeta(); showHeroes();
+    } else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
+  });
   document.querySelectorAll('.pick').forEach(b => b.onclick = () => { meta.hero = b.dataset.id; saveMeta(); startGame(); });
   document.querySelectorAll('.hrow .buy').forEach(b => b.onclick = () => {
     if (heroBuy(meta, b.dataset.id)) { meta.hero = b.dataset.id; saveMeta(); sfx.play('levelup'); showHeroes(); }
@@ -184,7 +204,7 @@ function showHeroes() {
 
 function startGame() {
   sfx.unlock();
-  game = createGame(undefined, { meta: meta.levels, hero: meta.hero });
+  game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map });
   sfx.music('run'); sfx.pauseMusic(false);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
@@ -266,7 +286,11 @@ function showGameOver() {
   const won = game.won;
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
-  if (!game.banked) { meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1; game.banked = true; saveMeta(); }
+  if (!game.banked) {
+    meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1;
+    game.newMaps = mapsEarned(meta, game.t);
+    game.banked = true; saveMeta();
+  }
   openPanel(`
     ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>` : `<h2 class="dead">Ты пал</h2>`}
     <div class="stats">
@@ -277,6 +301,7 @@ function showGameOver() {
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${buildList()}
+    ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
