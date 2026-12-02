@@ -1169,7 +1169,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -1189,6 +1189,26 @@ function checkAchievements(s, meta) {
 function beastsKnown(meta, s) {
   const b = (meta && meta.beasts) || {}, run = (s && s.killsBy) || {};
   return Object.keys(ENEMIES).filter(id => b[id] || run[id]);
+}
+// ---------- Оружейная: weapons held and evolutions made over all runs ----------
+// ids held this run; an evolution counts its base weapon too
+function armsOfRun(s) {
+  const out = new Set();
+  for (const w of s.weapons) { out.add(w.id); if (WEAPONS[w.id] && WEAPONS[w.id].from) out.add(WEAPONS[w.id].from); }
+  return [...out];
+}
+// banked once per weapon per run, even when Вечная ночь banks the run twice
+function bankArms(s, meta) {
+  meta.arms = meta.arms || {};
+  s.armsBanked = s.armsBanked || [];
+  for (const id of armsOfRun(s)) {
+    if (!WEAPONS[id] || s.armsBanked.includes(id)) continue;
+    meta.arms[id] = (meta.arms[id] || 0) + 1; s.armsBanked.push(id);
+  }
+}
+function evolutionsKnown(meta, s) {
+  const a = (meta && meta.arms) || {}, run = s ? armsOfRun(s) : [];
+  return Object.keys(WEAPONS_EVOLVED).filter(id => a[id] || run.includes(id));
 }
 function bankBeasts(s, meta) {
   meta.beasts = meta.beasts || {};

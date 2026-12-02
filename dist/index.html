@@ -62,6 +62,10 @@ h2.dead{color:var(--red)}
 .btn.ghost{background:var(--stone2);color:var(--ink);box-shadow:inset 0 -4px 0 var(--edge),inset 0 0 0 2px #4a3a7a;font-size:10px}
 .btn:focus-visible,.card:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.row3.tall .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 2px;min-height:68px;font-size:8px}
+.row3.tall .btn img{margin:0;width:24px;height:24px}
+.row3 .btn small{font-size:8px;color:var(--gold)}
 .row2.tall .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;min-height:64px}
 .row2.tall .btn img{margin:0}
 .row2 .btn small{font-size:9px;color:var(--gold)}
@@ -72,6 +76,11 @@ h2.dead{color:var(--red)}
 .bcard span{font:9px/1 "Press Start 2P",monospace;color:var(--teal)}
 .bcard.boss{border-color:#6a4a2a}
 .bcard.unknown{cursor:default;opacity:.8}
+.bcard.dim{cursor:pointer}
+.bcard.arm{min-height:92px}
+.bcard.arm img{height:36px}
+.bsec{grid-column:1/-1;margin:8px 2px 0;font:9px/1.4 "Press Start 2P",monospace;color:var(--mute);text-align:left}
+.bsec:first-child{margin-top:0}
 .bcard.unknown b{color:var(--ink);opacity:.6}
 .bcard:not(.unknown):active{transform:translateY(2px)}
 .bcard:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
@@ -596,6 +605,7 @@ const ACHIEVEMENTS = {
   survive10: { name: 'Полночь',          text: 'Продержись 10 минут',                    stat: 't',          goal: 600,  gold: 80 },
   night20:   { name: 'Неспящий',         text: 'В Вечной ночи продержись до 20:00',      stat: 'night',      goal: 1200, gold: 150 },
   evolve2:   { name: 'Две легенды',      text: 'Две эволюции за один забег',             stat: 'evolutions', goal: 2,    gold: 120 },
+  armory4:   { name: 'Оружейник',        text: 'Открой в Оружейной 4 эволюции',          stat: 'evoKinds',   goal: 4,    gold: 200 },
   kills5000: { name: 'Жнец',             text: 'Победи 5000 врагов за забег',            stat: 'kills',      goal: 5000, gold: 120 },
   win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
@@ -3272,7 +3282,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -3292,6 +3302,26 @@ function checkAchievements(s, meta) {
 function beastsKnown(meta, s) {
   const b = (meta && meta.beasts) || {}, run = (s && s.killsBy) || {};
   return Object.keys(ENEMIES).filter(id => b[id] || run[id]);
+}
+// ---------- Оружейная: weapons held and evolutions made over all runs ----------
+// ids held this run; an evolution counts its base weapon too
+function armsOfRun(s) {
+  const out = new Set();
+  for (const w of s.weapons) { out.add(w.id); if (WEAPONS[w.id] && WEAPONS[w.id].from) out.add(WEAPONS[w.id].from); }
+  return [...out];
+}
+// banked once per weapon per run, even when Вечная ночь banks the run twice
+function bankArms(s, meta) {
+  meta.arms = meta.arms || {};
+  s.armsBanked = s.armsBanked || [];
+  for (const id of armsOfRun(s)) {
+    if (!WEAPONS[id] || s.armsBanked.includes(id)) continue;
+    meta.arms[id] = (meta.arms[id] || 0) + 1; s.armsBanked.push(id);
+  }
+}
+function evolutionsKnown(meta, s) {
+  const a = (meta && meta.arms) || {}, run = s ? armsOfRun(s) : [];
+  return Object.keys(WEAPONS_EVOLVED).filter(id => a[id] || run.includes(id));
 }
 function bankBeasts(s, meta) {
   meta.beasts = meta.beasts || {};
@@ -4267,7 +4297,7 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, daily: { ...DAILY0 } };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, daily: { ...DAILY0 } };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
@@ -4275,6 +4305,7 @@ try {
     ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
     beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
     nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
+    arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
     daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) } };
 } catch (_) {}
 // players from before the tips existed already know the basics
@@ -4351,7 +4382,7 @@ function savedRun() {
 // starting over keeps the gold the left-behind run had collected
 function abandonSavedRun() {
   const d = savedRun();
-  if (d) { meta.gold += Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s)); bankBeasts(d.s, meta); saveMeta(); }   // a night after the win banked its first part already
+  if (d) { meta.gold += Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s)); bankBeasts(d.s, meta); bankArms(d.s, meta); saveMeta(); }   // a night after the win banked its first part already
   dropSavedRun();
 }
 function continueRun() {
@@ -4359,7 +4390,7 @@ function continueRun() {
   if (!d) { showMenu(); return; }
   sfx.unlock();
   game = d.s; game.achRun = d.ach;
-  game.seenBeasts = new Set(Object.keys(game.killsBy));
+  game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;
@@ -4385,9 +4416,10 @@ function showMenu() {
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
     ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt="">Вызов дня${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
-    <div class="row2 tall">
+    <div class="row3 tall">
       <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></button>
       <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt="">Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></button>
+      <button class="btn ghost" id="armsBtn"><img src="${icon('iAxe')}" alt="">Оружейная<small>${evolutionsKnown(meta).length}/${Object.keys(WEAPONS_EVOLVED).length}</small></button>
     </div>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
@@ -4403,6 +4435,7 @@ function showMenu() {
   $('helpBtn').onclick = () => showHelp(showMenu);
   $('achBtn').onclick = () => showAchievements(showMenu);
   $('beastBtn').onclick = () => showBestiary(showMenu);
+  $('armsBtn').onclick = () => showArmory(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -4486,6 +4519,71 @@ function showBeast(id, back) {
     <button class="btn" id="beastPageBack">Назад</button>
   `, 'shrine');
   $('beastPageBack').onclick = back;
+}
+// Оружейная: every weapon with how often it was taken, the evolutions (dark until made once), the items
+const armPic = (id, dark = false, px = 3) => (ICONS['%' + id + px + (dark ? 'd' : '')] ||= renderer.iconURL((WEAPONS[id] || PASSIVES[id]).icon, px, 0, dark));
+function showArmory(back) {
+  const base = Object.keys(WEAPONS).filter(id => !WEAPONS[id].evolved), evos = Object.keys(WEAPONS_EVOLVED), known = evolutionsKnown(meta);
+  const arms = meta.arms || {};
+  const card = (id, dark, label, count) => `<button class="bcard arm${dark ? ' unknown dim' : ''}" data-id="${id}">
+      <img src="${armPic(id, dark)}" alt=""><b>${label}</b>${count ? `<span>×${fmtNum(count)}</span>` : ''}</button>`;
+  openPanel(`
+    <h2>Оружейная</h2>
+    <p class="sub">Эволюций открыто ${known.length} из ${evos.length}</p>
+    <div class="bgrid tall">
+      <p class="bsec">Оружие</p>
+      ${base.map(id => card(id, false, WEAPONS[id].name, arms[id])).join('')}
+      <p class="bsec">Эволюции</p>
+      ${evos.map(id => known.includes(id) ? card(id, false, WEAPONS[id].name, arms[id]) : card(id, true, '???', 0)).join('')}
+      <p class="bsec">Предметы</p>
+      ${Object.keys(PASSIVES).map(id => card(id, false, PASSIVES[id].name, 0)).join('')}
+    </div>
+    <button class="btn" id="armsBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.bcard.arm').forEach(b => b.onclick = () => { sfx.play('gem'); showArm(b.dataset.id, () => showArmory(back)); });
+  $('armsBack').onclick = back;
+}
+function showArm(id, back) {
+  const W = WEAPONS[id], P = PASSIVES[id], arms = meta.arms || {};
+  let title, sub = '', lore, traits = [];
+  if (P) {
+    title = P.name; lore = P.text;
+    const keys = Object.values(WEAPONS_EVOLVED).filter(e => e.needs === id);
+    traits = [['Уровней', P.max]];
+    const known = evolutionsKnown(meta);
+    for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
+  } else if (W.evolved) {
+    const known = evolutionsKnown(meta).includes(id);
+    title = known ? W.name : '???'; sub = 'Эволюция';
+    lore = known ? W.desc : 'Эта эволюция ещё не создана.';
+    traits = [['Из', `«${WEAPONS[W.from].name}» на максимуме`], ['Нужно', `«${PASSIVES[W.needs].name}»`], ['Как', 'Сундук стража или элиты']];
+    if (known) traits.push(['Создано', fmtNum(arms[id] || 0)]);
+  } else {
+    const ev = evolutionOf(id), evKnown = ev && evolutionsKnown(meta).some(e => WEAPONS_EVOLVED[e] === ev);
+    title = W.name; lore = W.desc;
+    traits = W.levels.map((l, i) => ['Ур. ' + (i + 2), l.text]);
+    if (ev) traits.push(['Эволюция', `${evKnown ? `«${ev.name}»` : '???'}: максимум + «${PASSIVES[ev.needs].name}»`]);
+    traits.push(['Забегов', fmtNum(arms[id] || 0)]);
+  }
+  const dark = W && W.evolved && !evolutionsKnown(meta).includes(id);
+  openPanel(`
+    <div class="bhero"><img src="${armPic(id, dark, 6)}" alt=""></div>
+    <h2>${title}</h2>
+    ${sub ? `<p class="sub">${sub}</p>` : ''}
+    <p class="lore">${lore}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <button class="btn" id="armPageBack">Назад</button>
+  `, 'shrine');
+  $('armPageBack').onclick = back;
+}
+// the first time ever an evolution is made it gets a pop-up too
+function checkNewArms() {
+  for (const id of evolutionsKnown(null, game)) {
+    if ((meta.arms && meta.arms[id]) || game.seenBeasts.has('%' + id)) continue;
+    game.seenBeasts.add('%' + id);
+    toasts.push(`<img src="${armPic(id, false, 2)}" alt=""><span><b>${WEAPONS[id].name}</b><i>Новая эволюция в Оружейной</i></span>`);
+    if (!toastBusy) nextToast();
+  }
 }
 // the first kill of a type the bestiary has never seen gets a pop-up
 function checkNewBeasts() {
@@ -4808,6 +4906,7 @@ function showGameOver() {
     game.newMaps = mapsEarned(meta, game.t);
     checkAch(false);
     bankBeasts(game, meta); game.killsBy = {};
+    bankArms(game, meta);
     game.banked = true; saveMeta();
   }
   openPanel(`
@@ -4981,7 +5080,7 @@ function frame(now) {
     acc += dt;
     const mv = input.get();
     updateTips(dt, mv);
-    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); }
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); }
     if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
     while (acc >= STEP) {
       stepGame(game, STEP, input.get());

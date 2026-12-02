@@ -18,7 +18,7 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, daily: { ...DAILY0 } };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, daily: { ...DAILY0 } };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
@@ -26,6 +26,7 @@ try {
     ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
     beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
     nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
+    arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
     daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) } };
 } catch (_) {}
 // players from before the tips existed already know the basics
@@ -102,7 +103,7 @@ function savedRun() {
 // starting over keeps the gold the left-behind run had collected
 function abandonSavedRun() {
   const d = savedRun();
-  if (d) { meta.gold += Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s)); bankBeasts(d.s, meta); saveMeta(); }   // a night after the win banked its first part already
+  if (d) { meta.gold += Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s)); bankBeasts(d.s, meta); bankArms(d.s, meta); saveMeta(); }   // a night after the win banked its first part already
   dropSavedRun();
 }
 function continueRun() {
@@ -110,7 +111,7 @@ function continueRun() {
   if (!d) { showMenu(); return; }
   sfx.unlock();
   game = d.s; game.achRun = d.ach;
-  game.seenBeasts = new Set(Object.keys(game.killsBy));
+  game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;
@@ -136,9 +137,10 @@ function showMenu() {
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
     ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt="">Вызов дня${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
-    <div class="row2 tall">
+    <div class="row3 tall">
       <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></button>
       <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt="">Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></button>
+      <button class="btn ghost" id="armsBtn"><img src="${icon('iAxe')}" alt="">Оружейная<small>${evolutionsKnown(meta).length}/${Object.keys(WEAPONS_EVOLVED).length}</small></button>
     </div>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
@@ -154,6 +156,7 @@ function showMenu() {
   $('helpBtn').onclick = () => showHelp(showMenu);
   $('achBtn').onclick = () => showAchievements(showMenu);
   $('beastBtn').onclick = () => showBestiary(showMenu);
+  $('armsBtn').onclick = () => showArmory(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -237,6 +240,71 @@ function showBeast(id, back) {
     <button class="btn" id="beastPageBack">Назад</button>
   `, 'shrine');
   $('beastPageBack').onclick = back;
+}
+// Оружейная: every weapon with how often it was taken, the evolutions (dark until made once), the items
+const armPic = (id, dark = false, px = 3) => (ICONS['%' + id + px + (dark ? 'd' : '')] ||= renderer.iconURL((WEAPONS[id] || PASSIVES[id]).icon, px, 0, dark));
+function showArmory(back) {
+  const base = Object.keys(WEAPONS).filter(id => !WEAPONS[id].evolved), evos = Object.keys(WEAPONS_EVOLVED), known = evolutionsKnown(meta);
+  const arms = meta.arms || {};
+  const card = (id, dark, label, count) => `<button class="bcard arm${dark ? ' unknown dim' : ''}" data-id="${id}">
+      <img src="${armPic(id, dark)}" alt=""><b>${label}</b>${count ? `<span>×${fmtNum(count)}</span>` : ''}</button>`;
+  openPanel(`
+    <h2>Оружейная</h2>
+    <p class="sub">Эволюций открыто ${known.length} из ${evos.length}</p>
+    <div class="bgrid tall">
+      <p class="bsec">Оружие</p>
+      ${base.map(id => card(id, false, WEAPONS[id].name, arms[id])).join('')}
+      <p class="bsec">Эволюции</p>
+      ${evos.map(id => known.includes(id) ? card(id, false, WEAPONS[id].name, arms[id]) : card(id, true, '???', 0)).join('')}
+      <p class="bsec">Предметы</p>
+      ${Object.keys(PASSIVES).map(id => card(id, false, PASSIVES[id].name, 0)).join('')}
+    </div>
+    <button class="btn" id="armsBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.bcard.arm').forEach(b => b.onclick = () => { sfx.play('gem'); showArm(b.dataset.id, () => showArmory(back)); });
+  $('armsBack').onclick = back;
+}
+function showArm(id, back) {
+  const W = WEAPONS[id], P = PASSIVES[id], arms = meta.arms || {};
+  let title, sub = '', lore, traits = [];
+  if (P) {
+    title = P.name; lore = P.text;
+    const keys = Object.values(WEAPONS_EVOLVED).filter(e => e.needs === id);
+    traits = [['Уровней', P.max]];
+    const known = evolutionsKnown(meta);
+    for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
+  } else if (W.evolved) {
+    const known = evolutionsKnown(meta).includes(id);
+    title = known ? W.name : '???'; sub = 'Эволюция';
+    lore = known ? W.desc : 'Эта эволюция ещё не создана.';
+    traits = [['Из', `«${WEAPONS[W.from].name}» на максимуме`], ['Нужно', `«${PASSIVES[W.needs].name}»`], ['Как', 'Сундук стража или элиты']];
+    if (known) traits.push(['Создано', fmtNum(arms[id] || 0)]);
+  } else {
+    const ev = evolutionOf(id), evKnown = ev && evolutionsKnown(meta).some(e => WEAPONS_EVOLVED[e] === ev);
+    title = W.name; lore = W.desc;
+    traits = W.levels.map((l, i) => ['Ур. ' + (i + 2), l.text]);
+    if (ev) traits.push(['Эволюция', `${evKnown ? `«${ev.name}»` : '???'}: максимум + «${PASSIVES[ev.needs].name}»`]);
+    traits.push(['Забегов', fmtNum(arms[id] || 0)]);
+  }
+  const dark = W && W.evolved && !evolutionsKnown(meta).includes(id);
+  openPanel(`
+    <div class="bhero"><img src="${armPic(id, dark, 6)}" alt=""></div>
+    <h2>${title}</h2>
+    ${sub ? `<p class="sub">${sub}</p>` : ''}
+    <p class="lore">${lore}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <button class="btn" id="armPageBack">Назад</button>
+  `, 'shrine');
+  $('armPageBack').onclick = back;
+}
+// the first time ever an evolution is made it gets a pop-up too
+function checkNewArms() {
+  for (const id of evolutionsKnown(null, game)) {
+    if ((meta.arms && meta.arms[id]) || game.seenBeasts.has('%' + id)) continue;
+    game.seenBeasts.add('%' + id);
+    toasts.push(`<img src="${armPic(id, false, 2)}" alt=""><span><b>${WEAPONS[id].name}</b><i>Новая эволюция в Оружейной</i></span>`);
+    if (!toastBusy) nextToast();
+  }
 }
 // the first kill of a type the bestiary has never seen gets a pop-up
 function checkNewBeasts() {
@@ -559,6 +627,7 @@ function showGameOver() {
     game.newMaps = mapsEarned(meta, game.t);
     checkAch(false);
     bankBeasts(game, meta); game.killsBy = {};
+    bankArms(game, meta);
     game.banked = true; saveMeta();
   }
   openPanel(`
@@ -732,7 +801,7 @@ function frame(now) {
     acc += dt;
     const mv = input.get();
     updateTips(dt, mv);
-    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); }
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); }
     if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
     while (acc >= STEP) {
       stepGame(game, STEP, input.get());
