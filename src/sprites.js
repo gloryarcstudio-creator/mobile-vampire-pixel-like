@@ -230,6 +230,55 @@ function mkDruid(f) {
   return PF.outline(p);
 }
 
+// Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
+// an auburn braid, a fang necklace, a little spirit flame over the open palm
+function mkTamer(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  const pelt = R.wolf, hair = R.rust, fl = f % 2;
+  // pelt cloak streaming behind, the bushy tail at its hem
+  PF.poly(p, [[7, 8 + b], [10, 9 + b], [8.6, 19.5 + b], [4.2 - flow, 21.5 + b], [3 - flow, 15.5 + b], [5, 10 + b]], pelt, { vShade: -0.6, bias: 0.3 });
+  PF.ellipse(p, 3.6 - flow, 21.6 + b, 1.9, 1.4, pelt.slice(1), { bias: 0.4 });
+  PF.px(p, 2.6 - flow, 22.2 + b, pelt[4]);
+  // legs in dark leggings and wrapped boots
+  PF.capsule(p, 9, 18.5 + b, 9 - sw, 23.3, 1.4, 1.2, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.5, 2.2, 1.3, R.leather);
+  PF.capsule(p, 11.2, 18.5 + b, 11.2 + sw, 23.3, 1.5, 1.3, R.peat);
+  PF.ellipse(p, 11.8 + sw, 24.5 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  PF.px(p, 11.2 + sw, 22.4, R.leather[3]);
+  // hide tunic with a belt
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [14.6, 19.6 + b], [6.6, 19.6 + b]], R.bark, { vShade: 0.6, bias: 0.4 });
+  PF.line(p, 7, 17.4 + b, 14.4, 17.4 + b, R.leather[1]); PF.px(p, 10.8, 17.4 + b, R.ghost[3]);
+  for (const x of [7.6, 10, 12.6]) PF.px(p, x, 19.4 + b, R.bark[4]);
+  // auburn braid down the back
+  PF.capsule(p, 8.2, 8 + b, 6.6 - flow * 0.4, 14.5 + b, 1.2, 0.9, hair);
+  PF.px(p, 6.6 - flow * 0.4, 15.4 + b, R.bone[3]);
+  // pelt mantle on the shoulders, claws hanging, a fang necklace
+  PF.poly(p, [[6.8, 11 + b], [14, 11 + b], [13.4, 13.4 + b], [10.6, 14.6 + b], [7.2, 13.6 + b]], pelt.slice(1), { bias: 0.4 });
+  PF.px(p, 7.6, 14.2 + b, R.bone[3]); PF.px(p, 13.2, 14 + b, R.bone[3]);
+  for (const [x, y] of [[9.4, 13.6], [10.6, 14.2], [11.8, 13.6]]) PF.px(p, x, y + b, R.bone[4]);
+  // near arm, open palm with a spirit flame
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 12.6, 12.4 + b, 14.8 + ax, 15.4 + b, 1.5, 1.3, R.bark);
+  PF.ellipse(p, 15.5 + ax, 15.8 + b, 1.3, 1.2, R.skin);
+  PF.ellipse(p, 16.1 + ax, 13.4 + b, 1.3, 1.3, R.ghost.slice(1), { rim: false });
+  PF.poly(p, [[15, 13.2 + b], [17.2, 13.2 + b], [16.6 + fl * 0.4, 10.2 + b - fl * 0.6]], R.ghost.slice(2), { rim: false });
+  PF.px(p, 16.1 + ax, 13.4 + b, R.ghost[4]); PF.px(p, 17 + ax, 9.4 + b - fl, R.ghost[3]);
+  // face, then the wolf head worn over it: ears up, snout over the brow, a glinting glass eye
+  PF.ellipse(p, 12.5, 9.4 + b, 2.6, 2.9, R.skin);
+  PF.px(p, 13.3, 9.3 + b, INK); PF.px(p, 15, 10.3 + b, R.skin[1]); PF.px(p, 13.7, 11.4 + b, R.red[2]);
+  PF.poly(p, [[9.2, 7.2 + b], [10.6, 7.4 + b], [10.2, 11.4 + b], [9.2, 12 + b]], hair, { bias: 0.4 });
+  PF.ellipse(p, 9.8, 6 + b, 4.4, 3.4, pelt, { bias: 0.3 });
+  PF.poly(p, [[6.6, 4.2 + b], [7.6, 0.4 + b], [9.4, 3.4 + b]], pelt, { bias: 0.4 });
+  PF.poly(p, [[9.8, 3.2 + b], [11.4, 0.2 + b], [12.4, 3.6 + b]], pelt, { bias: 0.4 });
+  PF.px(p, 7.7, 2.2 + b, R.snout[2]); PF.px(p, 11.3, 2 + b, R.snout[2]);
+  PF.poly(p, [[11.2, 4.4 + b], [16.4, 5.8 + b], [16, 7.4 + b], [11.6, 7.6 + b]], pelt, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 12.4, 7.3 + b, 15.6, 7.1 + b, pelt[2]);
+  PF.px(p, 16.3, 6 + b, INK); PF.px(p, 13.8, 7.9 + b, R.bone[4]); PF.px(p, 15.2, 7.7 + b, R.bone[4]);
+  PF.line(p, 11.6, 4.1 + b, 13.6, 4.6 + b, pelt[0]); PF.px(p, 12.8, 5.2 + b, R.ice[3]);
+  PF.px(p, 11.8, 8.1 + b, hair[2]); PF.px(p, 12.8, 8.1 + b, hair[1]);
+  return PF.outline(p);
+}
 // Pyre priestess: white robe with gold trim, fiery hair, a flame hovering over her palm
 // Лунная ведьма: wide-brimmed hat, silver hair, a dark robe sewn with moons, a crescent sickle in hand
 function mkWitch(f) {
@@ -1521,6 +1570,7 @@ const SPRITES = {
   ranger:   { n: 6, make: mkRanger },
   druid:    { n: 6, make: mkDruid },
   witch:    { n: 6, make: mkWitch },
+  tamer:    { n: 6, make: mkTamer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },

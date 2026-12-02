@@ -780,11 +780,12 @@ function familiarAct(s, w, ws, dt) {
     }
     if (t && d <= reach + 1.5 && p.cd <= 0) {
       p.cd = ws.cd * st.cd; p.bite = 0.16;
-      damageEnemy(s, t, ws.dmg, dx / d, dy / d, 55);
+      const dmg = ws.dmg * (1 + st.petMight);   // Хозяйка стаи: wolves bite harder
+      damageEnemy(s, t, dmg, dx / d, dy / d, 55);
       if (ws.cleave) forEnemiesNear(s, t.x, t.y, ws.cleave * st.area, e => {
         if (e === t) return;
         const q = Math.hypot(e.x - t.x, e.y - t.y) || 1;
-        damageEnemy(s, e, ws.dmg * 0.6, (e.x - t.x) / q, (e.y - t.y) / q, 30);
+        damageEnemy(s, e, dmg * 0.6, (e.x - t.x) / q, (e.y - t.y) / q, 30);
       });
       s.events.push('bite');
     }
