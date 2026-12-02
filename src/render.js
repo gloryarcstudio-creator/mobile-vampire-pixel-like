@@ -17,6 +17,8 @@ function createRenderer(canvas) {
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
+  const opt = { flash: true, nums: true };   // screen options from Настройки
+  function setOptions(o) { Object.assign(opt, o); }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
 
   const SP = {};
@@ -582,7 +584,7 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
       }
     }
-    for (const f of s.fx) if (f.type === 'num') {
+    if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
@@ -603,7 +605,7 @@ function createRenderer(canvas) {
       l.fillStyle = `rgba(220,245,255,${(0.35 * k).toFixed(3)})`;
       l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
     }
-    for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }
+    if (opt.flash) for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }
 
     // arrow toward an off-screen boss
     if (s.boss && !s.over) {
@@ -624,6 +626,11 @@ function createRenderer(canvas) {
     // virtual joystick: two DOM circles, crisp at any pixel ratio
     const on = !!(joy && joy.active);
     if (on !== joyOn) { joyOn = on; joyEl.style.display = on ? 'block' : 'none'; }
+    if (on && joy.R !== joyR) {   // the size picked in Настройки: base 2R, knob a bit over 2/5 of it
+      joyR = joy.R; const k = Math.round(joyR * 0.85);
+      Object.assign(joyEl.style, { width: 2 * joyR + 'px', height: 2 * joyR + 'px', margin: `${-joyR - 3}px 0 0 ${-joyR - 3}px` });
+      Object.assign(joyKnob.style, { width: k + 'px', height: k + 'px', margin: `${-k / 2 - 3}px 0 0 ${-k / 2 - 3}px` });
+    }
     if (on) {
       const t1 = `translate(${joy.ox}px,${joy.oy}px)`, t2 = `translate(${joy.kx - joy.ox}px,${joy.ky - joy.oy}px)`;
       if (t1 !== joyT1) { joyT1 = t1; joyEl.style.transform = t1; }
@@ -633,7 +640,7 @@ function createRenderer(canvas) {
   const joyEl = document.createElement('div'), joyKnob = document.createElement('i');
   joyEl.className = 'joy'; joyEl.appendChild(joyKnob);
   (canvas.parentElement || document.body).appendChild(joyEl);
-  let joyOn = false, joyT1 = '', joyT2 = '';
+  let joyOn = false, joyT1 = '', joyT2 = '', joyR = 46;
 
   // `dark` draws a flat silhouette (unknown bestiary entries)
   function iconURL(name, px = 3, frame = 0, dark = false) {
@@ -660,5 +667,5 @@ function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize, iconURL, spriteSize, mapPreviewURL, shake };
+  return { draw, resize, iconURL, spriteSize, mapPreviewURL, shake, setOptions };
 }

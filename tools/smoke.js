@@ -43,6 +43,12 @@ const META = {
   check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
   check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
   await p.tap('#shrineBack'); await wait(200);
+  // settings: a screen option is kept in sr_opts
+  await p.tap('#setBtn'); await wait(200);
+  await p.tap('.opt[data-opt="shake"]'); await wait(200);
+  check('настройки сохраняются', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').shake === false));
+  await p.tap('.opt[data-opt="shake"]'); await wait(200);
+  await p.tap('#setBack'); await wait(200);
 
   // 2. a run: level-up cards, reroll, banish, taking a card
   await p.tap('#startBtn'); await wait(250);

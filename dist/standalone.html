@@ -63,6 +63,8 @@ h2.dead{color:var(--red)}
 .btn.ghost{background:var(--stone2);color:var(--ink);box-shadow:inset 0 -4px 0 var(--edge),inset 0 0 0 2px #4a3a7a;font-size:10px}
 .btn:focus-visible,.card:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:58px;padding:6px 4px;font-size:10px}
+.row2 .btn.opt small{font:12px/1.1 system-ui,sans-serif;color:var(--mute)}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .row3.tall .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 2px;min-height:68px;font-size:8px}
 .row3.tall .btn img{margin:0;width:24px;height:24px}
@@ -3398,6 +3400,8 @@ function createRenderer(canvas) {
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
+  const opt = { flash: true, nums: true };   // screen options from Настройки
+  function setOptions(o) { Object.assign(opt, o); }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
 
   const SP = {};
@@ -3963,7 +3967,7 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
       }
     }
-    for (const f of s.fx) if (f.type === 'num') {
+    if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
@@ -3984,7 +3988,7 @@ function createRenderer(canvas) {
       l.fillStyle = `rgba(220,245,255,${(0.35 * k).toFixed(3)})`;
       l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
     }
-    for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }
+    if (opt.flash) for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }
 
     // arrow toward an off-screen boss
     if (s.boss && !s.over) {
@@ -4005,6 +4009,11 @@ function createRenderer(canvas) {
     // virtual joystick: two DOM circles, crisp at any pixel ratio
     const on = !!(joy && joy.active);
     if (on !== joyOn) { joyOn = on; joyEl.style.display = on ? 'block' : 'none'; }
+    if (on && joy.R !== joyR) {   // the size picked in Настройки: base 2R, knob a bit over 2/5 of it
+      joyR = joy.R; const k = Math.round(joyR * 0.85);
+      Object.assign(joyEl.style, { width: 2 * joyR + 'px', height: 2 * joyR + 'px', margin: `${-joyR - 3}px 0 0 ${-joyR - 3}px` });
+      Object.assign(joyKnob.style, { width: k + 'px', height: k + 'px', margin: `${-k / 2 - 3}px 0 0 ${-k / 2 - 3}px` });
+    }
     if (on) {
       const t1 = `translate(${joy.ox}px,${joy.oy}px)`, t2 = `translate(${joy.kx - joy.ox}px,${joy.ky - joy.oy}px)`;
       if (t1 !== joyT1) { joyT1 = t1; joyEl.style.transform = t1; }
@@ -4014,7 +4023,7 @@ function createRenderer(canvas) {
   const joyEl = document.createElement('div'), joyKnob = document.createElement('i');
   joyEl.className = 'joy'; joyEl.appendChild(joyKnob);
   (canvas.parentElement || document.body).appendChild(joyEl);
-  let joyOn = false, joyT1 = '', joyT2 = '';
+  let joyOn = false, joyT1 = '', joyT2 = '', joyR = 46;
 
   // `dark` draws a flat silhouette (unknown bestiary entries)
   function iconURL(name, px = 3, frame = 0, dark = false) {
@@ -4041,15 +4050,16 @@ function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize, iconURL, spriteSize, mapPreviewURL, shake };
+  return { draw, resize, iconURL, spriteSize, mapPreviewURL, shake, setOptions };
 }
 // ---- input.js ----
-// input.js — floating virtual joystick (touch/mouse drag anywhere) + keyboard.
+// input.js — virtual joystick (touch/mouse drag anywhere) + keyboard.
+// mode 'follow': the base follows a finger that runs past the rim; 'fixed': the base stays where the finger landed.
 // Produces a plain {x, y} vector, length <= 1.
 
 function createInput(el, { onPause } = {}) {
   const keys = new Set();
-  const joy = { active: false, id: null, ox: 0, oy: 0, kx: 0, ky: 0, R: 46 };
+  const joy = { active: false, id: null, ox: 0, oy: 0, kx: 0, ky: 0, R: 46, mode: 'follow' };
 
   el.addEventListener('pointerdown', e => {
     if (joy.active) return;
@@ -4062,10 +4072,11 @@ function createInput(el, { onPause } = {}) {
     if (!joy.active || e.pointerId !== joy.id) return;
     let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy;
     const d = Math.hypot(dx, dy);
-    if (d > joy.R) { // stick base follows the finger
+    if (d > joy.R && joy.mode === 'follow') { // stick base follows the finger
       joy.ox = e.clientX - dx / d * joy.R; joy.oy = e.clientY - dy / d * joy.R;
     }
-    joy.kx = e.clientX; joy.ky = e.clientY;
+    if (d > joy.R && joy.mode === 'fixed') { joy.kx = joy.ox + dx / d * joy.R; joy.ky = joy.oy + dy / d * joy.R; }   // the knob stops at the rim
+    else { joy.kx = e.clientX; joy.ky = e.clientY; }
     e.preventDefault();
   });
   const end = e => { if (e.pointerId === joy.id) { joy.active = false; joy.id = null; } };
@@ -4094,8 +4105,9 @@ function createInput(el, { onPause } = {}) {
   }
 
   function reset() { keys.clear(); joy.active = false; joy.id = null; }
+  function setMode(mode, R) { joy.mode = mode === 'fixed' ? 'fixed' : 'follow'; joy.R = R || 46; }
 
-  return { get, joy, reset };
+  return { get, joy, reset, setMode };
 }
 // ---- audio.js ----
 // audio.js — tiny synthesized sound effects (WebAudio), throttled per sound.
@@ -4298,6 +4310,19 @@ const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
 
 const STEP = 1 / 60;
+
+// control and screen options (Настройки), kept apart from the progress in sr_opts
+const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true };
+const JOY_R = [36, 46, 58], JOY_SIZE = ['маленький', 'средний', 'большой'];
+let opts = { ...OPTS0 };
+try {
+  const o = JSON.parse(localStorage.getItem('sr_opts') || 'null');
+  if (o && typeof o === 'object') for (const k in OPTS0) if (typeof o[k] === typeof OPTS0[k]) opts[k] = o[k];
+  opts.joySize = Math.max(0, Math.min(2, Math.round(opts.joySize)));
+} catch (_) {}
+function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums }); }
+function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)); } catch (_) {} applyOpts(); }
+applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
 let burstT = -1, dyingT = 0;
 let game = null;
@@ -4371,7 +4396,6 @@ const onOff = v => v ? 'вкл' : 'выкл';
 const soundLabel = () => 'Звук: ' + onOff(sfx.on);
 const musicLabel = () => 'Музыка: ' + onOff(sfx.musicOn);
 const vibeLabel = () => 'Вибрация: ' + onOff(sfx.vibeOn);
-const tipsLabel = () => 'Подсказки: ' + onOff(!meta.tipsOff);
 function bindToggles() {
   $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); };
   $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); };
@@ -4632,22 +4656,43 @@ function checkAch(popup) {
 function showSettings(back) {
   openPanel(`
     <h2>Настройки</h2>
-    <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
-    <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+    <p class="bsec">Звук</p>
+    <div class="row2">
+      <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
+      <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+    </div>
     ${sfx.canVibe ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
-    <button class="btn ghost" id="tipsBtn">${tipsLabel()}</button>
+    <p class="bsec">Управление</p>
+    <div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>
+    <p class="bsec">Экран</p>
+    <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
+    <div class="row2">${optBtn('nums')}<button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button></div>
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
   `, 'pause');
   bindToggles();
+  document.querySelectorAll('.opt[data-opt]').forEach(b => b.onclick = () => {
+    const k = b.dataset.opt;
+    if (k === 'joy') opts.joy = opts.joy === 'follow' ? 'fixed' : 'follow';
+    else if (k === 'joySize') opts.joySize = (opts.joySize + 1) % 3;
+    else opts[k] = !opts[k];
+    saveOpts(); sfx.play('gem'); showSettings(back);
+  });
   if (sfx.canVibe) $('vibeBtn').onclick = () => { sfx.toggleVibe(); $('vibeBtn').textContent = vibeLabel(); };
-  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); $('tipsBtn').textContent = tipsLabel(); };
+  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); showSettings(back); };
   $('tipsReset').onclick = () => {
     meta.tips = []; meta.tipsOff = false; saveMeta();
-    $('tipsBtn').textContent = tipsLabel();
+    $('tipsBtn').innerHTML = '<small>Подсказки</small>' + onOff(true);
     $('tipsReset').textContent = 'Вернутся в новом забеге'; $('tipsReset').disabled = true;
   };
   $('setBack').onclick = back;
+}
+
+// a two-line settings button: what it is, and its value
+const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона' };
+function optBtn(k) {
+  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : onOff(opts[k]);
+  return `<button class="btn ghost opt" data-opt="${k}"><small>${OPT_LABEL[k]}</small>${v}</button>`;
 }
 
 function showShrine(back) {
@@ -5110,7 +5155,7 @@ function handleEvents() {
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
     if (ev === 'hurt') sfx.buzz(35);
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
-    if (SHAKE[ev]) renderer.shake(SHAKE[ev]);
+    if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
     if (ev === 'kill') wantTip('gems', 0.6);
     else if (ev === 'elite') wantTip('elite', 2.8);

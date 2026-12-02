@@ -7,6 +7,19 @@ const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
 
 const STEP = 1 / 60;
+
+// control and screen options (Настройки), kept apart from the progress in sr_opts
+const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true };
+const JOY_R = [36, 46, 58], JOY_SIZE = ['маленький', 'средний', 'большой'];
+let opts = { ...OPTS0 };
+try {
+  const o = JSON.parse(localStorage.getItem('sr_opts') || 'null');
+  if (o && typeof o === 'object') for (const k in OPTS0) if (typeof o[k] === typeof OPTS0[k]) opts[k] = o[k];
+  opts.joySize = Math.max(0, Math.min(2, Math.round(opts.joySize)));
+} catch (_) {}
+function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums }); }
+function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)); } catch (_) {} applyOpts(); }
+applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
 let burstT = -1, dyingT = 0;
 let game = null;
@@ -80,7 +93,6 @@ const onOff = v => v ? 'вкл' : 'выкл';
 const soundLabel = () => 'Звук: ' + onOff(sfx.on);
 const musicLabel = () => 'Музыка: ' + onOff(sfx.musicOn);
 const vibeLabel = () => 'Вибрация: ' + onOff(sfx.vibeOn);
-const tipsLabel = () => 'Подсказки: ' + onOff(!meta.tipsOff);
 function bindToggles() {
   $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); };
   $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); };
@@ -341,22 +353,43 @@ function checkAch(popup) {
 function showSettings(back) {
   openPanel(`
     <h2>Настройки</h2>
-    <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
-    <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+    <p class="bsec">Звук</p>
+    <div class="row2">
+      <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
+      <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+    </div>
     ${sfx.canVibe ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
-    <button class="btn ghost" id="tipsBtn">${tipsLabel()}</button>
+    <p class="bsec">Управление</p>
+    <div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>
+    <p class="bsec">Экран</p>
+    <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
+    <div class="row2">${optBtn('nums')}<button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button></div>
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
   `, 'pause');
   bindToggles();
+  document.querySelectorAll('.opt[data-opt]').forEach(b => b.onclick = () => {
+    const k = b.dataset.opt;
+    if (k === 'joy') opts.joy = opts.joy === 'follow' ? 'fixed' : 'follow';
+    else if (k === 'joySize') opts.joySize = (opts.joySize + 1) % 3;
+    else opts[k] = !opts[k];
+    saveOpts(); sfx.play('gem'); showSettings(back);
+  });
   if (sfx.canVibe) $('vibeBtn').onclick = () => { sfx.toggleVibe(); $('vibeBtn').textContent = vibeLabel(); };
-  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); $('tipsBtn').textContent = tipsLabel(); };
+  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); showSettings(back); };
   $('tipsReset').onclick = () => {
     meta.tips = []; meta.tipsOff = false; saveMeta();
-    $('tipsBtn').textContent = tipsLabel();
+    $('tipsBtn').innerHTML = '<small>Подсказки</small>' + onOff(true);
     $('tipsReset').textContent = 'Вернутся в новом забеге'; $('tipsReset').disabled = true;
   };
   $('setBack').onclick = back;
+}
+
+// a two-line settings button: what it is, and its value
+const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона' };
+function optBtn(k) {
+  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : onOff(opts[k]);
+  return `<button class="btn ghost opt" data-opt="${k}"><small>${OPT_LABEL[k]}</small>${v}</button>`;
 }
 
 function showShrine(back) {
@@ -819,7 +852,7 @@ function handleEvents() {
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
     if (ev === 'hurt') sfx.buzz(35);
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
-    if (SHAKE[ev]) renderer.shake(SHAKE[ev]);
+    if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
     if (ev === 'kill') wantTip('gems', 0.6);
     else if (ev === 'elite') wantTip('elite', 2.8);
