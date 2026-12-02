@@ -16,6 +16,7 @@ function createGame(seed, opts = {}) {
     god: !!opts.god,
     meta: opts.meta || {},             // shrine levels bought between runs
     gold: 0, revivesUsed: 0,
+    rerollsUsed: 0, banishesUsed: 0, banned: [], offer: null,   // Переброс / Изгнание on the level-up cards
     heroId: HEROES[opts.hero] ? opts.hero : 'wanderer',
     mapId: MAPS[opts.map] ? opts.map : 'forest',
     challenges: (opts.challenges || []).filter(id => CHALLENGES[id]),
@@ -952,27 +953,35 @@ function fxSystem(s, dt) {
 
 // ---------- level-up choices ----------
 
-function getUpgradeChoices(s, n = 3) {
+// `avoid`: ids to keep out while the pool has enough else (a reroll shows new cards); `strict` keeps them out always.
+function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
   const pool = [];
+  const banned = new Set(s.banned || []);
   const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
-  for (const w of s.weapons) if (w.level < WEAPONS[w.id].max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
+  for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
   if (s.weapons.length < CONFIG.maxWeapons)
-    for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
+    for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved && !banned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
   const pCount = Object.keys(s.passives).length;
   for (const id in PASSIVES) {
     const lvl = s.passives[id] || 0;
-    if (lvl >= PASSIVES[id].max) continue;
+    if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
     if (lvl === 0 && pCount >= CONFIG.maxPassives) continue;
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
   const out = [];
-  while (out.length < n && pool.length) {
-    const total = pool.reduce((a, c) => a + c.weight, 0);
-    let r = s.rng() * total, i = 0;
-    for (; i < pool.length; i++) if ((r -= pool[i].weight) <= 0) break;
-    out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);
-  }
-  if (!out.length) out.push({ kind: 'heal' });
+  const draw = (list) => {
+    while (out.length < n && list.length) {
+      const total = list.reduce((a, c) => a + c.weight, 0);
+      let r = s.rng() * total, i = 0;
+      for (; i < list.length; i++) if ((r -= list[i].weight) <= 0) break;
+      out.push(list.splice(Math.min(i, list.length - 1), 1)[0]);
+    }
+  };
+  if (avoid) {
+    draw(pool.filter(c => !avoid.has(c.id)));
+    if (!strict) draw(pool.filter(c => avoid.has(c.id)));
+  } else draw(pool);
+  if (!out.length && !strict) out.push({ kind: 'heal' });
   return out;
 }
 
@@ -993,6 +1002,44 @@ function getEvolutions(s) {
 function getChestChoices(s) {
   const ev = getEvolutions(s);
   return ev.length ? ev : getUpgradeChoices(s, 3);
+}
+
+// ---------- the cards on screen: Переброс and Изгнание ----------
+// The cards of a level-up or chest stay in s.offer until one is taken, so a reload shows the same ones.
+const isChestTurn = s => s.pendingChests > 0 && s.pendingLevels === 0;
+function currentOffer(s) {
+  if (!s.offer) s.offer = isChestTurn(s) ? getChestChoices(s) : getUpgradeChoices(s, 3);
+  return s.offer;
+}
+const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);
+const banishesLeft = s => Math.max(0, s.stats.banishes - s.banishesUsed);
+// evolutions and the last-resort heal can't be rerolled or banished
+const offerTweakable = s => !!(s.offer && s.offer.length && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive'));
+function takeOffer(s, i) {
+  const c = currentOffer(s)[i];
+  if (!c) return false;
+  applyUpgrade(s, c);
+  s.offer = null;
+  if (s.pendingLevels > 0) s.pendingLevels--; else if (s.pendingChests > 0) s.pendingChests--;
+  return true;
+}
+// a fresh set of cards, other than the ones just shown while the pool allows it
+function rerollOffer(s) {
+  if (!offerTweakable(s) || rerollsLeft(s) <= 0) return false;
+  s.rerollsUsed++;
+  s.offer = getUpgradeChoices(s, s.offer.length, new Set(s.offer.map(c => c.id)));
+  return true;
+}
+// the card's item never comes again this run; a new card takes its place if the pool has one
+function banishOffer(s, i) {
+  const c = s.offer && s.offer[i];
+  if (!c || !offerTweakable(s) || banishesLeft(s) <= 0) return false;
+  s.banishesUsed++;
+  s.banned.push(c.id);
+  const pick = getUpgradeChoices(s, 1, new Set(s.offer.map(o => o.id)), true)[0];
+  if (pick) s.offer[i] = pick; else s.offer.splice(i, 1);
+  if (!s.offer.length) s.offer.push({ kind: 'heal' });
+  return true;
 }
 
 function evolutionOf(weaponId) {
@@ -1089,6 +1136,7 @@ function loadRun(json) {
   s.killsBy = s.killsBy || {};
   s.props = (s.props || []).filter(p => !p.dead);
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
   s.buildVersion++;

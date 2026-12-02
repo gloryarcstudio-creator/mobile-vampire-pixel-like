@@ -197,7 +197,7 @@ const PASSIVES = {
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0, duskMight: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0, duskMight: 0, rerolls: 1, banishes: 1 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -211,6 +211,8 @@ const SHRINE = {
   wisdom:  { name: 'Мудрость',          icon: 'iBook',   max: 5, stat: 'growth',  per: 0.08, text: '+8% опыта',             base: 30 },
   greed:   { name: 'Жадность',          icon: 'iCoin',   max: 5, stat: 'greed',   per: 0.10, text: '+10% золота',           base: 20 },
   luck:    { name: 'Удача',             icon: 'iStarfall', max: 3, stat: 'crit',  per: 0.02, text: '+2% шанса крита',       base: 45 },
+  dice:    { name: 'Кости судьбы',      icon: 'iDice',   max: 3, stat: 'rerolls', per: 1,    text: '+1 переброс карточек за забег', base: 40 },
+  oblivion: { name: 'Печать забвения',  icon: 'iSeal',   max: 3, stat: 'banishes', per: 1,   text: '+1 изгнание за забег',  base: 50 },
   revive:  { name: 'Второе дыхание',    icon: 'iAnkh',   max: 1, stat: 'revives', per: 1,    text: 'Один раз за забег встаёшь с половиной здоровья', base: 150 },
 };
 const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));
@@ -328,7 +330,7 @@ const TIPS = {
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
-  choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится' },
+  choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
 };

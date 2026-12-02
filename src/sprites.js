@@ -822,6 +822,14 @@ const ICON_MAKERS = {
   iSickle: p => { crescent(p, 8, 8, 7, MOON); PF.px(p, 2, 8, '#ffffff'); PF.px(p, 3, 11, MOON[3]); for (const [x, y] of [[13, 13], [14, 11], [11, 14]]) PF.px(p, x, y, MOON[2]); },
   iEclipse: p => { crescent(p, 8, 8, 7.4, MOON); crescent(p, 7.8, 8.3, 6.1, DUSK, 0.66); PF.px(p, 1, 8, '#ffffff'); PF.px(p, 3, 3, MOON[3]);
     PF.px(p, 13, 13, '#93d2ff'); PF.px(p, 14, 10, '#8af06c'); },
+  iDice: p => { PF.box(p, 7, 1, 8, 8, R.bone.slice(1), { r: 1, flat: 0.5, dither: 0 });
+    for (const [x, y] of [[9, 3], [11, 5], [13, 7]]) PF.px(p, x, y, R.red[0]);
+    PF.box(p, 1, 6, 10, 10, R.bone, { r: 1, flat: 0.75, dither: 0 }); PF.line(p, 2, 15, 10, 15, R.bone[1]); PF.line(p, 10, 7, 10, 15, R.bone[1]);
+    for (const [x, y] of [[3, 8], [8, 8], [5.5, 10.5], [3, 13], [8, 13]]) PF.px(p, x, y, R.red[1]);
+    PF.px(p, 2, 7, '#ffffff'); },
+  iSeal: p => { for (let a = 0; a < 8; a++) PF.ellipse(p, 8 + Math.cos(a * 0.785) * 5.6, 8.5 + Math.sin(a * 0.785) * 5.6, 1.8, 1.8, R.red, { rim: false });
+    PF.ellipse(p, 8, 8.5, 6, 6, R.red, { bias: 0.4 }); PF.ellipse(p, 8, 8.5, 3.8, 3.8, R.red.slice(0, 3), { flat: 0.6, rim: false });
+    PF.line(p, 5.5, 6, 10.5, 11, R.gold[2]); PF.line(p, 10.5, 6, 5.5, 11, R.gold[2]); PF.px(p, 8, 8.5, R.gold[3]); PF.px(p, 5, 4, R.red[4] || '#ffb0a0'); },
   iDaily: p => { PF.box(p, 1.5, 2.5, 13, 12.5, R.bone.slice(1), { r: 1.2, flat: 0.5 }); PF.box(p, 1.5, 2.5, 13, 4, R.red, { r: 1 });
     for (const x of [4.5, 11.5]) PF.box(p, x - 0.8, 0.5, 1.8, 4, R.steel, { r: 0.5 });
     PF.poly(p, starPts(8, 10.5, 3.8, 1.7), R.gold, { bias: 0.4 }); },

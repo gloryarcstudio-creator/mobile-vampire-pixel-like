@@ -389,17 +389,31 @@ function startGame(o) {
 
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
-  const choices = isChest ? getChestChoices(game) : getUpgradeChoices(game, 3);
+  const choices = currentOffer(game);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
   persistRun();
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
+  const sub = isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
   mode = 'choice';
   input.reset();
   openPanel(`
     <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
-    <p class="sub">${isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
-    <div class="cards">${choices.map((c, i) => {
+    <p class="sub" id="choiceSub">${sub}</p>
+    <div class="cards" id="cards"></div>
+    <div class="tweak" id="tweak"></div>
+    ${tipHtml}
+  `, 'choice');
+  let banishing = false;
+  const take = (i) => {
+    if (!takeOffer(game, i)) return;
+    closePanel();
+    mode = 'play';
+    last = performance.now();
+  };
+  const draw = (guard) => {
+    const offer = game.offer;
+    $('cards').innerHTML = offer.map((c, i) => {
       const d = describeChoice(c, game);
       return `<button class="card" data-i="${i}">
         <img src="${icon(d.icon)}" alt="">
@@ -408,20 +422,28 @@ function showChoice() {
         <span class="ctext">${d.text}</span>
         ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
-    }).join('')}</div>
-    ${tipHtml}
-  `, 'choice');
-  // short guard so a finger that was steering does not tap a card by accident
-  const cards = [...document.querySelectorAll('.card')];
-  cards.forEach(b => b.disabled = true);
-  setTimeout(() => cards.forEach(b => b.disabled = false), 350);
-  cards.forEach(b => b.onclick = () => {
-    applyUpgrade(game, choices[+b.dataset.i]);
-    if (game.pendingLevels > 0) game.pendingLevels--; else game.pendingChests--;
-    closePanel();
-    mode = 'play';
-    last = performance.now();
-  });
+    }).join('');
+    $('cards').classList.toggle('banishing', banishing);
+    $('choiceSub').textContent = banishing ? 'Какую карточку изгнать? Она не выпадет до конца забега' : sub;
+    const rl = rerollsLeft(game), bl = banishesLeft(game);
+    $('tweak').hidden = !offerTweakable(game) || (!rl && !bl && !game.stats.rerolls && !game.stats.banishes);
+    $('tweak').innerHTML = `
+      <button class="btn ghost" id="rerollBtn" ${rl && !banishing ? '' : 'disabled'}><img src="${icon('iDice')}" alt="">Переброс<b>${rl}</b></button>
+      <button class="btn ghost${banishing ? ' on' : ''}" id="banishBtn" ${bl || banishing ? '' : 'disabled'}><img src="${icon('iSeal')}" alt="">${banishing ? 'Отмена' : 'Изгнать<b>' + bl + '</b>'}</button>`;
+    const cards = [...document.querySelectorAll('.card')];
+    // short guard so a finger that was steering (or still tapping) does not pick a card by accident
+    if (guard) { cards.forEach(b => b.disabled = true); setTimeout(() => cards.forEach(b => b.disabled = false), guard); }
+    cards.forEach(b => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (!banishing) { take(i); return; }
+      banishing = false;
+      if (banishOffer(game, i)) { sfx.play('banish'); persistRun(); }
+      draw(200);
+    });
+    $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250); } };
+    $('banishBtn').onclick = () => { banishing = !banishing; sfx.play('gem'); draw(0); };
+  };
+  draw(350);
 }
 
 function buildList() {
@@ -731,4 +753,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy };
+window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer };

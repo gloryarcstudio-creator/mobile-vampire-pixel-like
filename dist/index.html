@@ -91,6 +91,14 @@ h2.dead{color:var(--red)}
 .badge.new{background:var(--teal);color:var(--edge)}
 .badge.evo{background:var(--gold);color:#2a1606}
 .chint{grid-column:2/4;font-size:13px;color:var(--teal)}
+.tweak{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tweak[hidden]{display:none}
+.tweak .btn{margin:0;padding:12px 6px;font-size:10px;white-space:nowrap}
+.tweak .btn:disabled{opacity:.45}
+.tweak .btn b{margin-left:8px;color:var(--gold)}
+.tweak .btn:disabled b{color:inherit}
+.tweak .btn.on{box-shadow:inset 0 -4px 0 var(--edge),inset 0 0 0 2px var(--red);color:#ffb0a8}
+.cards.banishing .card{box-shadow:inset 0 0 0 2px var(--red);background:#3a1a2e}
 .ctext{grid-column:2/4;font-size:15px;color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
 .stats div{background:var(--edge);padding:10px 4px}
@@ -433,7 +441,7 @@ const PASSIVES = {
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0, duskMight: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0, duskMight: 0, rerolls: 1, banishes: 1 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -447,6 +455,8 @@ const SHRINE = {
   wisdom:  { name: 'Мудрость',          icon: 'iBook',   max: 5, stat: 'growth',  per: 0.08, text: '+8% опыта',             base: 30 },
   greed:   { name: 'Жадность',          icon: 'iCoin',   max: 5, stat: 'greed',   per: 0.10, text: '+10% золота',           base: 20 },
   luck:    { name: 'Удача',             icon: 'iStarfall', max: 3, stat: 'crit',  per: 0.02, text: '+2% шанса крита',       base: 45 },
+  dice:    { name: 'Кости судьбы',      icon: 'iDice',   max: 3, stat: 'rerolls', per: 1,    text: '+1 переброс карточек за забег', base: 40 },
+  oblivion: { name: 'Печать забвения',  icon: 'iSeal',   max: 3, stat: 'banishes', per: 1,   text: '+1 изгнание за забег',  base: 50 },
   revive:  { name: 'Второе дыхание',    icon: 'iAnkh',   max: 1, stat: 'revives', per: 1,    text: 'Один раз за забег встаёшь с половиной здоровья', base: 150 },
 };
 const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));
@@ -564,7 +574,7 @@ const TIPS = {
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
-  choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится' },
+  choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
 };
@@ -1578,6 +1588,14 @@ const ICON_MAKERS = {
   iSickle: p => { crescent(p, 8, 8, 7, MOON); PF.px(p, 2, 8, '#ffffff'); PF.px(p, 3, 11, MOON[3]); for (const [x, y] of [[13, 13], [14, 11], [11, 14]]) PF.px(p, x, y, MOON[2]); },
   iEclipse: p => { crescent(p, 8, 8, 7.4, MOON); crescent(p, 7.8, 8.3, 6.1, DUSK, 0.66); PF.px(p, 1, 8, '#ffffff'); PF.px(p, 3, 3, MOON[3]);
     PF.px(p, 13, 13, '#93d2ff'); PF.px(p, 14, 10, '#8af06c'); },
+  iDice: p => { PF.box(p, 7, 1, 8, 8, R.bone.slice(1), { r: 1, flat: 0.5, dither: 0 });
+    for (const [x, y] of [[9, 3], [11, 5], [13, 7]]) PF.px(p, x, y, R.red[0]);
+    PF.box(p, 1, 6, 10, 10, R.bone, { r: 1, flat: 0.75, dither: 0 }); PF.line(p, 2, 15, 10, 15, R.bone[1]); PF.line(p, 10, 7, 10, 15, R.bone[1]);
+    for (const [x, y] of [[3, 8], [8, 8], [5.5, 10.5], [3, 13], [8, 13]]) PF.px(p, x, y, R.red[1]);
+    PF.px(p, 2, 7, '#ffffff'); },
+  iSeal: p => { for (let a = 0; a < 8; a++) PF.ellipse(p, 8 + Math.cos(a * 0.785) * 5.6, 8.5 + Math.sin(a * 0.785) * 5.6, 1.8, 1.8, R.red, { rim: false });
+    PF.ellipse(p, 8, 8.5, 6, 6, R.red, { bias: 0.4 }); PF.ellipse(p, 8, 8.5, 3.8, 3.8, R.red.slice(0, 3), { flat: 0.6, rim: false });
+    PF.line(p, 5.5, 6, 10.5, 11, R.gold[2]); PF.line(p, 10.5, 6, 5.5, 11, R.gold[2]); PF.px(p, 8, 8.5, R.gold[3]); PF.px(p, 5, 4, R.red[4] || '#ffb0a0'); },
   iDaily: p => { PF.box(p, 1.5, 2.5, 13, 12.5, R.bone.slice(1), { r: 1.2, flat: 0.5 }); PF.box(p, 1.5, 2.5, 13, 4, R.red, { r: 1 });
     for (const x of [4.5, 11.5]) PF.box(p, x - 0.8, 0.5, 1.8, 4, R.steel, { r: 0.5 });
     PF.poly(p, starPts(8, 10.5, 3.8, 1.7), R.gold, { bias: 0.4 }); },
@@ -2097,6 +2115,7 @@ function createGame(seed, opts = {}) {
     god: !!opts.god,
     meta: opts.meta || {},             // shrine levels bought between runs
     gold: 0, revivesUsed: 0,
+    rerollsUsed: 0, banishesUsed: 0, banned: [], offer: null,   // Переброс / Изгнание on the level-up cards
     heroId: HEROES[opts.hero] ? opts.hero : 'wanderer',
     mapId: MAPS[opts.map] ? opts.map : 'forest',
     challenges: (opts.challenges || []).filter(id => CHALLENGES[id]),
@@ -3033,27 +3052,35 @@ function fxSystem(s, dt) {
 
 // ---------- level-up choices ----------
 
-function getUpgradeChoices(s, n = 3) {
+// `avoid`: ids to keep out while the pool has enough else (a reroll shows new cards); `strict` keeps them out always.
+function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
   const pool = [];
+  const banned = new Set(s.banned || []);
   const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
-  for (const w of s.weapons) if (w.level < WEAPONS[w.id].max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
+  for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
   if (s.weapons.length < CONFIG.maxWeapons)
-    for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
+    for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved && !banned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
   const pCount = Object.keys(s.passives).length;
   for (const id in PASSIVES) {
     const lvl = s.passives[id] || 0;
-    if (lvl >= PASSIVES[id].max) continue;
+    if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
     if (lvl === 0 && pCount >= CONFIG.maxPassives) continue;
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
   const out = [];
-  while (out.length < n && pool.length) {
-    const total = pool.reduce((a, c) => a + c.weight, 0);
-    let r = s.rng() * total, i = 0;
-    for (; i < pool.length; i++) if ((r -= pool[i].weight) <= 0) break;
-    out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);
-  }
-  if (!out.length) out.push({ kind: 'heal' });
+  const draw = (list) => {
+    while (out.length < n && list.length) {
+      const total = list.reduce((a, c) => a + c.weight, 0);
+      let r = s.rng() * total, i = 0;
+      for (; i < list.length; i++) if ((r -= list[i].weight) <= 0) break;
+      out.push(list.splice(Math.min(i, list.length - 1), 1)[0]);
+    }
+  };
+  if (avoid) {
+    draw(pool.filter(c => !avoid.has(c.id)));
+    if (!strict) draw(pool.filter(c => avoid.has(c.id)));
+  } else draw(pool);
+  if (!out.length && !strict) out.push({ kind: 'heal' });
   return out;
 }
 
@@ -3074,6 +3101,44 @@ function getEvolutions(s) {
 function getChestChoices(s) {
   const ev = getEvolutions(s);
   return ev.length ? ev : getUpgradeChoices(s, 3);
+}
+
+// ---------- the cards on screen: Переброс and Изгнание ----------
+// The cards of a level-up or chest stay in s.offer until one is taken, so a reload shows the same ones.
+const isChestTurn = s => s.pendingChests > 0 && s.pendingLevels === 0;
+function currentOffer(s) {
+  if (!s.offer) s.offer = isChestTurn(s) ? getChestChoices(s) : getUpgradeChoices(s, 3);
+  return s.offer;
+}
+const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);
+const banishesLeft = s => Math.max(0, s.stats.banishes - s.banishesUsed);
+// evolutions and the last-resort heal can't be rerolled or banished
+const offerTweakable = s => !!(s.offer && s.offer.length && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive'));
+function takeOffer(s, i) {
+  const c = currentOffer(s)[i];
+  if (!c) return false;
+  applyUpgrade(s, c);
+  s.offer = null;
+  if (s.pendingLevels > 0) s.pendingLevels--; else if (s.pendingChests > 0) s.pendingChests--;
+  return true;
+}
+// a fresh set of cards, other than the ones just shown while the pool allows it
+function rerollOffer(s) {
+  if (!offerTweakable(s) || rerollsLeft(s) <= 0) return false;
+  s.rerollsUsed++;
+  s.offer = getUpgradeChoices(s, s.offer.length, new Set(s.offer.map(c => c.id)));
+  return true;
+}
+// the card's item never comes again this run; a new card takes its place if the pool has one
+function banishOffer(s, i) {
+  const c = s.offer && s.offer[i];
+  if (!c || !offerTweakable(s) || banishesLeft(s) <= 0) return false;
+  s.banishesUsed++;
+  s.banned.push(c.id);
+  const pick = getUpgradeChoices(s, 1, new Set(s.offer.map(o => o.id)), true)[0];
+  if (pick) s.offer[i] = pick; else s.offer.splice(i, 1);
+  if (!s.offer.length) s.offer.push({ kind: 'heal' });
+  return true;
 }
 
 function evolutionOf(weaponId) {
@@ -3170,6 +3235,7 @@ function loadRun(json) {
   s.killsBy = s.killsBy || {};
   s.props = (s.props || []).filter(p => !p.dead);
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
   s.buildVersion++;
@@ -4089,6 +4155,8 @@ function createAudio() {
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
     freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
+    reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
+    banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
@@ -4533,17 +4601,31 @@ function startGame(o) {
 
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
-  const choices = isChest ? getChestChoices(game) : getUpgradeChoices(game, 3);
+  const choices = currentOffer(game);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
   persistRun();
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
+  const sub = isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
   mode = 'choice';
   input.reset();
   openPanel(`
     <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
-    <p class="sub">${isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
-    <div class="cards">${choices.map((c, i) => {
+    <p class="sub" id="choiceSub">${sub}</p>
+    <div class="cards" id="cards"></div>
+    <div class="tweak" id="tweak"></div>
+    ${tipHtml}
+  `, 'choice');
+  let banishing = false;
+  const take = (i) => {
+    if (!takeOffer(game, i)) return;
+    closePanel();
+    mode = 'play';
+    last = performance.now();
+  };
+  const draw = (guard) => {
+    const offer = game.offer;
+    $('cards').innerHTML = offer.map((c, i) => {
       const d = describeChoice(c, game);
       return `<button class="card" data-i="${i}">
         <img src="${icon(d.icon)}" alt="">
@@ -4552,20 +4634,28 @@ function showChoice() {
         <span class="ctext">${d.text}</span>
         ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
-    }).join('')}</div>
-    ${tipHtml}
-  `, 'choice');
-  // short guard so a finger that was steering does not tap a card by accident
-  const cards = [...document.querySelectorAll('.card')];
-  cards.forEach(b => b.disabled = true);
-  setTimeout(() => cards.forEach(b => b.disabled = false), 350);
-  cards.forEach(b => b.onclick = () => {
-    applyUpgrade(game, choices[+b.dataset.i]);
-    if (game.pendingLevels > 0) game.pendingLevels--; else game.pendingChests--;
-    closePanel();
-    mode = 'play';
-    last = performance.now();
-  });
+    }).join('');
+    $('cards').classList.toggle('banishing', banishing);
+    $('choiceSub').textContent = banishing ? 'Какую карточку изгнать? Она не выпадет до конца забега' : sub;
+    const rl = rerollsLeft(game), bl = banishesLeft(game);
+    $('tweak').hidden = !offerTweakable(game) || (!rl && !bl && !game.stats.rerolls && !game.stats.banishes);
+    $('tweak').innerHTML = `
+      <button class="btn ghost" id="rerollBtn" ${rl && !banishing ? '' : 'disabled'}><img src="${icon('iDice')}" alt="">Переброс<b>${rl}</b></button>
+      <button class="btn ghost${banishing ? ' on' : ''}" id="banishBtn" ${bl || banishing ? '' : 'disabled'}><img src="${icon('iSeal')}" alt="">${banishing ? 'Отмена' : 'Изгнать<b>' + bl + '</b>'}</button>`;
+    const cards = [...document.querySelectorAll('.card')];
+    // short guard so a finger that was steering (or still tapping) does not pick a card by accident
+    if (guard) { cards.forEach(b => b.disabled = true); setTimeout(() => cards.forEach(b => b.disabled = false), guard); }
+    cards.forEach(b => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (!banishing) { take(i); return; }
+      banishing = false;
+      if (banishOffer(game, i)) { sfx.play('banish'); persistRun(); }
+      draw(200);
+    });
+    $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250); } };
+    $('banishBtn').onclick = () => { banishing = !banishing; sfx.play('gem'); draw(0); };
+  };
+  draw(350);
 }
 
 function buildList() {
@@ -4875,5 +4965,5 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy };
+window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer };
 }</script>

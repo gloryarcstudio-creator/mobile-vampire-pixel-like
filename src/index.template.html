@@ -91,6 +91,14 @@ h2.dead{color:var(--red)}
 .badge.new{background:var(--teal);color:var(--edge)}
 .badge.evo{background:var(--gold);color:#2a1606}
 .chint{grid-column:2/4;font-size:13px;color:var(--teal)}
+.tweak{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tweak[hidden]{display:none}
+.tweak .btn{margin:0;padding:12px 6px;font-size:10px;white-space:nowrap}
+.tweak .btn:disabled{opacity:.45}
+.tweak .btn b{margin-left:8px;color:var(--gold)}
+.tweak .btn:disabled b{color:inherit}
+.tweak .btn.on{box-shadow:inset 0 -4px 0 var(--edge),inset 0 0 0 2px var(--red);color:#ffb0a8}
+.cards.banishing .card{box-shadow:inset 0 0 0 2px var(--red);background:#3a1a2e}
 .ctext{grid-column:2/4;font-size:15px;color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
 .stats div{background:var(--edge);padding:10px 4px}
