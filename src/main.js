@@ -102,7 +102,7 @@ function savedRun() {
 // starting over keeps the gold the left-behind run had collected
 function abandonSavedRun() {
   const d = savedRun();
-  if (d) { meta.gold += Math.round(d.s.gold * runGoldMul(d.s)); bankBeasts(d.s, meta); saveMeta(); }
+  if (d) { meta.gold += Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s)); bankBeasts(d.s, meta); saveMeta(); }   // a night after the win banked its first part already
   dropSavedRun();
 }
 function continueRun() {
