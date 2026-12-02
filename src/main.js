@@ -338,7 +338,7 @@ function showHeroes() {
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
     <p class="lbl">Карта</p>
     <div class="maps">${maps}</div>
-    <p class="mdesc">${MAPS[meta.map].desc}</p>
+    <p class="mdesc"><span class="diff">Сложность ${[1, 2, 3].map(i => `<img class="${i <= (MAPS[meta.map].difficulty || 1) ? '' : 'off'}" src="${icon('iSkull')}" alt="">`).join('')}</span>${MAPS[meta.map].desc}</p>
     ${challengesOpen() ? `<p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
     <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
       `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div>` : ''}
