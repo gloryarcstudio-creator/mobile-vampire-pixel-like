@@ -33,6 +33,7 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
+    eliteKinds: [],                    // elite gifts beaten this run
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
@@ -229,8 +230,7 @@ function spawnSystem(s, dt) {
   }
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every;
-    const e = spawnEnemy(s, pickEnemyType(s));
-    e.elite = true; e.hp *= CONFIG.elite.hpMul; e.maxHp = e.hp; e.r *= 1.6; e.xp *= CONFIG.elite.xpMul; e.speed *= 0.85;
+    makeElite(s, spawnEnemy(s, pickEnemyType(s)));
     s.events.push('elite');
   }
   if (s.t >= s.nextBoss && s.boss && ENEMIES[s.boss.type].final) s.nextBoss = s.t + 20;   // the guardian waits for the Lord
@@ -256,6 +256,36 @@ function pickEnemyType(s) {
   let r = s.rng() * total;
   for (const [id, w] of opts) { if ((r -= w) <= 0) return id; }
   return opts[0][0];
+}
+
+// an elite: bigger, tougher, carries a chest, and has one gift from CONFIG.elite.traits
+function makeElite(s, e) {
+  const E = CONFIG.elite, ids = Object.keys(E.traits), id = ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
+  e.elite = true; e.trait = id;
+  e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
+  if (id === 'swift') e.speed = Math.min(e.speed * T.speed, CONFIG.hero.speed * T.cap);
+  if (id === 'ward') { e.wardMax = e.maxHp * T.ward; e.ward = e.wardMax; e.wardT = 0; }
+  if (id === 'leader') e.callCd = T.first;
+  return e;
+}
+
+function eliteTrait(s, e, dt) {
+  const T = CONFIG.elite.traits[e.trait];
+  if (e.trait === 'ward') {   // the shield grows back once nothing has hit it for a while
+    e.wardT += dt;
+    if (e.wardT > T.after && e.ward < e.wardMax) {
+      if (e.ward <= 0) { addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2, c: '#9cc8ff', t: 0, life: 0.4 }); s.events.push('wardup'); }
+      e.ward = Math.min(e.wardMax, e.ward + e.wardMax * T.regen * dt);
+    }
+  } else if (e.trait === 'leader' && (e.callCd -= dt) <= 0) {   // calls its kind to its side
+    e.callCd = T.every;
+    for (let i = 0; i < T.n && s.enemies.length < CONFIG.maxEnemies; i++) {
+      const a = (i / T.n + s.rng() * 0.3) * Math.PI * 2, m = spawnEnemy(s, e.type, e.x + Math.cos(a) * e.r * 1.6, e.y + Math.sin(a) * e.r * 1.2);
+      addFx(s, { type: 'puff', x: m.x, y: m.y + m.r * 0.6, r: 6, t: 0, life: 0.4 });
+    }
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.6, c: '#9af06c', t: 0, life: 0.5 });
+    s.events.push('call');
+  }
 }
 
 function spawnEnemy(s, type, x, y) {
@@ -364,6 +394,7 @@ function enemySystem(s, dt) {
       if (e.flash > 0) e.flash -= dt;
       continue;
     }
+    if (e.trait) eliteTrait(s, e, dt);
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
     if (!e.boss && !ENEMIES[e.type].thief && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
@@ -587,10 +618,19 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.prop) { breakProp(s, e); return; }
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
-  if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp));
+  if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp + (e.ward || 0)));
+  const full = dmg;
+  if (e.trait === 'ward') {   // the shield soaks the hit first
+    e.wardT = 0;
+    if (e.ward > 0) {
+      const a = Math.min(e.ward, dmg);
+      e.ward -= a; dmg -= a;
+      if (e.ward <= 0) { e.ward = 0; addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.4, c: '#9cc8ff', t: 0, life: 0.45 }); s.events.push('wardbreak'); }
+    }
+  }
   e.hp -= dmg; e.flash = 0.1;
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
-  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, crit, t: 0, life: crit ? 0.8 : 0.6 });
+  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
   if (e.hp <= 0) killEnemy(s, e);
 }
@@ -606,6 +646,18 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (e.trait) {
+    if (!s.eliteKinds.includes(e.trait)) s.eliteKinds.push(e.trait);
+    if (e.trait === 'volatile') {   // bursts into a ring of slow orbs
+      const T = CONFIG.elite.traits.volatile, off = s.rng() * Math.PI * 2;
+      for (let i = 0; i < T.orbs; i++) {
+        const a = off + i / T.orbs * Math.PI * 2;
+        s.hazards.push({ x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 6, vx: Math.cos(a) * T.speed, vy: Math.sin(a) * T.speed, r: T.r, dmg: Math.round(e.dmg * T.dmg), t: 0, life: T.life, dead: false });
+      }
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: 30, c: '#ff6e5e', t: 0, life: 0.5 });
+      s.events.push('burst');
+    }
+  }
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
@@ -1369,6 +1421,7 @@ function loadRun(json) {
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
+  s.eliteKinds = s.eliteKinds || [];
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
@@ -1384,7 +1437,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0,
+    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids

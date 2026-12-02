@@ -165,6 +165,21 @@ function createRenderer(canvas) {
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
   }
 
+  // elite gifts: aura colour and a tiny 5×5 sign next to the crown
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110' };
+  const ELITE_SIGN = {
+    swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
+    ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
+    volatile: ['#ff7a4a', ['..1..', '.11..', '.111.', '11111', '.111.']],   // a flame
+    leader:   ['#9af06c', ['1....', '111..', '11111', '111..', '1....']],   // a pennant
+  };
+  function eliteSign(tr, x, y) {
+    const [c, rows] = ELITE_SIGN[tr];
+    l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, 7, 7);
+    l.fillStyle = c;
+    rows.forEach((r, j) => { for (let i = 0; i < 5; i++) if (r[i] === '1') l.fillRect(x + i, y + j, 1, 1); });
+  }
+
   // soft glows are pre-rendered once per (colour, radius) and stamped with globalAlpha
   const glowCache = new Map();
   function glow(x, y, r, color, a) {
@@ -525,14 +540,40 @@ function createRenderer(canvas) {
         const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((hfr % list.length) + list.length) % list.length];
         const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
-        glow(sx, sy, 26, 'rgba(255,210,80,A)', 0.35 + Math.sin(s.t * 6) * 0.1);
-        const dw = Math.round(im.w * k), dh = Math.round(im.h * k);
+        const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
+        glow(sx, sy, 26, `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
+        const dw = Math.round(im.w * k), dh = Math.round(im.h * k), top = Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4);
+        if (tr === 'swift' && !ice) {   // afterimages trailing away from the hero
+          const ax = sx - X(h.x), ay = sy - Y(h.y), al = Math.hypot(ax, ay) || 1;
+          for (const [o, al2] of [[10, 0.18], [5, 0.32]]) {
+            l.globalAlpha = al2; l.drawImage(flip ? im.wf : im.wn, Math.round(sx - dw / 2 + ax / al * o), Math.round(top + ay / al * o), dw, dh);
+          }
+          l.globalAlpha = 1;
+        }
         if (d.ghost) l.globalAlpha = 0.85;
-        l.drawImage(img, Math.round(sx - dw / 2), Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4), dw, dh);
+        l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
-        // crown marker
-        l.fillStyle = '#ffd54a'; const cy0 = Math.round(sy - dh / 2 - (k - 1) * 4 - 5);
+        if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
+          const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
+          l.globalCompositeOperation = 'lighter';
+          glow(sx, cy, Math.max(rx, ry) + 4, 'rgba(120,170,255,A)', 0.12 + f * 0.18);
+          l.globalCompositeOperation = 'source-over';
+          l.strokeStyle = `rgba(170,205,255,${(0.35 + f * 0.5).toFixed(2)})`; l.lineWidth = f > 0.5 ? 2 : 1;
+          l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, 0, Math.PI * 2); l.stroke();
+          const sh = (s.t * 1.6 + a.phase) % (Math.PI * 2);   // a glint running round the rim
+          l.strokeStyle = 'rgba(235,245,255,0.85)'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, sh, sh + 0.7); l.stroke();
+        } else if (tr === 'volatile' && !ice) {   // sparks rising off it
+          l.fillStyle = '#ffb24a';
+          for (let i = 0; i < 3; i++) {
+            const q = (s.t * 1.3 + i / 3 + a.phase) % 1;
+            l.fillRect(Math.round(sx - dw / 3 + ((i * 7 + Math.floor(a.phase * 5)) % Math.max(1, Math.round(dw * 0.66)))), Math.round(top + dh * 0.7 - q * (dh * 0.9)), 1, q < 0.5 ? 2 : 1);
+          }
+        }
+        // crown marker, and the gift's sign beside it
+        l.fillStyle = '#ffd54a'; const cy0 = top - 5;
         l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
+        if (tr) eliteSign(tr, sx + 7, cy0 - 2);
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
@@ -744,8 +785,8 @@ function createRenderer(canvas) {
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
-      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
+      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.ward ? '#9cc8ff' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward
       l.globalAlpha = 1;
     }
 

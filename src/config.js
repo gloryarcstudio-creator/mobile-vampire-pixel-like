@@ -25,7 +25,18 @@ const CONFIG = {
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
   critChance: 0.08, critMult: 2,
   levelUpWave: { radius: 48, push: 260 },
-  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
+  // elite enemies carry a chest; each one is born with a gift (`traits`, picked at random):
+  //   swift    — fast (capped just under the hero's base speed), but frailer
+  //   ward     — a shield of `ward` × its health soaks hits first and grows back `after` seconds after the last hit
+  //   volatile — bursts into a ring of slow orbs when it falls
+  //   leader   — every `every` seconds calls `n` of its kind to its side
+  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
+           traits: {
+             swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
+             ward:     { name: 'Элита под оберегом', ward: 0.5, regen: 0.3, after: 3 },
+             volatile: { name: 'Взрывная элита', orbs: 10, speed: 38, r: 4, dmg: 0.6, life: 3.2 },
+             leader:   { name: 'Элита-вожак', every: 6, first: 2, n: 3 },
+           } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
@@ -367,6 +378,7 @@ const TIPS = {
   gems:   { run: true, text: 'Собирай кристаллы: они дают новый уровень' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
+  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
@@ -398,6 +410,7 @@ const ACHIEVEMENTS = {
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
+  elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с каждым из четырёх даров за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };

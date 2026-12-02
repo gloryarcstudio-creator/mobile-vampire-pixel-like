@@ -332,7 +332,18 @@ const CONFIG = {
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
   critChance: 0.08, critMult: 2,
   levelUpWave: { radius: 48, push: 260 },
-  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
+  // elite enemies carry a chest; each one is born with a gift (`traits`, picked at random):
+  //   swift    — fast (capped just under the hero's base speed), but frailer
+  //   ward     — a shield of `ward` × its health soaks hits first and grows back `after` seconds after the last hit
+  //   volatile — bursts into a ring of slow orbs when it falls
+  //   leader   — every `every` seconds calls `n` of its kind to its side
+  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
+           traits: {
+             swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
+             ward:     { name: 'Элита под оберегом', ward: 0.5, regen: 0.3, after: 3 },
+             volatile: { name: 'Взрывная элита', orbs: 10, speed: 38, r: 4, dmg: 0.6, life: 3.2 },
+             leader:   { name: 'Элита-вожак', every: 6, first: 2, n: 3 },
+           } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
@@ -674,6 +685,7 @@ const TIPS = {
   gems:   { run: true, text: 'Собирай кристаллы: они дают новый уровень' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
+  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
@@ -705,6 +717,7 @@ const ACHIEVEMENTS = {
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
+  elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с каждым из четырёх даров за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
@@ -2508,6 +2521,7 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
+    eliteKinds: [],                    // elite gifts beaten this run
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
@@ -2704,8 +2718,7 @@ function spawnSystem(s, dt) {
   }
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every;
-    const e = spawnEnemy(s, pickEnemyType(s));
-    e.elite = true; e.hp *= CONFIG.elite.hpMul; e.maxHp = e.hp; e.r *= 1.6; e.xp *= CONFIG.elite.xpMul; e.speed *= 0.85;
+    makeElite(s, spawnEnemy(s, pickEnemyType(s)));
     s.events.push('elite');
   }
   if (s.t >= s.nextBoss && s.boss && ENEMIES[s.boss.type].final) s.nextBoss = s.t + 20;   // the guardian waits for the Lord
@@ -2731,6 +2744,36 @@ function pickEnemyType(s) {
   let r = s.rng() * total;
   for (const [id, w] of opts) { if ((r -= w) <= 0) return id; }
   return opts[0][0];
+}
+
+// an elite: bigger, tougher, carries a chest, and has one gift from CONFIG.elite.traits
+function makeElite(s, e) {
+  const E = CONFIG.elite, ids = Object.keys(E.traits), id = ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
+  e.elite = true; e.trait = id;
+  e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
+  if (id === 'swift') e.speed = Math.min(e.speed * T.speed, CONFIG.hero.speed * T.cap);
+  if (id === 'ward') { e.wardMax = e.maxHp * T.ward; e.ward = e.wardMax; e.wardT = 0; }
+  if (id === 'leader') e.callCd = T.first;
+  return e;
+}
+
+function eliteTrait(s, e, dt) {
+  const T = CONFIG.elite.traits[e.trait];
+  if (e.trait === 'ward') {   // the shield grows back once nothing has hit it for a while
+    e.wardT += dt;
+    if (e.wardT > T.after && e.ward < e.wardMax) {
+      if (e.ward <= 0) { addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2, c: '#9cc8ff', t: 0, life: 0.4 }); s.events.push('wardup'); }
+      e.ward = Math.min(e.wardMax, e.ward + e.wardMax * T.regen * dt);
+    }
+  } else if (e.trait === 'leader' && (e.callCd -= dt) <= 0) {   // calls its kind to its side
+    e.callCd = T.every;
+    for (let i = 0; i < T.n && s.enemies.length < CONFIG.maxEnemies; i++) {
+      const a = (i / T.n + s.rng() * 0.3) * Math.PI * 2, m = spawnEnemy(s, e.type, e.x + Math.cos(a) * e.r * 1.6, e.y + Math.sin(a) * e.r * 1.2);
+      addFx(s, { type: 'puff', x: m.x, y: m.y + m.r * 0.6, r: 6, t: 0, life: 0.4 });
+    }
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.6, c: '#9af06c', t: 0, life: 0.5 });
+    s.events.push('call');
+  }
 }
 
 function spawnEnemy(s, type, x, y) {
@@ -2839,6 +2882,7 @@ function enemySystem(s, dt) {
       if (e.flash > 0) e.flash -= dt;
       continue;
     }
+    if (e.trait) eliteTrait(s, e, dt);
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
     if (!e.boss && !ENEMIES[e.type].thief && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
@@ -3062,10 +3106,19 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.prop) { breakProp(s, e); return; }
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
-  if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp));
+  if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp + (e.ward || 0)));
+  const full = dmg;
+  if (e.trait === 'ward') {   // the shield soaks the hit first
+    e.wardT = 0;
+    if (e.ward > 0) {
+      const a = Math.min(e.ward, dmg);
+      e.ward -= a; dmg -= a;
+      if (e.ward <= 0) { e.ward = 0; addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.4, c: '#9cc8ff', t: 0, life: 0.45 }); s.events.push('wardbreak'); }
+    }
+  }
   e.hp -= dmg; e.flash = 0.1;
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
-  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, crit, t: 0, life: crit ? 0.8 : 0.6 });
+  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
   if (e.hp <= 0) killEnemy(s, e);
 }
@@ -3081,6 +3134,18 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (e.trait) {
+    if (!s.eliteKinds.includes(e.trait)) s.eliteKinds.push(e.trait);
+    if (e.trait === 'volatile') {   // bursts into a ring of slow orbs
+      const T = CONFIG.elite.traits.volatile, off = s.rng() * Math.PI * 2;
+      for (let i = 0; i < T.orbs; i++) {
+        const a = off + i / T.orbs * Math.PI * 2;
+        s.hazards.push({ x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 6, vx: Math.cos(a) * T.speed, vy: Math.sin(a) * T.speed, r: T.r, dmg: Math.round(e.dmg * T.dmg), t: 0, life: T.life, dead: false });
+      }
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: 30, c: '#ff6e5e', t: 0, life: 0.5 });
+      s.events.push('burst');
+    }
+  }
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
@@ -3844,6 +3909,7 @@ function loadRun(json) {
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
+  s.eliteKinds = s.eliteKinds || [];
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
@@ -3859,7 +3925,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0,
+    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -4137,6 +4203,21 @@ function createRenderer(canvas) {
     l.fillStyle = 'rgba(12,8,30,0.32)';
     l.fillRect(Math.round(x) - hw, Math.round(y) - 1, hw * 2, 3);
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
+  }
+
+  // elite gifts: aura colour and a tiny 5×5 sign next to the crown
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110' };
+  const ELITE_SIGN = {
+    swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
+    ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
+    volatile: ['#ff7a4a', ['..1..', '.11..', '.111.', '11111', '.111.']],   // a flame
+    leader:   ['#9af06c', ['1....', '111..', '11111', '111..', '1....']],   // a pennant
+  };
+  function eliteSign(tr, x, y) {
+    const [c, rows] = ELITE_SIGN[tr];
+    l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, 7, 7);
+    l.fillStyle = c;
+    rows.forEach((r, j) => { for (let i = 0; i < 5; i++) if (r[i] === '1') l.fillRect(x + i, y + j, 1, 1); });
   }
 
   // soft glows are pre-rendered once per (colour, radius) and stamped with globalAlpha
@@ -4499,14 +4580,40 @@ function createRenderer(canvas) {
         const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((hfr % list.length) + list.length) % list.length];
         const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
-        glow(sx, sy, 26, 'rgba(255,210,80,A)', 0.35 + Math.sin(s.t * 6) * 0.1);
-        const dw = Math.round(im.w * k), dh = Math.round(im.h * k);
+        const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
+        glow(sx, sy, 26, `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
+        const dw = Math.round(im.w * k), dh = Math.round(im.h * k), top = Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4);
+        if (tr === 'swift' && !ice) {   // afterimages trailing away from the hero
+          const ax = sx - X(h.x), ay = sy - Y(h.y), al = Math.hypot(ax, ay) || 1;
+          for (const [o, al2] of [[10, 0.18], [5, 0.32]]) {
+            l.globalAlpha = al2; l.drawImage(flip ? im.wf : im.wn, Math.round(sx - dw / 2 + ax / al * o), Math.round(top + ay / al * o), dw, dh);
+          }
+          l.globalAlpha = 1;
+        }
         if (d.ghost) l.globalAlpha = 0.85;
-        l.drawImage(img, Math.round(sx - dw / 2), Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4), dw, dh);
+        l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
-        // crown marker
-        l.fillStyle = '#ffd54a'; const cy0 = Math.round(sy - dh / 2 - (k - 1) * 4 - 5);
+        if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
+          const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
+          l.globalCompositeOperation = 'lighter';
+          glow(sx, cy, Math.max(rx, ry) + 4, 'rgba(120,170,255,A)', 0.12 + f * 0.18);
+          l.globalCompositeOperation = 'source-over';
+          l.strokeStyle = `rgba(170,205,255,${(0.35 + f * 0.5).toFixed(2)})`; l.lineWidth = f > 0.5 ? 2 : 1;
+          l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, 0, Math.PI * 2); l.stroke();
+          const sh = (s.t * 1.6 + a.phase) % (Math.PI * 2);   // a glint running round the rim
+          l.strokeStyle = 'rgba(235,245,255,0.85)'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, sh, sh + 0.7); l.stroke();
+        } else if (tr === 'volatile' && !ice) {   // sparks rising off it
+          l.fillStyle = '#ffb24a';
+          for (let i = 0; i < 3; i++) {
+            const q = (s.t * 1.3 + i / 3 + a.phase) % 1;
+            l.fillRect(Math.round(sx - dw / 3 + ((i * 7 + Math.floor(a.phase * 5)) % Math.max(1, Math.round(dw * 0.66)))), Math.round(top + dh * 0.7 - q * (dh * 0.9)), 1, q < 0.5 ? 2 : 1);
+          }
+        }
+        // crown marker, and the gift's sign beside it
+        l.fillStyle = '#ffd54a'; const cy0 = top - 5;
         l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
+        if (tr) eliteSign(tr, sx + 7, cy0 - 2);
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
@@ -4718,8 +4825,8 @@ function createRenderer(canvas) {
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
-      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
+      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.ward ? '#9cc8ff' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward
       l.globalAlpha = 1;
     }
 
@@ -5004,6 +5111,10 @@ function createAudio() {
     rise:    [300, () => { tone(70, 160, 0.35, 'sawtooth', 0.025); tone(110, 220, 0.3, 'sine', 0.02, 0.05); }],
     thief:   [400, () => { [1568, 1976, 1568, 2349].forEach((f, i) => tone(f, f * 1.08, 0.06, 'square', 0.02, i * 0.07)); }],
     thiefdown:[300, () => { [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.04, i * 0.05)); }],
+    wardbreak:[200, () => { [2093, 1568, 1175, 880].forEach((f, i) => tone(f, f * 0.9, 0.08, 'triangle', 0.035, i * 0.03)); }],   // a ward shatters
+    wardup:  [400, () => { tone(600, 1400, 0.3, 'sine', 0.02); }],
+    burst:   [300, () => { tone(260, 60, 0.3, 'square', 0.05); tone(1800, 400, 0.25, 'sawtooth', 0.02, 0.02); }],
+    call:    [500, () => { tone(147, 147, 0.22, 'square', 0.035); tone(196, 196, 0.32, 'square', 0.035, 0.2); }],   // a leader's horn
     altarup: [400, () => { [659, 988, 1319].forEach((f, i) => tone(f, f, 0.3, 'sine', 0.025, i * 0.12)); }],   // a chime: an altar has risen
     vow:     [500, () => { tone(110, 220, 0.5, 'sawtooth', 0.035); [440, 554, 659].forEach((f, i) => tone(f, f, 0.2, 'square', 0.03, 0.1 + i * 0.08)); }],
     vowkept: [500, () => { [523, 784, 659, 1046, 1318].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, i * 0.08)); }],
@@ -5931,7 +6042,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { slam: 6, vow: 3, vowkept: 4, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -5939,7 +6050,6 @@ const BANNERS = {
   magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
   scroll: ['Громовой свиток: гром по врагам', 'good'],
   freeze: ['Ледяная печать: враги застыли', 'good'],
-  elite: ['Элитный враг несёт сундук', ''],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
   revive: ['Второе дыхание!', 'good'],
@@ -5957,6 +6067,14 @@ const BANNERS = {
   lordback: ['Владыка сумерек вернулся!', 'boss'],
   lorddown: ['Владыка снова пал! +150 золота', 'good'],
 };
+// the newest elite's gift names the banner: «Взрывная элита несёт сундук»
+function eliteName() {
+  for (let i = game.enemies.length - 1; i >= 0; i--) {
+    const e = game.enemies[i];
+    if (e.elite && e.trait && CONFIG.elite.traits[e.trait]) return CONFIG.elite.traits[e.trait].name;
+  }
+  return 'Элитный враг';
+}
 let bannerTimer = 0;
 function showBanner(text, cls) {
   const b = $('banner');
@@ -5976,9 +6094,10 @@ function handleEvents() {
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
     if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
+    else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
-    else if (ev === 'elite') wantTip('elite', 2.8);
+    else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }
   game.events.length = 0;
@@ -6037,6 +6156,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy };
+window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy };
 }</script>
 </body></html>

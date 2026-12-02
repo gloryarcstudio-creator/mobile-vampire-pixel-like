@@ -94,6 +94,12 @@ const META = {
   check('алтарь: обет исполнен, сундук открыт', await game(() => window.__sr.game.vowsKept === 1 && !window.__sr.game.vow && document.querySelectorAll('.card').length > 0));
   await p.tap('.card[data-i="0"]'); await wait(300);
 
+  // an elite comes with a gift, and the banner names it
+  await game(() => { const g = window.__sr.game; g.nextElite = g.t; });
+  await wait(300);
+  check('элита с даром и баннером', await game(() => { const e = window.__sr.game.enemies.find(x => x.elite);
+    return !!e && !!e.trait && /элит/i.test(document.getElementById('banner').textContent); }), await game(() => document.getElementById('banner').textContent));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
   await wait(2600);
