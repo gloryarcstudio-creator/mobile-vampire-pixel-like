@@ -67,6 +67,8 @@ h2.dead{color:var(--red)}
 .cname{font-weight:700;font-size:17px;color:var(--gold)}
 .badge{font:8px/1 "Press Start 2P",monospace;padding:4px 5px;background:var(--edge);color:var(--mute);white-space:nowrap}
 .badge.new{background:var(--teal);color:var(--edge)}
+.badge.evo{background:var(--gold);color:#2a1606}
+.chint{grid-column:2/4;font-size:13px;color:var(--teal)}
 .ctext{grid-column:2/4;font-size:15px;color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
 .stats div{background:var(--edge);padding:10px 4px}
@@ -121,6 +123,7 @@ const CONFIG = {
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
   critChance: 0.08, critMult: 2,
   levelUpWave: { radius: 48, push: 260 },
+  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -187,6 +190,37 @@ const WEAPONS = {
     ],
   },
 };
+
+// Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
+// `kind` reuses a base behaviour in core.js; extra flags switch on the evolved twist.
+const WEAPONS_EVOLVED = {
+  starfall: {
+    name: 'Звёздный ливень', icon: 'iStarfall', kind: 'bolt', from: 'bolt', needs: 'tome', evolved: true, max: 1,
+    desc: 'Золотые звёзды сами доворачивают к врагам и прошивают их насквозь.',
+    base: { dmg: 26, cd: 0.45, speed: 210, count: 4, pierce: 4, homing: 1 },
+  },
+  maelstrom: {
+    name: 'Ледяной вихрь', icon: 'iMaelstrom', kind: 'orbit', from: 'orbit', needs: 'area', evolved: true, max: 1,
+    desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются.',
+    base: { dmg: 20, count: 6, radius: 34, spin: 3.8, hitCd: 0.35, slow: 1.2 },
+  },
+  phoenix: {
+    name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
+    desc: 'Широкий круг огня жжёт чаще и лечит героя, пока кого-то жжёт.',
+    base: { dmg: 11, radius: 42, tick: 0.3, heal: 0.6 },
+  },
+  wrath: {
+    name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,
+    desc: 'Град молний, каждая перескакивает ещё на двух врагов рядом.',
+    base: { dmg: 46, cd: 1.2, count: 6, splash: 18, chain: 2 },
+  },
+  axewhirl: {
+    name: 'Вихрь секир', icon: 'iAxeWhirl', kind: 'axewhirl', from: 'axe', needs: 'armor', evolved: true, max: 1,
+    desc: 'Секиры раскручиваются спиралью вокруг героя и возвращаются.',
+    base: { dmg: 42, cd: 2.6, count: 4, range: 70, life: 2.4 },
+  },
+};
+Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
 // Passives: each level adds `per` to hero stat `stat`.
 const PASSIVES = {
@@ -392,6 +426,8 @@ const R = {
   stone:   ['#1f2030', '#383a52', '#595d7c', '#868ca8', '#bcc2d8'],
   moss:    ['#183418', '#2f5e28', '#4f8f3a', '#7cbb52'],
   ember:   ['#6e180c', '#c83c18', '#ff7a24', '#ffc54a', '#fff3b8'],
+  phoenix: ['#7a1236', '#d2304a', '#ff7a5a', '#ffd27a', '#ffffff'],
+  starG:   ['#8a4a0a', '#e09a1a', '#ffd54a', '#fff2a8', '#ffffff'],
   arcane:  ['#2e1060', '#6a32c8', '#a979ff', '#e2ccff', '#ffffff'],
   ice:     ['#163a62', '#2b73ad', '#5dbfe9', '#b9efff', '#ffffff'],
   red:     ['#40091a', '#861b2c', '#cc3434', '#ff6e5e', '#ffcabd'],
@@ -710,12 +746,31 @@ function mkBlade() {
   return PF.outline(p, { ink: '#0b2340', amount: 0.6 });
 }
 
-function mkFlame(f) {
+function starPts(cx, cy, R, r, n = 5, rot = -Math.PI / 2) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, rr = i % 2 ? r : R; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+  return pts;
+}
+function mkStar() {
+  const p = PF.create(13, 13);
+  PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
+  PF.px(p, 6, 6, '#ffffff'); PF.px(p, 5, 7, R.starG[3]);
+  return PF.outline(p, { ink: '#5a2a00', amount: 0.5 });
+}
+function mkBladeBig() {
+  const p = PF.create(13, 17);
+  PF.poly(p, [[6.5, 0], [12.5, 7], [6.5, 16.5], [0.5, 7]], R.ice, { sideShade: -0.8, vShade: 0.6 });
+  PF.poly(p, [[6.5, 3], [9.5, 7], [6.5, 12.5], [3.5, 7]], R.ice.slice(2), { sideShade: -0.8, rim: false });
+  PF.line(p, 6, 3, 6, 12, '#ffffff');
+  return PF.outline(p, { ink: '#0b2340', amount: 0.55 });
+}
+
+function mkFlame(f, ramp = R.ember) {
   const p = PF.create(7, 10);
   const s = [0, 1, 0.4][f];
-  PF.ellipse(p, 3.5, 6.5, 3, 3.2, R.ember, { rim: false, bias: 0.55 });
-  PF.poly(p, [[0.8, 6], [3.5 + s, 0], [6.2, 6]], R.ember, { rim: false, flat: 0.75 });
-  PF.ellipse(p, 3.5, 7, 1.4, 1.8, R.ember.slice(3), { rim: false });
+  PF.ellipse(p, 3.5, 6.5, 3, 3.2, ramp, { rim: false, bias: 0.55 });
+  PF.poly(p, [[0.8, 6], [3.5 + s, 0], [6.2, 6]], ramp, { rim: false, flat: 0.75 });
+  PF.ellipse(p, 3.5, 7, 1.4, 1.8, ramp.slice(3), { rim: false });
   return p;
 }
 
@@ -821,6 +876,21 @@ const ICON_MAKERS = {
   iArea: p => { PF.poly(p, [[7, 0.5], [10.5, 5], [9.5, 15], [4.5, 15], [3.5, 5]], R.ice, { sideShade: -0.8 }); PF.poly(p, [[12.5, 5], [15, 9], [14, 15], [10, 15], [10.5, 9]], R.ice, { sideShade: -0.8 });
     PF.poly(p, [[2, 8], [4, 11], [4, 15], [0.5, 15], [0.5, 11]], R.ice, { sideShade: -0.8 }); PF.line(p, 6, 3, 6, 12, R.ice[4]); },
   iBread: p => { PF.ellipse(p, 8, 9, 7, 5, R.bread); for (const x of [5, 8, 11]) PF.line(p, x - 1, 6, x + 1, 9, R.bread[1]); PF.px(p, 4, 6, R.bread[4]); },
+  iStarfall: p => { PF.poly(p, starPts(9, 8.5, 6.8, 3), R.starG, { bias: 0.38, sideShade: -0.5 });
+    PF.line(p, 1, 1, 4, 4, R.starG[3]); PF.line(p, 1, 5, 3, 7, R.starG[2]); PF.line(p, 5, 0, 7, 2, R.starG[2]); PF.px(p, 8, 8, '#ffffff'); },
+  iMaelstrom: p => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = 8 + Math.cos(a) * 5.2, y = 8 + Math.sin(a) * 5.2;
+      PF.poly(p, [[x, y - 2.3], [x + 1.8, y], [x, y + 2.3], [x - 1.8, y]], R.ice, { sideShade: -0.8 }); }
+    PF.ellipse(p, 8, 8, 1.8, 1.8, R.ice.slice(2), { rim: false }); },
+  iPhoenix: p => { PF.poly(p, [[8, 4], [1, 1], [3, 7], [0.5, 9], [5, 10], [8, 15.5], [11, 10], [15.5, 9], [13, 7], [15, 1]], R.phoenix, { bias: 0.3 });
+    PF.ellipse(p, 8, 7.5, 2.2, 3, R.starG, { rim: false }); PF.px(p, 8, 6, '#ffffff'); },
+  iWrath: p => { PF.ellipse(p, 6, 3.5, 4, 2.8, R.stone); PF.ellipse(p, 10.5, 3.5, 4.5, 3.2, R.stone);
+    PF.poly(p, [[6, 5], [3, 10], [5.5, 10], [4, 15.5], [9, 8.5], [6.5, 8.5], [8, 5]], R.gold, { bias: 0.6 });
+    PF.poly(p, [[11.5, 6], [9.5, 10], [11.5, 10], [10.5, 14], [14.5, 9], [12.5, 9], [13.5, 6]], R.gold, { bias: 0.6 }); },
+  iAxeWhirl: p => { for (const sg of [1, -1]) {
+      PF.capsule(p, 8 - sg * 6, 14.5, 8 + sg * 4, 3.5, 1, 1, R.wood);
+      const x = 8 + sg * 4;
+      PF.poly(p, [[x - sg * 2, 4], [x, 0.5], [x + sg * 4, 1], [x + sg * 5, 6], [x + sg * 3, 8]], R.steel, { vShade: 0.9 }); }
+    PF.ellipse(p, 8, 9, 1.4, 1.4, R.gold, { rim: false }); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -844,6 +914,9 @@ const SPRITES = {
   axe:      { n: 1, make: mkAxe },
   blade:    { n: 1, make: mkBlade },
   flame:    { n: 3, make: mkFlame },
+  flameP:   { n: 3, make: f => mkFlame(f, R.phoenix.slice(0, 4)) },
+  star:     { n: 1, make: mkStar },
+  bladeBig: { n: 1, make: mkBladeBig },
   tuft:     { n: 3, make: mkTuft },
   flowerY:  { n: 1, make: () => mkFlower(R.petalY) },
   flowerP:  { n: 1, make: () => mkFlower(R.petalV) },
@@ -886,7 +959,7 @@ function createGame(seed, opts = {}) {
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], gems: [], pickups: [], fx: [],
     kills: 0, pendingLevels: 0, pendingChests: 0,
-    spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextSwarm: CONFIG.swarmEvery,
+    spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
@@ -986,6 +1059,12 @@ function spawnSystem(s, dt) {
     }
     s.events.push('swarm');
   }
+  if (s.t >= s.nextElite) {
+    s.nextElite += CONFIG.elite.every;
+    const e = spawnEnemy(s, pickEnemyType(s));
+    e.elite = true; e.hp *= CONFIG.elite.hpMul; e.maxHp = e.hp; e.r *= 1.6; e.xp *= CONFIG.elite.xpMul; e.speed *= 0.85;
+    s.events.push('elite');
+  }
   if (s.t >= s.nextBoss) {
     s.nextBoss += CONFIG.bossEvery;
     s.boss = spawnEnemy(s, 'golem');
@@ -1074,7 +1153,9 @@ function enemySystem(s, dt) {
       dx = h.x - e.x; dy = h.y - e.y;
     }
     const d = Math.hypot(dx, dy) || 1;
-    let vx = dx / d * e.speed, vy = dy / d * e.speed;
+    const spd = e.slowT > 0 ? e.speed * 0.45 : e.speed;
+    if (e.slowT > 0) e.slowT -= dt;
+    let vx = dx / d * spd, vy = dy / d * spd;
     if (ENEMIES[e.type].wobble) {
       const w = Math.sin(s.t * 6 + e.phase) * 18;
       vx += -dy / d * w; vy += dx / d * w;
@@ -1113,7 +1194,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   const crit = s.rng() < CONFIG.critChance;
   dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   e.hp -= dmg; e.flash = 0.1;
-  if (kb && !e.boss) { const k = crit ? kb * 1.8 : kb; e.kbx += nx * k; e.kby += ny * k; }
+  if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
   addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, crit, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
   if (e.hp <= 0) killEnemy(s, e);
@@ -1122,9 +1203,9 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 function killEnemy(s, e) {
   e.dead = true; s.kills++;
   dropGem(s, e.x, e.y, e.xp);
-  if (e.boss) {
+  if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
-    s.events.push('bossdown');
+    s.events.push(e.boss ? 'bossdown' : 'elitedown');
   } else if (s.rng() < CONFIG.potionChance) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
   } else if (s.rng() < CONFIG.magnetChance) {
@@ -1156,11 +1237,21 @@ function nearestEnemies(s, n) {
   return list.slice(0, n).map(p => p[1]);
 }
 
+function nearestTo(s, x, y, r, skip) {
+  let best = null, bd = r;
+  forEnemiesNear(s, x, y, r, e => {
+    if (skip && skip.has(e.id)) return;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d < bd) { bd = d; best = e; }
+  });
+  return best;
+}
+
 function weaponSystem(s, dt) {
   const h = s.hero, st = s.stats;
   for (const w of s.weapons) {
     const ws = w.st;
-    switch (w.id) {
+    switch (WEAPONS[w.id].kind || w.id) {
       case 'bolt': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -1172,7 +1263,8 @@ function weaponSystem(s, dt) {
           let a = Math.atan2(t.y - h.y, t.x - h.x);
           if (i >= targets.length) a += (s.rng() - 0.5) * 0.5;
           s.projectiles.push({ kind: 'bolt', x: h.x, y: h.y - 2, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed,
-            dmg: ws.dmg, pierce: ws.pierce, r: 3 * st.area, life: 1.6, hit: new Set(), kb: 40 });
+            dmg: ws.dmg, pierce: ws.pierce, r: (ws.homing ? 4 : 3) * st.area, life: ws.homing ? 2.2 : 1.6, hit: new Set(), kb: 40,
+            homing: ws.homing || 0, star: !!ws.homing, seek: 0 });
         }
         s.events.push('shoot');
         break;
@@ -1200,7 +1292,23 @@ function weaponSystem(s, dt) {
           const t = vis.splice(Math.floor(s.rng() * vis.length), 1)[0];
           const tx = t.x, ty = t.y;
           addFx(s, { type: 'zap', x: tx, y: ty, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
-          forEnemiesNear(s, tx, ty, ws.splash * st.area, e => damageEnemy(s, e, ws.dmg, 0, 0, 0));
+          const struck = new Set();
+          forEnemiesNear(s, tx, ty, ws.splash * st.area, e => { struck.add(e.id); damageEnemy(s, e, ws.dmg, 0, 0, 0); });
+          // evolved: the bolt jumps on to nearby enemies
+          let fx = tx, fy = ty;
+          for (let c = 0; c < (ws.chain || 0); c++) {
+            let best = null, bd = 45;
+            forEnemiesNear(s, fx, fy, 45, e => {
+              if (struck.has(e.id)) return;
+              const d = Math.hypot(e.x - fx, e.y - fy);
+              if (d < bd) { bd = d; best = e; }
+            });
+            if (!best) break;
+            struck.add(best.id);
+            addFx(s, { type: 'zap', x: best.x, y: best.y, fromX: fx, fromY: fy, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
+            fx = best.x; fy = best.y;
+            damageEnemy(s, best, ws.dmg * 0.7, 0, 0, 0);
+          }
         }
         s.events.push('zap');
         break;
@@ -1212,9 +1320,10 @@ function weaponSystem(s, dt) {
           const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2;
           const bx = h.x + Math.cos(a) * R, by = h.y + Math.sin(a) * R;
           w.blades.push({ x: bx, y: by, a });
-          forEnemiesNear(s, bx, by, 4 * st.area, e => {
+          forEnemiesNear(s, bx, by, (ws.slow ? 5 : 4) * st.area, e => {
             if (e.orbitCd > 0) return;
             e.orbitCd = ws.hitCd;
+            if (ws.slow) e.slowT = ws.slow;
             const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
             damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 90);
           });
@@ -1226,10 +1335,25 @@ function weaponSystem(s, dt) {
         w.tick -= dt;
         if (w.tick > 0) break;
         w.tick = Math.max(0.15, ws.tick);
+        let burned = 0;
         forEnemiesNear(s, h.x, h.y, w.radius, e => {
           const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
           damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 25);
+          burned++;
         });
+        if (ws.heal && burned) h.hp = Math.min(h.maxHp, h.hp + ws.heal);
+        break;
+      }
+      case 'axewhirl': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        w.cd = ws.cd * st.cd;
+        for (let i = 0; i < ws.count; i++) {
+          s.projectiles.push({ kind: 'whirl', x: h.x, y: h.y, vx: 0, vy: 0, a0: i / ws.count * Math.PI * 2, age: 0,
+            range: ws.range * st.area, life: ws.life, maxLife: ws.life, dmg: ws.dmg, pierce: 1e9, r: 7 * st.area,
+            rot: 0, spin: 16, hitT: new Map(), kb: 60 });
+        }
+        s.events.push('throw');
         break;
       }
     }
@@ -1239,11 +1363,37 @@ function weaponSystem(s, dt) {
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
-    if (p.g) p.vy += p.g * dt;
-    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.kind === 'whirl') {
+      // spiral out and back around the hero
+      p.age += dt;
+      const k = p.age / p.maxLife, R = p.range * Math.sin(Math.PI * Math.min(1, k)), a = p.a0 + p.age * 4.2;
+      const nx = h.x + Math.cos(a) * R, ny = h.y + Math.sin(a) * R * 0.85;
+      p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; p.x = nx; p.y = ny;
+    } else {
+      if (p.g) p.vy += p.g * dt;
+      if (p.homing) {
+        p.seek -= dt;
+        if (p.seek <= 0) { p.seek = 0.12; const t = nearestTo(s, p.x, p.y, 90, p.hit); p.tx = t ? t.x : null; p.ty = t ? t.y : null; }
+        if (p.tx != null) {
+          const sp = Math.hypot(p.vx, p.vy), cur = Math.atan2(p.vy, p.vx), want = Math.atan2(p.ty - p.y, p.tx - p.x);
+          let da = want - cur; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+          const na = cur + Math.max(-7 * dt, Math.min(7 * dt, da));
+          p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp;
+        }
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
     p.life -= dt;
     if (p.spin) p.rot += p.spin * dt;
     forEnemiesNear(s, p.x, p.y, p.r, e => {
+      if (p.hitT) {   // re-hits allowed every 0.4 s
+        const last = p.hitT.get(e.id);
+        if (last !== undefined && s.t - last < 0.4) return;
+        p.hitT.set(e.id, s.t);
+        const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+        damageEnemy(s, e, p.dmg, (e.x - h.x) / d, (e.y - h.y) / d, p.kb);
+        return;
+      }
       if (p.hit.has(e.id) || p.pierce <= 0) return;
       p.hit.add(e.id);
       const sp = Math.hypot(p.vx, p.vy) || 1;
@@ -1252,7 +1402,7 @@ function projectileSystem(s, dt) {
       if (p.pierce <= 0) return false;
     });
     if (p.pierce <= 0) p.life = 0;
-    if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0;
+    if (p.kind !== 'whirl' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
   }
   s.projectiles = s.projectiles.filter(p => p.life > 0);
 }
@@ -1355,10 +1505,10 @@ function fxSystem(s, dt) {
 
 function getUpgradeChoices(s, n = 3) {
   const pool = [];
-  const owned = new Set(s.weapons.map(w => w.id));
+  const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
   for (const w of s.weapons) if (w.level < WEAPONS[w.id].max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
   if (s.weapons.length < CONFIG.maxWeapons)
-    for (const id in WEAPONS) if (!owned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
+    for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
   const pCount = Object.keys(s.passives).length;
   for (const id in PASSIVES) {
     const lvl = s.passives[id] || 0;
@@ -1377,18 +1527,62 @@ function getUpgradeChoices(s, n = 3) {
   return out;
 }
 
-function describeChoice(c) {
+// Evolutions available right now: a maxed weapon whose partner passive is owned
+function getEvolutions(s) {
+  const out = [];
+  for (const w of s.weapons) {
+    if (w.level < WEAPONS[w.id].max) continue;
+    for (const id in WEAPONS_EVOLVED) {
+      const ev = WEAPONS_EVOLVED[id];
+      if (ev.from === w.id && s.passives[ev.needs]) out.push({ kind: 'evolve', id, from: w.id });
+    }
+  }
+  return out;
+}
+
+// A chest evolves a weapon when it can, otherwise it offers normal upgrades
+function getChestChoices(s) {
+  const ev = getEvolutions(s);
+  return ev.length ? ev : getUpgradeChoices(s, 3);
+}
+
+function evolutionOf(weaponId) {
+  for (const id in WEAPONS_EVOLVED) if (WEAPONS_EVOLVED[id].from === weaponId) return WEAPONS_EVOLVED[id];
+  return null;
+}
+
+function describeChoice(c, s) {
   if (c.kind === 'heal') return { name: HEAL_OPTION.name, icon: HEAL_OPTION.icon, badge: '', text: HEAL_OPTION.text };
+  if (c.kind === 'evolve') {
+    const d = WEAPONS[c.id];
+    return { name: d.name, icon: d.icon, badge: 'Эволюция', text: d.desc };
+  }
   const def = c.kind === 'weapon' ? WEAPONS[c.id] : PASSIVES[c.id];
-  let text;
-  if (c.kind === 'weapon') text = c.level === 1 ? def.desc : def.levels[c.level - 2].text;
-  else text = def.text;
-  return { name: def.name, icon: def.icon, badge: c.level === 1 ? 'Новое' : 'Ур. ' + c.level, text };
+  let text, hint = '';
+  if (c.kind === 'weapon') {
+    text = c.level === 1 ? def.desc : def.levels[c.level - 2].text;
+    const ev = evolutionOf(c.id);
+    if (ev) hint = `Эволюция: максимум + «${PASSIVES[ev.needs].name}»`;
+  } else {
+    text = def.text;
+    const owned = s ? s.weapons.map(w => w.id) : [];
+    for (const wid of owned) {
+      const ev = evolutionOf(wid);
+      if (ev && ev.needs === c.id) { hint = `Ключ к эволюции «${WEAPONS[wid].name}»`; break; }
+    }
+  }
+  return { name: def.name, icon: def.icon, badge: c.level === 1 ? 'Новое' : 'Ур. ' + c.level, text, hint };
 }
 
 function applyUpgrade(s, c) {
   const h = s.hero;
   if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
+  if (c.kind === 'evolve') {
+    const w = s.weapons.find(x => x.id === c.from);
+    if (w) { w.id = c.id; w.level = 1; w.st = weaponStats(c.id, 1); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    s.events.push('evolve');
+    return;
+  }
   if (c.kind === 'weapon') {
     const w = s.weapons.find(x => x.id === c.id);
     if (!w) addWeapon(s, c.id);
@@ -1542,16 +1736,18 @@ function createRenderer(canvas) {
       }
 
     // aura: warm disc with a ring of dancing flames
-    for (const w of s.weapons) if (w.id === 'aura' && !s.over) {
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
+      if (s.over) break;
+      const phx = w.id === 'phoenix';
       const R = w.radius * PPU, cx = X(h.x), cy = Y(h.y) + 6;
-      l.fillStyle = 'rgba(255,170,60,0.12)';
+      l.fillStyle = phx ? 'rgba(255,90,90,0.14)' : 'rgba(255,170,60,0.12)';
       l.beginPath(); l.ellipse(cx, cy, R, R * 0.78, 0, 0, Math.PI * 2); l.fill();
       l.fillStyle = 'rgba(255,200,90,0.10)';
       l.beginPath(); l.ellipse(cx, cy, R * 0.65, R * 0.5, 0, 0, Math.PI * 2); l.fill();
       const n = Math.max(8, Math.floor(R / 5));
       for (let i = 0; i < n; i++) {
         const a = i / n * Math.PI * 2 + s.t * 0.9;
-        spr('flame', Math.floor(s.t * 10 + i), cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.78 - 4);
+        spr(phx ? 'flameP' : 'flame', Math.floor(s.t * 10 + i), cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.78 - 4);
       }
     }
 
@@ -1605,11 +1801,25 @@ function createRenderer(canvas) {
       const fr = Math.floor(s.t * (d.wobble ? 12 : 7) + a.phase);
       const bob = d.ghost ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
       if (a.boss) glow(sx, sy, 36, 'rgba(255,120,40,A)', 0.12);
+      if (a.elite) {
+        const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((fr % list.length) + list.length) % list.length];
+        const flip = h.x < a.x, img = a.flash > 0 ? (flip ? im.wf : im.wn) : (flip ? im.f : im.n);
+        glow(sx, sy, 26, 'rgba(255,210,80,A)', 0.35 + Math.sin(s.t * 6) * 0.1);
+        const dw = Math.round(im.w * k), dh = Math.round(im.h * k);
+        if (d.ghost) l.globalAlpha = 0.85;
+        l.drawImage(img, Math.round(sx - dw / 2), Math.round(sy + bob - dh / 2 - (k - 1) * 4), dw, dh);
+        l.globalAlpha = 1;
+        // crown marker
+        l.fillStyle = '#ffd54a'; const cy0 = Math.round(sy - dh / 2 - (k - 1) * 4 - 5);
+        l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
+        continue;
+      }
       spr(d.sprite, fr, sx, sy + bob, h.x < a.x, a.flash > 0, d.ghost ? 0.85 : undefined);
     }
 
     // orbit blades with a faint trail
-    for (const w of s.weapons) if (w.id === 'orbit' && !s.over) {
+    for (const w of s.weapons) if ((WEAPONS[w.id].kind === 'orbit' || w.id === 'orbit') && !s.over) {
+      const big = w.id === 'maelstrom';
       const R = w.st.radius * s.stats.area * PPU;
       for (const b of w.blades) {
         for (let k = 1; k <= 3; k++) {
@@ -1617,23 +1827,24 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(185,239,255,${0.35 - k * 0.1})`;
           l.fillRect(Math.round(X(h.x) + Math.cos(ta) * R) - 1, Math.round(Y(h.y) + Math.sin(ta) * R) - 1, 3, 3);
         }
-        spr('blade', 0, X(b.x), Y(b.y));
+        spr(big ? 'bladeBig' : 'blade', 0, X(b.x), Y(b.y));
       }
     }
 
     // projectiles
     l.globalCompositeOperation = 'lighter';
+    for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'bolt') {
-      glow(X(p.x), Y(p.y), 9, 'rgba(160,100,255,A)', 0.5);
+      glow(X(p.x), Y(p.y), p.star ? 11 : 9, p.star ? 'rgba(255,200,80,A)' : 'rgba(160,100,255,A)', 0.5);
       for (let k = 1; k <= 3; k++) {
-        l.fillStyle = `rgba(185,140,255,${0.5 - k * 0.13})`;
+        l.fillStyle = p.star ? `rgba(255,220,120,${0.55 - k * 0.13})` : `rgba(185,140,255,${0.5 - k * 0.13})`;
         l.fillRect(Math.round(X(p.x - p.vx * 0.012 * k)) - 1, Math.round(Y(p.y - p.vy * 0.012 * k)) - 1, 3 - (k > 2), 3 - (k > 2));
       }
     }
     l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
-      if (p.kind === 'bolt') spr('bolt', 0, X(p.x), Y(p.y));
-      else if (p.kind === 'axe') {
+      if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'axe' || p.kind === 'whirl') {
         const sa = SP.axe[0];
         l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(Math.round(p.rot / (Math.PI / 4)) * (Math.PI / 4));
         l.drawImage(p.vx < 0 ? sa.f : sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
@@ -1674,12 +1885,13 @@ function createRenderer(canvas) {
       } else if (f.type === 'zap') {
         const rng = makeRng(f.seed + Math.floor(s.t * 30));
         const tx = X(f.x), ty = Y(f.y);
-        const sx0 = tx + (rng() - 0.5) * 30;
-        const pts = [[sx0, 0]];
-        const steps = 9;
+        const chain = f.fromX !== undefined;
+        const sx0 = chain ? X(f.fromX) : tx + (rng() - 0.5) * 30, sy0 = chain ? Y(f.fromY) : 0;
+        const pts = [[sx0, sy0]];
+        const steps = chain ? 5 : 9;
         for (let i = 1; i <= steps; i++) {
           const k = i / steps;
-          pts.push([sx0 + (tx - sx0) * k + (i < steps ? (rng() - 0.5) * 14 : 0), ty * k]);
+          pts.push([sx0 + (tx - sx0) * k + (i < steps ? (rng() - 0.5) * (chain ? 8 : 14) : 0), sy0 + (ty - sy0) * k]);
         }
         const fade = 1 - f.t / f.life;
         l.globalAlpha = fade;
@@ -1839,6 +2051,8 @@ function createAudio() {
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
+    evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
+    elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
     chest:   [200, () => { [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.14, 'triangle', 0.05, i * 0.08)); }],
     boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
     bossdown:[500, () => { tone(400, 40, 0.6, 'square', 0.06); }],
@@ -1936,19 +2150,21 @@ function startGame() {
 
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
-  const choices = getUpgradeChoices(game, 3);
+  const choices = isChest ? getChestChoices(game) : getUpgradeChoices(game, 3);
+  const isEvo = choices[0] && choices[0].kind === 'evolve';
   mode = 'choice';
   input.reset();
   openPanel(`
-    <h2>${isChest ? 'Сундук стража!' : 'Новый уровень!'}</h2>
-    <p class="sub">${isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
+    <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
+    <p class="sub">${isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
     <div class="cards">${choices.map((c, i) => {
-      const d = describeChoice(c);
+      const d = describeChoice(c, game);
       return `<button class="card" data-i="${i}">
         <img src="${icon(d.icon)}" alt="">
         <span class="cname">${d.name}</span>
-        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : ''}">${d.badge}</span>` : ''}
+        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : ''}">${d.badge}</span>` : ''}
         <span class="ctext">${d.text}</span>
+        ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
     }).join('')}</div>
   `, 'choice');
@@ -2033,12 +2249,15 @@ function updateHud() {
 
 // ---------- loop ----------
 
-const SHAKE = { hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2 };
+const SHAKE = { hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
   magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
+  elite: ['Элитный враг несёт сундук', ''],
+  elitedown: ['Элита повержена! Забери сундук', 'good'],
+  evolve: ['Оружие переродилось!', 'good'],
 };
 let bannerTimer = 0;
 function showBanner(text, cls) {

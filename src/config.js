@@ -19,6 +19,7 @@ const CONFIG = {
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
   critChance: 0.08, critMult: 2,
   levelUpWave: { radius: 48, push: 260 },
+  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -85,6 +86,37 @@ const WEAPONS = {
     ],
   },
 };
+
+// Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
+// `kind` reuses a base behaviour in core.js; extra flags switch on the evolved twist.
+const WEAPONS_EVOLVED = {
+  starfall: {
+    name: 'Звёздный ливень', icon: 'iStarfall', kind: 'bolt', from: 'bolt', needs: 'tome', evolved: true, max: 1,
+    desc: 'Золотые звёзды сами доворачивают к врагам и прошивают их насквозь.',
+    base: { dmg: 26, cd: 0.45, speed: 210, count: 4, pierce: 4, homing: 1 },
+  },
+  maelstrom: {
+    name: 'Ледяной вихрь', icon: 'iMaelstrom', kind: 'orbit', from: 'orbit', needs: 'area', evolved: true, max: 1,
+    desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются.',
+    base: { dmg: 20, count: 6, radius: 34, spin: 3.8, hitCd: 0.35, slow: 1.2 },
+  },
+  phoenix: {
+    name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
+    desc: 'Широкий круг огня жжёт чаще и лечит героя, пока кого-то жжёт.',
+    base: { dmg: 11, radius: 42, tick: 0.3, heal: 0.6 },
+  },
+  wrath: {
+    name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,
+    desc: 'Град молний, каждая перескакивает ещё на двух врагов рядом.',
+    base: { dmg: 46, cd: 1.2, count: 6, splash: 18, chain: 2 },
+  },
+  axewhirl: {
+    name: 'Вихрь секир', icon: 'iAxeWhirl', kind: 'axewhirl', from: 'axe', needs: 'armor', evolved: true, max: 1,
+    desc: 'Секиры раскручиваются спиралью вокруг героя и возвращаются.',
+    base: { dmg: 42, cd: 2.6, count: 4, range: 70, life: 2.4 },
+  },
+};
+Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
 // Passives: each level adds `per` to hero stat `stat`.
 const PASSIVES = {

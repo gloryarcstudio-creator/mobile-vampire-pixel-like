@@ -31,6 +31,8 @@ function createAudio() {
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
+    evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
+    elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
     chest:   [200, () => { [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.14, 'triangle', 0.05, i * 0.08)); }],
     boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
     bossdown:[500, () => { tone(400, 40, 0.6, 'square', 0.06); }],

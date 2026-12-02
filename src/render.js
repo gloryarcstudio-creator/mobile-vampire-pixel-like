@@ -139,16 +139,18 @@ function createRenderer(canvas) {
       }
 
     // aura: warm disc with a ring of dancing flames
-    for (const w of s.weapons) if (w.id === 'aura' && !s.over) {
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
+      if (s.over) break;
+      const phx = w.id === 'phoenix';
       const R = w.radius * PPU, cx = X(h.x), cy = Y(h.y) + 6;
-      l.fillStyle = 'rgba(255,170,60,0.12)';
+      l.fillStyle = phx ? 'rgba(255,90,90,0.14)' : 'rgba(255,170,60,0.12)';
       l.beginPath(); l.ellipse(cx, cy, R, R * 0.78, 0, 0, Math.PI * 2); l.fill();
       l.fillStyle = 'rgba(255,200,90,0.10)';
       l.beginPath(); l.ellipse(cx, cy, R * 0.65, R * 0.5, 0, 0, Math.PI * 2); l.fill();
       const n = Math.max(8, Math.floor(R / 5));
       for (let i = 0; i < n; i++) {
         const a = i / n * Math.PI * 2 + s.t * 0.9;
-        spr('flame', Math.floor(s.t * 10 + i), cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.78 - 4);
+        spr(phx ? 'flameP' : 'flame', Math.floor(s.t * 10 + i), cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.78 - 4);
       }
     }
 
@@ -202,11 +204,25 @@ function createRenderer(canvas) {
       const fr = Math.floor(s.t * (d.wobble ? 12 : 7) + a.phase);
       const bob = d.ghost ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
       if (a.boss) glow(sx, sy, 36, 'rgba(255,120,40,A)', 0.12);
+      if (a.elite) {
+        const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((fr % list.length) + list.length) % list.length];
+        const flip = h.x < a.x, img = a.flash > 0 ? (flip ? im.wf : im.wn) : (flip ? im.f : im.n);
+        glow(sx, sy, 26, 'rgba(255,210,80,A)', 0.35 + Math.sin(s.t * 6) * 0.1);
+        const dw = Math.round(im.w * k), dh = Math.round(im.h * k);
+        if (d.ghost) l.globalAlpha = 0.85;
+        l.drawImage(img, Math.round(sx - dw / 2), Math.round(sy + bob - dh / 2 - (k - 1) * 4), dw, dh);
+        l.globalAlpha = 1;
+        // crown marker
+        l.fillStyle = '#ffd54a'; const cy0 = Math.round(sy - dh / 2 - (k - 1) * 4 - 5);
+        l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
+        continue;
+      }
       spr(d.sprite, fr, sx, sy + bob, h.x < a.x, a.flash > 0, d.ghost ? 0.85 : undefined);
     }
 
     // orbit blades with a faint trail
-    for (const w of s.weapons) if (w.id === 'orbit' && !s.over) {
+    for (const w of s.weapons) if ((WEAPONS[w.id].kind === 'orbit' || w.id === 'orbit') && !s.over) {
+      const big = w.id === 'maelstrom';
       const R = w.st.radius * s.stats.area * PPU;
       for (const b of w.blades) {
         for (let k = 1; k <= 3; k++) {
@@ -214,23 +230,24 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(185,239,255,${0.35 - k * 0.1})`;
           l.fillRect(Math.round(X(h.x) + Math.cos(ta) * R) - 1, Math.round(Y(h.y) + Math.sin(ta) * R) - 1, 3, 3);
         }
-        spr('blade', 0, X(b.x), Y(b.y));
+        spr(big ? 'bladeBig' : 'blade', 0, X(b.x), Y(b.y));
       }
     }
 
     // projectiles
     l.globalCompositeOperation = 'lighter';
+    for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'bolt') {
-      glow(X(p.x), Y(p.y), 9, 'rgba(160,100,255,A)', 0.5);
+      glow(X(p.x), Y(p.y), p.star ? 11 : 9, p.star ? 'rgba(255,200,80,A)' : 'rgba(160,100,255,A)', 0.5);
       for (let k = 1; k <= 3; k++) {
-        l.fillStyle = `rgba(185,140,255,${0.5 - k * 0.13})`;
+        l.fillStyle = p.star ? `rgba(255,220,120,${0.55 - k * 0.13})` : `rgba(185,140,255,${0.5 - k * 0.13})`;
         l.fillRect(Math.round(X(p.x - p.vx * 0.012 * k)) - 1, Math.round(Y(p.y - p.vy * 0.012 * k)) - 1, 3 - (k > 2), 3 - (k > 2));
       }
     }
     l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
-      if (p.kind === 'bolt') spr('bolt', 0, X(p.x), Y(p.y));
-      else if (p.kind === 'axe') {
+      if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'axe' || p.kind === 'whirl') {
         const sa = SP.axe[0];
         l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(Math.round(p.rot / (Math.PI / 4)) * (Math.PI / 4));
         l.drawImage(p.vx < 0 ? sa.f : sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
@@ -271,12 +288,13 @@ function createRenderer(canvas) {
       } else if (f.type === 'zap') {
         const rng = makeRng(f.seed + Math.floor(s.t * 30));
         const tx = X(f.x), ty = Y(f.y);
-        const sx0 = tx + (rng() - 0.5) * 30;
-        const pts = [[sx0, 0]];
-        const steps = 9;
+        const chain = f.fromX !== undefined;
+        const sx0 = chain ? X(f.fromX) : tx + (rng() - 0.5) * 30, sy0 = chain ? Y(f.fromY) : 0;
+        const pts = [[sx0, sy0]];
+        const steps = chain ? 5 : 9;
         for (let i = 1; i <= steps; i++) {
           const k = i / steps;
-          pts.push([sx0 + (tx - sx0) * k + (i < steps ? (rng() - 0.5) * 14 : 0), ty * k]);
+          pts.push([sx0 + (tx - sx0) * k + (i < steps ? (rng() - 0.5) * (chain ? 8 : 14) : 0), sy0 + (ty - sy0) * k]);
         }
         const fade = 1 - f.t / f.life;
         l.globalAlpha = fade;

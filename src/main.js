@@ -70,19 +70,21 @@ function startGame() {
 
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
-  const choices = getUpgradeChoices(game, 3);
+  const choices = isChest ? getChestChoices(game) : getUpgradeChoices(game, 3);
+  const isEvo = choices[0] && choices[0].kind === 'evolve';
   mode = 'choice';
   input.reset();
   openPanel(`
-    <h2>${isChest ? 'Сундук стража!' : 'Новый уровень!'}</h2>
-    <p class="sub">${isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
+    <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
+    <p class="sub">${isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
     <div class="cards">${choices.map((c, i) => {
-      const d = describeChoice(c);
+      const d = describeChoice(c, game);
       return `<button class="card" data-i="${i}">
         <img src="${icon(d.icon)}" alt="">
         <span class="cname">${d.name}</span>
-        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : ''}">${d.badge}</span>` : ''}
+        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : ''}">${d.badge}</span>` : ''}
         <span class="ctext">${d.text}</span>
+        ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
     }).join('')}</div>
   `, 'choice');
@@ -167,12 +169,15 @@ function updateHud() {
 
 // ---------- loop ----------
 
-const SHAKE = { hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2 };
+const SHAKE = { hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
   magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
+  elite: ['Элитный враг несёт сундук', ''],
+  elitedown: ['Элита повержена! Забери сундук', 'good'],
+  evolve: ['Оружие переродилось!', 'good'],
 };
 let bannerTimer = 0;
 function showBanner(text, cls) {
