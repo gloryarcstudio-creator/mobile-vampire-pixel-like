@@ -21,9 +21,10 @@ function createGame(seed, opts = {}) {
             facing: 1, moving: false, iframes: 0, hurt: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
-    enemies: [], projectiles: [], gems: [], pickups: [], fx: [],
+    enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     kills: 0, pendingLevels: 0, pendingChests: 0,
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
+    dusk: false,                       // late game has begun (minute CONFIG.late.from)
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
@@ -88,11 +89,13 @@ function stepGame(s, dt, input) {
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
+  hazardSystem(s, dt);
   pickupSystem(s, dt);
   fxSystem(s, dt);
 
   // cleanup
   if (s.enemies.some(e => e.dead)) s.enemies = s.enemies.filter(e => !e.dead);
+  if (s.hazards.some(z => z.dead)) s.hazards = s.hazards.filter(z => !z.dead);
   if (s.boss && s.boss.dead) s.boss = null;
 
   if (s.god) h.hp = h.maxHp;
@@ -105,10 +108,12 @@ function stepGame(s, dt, input) {
       if (d < 90) { e.kbx += dx / d * 420; e.kby += dy / d * 420; }
     }
     addFx(s, { type: 'ring', x: h.x, y: h.y, r: 90, c: '#ffffff', t: 0, life: 0.7 });
+    clearHazards(s, h.x, h.y, 90);
     s.events.push('revive');
   }
   if (h.hp <= 0) {
     h.hp = 0; s.over = true; s.events.push('gameover');
+    clearHazards(s, h.x, h.y, 1e9);
     for (let i = 0; i < 30; i++) {
       const a = s.rng() * Math.PI * 2, v = 20 + s.rng() * 70;
       addFx(s, { type: 'spark', x: h.x, y: h.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 3 ? '#e0433f' : '#4b84e6', t: 0, life: 0.6 + s.rng() * 0.6 });
@@ -118,9 +123,16 @@ function stepGame(s, dt, input) {
 
 // ---------- spawning ----------
 
+// Difficulty curves: linear early, quadratic once dusk falls.
+function lateMinutes(s) { return Math.max(0, s.t / 60 - CONFIG.late.from); }
+function enemyHpMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.hpScalePerMin * m + CONFIG.late.hp * L * L; }
+function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.dmgScalePerMin * m + CONFIG.late.dmg * L * L; }
+
 function spawnSystem(s, dt) {
   const minutes = s.t / 60;
-  const rate = Math.min(CONFIG.spawn.max, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes);
+  const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
+  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes);
+  if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
   s.spawnAcc += rate * dt;
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
@@ -172,16 +184,18 @@ function spawnEnemy(s, type, x, y) {
     const R = Math.hypot(s.view.w, s.view.h) / 2 + 10 + s.rng() * 20;
     x = h.x + Math.cos(a) * R; y = h.y + Math.sin(a) * R;
   }
-  const minutes = s.t / 60;
-  const hpMul = 1 + CONFIG.hpScalePerMin * minutes;
+  const hpMul = enemyHpMul(s), dmgMul = enemyDmgMul(s);
   const e = {
     id: s.nextId++, type, x, y, r: d.r,
     hp: d.hp * hpMul, maxHp: d.hp * hpMul,
     speed: d.speed * (0.9 + s.rng() * 0.2),
-    dmg: d.dmg * (1 + CONFIG.dmgScalePerMin * minutes),
+    dmg: d.dmg * dmgMul,
     xp: d.xp, boss: !!d.boss, kbx: 0, kby: 0, flash: 0, orbitCd: 0, dead: false,
     phase: s.rng() * 10,
+    state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
+    actCd: 1 + s.rng() * 2,
   };
+  if (d.ranged) e.shotDmg = d.ranged.dmg * dmgMul;
   s.enemies.push(e);
   return e;
 }
@@ -230,12 +244,47 @@ function enemySystem(s, dt) {
       dx = h.x - e.x; dy = h.y - e.y;
     }
     const d = Math.hypot(dx, dy) || 1;
-    const spd = e.slowT > 0 ? e.speed * 0.45 : e.speed;
+    const def = ENEMIES[e.type];
+    const slow = e.slowT > 0 ? 0.45 : 1;
+    const spd = e.speed * slow;
     if (e.slowT > 0) e.slowT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
-    if (ENEMIES[e.type].wobble) {
+    if (def.wobble) {
       const w = Math.sin(s.t * 6 + e.phase) * 18;
       vx += -dy / d * w; vy += dx / d * w;
+    }
+    if (e.actCd > 0) e.actCd -= dt;
+    if (def.ranged) {
+      // keep at range, strafe, stop to cast an orb aimed where the hero stands
+      const R = def.ranged;
+      if (d < R.keep * 0.75) { vx = -vx; vy = -vy; }
+      else if (d < R.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+      if (e.state === 'cast') {
+        vx = vy = 0; e.stateT -= dt;
+        if (e.stateT <= 0) {
+          e.state = null; e.actCd = R.every * (0.85 + s.rng() * 0.3);
+          const ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
+          const ax = h.x - ox, ay = h.y - oy, al = Math.hypot(ax, ay) || 1;
+          s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false });
+          s.events.push('cast');
+        }
+      } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+    } else if (def.charge) {
+      // telegraphed dash along a lane locked at the start of the wind-up
+      const C = def.charge;
+      if (e.state === 'windup') {
+        vx = vy = 0; e.stateT -= dt;
+        if (e.stateT <= 0) { e.state = 'dash'; e.stateT = C.dash; s.events.push('charge'); }
+      } else if (e.state === 'dash') {
+        vx = e.cdx * C.speed * slow; vy = e.cdy * C.speed * slow; e.stateT -= dt;
+        if (Math.floor(e.stateT * 16) !== Math.floor((e.stateT + dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.35 });
+        if (e.stateT <= 0) { e.state = 'rest'; e.stateT = C.rest; }
+      } else if (e.state === 'rest') {
+        vx *= 0.2; vy *= 0.2; e.stateT -= dt;
+        if (e.stateT <= 0) { e.state = null; e.actCd = C.cd * (0.85 + s.rng() * 0.3); }
+      } else if (e.actCd <= 0 && d < C.range) {
+        e.state = 'windup'; e.stateT = C.windup; e.cdx = dx / d; e.cdy = dy / d;
+      }
     }
     e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
     e.kbx *= 0.86; e.kby *= 0.86;
@@ -258,11 +307,37 @@ function enemySystem(s, dt) {
     }
 
     // contact damage
-    if (h.iframes <= 0 && d < e.r + h.r) {
-      const dmg = Math.max(1, e.dmg - s.stats.armor);
-      h.hp -= dmg; h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
-      s.events.push('hurt');
+    if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
+  }
+}
+
+function hurtHero(s, dmg) {
+  const h = s.hero;
+  h.hp -= Math.max(1, dmg - s.stats.armor); h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+  s.events.push('hurt');
+}
+
+// ---------- enemy projectiles ----------
+
+function hazardSystem(s, dt) {
+  const h = s.hero;
+  for (const z of s.hazards) {
+    if (z.dead) continue;
+    z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
+    if (z.t >= z.life) { z.dead = true; continue; }
+    const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+    if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
+      z.dead = true; hurtHero(s, z.dmg);
+      addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
     }
+  }
+}
+
+function clearHazards(s, x, y, r) {
+  for (const z of s.hazards) {
+    if (z.dead || Math.hypot(z.x - x, z.y - y) > r) continue;
+    z.dead = true;
+    addFx(s, { type: 'puff', x: z.x, y: z.y, r: 3, t: 0, life: 0.3 });
   }
 }
 
@@ -280,6 +355,11 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 function killEnemy(s, e) {
   e.dead = true; s.kills++;
   dropGem(s, e.x, e.y, e.xp);
+  const sp = ENEMIES[e.type].split;
+  if (sp) for (let i = 0; i < sp.n; i++) {
+    const a = (i / sp.n) * Math.PI * 2 + s.rng(), c = spawnEnemy(s, sp.into, e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3);
+    c.kbx = Math.cos(a) * 140; c.kby = Math.sin(a) * 140; c.flash = 0.15;
+  }
   const G = CONFIG.gold;
   if (e.boss || e.elite) s.pickups.push({ kind: 'coin', x: e.x + 8, y: e.y + 4, v: e.boss ? G.boss : G.elite });
   else if (s.rng() < G.coinChance) s.pickups.push({ kind: 'coin', x: e.x + 3, y: e.y, v: G.coinMin + Math.floor(s.rng() * (G.coinMax - G.coinMin + 1)) });
@@ -301,7 +381,8 @@ function killEnemy(s, e) {
   s.events.push('kill');
 }
 
-const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8' };
+const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a' };
 
 // ---------- weapons ----------
 
@@ -575,6 +656,7 @@ function levelUpWave(s) {
     e.kbx += dx / d * k; e.kby += dy / d * k;
   }
   addFx(s, { type: 'ring', x: h.x, y: h.y, r: R, c: '#ffd54a', t: 0, life: 0.5 });
+  clearHazards(s, h.x, h.y, R);
 }
 
 // ---------- effects ----------

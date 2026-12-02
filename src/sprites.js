@@ -37,6 +37,11 @@ const R = {
   petalV:  ['#4b2780', '#8a5ad6', '#c9a6ff'],
   petalW:  ['#8f95b8', '#dfe3f5', '#ffffff'],
   bread:   ['#5a2a10', '#9a531e', '#d08838', '#f2bd66', '#ffe6a8'],
+  ooze:    ['#240c40', '#45207a', '#7038b4', '#a674ea', '#e6d0ff'],
+  goblin:  ['#1b2e12', '#36571d', '#5a8a2c', '#8ac046', '#c2e683'],
+  boar:    ['#1a0f0a', '#352015', '#553421', '#7a4d30', '#a06a44'],
+  snout:   ['#3a1a1c', '#7a3e3c', '#b0685a', '#d89a86'],
+  hex:     ['#4a0820', '#a3123e', '#ff3d6e', '#ff9fb8', '#ffffff'],
 };
 const INK = '#120a1c';
 
@@ -274,6 +279,102 @@ function mkGolem(f) {
   PF.box(p, 31, 30 + b + lift, 11, 9, R.stone, { r: 3 });
   PF.line(p, 33, 33 + b + lift, 40, 33 + b + lift, R.stone[1]);
   return PF.outline(p);
+}
+
+function mkOoze(f) {
+  const p = PF.create(26, 20);
+  const sq = [0, 0.08, 0.15, 0.06][f];
+  const rx = 10 * (1 + sq), ry = 8 * (1 - sq), cy = 19 - ry, cx = 13;
+  const clip = (x, y) => y <= 18;
+  PF.ellipse(p, cx, cy + 0.6, rx, ry + 0.6, R.ooze, { clip, bias: 0.3 });
+  // little slimes taking shape inside: it bursts into them when killed
+  for (const [x, y, r] of [[-4.5, 3, 2.4], [2, 4.5, 2.2], [-1, 0.5, 1.7]]) {
+    PF.ellipse(p, cx + x, cy + y, r * 1.2, r, R.slime.slice(1, 4), { rim: false, dither: 0.5, clip });
+    PF.px(p, cx + x + 0.5, cy + y - 0.5, R.slime[4]);
+  }
+  PF.px(p, cx - 7, cy + 1, R.ooze[4]); PF.px(p, cx + 6, cy + 4, R.ooze[3]); PF.px(p, cx - 2, cy + 6, R.ooze[4]);
+  // eyes looking right
+  const ey = Math.round(cy - 2.5);
+  for (const ex of [cx + 0.5, cx + 4.5]) {
+    PF.ellipse(p, ex + 0.5, ey + 0.5, 1.6, 2.1, ['#f6f0e1', '#ffffff'], { rim: false, flat: 1 });
+    PF.px(p, ex + 1, ey + 1, INK); PF.px(p, ex + 1, ey, INK);
+  }
+  PF.line(p, cx + 2, ey + 4, cx + 6, ey + 4, R.ooze[0]); PF.px(p, cx + 5, ey + 5, R.ooze[3]);
+  // specular
+  const top = Math.round(cy - ry);
+  PF.px(p, cx - 6, top + 3, '#ffffff'); PF.px(p, cx - 5, top + 2, '#ffffff'); PF.px(p, cx - 4, top + 2, R.ooze[4]); PF.px(p, cx - 7, top + 4, R.ooze[4]);
+  return PF.outline(p, { amount: 0.75 });
+}
+
+function mkShaman(f) {
+  const p = PF.create(22, 27);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.5, b = f % 2 ? 1 : 0;
+  // feet
+  PF.ellipse(p, 8 - sw, 25.3, 1.8, 1.1, R.goblin.slice(0, 4));
+  PF.ellipse(p, 12.5 + sw, 25.3, 1.9, 1.1, R.goblin);
+  // back arm
+  PF.capsule(p, 7, 13 + b, 4.5, 18 + b, 1.3, 1, R.rag);
+  PF.ellipse(p, 4.5, 18.6 + b, 1.2, 1.2, R.goblin.slice(0, 4));
+  // ragged robe with a belt and bone charms
+  PF.poly(p, [[6, 12 + b], [14, 12 + b], [16, 23.5], [13.5, 22.5], [11, 24.5], [8.5, 22.5], [5, 24]], R.rag, { vShade: -0.5 });
+  PF.line(p, 6.5, 17 + b, 14.5, 17 + b, R.leather[2]);
+  PF.px(p, 10, 18 + b, R.gold[2]);
+  for (let x = 7; x <= 13; x++) PF.px(p, x, 12.5 + b, x % 2 ? R.bone[3] : R.rag[0]);
+  // head: big ears, long nose, yellow eyes
+  PF.poly(p, [[8, 6.5 + b], [1.5, 4 + b], [3, 5.6 + b], [8.5, 9.5 + b]], R.goblin);
+  PF.ellipse(p, 11, 8 + b, 4.3, 3.9, R.goblin);
+  PF.ellipse(p, 15.4, 9 + b, 1.8, 1.2, R.goblin);
+  PF.px(p, 13, 7 + b, '#fff2a0'); PF.px(p, 14, 7 + b, R.gold[2]); PF.px(p, 13, 8 + b, R.gold[1]);
+  PF.line(p, 12, 6 + b, 14.5, 5.5 + b, R.goblin[0]);   // brow
+  PF.line(p, 12, 10.8 + b, 14.5, 10.8 + b, R.goblin[0]); PF.px(p, 13, 11.6 + b, R.bone[4]);
+  // feathers
+  PF.line(p, 9, 4.5 + b, 7.5, 0.5 + b, R.red[2]); PF.px(p, 7.5, 0.5 + b, R.red[3]);
+  PF.line(p, 10, 4.5 + b, 10.5, 1 + b, R.gold[2]); PF.px(p, 10.5, 1 + b, R.gold[3]);
+  // staff topped with a hex crystal (it glows before each cast)
+  PF.capsule(p, 16.8, 25, 17.4, 6, 0.6, 0.6, R.wood, { rim: false });
+  PF.poly(p, [[17.5, 0.5], [20, 3.6], [17.5, 7], [15, 3.6]], R.hex);
+  PF.px(p, 17, 3, '#ffffff');
+  // front arm gripping the staff
+  PF.capsule(p, 12.5, 13 + b, 15.5, 16 + b, 1.3, 1, R.rag);
+  PF.ellipse(p, 16.8, 16 + b, 1.4, 1.3, R.goblin);
+  return PF.outline(p);
+}
+
+function mkBoar(f) {
+  const p = PF.create(30, 20);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? 1 : 0;
+  const dark = R.boar.slice(0, 4);
+  // far legs
+  PF.capsule(p, 9, 13, 9 + sw, 18, 1.4, 1.1, dark);
+  PF.capsule(p, 19, 13, 19 - sw, 18, 1.4, 1.1, dark);
+  // body with a lighter belly
+  PF.ellipse(p, 14, 10 + b * 0.5, 9.6, 5.8, R.boar, { bias: 0.15 });
+  PF.ellipse(p, 15, 13 + b * 0.5, 6, 2.4, R.boar.slice(2), { rim: false, dither: 0.6 });
+  // bristle ridge along the back
+  for (let x = 7; x <= 20; x += 2) PF.line(p, x, 5 + b * 0.5 + Math.abs(x - 13) * 0.12, x - 1, 2.8 + b * 0.5 + Math.abs(x - 13) * 0.15, R.boar[0]);
+  PF.line(p, 4.5, 8, 2.5, 6.5, R.boar[1]); PF.px(p, 2, 7, R.boar[0]);   // tail
+  // near legs
+  PF.capsule(p, 7, 13.5, 6.5 - sw, 18.5, 1.6, 1.2, R.boar);
+  PF.capsule(p, 17.5, 13.5, 18 + sw, 18.5, 1.6, 1.2, R.boar);
+  for (const x of [6.5 - sw, 9 + sw, 18 + sw, 19 - sw]) PF.px(p, Math.round(x), 19, R.boar[0]);
+  // head, low and forward
+  PF.ellipse(p, 23, 11 + b * 0.5, 4.8, 4.2, R.boar, { bias: 0.1 });
+  PF.poly(p, [[20, 7.5], [21.5, 3.5], [23, 7.5]], R.boar);
+  PF.box(p, 25.5, 10.5 + b * 0.5, 3.5, 3.2, R.snout, { r: 1 });
+  PF.px(p, 28, 11 + b * 0.5, R.snout[0]); PF.px(p, 28, 12.5 + b * 0.5, R.snout[0]);
+  // tusks
+  PF.line(p, 25.5, 14 + b * 0.5, 27, 13 + b * 0.5, R.bone[3]); PF.px(p, 27.5, 12 + b * 0.5, R.bone[4]); PF.px(p, 27.5, 11 + b * 0.5, R.bone[4]);
+  PF.px(p, 24, 14 + b * 0.5, R.bone[2]); PF.px(p, 24.5, 13 + b * 0.5, R.bone[3]);
+  // angry eye
+  PF.px(p, 23, 9 + b * 0.5, R.red[3]); PF.px(p, 24, 9 + b * 0.5, R.red[2]); PF.line(p, 22, 8 + b * 0.5, 25, 8.5 + b * 0.5, R.boar[0]);
+  return PF.outline(p);
+}
+
+function mkHex(f) {
+  const p = PF.create(9, 9);
+  PF.ellipse(p, 4.5, 4.5, 3.6, 3.6, R.hex, { bias: 0.25 });
+  PF.px(p, 3 + f, 3, '#ffffff'); PF.px(p, 4, 4, R.hex[4]);
+  return PF.outline(p, { ink: '#2a0412' });
 }
 
 // ---------- pickups & projectiles ----------
@@ -515,6 +616,10 @@ const SPRITES = {
   wraith:   { n: 4, make: mkWraith },
   troll:    { n: 4, make: mkTroll },
   golem:    { n: 4, make: mkGolem },
+  ooze:     { n: 4, make: mkOoze },
+  shaman:   { n: 4, make: mkShaman },
+  boar:     { n: 4, make: mkBoar },
+  hex:      { n: 2, make: mkHex },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },

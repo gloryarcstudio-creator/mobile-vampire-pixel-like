@@ -171,6 +171,19 @@ function createRenderer(canvas) {
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
+    // charge lanes: telegraph where a winding-up enemy is about to dash
+    for (const e of s.enemies) {
+      if (e.state !== 'windup') continue;
+      const C = ENEMIES[e.type].charge, k = 1 - e.stateT / C.windup;
+      const len = C.speed * C.dash * PPU, ex = X(e.x), ey = Y(e.y) + 5;
+      if (ex < -len || ey < -len || ex > W + len || ey > H + len) continue;
+      l.fillStyle = `rgba(255,70,90,${0.18 + 0.4 * k})`;
+      for (let d = 8; d < len; d += 5) {
+        const sz = d < len * k + 8 ? 3 : 2;
+        l.fillRect(Math.round(ex + e.cdx * d) - 1, Math.round(ey + e.cdy * d) - 1, sz, sz);
+      }
+    }
+
     // actors sorted by y
     const actors = s.enemies.slice();
     actors.push(h);
@@ -207,7 +220,7 @@ function createRenderer(canvas) {
       if (a.boss) glow(sx, sy, 36, 'rgba(255,120,40,A)', 0.12);
       if (a.elite) {
         const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((fr % list.length) + list.length) % list.length];
-        const flip = h.x < a.x, img = a.flash > 0 ? (flip ? im.wf : im.wn) : (flip ? im.f : im.n);
+        const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x, img = a.flash > 0 ? (flip ? im.wf : im.wn) : (flip ? im.f : im.n);
         glow(sx, sy, 26, 'rgba(255,210,80,A)', 0.35 + Math.sin(s.t * 6) * 0.1);
         const dw = Math.round(im.w * k), dh = Math.round(im.h * k);
         if (d.ghost) l.globalAlpha = 0.85;
@@ -218,7 +231,17 @@ function createRenderer(canvas) {
         l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
         continue;
       }
-      spr(d.sprite, fr, sx, sy + bob, h.x < a.x, a.flash > 0, d.ghost ? 0.85 : undefined);
+      const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
+      const flip = charging ? a.cdx < 0 : h.x < a.x;
+      const jit = a.state === 'windup' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const afr = a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
+      spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0, d.ghost ? 0.85 : undefined);
+      if (a.state === 'cast') {
+        const k = 1 - a.stateT / d.ranged.windup;
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + (flip ? -6 : 6), sy - 10, 4 + k * 8, 'rgba(255,60,110,A)', 0.5 + k * 0.4);
+        l.globalCompositeOperation = 'source-over';
+      }
     }
 
     // orbit blades with a faint trail
@@ -254,6 +277,25 @@ function createRenderer(canvas) {
         l.drawImage(p.vx < 0 ? sa.f : sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
       }
     }
+
+    // dusk: the world darkens as the late game sets in; enemy orbs stay bright on top
+    const duskK = Math.max(0, Math.min(1, (s.t / 60 - CONFIG.late.from) / 4));
+    if (duskK > 0) { l.fillStyle = `rgba(24,12,64,${(duskK * 0.24).toFixed(3)})`; l.fillRect(0, 0, W, H); }
+
+    // enemy orbs
+    l.globalCompositeOperation = 'lighter';
+    for (const z of s.hazards) {
+      if (z.dead) continue;
+      const zx = X(z.x), zy = Y(z.y);
+      if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
+      glow(zx, zy, 10 + Math.sin(s.t * 12 + z.x) * 1.5, 'rgba(255,50,100,A)', 0.55);
+      for (let k = 1; k <= 3; k++) {
+        l.fillStyle = `rgba(255,90,140,${0.5 - k * 0.13})`;
+        l.fillRect(Math.round(X(z.x - z.vx * 0.04 * k)) - 1, Math.round(Y(z.y - z.vy * 0.04 * k)) - 1, 3 - (k > 1), 3 - (k > 1));
+      }
+    }
+    l.globalCompositeOperation = 'source-over';
+    for (const z of s.hazards) if (!z.dead) spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
 
     // effects
     for (const f of s.fx) {
