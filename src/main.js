@@ -53,20 +53,33 @@ function openPanel(html, cls = '') {
 }
 function closePanel() { $('overlay').hidden = true; $('panel').innerHTML = ''; }
 
+const soundLabel = () => 'Звук: ' + (sfx.on ? 'вкл' : 'выкл');
+const musicLabel = () => 'Музыка: ' + (sfx.musicOn ? 'вкл' : 'выкл');
+function bindToggles() {
+  $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); };
+  $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); };
+}
+
 function showMenu() {
   mode = 'menu';
+  sfx.music('menu'); sfx.pauseMusic(false);
   $('hud').hidden = true;
   openPanel(`
     <h1>Сумеречный<br>рубеж</h1>
     <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
     <button class="btn" id="startBtn">В бой</button>
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}</button>
+    <div class="row2">
+      <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
+      <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+    </div>
     <p class="hint">Телефон: веди пальцем в любом месте экрана.<br>Компьютер: WASD или стрелки, Esc — пауза.</p>
     ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
     ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
   $('startBtn').onclick = showHeroes;
   $('shrineBtn').onclick = () => showShrine(showMenu);
+  bindToggles();
 }
 
 function showShrine(back) {
@@ -122,6 +135,7 @@ function showHeroes() {
 function startGame() {
   sfx.unlock();
   game = createGame(undefined, { meta: meta.levels, hero: meta.hero });
+  sfx.music('run'); sfx.pauseMusic(false);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;
@@ -173,24 +187,27 @@ function buildList() {
 function showPause() {
   mode = 'pause';
   input.reset();
+  sfx.pauseMusic(true);
   openPanel(`
     <h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
     ${buildList()}
     <button class="btn" id="resumeBtn">Продолжить</button>
     <div class="row2">
-      <button class="btn ghost" id="soundBtn">Звук: ${sfx.on ? 'вкл' : 'выкл'}</button>
-      <button class="btn ghost" id="quitBtn">Заново</button>
+      <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
+      <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
     </div>
+    <button class="btn ghost" id="quitBtn">Заново</button>
   `, 'pause');
   $('resumeBtn').onclick = resume;
-  $('soundBtn').onclick = () => { $('soundBtn').textContent = 'Звук: ' + (sfx.toggle() ? 'вкл' : 'выкл'); };
+  bindToggles();
   $('quitBtn').onclick = startGame;
 }
-function resume() { closePanel(); mode = 'play'; last = performance.now(); }
+function resume() { closePanel(); mode = 'play'; last = performance.now(); sfx.pauseMusic(false); }
 
 function showGameOver() {
   mode = 'over';
+  sfx.music('menu');
   const won = game.won;
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
@@ -217,7 +234,10 @@ function showGameOver() {
 }
 
 $('pauseBtn').onclick = () => { if (mode === 'play') showPause(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') showPause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode === 'play') showPause();
+  sfx.pauseMusic(document.hidden || mode === 'pause');
+});
 
 // ---------- HUD ----------
 
@@ -268,6 +288,10 @@ function showBanner(text, cls) {
 function handleEvents() {
   for (const ev of game.events) {
     sfx.play(ev);
+    if (ev === 'dusk' || ev === 'finale') sfx.music(ev);
+    else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
+    if (ev === 'hurt') sfx.buzz(35);
+    else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
     if (SHAKE[ev]) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
@@ -309,6 +333,11 @@ function frame(now) {
   renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won ? 0.4 : 1) : dim);
   requestAnimationFrame(frame);
 }
+
+// browsers start audio only after a user gesture
+const firstGesture = () => { sfx.unlock(); window.removeEventListener('pointerdown', firstGesture); window.removeEventListener('keydown', firstGesture); };
+window.addEventListener('pointerdown', firstGesture);
+window.addEventListener('keydown', firstGesture);
 
 $('skull').src = icon('iSkull');
 $('coinIcon').src = icon('iCoin');

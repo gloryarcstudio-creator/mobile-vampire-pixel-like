@@ -1,13 +1,38 @@
 // audio.js — tiny synthesized sound effects (WebAudio), throttled per sound.
 
+// Music: original loops in A minor played by a look-ahead step sequencer (16 steps per bar).
+// Each bar has a chord [root MIDI note, 'm' minor | 'M' major]; parts are step patterns.
+const MUSIC = {
+  menu:   { bpm: 76,  bars: [[45, 'm'], [41, 'M'], [48, 'M'], [40, 'm']],
+            bass: [0], arp: [0, 2, 4, 6, 8, 10, 12, 14], arpWave: 'triangle', arpOct: 2, arpVol: 0.05,
+            lead: [[0, 76, 6], [6, 74, 2], [8, 72, 4], [12, 69, 4], [16, 72, 6], [22, 71, 2], [24, 69, 8], [32, 67, 6], [38, 69, 2], [40, 72, 8], [48, 71, 12], [60, 69, 4]],
+            kick: [], hat: [] },
+  run:    { bpm: 104, bars: [[45, 'm'], [43, 'M'], [41, 'M'], [40, 'M']],
+            bass: [0, 3, 6, 8, 11, 14], arp: [0, 2, 4, 6, 8, 10, 12, 14], arpWave: 'square', arpOct: 2, arpVol: 0.022,
+            kick: [0, 8], hat: [4, 12], hatVol: 0.025 },
+  dusk:   { bpm: 112, bars: [[38, 'm'], [45, 'm'], [46, 'M'], [40, 'M']],
+            bass: [0, 2, 6, 8, 10, 14], arp: [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14], arpWave: 'square', arpOct: 2, arpVol: 0.02,
+            kick: [0, 6, 8], hat: [2, 6, 10, 14], hatVol: 0.025 },
+  finale: { bpm: 126, bars: [[45, 'm'], [45, 'm'], [46, 'M'], [40, 'M']],
+            bass: [0, 2, 4, 6, 8, 10, 12, 14], arp: [0, 3, 6, 8, 11, 14], arpWave: 'sawtooth', arpOct: 2, arpVol: 0.018,
+            kick: [0, 4, 8, 12], snare: [4, 12], hat: [2, 6, 10, 14], hatVol: 0.03 },
+};
+
 function createAudio() {
-  let ctx = null, on = true;
+  let ctx = null, on = true, musicOn = true, bus = null, musicBus = null, noise = null;
   const last = {};
-  try { on = localStorage.getItem('sr_sound') !== '0'; } catch (_) {}
+  try { on = localStorage.getItem('sr_sound') !== '0'; musicOn = localStorage.getItem('sr_music') !== '0'; } catch (_) {}
 
   function unlock() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ctx = null; }
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ctx = null; return; }
+    bus = ctx.destination;
+    musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(ctx.destination);
+    noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    setInterval(schedule, 30);
+    if (track) startTrack(track);
   }
 
   function tone(f0, f1, dur, type, vol, delay = 0) {
@@ -17,8 +42,70 @@ function createAudio() {
     o.type = type; o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
   }
+
+  // ---------- music ----------
+  let track = null, step = 0, nextT = 0, paused = false;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function note(m, t, dur, type, vol, attack = 0.01) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(hz(m), t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(musicBus); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function drum(kind, t, vol) {
+    if (kind === 'kick') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g).connect(musicBus); o.start(t); o.stop(t + 0.18);
+      return;
+    }
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise;
+    f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 7000 : 1800;
+    const len = kind === 'hat' ? 0.04 : 0.12;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(f).connect(g).connect(musicBus); src.start(t); src.stop(t + len + 0.02);
+  }
+  function playStep(T, st, t, sd) {
+    const bar = Math.floor(st / 16) % T.bars.length, s16 = st % 16;
+    const [root, q] = T.bars[bar], third = q === 'm' ? 3 : 4, tones = [0, third, 7, 12];
+    if (T.bass.includes(s16)) note(root - 12 + (T.bass.length > 4 && s16 % 4 === 2 ? 12 : 0), t, T.bass.length === 1 ? sd * 15 : sd * 1.6, 'triangle', 0.11, 0.02);
+    const ai = T.arp.indexOf(s16);
+    if (ai >= 0) note(root + 12 * (T.arpOct - 1) + tones[(ai + bar) % 4], t, sd * 1.8, T.arpWave, T.arpVol);
+    if (T.lead) for (const [at, m, len] of T.lead) if (at === st % 64) note(m, t, sd * len, 'triangle', 0.045, 0.03);
+    if (T.kick.includes(s16)) drum('kick', t);
+    if (T.snare && T.snare.includes(s16)) drum('snare', t, 0.05);
+    if (T.hat.includes(s16)) drum('hat', t, T.hatVol);
+  }
+  function schedule() {
+    if (!ctx || !track || !musicOn) return;
+    const T = MUSIC[track], sd = 60 / T.bpm / 4;
+    if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;   // fell behind (tab hidden)
+    while (nextT < ctx.currentTime + 0.15) {
+      playStep(T, step, nextT, sd);
+      nextT += sd; step = (step + 1) % (16 * T.bars.length);
+    }
+  }
+  function level() { return musicOn && !paused && track ? 0.7 : 0; }
+  function fadeTo(v, sec) {
+    if (!musicBus) return;
+    const t = ctx.currentTime;
+    musicBus.gain.cancelScheduledValues(t);
+    musicBus.gain.setValueAtTime(musicBus.gain.value, t);
+    musicBus.gain.linearRampToValueAtTime(v, t + sec);
+  }
+  function startTrack(name) { step = 0; if (ctx) { nextT = ctx.currentTime + 0.08; fadeTo(level(), 0.4); } }
+  function music(name) {
+    if (name === track) return;
+    track = name;
+    if (!name) { fadeTo(0, 0.3); return; }
+    startTrack(name);
+  }
+  function pauseMusic(p) { paused = p; fadeTo(level(), 0.25); }
 
   const SFX = {
     hit:     [50,  () => tone(260, 120, 0.05, 'square', 0.025)],
@@ -64,6 +151,22 @@ function createAudio() {
     try { localStorage.setItem('sr_sound', on ? '1' : '0'); } catch (_) {}
     return on;
   }
+  function toggleMusic() {
+    musicOn = !musicOn;
+    try { localStorage.setItem('sr_music', musicOn ? '1' : '0'); } catch (_) {}
+    if (musicOn && ctx) nextT = ctx.currentTime + 0.05;
+    fadeTo(level(), 0.25);
+    return musicOn;
+  }
+  // short buzz on phones that support it (Android); follows the sound setting
+  const lastBuzz = { t: 0 };
+  function buzz(ms) {
+    if (!on || !navigator.vibrate) return;
+    const now = performance.now();
+    if (now - lastBuzz.t < 250) return;
+    lastBuzz.t = now;
+    try { navigator.vibrate(ms); } catch (_) {}
+  }
 
-  return { unlock, play, toggle, get on() { return on; } };
+  return { unlock, play, toggle, toggleMusic, music, pauseMusic, buzz, get on() { return on; }, get musicOn() { return musicOn; } };
 }
