@@ -39,6 +39,11 @@ function fleeInput(S, s, altars) {
     const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
     if (d < sl.r + 12) { fx += dx / d * 5; fy += dy / d * 5; }
   }
+  for (const z of s.hazards) {                             // step out of a falling stone's mark
+    if (z.kind !== 'meteor') continue;
+    const dx = h.x - z.x, dy = h.y + S.CONFIG.bog.foot - z.y, d = Math.hypot(dx, dy) || 1;
+    if (d < z.r + 8) { fx += dx / d * 4; fy += dy / d * 4; }
+  }
   if (s.boss && S.ENEMIES[s.boss.type].final) {           // stay in range of the final boss
     const bx = s.boss.x - h.x, by = s.boss.y - h.y, bd = Math.hypot(bx, by) || 1;
     const k = bd > 45 ? 1.2 : bd < 30 ? -0.6 : 0;
@@ -105,7 +110,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0,
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0,
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -165,7 +170,7 @@ async function mix(runs, opts) {
       `  reached 20:00 ${n.filter(r => r.t >= 1200).length}  Lord beaten again ${n.filter(r => r.lords > 0).length}`);
   }
   const sum = k => res.reduce((a, r) => a + (r[k] || 0), 0);
-  console.log(`runs ${runs}  median survival ${median(res.map(r => r.t))}s  finale (15:00) ${res.filter(r => r.t >= 900).length}  wins ${res.filter(r => r.won).length}  lanterns/min ${(mean(res.map(r => r.props / Math.max(1, r.t / 60)))).toFixed(1)}  vows ${sum('kept')}/${sum('sworn')}`);
+  console.log(`runs ${runs}  median survival ${median(res.map(r => r.t))}s  finale (15:00) ${res.filter(r => r.t >= 900).length}  wins ${res.filter(r => r.won).length}  lanterns/min ${(mean(res.map(r => r.props / Math.max(1, r.t / 60)))).toFixed(1)}  vows ${sum('kept')}/${sum('sworn')}  dry rains ${sum('dry')}/${sum('rains')}`);
   const agg = {};
   for (const r of res) for (const w of r.weapons) (agg[w.id] = agg[w.id] || []).push(w);
   console.log('weapon     owned  share  dmg/s while owned');

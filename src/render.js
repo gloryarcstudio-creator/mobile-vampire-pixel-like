@@ -432,6 +432,19 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'meteor') continue;
+      const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.fillStyle = `rgba(30,8,4,${(0.18 + 0.34 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R * (0.35 + 0.65 * k), R * (0.35 + 0.65 * k) * 0.62, 0, 0, Math.PI * 2); l.fill();
+      l.strokeStyle = `rgba(255,${Math.round(150 - 80 * k)},40,${(0.4 + 0.5 * k).toFixed(3)})`; l.lineWidth = 2;
+      l.setLineDash([4, 3]); l.lineDashOffset = s.t * 24;
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.62, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+    }
+
     // charge lanes: telegraph where a winding-up enemy is about to dash
     for (const e of s.enemies) {
       if (e.state !== 'windup') continue;
@@ -693,7 +706,8 @@ function createRenderer(canvas) {
           if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
           if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
         }
-        for (const z of s.hazards) if (!z.dead && z.kind) light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
         for (const e of s.enemies) {
           const ed = ENEMIES[e.type];
@@ -740,6 +754,17 @@ function createRenderer(canvas) {
     }
     l.globalCompositeOperation = 'source-over';
     for (const z of s.hazards) if (!z.dead && !z.kind) spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
+
+    // Огненный дождь: stones fall from the upper left onto their marks
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'meteor') continue;
+      const q = 1 - z.t / z.life, mx = X(z.x) - q * 60, my = Y(z.y) - q * 150;
+      if (q > 0.8 || mx < -20 || my < -20 || mx > W + 20 || my > H + 20) continue;
+      l.globalCompositeOperation = 'lighter';
+      glow(mx, my, 16, 'rgba(255,120,40,A)', 0.5);
+      l.globalCompositeOperation = 'source-over';
+      spr('meteor', Math.floor(s.t * 12) % 2, mx - 4, my - 4);
+    }
 
     // effects
     for (const f of s.fx) {
@@ -810,6 +835,15 @@ function createRenderer(canvas) {
       l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
     }
     if (h.hurt > 0) { l.fillStyle = 'rgba(224,67,63,0.15)'; l.fillRect(0, 0, W, H); }
+    if (s.raining || (s.rainEnd && s.t - s.rainEnd < 1.5)) {   // Огненный дождь: the sky reddens and ash drifts down
+      const k = s.raining ? Math.min(1, (s.t - (s.rainEnd - CONFIG.meteor.dur)) / 1.2, (s.rainEnd - s.t) / 1.2 + 0.4) : Math.max(0, 1 - (s.t - s.rainEnd) / 1.5) * 0.4;
+      l.fillStyle = `rgba(255,80,30,${(0.09 * k).toFixed(3)})`; l.fillRect(0, 0, W, H);
+      for (let i = 0; i < 28; i++) {
+        const x = (i * 53.7 + s.t * (14 + i % 5 * 3)) % (W + 20) - 10, y = (i * 97.3 + s.t * (40 + i % 7 * 6)) % (H + 20) - 10;
+        l.fillStyle = i % 4 ? `rgba(255,160,70,${(0.55 * k).toFixed(3)})` : `rgba(255,236,160,${(0.7 * k).toFixed(3)})`;
+        l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 3 === 0));
+      }
+    }
     if (s.freezeT > 0) {   // Ледяная печать: frosted edges while the world stands still
       const k = Math.min(1, s.freezeT / 0.6);
       l.fillStyle = `rgba(170,225,255,${(0.1 * k).toFixed(3)})`; l.fillRect(0, 0, W, H);

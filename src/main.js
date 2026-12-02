@@ -869,7 +869,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -887,6 +887,8 @@ const BANNERS = {
   thief: ['Сорока-воровка с кладом! Догони', ''],
   thiefdown: ['Клад отбит!', 'good'],
   thiefgone: ['Сорока улетела с кладом', ''],
+  rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
+  rainend: ['Огненный дождь стих', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
   vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
@@ -924,6 +926,7 @@ function handleEvents() {
     else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
+    else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }

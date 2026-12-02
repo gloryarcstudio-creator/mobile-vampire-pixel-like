@@ -34,6 +34,7 @@ function createGame(seed, opts = {}) {
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
+    rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
@@ -44,6 +45,7 @@ function createGame(seed, opts = {}) {
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
+  if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
   addWeapon(s, HEROES[s.heroId].weapon);
   recalcStats(s);
   s.hero.hp = s.hero.maxHp;
@@ -131,6 +133,7 @@ function stepGame(s, dt, input) {
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
+  meteorSystem(s, dt);
   buildGrid(s);
   enemySystem(s, dt);
   weaponSystem(s, dt);
@@ -511,6 +514,60 @@ function enemySystem(s, dt) {
   }
 }
 
+// Огненный дождь (maps with `meteors`): a shower of burning stones every CONFIG.meteor.every seconds.
+// Each stone marks its spot first; about half aim where the hero is heading. Not during the Dusk Lord's finale.
+function meteorSystem(s, dt) {
+  const M = CONFIG.meteor, h = s.hero;
+  if (!s.raining && s.t >= s.rainT) {
+    s.rainT = s.t + M.every;
+    if (s.finale && !s.endless) return;
+    s.raining = true; s.rainEnd = s.t + M.dur; s.rainAcc = 0.6; s.rainHit = false;
+    s.events.push('rain');
+  }
+  if (!s.raining) return;
+  if (s.t >= s.rainEnd) {
+    s.raining = false; s.rains++;
+    if (!s.rainHit) s.rainsDry++;
+    s.events.push('rainend');
+    return;
+  }
+  s.rainAcc += dt * M.rate;
+  while (s.rainAcc >= 1) {
+    s.rainAcc -= 1;
+    let x, y;
+    const fy = h.y + CONFIG.bog.foot;   // stones land where the feet are
+    if (s.rng() < M.aim) {
+      const go = h.moving ? CONFIG.hero.speed * s.stats.speed * M.lead : 0;
+      x = h.x + h.dirX * go + (s.rng() - 0.5) * 18; y = fy + h.dirY * go + (s.rng() - 0.5) * 12;
+    } else {
+      const a = s.rng() * Math.PI * 2, d = 18 + s.rng() * M.spread;
+      x = h.x + Math.cos(a) * d; y = fy + Math.sin(a) * d * 0.8;
+    }
+    s.hazards.push({ kind: 'meteor', x, y, vx: 0, vy: 0, r: M.r, dmg: M.hurt, t: 0, life: M.fall, seed: s.rng() });
+  }
+}
+
+// a stone lands: hurts whoever stands inside the marked oval, then smoulders
+function meteorLand(s, z) {
+  const M = CONFIG.meteor, h = s.hero;
+  const dx = (h.x - z.x) / (z.r + h.r * 0.5), dy = (h.y + CONFIG.bog.foot - z.y) / ((z.r + h.r * 0.5) * 0.62);
+  if (dx * dx + dy * dy < 1 && h.iframes <= 0) { hurtHero(s, z.dmg); s.rainHit = true; }
+  const src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  forEnemiesNear(s, z.x, z.y, z.r, e => {
+    const q = Math.hypot(e.x - z.x, e.y - z.y) || 1;
+    damageEnemy(s, e, M.foe, (e.x - z.x) / q, (e.y - z.y) / q, 70);
+  });
+  s.dmgSrc = src;
+  s.hazards.push({ kind: 'ember', x: z.x, y: z.y, vx: 0, vy: 0, r: M.ember.r, dmg: M.ember.dmg, t: 0, life: M.ember.life, seed: z.seed });
+  addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.1, c: '#ffa030', t: 0, life: 0.4 });
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + z.seed * 6, v = 30 + s.rng() * 40;
+    addFx(s, { type: 'spark', x: z.x, y: z.y - 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 35, c: i % 2 ? '#ffa030' : '#ffe890', t: 0, life: 0.45 + s.rng() * 0.3 });
+  }
+  s.events.push(Math.hypot(h.x - z.x, h.y - z.y) < M.near ? 'meteornear' : 'meteor');
+}
+
 // A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
 function guardianSlam(s, e, S) {
   const h = s.hero;
@@ -588,6 +645,7 @@ function hazardSystem(s, dt) {
   for (const z of s.hazards) {
     if (z.dead) continue;
     z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
+    if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -607,7 +665,7 @@ function hazardSystem(s, dt) {
 
 function clearHazards(s, x, y, r) {
   for (const z of s.hazards) {
-    if (z.dead || Math.hypot(z.x - x, z.y - y) > r) continue;
+    if (z.dead || z.kind === 'meteor' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone cannot be stopped
     z.dead = true;
     addFx(s, { type: 'puff', x: z.x, y: z.y, r: 3, t: 0, life: 0.3 });
   }
@@ -1477,6 +1535,8 @@ function loadRun(json) {
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
+  s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
@@ -1492,7 +1552,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, eliteKinds: (s.eliteKinds || []).length,
+    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids

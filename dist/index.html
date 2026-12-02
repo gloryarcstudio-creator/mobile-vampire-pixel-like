@@ -352,6 +352,11 @@ const CONFIG = {
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
   // usual number of them (kills per second, smoothed) in time drops a chest and coins. A missed vow costs nothing.
+  // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
+  // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
+  // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
+  meteor: { first: 210, every: 150, dur: 12, rate: 1.4, fall: 1.1, r: 13, hurt: 14, foe: 45, aim: 0.45, lead: 0.9, spread: 85, near: 45,
+            ember: { r: 8, life: 2.5, dmg: 3 } },
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -656,10 +661,10 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт.',
+  ash: { name: 'Пепельная пустошь', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Время от времени с неба падает огненный дождь.',
     cost: 400, unlockAt: 720,
     roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar'], from: { wraith: 160, troll: 230 },
-    swarm: ['beetle', 'wraith'], boss: 'ashgolem',
+    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true,
     look: { ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
@@ -711,6 +716,7 @@ const TIPS = {
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
@@ -742,6 +748,7 @@ const ACHIEVEMENTS = {
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с каждым из четырёх даров за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
+  rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
 
@@ -1745,6 +1752,18 @@ function mkFlame(f, ramp = R.ember) {
   return p;
 }
 
+// Огненный дождь: a cracked obsidian stone falling down-right, a tail of fire streaming up-left
+function mkMeteor(f) {
+  const p = PF.create(24, 24);
+  const s = f ? 1.6 : 0;
+  PF.poly(p, [[15.4, 9.4], [1 - s, 1 - s], [9.6, 16.6]], R.lava, { rim: false, flat: 0.5, bias: 0.25 });
+  PF.poly(p, [[14.6, 11], [5.4 - s, 4.6 - s], [11.2, 14.6]], R.lava.slice(2), { rim: false, flat: 0.7 });
+  PF.ellipse(p, 16, 16, 5.6, 5.1, R.obsid, { bias: 0.3 });
+  PF.line(p, 13.2, 13.6, 16.4, 16.2, R.lava[3]); PF.line(p, 16.4, 16.2, 19, 15, R.lava[2]); PF.line(p, 16.4, 16.2, 15.4, 19, R.lava[2]);
+  PF.px(p, 13.4, 13, R.lava[4]); PF.px(p, 11.6 - s, 10.6 - s, R.lava[4]); PF.px(p, 18.6, 18.4, R.obsid[4]);
+  return PF.outline(p, { ink: '#2a0806', amount: 0.6 });
+}
+
 // ---------- ground decor ----------
 
 function mkTuft(v) {
@@ -2513,6 +2532,7 @@ const SPRITES = {
   axe:      { n: 1, make: mkAxe },
   blade:    { n: 1, make: mkBlade },
   flame:    { n: 3, make: mkFlame },
+  meteor:   { n: 2, make: mkMeteor },
   flameP:   { n: 3, make: f => mkFlame(f, R.phoenix.slice(0, 4)) },
   star:     { n: 1, make: mkStar },
   bladeBig: { n: 1, make: mkBladeBig },
@@ -2609,6 +2629,7 @@ function createGame(seed, opts = {}) {
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
+    rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
@@ -2619,6 +2640,7 @@ function createGame(seed, opts = {}) {
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
+  if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
   addWeapon(s, HEROES[s.heroId].weapon);
   recalcStats(s);
   s.hero.hp = s.hero.maxHp;
@@ -2706,6 +2728,7 @@ function stepGame(s, dt, input) {
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
+  meteorSystem(s, dt);
   buildGrid(s);
   enemySystem(s, dt);
   weaponSystem(s, dt);
@@ -3086,6 +3109,60 @@ function enemySystem(s, dt) {
   }
 }
 
+// Огненный дождь (maps with `meteors`): a shower of burning stones every CONFIG.meteor.every seconds.
+// Each stone marks its spot first; about half aim where the hero is heading. Not during the Dusk Lord's finale.
+function meteorSystem(s, dt) {
+  const M = CONFIG.meteor, h = s.hero;
+  if (!s.raining && s.t >= s.rainT) {
+    s.rainT = s.t + M.every;
+    if (s.finale && !s.endless) return;
+    s.raining = true; s.rainEnd = s.t + M.dur; s.rainAcc = 0.6; s.rainHit = false;
+    s.events.push('rain');
+  }
+  if (!s.raining) return;
+  if (s.t >= s.rainEnd) {
+    s.raining = false; s.rains++;
+    if (!s.rainHit) s.rainsDry++;
+    s.events.push('rainend');
+    return;
+  }
+  s.rainAcc += dt * M.rate;
+  while (s.rainAcc >= 1) {
+    s.rainAcc -= 1;
+    let x, y;
+    const fy = h.y + CONFIG.bog.foot;   // stones land where the feet are
+    if (s.rng() < M.aim) {
+      const go = h.moving ? CONFIG.hero.speed * s.stats.speed * M.lead : 0;
+      x = h.x + h.dirX * go + (s.rng() - 0.5) * 18; y = fy + h.dirY * go + (s.rng() - 0.5) * 12;
+    } else {
+      const a = s.rng() * Math.PI * 2, d = 18 + s.rng() * M.spread;
+      x = h.x + Math.cos(a) * d; y = fy + Math.sin(a) * d * 0.8;
+    }
+    s.hazards.push({ kind: 'meteor', x, y, vx: 0, vy: 0, r: M.r, dmg: M.hurt, t: 0, life: M.fall, seed: s.rng() });
+  }
+}
+
+// a stone lands: hurts whoever stands inside the marked oval, then smoulders
+function meteorLand(s, z) {
+  const M = CONFIG.meteor, h = s.hero;
+  const dx = (h.x - z.x) / (z.r + h.r * 0.5), dy = (h.y + CONFIG.bog.foot - z.y) / ((z.r + h.r * 0.5) * 0.62);
+  if (dx * dx + dy * dy < 1 && h.iframes <= 0) { hurtHero(s, z.dmg); s.rainHit = true; }
+  const src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  forEnemiesNear(s, z.x, z.y, z.r, e => {
+    const q = Math.hypot(e.x - z.x, e.y - z.y) || 1;
+    damageEnemy(s, e, M.foe, (e.x - z.x) / q, (e.y - z.y) / q, 70);
+  });
+  s.dmgSrc = src;
+  s.hazards.push({ kind: 'ember', x: z.x, y: z.y, vx: 0, vy: 0, r: M.ember.r, dmg: M.ember.dmg, t: 0, life: M.ember.life, seed: z.seed });
+  addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.1, c: '#ffa030', t: 0, life: 0.4 });
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + z.seed * 6, v = 30 + s.rng() * 40;
+    addFx(s, { type: 'spark', x: z.x, y: z.y - 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 35, c: i % 2 ? '#ffa030' : '#ffe890', t: 0, life: 0.45 + s.rng() * 0.3 });
+  }
+  s.events.push(Math.hypot(h.x - z.x, h.y - z.y) < M.near ? 'meteornear' : 'meteor');
+}
+
 // A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
 function guardianSlam(s, e, S) {
   const h = s.hero;
@@ -3163,6 +3240,7 @@ function hazardSystem(s, dt) {
   for (const z of s.hazards) {
     if (z.dead) continue;
     z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
+    if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -3182,7 +3260,7 @@ function hazardSystem(s, dt) {
 
 function clearHazards(s, x, y, r) {
   for (const z of s.hazards) {
-    if (z.dead || Math.hypot(z.x - x, z.y - y) > r) continue;
+    if (z.dead || z.kind === 'meteor' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone cannot be stopped
     z.dead = true;
     addFx(s, { type: 'puff', x: z.x, y: z.y, r: 3, t: 0, life: 0.3 });
   }
@@ -4052,6 +4130,8 @@ function loadRun(json) {
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
+  s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
@@ -4067,7 +4147,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, eliteKinds: (s.eliteKinds || []).length,
+    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -4614,6 +4694,19 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'meteor') continue;
+      const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.fillStyle = `rgba(30,8,4,${(0.18 + 0.34 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R * (0.35 + 0.65 * k), R * (0.35 + 0.65 * k) * 0.62, 0, 0, Math.PI * 2); l.fill();
+      l.strokeStyle = `rgba(255,${Math.round(150 - 80 * k)},40,${(0.4 + 0.5 * k).toFixed(3)})`; l.lineWidth = 2;
+      l.setLineDash([4, 3]); l.lineDashOffset = s.t * 24;
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.62, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+    }
+
     // charge lanes: telegraph where a winding-up enemy is about to dash
     for (const e of s.enemies) {
       if (e.state !== 'windup') continue;
@@ -4875,7 +4968,8 @@ function createRenderer(canvas) {
           if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
           if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
         }
-        for (const z of s.hazards) if (!z.dead && z.kind) light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
         for (const e of s.enemies) {
           const ed = ENEMIES[e.type];
@@ -4922,6 +5016,17 @@ function createRenderer(canvas) {
     }
     l.globalCompositeOperation = 'source-over';
     for (const z of s.hazards) if (!z.dead && !z.kind) spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
+
+    // Огненный дождь: stones fall from the upper left onto their marks
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'meteor') continue;
+      const q = 1 - z.t / z.life, mx = X(z.x) - q * 60, my = Y(z.y) - q * 150;
+      if (q > 0.8 || mx < -20 || my < -20 || mx > W + 20 || my > H + 20) continue;
+      l.globalCompositeOperation = 'lighter';
+      glow(mx, my, 16, 'rgba(255,120,40,A)', 0.5);
+      l.globalCompositeOperation = 'source-over';
+      spr('meteor', Math.floor(s.t * 12) % 2, mx - 4, my - 4);
+    }
 
     // effects
     for (const f of s.fx) {
@@ -4992,6 +5097,15 @@ function createRenderer(canvas) {
       l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
     }
     if (h.hurt > 0) { l.fillStyle = 'rgba(224,67,63,0.15)'; l.fillRect(0, 0, W, H); }
+    if (s.raining || (s.rainEnd && s.t - s.rainEnd < 1.5)) {   // Огненный дождь: the sky reddens and ash drifts down
+      const k = s.raining ? Math.min(1, (s.t - (s.rainEnd - CONFIG.meteor.dur)) / 1.2, (s.rainEnd - s.t) / 1.2 + 0.4) : Math.max(0, 1 - (s.t - s.rainEnd) / 1.5) * 0.4;
+      l.fillStyle = `rgba(255,80,30,${(0.09 * k).toFixed(3)})`; l.fillRect(0, 0, W, H);
+      for (let i = 0; i < 28; i++) {
+        const x = (i * 53.7 + s.t * (14 + i % 5 * 3)) % (W + 20) - 10, y = (i * 97.3 + s.t * (40 + i % 7 * 6)) % (H + 20) - 10;
+        l.fillStyle = i % 4 ? `rgba(255,160,70,${(0.55 * k).toFixed(3)})` : `rgba(255,236,160,${(0.7 * k).toFixed(3)})`;
+        l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 3 === 0));
+      }
+    }
     if (s.freezeT > 0) {   // Ледяная печать: frosted edges while the world stands still
       const k = Math.min(1, s.freezeT / 0.6);
       l.fillStyle = `rgba(170,225,255,${(0.1 * k).toFixed(3)})`; l.fillRect(0, 0, W, H);
@@ -5262,6 +5376,9 @@ function createAudio() {
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
     banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
     slamup:  [600, () => { tone(70, 110, 1.0, 'sawtooth', 0.03); tone(55, 80, 1.0, 'square', 0.015); }],   // a guardian winds up
+    rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain
+    meteor:  [110, () => { tone(160, 40, 0.3, 'square', 0.025); tone(900, 150, 0.12, 'triangle', 0.012); }],
+    meteornear: [110, () => { tone(130, 30, 0.45, 'square', 0.06); tone(70, 25, 0.5, 'sawtooth', 0.04, 0.02); }],
     slam:    [300, () => { tone(140, 30, 0.45, 'square', 0.07); tone(90, 20, 0.6, 'sawtooth', 0.05, 0.02); tone(1200, 200, 0.15, 'triangle', 0.02); }],
     sink:    [200, () => { tone(320, 90, 0.22, 'sine', 0.04); tone(180, 60, 0.18, 'triangle', 0.025, 0.06); }],   // a gulp into the mire
     rise:    [300, () => { tone(70, 160, 0.35, 'sawtooth', 0.025); tone(110, 220, 0.3, 'sine', 0.02, 0.05); }],
@@ -6200,7 +6317,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -6218,6 +6335,8 @@ const BANNERS = {
   thief: ['Сорока-воровка с кладом! Догони', ''],
   thiefdown: ['Клад отбит!', 'good'],
   thiefgone: ['Сорока улетела с кладом', ''],
+  rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
+  rainend: ['Огненный дождь стих', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
   vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
@@ -6255,6 +6374,7 @@ function handleEvents() {
     else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
+    else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }

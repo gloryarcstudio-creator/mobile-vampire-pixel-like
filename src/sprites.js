@@ -835,6 +835,18 @@ function mkFlame(f, ramp = R.ember) {
   return p;
 }
 
+// Огненный дождь: a cracked obsidian stone falling down-right, a tail of fire streaming up-left
+function mkMeteor(f) {
+  const p = PF.create(24, 24);
+  const s = f ? 1.6 : 0;
+  PF.poly(p, [[15.4, 9.4], [1 - s, 1 - s], [9.6, 16.6]], R.lava, { rim: false, flat: 0.5, bias: 0.25 });
+  PF.poly(p, [[14.6, 11], [5.4 - s, 4.6 - s], [11.2, 14.6]], R.lava.slice(2), { rim: false, flat: 0.7 });
+  PF.ellipse(p, 16, 16, 5.6, 5.1, R.obsid, { bias: 0.3 });
+  PF.line(p, 13.2, 13.6, 16.4, 16.2, R.lava[3]); PF.line(p, 16.4, 16.2, 19, 15, R.lava[2]); PF.line(p, 16.4, 16.2, 15.4, 19, R.lava[2]);
+  PF.px(p, 13.4, 13, R.lava[4]); PF.px(p, 11.6 - s, 10.6 - s, R.lava[4]); PF.px(p, 18.6, 18.4, R.obsid[4]);
+  return PF.outline(p, { ink: '#2a0806', amount: 0.6 });
+}
+
 // ---------- ground decor ----------
 
 function mkTuft(v) {
@@ -1603,6 +1615,7 @@ const SPRITES = {
   axe:      { n: 1, make: mkAxe },
   blade:    { n: 1, make: mkBlade },
   flame:    { n: 3, make: mkFlame },
+  meteor:   { n: 2, make: mkMeteor },
   flameP:   { n: 3, make: f => mkFlame(f, R.phoenix.slice(0, 4)) },
   star:     { n: 1, make: mkStar },
   bladeBig: { n: 1, make: mkBladeBig },

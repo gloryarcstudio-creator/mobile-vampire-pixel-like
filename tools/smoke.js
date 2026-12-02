@@ -117,7 +117,20 @@ const META = {
   });
   check('Дух-волк охотится, Совиный глаз только рядом с ним', !wolf.before && wolf.after && wolf.pets === 1, JSON.stringify(wolf));
 
+  // Огненный дождь: a shower begins on cue, marks fall around the hero, the banner names it, stones land
+  await game(() => { const g = window.__sr.game; g.rainT = g.t; });
+  await wait(700);
+  const rain = await game(() => { const g = window.__sr.game;
+    return { on: g.raining, marks: g.hazards.filter(z => z.kind === 'meteor').length, banner: document.getElementById('banner').textContent }; });
+  await wait(1200);
+  const landed = await game(() => window.__sr.game.hazards.some(z => z.kind === 'ember'));
+  await game(() => { const g = window.__sr.game; g.raining = false; g.rainT = 1e9; g.hazards.length = 0; });
+  check('огненный дождь: метки, камни, баннер', rain.on && rain.marks > 0 && landed && /дождь/i.test(rain.banner), JSON.stringify({ ...rain, landed }));
+
   // 4. the end of the run banks gold, the bestiary and the armory
+  // (a level-up card left open would pause the run, so take it and keep new ones from coming)
+  if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }
+  await game(() => { const g = window.__sr.game; g.pendingLevels = 0; g.pendingChests = 0; g.gems.length = 0; g.pickups.length = 0; });
   await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
   await wait(2600);
   check('экран итогов', await game(() => !!document.getElementById('againBtn')));
