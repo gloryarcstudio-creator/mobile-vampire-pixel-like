@@ -362,6 +362,16 @@ function createRenderer(canvas) {
           const b = bogPool(s, cx, cy);
           if (!b) continue;
           const rx = Math.round(b.r * PPU), img = bogImage(rx, b.seed), bx = X(b.x), by = Y(b.y);
+          if (s.tide > 0) {   // Прилив: the water spills over the banks, rings spreading on it
+            const m = 1 + CONFIG.tide.grow * s.tide, fx = rx * m, fy = rx * B.flat * m;
+            pxEllipse(l, bx, by + 1, fx + 2, fy + 1.5, '#2a3320', b.seed + 3);
+            pxEllipse(l, bx, by, fx, fy, '#173029', b.seed + 4);
+            l.strokeStyle = `rgba(140,190,170,${(0.3 * s.tide).toFixed(3)})`; l.lineWidth = 1;
+            for (let q = 0; q < 2; q++) {
+              const k = (s.t * 0.4 + q * 0.5 + b.seed) % 1;
+              l.beginPath(); l.ellipse(bx, by, fx * (0.55 + 0.45 * k), fy * (0.55 + 0.45 * k), 0, 0, Math.PI * 2); l.stroke();
+            }
+          }
           l.drawImage(img, bx - rx - 5, by - Math.round(rx * B.flat) - 16);
           const k = (s.t * 0.55 + b.seed * 7) % 1;   // a bubble rises and pops now and then
           if (k < 0.3) {
@@ -920,6 +930,14 @@ function createRenderer(canvas) {
         l.fillStyle = i % 4 ? `rgba(255,160,70,${(0.55 * k).toFixed(3)})` : `rgba(255,236,160,${(0.7 * k).toFixed(3)})`;
         l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 3 === 0));
       }
+    }
+    if (s.tide > 0) {   // Прилив: a cold drizzle slants down over the marsh
+      l.fillStyle = `rgba(175,205,215,${(0.4 * s.tide).toFixed(3)})`;
+      for (let i = 0; i < 60; i++) {
+        const x = wrap(hash(i, 61) * 1607 - s.t * 18 - camX * 1.1, W + 20) - 10, y = wrap(hash(i, 67) * 1409 + s.t * 120 - camY * 1.1, H + 20) - 10;
+        l.fillRect(Math.round(x), Math.round(y), 1, 3); l.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 2);
+      }
+      l.fillStyle = `rgba(20,50,45,${(0.08 * s.tide).toFixed(3)})`; l.fillRect(0, 0, W, H);
     }
     if (s.wind) {   // Метель: haze from the edges and snow driven sideways in streaks
       const k = Math.abs(s.wind), dir = Math.sign(s.wind);

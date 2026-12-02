@@ -150,6 +150,8 @@ function createAudio() {
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
     banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
     slamup:  [600, () => { tone(70, 110, 1.0, 'sawtooth', 0.03); tone(55, 80, 1.0, 'square', 0.015); }],   // a guardian winds up
+    tide:    [1500, () => { howl(2.2, 0.05); [196, 147, 110].forEach((f, i) => tone(f, f * 0.7, 0.7, 'sine', 0.05, i * 0.25)); }],   // the mire rises: a deep, wet swell
+    tideend: [800, () => { tone(110, 196, 0.8, 'sine', 0.03); }],
     blizzard: [1500, () => howl(2.6, 0.12)],   // the wind rises on the pass
     blizzardend: [800, () => howl(1.4, 0.05)],
     rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain

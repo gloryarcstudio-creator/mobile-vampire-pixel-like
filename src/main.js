@@ -891,6 +891,8 @@ const BANNERS = {
   rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
   rainend: ['Огненный дождь стих', ''],
   blizzardend: ['Метель утихла', ''],
+  tide: ['Прилив! Трясина разливается', 'boss'],
+  tideend: ['Вода спадает', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
   vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
@@ -931,6 +933,7 @@ function handleEvents() {
     if (ev === 'kill') wantTip('gems', 0.6);
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
+    else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }

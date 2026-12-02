@@ -137,6 +137,13 @@ const META = {
   await game(() => { const g = window.__sr.game; g.windOn = false; g.wind = 0; g.windT = 1e9; });
   check('метель: ветер поднялся, баннер с направлением', gust.on && Math.abs(gust.wind) > 0.5 && /Метель.*(вправо|влево)/.test(gust.banner), JSON.stringify(gust));
 
+  // Прилив: the mire swells (bogAt reaches further) and the banner names it
+  await game(() => { const g = window.__sr.game; g.tideT = g.t; });
+  await wait(1600);
+  const tide = await game(() => { const g = window.__sr.game; return { on: g.tideOn, tide: g.tide, banner: document.getElementById('banner').textContent }; });
+  await game(() => { const g = window.__sr.game; g.tideOn = false; g.tide = 0; g.tideT = 1e9; });
+  check('прилив: трясина поднимается, баннер', tide.on && tide.tide > 0.2 && /Прилив/.test(tide.banner), JSON.stringify(tide));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }

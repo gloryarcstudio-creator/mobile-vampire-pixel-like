@@ -34,6 +34,7 @@ function createGame(seed, opts = {}) {
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
+    tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
@@ -48,6 +49,7 @@ function createGame(seed, opts = {}) {
   };
   if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
   if (MAPS[s.mapId].blizzard) s.windT = CONFIG.blizzard.first;
+  if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
   addWeapon(s, HEROES[s.heroId].weapon);
   recalcStats(s);
   s.hero.hp = s.hero.maxHp;
@@ -137,6 +139,7 @@ function stepGame(s, dt, input) {
   altarSystem(s, dt);
   meteorSystem(s, dt);
   blizzardSystem(s, dt);
+  tideSystem(s, dt);
   buildGrid(s);
   enemySystem(s, dt);
   weaponSystem(s, dt);
@@ -338,10 +341,15 @@ function bogPool(s, cx, cy) {
 }
 function bogAt(s, x, y) {
   if (!MAPS[s.mapId].bog) return null;
-  const B = CONFIG.bog, p = bogPool(s, Math.floor(x / B.cell), Math.floor(y / B.cell));
-  if (!p) return null;
-  const dx = (x - p.x) / p.r, dy = (y - p.y) / (p.r * B.flat);
-  return dx * dx + dy * dy < 1 ? p : null;
+  const B = CONFIG.bog, cx = Math.floor(x / B.cell), cy = Math.floor(y / B.cell), m = 1 + CONFIG.tide.grow * (s.tide || 0);
+  const n = m > 1 ? 1 : 0;   // a swollen pool can spill over into the next cell
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const p = bogPool(s, cx + i, cy + j);
+    if (!p) continue;
+    const dx = (x - p.x) / (p.r * m), dy = (y - p.y) / (p.r * m * B.flat);
+    if (dx * dx + dy * dy < 1) return p;
+  }
+  return null;
 }
 
 // ---------- spatial grid ----------
@@ -515,6 +523,38 @@ function enemySystem(s, dt) {
       }
     } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
   }
+}
+
+// Прилив (maps with `tide`): every CONFIG.tide.every seconds the mire swells for a while (s.tide 0..1 scales the pools
+// in bogAt), and drowned climb out of the pools nearest the hero. Not during the Dusk Lord's finale.
+function tideSystem(s, dt) {
+  const T = CONFIG.tide, h = s.hero;
+  if (!s.tideOn && s.t >= s.tideT) {
+    s.tideT = s.t + T.every;
+    if (!(s.finale && !s.endless)) {
+      s.tideOn = true; s.tideEnd = s.t + T.dur;
+      s.events.push('tide');
+      if (!MAPS[s.mapId].bog) return;   // no mire here to rise from
+      const B = CONFIG.bog, hx = Math.floor(h.x / B.cell), hy = Math.floor(h.y / B.cell), pools = [];
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+        const p = bogPool(s, hx + i, hy + j);
+        if (!p) continue;
+        const d = Math.hypot(p.x - h.x, p.y - h.y);
+        if (d > T.near + p.r && d < T.far) pools.push([d, p]);
+      }
+      pools.sort((a, b) => a[0] - b[0]);
+      for (const [, p] of pools.slice(0, T.rise)) {
+        const c = spawnEnemy(s, 'drowned', p.x, p.y);
+        c.risen = true; c.riseT = B.riseT;
+      }
+    }
+  }
+  let k = 0;
+  if (s.tideOn) {
+    if (s.t >= s.tideEnd) { s.tideOn = false; s.events.push('tideend'); }
+    else k = Math.max(0, Math.min(1, (s.t - (s.tideEnd - T.dur)) / T.ramp, (s.tideEnd - s.t) / T.ramp));
+  }
+  s.tide = k;
 }
 
 // Метель (maps with `blizzard`): every CONFIG.blizzard.every seconds the wind rises for a while, left or right.
@@ -1562,6 +1602,7 @@ function loadRun(json) {
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.tideT = s.tideT ?? (MAPS[s.mapId].tide ? s.t + 30 : 1e9); s.tideOn = !!s.tideOn; s.tideEnd = s.tideEnd || 0; s.tide = s.tide || 0;
   s.windT = s.windT ?? (MAPS[s.mapId].blizzard ? s.t + 30 : 1e9); s.windOn = !!s.windOn; s.windEnd = s.windEnd || 0; s.windDir = s.windDir || 1; s.wind = s.wind || 0;
   s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
