@@ -3098,7 +3098,7 @@ function createRenderer(canvas) {
       const goldK = Math.max(0, Math.min(1, (m - L + 2) / 2)) * (1 - nightK) * dawn;
       if (goldK > 0) {
         l.globalCompositeOperation = 'soft-light';
-        l.fillStyle = `rgba(${look.sunset},${(goldK * 0.55).toFixed(3)})`; l.fillRect(0, 0, W, H);
+        l.fillStyle = `rgba(${look.sunset},${(goldK * 0.75).toFixed(3)})`; l.fillRect(0, 0, W, H);
         l.globalCompositeOperation = 'source-over';
       }
       const darkA = nightK * (s.finale ? 0.54 : 0.46);
