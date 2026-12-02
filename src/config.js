@@ -20,6 +20,7 @@ const CONFIG = {
   critChance: 0.08, critMult: 2,
   levelUpWave: { radius: 48, push: 260 },
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
+  gold: { coinChance: 0.035, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -130,7 +131,23 @@ const PASSIVES = {
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0 };
+
+// Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
+// cost(level) is the price of reaching that level (1-based).
+const SHRINE = {
+  might:   { name: 'Сила предков',     icon: 'iMight',  max: 5, stat: 'might',   per: 0.05, text: '+5% урона',             base: 30 },
+  vigor:   { name: 'Крепость',          icon: 'iHeart',  max: 5, stat: 'maxHp',   per: 10,   text: '+10 к здоровью',        base: 25 },
+  swift:   { name: 'Лёгкий шаг',        icon: 'iHaste',  max: 3, stat: 'speed',   per: 0.04, text: '+4% скорости',          base: 35 },
+  pull:    { name: 'Притяжение',        icon: 'iMagnet', max: 3, stat: 'magnet',  per: 0.15, text: '+15% радиуса сбора',    base: 25 },
+  mend:    { name: 'Живая вода',        icon: 'iRegen',  max: 3, stat: 'regen',   per: 0.1,  text: '+0.1 здоровья в секунду', base: 40 },
+  guard:   { name: 'Закалка',           icon: 'iArmor',  max: 2, stat: 'armor',   per: 1,    text: 'Удары по тебе слабее на 1', base: 60 },
+  wisdom:  { name: 'Мудрость',          icon: 'iBook',   max: 5, stat: 'growth',  per: 0.08, text: '+8% опыта',             base: 30 },
+  greed:   { name: 'Жадность',          icon: 'iCoin',   max: 5, stat: 'greed',   per: 0.10, text: '+10% золота',           base: 20 },
+  luck:    { name: 'Удача',             icon: 'iStarfall', max: 3, stat: 'crit',  per: 0.02, text: '+2% шанса крита',       base: 45 },
+  revive:  { name: 'Второе дыхание',    icon: 'iAnkh',   max: 1, stat: 'revives', per: 1,    text: 'Один раз за забег встаёшь с половиной здоровья', base: 150 },
+};
+const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));
 
 // Enemies. `from` = second when the type starts spawning.
 const ENEMIES = {

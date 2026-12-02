@@ -16,6 +16,11 @@ let shownBuild = -1;
 let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
+// meta progression lives on the device; core only sees the levels
+let meta = { gold: 0, levels: {} };
+try { const m = JSON.parse(localStorage.getItem('sr_meta') || 'null'); if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {} }; } catch (_) {}
+function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
+
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
 
@@ -51,15 +56,41 @@ function showMenu() {
     <h1>Сумеречный<br>рубеж</h1>
     <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело выжить.</p>
     <button class="btn" id="startBtn">В бой</button>
+    <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}</button>
     <p class="hint">Телефон: веди пальцем в любом месте экрана.<br>Компьютер: WASD или стрелки, Esc — пауза.</p>
     ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
   `, 'menu');
   $('startBtn').onclick = startGame;
+  $('shrineBtn').onclick = () => showShrine(showMenu);
+}
+
+function showShrine(back) {
+  mode = mode === 'over' ? 'over' : 'menu';
+  const rows = Object.entries(SHRINE).map(([id, d]) => {
+    const lvl = meta.levels[id] || 0, maxed = lvl >= d.max, cost = maxed ? 0 : shrineCost(id, lvl + 1);
+    const pips = Array.from({ length: d.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
+    return `<div class="srow">
+      <img src="${icon(d.icon)}" alt="">
+      <div class="sinfo"><b>${d.name}</b><span>${d.text}</span><span class="pips">${pips}</span></div>
+      <button class="buy" data-id="${id}" ${maxed || meta.gold < cost ? 'disabled' : ''}>${maxed ? 'Макс.' : cost}</button>
+    </div>`;
+  }).join('');
+  openPanel(`
+    <h2>Святилище</h2>
+    <p class="sub">Постоянные улучшения для всех будущих забегов</p>
+    <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
+    <div class="slist">${rows}</div>
+    <button class="btn" id="shrineBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.buy').forEach(b => b.onclick = () => {
+    if (shrineBuy(meta, b.dataset.id)) { saveMeta(); sfx.unlock(); sfx.play('levelup'); showShrine(back); }
+  });
+  $('shrineBack').onclick = back;
 }
 
 function startGame() {
   sfx.unlock();
-  game = createGame();
+  game = createGame(undefined, { meta: meta.levels });
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;
@@ -131,6 +162,7 @@ function showGameOver() {
   mode = 'over';
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
+  if (!game.banked) { meta.gold += game.gold; game.banked = true; saveMeta(); }
   openPanel(`
     <h2 class="dead">Ты пал</h2>
     <div class="stats">
@@ -138,11 +170,16 @@ function showGameOver() {
       <div><b>${game.level}</b><span>уровень</span></div>
       <div><b>${game.kills}</b><span>побеждено</span></div>
     </div>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
     ${buildList()}
     <button class="btn" id="againBtn">Ещё раз</button>
-    <button class="btn ghost" id="menuBtn">В меню</button>
+    <div class="row2">
+      <button class="btn ghost" id="shrineBtn2">Святилище</button>
+      <button class="btn ghost" id="menuBtn">В меню</button>
+    </div>
   `, 'over');
   $('againBtn').onclick = startGame;
+  $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
 }
 
@@ -157,6 +194,7 @@ function updateHud() {
   $('lvl').textContent = 'Ур. ' + g.level;
   $('timer').textContent = fmt(g.t);
   $('kills').textContent = g.kills;
+  $('gold').textContent = g.gold;
   if (g.buildVersion !== shownBuild) {
     shownBuild = g.buildVersion;
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
@@ -169,7 +207,7 @@ function updateHud() {
 
 // ---------- loop ----------
 
-const SHAKE = { hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -178,6 +216,7 @@ const BANNERS = {
   elite: ['Элитный враг несёт сундук', ''],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
+  revive: ['Второе дыхание!', 'good'],
 };
 let bannerTimer = 0;
 function showBanner(text, cls) {
@@ -234,6 +273,7 @@ function frame(now) {
 }
 
 $('skull').src = icon('iSkull');
+$('coinIcon').src = icon('iCoin');
 window.addEventListener('resize', () => renderer.resize());
 showMenu();
 requestAnimationFrame(frame);

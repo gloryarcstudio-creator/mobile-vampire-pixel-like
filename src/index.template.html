@@ -74,6 +74,22 @@ h2.dead{color:var(--red)}
 .stats div{background:var(--edge);padding:10px 4px}
 .stats b{display:block;font:14px/1.2 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap}
 .stats span{font-size:13px;color:var(--mute)}
+.btn img{width:20px;height:20px;image-rendering:pixelated;vertical-align:-5px;margin-right:8px}
+.purse{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 12px;color:var(--mute)}
+.purse img{width:24px;height:24px;image-rendering:pixelated}
+.purse b{font:13px/1 "Press Start 2P",monospace;color:var(--gold)}
+.panel.shrine{width:min(460px,100%)}
+.slist{display:grid;gap:6px;text-align:left;max-height:min(56vh,520px);overflow-y:auto;padding-right:2px}
+.srow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px}
+.srow img{width:36px;height:36px;image-rendering:pixelated}
+.sinfo{display:grid;gap:2px}
+.sinfo b{color:var(--gold);font-weight:700;font-size:15px}
+.sinfo span{font-size:13px;color:var(--ink)}
+.pips{display:flex;gap:3px;margin-top:2px}
+.pips i{width:10px;height:6px;background:#3a2a66}
+.pips i.on{background:var(--gold)}
+.buy{min-width:64px;min-height:44px;border:2px solid var(--edge);background:var(--gold);color:#2a1606;font:10px/1 "Press Start 2P",monospace;box-shadow:inset 0 -3px 0 var(--gold2);cursor:pointer}
+.buy:disabled{background:var(--stone2);color:var(--mute);box-shadow:none;cursor:default}
 .build{list-style:none;margin:6px 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}
 .build li{display:flex;align-items:center;gap:6px;background:var(--edge);padding:5px 6px;font-size:14px}
 .build img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
@@ -90,6 +106,7 @@ h2.dead{color:var(--red)}
       <div id="slots"></div>
       <div id="timer">00:00</div>
       <div class="right">
+        <span class="kills"><img id="coinIcon" alt=""><span id="gold">0</span></span>
         <span class="kills"><img id="skull" alt=""><span id="kills">0</span></span>
         <button id="pauseBtn" aria-label="Пауза">II</button>
       </div>

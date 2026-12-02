@@ -75,6 +75,22 @@ h2.dead{color:var(--red)}
 .stats div{background:var(--edge);padding:10px 4px}
 .stats b{display:block;font:14px/1.2 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap}
 .stats span{font-size:13px;color:var(--mute)}
+.btn img{width:20px;height:20px;image-rendering:pixelated;vertical-align:-5px;margin-right:8px}
+.purse{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 12px;color:var(--mute)}
+.purse img{width:24px;height:24px;image-rendering:pixelated}
+.purse b{font:13px/1 "Press Start 2P",monospace;color:var(--gold)}
+.panel.shrine{width:min(460px,100%)}
+.slist{display:grid;gap:6px;text-align:left;max-height:min(56vh,520px);overflow-y:auto;padding-right:2px}
+.srow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px}
+.srow img{width:36px;height:36px;image-rendering:pixelated}
+.sinfo{display:grid;gap:2px}
+.sinfo b{color:var(--gold);font-weight:700;font-size:15px}
+.sinfo span{font-size:13px;color:var(--ink)}
+.pips{display:flex;gap:3px;margin-top:2px}
+.pips i{width:10px;height:6px;background:#3a2a66}
+.pips i.on{background:var(--gold)}
+.buy{min-width:64px;min-height:44px;border:2px solid var(--edge);background:var(--gold);color:#2a1606;font:10px/1 "Press Start 2P",monospace;box-shadow:inset 0 -3px 0 var(--gold2);cursor:pointer}
+.buy:disabled{background:var(--stone2);color:var(--mute);box-shadow:none;cursor:default}
 .build{list-style:none;margin:6px 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}
 .build li{display:flex;align-items:center;gap:6px;background:var(--edge);padding:5px 6px;font-size:14px}
 .build img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
@@ -91,6 +107,7 @@ h2.dead{color:var(--red)}
       <div id="slots"></div>
       <div id="timer">00:00</div>
       <div class="right">
+        <span class="kills"><img id="coinIcon" alt=""><span id="gold">0</span></span>
         <span class="kills"><img id="skull" alt=""><span id="kills">0</span></span>
         <button id="pauseBtn" aria-label="Пауза">II</button>
       </div>
@@ -125,6 +142,7 @@ const CONFIG = {
   critChance: 0.08, critMult: 2,
   levelUpWave: { radius: 48, push: 260 },
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
+  gold: { coinChance: 0.035, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -235,7 +253,23 @@ const PASSIVES = {
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0 };
+
+// Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
+// cost(level) is the price of reaching that level (1-based).
+const SHRINE = {
+  might:   { name: 'Сила предков',     icon: 'iMight',  max: 5, stat: 'might',   per: 0.05, text: '+5% урона',             base: 30 },
+  vigor:   { name: 'Крепость',          icon: 'iHeart',  max: 5, stat: 'maxHp',   per: 10,   text: '+10 к здоровью',        base: 25 },
+  swift:   { name: 'Лёгкий шаг',        icon: 'iHaste',  max: 3, stat: 'speed',   per: 0.04, text: '+4% скорости',          base: 35 },
+  pull:    { name: 'Притяжение',        icon: 'iMagnet', max: 3, stat: 'magnet',  per: 0.15, text: '+15% радиуса сбора',    base: 25 },
+  mend:    { name: 'Живая вода',        icon: 'iRegen',  max: 3, stat: 'regen',   per: 0.1,  text: '+0.1 здоровья в секунду', base: 40 },
+  guard:   { name: 'Закалка',           icon: 'iArmor',  max: 2, stat: 'armor',   per: 1,    text: 'Удары по тебе слабее на 1', base: 60 },
+  wisdom:  { name: 'Мудрость',          icon: 'iBook',   max: 5, stat: 'growth',  per: 0.08, text: '+8% опыта',             base: 30 },
+  greed:   { name: 'Жадность',          icon: 'iCoin',   max: 5, stat: 'greed',   per: 0.10, text: '+10% золота',           base: 20 },
+  luck:    { name: 'Удача',             icon: 'iStarfall', max: 3, stat: 'crit',  per: 0.02, text: '+2% шанса крита',       base: 45 },
+  revive:  { name: 'Второе дыхание',    icon: 'iAnkh',   max: 1, stat: 'revives', per: 1,    text: 'Один раз за забег встаёшь с половиной здоровья', base: 150 },
+};
+const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));
 
 // Enemies. `from` = second when the type starts spawning.
 const ENEMIES = {
@@ -723,6 +757,14 @@ function mkCompass() {
   return PF.outline(p);
 }
 
+function mkCoin(f) {
+  const p = PF.create(9, 9);
+  const rx = [3.8, 2.6, 1.2, 2.6][f];
+  PF.ellipse(p, 4.5, 4.5, rx, 3.8, R.gold, { bias: 0.5 });
+  if (rx > 2) { PF.line(p, 4, 2, 4, 6, R.gold[1]); PF.px(p, 3, 3, R.gold[3]); }
+  return PF.outline(p, { ink: '#3a1a00', amount: 0.6 });
+}
+
 function mkBolt() {
   const p = PF.create(11, 11);
   PF.ellipse(p, 5.5, 5.5, 4.6, 4.6, R.arcane, { rim: false, bias: 0.55 });
@@ -892,6 +934,12 @@ const ICON_MAKERS = {
       const x = 8 + sg * 4;
       PF.poly(p, [[x - sg * 2, 4], [x, 0.5], [x + sg * 4, 1], [x + sg * 5, 6], [x + sg * 3, 8]], R.steel, { vShade: 0.9 }); }
     PF.ellipse(p, 8, 9, 1.4, 1.4, R.gold, { rim: false }); },
+  iCoin: p => { for (const y of [13, 10.5, 8]) PF.ellipse(p, 6, y, 5, 2.2, R.gold, { bias: 0.4 });
+    PF.ellipse(p, 11, 7, 3.6, 4.8, R.gold, { bias: 0.5 }); PF.line(p, 11, 4, 11, 10, R.gold[1]); PF.px(p, 10, 4, R.gold[3]); },
+  iBook: p => { PF.box(p, 2, 2, 12, 12.5, R.red, { r: 1.5, bias: 0.05, dither: 0.2 }); PF.box(p, 3, 12, 11, 2.5, R.bone, { r: 0.5, flat: 0.8 });
+    PF.line(p, 4, 2.5, 4, 12, R.red[0]); PF.poly(p, [[7, 5], [11, 5], [11, 9], [7, 9]], R.gold, { flat: 0.6 }); PF.px(p, 9, 7, R.gold[3]); },
+  iAnkh: p => { PF.ellipse(p, 8, 4.5, 3.4, 3.6, R.gold); PF.ellipse(p, 8, 4.5, 1.5, 1.9, R.cape, { flat: 0.2, rim: false });
+    PF.box(p, 6.8, 7.5, 2.6, 8, R.gold, { r: 0.8 }); PF.box(p, 2.5, 8, 11, 2.6, R.gold, { r: 0.8 }); PF.px(p, 7, 2, '#ffffff'); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -911,6 +959,7 @@ const SPRITES = {
   potion:   { n: 1, make: mkPotion },
   chest:    { n: 1, make: mkChest },
   magnet:   { n: 1, make: mkCompass },
+  coin:     { n: 4, make: mkCoin },
   bolt:     { n: 1, make: mkBolt },
   axe:      { n: 1, make: mkAxe },
   blade:    { n: 1, make: mkBlade },
@@ -953,6 +1002,8 @@ function createGame(seed, opts = {}) {
     t: 0,
     rng: makeRng(seed ?? (Date.now() & 0x7fffffff)),
     god: !!opts.god,
+    meta: opts.meta || {},             // shrine levels bought between runs
+    gold: 0, revivesUsed: 0,
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, moving: false, iframes: 0, hurt: 0 },
@@ -966,6 +1017,7 @@ function createGame(seed, opts = {}) {
   };
   addWeapon(s, 'bolt');
   recalcStats(s);
+  s.hero.hp = s.hero.maxHp;
   return s;
 }
 
@@ -988,6 +1040,7 @@ function addWeapon(s, id) {
 
 function recalcStats(s) {
   const st = { ...BASE_STATS };
+  for (const id in s.meta) if (SHRINE[id]) st[SHRINE[id].stat] += SHRINE[id].per * Math.min(s.meta[id], SHRINE[id].max);
   for (const id in s.passives) {
     const p = PASSIVES[id];
     st[p.stat] += p.per * s.passives[id];
@@ -1031,6 +1084,17 @@ function stepGame(s, dt, input) {
   if (s.boss && s.boss.dead) s.boss = null;
 
   if (s.god) h.hp = h.maxHp;
+  if (h.hp <= 0 && s.revivesUsed < s.stats.revives) {
+    s.revivesUsed++;
+    h.hp = h.maxHp * 0.5; h.iframes = 2.5;
+    for (const e of s.enemies) {
+      if (e.boss) continue;
+      const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 90) { e.kbx += dx / d * 420; e.kby += dy / d * 420; }
+    }
+    addFx(s, { type: 'ring', x: h.x, y: h.y, r: 90, c: '#ffffff', t: 0, life: 0.7 });
+    s.events.push('revive');
+  }
   if (h.hp <= 0) {
     h.hp = 0; s.over = true; s.events.push('gameover');
     for (let i = 0; i < 30; i++) {
@@ -1192,7 +1256,7 @@ function enemySystem(s, dt) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
-  const crit = s.rng() < CONFIG.critChance;
+  const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   e.hp -= dmg; e.flash = 0.1;
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
@@ -1204,6 +1268,9 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 function killEnemy(s, e) {
   e.dead = true; s.kills++;
   dropGem(s, e.x, e.y, e.xp);
+  const G = CONFIG.gold;
+  if (e.boss || e.elite) s.pickups.push({ kind: 'coin', x: e.x + 8, y: e.y + 4, v: e.boss ? G.boss : G.elite });
+  else if (s.rng() < G.coinChance) s.pickups.push({ kind: 'coin', x: e.x + 3, y: e.y, v: G.coinMin + Math.floor(s.rng() * (G.coinMax - G.coinMin + 1)) });
   if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
@@ -1440,7 +1507,7 @@ function pickupSystem(s, dt) {
     const g = s.gems[i];
     if (pull(g)) {
       s.gems.splice(i, 1);
-      gainXp(s, g.v);
+      gainXp(s, g.v * s.stats.growth);
       s.events.push('gem');
       const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
       for (let k = 0; k < 2; k++) addFx(s, { type: 'spark', x: h.x + (s.rng() - 0.5) * 6, y: h.y - 2, vx: (s.rng() - 0.5) * 30, vy: -30 - s.rng() * 30, c, t: 0, life: 0.35 });
@@ -1451,14 +1518,26 @@ function pickupSystem(s, dt) {
     if (pull(p)) {
       s.pickups.splice(i, 1);
       if (p.kind === 'potion') { h.hp = Math.min(h.maxHp, h.hp + 30); s.events.push('heal'); }
-      if (p.kind === 'chest') { s.pendingChests++; s.events.push('chest'); }
+      if (p.kind === 'chest') {
+        s.pendingChests++; s.events.push('chest');
+        const [a, b] = CONFIG.gold.chest;
+        addGold(s, a + Math.floor(s.rng() * (b - a + 1)));
+      }
+      if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
       if (p.kind === 'magnet') {
         for (const g of s.gems) { g.mag = true; g.age = 0; }
+        for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 120, c: '#93d2ff', t: 0, life: 0.6 });
         s.events.push('magnet');
       }
     }
   }
+}
+
+function addGold(s, v) {
+  const g = Math.max(1, Math.round(v * s.stats.greed));
+  s.gold += g;
+  addFx(s, { type: 'num', x: s.hero.x, y: s.hero.y - 14, v: g, gold: true, t: 0, life: 0.7 });
 }
 
 function gainXp(s, v) {
@@ -1594,6 +1673,22 @@ function applyUpgrade(s, c) {
     recalcStats(s);
     if (c.id === 'heart') h.hp = Math.min(h.maxHp, h.hp + 20);
   }
+}
+
+// ---------- shrine (meta progression) ----------
+// meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
+
+function shrineCanBuy(meta, id) {
+  const lvl = meta.levels[id] || 0, def = SHRINE[id];
+  return lvl < def.max && meta.gold >= shrineCost(id, lvl + 1);
+}
+
+function shrineBuy(meta, id) {
+  if (!shrineCanBuy(meta, id)) return false;
+  const lvl = meta.levels[id] || 0;
+  meta.gold -= shrineCost(id, lvl + 1);
+  meta.levels[id] = lvl + 1;
+  return true;
 }
 // ---- render.js ----
 // render.js — Canvas 2D renderer. Draws a low-res frame and scales it by an integer factor
@@ -1764,6 +1859,7 @@ function createRenderer(canvas) {
       const px = X(p.x), py = Y(p.y);
       if (p.kind === 'chest') glow(px, py, 22, 'rgba(255,210,90,A)', 0.35 + Math.sin(s.t * 4) * 0.1);
       if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
+      if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, 12);
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
@@ -1908,7 +2004,8 @@ function createRenderer(canvas) {
     }
     for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
-      if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
+      if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
+      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
       else digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
       l.globalAlpha = 1;
     }
@@ -2049,6 +2146,8 @@ function createAudio() {
     throw:   [120, () => tone(300, 500, 0.1, 'triangle', 0.03)],
     zap:     [120, () => { tone(1200, 80, 0.18, 'sawtooth', 0.035); }],
     hurt:    [150, () => tone(200, 60, 0.18, 'sawtooth', 0.06)],
+    coin:    [60, () => tone(1320, 1760, 0.05, 'square', 0.025)],
+    revive:  [500, () => { [392, 523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.06, i * 0.09)); }],
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
@@ -2097,6 +2196,11 @@ let shownBuild = -1;
 let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
+// meta progression lives on the device; core only sees the levels
+let meta = { gold: 0, levels: {} };
+try { const m = JSON.parse(localStorage.getItem('sr_meta') || 'null'); if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {} }; } catch (_) {}
+function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
+
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
 
@@ -2132,15 +2236,41 @@ function showMenu() {
     <h1>Сумеречный<br>рубеж</h1>
     <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело выжить.</p>
     <button class="btn" id="startBtn">В бой</button>
+    <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}</button>
     <p class="hint">Телефон: веди пальцем в любом месте экрана.<br>Компьютер: WASD или стрелки, Esc — пауза.</p>
     ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
   `, 'menu');
   $('startBtn').onclick = startGame;
+  $('shrineBtn').onclick = () => showShrine(showMenu);
+}
+
+function showShrine(back) {
+  mode = mode === 'over' ? 'over' : 'menu';
+  const rows = Object.entries(SHRINE).map(([id, d]) => {
+    const lvl = meta.levels[id] || 0, maxed = lvl >= d.max, cost = maxed ? 0 : shrineCost(id, lvl + 1);
+    const pips = Array.from({ length: d.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
+    return `<div class="srow">
+      <img src="${icon(d.icon)}" alt="">
+      <div class="sinfo"><b>${d.name}</b><span>${d.text}</span><span class="pips">${pips}</span></div>
+      <button class="buy" data-id="${id}" ${maxed || meta.gold < cost ? 'disabled' : ''}>${maxed ? 'Макс.' : cost}</button>
+    </div>`;
+  }).join('');
+  openPanel(`
+    <h2>Святилище</h2>
+    <p class="sub">Постоянные улучшения для всех будущих забегов</p>
+    <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
+    <div class="slist">${rows}</div>
+    <button class="btn" id="shrineBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.buy').forEach(b => b.onclick = () => {
+    if (shrineBuy(meta, b.dataset.id)) { saveMeta(); sfx.unlock(); sfx.play('levelup'); showShrine(back); }
+  });
+  $('shrineBack').onclick = back;
 }
 
 function startGame() {
   sfx.unlock();
-  game = createGame();
+  game = createGame(undefined, { meta: meta.levels });
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;
@@ -2212,6 +2342,7 @@ function showGameOver() {
   mode = 'over';
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
+  if (!game.banked) { meta.gold += game.gold; game.banked = true; saveMeta(); }
   openPanel(`
     <h2 class="dead">Ты пал</h2>
     <div class="stats">
@@ -2219,11 +2350,16 @@ function showGameOver() {
       <div><b>${game.level}</b><span>уровень</span></div>
       <div><b>${game.kills}</b><span>побеждено</span></div>
     </div>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
     ${buildList()}
     <button class="btn" id="againBtn">Ещё раз</button>
-    <button class="btn ghost" id="menuBtn">В меню</button>
+    <div class="row2">
+      <button class="btn ghost" id="shrineBtn2">Святилище</button>
+      <button class="btn ghost" id="menuBtn">В меню</button>
+    </div>
   `, 'over');
   $('againBtn').onclick = startGame;
+  $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
 }
 
@@ -2238,6 +2374,7 @@ function updateHud() {
   $('lvl').textContent = 'Ур. ' + g.level;
   $('timer').textContent = fmt(g.t);
   $('kills').textContent = g.kills;
+  $('gold').textContent = g.gold;
   if (g.buildVersion !== shownBuild) {
     shownBuild = g.buildVersion;
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
@@ -2250,7 +2387,7 @@ function updateHud() {
 
 // ---------- loop ----------
 
-const SHAKE = { hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -2259,6 +2396,7 @@ const BANNERS = {
   elite: ['Элитный враг несёт сундук', ''],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
+  revive: ['Второе дыхание!', 'good'],
 };
 let bannerTimer = 0;
 function showBanner(text, cls) {
@@ -2315,6 +2453,7 @@ function frame(now) {
 }
 
 $('skull').src = icon('iSkull');
+$('coinIcon').src = icon('iCoin');
 window.addEventListener('resize', () => renderer.resize());
 showMenu();
 requestAnimationFrame(frame);
