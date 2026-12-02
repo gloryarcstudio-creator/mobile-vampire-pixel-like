@@ -16,7 +16,9 @@
 html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #app{position:fixed;inset:0}
-#screen{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated;display:block}
+#screen{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;image-rendering:pixelated;display:block}
+.joy{position:fixed;left:0;top:0;width:92px;height:92px;margin:-49px 0 0 -49px;border:3px solid rgba(255,245,220,.5);border-radius:50%;background:rgba(20,10,40,.25);pointer-events:none;display:none}
+.joy i{position:absolute;left:50%;top:50%;width:39px;height:39px;margin:-22.5px 0 0 -22.5px;border:3px solid rgba(27,18,38,.8);border-radius:50%;background:rgba(255,213,74,.85)}
 #hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 6px) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));pointer-events:none}
 .xp{position:relative;height:16px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--gold2)}
 #xpfill{height:100%;width:0;background:linear-gradient(#7fb0ff,#3d6fd1);transition:width .12s}
@@ -2017,9 +2019,9 @@ function buildSprite(pixels) {
 }
 
 function createRenderer(canvas) {
-  const ctx = canvas.getContext('2d');
-  const low = document.createElement('canvas');
-  const l = low.getContext('2d');
+  // The visible canvas IS the low-res buffer; CSS upscales it by an exact integer with
+  // image-rendering: pixelated, so there is no full-screen blit at device resolution.
+  const l = canvas.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
@@ -2061,12 +2063,13 @@ function createRenderer(canvas) {
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const cw = canvas.clientWidth, ch = canvas.clientHeight;
-    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-    const short = Math.min(canvas.width, canvas.height * 0.62);
+    const box = canvas.parentElement || document.body;
+    const dw = Math.round(box.clientWidth * dpr), dh = Math.round(box.clientHeight * dpr);
+    const short = Math.min(dw, dh * 0.62);
     scale = Math.max(1, Math.round(short / CONFIG.targetViewWidth));
-    W = Math.ceil(canvas.width / scale); H = Math.ceil(canvas.height / scale);
-    low.width = W; low.height = H;
+    W = Math.ceil(dw / scale); H = Math.ceil(dh / scale);
+    canvas.width = W; canvas.height = H;
+    canvas.style.width = (W * scale / dpr) + 'px'; canvas.style.height = (H * scale / dpr) + 'px';
     vignette = document.createElement('canvas'); vignette.width = W; vignette.height = H;
     const v = vignette.getContext('2d');
     const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
@@ -2090,27 +2093,47 @@ function createRenderer(canvas) {
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
   }
 
+  // soft glows are pre-rendered once per (colour, radius) and stamped with globalAlpha
+  const glowCache = new Map();
   function glow(x, y, r, color, a) {
-    const g = l.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color.replace('A', a)); g.addColorStop(1, color.replace('A', 0));
-    l.fillStyle = g; l.fillRect(x - r, y - r, r * 2, r * 2);
+    r = Math.max(1, Math.round(r));
+    const key = color + r;
+    let c = glowCache.get(key);
+    if (!c) {
+      if (glowCache.size > 256) glowCache.clear();
+      c = document.createElement('canvas'); c.width = c.height = r * 2;
+      const gc = c.getContext('2d'), g = gc.createRadialGradient(r, r, 0, r, r, r);
+      g.addColorStop(0, color.replace('A', 1)); g.addColorStop(1, color.replace('A', 0));
+      gc.fillStyle = g; gc.fillRect(0, 0, r * 2, r * 2);
+      glowCache.set(key, c);
+    }
+    const ga = l.globalAlpha;
+    l.globalAlpha = ga * Math.max(0, Math.min(1, a));
+    l.drawImage(c, Math.round(x) - r, Math.round(y) - r);
+    l.globalAlpha = ga;
   }
 
+  // outlined 3x5 digit glyphs, cached per colour and size
+  const glyphCache = new Map();
+  function glyph(ch, color, k) {
+    const key = ch + color + k;
+    let c = glyphCache.get(key);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = 3 * k + 2; c.height = 5 * k + 2;
+      const g = c.getContext('2d'), d = DIGITS[ch.charCodeAt(0) - 48];
+      for (const pass of [0, 1]) for (let i = 0; i < 15; i++) if (d[i] === '1') {
+        const dx = 1 + (i % 3) * k, dy = 1 + Math.floor(i / 3) * k;
+        if (pass === 0) { g.fillStyle = '#120a1c'; g.fillRect(dx - 1, dy - 1, k + 2, k + 2); }
+        else { g.fillStyle = color; g.fillRect(dx, dy, k, k); }
+      }
+      glyphCache.set(key, c);
+    }
+    return c;
+  }
   function digits(x, y, n, color, k = 1) {
     const str = String(n), w = (str.length * 4 - 1) * k;
-    let px = Math.round(x - w / 2); const py = Math.round(y);
-    for (const pass of [0, 1]) {
-      let cx = px;
-      for (const ch of str) {
-        const d = DIGITS[ch.charCodeAt(0) - 48];
-        for (let i = 0; i < 15; i++) if (d[i] === '1') {
-          const dx = cx + (i % 3) * k, dy = py + Math.floor(i / 3) * k;
-          if (pass === 0) { l.fillStyle = '#120a1c'; l.fillRect(dx - 1, dy - 1, k + 2, k + 2); }
-          else { l.fillStyle = color; l.fillRect(dx, dy, k, k); }
-        }
-        cx += 4 * k;
-      }
-    }
+    let cx = Math.round(x - w / 2); const py = Math.round(y);
+    for (const ch of str) { l.drawImage(glyph(ch, color, k), cx - 1, py - 1); cx += 4 * k; }
   }
 
   function draw(s, joy, focusY = 0.5, dim = 0) {
@@ -2395,21 +2418,19 @@ function createRenderer(canvas) {
     }
     if (dim > 0) { l.fillStyle = `rgba(30,4,16,${dim * 0.6})`; l.fillRect(0, 0, W, H); }
 
-    // blit
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(low, 0, 0, W * scale, H * scale);
-
-    // virtual joystick (device pixels, crisp)
-    if (joy && joy.active) {
-      const ox = joy.ox * dpr, oy = joy.oy * dpr, kx = joy.kx * dpr, ky = joy.ky * dpr, R = joy.R * dpr;
-      ctx.lineWidth = 3 * dpr;
-      ctx.strokeStyle = 'rgba(255,245,220,0.5)'; ctx.fillStyle = 'rgba(20,10,40,0.25)';
-      ctx.beginPath(); ctx.arc(ox, oy, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,213,74,0.85)';
-      ctx.beginPath(); ctx.arc(kx, ky, R * 0.42, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(27,18,38,0.8)'; ctx.stroke();
+    // virtual joystick: two DOM circles, crisp at any pixel ratio
+    const on = !!(joy && joy.active);
+    if (on !== joyOn) { joyOn = on; joyEl.style.display = on ? 'block' : 'none'; }
+    if (on) {
+      const t1 = `translate(${joy.ox}px,${joy.oy}px)`, t2 = `translate(${joy.kx - joy.ox}px,${joy.ky - joy.oy}px)`;
+      if (t1 !== joyT1) { joyT1 = t1; joyEl.style.transform = t1; }
+      if (t2 !== joyT2) { joyT2 = t2; joyKnob.style.transform = t2; }
     }
   }
+  const joyEl = document.createElement('div'), joyKnob = document.createElement('i');
+  joyEl.className = 'joy'; joyEl.appendChild(joyKnob);
+  (canvas.parentElement || document.body).appendChild(joyEl);
+  let joyOn = false, joyT1 = '', joyT2 = '';
 
   function iconURL(name, px = 3) {
     const s = SP[name][0];
