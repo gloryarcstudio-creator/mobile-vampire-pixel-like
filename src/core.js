@@ -16,6 +16,7 @@ function createGame(seed, opts = {}) {
     god: !!opts.god,
     meta: opts.meta || {},             // shrine levels bought between runs
     gold: 0, revivesUsed: 0,
+    heroId: HEROES[opts.hero] ? opts.hero : 'wanderer',
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, moving: false, iframes: 0, hurt: 0 },
@@ -29,7 +30,7 @@ function createGame(seed, opts = {}) {
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
-  addWeapon(s, 'bolt');
+  addWeapon(s, HEROES[s.heroId].weapon);
   recalcStats(s);
   s.hero.hp = s.hero.maxHp;
   return s;
@@ -55,6 +56,8 @@ function addWeapon(s, id) {
 function recalcStats(s) {
   const st = { ...BASE_STATS };
   for (const id in s.meta) if (SHRINE[id]) st[SHRINE[id].stat] += SHRINE[id].per * Math.min(s.meta[id], SHRINE[id].max);
+  const hm = HEROES[s.heroId] ? HEROES[s.heroId].mods : {};
+  for (const k in hm) st[k] += hm[k];
   for (const id in s.passives) {
     const p = PASSIVES[id];
     st[p.stat] += p.per * s.passives[id];
@@ -843,6 +846,15 @@ function applyUpgrade(s, c) {
 
 // ---------- shrine (meta progression) ----------
 // meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
+
+// heroes: meta.heroes lists the unlocked ids (the wanderer is always free)
+function heroUnlocked(meta, id) { return HEROES[id].cost === 0 || (meta.heroes || []).includes(id); }
+function heroBuy(meta, id) {
+  if (heroUnlocked(meta, id) || meta.gold < HEROES[id].cost) return false;
+  meta.gold -= HEROES[id].cost;
+  meta.heroes = [...(meta.heroes || []), id];
+  return true;
+}
 
 function shrineCanBuy(meta, id) {
   const lvl = meta.levels[id] || 0, def = SHRINE[id];

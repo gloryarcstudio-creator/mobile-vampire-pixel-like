@@ -17,12 +17,16 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0 };
-try { const m = JSON.parse(localStorage.getItem('sr_meta') || 'null'); if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0 }; } catch (_) {}
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer' };
+try {
+  const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
+  if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer' };
+} catch (_) {}
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
 
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
+const portrait = id => (ICONS['@' + id] ||= renderer.iconURL(HEROES[id].sprite, 3, 4));
 
 function makeDemo() {
   const d = createGame(12345, { god: true });
@@ -61,7 +65,7 @@ function showMenu() {
     ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
     ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
-  $('startBtn').onclick = startGame;
+  $('startBtn').onclick = showHeroes;
   $('shrineBtn').onclick = () => showShrine(showMenu);
 }
 
@@ -89,9 +93,35 @@ function showShrine(back) {
   $('shrineBack').onclick = back;
 }
 
+function showHeroes() {
+  sfx.unlock();
+  mode = 'menu';
+  const rows = Object.entries(HEROES).map(([id, h]) => {
+    const open = heroUnlocked(meta, id), w = WEAPONS[h.weapon];
+    const perks = h.perks.map(([sign, t]) => `<span class="${sign === '-' ? 'minus' : 'plus'}">${t}</span>`).join('');
+    return `<div class="hrow${id === meta.hero ? ' sel' : ''}${open ? '' : ' locked'}">
+      <img class="pt" src="${portrait(id)}" alt="">
+      <div class="hinfo"><b>${h.name}</b><span class="hw"><img src="${icon(w.icon)}" alt="">${w.name}</span>${perks}</div>
+      ${open ? `<button class="pick" data-id="${id}">Играть</button>`
+             : `<button class="buy" data-id="${id}" ${meta.gold < h.cost ? 'disabled' : ''}><img src="${icon('iCoin')}" alt="">${h.cost}</button>`}
+    </div>`;
+  }).join('');
+  openPanel(`
+    <h2>Выбери героя</h2>
+    <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
+    <div class="slist hlist">${rows}</div>
+    <button class="btn ghost" id="heroBack">Назад</button>
+  `, 'shrine');
+  document.querySelectorAll('.pick').forEach(b => b.onclick = () => { meta.hero = b.dataset.id; saveMeta(); startGame(); });
+  document.querySelectorAll('.hrow .buy').forEach(b => b.onclick = () => {
+    if (heroBuy(meta, b.dataset.id)) { meta.hero = b.dataset.id; saveMeta(); sfx.play('levelup'); showHeroes(); }
+  });
+  $('heroBack').onclick = showMenu;
+}
+
 function startGame() {
   sfx.unlock();
-  game = createGame(undefined, { meta: meta.levels });
+  game = createGame(undefined, { meta: meta.levels, hero: meta.hero });
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;

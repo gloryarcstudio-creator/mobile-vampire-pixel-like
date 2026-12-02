@@ -214,14 +214,14 @@ function createRenderer(canvas) {
         const sx = X(h.x), sy = Y(h.y);
         shadow(sx, sy + 12, 12);
         if (s.over && !s.won) {   // fallen hero
-          const hs = SP.hero[4];
+          const hs = SP[HEROES[s.heroId].sprite][4];
           l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * Math.PI / 2);
           l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
           continue;
         }
         const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
-        if (!blink) spr('hero', fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
         // hp bar
         const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
         l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
@@ -424,8 +424,8 @@ function createRenderer(canvas) {
   (canvas.parentElement || document.body).appendChild(joyEl);
   let joyOn = false, joyT1 = '', joyT2 = '';
 
-  function iconURL(name, px = 3) {
-    const s = SP[name][0];
+  function iconURL(name, px = 3, frame = 0) {
+    const s = SP[name][frame];
     const c = document.createElement('canvas'); c.width = s.w * px; c.height = s.h * px;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.drawImage(s.n, 0, 0, c.width, c.height);
