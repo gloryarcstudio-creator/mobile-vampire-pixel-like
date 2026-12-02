@@ -169,4 +169,16 @@ const ENEMIES = {
                       summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
 };
 
+// Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
+const HEROES = {
+  wanderer:  { name: 'Странник',      sprite: 'hero',      weapon: 'bolt', cost: 0,
+               perks: [['+', 'Без слабых мест']], mods: {} },
+  warden:    { name: 'Латница',       sprite: 'knight',    weapon: 'axe',  cost: 250,
+               perks: [['+', '+20 к здоровью'], ['+', 'Броня +1: удары слабее'], ['-', 'Скорость −12%']],
+               mods: { maxHp: 20, armor: 1, speed: -0.12 } },
+  pyre:      { name: 'Жрица пламени', sprite: 'priestess', weapon: 'aura', cost: 400,
+               perks: [['+', 'Зона оружия +15%'], ['+', '+0.4 здоровья в секунду'], ['-', 'Здоровья на 20 меньше']],
+               mods: { area: 0.15, regen: 0.4, maxHp: -20 } },
+};
+
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

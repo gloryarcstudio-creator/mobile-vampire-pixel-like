@@ -42,6 +42,9 @@ const R = {
   boar:    ['#1a0f0a', '#352015', '#553421', '#7a4d30', '#a06a44'],
   snout:   ['#3a1a1c', '#7a3e3c', '#b0685a', '#d89a86'],
   hex:     ['#4a0820', '#a3123e', '#ff3d6e', '#ff9fb8', '#ffffff'],
+  robe:    ['#3c3552', '#7a7396', '#c4c0d8', '#f1eefa'],
+  plume:   ['#4a0a14', '#8e1a28', '#d23a3a', '#ff7a5e'],
+  fire:    ['#4a1006', '#8e2a12', '#cc4a1c', '#f07a2a', '#ffb24a'],
 };
 const INK = '#120a1c';
 
@@ -86,6 +89,86 @@ function mkHero(f) {
   // hood rim
   for (const [x, y] of [[10, 5], [10, 6], [10, 7], [10, 8], [10, 9], [11, 10], [11, 4]]) PF.px(p, x, y + b, R.gold[1]);
   PF.px(p, 11, 5 + b, R.hood[0]);
+  return PF.outline(p);
+}
+
+// shared gait for the heroes: 0-3 walk, 4-5 idle breathing
+function heroGait(f) {
+  const walk = f < 4, ph = f / 4 * Math.PI * 2;
+  return {
+    walk, sw: walk ? Math.sin(ph) * 2.3 : 0,
+    b: walk ? (f % 2 ? -1 : 0) : (f === 5 ? 1 : 0),
+    flow: walk ? Math.abs(Math.sin(ph)) * 1.5 : (f === 5 ? 0.5 : 0),
+  };
+}
+
+// Latnitsa: plate armour, red plume, round shield on the back, hand axe at the hip
+function mkKnight(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  // auburn braid and the shield behind
+  PF.capsule(p, 6.8, 9 + b, 4.6 - flow * 0.4, 15 + b, 1.2, 0.9, R.rust);
+  PF.ellipse(p, 5.2, 15.5 + b, 3.7, 4.5, R.wood, { bias: 0.3 });
+  PF.ellipse(p, 5.2, 15.5 + b, 1.2, 1.2, R.gold, { rim: false });
+  for (const [x, y] of [[2, 13], [2, 17], [5, 11], [5, 20], [8, 13], [8, 18]]) PF.px(p, x, y + b, R.steel[2]);
+  // legs in greaves
+  PF.capsule(p, 9, 19 + b, 9 - sw, 23.5, 1.6, 1.4, R.steel.slice(0, 4));
+  PF.ellipse(p, 9.6 - sw, 24.6, 2.4, 1.4, R.leather);
+  PF.capsule(p, 11.4, 19 + b, 11.4 + sw, 23.5, 1.7, 1.5, R.steel, { bias: 0.25 });
+  PF.ellipse(p, 12 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.5, 1.5, R.leather);
+  // breastplate and tabard
+  PF.ellipse(p, 10.5, 14.8 + b, 4.5, 5, R.steel, { bias: 0.2 });
+  PF.poly(p, [[7, 17.5 + b], [14.5, 17.5 + b], [15.2, 21.5 + b], [6.3, 21.5 + b]], R.plume, { vShade: 0.9 });
+  PF.line(p, 10.8, 18 + b, 10.8, 21 + b, R.gold[2]);
+  for (let x = 7; x <= 14; x++) PF.px(p, x, 17.5 + b, x === 11 ? R.gold[3] : R.leather[1]);
+  PF.line(p, 9, 12 + b, 12.5, 12 + b, R.steel[4]);
+  // hand axe at the hip
+  PF.line(p, 7, 17 + b, 5.5, 21.5 + b, R.wood[2]);
+  PF.poly(p, [[4.2, 20 + b], [6.2, 20.6 + b], [5.6, 23 + b], [3.6, 22.4 + b]], R.steel);
+  // pauldron and arm
+  const ax = walk ? -sw * 0.45 : 0;
+  PF.capsule(p, 12.6, 12.6 + b, 14.2 + ax, 16.8 + b, 1.6, 1.4, R.steel, { bias: 0.25 });
+  PF.ellipse(p, 12.8, 12.2 + b, 2.4, 2, R.steel, { bias: 0.3 });
+  PF.ellipse(p, 14.5 + ax, 17.8 + b, 1.35, 1.35, R.leather);
+  // helmet with an open face and a red plume
+  PF.poly(p, [[9, 3 + b], [4.5, 1 + b], [2, 3.8 + b], [3.6, 6.4 + b], [8, 5 + b]], R.plume);
+  PF.ellipse(p, 10.4, 7.4 + b, 5, 5, R.steel, { bias: 0.22 });
+  PF.ellipse(p, 12.9, 8.9 + b, 2.4, 2.8, R.skin);
+  PF.line(p, 10.5, 5.5 + b, 15.4, 5.5 + b, R.steel[1]);
+  PF.line(p, 10.5, 6 + b, 10.5, 11 + b, R.steel[1]);
+  PF.px(p, 13, 8 + b, INK); PF.px(p, 15, 9.5 + b, R.skin[1]); PF.px(p, 14, 10.5 + b, R.skin[1]);
+  PF.px(p, 8, 4 + b, R.steel[4]);
+  return PF.outline(p);
+}
+
+// Pyre priestess: white robe with gold trim, fiery hair, a flame hovering over her palm
+function mkPriestess(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  // hair streaming behind
+  PF.poly(p, [[7, 5 + b], [11, 4 + b], [9.5, 12 + b], [5 - flow, 17 + b], [3.5 - flow, 13 + b], [5, 8 + b]], R.fire, { vShade: -0.6, bias: 0.25 });
+  // feet peeking under the hem
+  PF.ellipse(p, 9 - sw * 0.6, 25, 1.8, 1.1, R.leather);
+  PF.ellipse(p, 12.5 + sw * 0.6, 25, 1.9, 1.1, R.leather);
+  // long robe
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [15.5, 18], [16.5, 24.5], [12, 24 - flow * 0.3], [8.5, 24.5], [4.5, 24], [6, 18]], R.robe, { vShade: 0.5 });
+  PF.line(p, 10.6, 12 + b, 10.2, 24, R.gold[2]);
+  PF.line(p, 5, 23.6, 16, 24, R.gold[1]);
+  // ember stole over the shoulders
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [12.5, 14 + b], [9.5, 16.5 + b], [7, 14 + b]], R.ember.slice(0, 3));
+  PF.px(p, 10, 15 + b, R.gold[3]);
+  // arm reaching forward, flame over the palm
+  const ax = walk ? -sw * 0.35 : 0, fl = f % 2;
+  PF.capsule(p, 12.5, 12.5 + b, 15 + ax, 15.5 + b, 1.5, 1.3, R.robe);
+  PF.ellipse(p, 15.8 + ax, 16 + b, 1.3, 1.2, R.skin);
+  PF.ellipse(p, 16 + ax, 12.6 + b - fl * 0.5, 1.4, 2 + fl * 0.4, R.ember.slice(1), { rim: false });
+  PF.px(p, 16 + ax, 12 + b, R.ember[4]); PF.px(p, 16 + ax, 10 + b - fl, R.ember[3]);
+  // hair cap, then the face in front of it
+  PF.ellipse(p, 9.8, 6.2 + b, 4.4, 3.8, R.fire, { bias: 0.25 });
+  PF.ellipse(p, 12.2, 8.9 + b, 2.7, 3.1, R.skin);
+  PF.poly(p, [[10.5, 4 + b], [14.6, 5.2 + b], [15, 7.2 + b], [12.5, 6.6 + b], [11, 8 + b]], R.fire, { bias: 0.3 });
+  PF.line(p, 8, 4.6 + b, 13.5, 5 + b, R.gold[2]); PF.px(p, 12.5, 4.8 + b, R.red[3]);
+  PF.px(p, 13, 8.6 + b, INK); PF.px(p, 14.6, 9.8 + b, R.skin[1]); PF.px(p, 13.6, 10.8 + b, R.red[2]);
   return PF.outline(p);
 }
 
@@ -652,6 +735,8 @@ const ICON_MAKERS = {
 
 const SPRITES = {
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
+  knight:   { n: 6, make: mkKnight },
+  priestess:{ n: 6, make: mkPriestess },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   skeleton: { n: 4, make: mkSkeleton },
