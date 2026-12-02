@@ -64,6 +64,7 @@ function createRenderer(canvas) {
     W = Math.ceil(dw / scale); H = Math.ceil(dh / scale);
     canvas.width = W; canvas.height = H;
     canvas.style.width = (W * scale / dpr) + 'px'; canvas.style.height = (H * scale / dpr) + 'px';
+    dark = document.createElement('canvas'); dark.width = W; dark.height = H; dctx = dark.getContext('2d');
     vignette = document.createElement('canvas'); vignette.width = W; vignette.height = H;
     const v = vignette.getContext('2d');
     const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
@@ -106,6 +107,30 @@ function createRenderer(canvas) {
     l.drawImage(c, Math.round(x) - r, Math.round(y) - r);
     l.globalAlpha = ga;
   }
+
+  // Night lighting. After dusk a darkness layer covers the field and light pools are cut out of
+  // it: the hero's torch, fire, magic, gems, chests, glowing foes. Pools are banded with an
+  // ordered dither so they read as pixel art, and cached per radius.
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const lightCache = new Map();
+  function lightSprite(r) {
+    let c = lightCache.get(r);
+    if (c) return c;
+    if (lightCache.size > 96) lightCache.clear();
+    const n = r * 2;
+    c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'), img = g.createImageData(n, n), D = img.data;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x + 0.5 - r, (y + 0.5 - r) / 0.8) / r;    // a little flattened, lying on the ground
+      if (d >= 1) continue;
+      const band = Math.min(3, Math.floor(3 * Math.pow(1 - d, 0.75) + BAYER[(y & 3) * 4 + (x & 3)] / 16));
+      D[(y * n + x) * 4 + 3] = band * 85;
+    }
+    g.putImageData(img, 0, 0);
+    lightCache.set(r, c);
+    return c;
+  }
+  let dark = null, dctx = null, dawnAt = null;
 
   // outlined 3x5 digit glyphs, cached per colour and size
   const glyphCache = new Map();
@@ -350,9 +375,64 @@ function createRenderer(canvas) {
       }
     }
 
-    // dusk: the world darkens as the late game sets in; enemy orbs stay bright on top
-    const duskK = s.won ? 0 : Math.max(0, Math.min(1, (s.t / 60 - CONFIG.late.from) / 4));
-    if (duskK > 0) { l.fillStyle = `rgba(24,12,64,${(duskK * 0.24).toFixed(3)})`; l.fillRect(0, 0, W, H); }
+    // time of day: golden hour for two minutes before dusk, then night falls over four minutes
+    // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
+    {
+      const m = s.t / 60, L = CONFIG.late.from, look = G.look;
+      if (s.won) { if (dawnAt === null) dawnAt = now; } else dawnAt = null;
+      const dawn = dawnAt === null ? 1 : Math.max(0, 1 - (now - dawnAt) / 1.5);
+      const nightK = Math.max(0, Math.min(1, (m - L) / 4)) * dawn;
+      const goldK = Math.max(0, Math.min(1, (m - L + 2) / 2)) * (1 - nightK) * dawn;
+      if (goldK > 0) {
+        l.globalCompositeOperation = 'soft-light';
+        l.fillStyle = `rgba(${look.sunset},${(goldK * 0.55).toFixed(3)})`; l.fillRect(0, 0, W, H);
+        l.globalCompositeOperation = 'source-over';
+      }
+      const darkA = nightK * (s.finale ? 0.54 : 0.46);
+      if (darkA > 0.01) {
+        const d = dctx;
+        d.globalCompositeOperation = 'copy'; d.globalAlpha = 1;
+        d.fillStyle = `rgba(${look.night},${darkA.toFixed(3)})`; d.fillRect(0, 0, W, H);
+        d.globalCompositeOperation = 'destination-out';
+        let budget = 90;                                                     // caps the cost in a crowded late game
+        const light = (x, y, r, a) => {
+          r = Math.max(4, Math.round(r / 2) * 2);
+          if (budget <= 0 || a <= 0 || x < -r || y < -r || x > W + r || y > H + r) return;
+          budget--; d.globalAlpha = Math.min(1, a);
+          d.drawImage(lightSprite(r), Math.round(x) - r, Math.round(y) - r);
+        };
+        const hx = X(h.x), hy = Y(h.y) + 4;
+        light(hx, hy, 80 + (Math.floor(now * 7) % 3) * 2, 1);                    // the hero's own torch
+        for (const w of s.weapons) {
+          const k = WEAPONS[w.id].kind || w.id;
+          if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
+          if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
+        }
+        for (const z of s.hazards) if (!z.dead && z.kind === 'frost') light(X(z.x), Y(z.y), z.r * PPU + 2, 0.3);   // orbs glow on top anyway
+        for (const e of s.enemies) {
+          const ed = ENEMIES[e.type];
+          if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
+          else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
+          else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
+        }
+        for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'magnet' ? 18 : 10, p.kind === 'chest' ? 0.85 : 0.5);
+        for (const p of s.projectiles) {
+          if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
+          else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
+          else if (p.kind === 'thorn') light(X(p.x), Y(p.y), p.r * PPU, 0.15);
+          else light(X(p.x), Y(p.y), 10, 0.35);
+        }
+        for (const f of s.fx) {
+          if (f.type === 'zap') light(X(f.x), Y(f.y), 40, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
+        }
+        d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
+        l.drawImage(dark, 0, 0);
+        l.globalCompositeOperation = 'lighter';                               // warm flicker around the torch
+        glow(hx, hy - 2, 44, 'rgba(255,160,80,A)', nightK * (0.1 + 0.03 * Math.sin(now * 9)));
+        l.globalCompositeOperation = 'source-over';
+      }
+    }
 
     // enemy orbs
     l.globalCompositeOperation = 'lighter';
