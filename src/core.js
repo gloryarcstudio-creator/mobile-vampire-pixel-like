@@ -21,7 +21,7 @@ function createGame(seed, opts = {}) {
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], gems: [], pickups: [], fx: [],
     kills: 0, pendingLevels: 0, pendingChests: 0,
-    spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextSwarm: CONFIG.swarmEvery,
+    spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
@@ -121,6 +121,12 @@ function spawnSystem(s, dt) {
     }
     s.events.push('swarm');
   }
+  if (s.t >= s.nextElite) {
+    s.nextElite += CONFIG.elite.every;
+    const e = spawnEnemy(s, pickEnemyType(s));
+    e.elite = true; e.hp *= CONFIG.elite.hpMul; e.maxHp = e.hp; e.r *= 1.6; e.xp *= CONFIG.elite.xpMul; e.speed *= 0.85;
+    s.events.push('elite');
+  }
   if (s.t >= s.nextBoss) {
     s.nextBoss += CONFIG.bossEvery;
     s.boss = spawnEnemy(s, 'golem');
@@ -209,7 +215,9 @@ function enemySystem(s, dt) {
       dx = h.x - e.x; dy = h.y - e.y;
     }
     const d = Math.hypot(dx, dy) || 1;
-    let vx = dx / d * e.speed, vy = dy / d * e.speed;
+    const spd = e.slowT > 0 ? e.speed * 0.45 : e.speed;
+    if (e.slowT > 0) e.slowT -= dt;
+    let vx = dx / d * spd, vy = dy / d * spd;
     if (ENEMIES[e.type].wobble) {
       const w = Math.sin(s.t * 6 + e.phase) * 18;
       vx += -dy / d * w; vy += dx / d * w;
@@ -248,7 +256,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   const crit = s.rng() < CONFIG.critChance;
   dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   e.hp -= dmg; e.flash = 0.1;
-  if (kb && !e.boss) { const k = crit ? kb * 1.8 : kb; e.kbx += nx * k; e.kby += ny * k; }
+  if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
   addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, crit, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
   if (e.hp <= 0) killEnemy(s, e);
@@ -257,9 +265,9 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 function killEnemy(s, e) {
   e.dead = true; s.kills++;
   dropGem(s, e.x, e.y, e.xp);
-  if (e.boss) {
+  if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
-    s.events.push('bossdown');
+    s.events.push(e.boss ? 'bossdown' : 'elitedown');
   } else if (s.rng() < CONFIG.potionChance) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
   } else if (s.rng() < CONFIG.magnetChance) {
@@ -291,11 +299,21 @@ function nearestEnemies(s, n) {
   return list.slice(0, n).map(p => p[1]);
 }
 
+function nearestTo(s, x, y, r, skip) {
+  let best = null, bd = r;
+  forEnemiesNear(s, x, y, r, e => {
+    if (skip && skip.has(e.id)) return;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d < bd) { bd = d; best = e; }
+  });
+  return best;
+}
+
 function weaponSystem(s, dt) {
   const h = s.hero, st = s.stats;
   for (const w of s.weapons) {
     const ws = w.st;
-    switch (w.id) {
+    switch (WEAPONS[w.id].kind || w.id) {
       case 'bolt': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -307,7 +325,8 @@ function weaponSystem(s, dt) {
           let a = Math.atan2(t.y - h.y, t.x - h.x);
           if (i >= targets.length) a += (s.rng() - 0.5) * 0.5;
           s.projectiles.push({ kind: 'bolt', x: h.x, y: h.y - 2, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed,
-            dmg: ws.dmg, pierce: ws.pierce, r: 3 * st.area, life: 1.6, hit: new Set(), kb: 40 });
+            dmg: ws.dmg, pierce: ws.pierce, r: (ws.homing ? 4 : 3) * st.area, life: ws.homing ? 2.2 : 1.6, hit: new Set(), kb: 40,
+            homing: ws.homing || 0, star: !!ws.homing, seek: 0 });
         }
         s.events.push('shoot');
         break;
@@ -335,7 +354,23 @@ function weaponSystem(s, dt) {
           const t = vis.splice(Math.floor(s.rng() * vis.length), 1)[0];
           const tx = t.x, ty = t.y;
           addFx(s, { type: 'zap', x: tx, y: ty, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
-          forEnemiesNear(s, tx, ty, ws.splash * st.area, e => damageEnemy(s, e, ws.dmg, 0, 0, 0));
+          const struck = new Set();
+          forEnemiesNear(s, tx, ty, ws.splash * st.area, e => { struck.add(e.id); damageEnemy(s, e, ws.dmg, 0, 0, 0); });
+          // evolved: the bolt jumps on to nearby enemies
+          let fx = tx, fy = ty;
+          for (let c = 0; c < (ws.chain || 0); c++) {
+            let best = null, bd = 45;
+            forEnemiesNear(s, fx, fy, 45, e => {
+              if (struck.has(e.id)) return;
+              const d = Math.hypot(e.x - fx, e.y - fy);
+              if (d < bd) { bd = d; best = e; }
+            });
+            if (!best) break;
+            struck.add(best.id);
+            addFx(s, { type: 'zap', x: best.x, y: best.y, fromX: fx, fromY: fy, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
+            fx = best.x; fy = best.y;
+            damageEnemy(s, best, ws.dmg * 0.7, 0, 0, 0);
+          }
         }
         s.events.push('zap');
         break;
@@ -347,9 +382,10 @@ function weaponSystem(s, dt) {
           const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2;
           const bx = h.x + Math.cos(a) * R, by = h.y + Math.sin(a) * R;
           w.blades.push({ x: bx, y: by, a });
-          forEnemiesNear(s, bx, by, 4 * st.area, e => {
+          forEnemiesNear(s, bx, by, (ws.slow ? 5 : 4) * st.area, e => {
             if (e.orbitCd > 0) return;
             e.orbitCd = ws.hitCd;
+            if (ws.slow) e.slowT = ws.slow;
             const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
             damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 90);
           });
@@ -361,10 +397,25 @@ function weaponSystem(s, dt) {
         w.tick -= dt;
         if (w.tick > 0) break;
         w.tick = Math.max(0.15, ws.tick);
+        let burned = 0;
         forEnemiesNear(s, h.x, h.y, w.radius, e => {
           const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
           damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 25);
+          burned++;
         });
+        if (ws.heal && burned) h.hp = Math.min(h.maxHp, h.hp + ws.heal);
+        break;
+      }
+      case 'axewhirl': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        w.cd = ws.cd * st.cd;
+        for (let i = 0; i < ws.count; i++) {
+          s.projectiles.push({ kind: 'whirl', x: h.x, y: h.y, vx: 0, vy: 0, a0: i / ws.count * Math.PI * 2, age: 0,
+            range: ws.range * st.area, life: ws.life, maxLife: ws.life, dmg: ws.dmg, pierce: 1e9, r: 7 * st.area,
+            rot: 0, spin: 16, hitT: new Map(), kb: 60 });
+        }
+        s.events.push('throw');
         break;
       }
     }
@@ -374,11 +425,37 @@ function weaponSystem(s, dt) {
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
-    if (p.g) p.vy += p.g * dt;
-    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.kind === 'whirl') {
+      // spiral out and back around the hero
+      p.age += dt;
+      const k = p.age / p.maxLife, R = p.range * Math.sin(Math.PI * Math.min(1, k)), a = p.a0 + p.age * 4.2;
+      const nx = h.x + Math.cos(a) * R, ny = h.y + Math.sin(a) * R * 0.85;
+      p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; p.x = nx; p.y = ny;
+    } else {
+      if (p.g) p.vy += p.g * dt;
+      if (p.homing) {
+        p.seek -= dt;
+        if (p.seek <= 0) { p.seek = 0.12; const t = nearestTo(s, p.x, p.y, 90, p.hit); p.tx = t ? t.x : null; p.ty = t ? t.y : null; }
+        if (p.tx != null) {
+          const sp = Math.hypot(p.vx, p.vy), cur = Math.atan2(p.vy, p.vx), want = Math.atan2(p.ty - p.y, p.tx - p.x);
+          let da = want - cur; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+          const na = cur + Math.max(-7 * dt, Math.min(7 * dt, da));
+          p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp;
+        }
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
     p.life -= dt;
     if (p.spin) p.rot += p.spin * dt;
     forEnemiesNear(s, p.x, p.y, p.r, e => {
+      if (p.hitT) {   // re-hits allowed every 0.4 s
+        const last = p.hitT.get(e.id);
+        if (last !== undefined && s.t - last < 0.4) return;
+        p.hitT.set(e.id, s.t);
+        const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+        damageEnemy(s, e, p.dmg, (e.x - h.x) / d, (e.y - h.y) / d, p.kb);
+        return;
+      }
       if (p.hit.has(e.id) || p.pierce <= 0) return;
       p.hit.add(e.id);
       const sp = Math.hypot(p.vx, p.vy) || 1;
@@ -387,7 +464,7 @@ function projectileSystem(s, dt) {
       if (p.pierce <= 0) return false;
     });
     if (p.pierce <= 0) p.life = 0;
-    if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0;
+    if (p.kind !== 'whirl' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
   }
   s.projectiles = s.projectiles.filter(p => p.life > 0);
 }
@@ -490,10 +567,10 @@ function fxSystem(s, dt) {
 
 function getUpgradeChoices(s, n = 3) {
   const pool = [];
-  const owned = new Set(s.weapons.map(w => w.id));
+  const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
   for (const w of s.weapons) if (w.level < WEAPONS[w.id].max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
   if (s.weapons.length < CONFIG.maxWeapons)
-    for (const id in WEAPONS) if (!owned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
+    for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
   const pCount = Object.keys(s.passives).length;
   for (const id in PASSIVES) {
     const lvl = s.passives[id] || 0;
@@ -512,18 +589,62 @@ function getUpgradeChoices(s, n = 3) {
   return out;
 }
 
-function describeChoice(c) {
+// Evolutions available right now: a maxed weapon whose partner passive is owned
+function getEvolutions(s) {
+  const out = [];
+  for (const w of s.weapons) {
+    if (w.level < WEAPONS[w.id].max) continue;
+    for (const id in WEAPONS_EVOLVED) {
+      const ev = WEAPONS_EVOLVED[id];
+      if (ev.from === w.id && s.passives[ev.needs]) out.push({ kind: 'evolve', id, from: w.id });
+    }
+  }
+  return out;
+}
+
+// A chest evolves a weapon when it can, otherwise it offers normal upgrades
+function getChestChoices(s) {
+  const ev = getEvolutions(s);
+  return ev.length ? ev : getUpgradeChoices(s, 3);
+}
+
+function evolutionOf(weaponId) {
+  for (const id in WEAPONS_EVOLVED) if (WEAPONS_EVOLVED[id].from === weaponId) return WEAPONS_EVOLVED[id];
+  return null;
+}
+
+function describeChoice(c, s) {
   if (c.kind === 'heal') return { name: HEAL_OPTION.name, icon: HEAL_OPTION.icon, badge: '', text: HEAL_OPTION.text };
+  if (c.kind === 'evolve') {
+    const d = WEAPONS[c.id];
+    return { name: d.name, icon: d.icon, badge: 'Эволюция', text: d.desc };
+  }
   const def = c.kind === 'weapon' ? WEAPONS[c.id] : PASSIVES[c.id];
-  let text;
-  if (c.kind === 'weapon') text = c.level === 1 ? def.desc : def.levels[c.level - 2].text;
-  else text = def.text;
-  return { name: def.name, icon: def.icon, badge: c.level === 1 ? 'Новое' : 'Ур. ' + c.level, text };
+  let text, hint = '';
+  if (c.kind === 'weapon') {
+    text = c.level === 1 ? def.desc : def.levels[c.level - 2].text;
+    const ev = evolutionOf(c.id);
+    if (ev) hint = `Эволюция: максимум + «${PASSIVES[ev.needs].name}»`;
+  } else {
+    text = def.text;
+    const owned = s ? s.weapons.map(w => w.id) : [];
+    for (const wid of owned) {
+      const ev = evolutionOf(wid);
+      if (ev && ev.needs === c.id) { hint = `Ключ к эволюции «${WEAPONS[wid].name}»`; break; }
+    }
+  }
+  return { name: def.name, icon: def.icon, badge: c.level === 1 ? 'Новое' : 'Ур. ' + c.level, text, hint };
 }
 
 function applyUpgrade(s, c) {
   const h = s.hero;
   if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
+  if (c.kind === 'evolve') {
+    const w = s.weapons.find(x => x.id === c.from);
+    if (w) { w.id = c.id; w.level = 1; w.st = weaponStats(c.id, 1); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    s.events.push('evolve');
+    return;
+  }
   if (c.kind === 'weapon') {
     const w = s.weapons.find(x => x.id === c.id);
     if (!w) addWeapon(s, c.id);

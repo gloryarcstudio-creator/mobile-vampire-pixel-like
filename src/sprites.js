@@ -23,6 +23,8 @@ const R = {
   stone:   ['#1f2030', '#383a52', '#595d7c', '#868ca8', '#bcc2d8'],
   moss:    ['#183418', '#2f5e28', '#4f8f3a', '#7cbb52'],
   ember:   ['#6e180c', '#c83c18', '#ff7a24', '#ffc54a', '#fff3b8'],
+  phoenix: ['#7a1236', '#d2304a', '#ff7a5a', '#ffd27a', '#ffffff'],
+  starG:   ['#8a4a0a', '#e09a1a', '#ffd54a', '#fff2a8', '#ffffff'],
   arcane:  ['#2e1060', '#6a32c8', '#a979ff', '#e2ccff', '#ffffff'],
   ice:     ['#163a62', '#2b73ad', '#5dbfe9', '#b9efff', '#ffffff'],
   red:     ['#40091a', '#861b2c', '#cc3434', '#ff6e5e', '#ffcabd'],
@@ -341,12 +343,31 @@ function mkBlade() {
   return PF.outline(p, { ink: '#0b2340', amount: 0.6 });
 }
 
-function mkFlame(f) {
+function starPts(cx, cy, R, r, n = 5, rot = -Math.PI / 2) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, rr = i % 2 ? r : R; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+  return pts;
+}
+function mkStar() {
+  const p = PF.create(13, 13);
+  PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
+  PF.px(p, 6, 6, '#ffffff'); PF.px(p, 5, 7, R.starG[3]);
+  return PF.outline(p, { ink: '#5a2a00', amount: 0.5 });
+}
+function mkBladeBig() {
+  const p = PF.create(13, 17);
+  PF.poly(p, [[6.5, 0], [12.5, 7], [6.5, 16.5], [0.5, 7]], R.ice, { sideShade: -0.8, vShade: 0.6 });
+  PF.poly(p, [[6.5, 3], [9.5, 7], [6.5, 12.5], [3.5, 7]], R.ice.slice(2), { sideShade: -0.8, rim: false });
+  PF.line(p, 6, 3, 6, 12, '#ffffff');
+  return PF.outline(p, { ink: '#0b2340', amount: 0.55 });
+}
+
+function mkFlame(f, ramp = R.ember) {
   const p = PF.create(7, 10);
   const s = [0, 1, 0.4][f];
-  PF.ellipse(p, 3.5, 6.5, 3, 3.2, R.ember, { rim: false, bias: 0.55 });
-  PF.poly(p, [[0.8, 6], [3.5 + s, 0], [6.2, 6]], R.ember, { rim: false, flat: 0.75 });
-  PF.ellipse(p, 3.5, 7, 1.4, 1.8, R.ember.slice(3), { rim: false });
+  PF.ellipse(p, 3.5, 6.5, 3, 3.2, ramp, { rim: false, bias: 0.55 });
+  PF.poly(p, [[0.8, 6], [3.5 + s, 0], [6.2, 6]], ramp, { rim: false, flat: 0.75 });
+  PF.ellipse(p, 3.5, 7, 1.4, 1.8, ramp.slice(3), { rim: false });
   return p;
 }
 
@@ -452,6 +473,21 @@ const ICON_MAKERS = {
   iArea: p => { PF.poly(p, [[7, 0.5], [10.5, 5], [9.5, 15], [4.5, 15], [3.5, 5]], R.ice, { sideShade: -0.8 }); PF.poly(p, [[12.5, 5], [15, 9], [14, 15], [10, 15], [10.5, 9]], R.ice, { sideShade: -0.8 });
     PF.poly(p, [[2, 8], [4, 11], [4, 15], [0.5, 15], [0.5, 11]], R.ice, { sideShade: -0.8 }); PF.line(p, 6, 3, 6, 12, R.ice[4]); },
   iBread: p => { PF.ellipse(p, 8, 9, 7, 5, R.bread); for (const x of [5, 8, 11]) PF.line(p, x - 1, 6, x + 1, 9, R.bread[1]); PF.px(p, 4, 6, R.bread[4]); },
+  iStarfall: p => { PF.poly(p, starPts(9, 8.5, 6.8, 3), R.starG, { bias: 0.38, sideShade: -0.5 });
+    PF.line(p, 1, 1, 4, 4, R.starG[3]); PF.line(p, 1, 5, 3, 7, R.starG[2]); PF.line(p, 5, 0, 7, 2, R.starG[2]); PF.px(p, 8, 8, '#ffffff'); },
+  iMaelstrom: p => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = 8 + Math.cos(a) * 5.2, y = 8 + Math.sin(a) * 5.2;
+      PF.poly(p, [[x, y - 2.3], [x + 1.8, y], [x, y + 2.3], [x - 1.8, y]], R.ice, { sideShade: -0.8 }); }
+    PF.ellipse(p, 8, 8, 1.8, 1.8, R.ice.slice(2), { rim: false }); },
+  iPhoenix: p => { PF.poly(p, [[8, 4], [1, 1], [3, 7], [0.5, 9], [5, 10], [8, 15.5], [11, 10], [15.5, 9], [13, 7], [15, 1]], R.phoenix, { bias: 0.3 });
+    PF.ellipse(p, 8, 7.5, 2.2, 3, R.starG, { rim: false }); PF.px(p, 8, 6, '#ffffff'); },
+  iWrath: p => { PF.ellipse(p, 6, 3.5, 4, 2.8, R.stone); PF.ellipse(p, 10.5, 3.5, 4.5, 3.2, R.stone);
+    PF.poly(p, [[6, 5], [3, 10], [5.5, 10], [4, 15.5], [9, 8.5], [6.5, 8.5], [8, 5]], R.gold, { bias: 0.6 });
+    PF.poly(p, [[11.5, 6], [9.5, 10], [11.5, 10], [10.5, 14], [14.5, 9], [12.5, 9], [13.5, 6]], R.gold, { bias: 0.6 }); },
+  iAxeWhirl: p => { for (const sg of [1, -1]) {
+      PF.capsule(p, 8 - sg * 6, 14.5, 8 + sg * 4, 3.5, 1, 1, R.wood);
+      const x = 8 + sg * 4;
+      PF.poly(p, [[x - sg * 2, 4], [x, 0.5], [x + sg * 4, 1], [x + sg * 5, 6], [x + sg * 3, 8]], R.steel, { vShade: 0.9 }); }
+    PF.ellipse(p, 8, 9, 1.4, 1.4, R.gold, { rim: false }); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -475,6 +511,9 @@ const SPRITES = {
   axe:      { n: 1, make: mkAxe },
   blade:    { n: 1, make: mkBlade },
   flame:    { n: 3, make: mkFlame },
+  flameP:   { n: 3, make: f => mkFlame(f, R.phoenix.slice(0, 4)) },
+  star:     { n: 1, make: mkStar },
+  bladeBig: { n: 1, make: mkBladeBig },
   tuft:     { n: 3, make: mkTuft },
   flowerY:  { n: 1, make: () => mkFlower(R.petalY) },
   flowerP:  { n: 1, make: () => mkFlower(R.petalV) },
