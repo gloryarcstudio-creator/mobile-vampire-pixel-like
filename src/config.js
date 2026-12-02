@@ -2,7 +2,8 @@
 // No logic and no DOM: this file ports as-is to any engine (JSON/ScriptableObject/Resource).
 
 const CONFIG = {
-  targetViewWidth: 176,        // logical pixels across the short side of the screen
+  targetViewWidth: 300,        // render pixels across the short side of the screen
+  pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
   hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
   maxEnemies: 320,
   maxGems: 220,
@@ -106,4 +107,4 @@ const ENEMIES = {
   golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
 };
 
-const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iPotion', text: 'Восстанавливает 40 здоровья', heal: 40 };
+const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

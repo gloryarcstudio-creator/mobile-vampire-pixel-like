@@ -1,45 +1,49 @@
 // render.js — Canvas 2D renderer. Draws a low-res frame and scales it by an integer factor
-// for crisp pixels. Reads game state only; never changes it (except state.view size).
+// for crisp pixels. World units (game logic) are converted to pixels with CONFIG.pixelsPerUnit,
+// so art resolution can change without touching gameplay. Reads state; only writes state.view.
 
-function buildSprite(rows) {
-  const h = rows.length, w = rows[0].length;
-  const mk = (flip, white) => {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = c.getContext('2d');
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const ch = rows[j][i];
-      if (ch === '.') continue;
-      x.fillStyle = white ? '#ffffff' : PAL[ch];
-      x.fillRect(flip ? w - 1 - i : i, j, 1, 1);
-    }
-    return c;
+function buildSprite(pixels) {
+  return {
+    w: pixels.w, h: pixels.h,
+    n: PF.toCanvas(pixels), f: PF.toCanvas(pixels, { flip: true }),
+    wn: PF.toCanvas(pixels, { white: true }), wf: PF.toCanvas(pixels, { flip: true, white: true }),
   };
-  return { w, h, n: mk(false, false), f: mk(true, false), wn: mk(false, true), wf: mk(true, true) };
 }
 
 function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const low = document.createElement('canvas');
   const l = low.getContext('2d');
-  let W = 220, H = 400, scale = 3, dpr = 1, vignette = null;
+  const PPU = CONFIG.pixelsPerUnit;
+  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
 
   const SP = {};
-  for (const k in SPRITES) SP[k] = SPRITES[k].map(buildSprite);
+  for (const k in SPRITES) {
+    const d = SPRITES[k];
+    SP[k] = [];
+    for (let f = 0; f < d.n; f++) SP[k].push(buildSprite(d.make(f)));
+  }
 
-  // ground tile: twilight meadow
-  const tile = document.createElement('canvas'); tile.width = tile.height = 64;
+  // ground tile: twilight meadow with layered grass blades
+  const tile = document.createElement('canvas'); tile.width = tile.height = 96;
   {
     const t = tile.getContext('2d'), rng = makeRng(7);
-    t.fillStyle = '#3d7550'; t.fillRect(0, 0, 64, 64);
-    const cols = ['#468458', '#356a48', '#4f9162', '#30603f'];
-    for (let i = 0; i < 90; i++) {
-      t.fillStyle = cols[Math.floor(rng() * cols.length)];
-      const x = Math.floor(rng() * 64), y = Math.floor(rng() * 64);
-      t.fillRect(x, y, 1, 2 + Math.floor(rng() * 2));
+    t.fillStyle = '#3a7350'; t.fillRect(0, 0, 96, 96);
+    const blades = [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]];
+    for (const [col, n] of blades) {
+      t.fillStyle = col;
+      for (let i = 0; i < n; i++) {
+        const x = Math.floor(rng() * 96), y = Math.floor(rng() * 96), hgt = 1 + Math.floor(rng() * 3);
+        t.fillRect(x, y, 1, hgt);
+        if (rng() < 0.3) t.fillRect(x + 1, y + 1, 1, hgt);
+      }
     }
+    t.fillStyle = '#6a5a44';
+    for (let i = 0; i < 8; i++) t.fillRect(Math.floor(rng() * 96), Math.floor(rng() * 96), 1, 1);
   }
   const groundPat = l.createPattern(tile, 'repeat');
-  const DECOR = ['tuft', 'tuft', 'tuft', 'flowerY', 'flowerP', 'stone', 'mushroom', 'bones'];
+  const DECOR = [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
+    ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]];
 
   function hash(x, y) {
     let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
@@ -57,13 +61,13 @@ function createRenderer(canvas) {
     low.width = W; low.height = H;
     vignette = document.createElement('canvas'); vignette.width = W; vignette.height = H;
     const v = vignette.getContext('2d');
-    const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.62);
-    g.addColorStop(0, 'rgba(18,8,40,0)'); g.addColorStop(1, 'rgba(24,10,56,0.5)');
+    const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
+    g.addColorStop(0, 'rgba(24,10,56,0)'); g.addColorStop(1, 'rgba(24,10,56,0.55)');
     v.fillStyle = g; v.fillRect(0, 0, W, H);
   }
 
   function spr(name, frame, x, y, flip, white, alpha) {
-    const s = SP[name][frame % SP[name].length];
+    const list = SP[name], s = list[((frame % list.length) + list.length) % list.length];
     const img = white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
     if (alpha !== undefined) l.globalAlpha = alpha;
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
@@ -72,9 +76,16 @@ function createRenderer(canvas) {
   }
 
   function shadow(x, y, w) {
-    l.fillStyle = 'rgba(10,6,24,0.35)';
-    l.fillRect(Math.round(x - w / 2), Math.round(y), w, 2);
-    l.fillRect(Math.round(x - w / 2 + 1), Math.round(y - 1), w - 2, 1);
+    const hw = Math.round(w / 2);
+    l.fillStyle = 'rgba(12,8,30,0.32)';
+    l.fillRect(Math.round(x) - hw, Math.round(y) - 1, hw * 2, 3);
+    l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
+  }
+
+  function glow(x, y, r, color, a) {
+    const g = l.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color.replace('A', a)); g.addColorStop(1, color.replace('A', 0));
+    l.fillStyle = g; l.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
   function digits(x, y, n, color) {
@@ -84,53 +95,64 @@ function createRenderer(canvas) {
       const d = DIGITS[ch.charCodeAt(0) - 48];
       for (let i = 0; i < 15; i++) if (d[i] === '1') {
         const dx = px + (i % 3), dy = py + Math.floor(i / 3);
-        l.fillStyle = '#1b1226'; l.fillRect(dx + 1, dy + 1, 1, 1);
+        l.fillStyle = '#120a1c'; l.fillRect(dx + 1, dy + 1, 1, 1); l.fillRect(dx - 1, dy, 1, 1);
         l.fillStyle = color; l.fillRect(dx, dy, 1, 1);
       }
       px += 4;
     }
   }
 
-  function draw(s, joy) {
-    s.view.w = W; s.view.h = H;
+  function draw(s, joy, focusY = 0.5) {
+    s.view.w = W / PPU; s.view.h = H / PPU;
     const h = s.hero;
-    const camX = Math.round(h.x - W / 2), camY = Math.round(h.y - H / 2);
-    const X = x => x - camX, Y = y => y - camY;
+    const camX = Math.round(h.x * PPU - W / 2), camY = Math.round(h.y * PPU - H * focusY);
+    const X = x => Math.round(x * PPU) - camX, Y = y => Math.round(y * PPU) - camY;
     l.imageSmoothingEnabled = false;
 
     // ground
     l.save(); l.translate(-camX, -camY); l.fillStyle = groundPat; l.fillRect(camX, camY, W, H); l.restore();
-    const C = 34;
+    const PC = 120;
+    for (let cx = Math.floor(camX / PC) - 1; cx <= Math.floor((camX + W) / PC) + 1; cx++)
+      for (let cy = Math.floor(camY / PC) - 1; cy <= Math.floor((camY + H) / PC) + 1; cy++) {
+        const r = hash(cx * 3 + 1, cy * 5 + 2);
+        if (r < 0.55) spr('patch', r < 0.3 ? 0 : 1, cx * PC + hash(cx, cy + 7) * PC - camX, cy * PC + hash(cx + 3, cy) * PC - camY);
+      }
+    const C = 44;
     for (let cx = Math.floor(camX / C) - 1; cx <= Math.floor((camX + W) / C) + 1; cx++)
       for (let cy = Math.floor(camY / C) - 1; cy <= Math.floor((camY + H) / C) + 1; cy++) {
         const r = hash(cx, cy);
-        if (r > 0.42) continue;
-        const name = DECOR[Math.floor(hash(cy, cx) * DECOR.length)];
-        spr(name, 0, X(cx * C + r * 60), Y(cy * C + hash(cx + 9, cy) * C), false, false);
+        if (r > 0.5) continue;
+        const [name, fr] = DECOR[Math.floor(hash(cy, cx) * DECOR.length)];
+        spr(name, fr, cx * C + r * 80 - camX, cy * C + hash(cx + 9, cy) * C - camY);
       }
 
-    // aura (under everything)
+    // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (w.id === 'aura') {
-      const R = w.radius, cx = X(h.x), cy = Y(h.y + 3);
-      l.fillStyle = 'rgba(255,190,70,0.13)';
-      l.beginPath(); l.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.fill();
-      const n = Math.floor(R * 1.6);
+      const R = w.radius * PPU, cx = X(h.x), cy = Y(h.y) + 6;
+      l.fillStyle = 'rgba(255,170,60,0.12)';
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.78, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = 'rgba(255,200,90,0.10)';
+      l.beginPath(); l.ellipse(cx, cy, R * 0.65, R * 0.5, 0, 0, Math.PI * 2); l.fill();
+      const n = Math.max(8, Math.floor(R / 5));
       for (let i = 0; i < n; i++) {
-        const a = i / n * Math.PI * 2 + s.t * 0.8;
-        const flick = (i + Math.floor(s.t * 12)) % 3;
-        l.fillStyle = flick ? '#ffd54a' : '#ff7a3d';
-        l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * 0.8 - flick), 1, 1 + (flick === 0 ? 1 : 0));
+        const a = i / n * Math.PI * 2 + s.t * 0.9;
+        spr('flame', Math.floor(s.t * 10 + i), cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.78 - 4);
       }
     }
 
     // pickups
     for (const g of s.gems) {
       const name = g.v >= 10 ? 'gemRed' : g.v >= 3 ? 'gemGreen' : 'gemBlue';
-      spr(name, 0, X(g.x), Y(g.y) + Math.round(Math.sin(s.t * 4 + g.x) * 0.6), false, false);
+      const gx = X(g.x), gy = Y(g.y);
+      if (gx < -10 || gy < -10 || gx > W + 10 || gy > H + 10) continue;
+      shadow(gx, gy + 6, 5);
+      spr(name, 0, gx, gy + Math.round(Math.sin(s.t * 4 + g.x) * 1));
     }
     for (const p of s.pickups) {
-      shadow(X(p.x), Y(p.y) + 4, 7);
-      spr(p.kind, 0, X(p.x), Y(p.y) + Math.round(Math.sin(s.t * 3) * 1.2), false, false);
+      const px = X(p.x), py = Y(p.y);
+      if (p.kind === 'chest') glow(px, py, 22, 'rgba(255,210,90,A)', 0.35 + Math.sin(s.t * 4) * 0.1);
+      shadow(px, py + 8, 12);
+      spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
     // actors sorted by y
@@ -140,40 +162,59 @@ function createRenderer(canvas) {
     for (const a of actors) {
       if (a === h) {
         const sx = X(h.x), sy = Y(h.y);
-        shadow(sx, sy + 7, 9);
+        shadow(sx, sy + 12, 12);
         const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
-        if (!blink) spr('hero', h.moving ? Math.floor(s.t * 8) : 0, sx, sy, h.facing < 0, h.hurt > 0);
+        const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
+        if (!blink) spr('hero', fr, sx, sy, h.facing < 0, h.hurt > 0);
         // hp bar
-        const bw = 14, frac = Math.max(0, h.hp / h.maxHp);
-        l.fillStyle = '#1b1226'; l.fillRect(Math.round(sx - bw / 2) - 1, Math.round(sy + 10), bw + 2, 3);
-        l.fillStyle = '#8e1f2e'; l.fillRect(Math.round(sx - bw / 2), Math.round(sy + 11), bw, 1);
-        l.fillStyle = '#e0433f'; l.fillRect(Math.round(sx - bw / 2), Math.round(sy + 11), Math.round(bw * frac), 1);
+        const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
+        l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
+        l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
+        l.fillStyle = '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
+        l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
         continue;
       }
       const d = ENEMIES[a.type];
       const sx = X(a.x), sy = Y(a.y);
-      if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) continue;
+      if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
       const sz = SP[d.sprite][0];
-      if (!d.ghost) shadow(sx, sy + sz.h / 2 - 1, Math.max(6, sz.w - 2));
-      const fr = Math.floor(s.t * (d.wobble ? 10 : 5) + a.phase);
-      const bob = d.ghost ? Math.round(Math.sin(s.t * 3 + a.phase) * 1.5) : 0;
-      spr(d.sprite, fr, sx, sy + bob, h.x < a.x, a.flash > 0, d.ghost ? 0.82 : undefined);
+      if (!d.ghost) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
+      else shadow(sx, sy + sz.h / 2 + 3, 8);
+      const fr = Math.floor(s.t * (d.wobble ? 12 : 7) + a.phase);
+      const bob = d.ghost ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      if (a.boss) glow(sx, sy, 36, 'rgba(255,120,40,A)', 0.12);
+      spr(d.sprite, fr, sx, sy + bob, h.x < a.x, a.flash > 0, d.ghost ? 0.85 : undefined);
     }
 
-    // orbit blades
-    for (const w of s.weapons) if (w.id === 'orbit')
-      for (const b of w.blades) spr('blade', 0, X(b.x), Y(b.y), false, false);
+    // orbit blades with a faint trail
+    for (const w of s.weapons) if (w.id === 'orbit') {
+      const R = w.st.radius * s.stats.area * PPU;
+      for (const b of w.blades) {
+        for (let k = 1; k <= 3; k++) {
+          const ta = b.a - k * 0.18;
+          l.fillStyle = `rgba(185,239,255,${0.35 - k * 0.1})`;
+          l.fillRect(Math.round(X(h.x) + Math.cos(ta) * R) - 1, Math.round(Y(h.y) + Math.sin(ta) * R) - 1, 3, 3);
+        }
+        spr('blade', 0, X(b.x), Y(b.y));
+      }
+    }
 
     // projectiles
+    l.globalCompositeOperation = 'lighter';
+    for (const p of s.projectiles) if (p.kind === 'bolt') {
+      glow(X(p.x), Y(p.y), 9, 'rgba(160,100,255,A)', 0.5);
+      for (let k = 1; k <= 3; k++) {
+        l.fillStyle = `rgba(185,140,255,${0.5 - k * 0.13})`;
+        l.fillRect(Math.round(X(p.x - p.vx * 0.012 * k)) - 1, Math.round(Y(p.y - p.vy * 0.012 * k)) - 1, 3 - (k > 2), 3 - (k > 2));
+      }
+    }
+    l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
-      if (p.kind === 'bolt') {
-        l.fillStyle = 'rgba(192,140,255,0.5)';
-        l.fillRect(Math.round(X(p.x - p.vx * 0.02)) - 1, Math.round(Y(p.y - p.vy * 0.02)) - 1, 2, 2);
-        spr('bolt', 0, X(p.x), Y(p.y), false, false);
-      } else if (p.kind === 'axe') {
+      if (p.kind === 'bolt') spr('bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'axe') {
         const sa = SP.axe[0];
-        l.save(); l.translate(Math.round(X(p.x)), Math.round(Y(p.y))); l.rotate(Math.round(p.rot / (Math.PI / 4)) * (Math.PI / 4));
-        l.drawImage(sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
+        l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(Math.round(p.rot / (Math.PI / 4)) * (Math.PI / 4));
+        l.drawImage(p.vx < 0 ? sa.f : sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
       }
     }
 
@@ -181,31 +222,35 @@ function createRenderer(canvas) {
     for (const f of s.fx) {
       if (f.type === 'spark') {
         l.globalAlpha = 1 - f.t / f.life;
-        l.fillStyle = f.c; l.fillRect(Math.round(X(f.x)), Math.round(Y(f.y)), 1, 1);
+        l.fillStyle = f.c;
+        const sz = f.t < f.life * 0.4 ? 2 : 1;
+        l.fillRect(X(f.x), Y(f.y), sz, sz);
         l.globalAlpha = 1;
       } else if (f.type === 'zap') {
         const rng = makeRng(f.seed + Math.floor(s.t * 30));
         const tx = X(f.x), ty = Y(f.y);
-        let px = tx + (rng() - 0.5) * 20, py = 0;
-        const pts = [[px, py]];
-        const steps = 7;
+        const sx0 = tx + (rng() - 0.5) * 30;
+        const pts = [[sx0, 0]];
+        const steps = 9;
         for (let i = 1; i <= steps; i++) {
           const k = i / steps;
-          pts.push([px + (tx - px) * k + (i < steps ? (rng() - 0.5) * 10 : 0), py + (ty - py) * k]);
+          pts.push([sx0 + (tx - sx0) * k + (i < steps ? (rng() - 0.5) * 14 : 0), ty * k]);
         }
-        l.globalAlpha = 1 - f.t / f.life;
-        for (const [col, wdt] of [['rgba(120,200,255,0.6)', 3], ['#ffffff', 1]]) {
+        const fade = 1 - f.t / f.life;
+        l.globalAlpha = fade;
+        for (const [col, wdt] of [['rgba(90,170,255,0.45)', 5], ['rgba(170,225,255,0.9)', 2], ['#ffffff', 1]]) {
           l.strokeStyle = col; l.lineWidth = wdt; l.beginPath();
           pts.forEach(([x, y], i) => i ? l.lineTo(x, y) : l.moveTo(x, y)); l.stroke();
         }
-        l.fillStyle = 'rgba(255,255,200,0.5)';
-        l.beginPath(); l.arc(tx, ty, 6 * (1 - f.t / f.life) + 2, 0, Math.PI * 2); l.fill();
         l.globalAlpha = 1;
+        l.globalCompositeOperation = 'lighter';
+        glow(tx, ty, 16 * fade + 6, 'rgba(200,230,255,A)', 0.8);
+        l.globalCompositeOperation = 'source-over';
       }
     }
     for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
-      digits(X(f.x), Y(f.y), f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
+      digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
       l.globalAlpha = 1;
     }
 
@@ -213,7 +258,7 @@ function createRenderer(canvas) {
     l.drawImage(vignette, 0, 0);
     if (h.hp / h.maxHp < 0.3 && !s.over) {
       l.fillStyle = `rgba(200,20,40,${0.12 + Math.sin(s.t * 6) * 0.06})`;
-      l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
+      l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
     }
     if (h.hurt > 0) { l.fillStyle = 'rgba(224,67,63,0.15)'; l.fillRect(0, 0, W, H); }
 
@@ -233,7 +278,7 @@ function createRenderer(canvas) {
     }
   }
 
-  function iconURL(name, px = 4) {
+  function iconURL(name, px = 3) {
     const s = SP[name][0];
     const c = document.createElement('canvas'); c.width = s.w * px; c.height = s.h * px;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;

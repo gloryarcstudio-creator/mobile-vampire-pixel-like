@@ -24,9 +24,9 @@ function makeDemo() {
   applyUpgrade(d, { kind: 'weapon', id: 'bolt', level: 1 });
   applyUpgrade(d, { kind: 'weapon', id: 'orbit', level: 1 });
   applyUpgrade(d, { kind: 'weapon', id: 'aura', level: 1 });
-  d.t = 60;  // skip ahead so several enemy types appear
+  d.t = 150;  // skip ahead so several enemy types appear
   d.nextSwarm = 1e9; d.nextBoss = 1e9;
-  for (let i = 0; i < 240; i++) stepGame(d, STEP, demoInput(d));
+  for (let i = 0; i < 300; i++) stepGame(d, STEP, demoInput(d));
   return d;
 }
 function demoInput(d) { return { x: Math.cos(d.t * 0.5) * 0.6, y: Math.sin(d.t * 0.7) * 0.4 }; }
@@ -185,7 +185,7 @@ function frame(now) {
     demo.events.length = 0;
   }
   const shown = mode === 'menu' ? demo : game;
-  renderer.draw(shown, mode === 'play' ? input.joy : null);
+  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5);
   requestAnimationFrame(frame);
 }
 
