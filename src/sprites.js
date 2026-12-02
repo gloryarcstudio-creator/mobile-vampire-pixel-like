@@ -582,6 +582,35 @@ function starPts(cx, cy, R, r, n = 5, rot = -Math.PI / 2) {
   for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, rr = i % 2 ? r : R; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
   return pts;
 }
+function mkSpear(big) {
+  const p = PF.create(big ? 23 : 17, big ? 9 : 7);
+  const cy = (p.h - 1) / 2, L = p.w - 1;
+  PF.capsule(p, 1, cy, L - (big ? 7 : 5), cy, big ? 1 : 0.7, big ? 1 : 0.7, R.ice, { rim: false });
+  PF.poly(p, [[L - (big ? 8 : 6), cy - (big ? 3.4 : 2.4)], [L, cy], [L - (big ? 8 : 6), cy + (big ? 3.4 : 2.4)], [L - (big ? 6.5 : 5), cy]], R.ice, { bias: 0.55 });
+  PF.line(p, L - (big ? 6 : 4.5), cy, L - 1, cy, '#ffffff');
+  for (const x of [3, 6]) PF.px(p, x, cy - 1, R.ice[3]);
+  if (big) { PF.poly(p, [[2, cy - 3.5], [5, cy], [2, cy + 3.5]], R.ice, { rim: false }); PF.px(p, 9, cy - 2, '#ffffff'); PF.px(p, 12, cy + 2, R.ice[4]); }
+  return PF.outline(p, { ink: '#0c1a33' });
+}
+
+function mkThorns(f) {
+  const p = PF.create(28, 18);
+  const vine = ['#1c1410', '#3a2a1c', '#5a4428', '#7a6236'], grow = [0.55, 1, 0.85][f];
+  const cx = 14, cy = 11;
+  for (let k = 0; k < 5; k++) {
+    const a = k / 5 * Math.PI * 2 + 0.4, L = (7 + (k % 2) * 4) * grow;
+    const x1 = cx + Math.cos(a) * L, y1 = cy + Math.sin(a) * L * 0.55 - (k % 3) * 1.5 * grow;
+    const mx = (cx + x1) / 2 + Math.sin(a) * 2, my = (cy + y1) / 2 - 2.5 * grow;
+    PF.capsule(p, cx, cy, mx, my, 1.1, 0.9, vine, { rim: false });
+    PF.capsule(p, mx, my, x1, y1, 0.9, 0.6, vine, { rim: false });
+    PF.px(p, mx + 1, my - 1, R.bone[3]); PF.px(p, x1, y1 - 1, R.bone[4]);
+    if (k % 2 && grow > 0.8) PF.ellipse(p, mx - 1, my + 1, 1.3, 1, R.leaf, { rim: false });
+  }
+  if (f === 1) { PF.px(p, cx + 3, cy - 4, R.red[3]); PF.px(p, cx - 5, cy - 2, R.red[2]); }
+  PF.ellipse(p, cx, cy, 2.4, 1.6, vine, { rim: false });
+  return PF.outline(p, { ink: '#0c0806', amount: 0.85 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -717,6 +746,19 @@ const ICON_MAKERS = {
   iWrath: p => { PF.ellipse(p, 6, 3.5, 4, 2.8, R.stone); PF.ellipse(p, 10.5, 3.5, 4.5, 3.2, R.stone);
     PF.poly(p, [[6, 5], [3, 10], [5.5, 10], [4, 15.5], [9, 8.5], [6.5, 8.5], [8, 5]], R.gold, { bias: 0.6 });
     PF.poly(p, [[11.5, 6], [9.5, 10], [11.5, 10], [10.5, 14], [14.5, 9], [12.5, 9], [13.5, 6]], R.gold, { bias: 0.6 }); },
+  iSpear: p => { PF.capsule(p, 1.5, 14.5, 10, 6, 0.8, 0.8, R.ice, { rim: false }); PF.poly(p, [[8, 4], [15, 1], [12, 8]], R.ice, { bias: 0.6 });
+    PF.line(p, 9, 6, 14, 2, '#ffffff'); PF.px(p, 4, 12, R.ice[3]); PF.px(p, 6, 10, R.ice[3]); },
+  iThorns: p => { const v = ['#1c1410', '#3a2a1c', '#5a4428', '#7a6236'];
+    PF.capsule(p, 2, 14, 7, 6, 1.1, 0.9, v); PF.capsule(p, 7, 6, 13, 2, 0.9, 0.7, v); PF.capsule(p, 7, 9, 14, 12, 0.9, 0.7, v);
+    for (const [x, y] of [[4, 10], [9, 4], [11, 11], [12, 3], [5, 7]]) PF.px(p, x, y, R.bone[4]);
+    PF.ellipse(p, 3.5, 4, 2, 1.4, R.leaf); },
+  iGlacier: p => { for (const [ax, ay, bx, by] of [[1, 15, 12, 3], [4, 15, 15, 7], [1, 11, 9, 1]]) { PF.capsule(p, ax, ay, bx, by, 0.7, 0.7, R.ice, { rim: false }); PF.px(p, bx, by, '#ffffff'); }
+    PF.ellipse(p, 12, 12, 2.6, 2.6, R.ice, { bias: 0.6 }); PF.px(p, 12, 12, '#ffffff'); },
+  iBramble: p => { const v = ['#1c1410', '#3a2a1c', '#5a4428', '#7a6236'];
+    PF.capsule(p, 2, 15, 8, 9, 1, 0.8, v); PF.capsule(p, 8, 9, 14, 14, 0.9, 0.7, v);
+    for (const [x, y] of [[4, 12], [11, 11], [6, 10]]) PF.px(p, x, y, R.bone[4]);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; PF.ellipse(p, 8 + Math.cos(a) * 2.6, 5 + Math.sin(a) * 2.4, 2, 2, R.red, { bias: 0.5 }); }
+    PF.ellipse(p, 8, 5, 1.4, 1.4, R.gold, { rim: false }); },
   iAxeWhirl: p => { for (const sg of [1, -1]) {
       PF.capsule(p, 8 - sg * 6, 14.5, 8 + sg * 4, 3.5, 1, 1, R.wood);
       const x = 8 + sg * 4;
@@ -748,6 +790,9 @@ const SPRITES = {
   boar:     { n: 4, make: mkBoar },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
+  spear:    { n: 1, make: () => mkSpear(false) },
+  spearBig: { n: 1, make: () => mkSpear(true) },
+  thorns:   { n: 3, make: mkThorns },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },

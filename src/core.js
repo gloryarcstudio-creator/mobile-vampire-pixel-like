@@ -19,7 +19,7 @@ function createGame(seed, opts = {}) {
     heroId: HEROES[opts.hero] ? opts.hero : 'wanderer',
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
-            facing: 1, moving: false, iframes: 0, hurt: 0 },
+            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
@@ -83,6 +83,7 @@ function stepGame(s, dt, input) {
   const sp = CONFIG.hero.speed * st.speed;
   h.x += ix * sp * dt; h.y += iy * sp * dt;
   h.moving = il > 0.05;
+  if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
   if (h.iframes > 0) h.iframes -= dt;
   if (h.hurt > 0) h.hurt -= dt;
@@ -580,6 +581,33 @@ function weaponSystem(s, dt) {
         if (ws.heal && burned) h.hp = Math.min(h.maxHp, h.hp + ws.heal);
         break;
       }
+      case 'spear': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        w.cd = ws.cd * st.cd;
+        const base = Math.atan2(h.dirY, h.dirX), spread = ws.count > 3 ? 0.22 : 0.16;
+        for (let i = 0; i < ws.count; i++) {
+          const a = base + (i - (ws.count - 1) / 2) * spread;
+          s.projectiles.push({ kind: 'spear', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed,
+            dmg: ws.dmg, pierce: 99, r: 4 * ws.size * st.area, life: 1.1, hit: new Set(), kb: 30, slow: ws.slow, size: ws.size });
+        }
+        s.events.push('shoot');
+        break;
+      }
+      case 'thorns': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const near = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
+        if (!near.length) { w.cd = 0.2; break; }
+        w.cd = ws.cd * st.cd;
+        for (let i = 0; i < ws.count && near.length; i++) {
+          const t = near.splice(Math.floor(s.rng() * near.length), 1)[0];
+          s.projectiles.push({ kind: 'thorn', x: t.x, y: t.y, vx: 0, vy: 0, dmg: ws.dmg, pierce: 1e9, r: ws.radius * st.area,
+            life: ws.life, maxLife: ws.life, hitT: new Map(), kb: 0, root: 0.35, leech: ws.leech || 0, seed: s.rng() });
+        }
+        s.events.push('thorns');
+        break;
+      }
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -627,18 +655,21 @@ function projectileSystem(s, dt) {
         if (last !== undefined && s.t - last < 0.4) return;
         p.hitT.set(e.id, s.t);
         const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+        if (p.root) e.slowT = Math.max(e.slowT || 0, p.root);
+        if (p.leech && !(s.t - (p.leechT ?? -1) < 0.4)) { p.leechT = s.t; h.hp = Math.min(h.maxHp, h.hp + p.leech); }
         damageEnemy(s, e, p.dmg, (e.x - h.x) / d, (e.y - h.y) / d, p.kb);
         return;
       }
       if (p.hit.has(e.id) || p.pierce <= 0) return;
       p.hit.add(e.id);
       const sp = Math.hypot(p.vx, p.vy) || 1;
+      if (p.slow) e.slowT = Math.max(e.slowT || 0, p.slow);
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
       p.pierce--;
       if (p.pierce <= 0) return false;
     });
     if (p.pierce <= 0) p.life = 0;
-    if (p.kind !== 'whirl' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
+    if (p.kind !== 'whirl' && p.kind !== 'thorn' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
   }
   s.projectiles = s.projectiles.filter(p => p.life > 0);
 }

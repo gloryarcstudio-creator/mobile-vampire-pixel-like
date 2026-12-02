@@ -116,6 +116,7 @@ function createAudio() {
     zap:     [120, () => { tone(1200, 80, 0.18, 'sawtooth', 0.035); }],
     hurt:    [150, () => tone(200, 60, 0.18, 'sawtooth', 0.06)],
     coin:    [60, () => tone(1320, 1760, 0.05, 'square', 0.025)],
+    thorns:  [300, () => { tone(140, 260, 0.14, 'sawtooth', 0.02); }],
     cast:    [220, () => tone(420, 980, 0.12, 'sine', 0.025)],
     charge:  [250, () => { tone(160, 80, 0.22, 'sawtooth', 0.035); }],
     volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
