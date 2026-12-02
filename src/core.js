@@ -585,7 +585,7 @@ function weaponSystem(s, dt) {
           const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2;
           const bx = h.x + Math.cos(a) * R, by = h.y + Math.sin(a) * R;
           w.blades.push({ x: bx, y: by, a });
-          forEnemiesNear(s, bx, by, (ws.slow ? 5 : 4) * st.area, e => {
+          forEnemiesNear(s, bx, by, (ws.slow ? 8 : 6) * st.area, e => {
             if (e.orbitCd > 0) return;
             e.orbitCd = ws.hitCd;
             if (ws.slow) e.slowT = ws.slow;
