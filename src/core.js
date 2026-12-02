@@ -896,6 +896,35 @@ function applyUpgrade(s, c) {
 // meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
 
 // heroes: meta.heroes lists the unlocked ids (the wanderer is always free)
+// ---------- save & resume ----------
+// A run in progress is saved as plain JSON so a phone that kills the tab does not lose it.
+// Projectiles and effects live a second or two and are dropped; the RNG restarts from a fresh seed.
+const SAVE_VERSION = 1;
+const SAVE_SKIP = new Set(['rng', 'grid', 'projectiles', 'fx', 'events', 'boss']);
+function saveRun(s) {
+  const out = {};
+  for (const k in s) if (!SAVE_SKIP.has(k)) out[k] = s[k];
+  return JSON.stringify({ v: SAVE_VERSION, s: out, boss: s.boss ? s.boss.id : 0 });
+}
+function loadRun(json) {
+  let d;
+  try { d = JSON.parse(json); } catch (_) { return null; }
+  if (!d || d.v !== SAVE_VERSION || !d.s) return null;
+  const s = d.s;
+  if (s.over || !HEROES[s.heroId] || !MAPS[s.mapId] || !s.hero || !Array.isArray(s.enemies)) return null;
+  s.rng = makeRng((Date.now() ^ Math.floor(s.t * 977)) & 0x7fffffff);
+  s.grid = new Map(); s.projectiles = []; s.fx = []; s.events = [];
+  // content can change between versions: drop what no longer exists, rebuild weapon stats
+  s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
+  s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  for (const w of s.weapons) { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level)); w.blades = []; }
+  for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
+  s.boss = s.enemies.find(e => e.id === d.boss) || null;
+  recalcStats(s);
+  s.buildVersion++;
+  return s;
+}
+
 // ---------- achievements ----------
 
 function runStats(s) {
