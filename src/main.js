@@ -31,7 +31,7 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, daily: { ...DAILY0 } };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 } };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
@@ -40,6 +40,7 @@ try {
     beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
     nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
     arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
+    runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
     daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) } };
 } catch (_) {}
 // players from before the tips existed already know the basics
@@ -115,7 +116,12 @@ function savedRun() {
 // starting over keeps the gold the left-behind run had collected
 function abandonSavedRun() {
   const d = savedRun();
-  if (d) { meta.gold += Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s)); bankBeasts(d.s, meta); bankArms(d.s, meta); saveMeta(); }   // a night after the win banked its first part already
+  if (d) {
+    const g = Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s));   // a night after the win banked its first part already
+    meta.gold += g; bankBeasts(d.s, meta); bankArms(d.s, meta);
+    if (d.s.t >= 10 || d.s.endless) bankChronicle(d.s, meta, chronicleEntry(d.s, d.s.endless ? 'night' : 'quit', dayKey(), g));
+    saveMeta();
+  }
   dropSavedRun();
 }
 function continueRun() {
@@ -149,10 +155,11 @@ function showMenu() {
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
     ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt="">Вызов дня${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
-    <div class="row3 tall">
-      <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></button>
-      <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt="">Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></button>
-      <button class="btn ghost" id="armsBtn"><img src="${icon('iAxe')}" alt="">Оружейная<small>${evolutionsKnown(meta).length}/${Object.keys(WEAPONS_EVOLVED).length}</small></button>
+    <div class="quad">
+      <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt=""><span>Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></span></button>
+      <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt=""><span>Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></span></button>
+      <button class="btn ghost" id="armsBtn"><img src="${icon('iAxe')}" alt=""><span>Оружейная<small>${evolutionsKnown(meta).length}/${Object.keys(WEAPONS_EVOLVED).length}</small></span></button>
+      <button class="btn ghost" id="chronBtn"><img src="${icon('iChron')}" alt=""><span>Летопись<small>${meta.recs.n ? fmtNum(meta.recs.n) + ' ' + runsWord(meta.recs.n) : 'пусто'}</small></span></button>
     </div>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
@@ -169,6 +176,7 @@ function showMenu() {
   $('achBtn').onclick = () => showAchievements(showMenu);
   $('beastBtn').onclick = () => showBestiary(showMenu);
   $('armsBtn').onclick = () => showArmory(showMenu);
+  $('chronBtn').onclick = () => showChronicle(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -235,6 +243,38 @@ function showBestiary(back) {
   `, 'shrine');
   document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { sfx.play('gem'); showBeast(b.dataset.id, () => showBestiary(back)); });
   $('beastBack').onclick = back;
+}
+// ---------- Летопись: totals, records of each map, the last runs ----------
+const runsWord = n => (n % 10 === 1 && n % 100 !== 11) ? 'забег' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'забега' : 'забегов';
+const chronDay = key => !key ? '' : key === dayKey() ? 'сегодня' : key === dayKey(-1) ? 'вчера' : dayLabel(key);
+const hoursLabel = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? `${h} ч ${m % 60} мин` : `${m} мин`; };
+const CHRON_RES = { win: ['Победа', 'win'], night: ['Вечная ночь', 'night'], dead: ['Пал', 'dead'], quit: ['Брошен', 'quit'] };
+function showChronicle(back) {
+  const R = meta.recs || {}, M = R.maps || {};
+  const maps = Object.keys(MAPS).map(id => {
+    const r = M[id], open = mapUnlocked(meta, id);
+    return `<div class="crec${open ? '' : ' locked'}"><img src="${mapPic(id)}" alt=""><b>${MAPS[id].name}</b>
+      ${r && r.runs ? `<span>Лучшее <em>${fmt(r.best)}</em></span><span>Побед <em>${r.wins}</em> из ${r.runs}</span>` : `<span>${open ? 'Ещё не было забегов' : 'Карта закрыта'}</span>`}</div>`;
+  }).join('');
+  const rows = (meta.runs || []).map(e => {
+    const [label, cls] = CHRON_RES[e.r] || CHRON_RES.dead, hero = HEROES[e.h] ? e.h : 'wanderer';
+    const arms = (e.w || []).filter(id => WEAPONS[id]).map(id => `<img src="${armPic(id, false, 2)}" alt="${WEAPONS[id].name}"${id === e.top ? ' class="top"' : ''}>`).join('');
+    const tags = [e.dy ? `<img src="${icon('iDaily')}" alt="">Вызов дня` : '', e.c && e.c.length ? `испытаний: ${e.c.length}` : '',
+      e.r === 'night' ? `ночь ${fmt(e.n)}${e.lords ? ` · Владыка пал ещё ${e.lords} ${timesWord(e.lords)}` : ''}` : ''].filter(Boolean).join(' · ');
+    return `<div class="crow ${cls}"><img class="pt" src="${portrait(hero)}" alt="">
+      <div class="cmain"><b><i>${label}</i> ${fmt(e.t)}</b><span>${MAPS[e.m] ? MAPS[e.m].name : ''} · ${chronDay(e.day)}</span>${tags ? `<span class="ctag">${tags}</span>` : ''}<span class="carms">${arms}</span></div>
+      <div class="cnum"><span>ур. <b>${e.lv}</b></span><span><b>${fmtNum(e.k)}</b> врагов</span><span><img src="${icon('iCoin')}" alt="">${fmtNum(e.g)}</span></div></div>`;
+  }).join('');
+  openPanel(`
+    <h2>Летопись</h2>
+    <p class="sub">${R.n ? `${fmtNum(R.n)} ${runsWord(R.n)} · в бою ${hoursLabel(R.time || 0)} · побеждено ${fmtNum(R.kills || 0)}` : 'Здесь появятся твои забеги'}</p>
+    <p class="lbl">Карты</p>
+    <div class="crecs">${maps}</div>
+    <p class="lbl">Последние забеги${(meta.runs || []).length ? ` · ${meta.runs.length}` : ''}</p>
+    <div class="slist chron">${rows || '<p class="cempty">Пока пусто. Сыграй забег, и он ляжет сюда строчкой.</p>'}</div>
+    <button class="btn" id="chronBack">Готово</button>
+  `, 'shrine');
+  $('chronBack').onclick = back;
 }
 function showBeast(id, back) {
   const d = ENEMIES[id];
@@ -593,7 +633,7 @@ function showPause() {
   `, 'pause');
   $('resumeBtn').onclick = resume;
   bindToggles();
-  $('quitBtn').onclick = startGame;
+  $('quitBtn').onclick = () => game.daily ? startDaily() : startGame();   // the same hero, map and challenges (or the same daily)
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
     pauseTab = b.dataset.tab; sfx.play('gem');
     document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
@@ -696,6 +736,7 @@ function showGameOver() {
     checkAch(false);
     bankBeasts(game, meta); game.killsBy = {};
     bankArms(game, meta);
+    bankChronicle(game, meta, chronicleEntry(game, won ? 'win' : night ? 'night' : 'dead', dayKey(), game.earned));
     game.banked = true; saveMeta();
   }
   openPanel(`

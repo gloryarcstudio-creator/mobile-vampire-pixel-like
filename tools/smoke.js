@@ -18,6 +18,8 @@ const META = {
   ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 },
   daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
   nightBest: 1234, arms: { bolt: 4, starfall: 1 },
+  runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
+  recs: { n: 3, time: 1500, kills: 3000, maps: { pass: { runs: 3, wins: 1, best: 900 } } },
 };
 
 (async () => {
@@ -75,15 +77,24 @@ const META = {
   check('сохранённый забег в меню', await game(() => !!document.getElementById('contBtn')));
   await p.tap('#contBtn'); await wait(400); await p.tap('#resumeBtn'); await wait(400);
   check('забег продолжился', await game(() => window.__sr.game && window.__sr.game.banned.length === 1 && !window.__sr.game.over));
+  // «Заново» in the pause starts over with the same hero and map (the left-behind run goes to the chronicle as abandoned)
+  await game(() => { window.__sr.game.t = 30; });
+  await p.tap('#pauseBtn'); await wait(300); await p.tap('#quitBtn'); await wait(400);
+  check('«Заново» с тем же героем и картой', await game(() => window.__sr.game.heroId === 'warden' && window.__sr.game.mapId === 'pass' && window.__sr.game.t < 1),
+    await game(() => window.__sr.game.heroId + ' ' + window.__sr.game.mapId));
 
   // 4. the end of the run banks gold, the bestiary and the armory
   await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
   await wait(2600);
   check('экран итогов', await game(() => !!document.getElementById('againBtn')));
   const end = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
-  check('золото, бестиарий и оружейная пополнены', end.gold >= saved.gold + 25 && end.beasts.slime === 14 && end.arms.axe === 1,
+  check('золото, бестиарий и оружейная пополнены', end.gold >= saved.gold + 25 && end.beasts.slime === 14 && end.arms.axe === 2,   // the abandoned run and the new one both held the axe
     JSON.stringify({ gold: end.gold, slime: end.beasts.slime, axe: end.arms.axe }));
   check('сохранённый забег удалён', await game(() => !localStorage.getItem('sr_run')));
+  check('забег записан в Летопись', end.runs.length === 3 && end.runs[0].r === 'dead' && end.runs[1].r === 'quit' && end.runs[0].h === 'warden' && end.recs.n === 5 && end.recs.maps.pass.runs === 5,
+    JSON.stringify({ runs: end.runs.length, first: end.runs[0], n: end.recs.n }));
+  await p.tap('#menuBtn'); await wait(300); await p.tap('#chronBtn'); await wait(300);
+  check('Летопись открывается', await game(() => document.querySelectorAll('.crow').length === 3 && document.querySelectorAll('.crec').length >= 4));
 
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();

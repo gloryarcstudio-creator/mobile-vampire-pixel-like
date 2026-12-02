@@ -72,6 +72,37 @@ h2.dead{color:var(--red)}
 .row2.tall .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;min-height:64px}
 .row2.tall .btn img{margin:0}
 .row2 .btn small{font-size:9px;color:var(--gold)}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.quad .btn{display:flex;align-items:center;gap:8px;margin:0;min-height:54px;padding:6px 8px;font-size:8px;line-height:1;text-align:left}
+.quad .btn img{width:24px;height:24px;margin:0;flex:none;image-rendering:pixelated}
+.quad .btn span{display:grid;gap:6px;min-width:0}
+.quad .btn small{font-size:8px;color:var(--gold)}
+.crecs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.crec{display:grid;gap:3px;justify-items:start;padding:5px 5px 7px;background:var(--edge);font:12px/1.3 system-ui,sans-serif;color:var(--mute);text-align:left}
+.crec img{width:100%;height:auto;aspect-ratio:120/52;image-rendering:pixelated}
+.crec b{font:8px/1.4 "Press Start 2P",monospace;color:var(--gold)}
+.crec em{font-style:normal;color:var(--ink);font-weight:700}
+.crec.locked img{filter:brightness(.45) saturate(.4)}
+.crec.locked b{color:var(--mute)}
+.chron{display:grid;gap:6px;max-height:min(46vh,460px);overflow-y:auto;padding-right:2px}
+.crow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;background:var(--edge);border-left:3px solid var(--mute);text-align:left;font:12px/1.3 system-ui,sans-serif;color:var(--mute)}
+.crow .pt{width:40px;height:54px;object-fit:contain;image-rendering:pixelated}
+.crow .cmain{display:grid;gap:3px;min-width:0}
+.crow .cmain b{font:9px/1.4 "Press Start 2P",monospace;color:var(--ink)}
+.crow .cmain b i{font-style:normal}
+.crow.win{border-left-color:var(--gold)} .crow.win .cmain b i{color:var(--gold)}
+.crow.night{border-left-color:#d23a5a} .crow.night .cmain b i{color:#ff7a8a}
+.crow.dead .cmain b i{color:var(--mute)}
+.crow.quit{opacity:.8} .crow.quit .cmain b i{color:var(--mute)}
+.crow .ctag{display:flex;align-items:center;gap:4px;color:var(--teal)}
+.crow .ctag img{width:14px;height:14px;image-rendering:pixelated}
+.crow .carms{display:flex;flex-wrap:wrap;gap:3px}
+.crow .carms img{width:24px;height:24px;image-rendering:pixelated;background:var(--stone);padding:1px}
+.crow .carms img.top{box-shadow:0 0 0 1px var(--gold)}
+.crow .cnum{display:grid;gap:3px;justify-items:end;white-space:nowrap}
+.crow .cnum b{color:var(--ink)}
+.crow .cnum img{width:12px;height:12px;vertical-align:-2px;margin-right:3px;image-rendering:pixelated}
+.cempty{margin:0;padding:14px 8px;background:var(--edge);color:var(--mute);font-size:14px}
 .bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:min(58vh,540px);overflow-y:auto;padding-right:2px}
 .bcard{display:grid;justify-items:center;align-content:start;gap:5px;min-height:104px;padding:8px 4px;background:var(--edge);border:2px solid transparent;color:var(--ink);font:12px/1.25 system-ui,sans-serif;cursor:pointer}
 .bcard img{height:44px;width:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}
@@ -284,6 +315,7 @@ const CONFIG = {
   late: { from: 8, hp: 0.06, dmg: 0.012, spawnMax: 24, spawnPerMin: 2 },   // after minute 8 growth turns quadratic
   finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
   bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
+  chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
   thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
   endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100 },   // Вечная ночь after the win: when things come back
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
@@ -1764,6 +1796,12 @@ const ICON_MAKERS = {
     PF.poly(p, [[3, 2], [13, 2], [11.5, 8], [8, 10.5], [4.5, 8]], R.gold, { sideShade: -0.6, bias: 0.5 });
     PF.line(p, 3, 2, 13, 2, R.gold[3]); PF.box(p, 7, 10, 2, 2.5, R.gold); PF.box(p, 4.5, 12.5, 7, 2.5, R.gold, { r: 0.5 });
     PF.px(p, 8, 5, R.gold[4]); PF.px(p, 7, 5, R.gold[3]); PF.px(p, 9, 5, R.gold[3]); PF.px(p, 8, 4, R.gold[3]); PF.px(p, 8, 6, R.gold[3]); PF.px(p, 5, 3, '#ffffff'); },
+  iChron: p => {   // Летопись: an unrolled scroll with lines of writing and a quill
+    const PAPER = ['#8a6a3a', '#c8a468', '#ecd49a', '#fff2c8'];
+    PF.box(p, 2.5, 2, 10, 12, PAPER, { r: 0.5, flat: 0.7 });
+    PF.capsule(p, 2, 2, 13, 2, 1.4, 1.4, PAPER); PF.capsule(p, 2, 14, 13, 14, 1.4, 1.4, PAPER);
+    for (const [y, w] of [[5, 7], [7, 8], [9, 6], [11, 7]]) PF.line(p, 4, y, 3 + w, y, '#6a4a2a');
+    PF.line(p, 15, 0, 9, 10, '#f4f4ff'); PF.line(p, 14, 0, 10, 7, '#c0c8e8'); PF.line(p, 15, 1, 11, 7, '#c0c8e8'); PF.px(p, 9, 11, INK); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -3692,6 +3730,34 @@ function evolutionsKnown(meta, s) {
   const a = (meta && meta.arms) || {}, run = s ? armsOfRun(s) : [];
   return Object.keys(WEAPONS_EVOLVED).filter(id => a[id] || run.includes(id));
 }
+// ---------- Летопись: the last runs and the records of each map ----------
+// One entry per run. A run that goes on into Вечная ночь keeps the entry banked at the win
+// (its id rides along in s.chronId) and updates it when the night ends.
+function chronicleEntry(s, result, day, gold) {
+  let top = null, most = 0;
+  for (const id in s.dmgBy || {}) if (s.dmgBy[id] > most) { most = s.dmgBy[id]; top = id; }
+  return { day, r: result, h: s.heroId, m: s.mapId, t: Math.round(s.t), lv: s.level, k: s.kills, g: gold,
+    w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
+    n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0 };
+}
+function bankChronicle(s, meta, e) {
+  const R = meta.recs = meta.recs || {};
+  R.n = R.n || 0; R.time = R.time || 0; R.kills = R.kills || 0; R.maps = R.maps || {};
+  const mr = R.maps[e.m] = R.maps[e.m] || { runs: 0, wins: 0, best: 0 };
+  meta.runs = meta.runs || [];
+  const prev = s.chronId ? meta.runs.find(x => x.id === s.chronId) : null;
+  if (prev) {   // the night after a win: one run, one line
+    R.time += e.t - prev.t; R.kills += e.k - prev.k;
+    Object.assign(prev, e, { id: prev.id, r: 'night', g: prev.g + e.g });
+  } else {
+    R.n++; R.time += e.t; R.kills += e.k;
+    mr.runs++; if (e.r === 'win') mr.wins++;
+    e.id = R.n; s.chronId = e.id;
+    meta.runs.unshift(e);
+    meta.runs.length = Math.min(meta.runs.length, CONFIG.chronicle.keep);
+  }
+  mr.best = Math.max(mr.best, e.t);
+}
 function bankBeasts(s, meta) {
   meta.beasts = meta.beasts || {};
   for (const [id, n] of Object.entries(s.killsBy || {})) if (ENEMIES[id]) meta.beasts[id] = (meta.beasts[id] || 0) + n;
@@ -4802,7 +4868,7 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, daily: { ...DAILY0 } };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 } };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
@@ -4811,6 +4877,7 @@ try {
     beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
     nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
     arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
+    runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
     daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) } };
 } catch (_) {}
 // players from before the tips existed already know the basics
@@ -4886,7 +4953,12 @@ function savedRun() {
 // starting over keeps the gold the left-behind run had collected
 function abandonSavedRun() {
   const d = savedRun();
-  if (d) { meta.gold += Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s)); bankBeasts(d.s, meta); bankArms(d.s, meta); saveMeta(); }   // a night after the win banked its first part already
+  if (d) {
+    const g = Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s));   // a night after the win banked its first part already
+    meta.gold += g; bankBeasts(d.s, meta); bankArms(d.s, meta);
+    if (d.s.t >= 10 || d.s.endless) bankChronicle(d.s, meta, chronicleEntry(d.s, d.s.endless ? 'night' : 'quit', dayKey(), g));
+    saveMeta();
+  }
   dropSavedRun();
 }
 function continueRun() {
@@ -4920,10 +4992,11 @@ function showMenu() {
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
     ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt="">Вызов дня${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
-    <div class="row3 tall">
-      <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></button>
-      <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt="">Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></button>
-      <button class="btn ghost" id="armsBtn"><img src="${icon('iAxe')}" alt="">Оружейная<small>${evolutionsKnown(meta).length}/${Object.keys(WEAPONS_EVOLVED).length}</small></button>
+    <div class="quad">
+      <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt=""><span>Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></span></button>
+      <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt=""><span>Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></span></button>
+      <button class="btn ghost" id="armsBtn"><img src="${icon('iAxe')}" alt=""><span>Оружейная<small>${evolutionsKnown(meta).length}/${Object.keys(WEAPONS_EVOLVED).length}</small></span></button>
+      <button class="btn ghost" id="chronBtn"><img src="${icon('iChron')}" alt=""><span>Летопись<small>${meta.recs.n ? fmtNum(meta.recs.n) + ' ' + runsWord(meta.recs.n) : 'пусто'}</small></span></button>
     </div>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
@@ -4940,6 +5013,7 @@ function showMenu() {
   $('achBtn').onclick = () => showAchievements(showMenu);
   $('beastBtn').onclick = () => showBestiary(showMenu);
   $('armsBtn').onclick = () => showArmory(showMenu);
+  $('chronBtn').onclick = () => showChronicle(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -5006,6 +5080,38 @@ function showBestiary(back) {
   `, 'shrine');
   document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { sfx.play('gem'); showBeast(b.dataset.id, () => showBestiary(back)); });
   $('beastBack').onclick = back;
+}
+// ---------- Летопись: totals, records of each map, the last runs ----------
+const runsWord = n => (n % 10 === 1 && n % 100 !== 11) ? 'забег' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'забега' : 'забегов';
+const chronDay = key => !key ? '' : key === dayKey() ? 'сегодня' : key === dayKey(-1) ? 'вчера' : dayLabel(key);
+const hoursLabel = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? `${h} ч ${m % 60} мин` : `${m} мин`; };
+const CHRON_RES = { win: ['Победа', 'win'], night: ['Вечная ночь', 'night'], dead: ['Пал', 'dead'], quit: ['Брошен', 'quit'] };
+function showChronicle(back) {
+  const R = meta.recs || {}, M = R.maps || {};
+  const maps = Object.keys(MAPS).map(id => {
+    const r = M[id], open = mapUnlocked(meta, id);
+    return `<div class="crec${open ? '' : ' locked'}"><img src="${mapPic(id)}" alt=""><b>${MAPS[id].name}</b>
+      ${r && r.runs ? `<span>Лучшее <em>${fmt(r.best)}</em></span><span>Побед <em>${r.wins}</em> из ${r.runs}</span>` : `<span>${open ? 'Ещё не было забегов' : 'Карта закрыта'}</span>`}</div>`;
+  }).join('');
+  const rows = (meta.runs || []).map(e => {
+    const [label, cls] = CHRON_RES[e.r] || CHRON_RES.dead, hero = HEROES[e.h] ? e.h : 'wanderer';
+    const arms = (e.w || []).filter(id => WEAPONS[id]).map(id => `<img src="${armPic(id, false, 2)}" alt="${WEAPONS[id].name}"${id === e.top ? ' class="top"' : ''}>`).join('');
+    const tags = [e.dy ? `<img src="${icon('iDaily')}" alt="">Вызов дня` : '', e.c && e.c.length ? `испытаний: ${e.c.length}` : '',
+      e.r === 'night' ? `ночь ${fmt(e.n)}${e.lords ? ` · Владыка пал ещё ${e.lords} ${timesWord(e.lords)}` : ''}` : ''].filter(Boolean).join(' · ');
+    return `<div class="crow ${cls}"><img class="pt" src="${portrait(hero)}" alt="">
+      <div class="cmain"><b><i>${label}</i> ${fmt(e.t)}</b><span>${MAPS[e.m] ? MAPS[e.m].name : ''} · ${chronDay(e.day)}</span>${tags ? `<span class="ctag">${tags}</span>` : ''}<span class="carms">${arms}</span></div>
+      <div class="cnum"><span>ур. <b>${e.lv}</b></span><span><b>${fmtNum(e.k)}</b> врагов</span><span><img src="${icon('iCoin')}" alt="">${fmtNum(e.g)}</span></div></div>`;
+  }).join('');
+  openPanel(`
+    <h2>Летопись</h2>
+    <p class="sub">${R.n ? `${fmtNum(R.n)} ${runsWord(R.n)} · в бою ${hoursLabel(R.time || 0)} · побеждено ${fmtNum(R.kills || 0)}` : 'Здесь появятся твои забеги'}</p>
+    <p class="lbl">Карты</p>
+    <div class="crecs">${maps}</div>
+    <p class="lbl">Последние забеги${(meta.runs || []).length ? ` · ${meta.runs.length}` : ''}</p>
+    <div class="slist chron">${rows || '<p class="cempty">Пока пусто. Сыграй забег, и он ляжет сюда строчкой.</p>'}</div>
+    <button class="btn" id="chronBack">Готово</button>
+  `, 'shrine');
+  $('chronBack').onclick = back;
 }
 function showBeast(id, back) {
   const d = ENEMIES[id];
@@ -5364,7 +5470,7 @@ function showPause() {
   `, 'pause');
   $('resumeBtn').onclick = resume;
   bindToggles();
-  $('quitBtn').onclick = startGame;
+  $('quitBtn').onclick = () => game.daily ? startDaily() : startGame();   // the same hero, map and challenges (or the same daily)
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
     pauseTab = b.dataset.tab; sfx.play('gem');
     document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
@@ -5467,6 +5573,7 @@ function showGameOver() {
     checkAch(false);
     bankBeasts(game, meta); game.killsBy = {};
     bankArms(game, meta);
+    bankChronicle(game, meta, chronicleEntry(game, won ? 'win' : night ? 'night' : 'dead', dayKey(), game.earned));
     game.banked = true; saveMeta();
   }
   openPanel(`

@@ -1315,6 +1315,34 @@ function evolutionsKnown(meta, s) {
   const a = (meta && meta.arms) || {}, run = s ? armsOfRun(s) : [];
   return Object.keys(WEAPONS_EVOLVED).filter(id => a[id] || run.includes(id));
 }
+// ---------- Летопись: the last runs and the records of each map ----------
+// One entry per run. A run that goes on into Вечная ночь keeps the entry banked at the win
+// (its id rides along in s.chronId) and updates it when the night ends.
+function chronicleEntry(s, result, day, gold) {
+  let top = null, most = 0;
+  for (const id in s.dmgBy || {}) if (s.dmgBy[id] > most) { most = s.dmgBy[id]; top = id; }
+  return { day, r: result, h: s.heroId, m: s.mapId, t: Math.round(s.t), lv: s.level, k: s.kills, g: gold,
+    w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
+    n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0 };
+}
+function bankChronicle(s, meta, e) {
+  const R = meta.recs = meta.recs || {};
+  R.n = R.n || 0; R.time = R.time || 0; R.kills = R.kills || 0; R.maps = R.maps || {};
+  const mr = R.maps[e.m] = R.maps[e.m] || { runs: 0, wins: 0, best: 0 };
+  meta.runs = meta.runs || [];
+  const prev = s.chronId ? meta.runs.find(x => x.id === s.chronId) : null;
+  if (prev) {   // the night after a win: one run, one line
+    R.time += e.t - prev.t; R.kills += e.k - prev.k;
+    Object.assign(prev, e, { id: prev.id, r: 'night', g: prev.g + e.g });
+  } else {
+    R.n++; R.time += e.t; R.kills += e.k;
+    mr.runs++; if (e.r === 'win') mr.wins++;
+    e.id = R.n; s.chronId = e.id;
+    meta.runs.unshift(e);
+    meta.runs.length = Math.min(meta.runs.length, CONFIG.chronicle.keep);
+  }
+  mr.best = Math.max(mr.best, e.t);
+}
 function bankBeasts(s, meta) {
   meta.beasts = meta.beasts || {};
   for (const [id, n] of Object.entries(s.killsBy || {})) if (ENEMIES[id]) meta.beasts[id] = (meta.beasts[id] || 0) + n;
