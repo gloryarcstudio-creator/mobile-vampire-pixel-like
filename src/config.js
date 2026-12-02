@@ -50,6 +50,7 @@ const CONFIG = {
   // back at the end; as it rises, `rise` drowned climb out of the pools nearest the hero (but not right beside him)
   // Сумеречное стадо (forest): a few times a run a herd of twilight stags gallops across the field along a marked lane, in `waves`
   // passes; foes caught on it are trampled (elites and guardians only lose a share of their health), the hero is hurt once per pass
+  alarm: { first: 200, every: 150, dur: 12, ramp: 0.6, speed: 1.35, xp: 2, toll: 3 },   // Набат (ruins): foes rush, gems are worth double
   herd: { first: 230, every: 150, waves: 3, warn: 1.7, gap: 0.9, n: 7, speed: 140, half: 16, aim: 8, spread: 90, r: 7, edge: 40, hurt: 12, elite: 0.3, boss: 0.06, kb: 120 },
   tide: { first: 240, every: 150, dur: 16, ramp: 3, grow: 0.5, rise: 3, near: 30, far: 150 },
   // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
@@ -301,6 +302,11 @@ const ENEMIES = {
               charge: { range: 999, windup: 0.32, dash: 0.3, speed: 150, rest: 0.2, cd: 0.8, hop: true } },   // moves in leaps
   drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
+  // Fallen outpost (ruins)
+  rat:      { name: 'Крыса',            sprite: 'rat',      hp: 7,   speed: 30, dmg: 4,  r: 4,  xp: 1, from: 0,   weight: 10 },
+  archer:   { name: 'Мёртвый стрелок',  sprite: 'archer',   hp: 18,  speed: 24, dmg: 6,  r: 5,  xp: 3, from: 220, weight: 2,
+              ranged: { keep: 74, every: 3.6, windup: 0.6, speed: 85, dmg: 6, r: 2.5, life: 3, hand: [8, -2], arrow: true } },   // arrows fly faster than hexes
+  armored:  { name: 'Ржавый латник',    sprite: 'armored',  hp: 60,  speed: 16, dmg: 12, r: 7,  xp: 6, from: 200, weight: 3, armor: 3 },   // each hit loses `armor` damage (at least 1 gets through)
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   magpie:   { name: 'Сорока-воровка',   sprite: 'magpie',   hp: 60,  speed: 50, dmg: 0,  r: 5,  xp: 3, float: true, thief: true },
   // guardians: every few seconds near the hero they raise their fists and slam the ground (`slam`):
@@ -313,6 +319,8 @@ const ENEMIES = {
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffa030', leave: { kind: 'ember', n: 4, r: 10, life: 4, dmg: 4 } } },
   boggolem: { name: 'Трясинный страж',  sprite: 'boggolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#bede40', raise: { type: 'drowned', n: 2 } } },
+  irongolem:{ name: 'Железный страж',   sprite: 'irongolem', hp: 1050, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8d0e4', raise: { type: 'skeleton', n: 2 } } },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
                       summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
@@ -342,6 +350,10 @@ const LORE = {
   gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
   toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
+  rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
+  archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
+  armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
+  irongolem: 'Страж заставы, окованный железом. Ударом оземь поднимает из-под плит двух скелетов. Приходит раз в три минуты и роняет сундук.',
   boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
   dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов, а раненый впадает в ярость.',
 };
@@ -380,6 +392,14 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
+  ruins: { name: 'Павшая застава', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Временами бьёт набат.',
+    cost: 500, unlockAt: 840, alarm: true,
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar'], from: { wraith: 160, troll: 260 },
+    swarm: ['rat', 'wraith'], boss: 'irongolem',
+    look: { ambient: 'spores', glowLife: 'fireflies', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
+            patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
+              ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
+            sunset: '255,150,90', night: '14,10,26' } },
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
@@ -419,6 +439,7 @@ const TIPS = {
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  alarm:  { run: true, text: 'Набат: враги бегут быстрее, зато опыта с них вдвое. Самое время собирать кристаллы' },
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
@@ -449,6 +470,7 @@ const ACHIEVEMENTS = {
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
   winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
   winMarsh:  { name: 'Хозяин топи',      text: 'Победи Владыку в Туманной топи',         stat: 'wonMarsh',   goal: 1,    gold: 300 },
+  winRuins:  { name: 'Хозяин заставы',   text: 'Победи Владыку на Павшей заставе',       stat: 'wonRuins',   goal: 1,    gold: 350 },
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },

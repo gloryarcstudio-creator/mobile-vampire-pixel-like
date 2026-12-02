@@ -1001,6 +1001,8 @@ const BANNERS = {
   herd: ['Сумеречное стадо! Уйди с полосы', 'boss'],
   tide: ['Прилив! Трясина разливается', 'boss'],
   tideend: ['Вода спадает', ''],
+  alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
+  alarmend: ['Набат стих', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
   vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
@@ -1043,6 +1045,7 @@ function handleEvents() {
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
+    else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }

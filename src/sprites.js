@@ -1109,6 +1109,130 @@ function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   return PF.outline(p, outline ? { color: outline } : undefined);
 }
 
+// ---------- Павшая застава (ruins) ----------
+const RAT = ['#1c1618', '#3a2f30', '#5c4c48', '#857066', '#ad968a'];
+const RUST = ['#22130e', '#45281b', '#6c4029', '#93613d', '#bb8858'];
+const IRON = ['#1e2236', '#3a4260', '#5e6a8c', '#8c98b8', '#b4bed6'];
+const SANDST = ['#2a2628', '#4a4444', '#6e6662', '#968c84', '#c2b8ac'];
+const HOODG = ['#101c1a', '#1e322c', '#2e4a3e', '#456650', '#6a8a66'];
+// Крыса: low and quick, a long bare tail curling behind
+function mkRat(f) {
+  const p = PF.create(19, 11);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.4, b = f % 2 ? 0.5 : 0;
+  PF.line(p, 4, 7.5 + b, 1.5, 6 - Math.sin(ph) * 1.2, R.snout[1]); PF.line(p, 1.5, 6 - Math.sin(ph) * 1.2, 0, 3.5, R.snout[1]);
+  PF.capsule(p, 6.5, 8, 6.5 + sw, 10, 0.7, 0.6, RAT.slice(0, 3));
+  PF.capsule(p, 11.5, 8, 11.5 - sw, 10, 0.7, 0.6, RAT.slice(0, 3));
+  PF.ellipse(p, 8.6, 6.6 + b, 4.8, 2.9, RAT, { bias: 0.3 });
+  PF.ellipse(p, 13.4, 6 + b, 2.7, 2.1, RAT, { bias: 0.35 });
+  PF.poly(p, [[14.8, 4.9 + b], [18, 6.6 + b], [14.8, 7.7 + b]], RAT);
+  PF.px(p, 17, 6 + b, R.snout[2]); PF.px(p, 16, 7 + b, RAT[4]);
+  PF.ellipse(p, 12.2, 3.6 + b, 1.3, 1.4, R.snout);
+  PF.px(p, 14, 5 + b, R.red[3]);
+  PF.capsule(p, 5.5, 8.5, 5 - sw, 10, 0.8, 0.6, RAT);
+  PF.capsule(p, 12.5, 8.5, 13 + sw, 10, 0.8, 0.6, RAT);
+  return PF.outline(p);
+}
+// Мёртвый стрелок: a skeleton in a rotten green hood with a bow held out in front
+function mkArcher(f) {
+  const p = PF.create(22, 29);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[8.2, -1, R.bone.slice(0, 4)], [10.8, 1, R.bone]]) {   // legs
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 27.3, 1.6, 0.9, tone);
+  }
+  // the hooded cloak, ragged at the hem
+  PF.poly(p, [[5, 9 + b], [13.5, 9 + b], [14.5, 21 + b], [12.5, 19.5 + b], [11, 22 + b], [9, 20 + b], [7, 22 + b], [5.5, 20 + b], [4, 21 + b]], HOODG);
+  PF.line(p, 9.5, 10 + b, 9.5, 19 + b, HOODG[1]);
+  PF.ellipse(p, 9.8, 5.8 + b, 5, 5, HOODG, { bias: 0.35 });
+  // the skull in the shadow of the hood
+  PF.ellipse(p, 10.8, 6.6 + b, 3.2, 3.1, R.bone.slice(0, 4));
+  PF.box(p, 9.6, 8.4 + b, 4.2, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.px(p, 11, 6 + b, R.void[0]); PF.px(p, 13, 6 + b, R.void[0]); PF.px(p, 13, 6 + b, R.red[3]); PF.px(p, 11, 6 + b, R.red[2]);
+  // arm out front holding the bow; a quiver over the shoulder
+  PF.line(p, 4.5, 8 + b, 3, 14 + b, R.leather[2]); PF.px(p, 4, 7 + b, R.red[3]); PF.px(p, 5, 7 + b, R.steel[3]);
+  PF.capsule(p, 12, 12 + b, 16, 13 + b, 0.8, 0.7, R.bone);
+  PF.line(p, 17, 5 + b, 18.5, 9 + b, R.wood[3]); PF.line(p, 18.5, 9 + b, 18.5, 17 + b, R.wood[3]); PF.line(p, 18.5, 17 + b, 17, 21 + b, R.wood[3]);
+  PF.line(p, 17, 5 + b, 17, 21 + b, R.bone[3]);
+  PF.px(p, 18, 13 + b, R.leather[1]);
+  return PF.outline(p);
+}
+// Ржавый латник: an empty suit of rusted plate behind a dented shield; slow and hard to hurt
+function mkArmored(f) {
+  const p = PF.create(26, 30);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.4, b = f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[9.5, -1, RUST.slice(0, 4)], [13.5, 1, RUST]]) {   // plated legs
+    const fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, fx, 26.5, 1.8, 1.6, tone, { bias: 0.35 });
+    PF.box(p, fx - 2, 26, 4.6, 2.6, tone, { r: 0.8 });
+  }
+  PF.box(p, 6.5, 17.5 + b, 11, 4, RUST.slice(0, 4), { r: 1 });   // tasset
+  PF.box(p, 6, 9 + b, 12, 10, RUST, { r: 2.5 });   // breastplate
+  for (const [x, y] of [[8, 15], [14, 11], [10, 17]]) PF.px(p, x, y + b, IRON[2]);   // bare iron where the rust flaked off
+  PF.line(p, 12, 10 + b, 12, 17 + b, RUST[1]); PF.px(p, 9, 12 + b, RUST[4]); PF.px(p, 15, 14 + b, RUST[0]);
+  PF.ellipse(p, 6.5, 10 + b, 3, 2.4, RUST, { bias: 0.4 }); PF.ellipse(p, 17.5, 10 + b, 3, 2.4, RUST, { bias: 0.4 });   // pauldrons
+  // a great helm with a dark slit and a faint glow inside
+  PF.box(p, 8, 1 + b, 8.5, 8.5, RUST, { r: 2 });
+  PF.box(p, 8.6, 4.4 + b, 7.6, 1.6, R.void, { r: 0, rim: false, flat: 0 });
+  PF.px(p, 13, 5 + b, '#ffb24a'); PF.px(p, 15, 5 + b, R.ember[2]);
+  PF.line(p, 12.2, 1.5 + b, 12.2, 3.5 + b, RUST[4]);
+  for (const [x, y] of [[10, 7.5], [14.5, 7.5]]) PF.px(p, x, y + b, RUST[0]);
+  // the shield: dented iron rimmed with rust, held in front
+  PF.box(p, 16, 10 + b, 8, 12, R.steel.slice(0, 4), { r: 3 });
+  PF.box(p, 17.5, 11.5 + b, 5, 9, RUST.slice(1), { r: 2, flat: 0.3 });
+  PF.line(p, 20, 12 + b, 20, 20 + b, R.steel[3]); PF.px(p, 18, 13 + b, R.steel[0]); PF.px(p, 22, 18 + b, R.steel[0]);
+  return PF.outline(p);
+}
+// broken column: a fluted stump with a jagged top, moss at the foot
+function mkColumn() {
+  const p = PF.create(14, 27);
+  PF.box(p, 1, 22, 12, 4.5, SANDST, { r: 1 });
+  PF.box(p, 2.5, 7, 9, 16, SANDST, { r: 1 });
+  for (const x of [4.5, 7, 9.5]) PF.line(p, x, 8, x, 21, SANDST[1]);
+  PF.poly(p, [[2.5, 8], [4, 3], [5.5, 6], [7.5, 1.5], [9, 5], [11.5, 4], [11.5, 8]], SANDST);
+  PF.ellipse(p, 3, 23.5, 2.4, 1.4, R.moss, { rim: false }); PF.px(p, 11, 22, R.moss[3]);
+  return PF.outline(p, { color: '#1a1618' });
+}
+function mkRubble(v) {
+  const p = PF.create(20, 11);
+  PF.box(p, 1, 4, 7, 6, SANDST, { r: 1 });
+  PF.box(p, 7, 5.5, 8, 5, SANDST.slice(0, 4), { r: 1 });
+  if (v) PF.box(p, 12, 2, 6, 5, SANDST, { r: 1 }); else PF.box(p, 4, 1, 5, 4, SANDST, { r: 1 });
+  PF.px(p, 15, 9, R.moss[2]); PF.px(p, 2, 9, R.moss[3]);
+  return PF.outline(p, { color: '#1a1618' });
+}
+// a torn war banner on a leaning pole
+function mkBanner() {
+  const p = PF.create(13, 28);
+  PF.line(p, 3, 27, 4, 1, R.wood[2]); PF.line(p, 4, 27, 5, 1, R.wood[1]);
+  PF.ellipse(p, 4.5, 1.5, 1.4, 1.4, R.gold);
+  PF.poly(p, [[5, 3], [12, 3.5], [12, 14], [10.5, 12], [9.5, 15.5], [8, 13], [6.5, 16], [5, 14]], R.red, { flat: 0.3 });
+  PF.ellipse(p, 8.5, 8.5, 2, 2.2, R.gold, { rim: false });
+  PF.px(p, 8, 8, R.gold[0]);
+  return PF.outline(p);
+}
+// paving slabs showing through the grass of the old courtyard (ground patch)
+function mkFlagstones(v) {   // worn paving of the old outpost: grey slabs with dark seams, a few cracked or gone, moss in the gaps
+  const p = PF.create(48, 22);
+  const ramp = ['#50524a', '#5f6158', '#6b6d63'], rows = v ? [[2, 6], [8, 6], [14, 6]] : [[3, 6], [9, 6.5]];
+  rows.forEach(([y, hgt], j) => {
+    for (let x = 2 + (j % 2) * 5, i = 0; x < 42; x += 10, i++) {
+      if ((i * 5 + j * 3 + (v ? 1 : 0)) % 7 === 3) continue;   // a slab is missing here
+      const w = 9 - (x * 7 + j) % 3;
+      PF.box(p, x, y, w, hgt - 1, ramp, { r: 0.5, rim: false, flat: 0.6, dither: 0 });
+      PF.line(p, x, Math.round(y + hgt - 1), Math.round(x + w - 1), Math.round(y + hgt - 1), '#3c3e37');   // the seam below
+      PF.line(p, Math.round(x + 1), Math.round(y), Math.round(x + w - 2), Math.round(y), '#75776c');   // worn top edge catches the light
+      if ((i + j) % 3 === 1) {   // a jagged crack
+        const cx = Math.round(x + 2 + (i % 3)), cy = Math.round(y + 1);
+        PF.px(p, cx, cy, '#43453e'); PF.px(p, cx + 1, cy + 1, '#43453e'); PF.px(p, cx + 1, cy + 2, '#43453e'); PF.px(p, cx + 2, cy + 3, '#43453e');
+      }
+      if ((i * 3 + j) % 4 === 0) PF.px(p, Math.round(x + w), Math.round(y + hgt - 2), '#5d7048');   // moss in the gap
+    }
+  });
+  return p;
+}
+
 // Сумеречное стадо: a pale stag of the twilight, starry hide and glowing antlers, at full gallop
 const TWI = ['#1e1a44', '#363878', '#5a62a8', '#8c9ad4', '#cdd8ff'];
 const ANTLER = ['#4e4290', '#ab9ef0', '#fff6c8'];
@@ -1662,6 +1786,14 @@ const SPRITES = {
   shaman:   { n: 4, make: mkShaman },
   boar:     { n: 4, make: mkBoar },
   stag:     { n: 4, make: mkStag },
+  rat:      { n: 4, make: mkRat },
+  archer:   { n: 4, make: mkArcher },
+  armored:  { n: 4, make: mkArmored },
+  irongolem:{ n: 4, make: f => mkGolem(f, { stone: IRON, moss: RUST.slice(1), rune: R.ember, shard: R.stone }) },
+  column:   { n: 1, make: mkColumn },
+  rubble:   { n: 2, make: mkRubble },
+  banner:   { n: 1, make: mkBanner },
+  flagstones: { n: 2, make: mkFlagstones },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },

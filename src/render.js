@@ -15,7 +15,7 @@ function createRenderer(canvas) {
   // image-rendering: pixelated, so there is no full-screen blit at device resolution.
   const l = canvas.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
-  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null;
+  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null, alarmVig = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
   const opt = { flash: true, nums: true, life: true };   // screen options from Настройки
   function setOptions(o) { Object.assign(opt, o); }
@@ -34,7 +34,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -47,6 +47,15 @@ function createRenderer(canvas) {
     return (chunkCache[name] = { w: p.w, h: p.h, list });
   }
   let bits = [], marks = [], deathGame = null, deathT = 0;
+  function drawArrow(x, y, vx, vy) {   // a dead archer's arrow: iron head, wooden shaft, pale fletching
+    const v = Math.hypot(vx, vy) || 1, dx = vx / v, dy = vy / v;
+    for (let i = 0; i <= 9; i++) {
+      l.fillStyle = i < 2 ? '#e8ecf4' : i < 8 ? '#a8784a' : '#efe6d4';
+      l.fillRect(Math.round(x - dx * i), Math.round(y - dy * i), 1, 1);
+      if (i === 1) { l.fillStyle = '#9aa2b8'; l.fillRect(Math.round(x - dx + dy), Math.round(y - dy - dx), 1, 1); l.fillRect(Math.round(x - dx - dy), Math.round(y - dy + dx), 1, 1); }
+      if (i >= 8) { l.fillStyle = '#d8cfbe'; l.fillRect(Math.round(x - dx * i + dy * 1.4), Math.round(y - dy * i - dx * 1.4), 1, 1); l.fillRect(Math.round(x - dx * i - dy * 1.4), Math.round(y - dy * i + dx * 1.4), 1, 1); }
+    }
+  }
   function onDeath(f) {
     const kind = f.how || DEATH_KIND[f.sprite] || (ENEMIES[f.sprite] ? 'stain' : 'debris');
     if (kind === 'sink' || kind === 'fade') return;   // these keep the old squash
@@ -64,7 +73,7 @@ function createRenderer(canvas) {
       });
     }
     if (kind === 'debris') return;
-    marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
+    marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' || kind === 'rust' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
     if (marks.length > 80) marks.shift();
   }
   function stepDeaths(s, fdt) {
@@ -106,6 +115,18 @@ function createRenderer(canvas) {
         pxEllipse(l, sx, sy, 6 * sc, 2.2 * sc, 'rgba(190,230,255,0.55)', m.seed);
         l.fillStyle = '#ffffff';
         for (let i = 0; i < 3; i++) l.fillRect(Math.round(sx + (hash(i, Math.floor(m.seed * 999)) - 0.5) * 12 * sc), Math.round(sy - 1 + (hash(i, 5) - 0.5) * 3), 1, 2);
+      } else if (m.kind === 'rust') {   // empty plate falls apart: rust flakes and a dented helm
+        pxEllipse(l, sx, sy, 7 * sc, 2.4 * sc, 'rgba(60,34,22,0.5)', m.seed);
+        for (let i = 0; i < 6; i++) {
+          const q = hash(i, Math.floor(m.seed * 999));
+          l.fillStyle = i % 3 ? '#6c4029' : '#93613d';
+          l.fillRect(Math.round(sx + (q - 0.5) * 16 * sc), Math.round(sy + (hash(i, 11) - 0.5) * 4 * sc), 1 + (i % 2), 1);
+        }
+        if (!m.big) {
+          const hx = Math.round(sx + (m.seed - 0.5) * 6);
+          pxEllipse(l, hx, sy - 1, 3, 2, '#6c4029'); l.fillStyle = '#93613d'; l.fillRect(hx - 2, sy - 3, 3, 1);
+          l.fillStyle = '#22130e'; l.fillRect(hx - 1, sy - 1, 3, 1);   // the visor slit
+        }
       } else {   // a small stain in the foe's colour
         l.globalAlpha = a * 0.55;
         pxEllipse(l, sx, sy, (3 + m.seed * 2) * sc, 1.4 * sc, m.col, m.seed);
@@ -179,6 +200,10 @@ function createRenderer(canvas) {
     const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
     g.addColorStop(0, 'rgba(24,10,56,0)'); g.addColorStop(1, 'rgba(24,10,56,0.55)');
     v.fillStyle = g; v.fillRect(0, 0, W, H);
+    alarmVig = document.createElement('canvas'); alarmVig.width = W; alarmVig.height = H;   // Набат: red closing in from the edges
+    const av = alarmVig.getContext('2d'), ag = av.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+    ag.addColorStop(0, 'rgba(200,30,20,0)'); ag.addColorStop(0.6, 'rgba(200,30,20,0.2)'); ag.addColorStop(1, 'rgba(230,40,20,0.62)');
+    av.fillStyle = ag; av.fillRect(0, 0, W, H);
     whiteout = document.createElement('canvas'); whiteout.width = W; whiteout.height = H;   // Метель: snow haze closing in from the edges
     const wv = whiteout.getContext('2d'), wg = wv.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.55);
     wg.addColorStop(0, 'rgba(226,236,252,0)'); wg.addColorStop(0.55, 'rgba(226,236,252,0.35)'); wg.addColorStop(1, 'rgba(236,244,255,0.8)');
@@ -795,7 +820,7 @@ function createRenderer(canvas) {
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
         spr(d.sprite, 0, sx, sy + Math.round((1 - k) * sz.h * 0.8), h.x < a.x, a.flash > 0);
         l.restore();
-        pxEllipse(l, sx, gy, 8, 2.5, '#1b382f');
+        pxEllipse(l, sx, gy, 8, 2.5, MAPS[s.mapId || 'forest'].bog ? '#1b382f' : '#26221e');   // mire, or a hole under the flagstones
         continue;
       }
       if (a.elite) {
@@ -850,7 +875,7 @@ function createRenderer(canvas) {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
         l.globalCompositeOperation = 'lighter';
-        glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), 'rgba(255,60,110,A)', 0.5 + k * 0.4);
+        glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), d.ranged && d.ranged.arrow ? 'rgba(255,200,120,A)' : 'rgba(255,60,110,A)', (d.ranged && d.ranged.arrow ? 0.25 : 0.5) + k * 0.4);
         l.globalCompositeOperation = 'source-over';
       }
     }
@@ -987,6 +1012,7 @@ function createRenderer(canvas) {
       if (z.dead || z.kind) continue;
       const zx = X(z.x), zy = Y(z.y);
       if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
+      if (z.arrow) { glow(zx, zy, 7, 'rgba(255,210,140,A)', 0.3); continue; }
       glow(zx, zy, 10 + Math.sin(s.t * 12 + z.x) * 1.5, 'rgba(255,50,100,A)', 0.55);
       for (let k = 1; k <= 3; k++) {
         l.fillStyle = `rgba(255,90,140,${0.5 - k * 0.13})`;
@@ -994,7 +1020,10 @@ function createRenderer(canvas) {
       }
     }
     l.globalCompositeOperation = 'source-over';
-    for (const z of s.hazards) if (!z.dead && !z.kind) spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
+    for (const z of s.hazards) if (!z.dead && !z.kind) {
+      if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
+      else spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
+    }
 
     // Огненный дождь: stones fall from the upper left onto their marks
     for (const z of s.hazards) {
@@ -1070,7 +1099,7 @@ function createRenderer(canvas) {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.ward ? '#9cc8ff' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;
     }
 
@@ -1088,6 +1117,16 @@ function createRenderer(canvas) {
         const x = (i * 53.7 + s.t * (14 + i % 5 * 3)) % (W + 20) - 10, y = (i * 97.3 + s.t * (40 + i % 7 * 6)) % (H + 20) - 10;
         l.fillStyle = i % 4 ? `rgba(255,160,70,${(0.55 * k).toFixed(3)})` : `rgba(255,236,160,${(0.7 * k).toFixed(3)})`;
         l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 3 === 0));
+      }
+    }
+    if (s.alarm > 0) {   // Набат: the edges burn red, and each stroke of the bell rolls out from the hero
+      const since = s.t - (s.tollT - CONFIG.alarm.toll), p = Math.max(0, 1 - since / 0.9);
+      l.globalAlpha = s.alarm * (0.45 + 0.55 * p); l.drawImage(alarmVig, 0, 0); l.globalAlpha = 1;
+      for (let i = 0; i < 2; i++) {
+        const q = (since - i * 0.18) / 1.1;
+        if (q <= 0 || q >= 1) continue;
+        l.strokeStyle = `rgba(255,${150 + i * 40},90,${(0.55 * (1 - q) * s.alarm).toFixed(3)})`; l.lineWidth = 2 - i;
+        l.beginPath(); l.ellipse(Math.round(X(h.x)), Math.round(Y(h.y)) - 6, 14 + q * 150, (14 + q * 150) * 0.7, 0, 0, Math.PI * 2); l.stroke();
       }
     }
     if (s.tide > 0) {   // Прилив: a cold drizzle slants down over the marsh

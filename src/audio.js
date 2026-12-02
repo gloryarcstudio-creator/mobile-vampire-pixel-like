@@ -46,6 +46,11 @@ function createAudio() {
   }
 
   // a howling gust: band-passed noise that swells and fades, its pitch wandering, with a low moan under it
+  function bell(v) {   // a struck bell: a hum and a few inharmonic partials ringing out
+    [[1, 1.8, 0.05], [2.01, 1.3, 0.03], [2.76, 0.9, 0.022], [5.4, 0.45, 0.012], [0.5, 2.2, 0.03]]
+      .forEach(([m, d, a]) => tone(277 * m, 277 * m * 0.995, d, 'sine', a * v));
+    tone(1600, 600, 0.03, 'square', 0.02 * v);   // the clapper's strike
+  }
   function howl(dur, vol) {
     if (!ctx || !on || !noise) return;
     const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -164,6 +169,10 @@ function createAudio() {
     herdwarn:[600, () => hooves(1.5, 0.02, 0.07)],   // hooves drum closer while the lane is marked
     herdgo:  [600, () => hooves(1.5, 0.09, 0.04)],   // and thunder past
     tide:    [1500, () => { howl(2.2, 0.05); [196, 147, 110].forEach((f, i) => tone(f, f * 0.7, 0.7, 'sine', 0.05, i * 0.25)); }],   // the mire rises: a deep, wet swell
+    alarm:   [1500, () => bell(1)],   // Набат: the outpost bell
+    toll:    [900, () => bell(0.6)],
+    clank:   [90, () => { tone(1900, 1500, 0.04, 'square', 0.01); tone(2600, 2300, 0.05, 'triangle', 0.008, 0.005); }],   // a blow glances off rusty plate
+    alarmend:[800, () => bell(0.35)],
     tideend: [800, () => { tone(110, 196, 0.8, 'sine', 0.03); }],
     blizzard: [1500, () => howl(2.6, 0.12)],   // the wind rises on the pass
     blizzardend: [800, () => howl(1.4, 0.05)],

@@ -182,6 +182,7 @@ h2.dead{color:var(--red)}
 .maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .mcard{display:grid;gap:5px;align-content:start;padding:5px 5px 7px;border:3px solid var(--edge);background:var(--edge);box-shadow:inset 0 0 0 2px #4a3a7a;color:var(--ink);font:inherit;cursor:pointer;text-align:center}
 .mcard.sel{box-shadow:inset 0 0 0 2px var(--gold)}
+.mcard:last-child:nth-child(odd){grid-column:1/-1;width:calc(50% - 3px);justify-self:center}
 .mcard>img{width:100%;height:auto;aspect-ratio:120/52;image-rendering:pixelated;display:block}
 .mcard b{font:8px/1.4 "Press Start 2P",monospace;color:var(--gold)}
 .mcard.locked>img{filter:brightness(.45) saturate(.4)}
@@ -368,6 +369,7 @@ const CONFIG = {
   // back at the end; as it rises, `rise` drowned climb out of the pools nearest the hero (but not right beside him)
   // Сумеречное стадо (forest): a few times a run a herd of twilight stags gallops across the field along a marked lane, in `waves`
   // passes; foes caught on it are trampled (elites and guardians only lose a share of their health), the hero is hurt once per pass
+  alarm: { first: 200, every: 150, dur: 12, ramp: 0.6, speed: 1.35, xp: 2, toll: 3 },   // Набат (ruins): foes rush, gems are worth double
   herd: { first: 230, every: 150, waves: 3, warn: 1.7, gap: 0.9, n: 7, speed: 140, half: 16, aim: 8, spread: 90, r: 7, edge: 40, hurt: 12, elite: 0.3, boss: 0.06, kb: 120 },
   tide: { first: 240, every: 150, dur: 16, ramp: 3, grow: 0.5, rise: 3, near: 30, far: 150 },
   // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
@@ -619,6 +621,11 @@ const ENEMIES = {
               charge: { range: 999, windup: 0.32, dash: 0.3, speed: 150, rest: 0.2, cd: 0.8, hop: true } },   // moves in leaps
   drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
+  // Fallen outpost (ruins)
+  rat:      { name: 'Крыса',            sprite: 'rat',      hp: 7,   speed: 30, dmg: 4,  r: 4,  xp: 1, from: 0,   weight: 10 },
+  archer:   { name: 'Мёртвый стрелок',  sprite: 'archer',   hp: 18,  speed: 24, dmg: 6,  r: 5,  xp: 3, from: 220, weight: 2,
+              ranged: { keep: 74, every: 3.6, windup: 0.6, speed: 85, dmg: 6, r: 2.5, life: 3, hand: [8, -2], arrow: true } },   // arrows fly faster than hexes
+  armored:  { name: 'Ржавый латник',    sprite: 'armored',  hp: 60,  speed: 16, dmg: 12, r: 7,  xp: 6, from: 200, weight: 3, armor: 3 },   // each hit loses `armor` damage (at least 1 gets through)
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   magpie:   { name: 'Сорока-воровка',   sprite: 'magpie',   hp: 60,  speed: 50, dmg: 0,  r: 5,  xp: 3, float: true, thief: true },
   // guardians: every few seconds near the hero they raise their fists and slam the ground (`slam`):
@@ -631,6 +638,8 @@ const ENEMIES = {
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffa030', leave: { kind: 'ember', n: 4, r: 10, life: 4, dmg: 4 } } },
   boggolem: { name: 'Трясинный страж',  sprite: 'boggolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#bede40', raise: { type: 'drowned', n: 2 } } },
+  irongolem:{ name: 'Железный страж',   sprite: 'irongolem', hp: 1050, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8d0e4', raise: { type: 'skeleton', n: 2 } } },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
                       summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
@@ -660,6 +669,10 @@ const LORE = {
   gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
   toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
+  rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
+  archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
+  armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
+  irongolem: 'Страж заставы, окованный железом. Ударом оземь поднимает из-под плит двух скелетов. Приходит раз в три минуты и роняет сундук.',
   boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
   dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов, а раненый впадает в ярость.',
 };
@@ -698,6 +711,14 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
+  ruins: { name: 'Павшая застава', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Временами бьёт набат.',
+    cost: 500, unlockAt: 840, alarm: true,
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar'], from: { wraith: 160, troll: 260 },
+    swarm: ['rat', 'wraith'], boss: 'irongolem',
+    look: { ambient: 'spores', glowLife: 'fireflies', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
+            patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
+              ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
+            sunset: '255,150,90', night: '14,10,26' } },
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
@@ -737,6 +758,7 @@ const TIPS = {
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  alarm:  { run: true, text: 'Набат: враги бегут быстрее, зато опыта с них вдвое. Самое время собирать кристаллы' },
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
@@ -767,6 +789,7 @@ const ACHIEVEMENTS = {
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
   winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
   winMarsh:  { name: 'Хозяин топи',      text: 'Победи Владыку в Туманной топи',         stat: 'wonMarsh',   goal: 1,    gold: 300 },
+  winRuins:  { name: 'Хозяин заставы',   text: 'Победи Владыку на Павшей заставе',       stat: 'wonRuins',   goal: 1,    gold: 350 },
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
@@ -2051,6 +2074,130 @@ function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   return PF.outline(p, outline ? { color: outline } : undefined);
 }
 
+// ---------- Павшая застава (ruins) ----------
+const RAT = ['#1c1618', '#3a2f30', '#5c4c48', '#857066', '#ad968a'];
+const RUST = ['#22130e', '#45281b', '#6c4029', '#93613d', '#bb8858'];
+const IRON = ['#1e2236', '#3a4260', '#5e6a8c', '#8c98b8', '#b4bed6'];
+const SANDST = ['#2a2628', '#4a4444', '#6e6662', '#968c84', '#c2b8ac'];
+const HOODG = ['#101c1a', '#1e322c', '#2e4a3e', '#456650', '#6a8a66'];
+// Крыса: low and quick, a long bare tail curling behind
+function mkRat(f) {
+  const p = PF.create(19, 11);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.4, b = f % 2 ? 0.5 : 0;
+  PF.line(p, 4, 7.5 + b, 1.5, 6 - Math.sin(ph) * 1.2, R.snout[1]); PF.line(p, 1.5, 6 - Math.sin(ph) * 1.2, 0, 3.5, R.snout[1]);
+  PF.capsule(p, 6.5, 8, 6.5 + sw, 10, 0.7, 0.6, RAT.slice(0, 3));
+  PF.capsule(p, 11.5, 8, 11.5 - sw, 10, 0.7, 0.6, RAT.slice(0, 3));
+  PF.ellipse(p, 8.6, 6.6 + b, 4.8, 2.9, RAT, { bias: 0.3 });
+  PF.ellipse(p, 13.4, 6 + b, 2.7, 2.1, RAT, { bias: 0.35 });
+  PF.poly(p, [[14.8, 4.9 + b], [18, 6.6 + b], [14.8, 7.7 + b]], RAT);
+  PF.px(p, 17, 6 + b, R.snout[2]); PF.px(p, 16, 7 + b, RAT[4]);
+  PF.ellipse(p, 12.2, 3.6 + b, 1.3, 1.4, R.snout);
+  PF.px(p, 14, 5 + b, R.red[3]);
+  PF.capsule(p, 5.5, 8.5, 5 - sw, 10, 0.8, 0.6, RAT);
+  PF.capsule(p, 12.5, 8.5, 13 + sw, 10, 0.8, 0.6, RAT);
+  return PF.outline(p);
+}
+// Мёртвый стрелок: a skeleton in a rotten green hood with a bow held out in front
+function mkArcher(f) {
+  const p = PF.create(22, 29);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[8.2, -1, R.bone.slice(0, 4)], [10.8, 1, R.bone]]) {   // legs
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 27.3, 1.6, 0.9, tone);
+  }
+  // the hooded cloak, ragged at the hem
+  PF.poly(p, [[5, 9 + b], [13.5, 9 + b], [14.5, 21 + b], [12.5, 19.5 + b], [11, 22 + b], [9, 20 + b], [7, 22 + b], [5.5, 20 + b], [4, 21 + b]], HOODG);
+  PF.line(p, 9.5, 10 + b, 9.5, 19 + b, HOODG[1]);
+  PF.ellipse(p, 9.8, 5.8 + b, 5, 5, HOODG, { bias: 0.35 });
+  // the skull in the shadow of the hood
+  PF.ellipse(p, 10.8, 6.6 + b, 3.2, 3.1, R.bone.slice(0, 4));
+  PF.box(p, 9.6, 8.4 + b, 4.2, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.px(p, 11, 6 + b, R.void[0]); PF.px(p, 13, 6 + b, R.void[0]); PF.px(p, 13, 6 + b, R.red[3]); PF.px(p, 11, 6 + b, R.red[2]);
+  // arm out front holding the bow; a quiver over the shoulder
+  PF.line(p, 4.5, 8 + b, 3, 14 + b, R.leather[2]); PF.px(p, 4, 7 + b, R.red[3]); PF.px(p, 5, 7 + b, R.steel[3]);
+  PF.capsule(p, 12, 12 + b, 16, 13 + b, 0.8, 0.7, R.bone);
+  PF.line(p, 17, 5 + b, 18.5, 9 + b, R.wood[3]); PF.line(p, 18.5, 9 + b, 18.5, 17 + b, R.wood[3]); PF.line(p, 18.5, 17 + b, 17, 21 + b, R.wood[3]);
+  PF.line(p, 17, 5 + b, 17, 21 + b, R.bone[3]);
+  PF.px(p, 18, 13 + b, R.leather[1]);
+  return PF.outline(p);
+}
+// Ржавый латник: an empty suit of rusted plate behind a dented shield; slow and hard to hurt
+function mkArmored(f) {
+  const p = PF.create(26, 30);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.4, b = f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[9.5, -1, RUST.slice(0, 4)], [13.5, 1, RUST]]) {   // plated legs
+    const fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, fx, 26.5, 1.8, 1.6, tone, { bias: 0.35 });
+    PF.box(p, fx - 2, 26, 4.6, 2.6, tone, { r: 0.8 });
+  }
+  PF.box(p, 6.5, 17.5 + b, 11, 4, RUST.slice(0, 4), { r: 1 });   // tasset
+  PF.box(p, 6, 9 + b, 12, 10, RUST, { r: 2.5 });   // breastplate
+  for (const [x, y] of [[8, 15], [14, 11], [10, 17]]) PF.px(p, x, y + b, IRON[2]);   // bare iron where the rust flaked off
+  PF.line(p, 12, 10 + b, 12, 17 + b, RUST[1]); PF.px(p, 9, 12 + b, RUST[4]); PF.px(p, 15, 14 + b, RUST[0]);
+  PF.ellipse(p, 6.5, 10 + b, 3, 2.4, RUST, { bias: 0.4 }); PF.ellipse(p, 17.5, 10 + b, 3, 2.4, RUST, { bias: 0.4 });   // pauldrons
+  // a great helm with a dark slit and a faint glow inside
+  PF.box(p, 8, 1 + b, 8.5, 8.5, RUST, { r: 2 });
+  PF.box(p, 8.6, 4.4 + b, 7.6, 1.6, R.void, { r: 0, rim: false, flat: 0 });
+  PF.px(p, 13, 5 + b, '#ffb24a'); PF.px(p, 15, 5 + b, R.ember[2]);
+  PF.line(p, 12.2, 1.5 + b, 12.2, 3.5 + b, RUST[4]);
+  for (const [x, y] of [[10, 7.5], [14.5, 7.5]]) PF.px(p, x, y + b, RUST[0]);
+  // the shield: dented iron rimmed with rust, held in front
+  PF.box(p, 16, 10 + b, 8, 12, R.steel.slice(0, 4), { r: 3 });
+  PF.box(p, 17.5, 11.5 + b, 5, 9, RUST.slice(1), { r: 2, flat: 0.3 });
+  PF.line(p, 20, 12 + b, 20, 20 + b, R.steel[3]); PF.px(p, 18, 13 + b, R.steel[0]); PF.px(p, 22, 18 + b, R.steel[0]);
+  return PF.outline(p);
+}
+// broken column: a fluted stump with a jagged top, moss at the foot
+function mkColumn() {
+  const p = PF.create(14, 27);
+  PF.box(p, 1, 22, 12, 4.5, SANDST, { r: 1 });
+  PF.box(p, 2.5, 7, 9, 16, SANDST, { r: 1 });
+  for (const x of [4.5, 7, 9.5]) PF.line(p, x, 8, x, 21, SANDST[1]);
+  PF.poly(p, [[2.5, 8], [4, 3], [5.5, 6], [7.5, 1.5], [9, 5], [11.5, 4], [11.5, 8]], SANDST);
+  PF.ellipse(p, 3, 23.5, 2.4, 1.4, R.moss, { rim: false }); PF.px(p, 11, 22, R.moss[3]);
+  return PF.outline(p, { color: '#1a1618' });
+}
+function mkRubble(v) {
+  const p = PF.create(20, 11);
+  PF.box(p, 1, 4, 7, 6, SANDST, { r: 1 });
+  PF.box(p, 7, 5.5, 8, 5, SANDST.slice(0, 4), { r: 1 });
+  if (v) PF.box(p, 12, 2, 6, 5, SANDST, { r: 1 }); else PF.box(p, 4, 1, 5, 4, SANDST, { r: 1 });
+  PF.px(p, 15, 9, R.moss[2]); PF.px(p, 2, 9, R.moss[3]);
+  return PF.outline(p, { color: '#1a1618' });
+}
+// a torn war banner on a leaning pole
+function mkBanner() {
+  const p = PF.create(13, 28);
+  PF.line(p, 3, 27, 4, 1, R.wood[2]); PF.line(p, 4, 27, 5, 1, R.wood[1]);
+  PF.ellipse(p, 4.5, 1.5, 1.4, 1.4, R.gold);
+  PF.poly(p, [[5, 3], [12, 3.5], [12, 14], [10.5, 12], [9.5, 15.5], [8, 13], [6.5, 16], [5, 14]], R.red, { flat: 0.3 });
+  PF.ellipse(p, 8.5, 8.5, 2, 2.2, R.gold, { rim: false });
+  PF.px(p, 8, 8, R.gold[0]);
+  return PF.outline(p);
+}
+// paving slabs showing through the grass of the old courtyard (ground patch)
+function mkFlagstones(v) {   // worn paving of the old outpost: grey slabs with dark seams, a few cracked or gone, moss in the gaps
+  const p = PF.create(48, 22);
+  const ramp = ['#50524a', '#5f6158', '#6b6d63'], rows = v ? [[2, 6], [8, 6], [14, 6]] : [[3, 6], [9, 6.5]];
+  rows.forEach(([y, hgt], j) => {
+    for (let x = 2 + (j % 2) * 5, i = 0; x < 42; x += 10, i++) {
+      if ((i * 5 + j * 3 + (v ? 1 : 0)) % 7 === 3) continue;   // a slab is missing here
+      const w = 9 - (x * 7 + j) % 3;
+      PF.box(p, x, y, w, hgt - 1, ramp, { r: 0.5, rim: false, flat: 0.6, dither: 0 });
+      PF.line(p, x, Math.round(y + hgt - 1), Math.round(x + w - 1), Math.round(y + hgt - 1), '#3c3e37');   // the seam below
+      PF.line(p, Math.round(x + 1), Math.round(y), Math.round(x + w - 2), Math.round(y), '#75776c');   // worn top edge catches the light
+      if ((i + j) % 3 === 1) {   // a jagged crack
+        const cx = Math.round(x + 2 + (i % 3)), cy = Math.round(y + 1);
+        PF.px(p, cx, cy, '#43453e'); PF.px(p, cx + 1, cy + 1, '#43453e'); PF.px(p, cx + 1, cy + 2, '#43453e'); PF.px(p, cx + 2, cy + 3, '#43453e');
+      }
+      if ((i * 3 + j) % 4 === 0) PF.px(p, Math.round(x + w), Math.round(y + hgt - 2), '#5d7048');   // moss in the gap
+    }
+  });
+  return p;
+}
+
 // Сумеречное стадо: a pale stag of the twilight, starry hide and glowing antlers, at full gallop
 const TWI = ['#1e1a44', '#363878', '#5a62a8', '#8c9ad4', '#cdd8ff'];
 const ANTLER = ['#4e4290', '#ab9ef0', '#fff6c8'];
@@ -2604,6 +2751,14 @@ const SPRITES = {
   shaman:   { n: 4, make: mkShaman },
   boar:     { n: 4, make: mkBoar },
   stag:     { n: 4, make: mkStag },
+  rat:      { n: 4, make: mkRat },
+  archer:   { n: 4, make: mkArcher },
+  armored:  { n: 4, make: mkArmored },
+  irongolem:{ n: 4, make: f => mkGolem(f, { stone: IRON, moss: RUST.slice(1), rune: R.ember, shard: R.stone }) },
+  column:   { n: 1, make: mkColumn },
+  rubble:   { n: 2, make: mkRubble },
+  banner:   { n: 1, make: mkBanner },
+  flagstones: { n: 2, make: mkFlagstones },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
@@ -2726,6 +2881,7 @@ function createGame(seed, opts = {}) {
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
+    alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
@@ -2744,6 +2900,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].blizzard) s.windT = CONFIG.blizzard.first;
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
+  if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   addWeapon(s, HEROES[s.heroId].weapon);
   recalcStats(s);
   s.hero.hp = s.hero.maxHp;
@@ -2834,6 +2991,7 @@ function stepGame(s, dt, input) {
   meteorSystem(s, dt);
   blizzardSystem(s, dt);
   tideSystem(s, dt);
+  alarmSystem(s, dt);
   buildGrid(s);
   herdSystem(s, dt);
   enemySystem(s, dt);
@@ -3113,7 +3271,7 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     const slow = e.slowT > 0 ? 0.45 : 1;
-    const spd = e.speed * slow;
+    const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);   // Набат: they rush
     if (e.slowT > 0) e.slowT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     if (def.wobble) {
@@ -3132,7 +3290,7 @@ function enemySystem(s, dt) {
           e.state = null; e.actCd = R.every * (0.85 + s.rng() * 0.3);
           const ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
           const ax = h.x - ox, ay = h.y - oy, al = Math.hypot(ax, ay) || 1;
-          s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false });
+          s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false, arrow: !!R.arrow });
           s.events.push('cast');
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
@@ -3218,6 +3376,25 @@ function enemySystem(s, dt) {
       }
     } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
   }
+}
+
+// Набат (maps with `alarm`): every CONFIG.alarm.every seconds the outpost's bell tolls for a while. Foes run faster
+// (s.alarm 0..1 eases it in and out) but every gem they drop is worth CONFIG.alarm.xp times more. Not during the finale.
+function alarmSystem(s, dt) {
+  const A = CONFIG.alarm;
+  if (!s.alarmOn && s.t >= s.alarmT) {
+    s.alarmT = s.t + A.every;
+    if (!(s.finale && !s.endless)) { s.alarmOn = true; s.alarmEnd = s.t + A.dur; s.tollT = s.t + A.toll; s.events.push('alarm'); }
+  }
+  let k = 0;
+  if (s.alarmOn) {
+    if (s.t >= s.alarmEnd) { s.alarmOn = false; s.events.push('alarmend'); }
+    else {
+      k = Math.max(0, Math.min(1, (s.t - (s.alarmEnd - A.dur)) / A.ramp, (s.alarmEnd - s.t) / A.ramp));
+      if (s.t >= s.tollT) { s.tollT = s.t + A.toll; s.events.push('toll'); }
+    }
+  }
+  s.alarm = k;
 }
 
 // Сумеречное стадо (maps with `herd`): every CONFIG.herd.every seconds a herd of twilight stags crosses the field
@@ -3481,6 +3658,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.prop) { breakProp(s, e); return; }
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
+  const armor = ENEMIES[e.type].armor;
+  if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
   if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp + (e.ward || 0)));
   const full = dmg;
   if (e.trait === 'ward') {   // the shield soaks the hit first
@@ -3493,7 +3672,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
   e.hp -= dmg; e.flash = 0.1;
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
-  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, t: 0, life: crit ? 0.8 : 0.6 });
+  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
   if (e.hp <= 0) killEnemy(s, e);
 }
@@ -3522,7 +3701,7 @@ function killEnemy(s, e) {
     }
   }
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
-  dropGem(s, e.x, e.y, e.xp);
+  dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
   if (fr) s.hazards.push({ kind: 'frost', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: fr.r, dmg: 0, t: 0, life: fr.life, slow: fr.slow });
   if (bu) s.hazards.push({ kind: 'ember', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: bu.r, dmg: bu.dmg, t: 0, life: bu.life, seed: s.rng() });
@@ -3598,7 +3777,8 @@ function enterEndless(s) {
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
-  mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a' };
+  mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
+  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4' };
 
 // ---------- weapons ----------
 
@@ -4342,6 +4522,7 @@ function loadRun(json) {
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
   s.herdN = s.herdN || 0; s.herds = s.herds || 0; s.herdEv = s.herdEv || 0; s.herdBest = s.herdBest || 0; s.trampled = s.trampled || 0;
   s.tideT = s.tideT ?? (MAPS[s.mapId].tide ? s.t + 30 : 1e9); s.tideOn = !!s.tideOn; s.tideEnd = s.tideEnd || 0; s.tide = s.tide || 0;
@@ -4360,7 +4541,7 @@ function loadRun(json) {
 
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
-    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
@@ -4492,7 +4673,7 @@ function createRenderer(canvas) {
   // image-rendering: pixelated, so there is no full-screen blit at device resolution.
   const l = canvas.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
-  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null;
+  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null, alarmVig = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
   const opt = { flash: true, nums: true, life: true };   // screen options from Настройки
   function setOptions(o) { Object.assign(opt, o); }
@@ -4511,7 +4692,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -4524,6 +4705,15 @@ function createRenderer(canvas) {
     return (chunkCache[name] = { w: p.w, h: p.h, list });
   }
   let bits = [], marks = [], deathGame = null, deathT = 0;
+  function drawArrow(x, y, vx, vy) {   // a dead archer's arrow: iron head, wooden shaft, pale fletching
+    const v = Math.hypot(vx, vy) || 1, dx = vx / v, dy = vy / v;
+    for (let i = 0; i <= 9; i++) {
+      l.fillStyle = i < 2 ? '#e8ecf4' : i < 8 ? '#a8784a' : '#efe6d4';
+      l.fillRect(Math.round(x - dx * i), Math.round(y - dy * i), 1, 1);
+      if (i === 1) { l.fillStyle = '#9aa2b8'; l.fillRect(Math.round(x - dx + dy), Math.round(y - dy - dx), 1, 1); l.fillRect(Math.round(x - dx - dy), Math.round(y - dy + dx), 1, 1); }
+      if (i >= 8) { l.fillStyle = '#d8cfbe'; l.fillRect(Math.round(x - dx * i + dy * 1.4), Math.round(y - dy * i - dx * 1.4), 1, 1); l.fillRect(Math.round(x - dx * i - dy * 1.4), Math.round(y - dy * i + dx * 1.4), 1, 1); }
+    }
+  }
   function onDeath(f) {
     const kind = f.how || DEATH_KIND[f.sprite] || (ENEMIES[f.sprite] ? 'stain' : 'debris');
     if (kind === 'sink' || kind === 'fade') return;   // these keep the old squash
@@ -4541,7 +4731,7 @@ function createRenderer(canvas) {
       });
     }
     if (kind === 'debris') return;
-    marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
+    marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' || kind === 'rust' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
     if (marks.length > 80) marks.shift();
   }
   function stepDeaths(s, fdt) {
@@ -4583,6 +4773,18 @@ function createRenderer(canvas) {
         pxEllipse(l, sx, sy, 6 * sc, 2.2 * sc, 'rgba(190,230,255,0.55)', m.seed);
         l.fillStyle = '#ffffff';
         for (let i = 0; i < 3; i++) l.fillRect(Math.round(sx + (hash(i, Math.floor(m.seed * 999)) - 0.5) * 12 * sc), Math.round(sy - 1 + (hash(i, 5) - 0.5) * 3), 1, 2);
+      } else if (m.kind === 'rust') {   // empty plate falls apart: rust flakes and a dented helm
+        pxEllipse(l, sx, sy, 7 * sc, 2.4 * sc, 'rgba(60,34,22,0.5)', m.seed);
+        for (let i = 0; i < 6; i++) {
+          const q = hash(i, Math.floor(m.seed * 999));
+          l.fillStyle = i % 3 ? '#6c4029' : '#93613d';
+          l.fillRect(Math.round(sx + (q - 0.5) * 16 * sc), Math.round(sy + (hash(i, 11) - 0.5) * 4 * sc), 1 + (i % 2), 1);
+        }
+        if (!m.big) {
+          const hx = Math.round(sx + (m.seed - 0.5) * 6);
+          pxEllipse(l, hx, sy - 1, 3, 2, '#6c4029'); l.fillStyle = '#93613d'; l.fillRect(hx - 2, sy - 3, 3, 1);
+          l.fillStyle = '#22130e'; l.fillRect(hx - 1, sy - 1, 3, 1);   // the visor slit
+        }
       } else {   // a small stain in the foe's colour
         l.globalAlpha = a * 0.55;
         pxEllipse(l, sx, sy, (3 + m.seed * 2) * sc, 1.4 * sc, m.col, m.seed);
@@ -4656,6 +4858,10 @@ function createRenderer(canvas) {
     const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
     g.addColorStop(0, 'rgba(24,10,56,0)'); g.addColorStop(1, 'rgba(24,10,56,0.55)');
     v.fillStyle = g; v.fillRect(0, 0, W, H);
+    alarmVig = document.createElement('canvas'); alarmVig.width = W; alarmVig.height = H;   // Набат: red closing in from the edges
+    const av = alarmVig.getContext('2d'), ag = av.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+    ag.addColorStop(0, 'rgba(200,30,20,0)'); ag.addColorStop(0.6, 'rgba(200,30,20,0.2)'); ag.addColorStop(1, 'rgba(230,40,20,0.62)');
+    av.fillStyle = ag; av.fillRect(0, 0, W, H);
     whiteout = document.createElement('canvas'); whiteout.width = W; whiteout.height = H;   // Метель: snow haze closing in from the edges
     const wv = whiteout.getContext('2d'), wg = wv.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.55);
     wg.addColorStop(0, 'rgba(226,236,252,0)'); wg.addColorStop(0.55, 'rgba(226,236,252,0.35)'); wg.addColorStop(1, 'rgba(236,244,255,0.8)');
@@ -5272,7 +5478,7 @@ function createRenderer(canvas) {
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
         spr(d.sprite, 0, sx, sy + Math.round((1 - k) * sz.h * 0.8), h.x < a.x, a.flash > 0);
         l.restore();
-        pxEllipse(l, sx, gy, 8, 2.5, '#1b382f');
+        pxEllipse(l, sx, gy, 8, 2.5, MAPS[s.mapId || 'forest'].bog ? '#1b382f' : '#26221e');   // mire, or a hole under the flagstones
         continue;
       }
       if (a.elite) {
@@ -5327,7 +5533,7 @@ function createRenderer(canvas) {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
         l.globalCompositeOperation = 'lighter';
-        glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), 'rgba(255,60,110,A)', 0.5 + k * 0.4);
+        glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), d.ranged && d.ranged.arrow ? 'rgba(255,200,120,A)' : 'rgba(255,60,110,A)', (d.ranged && d.ranged.arrow ? 0.25 : 0.5) + k * 0.4);
         l.globalCompositeOperation = 'source-over';
       }
     }
@@ -5464,6 +5670,7 @@ function createRenderer(canvas) {
       if (z.dead || z.kind) continue;
       const zx = X(z.x), zy = Y(z.y);
       if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
+      if (z.arrow) { glow(zx, zy, 7, 'rgba(255,210,140,A)', 0.3); continue; }
       glow(zx, zy, 10 + Math.sin(s.t * 12 + z.x) * 1.5, 'rgba(255,50,100,A)', 0.55);
       for (let k = 1; k <= 3; k++) {
         l.fillStyle = `rgba(255,90,140,${0.5 - k * 0.13})`;
@@ -5471,7 +5678,10 @@ function createRenderer(canvas) {
       }
     }
     l.globalCompositeOperation = 'source-over';
-    for (const z of s.hazards) if (!z.dead && !z.kind) spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
+    for (const z of s.hazards) if (!z.dead && !z.kind) {
+      if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
+      else spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
+    }
 
     // Огненный дождь: stones fall from the upper left onto their marks
     for (const z of s.hazards) {
@@ -5547,7 +5757,7 @@ function createRenderer(canvas) {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.ward ? '#9cc8ff' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;
     }
 
@@ -5565,6 +5775,16 @@ function createRenderer(canvas) {
         const x = (i * 53.7 + s.t * (14 + i % 5 * 3)) % (W + 20) - 10, y = (i * 97.3 + s.t * (40 + i % 7 * 6)) % (H + 20) - 10;
         l.fillStyle = i % 4 ? `rgba(255,160,70,${(0.55 * k).toFixed(3)})` : `rgba(255,236,160,${(0.7 * k).toFixed(3)})`;
         l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 3 === 0));
+      }
+    }
+    if (s.alarm > 0) {   // Набат: the edges burn red, and each stroke of the bell rolls out from the hero
+      const since = s.t - (s.tollT - CONFIG.alarm.toll), p = Math.max(0, 1 - since / 0.9);
+      l.globalAlpha = s.alarm * (0.45 + 0.55 * p); l.drawImage(alarmVig, 0, 0); l.globalAlpha = 1;
+      for (let i = 0; i < 2; i++) {
+        const q = (since - i * 0.18) / 1.1;
+        if (q <= 0 || q >= 1) continue;
+        l.strokeStyle = `rgba(255,${150 + i * 40},90,${(0.55 * (1 - q) * s.alarm).toFixed(3)})`; l.lineWidth = 2 - i;
+        l.beginPath(); l.ellipse(Math.round(X(h.x)), Math.round(Y(h.y)) - 6, 14 + q * 150, (14 + q * 150) * 0.7, 0, 0, Math.PI * 2); l.stroke();
       }
     }
     if (s.tide > 0) {   // Прилив: a cold drizzle slants down over the marsh
@@ -5767,6 +5987,11 @@ function createAudio() {
   }
 
   // a howling gust: band-passed noise that swells and fades, its pitch wandering, with a low moan under it
+  function bell(v) {   // a struck bell: a hum and a few inharmonic partials ringing out
+    [[1, 1.8, 0.05], [2.01, 1.3, 0.03], [2.76, 0.9, 0.022], [5.4, 0.45, 0.012], [0.5, 2.2, 0.03]]
+      .forEach(([m, d, a]) => tone(277 * m, 277 * m * 0.995, d, 'sine', a * v));
+    tone(1600, 600, 0.03, 'square', 0.02 * v);   // the clapper's strike
+  }
   function howl(dur, vol) {
     if (!ctx || !on || !noise) return;
     const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -5885,6 +6110,10 @@ function createAudio() {
     herdwarn:[600, () => hooves(1.5, 0.02, 0.07)],   // hooves drum closer while the lane is marked
     herdgo:  [600, () => hooves(1.5, 0.09, 0.04)],   // and thunder past
     tide:    [1500, () => { howl(2.2, 0.05); [196, 147, 110].forEach((f, i) => tone(f, f * 0.7, 0.7, 'sine', 0.05, i * 0.25)); }],   // the mire rises: a deep, wet swell
+    alarm:   [1500, () => bell(1)],   // Набат: the outpost bell
+    toll:    [900, () => bell(0.6)],
+    clank:   [90, () => { tone(1900, 1500, 0.04, 'square', 0.01); tone(2600, 2300, 0.05, 'triangle', 0.008, 0.005); }],   // a blow glances off rusty plate
+    alarmend:[800, () => bell(0.35)],
     tideend: [800, () => { tone(110, 196, 0.8, 'sine', 0.03); }],
     blizzard: [1500, () => howl(2.6, 0.12)],   // the wind rises on the pass
     blizzardend: [800, () => howl(1.4, 0.05)],
@@ -6964,6 +7193,8 @@ const BANNERS = {
   herd: ['Сумеречное стадо! Уйди с полосы', 'boss'],
   tide: ['Прилив! Трясина разливается', 'boss'],
   tideend: ['Вода спадает', ''],
+  alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
+  alarmend: ['Набат стих', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
   vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
@@ -7006,6 +7237,7 @@ function handleEvents() {
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
+    else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }

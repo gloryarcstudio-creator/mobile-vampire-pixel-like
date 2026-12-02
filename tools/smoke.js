@@ -158,6 +158,18 @@ const META = {
   await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; });
   check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled }));
 
+  // Набат: the bell tolls, foes rush, an armored knight's plate soaks small hits, a kill drops double experience
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.alarmT = g.t;
+    const e = S.spawnEnemy(g, 'armored', h.x + 200, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; g.smokeKnight = e; });
+  await wait(1200);
+  const bell = await game(() => { const S = window.__sr, g = S.game, k = g.smokeKnight, hp = k.hp;
+    const c = g.stats.crit; g.stats.crit = -1; S.damageEnemy(g, k, 3, 0, 0, 0); g.stats.crit = c; const soaked = hp - k.hp;   // without plate it would be 3 or more
+    const n = g.gems.length, r = S.spawnEnemy(g, 'rat', g.hero.x + 220, g.hero.y); S.killEnemy(g, r);
+    const gem = g.gems.length > n ? g.gems[g.gems.length - 1].v : -1;
+    k.dead = true; return { on: g.alarmOn, alarm: g.alarm, soaked, gem, banner: document.getElementById('banner').textContent }; });
+  await game(() => { const g = window.__sr.game; g.alarmOn = false; g.alarm = 0; g.alarmT = 1e9; });
+  check('набат: враги звереют, опыт вдвое, латы гасят слабый удар', bell.on && bell.alarm > 0.5 && bell.soaked >= 1 && bell.soaked < 3 && bell.gem === 2 && /Набат/.test(bell.banner), JSON.stringify(bell));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }
