@@ -65,6 +65,7 @@ function runJob(job) {
   const base = id => S.WEAPONS[id].from || id;
   const s = S.createGame(job.seed, { hero: job.hero || 'wanderer', map: job.map || 'forest', god: !!job.god, challenges: job.chal || [] });
   s.view = { w: 234, h: 480 };
+  if (job.ban) s.banned = job.ban.slice();   // --ban: leave these weapons / items out of the cards
   let pick;
   if (job.weapon) {
     const W = job.weapon, evo = S.evolutionOf(W);
@@ -136,9 +137,9 @@ const median = a => { const b = [...a].sort((x, y) => x - y); return b.length ? 
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const pad = (v, n) => String(v).padStart(n);
 
-async function solo(runs) {
+async function solo(runs, only) {
   const S = loadSim();
-  const ids = Object.keys(S.WEAPONS).filter(id => !S.WEAPONS[id].evolved);
+  const ids = Object.keys(S.WEAPONS).filter(id => !S.WEAPONS[id].evolved && (!only.length || only.includes(id)));
   const jobs = [];
   for (const weapon of ids) for (let r = 0; r < runs; r++) {
     jobs.push({ weapon, seed: r + 1, god: true, bot: 'circle', tmax: 900 });
@@ -156,7 +157,7 @@ async function solo(runs) {
 async function mix(runs, opts) {
   const jobs = [];
   for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1, hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee',
-    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars });
+    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, ban: opts.ban });
   const res = await runAll(jobs);
   if (opts.endless) {
     const n = res.filter(r => r.night !== null), ts = n.map(r => r.night);
@@ -177,9 +178,9 @@ const arg = (name, def) => { const i = argv.indexOf('--' + name); return i >= 0 
 if (argv[0] === '--job') {
   process.stdout.write(JSON.stringify(runJob(JSON.parse(argv[1]))));
 } else if (argv[0] === 'solo') {
-  solo(+arg('runs', 6));
+  solo(+arg('runs', 6), (arg('weapons', '') || '').split(',').filter(Boolean));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { endless: argv.includes('--endless'), altars: argv.includes('--altars'), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
+  mix(+arg('runs', 24), { endless: argv.includes('--endless'), altars: argv.includes('--altars'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
 }

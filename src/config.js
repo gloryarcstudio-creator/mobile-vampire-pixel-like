@@ -152,6 +152,20 @@ const WEAPONS = {
       { text: '+1 серп и +10 урона', mod: { count: 1, dmg: 10 } },
     ],
   },
+  // a spirit wolf runs down enemies within `range` of the hero and bites, one bite per `cd` seconds;
+  // with no prey about it trots at the hero's side
+  spirit: {
+    name: 'Дух-волк', icon: 'iSpirit', kind: 'familiar', max: 6,
+    desc: 'Призрачный волк сам бегает за врагами рядом с тобой и кусает их.',
+    base: { dmg: 20, cd: 0.7, count: 1, range: 80, speed: 110 },
+    levels: [
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: '+1 волк', mod: { count: 1 } },
+      { text: 'Кусает чаще', mod: { cd: -0.15 } },
+      { text: '+12 урона, бегает дальше', mod: { dmg: 12, range: 20 } },
+      { text: '+1 волк', mod: { count: 1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -196,6 +210,11 @@ Object.assign(WEAPONS_EVOLVED, {
   },
 });
 Object.assign(WEAPONS_EVOLVED, {
+  moonpack: {
+    name: 'Лунная стая', icon: 'iMoonpack', kind: 'familiar', from: 'spirit', needs: 'crit', evolved: true, max: 1,
+    desc: 'Четыре лунных волка, каждый укус рвёт и тех, кто рядом.',
+    base: { dmg: 52, cd: 0.45, count: 4, range: 105, speed: 130, cleave: 11 },
+  },
   eclipse: {
     name: 'Затмение', icon: 'iEclipse', kind: 'sickle', from: 'sickle', needs: 'magnet', evolved: true, max: 1,
     desc: 'Три тёмных серпа веером, по пути притягивают к герою кристаллы и монеты.',
@@ -205,6 +224,7 @@ Object.assign(WEAPONS_EVOLVED, {
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
 // Passives: each level adds `per` to hero stat `stat`.
+// `with`: a companion item, offered only while that weapon (or its evolution) is held
 const PASSIVES = {
   might:  { name: 'Кулак великана',    icon: 'iMight',  max: 5, stat: 'might',  per: 0.10, text: '+10% урона' },
   haste:  { name: 'Сапоги странника',  icon: 'iHaste',  max: 5, stat: 'speed',  per: 0.10, text: '+10% скорости бега' },
@@ -214,6 +234,7 @@ const PASSIVES = {
   regen:  { name: 'Росток жизни',      icon: 'iRegen',  max: 5, stat: 'regen',  per: 0.30, text: '+0.3 здоровья в секунду' },
   armor:  { name: 'Зачарованный щит',  icon: 'iArmor',  max: 5, stat: 'armor',  per: 1,    text: 'Каждый удар по тебе слабее на 1' },
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
+  crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
 };
 
 const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0, duskMight: 0, rerolls: 1, banishes: 1 };

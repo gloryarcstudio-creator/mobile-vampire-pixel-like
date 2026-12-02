@@ -112,6 +112,7 @@ function createAudio() {
     kill:    [70,  () => tone(180, 60, 0.08, 'square', 0.03)],
     gem:     [45,  () => tone(880 + Math.random() * 200, 1500, 0.06, 'triangle', 0.035)],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
+    bite:    [120, () => { tone(260, 90, 0.06, 'square', 0.018); tone(1100, 500, 0.04, 'triangle', 0.01, 0.01); }],   // Дух-волк snaps
     throw:   [120, () => tone(300, 500, 0.1, 'triangle', 0.03)],
     zap:     [120, () => { tone(1200, 80, 0.18, 'sawtooth', 0.035); }],
     hurt:    [150, () => tone(200, 60, 0.18, 'sawtooth', 0.06)],

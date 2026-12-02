@@ -450,6 +450,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
+    for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
     actors.sort((a, b) => a.y - b.y);
@@ -486,6 +487,17 @@ function createRenderer(canvas) {
         l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
         l.fillStyle = '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
         l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+        continue;
+      }
+      if (a.pet) {   // Дух-волк: a see-through wolf with a soft glow, lunging when it bites
+        const p = a.pet, sx = X(p.x) + (p.bite > 0 ? p.face * 3 : 0), sy = Y(p.y) - 4;
+        if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
+        const name = a.moon ? 'moonWolf' : 'spiritWolf';
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy, 16, a.moon ? 'rgba(170,150,255,A)' : 'rgba(110,180,255,A)', 0.28);
+        l.globalCompositeOperation = 'source-over';
+        if (p.run) for (const [o, al2] of [[7, 0.12], [3.5, 0.22]]) spr(name, Math.floor(s.t * 12), sx - p.face * o, sy, p.face < 0, false, al2);
+        spr(name, p.run ? Math.floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
         continue;
       }
       if (a.altarStone) {   // the standing stone at the back of the dais, a crystal bobbing over it
@@ -692,6 +704,7 @@ function createRenderer(canvas) {
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
+        for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);

@@ -459,6 +459,20 @@ const WEAPONS = {
       { text: '+1 серп и +10 урона', mod: { count: 1, dmg: 10 } },
     ],
   },
+  // a spirit wolf runs down enemies within `range` of the hero and bites, one bite per `cd` seconds;
+  // with no prey about it trots at the hero's side
+  spirit: {
+    name: 'Дух-волк', icon: 'iSpirit', kind: 'familiar', max: 6,
+    desc: 'Призрачный волк сам бегает за врагами рядом с тобой и кусает их.',
+    base: { dmg: 20, cd: 0.7, count: 1, range: 80, speed: 110 },
+    levels: [
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: '+1 волк', mod: { count: 1 } },
+      { text: 'Кусает чаще', mod: { cd: -0.15 } },
+      { text: '+12 урона, бегает дальше', mod: { dmg: 12, range: 20 } },
+      { text: '+1 волк', mod: { count: 1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -503,6 +517,11 @@ Object.assign(WEAPONS_EVOLVED, {
   },
 });
 Object.assign(WEAPONS_EVOLVED, {
+  moonpack: {
+    name: 'Лунная стая', icon: 'iMoonpack', kind: 'familiar', from: 'spirit', needs: 'crit', evolved: true, max: 1,
+    desc: 'Четыре лунных волка, каждый укус рвёт и тех, кто рядом.',
+    base: { dmg: 52, cd: 0.45, count: 4, range: 105, speed: 130, cleave: 11 },
+  },
   eclipse: {
     name: 'Затмение', icon: 'iEclipse', kind: 'sickle', from: 'sickle', needs: 'magnet', evolved: true, max: 1,
     desc: 'Три тёмных серпа веером, по пути притягивают к герою кристаллы и монеты.',
@@ -512,6 +531,7 @@ Object.assign(WEAPONS_EVOLVED, {
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
 // Passives: each level adds `per` to hero stat `stat`.
+// `with`: a companion item, offered only while that weapon (or its evolution) is held
 const PASSIVES = {
   might:  { name: 'Кулак великана',    icon: 'iMight',  max: 5, stat: 'might',  per: 0.10, text: '+10% урона' },
   haste:  { name: 'Сапоги странника',  icon: 'iHaste',  max: 5, stat: 'speed',  per: 0.10, text: '+10% скорости бега' },
@@ -521,6 +541,7 @@ const PASSIVES = {
   regen:  { name: 'Росток жизни',      icon: 'iRegen',  max: 5, stat: 'regen',  per: 0.30, text: '+0.3 здоровья в секунду' },
   armor:  { name: 'Зачарованный щит',  icon: 'iArmor',  max: 5, stat: 'armor',  per: 1,    text: 'Каждый удар по тебе слабее на 1' },
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
+  crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
 };
 
 const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0, duskMight: 0, rerolls: 1, banishes: 1 };
@@ -1746,6 +1767,15 @@ function mkPatch(v) {
 function mkIcon(draw) { const p = PF.create(16, 16); draw(p); return PF.outline(p); }
 
 const ICON_MAKERS = {
+  iSpirit: p => { PF.poly(p, [[2.5, 7], [3.5, 0.5], [7, 4.5]], SPIRIT.slice(0, 4)); PF.poly(p, [[9, 4.5], [12.5, 0.5], [13.5, 7]], SPIRIT.slice(0, 4));
+    PF.ellipse(p, 8, 8, 6, 5, SPIRIT.slice(0, 4), { bias: 0.45 }); PF.poly(p, [[4.5, 9], [11.5, 9], [9.5, 15], [6.5, 15]], SPIRIT.slice(2), { flat: 0.5 });
+    PF.box(p, 7, 13.5, 2, 1.5, [INK, INK], { rim: false }); PF.line(p, 8, 12, 8, 13, SPIRIT[1]);
+    for (const x of [5, 10]) { PF.px(p, x, 7, R.gold[3]); PF.px(p, x + 1, 7, R.gold[2]); } PF.px(p, 3, 2, SPIRIT[4]); },
+  iMoonpack: p => { crescent(p, 8, 8, 7.2, MOON, 0.7); PF.ellipse(p, 9.5, 9.5, 4.4, 4, MOONW, { bias: 0.45 }); PF.poly(p, [[6.5, 7.5], [7, 3.5], [9, 6.5]], MOONW); PF.poly(p, [[10.5, 6.5], [12.5, 3.5], [13, 7.5]], MOONW);
+    PF.px(p, 8, 9, R.gold[3]); PF.px(p, 11, 9, R.gold[3]); PF.px(p, 9.5, 12, INK); },
+  iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
+    for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
+    PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
   iSickle: p => { crescent(p, 8, 8, 7, MOON); PF.px(p, 2, 8, '#ffffff'); PF.px(p, 3, 11, MOON[3]); for (const [x, y] of [[13, 13], [14, 11], [11, 14]]) PF.px(p, x, y, MOON[2]); },
   iEclipse: p => { crescent(p, 8, 8, 7.4, MOON); crescent(p, 7.8, 8.3, 6.1, DUSK, 0.66); PF.px(p, 1, 8, '#ffffff'); PF.px(p, 3, 3, MOON[3]);
     PF.px(p, 13, 13, '#93d2ff'); PF.px(p, 14, 10, '#8af06c'); },
@@ -1866,40 +1896,43 @@ function mkFrostling(f) {
   return PF.outline(p, { ink: '#141a38', amount: 0.75 });
 }
 
-function mkWolf(f) {
+function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   const p = PF.create(31, 20);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 2.6, b = Math.cos(ph) > 0.3 ? 0 : 1;
-  const dark = R.wolf.slice(0, 4);
+  const dark = W.slice(0, 4);
   // bushy tail streaming back
-  PF.capsule(p, 7, 8.5 + b, 2.2, 6 + b - Math.sin(ph) * 1.2, 2, 1.3, R.wolf, { bias: 0.4 });
-  PF.px(p, 1.5, Math.round(6 + b - Math.sin(ph) * 1.2), R.wolf[4]);
+  PF.capsule(p, 7, 8.5 + b, 2.2, 6 + b - Math.sin(ph) * 1.2, 2, 1.3, W, { bias: 0.4 });
+  PF.px(p, 1.5, Math.round(6 + b - Math.sin(ph) * 1.2), W[4]);
   // far legs
   PF.capsule(p, 9.5, 12 + b, 9 + sw, 18, 1.1, 0.9, dark);
   PF.capsule(p, 20, 12 + b, 21 - sw, 18, 1.1, 0.9, dark);
   // lean body with a pale belly
-  PF.ellipse(p, 14.5, 10 + b, 8.4, 4.1, R.wolf, { bias: 0.36 });
-  PF.ellipse(p, 17, 12.3 + b, 5, 1.7, R.wolf.slice(3), { rim: false, dither: 0.55 });
+  PF.ellipse(p, 14.5, 10 + b, 8.4, 4.1, W, { bias: 0.36 });
+  PF.ellipse(p, 17, 12.3 + b, 5, 1.7, W.slice(3), { rim: false, dither: 0.55 });
   // shaggy back line
-  for (let x = 9; x <= 19; x += 2) PF.px(p, x, Math.round(6.2 + b + Math.abs(x - 14) * 0.08), R.wolf[1]);
+  for (let x = 9; x <= 19; x += 2) PF.px(p, x, Math.round(6.2 + b + Math.abs(x - 14) * 0.08), W[1]);
   // neck ruff
-  PF.ellipse(p, 20.5, 8.8 + b, 3.6, 4.2, R.wolf, { bias: 0.48 });
+  PF.ellipse(p, 20.5, 8.8 + b, 3.6, 4.2, W, { bias: 0.48 });
   // near legs
-  PF.capsule(p, 8, 12.5 + b, 7 - sw, 18.5, 1.3, 1, R.wolf);
-  PF.capsule(p, 19, 12.5 + b, 19.5 + sw, 18.5, 1.3, 1, R.wolf);
-  for (const x of [7 - sw, 19.5 + sw]) PF.px(p, Math.round(x), 19, R.wolf[0]);
+  PF.capsule(p, 8, 12.5 + b, 7 - sw, 18.5, 1.3, 1, W);
+  PF.capsule(p, 19, 12.5 + b, 19.5 + sw, 18.5, 1.3, 1, W);
+  for (const x of [7 - sw, 19.5 + sw]) PF.px(p, Math.round(x), 19, W[0]);
   // head with a long muzzle
-  PF.ellipse(p, 23.5, 7.2 + b, 3.6, 3.2, R.wolf, { bias: 0.42 });
-  PF.box(p, 25.5, 7 + b, 4.5, 2.6, R.wolf, { r: 1 });
-  PF.px(p, 29.6, 7 + b, INK); PF.px(p, 29.6, 8 + b, R.wolf[0]);
+  PF.ellipse(p, 23.5, 7.2 + b, 3.6, 3.2, W, { bias: 0.42 });
+  PF.box(p, 25.5, 7 + b, 4.5, 2.6, W, { r: 1 });
+  PF.px(p, 29.6, 7 + b, INK); PF.px(p, 29.6, 8 + b, W[0]);
   // ears
-  PF.poly(p, [[21, 5.5 + b], [21.6, 0.8 + b], [23.6, 4.6 + b]], R.wolf);
+  PF.poly(p, [[21, 5.5 + b], [21.6, 0.8 + b], [23.6, 4.6 + b]], W);
   PF.poly(p, [[23.2, 4.6 + b], [24.4, 1.2 + b], [25.4, 5 + b]], dark);
   // icy eye and a fang
-  PF.px(p, 24, 6 + b, R.ice[4]); PF.px(p, 25, 6 + b, R.ice[2]);
-  PF.line(p, 26, 9.4 + b, 29, 9.4 + b, R.wolf[0]); PF.px(p, 27, 10 + b, R.bone[4]);
-  return PF.outline(p);
+  PF.px(p, 24, 6 + b, eye[4]); PF.px(p, 25, 6 + b, eye[2]);
+  PF.line(p, 26, 9.4 + b, 29, 9.4 + b, W[0]); PF.px(p, 27, 10 + b, R.bone[4]);
+  return PF.outline(p, outline ? { color: outline } : undefined);
 }
 
+// Дух-волк and the evolved Лунная стая: the snow wolf's shape in spirit colours
+const SPIRIT = ['#1a3260', '#3266a8', '#5fa2e0', '#a6dcff', '#effaff'];
+const MOONW = ['#2c2456', '#5a4c9a', '#9a8ad8', '#d8ccff', '#ffffff'];
 function mkWisp(f) {
   const p = PF.create(19, 25);
   const w = Math.sin(f / 4 * Math.PI * 2);
@@ -2410,6 +2443,8 @@ const SPRITES = {
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
   wolf:     { n: 4, make: mkWolf },
+  spiritWolf: { n: 4, make: f => mkWolf(f, SPIRIT, R.gold.concat(['#fff6c8']), '#0c1a3a') },
+  moonWolf:   { n: 4, make: f => mkWolf(f, MOONW, R.gold.concat(['#fff6c8']), '#160f30') },
   wisp:     { n: 4, make: mkWisp },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
   spear:    { n: 1, make: () => mkSpear(false) },
@@ -3227,6 +3262,58 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
 
 // ---------- weapons ----------
 
+// Дух-волк: each wolf picks an enemy within `range` of the hero, the ones closest to the hero first (no two on one prey),
+// runs it down and bites every `cd` seconds; the evolved pack's bites also tear at whoever stands close
+function familiarAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, n = ws.count, leash = ws.range;
+  w.pets = w.pets || [];
+  while (w.pets.length < n) w.pets.push({ x: h.x - h.facing * 8, y: h.y + 4, cd: 0.25 * w.pets.length, tgt: 0, face: h.facing, bite: 0, run: false });
+  if (w.pets.length > n) w.pets.length = n;
+  const taken = new Set();
+  for (let i = 0; i < n; i++) {
+    const p = w.pets[i];
+    if (p.cd > 0) p.cd -= dt;
+    if (p.bite > 0) p.bite -= dt;
+    if (Math.hypot(p.x - h.x, p.y - h.y) > leash * 3) { p.x = h.x - h.facing * 8; p.y = h.y + 4; p.tgt = 0; }   // lost: back at heel
+    let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead) : null;
+    if (t && (taken.has(t.id) || Math.hypot(t.x - h.x, t.y - h.y) > leash * 1.3)) t = null;
+    if (!t) {
+      let bd = 1e9;
+      for (const e of s.enemies) {
+        if (e.dead || taken.has(e.id) || e.riseT > 0) continue;
+        const dh = Math.hypot(e.x - h.x, e.y - h.y);
+        if (dh > leash) continue;
+        const d = dh + Math.hypot(e.x - p.x, e.y - p.y) * 0.35;   // guard the hero first, then what is close at paw
+        if (d < bd) { bd = d; t = e; }
+      }
+      p.tgt = t ? t.id : 0;
+    }
+    let gx, gy, spd = ws.speed;
+    if (t) { taken.add(t.id); gx = t.x; gy = t.y; }
+    else {   // nothing to hunt: trot at the hero's side
+      const a = (i / n) * Math.PI * 2 + s.t * 0.5;
+      gx = h.x - h.facing * 10 + Math.cos(a) * 7; gy = h.y + 5 + Math.sin(a) * 4;
+    }
+    const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1, reach = t ? t.r + 3 : 1.5;
+    p.run = d > reach;
+    if (p.run) {
+      const m = Math.min(d - reach * 0.6, spd * dt);
+      p.x += dx / d * m; p.y += dy / d * m;
+      if (Math.abs(dx) > 0.5) p.face = dx > 0 ? 1 : -1;
+    }
+    if (t && d <= reach + 1.5 && p.cd <= 0) {
+      p.cd = ws.cd * st.cd; p.bite = 0.16;
+      damageEnemy(s, t, ws.dmg, dx / d, dy / d, 55);
+      if (ws.cleave) forEnemiesNear(s, t.x, t.y, ws.cleave * st.area, e => {
+        if (e === t) return;
+        const q = Math.hypot(e.x - t.x, e.y - t.y) || 1;
+        damageEnemy(s, e, ws.dmg * 0.6, (e.x - t.x) / q, (e.y - t.y) / q, 30);
+      });
+      s.events.push('bite');
+    }
+  }
+}
+
 function nearestEnemies(s, n) {
   const h = s.hero, maxD = Math.hypot(s.view.w, s.view.h) / 2;
   const list = [];
@@ -3333,6 +3420,7 @@ function weaponSystem(s, dt) {
         }
         break;
       }
+      case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
         w.tick -= dt;
@@ -3736,6 +3824,7 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     const lvl = s.passives[id] || 0;
     if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
     if (lvl === 0 && pCount >= CONFIG.maxPassives) continue;
+    if (lvl === 0 && PASSIVES[id].with && !owned.has(PASSIVES[id].with)) continue;   // companion item: only beside its weapon
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
   const out = [];
@@ -4490,6 +4579,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
+    for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
     actors.sort((a, b) => a.y - b.y);
@@ -4526,6 +4616,17 @@ function createRenderer(canvas) {
         l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
         l.fillStyle = '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
         l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+        continue;
+      }
+      if (a.pet) {   // Дух-волк: a see-through wolf with a soft glow, lunging when it bites
+        const p = a.pet, sx = X(p.x) + (p.bite > 0 ? p.face * 3 : 0), sy = Y(p.y) - 4;
+        if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
+        const name = a.moon ? 'moonWolf' : 'spiritWolf';
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy, 16, a.moon ? 'rgba(170,150,255,A)' : 'rgba(110,180,255,A)', 0.28);
+        l.globalCompositeOperation = 'source-over';
+        if (p.run) for (const [o, al2] of [[7, 0.12], [3.5, 0.22]]) spr(name, Math.floor(s.t * 12), sx - p.face * o, sy, p.face < 0, false, al2);
+        spr(name, p.run ? Math.floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
         continue;
       }
       if (a.altarStone) {   // the standing stone at the back of the dais, a crystal bobbing over it
@@ -4732,6 +4833,7 @@ function createRenderer(canvas) {
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
+        for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
@@ -5081,6 +5183,7 @@ function createAudio() {
     kill:    [70,  () => tone(180, 60, 0.08, 'square', 0.03)],
     gem:     [45,  () => tone(880 + Math.random() * 200, 1500, 0.06, 'triangle', 0.035)],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
+    bite:    [120, () => { tone(260, 90, 0.06, 'square', 0.018); tone(1100, 500, 0.04, 'triangle', 0.01, 0.01); }],   // Дух-волк snaps
     throw:   [120, () => tone(300, 500, 0.1, 'triangle', 0.03)],
     zap:     [120, () => { tone(1200, 80, 0.18, 'sawtooth', 0.035); }],
     hurt:    [150, () => tone(200, 60, 0.18, 'sawtooth', 0.06)],
@@ -5498,6 +5601,7 @@ function showArm(id, back) {
     title = P.name; lore = P.text;
     const keys = Object.values(WEAPONS_EVOLVED).filter(e => e.needs === id);
     traits = [['Уровней', P.max]];
+    if (P.with) traits.push(['Выпадает', `только вместе с «${WEAPONS[P.with].name}»`]);
     const known = evolutionsKnown(meta);
     for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
   } else if (W.evolved) {

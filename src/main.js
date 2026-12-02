@@ -323,6 +323,7 @@ function showArm(id, back) {
     title = P.name; lore = P.text;
     const keys = Object.values(WEAPONS_EVOLVED).filter(e => e.needs === id);
     traits = [['Уровней', P.max]];
+    if (P.with) traits.push(['Выпадает', `только вместе с «${WEAPONS[P.with].name}»`]);
     const known = evolutionsKnown(meta);
     for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
   } else if (W.evolved) {

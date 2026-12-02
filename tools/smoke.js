@@ -100,6 +100,23 @@ const META = {
   check('элита с даром и баннером', await game(() => { const e = window.__sr.game.enemies.find(x => x.elite);
     return !!e && !!e.trait && /элит/i.test(document.getElementById('banner').textContent); }), await game(() => document.getElementById('banner').textContent));
 
+  // the spirit wolf hunts on its own; the owl's eye is offered only while a wolf is held
+  const wolf = await game(() => {
+    const S = window.__sr, g = S.game, owl = () => S.getUpgradeChoices(g, 99).some(c => c.id === 'crit');
+    const keep = { w: g.weapons.slice(), p: g.passives, b: g.banned };   // put the run back afterwards
+    const restore = () => { g.weapons.length = 0; g.weapons.push(...keep.w); g.passives = keep.p; g.banned = keep.b; };
+    g.passives = {}; g.banned = [];
+    const others = keep.w.filter(x => x.id !== 'spirit' && x.id !== 'moonpack').slice(0, 3);   // the run itself may have picked the wolf
+    g.weapons.length = 0; g.weapons.push(...others);
+    const before = owl();
+    S.applyUpgrade(g, { kind: 'weapon', id: 'spirit', level: 1 });
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const w = g.weapons.find(x => x.id === 'spirit'), out = { before, after: owl(), pets: w ? (w.pets || []).length : -1, ids: g.weapons.map(x => x.id).join() };
+    restore();
+    return out;
+  });
+  check('Дух-волк охотится, Совиный глаз только рядом с ним', !wolf.before && wolf.after && wolf.pets === 1, JSON.stringify(wolf));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
   await wait(2600);

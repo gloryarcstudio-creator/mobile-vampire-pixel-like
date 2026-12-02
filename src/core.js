@@ -739,6 +739,58 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
 
 // ---------- weapons ----------
 
+// Дух-волк: each wolf picks an enemy within `range` of the hero, the ones closest to the hero first (no two on one prey),
+// runs it down and bites every `cd` seconds; the evolved pack's bites also tear at whoever stands close
+function familiarAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, n = ws.count, leash = ws.range;
+  w.pets = w.pets || [];
+  while (w.pets.length < n) w.pets.push({ x: h.x - h.facing * 8, y: h.y + 4, cd: 0.25 * w.pets.length, tgt: 0, face: h.facing, bite: 0, run: false });
+  if (w.pets.length > n) w.pets.length = n;
+  const taken = new Set();
+  for (let i = 0; i < n; i++) {
+    const p = w.pets[i];
+    if (p.cd > 0) p.cd -= dt;
+    if (p.bite > 0) p.bite -= dt;
+    if (Math.hypot(p.x - h.x, p.y - h.y) > leash * 3) { p.x = h.x - h.facing * 8; p.y = h.y + 4; p.tgt = 0; }   // lost: back at heel
+    let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead) : null;
+    if (t && (taken.has(t.id) || Math.hypot(t.x - h.x, t.y - h.y) > leash * 1.3)) t = null;
+    if (!t) {
+      let bd = 1e9;
+      for (const e of s.enemies) {
+        if (e.dead || taken.has(e.id) || e.riseT > 0) continue;
+        const dh = Math.hypot(e.x - h.x, e.y - h.y);
+        if (dh > leash) continue;
+        const d = dh + Math.hypot(e.x - p.x, e.y - p.y) * 0.35;   // guard the hero first, then what is close at paw
+        if (d < bd) { bd = d; t = e; }
+      }
+      p.tgt = t ? t.id : 0;
+    }
+    let gx, gy, spd = ws.speed;
+    if (t) { taken.add(t.id); gx = t.x; gy = t.y; }
+    else {   // nothing to hunt: trot at the hero's side
+      const a = (i / n) * Math.PI * 2 + s.t * 0.5;
+      gx = h.x - h.facing * 10 + Math.cos(a) * 7; gy = h.y + 5 + Math.sin(a) * 4;
+    }
+    const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1, reach = t ? t.r + 3 : 1.5;
+    p.run = d > reach;
+    if (p.run) {
+      const m = Math.min(d - reach * 0.6, spd * dt);
+      p.x += dx / d * m; p.y += dy / d * m;
+      if (Math.abs(dx) > 0.5) p.face = dx > 0 ? 1 : -1;
+    }
+    if (t && d <= reach + 1.5 && p.cd <= 0) {
+      p.cd = ws.cd * st.cd; p.bite = 0.16;
+      damageEnemy(s, t, ws.dmg, dx / d, dy / d, 55);
+      if (ws.cleave) forEnemiesNear(s, t.x, t.y, ws.cleave * st.area, e => {
+        if (e === t) return;
+        const q = Math.hypot(e.x - t.x, e.y - t.y) || 1;
+        damageEnemy(s, e, ws.dmg * 0.6, (e.x - t.x) / q, (e.y - t.y) / q, 30);
+      });
+      s.events.push('bite');
+    }
+  }
+}
+
 function nearestEnemies(s, n) {
   const h = s.hero, maxD = Math.hypot(s.view.w, s.view.h) / 2;
   const list = [];
@@ -845,6 +897,7 @@ function weaponSystem(s, dt) {
         }
         break;
       }
+      case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
         w.tick -= dt;
@@ -1248,6 +1301,7 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     const lvl = s.passives[id] || 0;
     if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
     if (lvl === 0 && pCount >= CONFIG.maxPassives) continue;
+    if (lvl === 0 && PASSIVES[id].with && !owned.has(PASSIVES[id].with)) continue;   // companion item: only beside its weapon
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
   const out = [];
