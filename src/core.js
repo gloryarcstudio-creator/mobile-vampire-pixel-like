@@ -92,7 +92,13 @@ function stepGame(s, dt, input) {
   if (s.boss && s.boss.dead) s.boss = null;
 
   if (s.god) h.hp = h.maxHp;
-  if (h.hp <= 0) { h.hp = 0; s.over = true; s.events.push('gameover'); }
+  if (h.hp <= 0) {
+    h.hp = 0; s.over = true; s.events.push('gameover');
+    for (let i = 0; i < 30; i++) {
+      const a = s.rng() * Math.PI * 2, v = 20 + s.rng() * 70;
+      addFx(s, { type: 'spark', x: h.x, y: h.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 3 ? '#e0433f' : '#4b84e6', t: 0, life: 0.6 + s.rng() * 0.6 });
+    }
+  }
 }
 
 // ---------- spawning ----------
@@ -239,10 +245,11 @@ function enemySystem(s, dt) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
-  dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2));
+  const crit = s.rng() < CONFIG.critChance;
+  dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   e.hp -= dmg; e.flash = 0.1;
-  if (kb && !e.boss) { e.kbx += nx * kb; e.kby += ny * kb; }
-  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, t: 0, life: 0.6 });
+  if (kb && !e.boss) { const k = crit ? kb * 1.8 : kb; e.kbx += nx * k; e.kby += ny * k; }
+  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, crit, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
   if (e.hp <= 0) killEnemy(s, e);
 }
@@ -255,7 +262,11 @@ function killEnemy(s, e) {
     s.events.push('bossdown');
   } else if (s.rng() < CONFIG.potionChance) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
+  } else if (s.rng() < CONFIG.magnetChance) {
+    s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
+  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
+  addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   const col = ENEMY_BLOOD[e.type] || '#fff';
   for (let i = 0; i < (e.boss ? 24 : 5); i++) {
     const a = s.rng() * Math.PI * 2, v = 20 + s.rng() * 50;
@@ -415,6 +426,8 @@ function pickupSystem(s, dt) {
       s.gems.splice(i, 1);
       gainXp(s, g.v);
       s.events.push('gem');
+      const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
+      for (let k = 0; k < 2; k++) addFx(s, { type: 'spark', x: h.x + (s.rng() - 0.5) * 6, y: h.y - 2, vx: (s.rng() - 0.5) * 30, vy: -30 - s.rng() * 30, c, t: 0, life: 0.35 });
     }
   }
   for (let i = s.pickups.length - 1; i >= 0; i--) {
@@ -423,6 +436,11 @@ function pickupSystem(s, dt) {
       s.pickups.splice(i, 1);
       if (p.kind === 'potion') { h.hp = Math.min(h.maxHp, h.hp + 30); s.events.push('heal'); }
       if (p.kind === 'chest') { s.pendingChests++; s.events.push('chest'); }
+      if (p.kind === 'magnet') {
+        for (const g of s.gems) { g.mag = true; g.age = 0; }
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 120, c: '#93d2ff', t: 0, life: 0.6 });
+        s.events.push('magnet');
+      }
     }
   }
 }
@@ -435,7 +453,21 @@ function gainXp(s, v) {
     s.xpNext = CONFIG.xpForLevel(s.level);
     s.pendingLevels++;
     s.events.push('levelup');
+    levelUpWave(s);
   }
+}
+
+// a burst that shoves nearby enemies away, so a level-up is a breather, not a trap
+function levelUpWave(s) {
+  const h = s.hero, R = CONFIG.levelUpWave.radius;
+  for (const e of s.enemies) {
+    if (e.dead || e.boss) continue;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (d > R) continue;
+    const k = CONFIG.levelUpWave.push * (1 - d / R * 0.5);
+    e.kbx += dx / d * k; e.kby += dy / d * k;
+  }
+  addFx(s, { type: 'ring', x: h.x, y: h.y, r: R, c: '#ffd54a', t: 0, life: 0.5 });
 }
 
 // ---------- effects ----------

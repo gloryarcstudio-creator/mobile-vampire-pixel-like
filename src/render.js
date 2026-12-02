@@ -16,6 +16,8 @@ function createRenderer(canvas) {
   const l = low.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
+  let shakeAmp = 0, shakeT = 0, lastNow = 0;
+  function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
 
   const SP = {};
   for (const k in SPRITES) {
@@ -88,24 +90,34 @@ function createRenderer(canvas) {
     l.fillStyle = g; l.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  function digits(x, y, n, color) {
-    const str = String(n), w = str.length * 4 - 1;
+  function digits(x, y, n, color, k = 1) {
+    const str = String(n), w = (str.length * 4 - 1) * k;
     let px = Math.round(x - w / 2); const py = Math.round(y);
-    for (const ch of str) {
-      const d = DIGITS[ch.charCodeAt(0) - 48];
-      for (let i = 0; i < 15; i++) if (d[i] === '1') {
-        const dx = px + (i % 3), dy = py + Math.floor(i / 3);
-        l.fillStyle = '#120a1c'; l.fillRect(dx + 1, dy + 1, 1, 1); l.fillRect(dx - 1, dy, 1, 1);
-        l.fillStyle = color; l.fillRect(dx, dy, 1, 1);
+    for (const pass of [0, 1]) {
+      let cx = px;
+      for (const ch of str) {
+        const d = DIGITS[ch.charCodeAt(0) - 48];
+        for (let i = 0; i < 15; i++) if (d[i] === '1') {
+          const dx = cx + (i % 3) * k, dy = py + Math.floor(i / 3) * k;
+          if (pass === 0) { l.fillStyle = '#120a1c'; l.fillRect(dx - 1, dy - 1, k + 2, k + 2); }
+          else { l.fillStyle = color; l.fillRect(dx, dy, k, k); }
+        }
+        cx += 4 * k;
       }
-      px += 4;
     }
   }
 
-  function draw(s, joy, focusY = 0.5) {
+  function draw(s, joy, focusY = 0.5, dim = 0) {
     s.view.w = W / PPU; s.view.h = H / PPU;
     const h = s.hero;
-    const camX = Math.round(h.x * PPU - W / 2), camY = Math.round(h.y * PPU - H * focusY);
+    const now = performance.now() / 1000, fdt = Math.min(0.05, now - lastNow); lastNow = now;
+    let sx0 = 0, sy0 = 0;
+    if (shakeT > 0) {
+      shakeT -= fdt;
+      const a = shakeAmp * Math.max(0, shakeT / 0.3);
+      sx0 = Math.round((Math.random() * 2 - 1) * a); sy0 = Math.round((Math.random() * 2 - 1) * a);
+    }
+    const camX = Math.round(h.x * PPU - W / 2) + sx0, camY = Math.round(h.y * PPU - H * focusY) + sy0;
     const X = x => Math.round(x * PPU) - camX, Y = y => Math.round(y * PPU) - camY;
     l.imageSmoothingEnabled = false;
 
@@ -127,7 +139,7 @@ function createRenderer(canvas) {
       }
 
     // aura: warm disc with a ring of dancing flames
-    for (const w of s.weapons) if (w.id === 'aura') {
+    for (const w of s.weapons) if (w.id === 'aura' && !s.over) {
       const R = w.radius * PPU, cx = X(h.x), cy = Y(h.y) + 6;
       l.fillStyle = 'rgba(255,170,60,0.12)';
       l.beginPath(); l.ellipse(cx, cy, R, R * 0.78, 0, 0, Math.PI * 2); l.fill();
@@ -151,6 +163,7 @@ function createRenderer(canvas) {
     for (const p of s.pickups) {
       const px = X(p.x), py = Y(p.y);
       if (p.kind === 'chest') glow(px, py, 22, 'rgba(255,210,90,A)', 0.35 + Math.sin(s.t * 4) * 0.1);
+      if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
       shadow(px, py + 8, 12);
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
@@ -163,6 +176,12 @@ function createRenderer(canvas) {
       if (a === h) {
         const sx = X(h.x), sy = Y(h.y);
         shadow(sx, sy + 12, 12);
+        if (s.over) {   // fallen hero
+          const hs = SP.hero[4];
+          l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * Math.PI / 2);
+          l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
+          continue;
+        }
         const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr('hero', fr, sx, sy, h.facing < 0, h.hurt > 0);
@@ -187,7 +206,7 @@ function createRenderer(canvas) {
     }
 
     // orbit blades with a faint trail
-    for (const w of s.weapons) if (w.id === 'orbit') {
+    for (const w of s.weapons) if (w.id === 'orbit' && !s.over) {
       const R = w.st.radius * s.stats.area * PPU;
       for (const b of w.blades) {
         for (let k = 1; k <= 3; k++) {
@@ -220,6 +239,29 @@ function createRenderer(canvas) {
 
     // effects
     for (const f of s.fx) {
+      if (f.type === 'die') {
+        const k = f.t / f.life, sp = SP[f.sprite][0];
+        const dw = Math.round(sp.w * (1 + k * 0.5)), dh = Math.max(1, Math.round(sp.h * (1 - k)));
+        l.globalAlpha = 1 - k;
+        l.drawImage(f.flip ? sp.wf : sp.wn, X(f.x) - Math.floor(dw / 2), Y(f.y) + Math.floor(sp.h / 2) - dh, dw, dh);
+        l.globalAlpha = 1;
+      } else if (f.type === 'puff') {
+        const k = f.t / f.life, r = f.r * PPU * (0.6 + k);
+        l.fillStyle = `rgba(220,215,235,${0.45 * (1 - k)})`;
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + f.x;
+          const pr = Math.max(1, Math.round(3 * (1 - k) + 1));
+          l.fillRect(Math.round(X(f.x) + Math.cos(a) * r) - pr, Math.round(Y(f.y) + Math.sin(a) * r * 0.5) - pr, pr * 2, pr * 2);
+        }
+      } else if (f.type === 'ring') {
+        const k = f.t / f.life, r = f.r * PPU * (0.25 + 0.75 * Math.sqrt(k));
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = f.c; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(X(f.x), Y(f.y) + 4, r, r * 0.78, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      }
+    }
+    for (const f of s.fx) {
       if (f.type === 'spark') {
         l.globalAlpha = 1 - f.t / f.life;
         l.fillStyle = f.c;
@@ -250,7 +292,8 @@ function createRenderer(canvas) {
     }
     for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
-      digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
+      if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
       l.globalAlpha = 1;
     }
 
@@ -261,6 +304,22 @@ function createRenderer(canvas) {
       l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
     }
     if (h.hurt > 0) { l.fillStyle = 'rgba(224,67,63,0.15)'; l.fillRect(0, 0, W, H); }
+
+    // arrow toward an off-screen boss
+    if (s.boss && !s.over) {
+      const bx = X(s.boss.x), by = Y(s.boss.y), m = 16;
+      if (bx < 0 || by < 0 || bx > W || by > H) {
+        const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
+        const t = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
+        const ax = cx + dx * t, ay = cy + dy * t, a = Math.atan2(dy, dx);
+        const pulse = 1 + Math.sin(s.t * 8) * 0.15;
+        l.save(); l.translate(Math.round(ax), Math.round(ay)); l.rotate(a); l.scale(pulse, pulse);
+        l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
+        l.fillStyle = '#e0433f'; l.beginPath(); l.moveTo(7, 0); l.lineTo(-4, -5); l.lineTo(-1.5, 0); l.lineTo(-4, 5); l.closePath(); l.fill();
+        l.restore();
+      }
+    }
+    if (dim > 0) { l.fillStyle = `rgba(30,4,16,${dim * 0.6})`; l.fillRect(0, 0, W, H); }
 
     // blit
     ctx.imageSmoothingEnabled = false;
@@ -287,5 +346,5 @@ function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize, iconURL };
+  return { draw, resize, iconURL, shake };
 }

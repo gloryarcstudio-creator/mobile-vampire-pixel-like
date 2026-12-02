@@ -7,7 +7,8 @@ const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
 
 const STEP = 1 / 60;
-let mode = 'menu';        // menu | play | choice | pause | over
+let mode = 'menu';        // menu | play | choice | pause | dying | over
+let burstT = -1, dyingT = 0;
 let game = null;
 let demo = makeDemo();
 let acc = 0, last = performance.now();
@@ -60,7 +61,8 @@ function startGame() {
   sfx.unlock();
   game = createGame();
   input.reset();
-  acc = 0; shownBuild = -1;
+  acc = 0; shownBuild = -1; burstT = -1;
+  $('banner').hidden = true;
   closePanel();
   $('hud').hidden = false;
   mode = 'play';
@@ -165,27 +167,64 @@ function updateHud() {
 
 // ---------- loop ----------
 
+const SHAKE = { hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2 };
+const BANNERS = {
+  swarm: ['Стая налетает!', ''],
+  boss: ['Пробудился Каменный страж', 'boss'],
+  bossdown: ['Страж повержен! Забери сундук', 'good'],
+  magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
+};
+let bannerTimer = 0;
+function showBanner(text, cls) {
+  const b = $('banner');
+  b.textContent = text; b.className = cls; b.hidden = false;
+  void b.offsetWidth; b.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { b.hidden = true; }, 2600);
+}
+
+function handleEvents() {
+  for (const ev of game.events) {
+    sfx.play(ev);
+    if (SHAKE[ev]) renderer.shake(SHAKE[ev]);
+    if (BANNERS[ev]) showBanner(...BANNERS[ev]);
+    if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
+  }
+  game.events.length = 0;
+}
+
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  let dim = 0;
   if (mode === 'play') {
     acc += dt;
     while (acc >= STEP) {
       stepGame(game, STEP, input.get());
       acc -= STEP;
-      if (game.over || game.pendingLevels || game.pendingChests) { acc = 0; break; }
+      if (game.over) { acc = 0; break; }
     }
-    for (const ev of game.events) sfx.play(ev);
-    game.events.length = 0;
+    handleEvents();
     updateHud();
-    if (game.over) showGameOver();
-    else if (game.pendingLevels || game.pendingChests) showChoice();
+    if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); }
+    else if (game.pendingLevels || game.pendingChests) {
+      // let the level-up shockwave play out briefly before the cards appear
+      if (burstT < 0) burstT = 0.35;
+      burstT -= dt;
+      if (burstT <= 0) { burstT = -1; showChoice(); }
+    }
+  } else if (mode === 'dying') {
+    dyingT += dt;
+    fxSystem(game, dt * 0.5);
+    handleEvents();
+    dim = Math.min(1, dyingT / 1.4);
+    if (dyingT > 1.4) showGameOver();
   } else if (mode === 'menu') {
     stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
     demo.events.length = 0;
   }
   const shown = mode === 'menu' ? demo : game;
-  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5);
+  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? 1 : dim);
   requestAnimationFrame(frame);
 }
 
