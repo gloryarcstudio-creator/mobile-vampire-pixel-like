@@ -113,6 +113,14 @@ h2.dead{color:var(--red)}
 .reward{font:9px/1 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap;padding:0 4px}
 .arow.done .reward{color:var(--teal)}
 .cont{margin:6px 0 2px;font-size:13px;color:var(--mute)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chip{display:grid;gap:3px;align-content:start;text-align:left;padding:7px 8px;border:3px solid var(--edge);background:var(--edge);box-shadow:inset 0 0 0 2px #3a2a66;color:var(--mute);font:inherit;cursor:pointer}
+.chip b{font:8px/1.4 "Press Start 2P",monospace;color:var(--ink)}
+.chip span{font-size:12px;line-height:1.25}
+.chip i{font:7px/1.3 "Press Start 2P",monospace;font-style:normal;color:var(--gold)}
+.chip.on{box-shadow:inset 0 0 0 2px var(--red);background:#2c1432}
+.chip.on b{color:#ffb0a8}
+.sub.chal{color:#ffb0a8;margin-top:-10px}
 .ptip.new{box-shadow:inset 3px 0 0 var(--gold);color:var(--gold)}
 .hrow.locked .pt{filter:brightness(.45) saturate(.3)}
 .hinfo{display:grid;gap:3px;min-width:0}
@@ -457,7 +465,18 @@ const ACHIEVEMENTS = {
   kills5000: { name: 'Жнец',             text: 'Победи 5000 врагов за забег',            stat: 'kills',      goal: 5000, gold: 120 },
   win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
+  trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
 };
+
+// Challenges: optional run modifiers for experienced players. Each adds `gold` to the run's gold
+// multiplier. They open after a win or a run of `CHALLENGE_UNLOCK` seconds.
+const CHALLENGES = {
+  horde:  { name: 'Орда',             text: 'Врагов в полтора раза больше',      gold: 0.3, mods: { spawnMul: 1.5 } },
+  swift:  { name: 'Быстрые тени',     text: 'Враги на 20% быстрее',              gold: 0.5, mods: { enemySpeed: 1.2 } },
+  glass:  { name: 'Стеклянная пушка', text: 'Здоровья вдвое меньше, урон +25%',  gold: 0.4, mods: { hpMul: 0.5, might: 0.25 } },
+  famine: { name: 'Без зелий',        text: 'С врагов не падают зелья',          gold: 0.2, mods: { potions: 0 } },
+};
+const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
 // pixelforge.js — a tiny procedural pixel-art kit.
 // Shapes are filled per pixel with a lit normal (light from the top-left), quantized into a
@@ -1684,6 +1703,7 @@ function createGame(seed, opts = {}) {
     gold: 0, revivesUsed: 0,
     heroId: HEROES[opts.hero] ? opts.hero : 'wanderer',
     mapId: MAPS[opts.map] ? opts.map : 'forest',
+    challenges: (opts.challenges || []).filter(id => CHALLENGES[id]),
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0 },
@@ -1704,6 +1724,14 @@ function createGame(seed, opts = {}) {
 }
 
 // ---------- stats & build ----------
+
+// combined value of one challenge modifier over the run's active challenges
+function chMod(s, key, base, fold) {
+  let v = base;
+  for (const id of s.challenges || []) { const m = CHALLENGES[id].mods; if (m[key] !== undefined) v = fold(v, m[key]); }
+  return v;
+}
+function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
 
 function weaponStats(id, level) {
   const def = WEAPONS[id];
@@ -1729,6 +1757,8 @@ function recalcStats(s) {
     const p = PASSIVES[id];
     st[p.stat] += p.per * s.passives[id];
   }
+  st.might += chMod(s, 'might', 0, (a, v) => a + v);
+  st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v));
   st.cd = Math.max(0.4, st.cd);
   s.stats = st;
   const h = s.hero;
@@ -1805,7 +1835,8 @@ function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CON
 function spawnSystem(s, dt) {
   const minutes = s.t / 60;
   const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
-  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale ? CONFIG.finale.spawnMul : 1);
+  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale ? CONFIG.finale.spawnMul : 1)
+    * chMod(s, 'spawnMul', 1, (a, v) => a * v);
   if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
   if (!s.finale && s.t >= CONFIG.finale.at) {
     s.finale = true;
@@ -1872,7 +1903,7 @@ function spawnEnemy(s, type, x, y) {
   const e = {
     id: s.nextId++, type, x, y, r: d.r,
     hp: d.hp * hpMul, maxHp: d.hp * hpMul,
-    speed: d.speed * (0.9 + s.rng() * 0.2),
+    speed: d.speed * (0.9 + s.rng() * 0.2) * chMod(s, 'enemySpeed', 1, (a, v) => a * v),
     dmg: d.dmg * dmgMul,
     xp: d.xp, boss: !!d.boss, kbx: 0, kby: 0, flash: 0, orbitCd: 0, dead: false,
     phase: s.rng() * 10,
@@ -2101,7 +2132,7 @@ function killEnemy(s, e) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
     if (e.boss) s.bossKills++;
-  } else if (s.rng() < CONFIG.potionChance) {
+  } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
   } else if (s.rng() < CONFIG.magnetChance) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
@@ -2586,6 +2617,7 @@ function loadRun(json) {
   for (const w of s.weapons) { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level)); w.blades = []; }
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
+  s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
   s.buildVersion++;
   return s;
@@ -2595,7 +2627,8 @@ function loadRun(json) {
 
 function runStats(s) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
-    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0 };
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0,
+    wonTrials: s.won ? (s.challenges || []).length : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
 function checkAchievements(s, meta) {
@@ -3395,12 +3428,12 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [] };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
     maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
-    ach: Array.isArray(m.ach) ? m.ach : null };
+    ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]) };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
@@ -3471,7 +3504,7 @@ function savedRun() {
 // starting over keeps the gold the left-behind run had collected
 function abandonSavedRun() {
   const d = savedRun();
-  if (d) { meta.gold += d.s.gold; saveMeta(); }
+  if (d) { meta.gold += Math.round(d.s.gold * goldMultiplier(d.s.challenges)); saveMeta(); }
   dropSavedRun();
 }
 function continueRun() {
@@ -3626,6 +3659,8 @@ function showShrine(back) {
   $('shrineBack').onclick = back;
 }
 
+const challengesOpen = () => meta.wins > 0 || best >= CHALLENGE_UNLOCK;
+
 function showHeroes() {
   sfx.unlock();
   mode = 'menu';
@@ -3653,10 +3688,18 @@ function showHeroes() {
     <p class="lbl">Карта</p>
     <div class="maps">${maps}</div>
     <p class="mdesc">${MAPS[meta.map].desc}</p>
+    ${challengesOpen() ? `<p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
+    <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
+      `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div>` : ''}
     <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
     <button class="btn ghost" id="heroBack">Назад</button>
   `, 'shrine');
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    meta.chal = meta.chal.includes(id) ? meta.chal.filter(x => x !== id) : [...meta.chal, id];
+    saveMeta(); sfx.play('gem'); showHeroes();
+  });
   document.querySelectorAll('.mcard').forEach(b => b.onclick = () => {
     const id = b.dataset.id;
     if (mapUnlocked(meta, id) || mapBuy(meta, id)) {
@@ -3674,7 +3717,7 @@ function showHeroes() {
 function startGame() {
   sfx.unlock();
   abandonSavedRun();
-  game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map });
+  game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [] });
   game.achRun = [];
   sfx.music('run'); sfx.pauseMusic(false);
   input.reset();
@@ -3739,6 +3782,7 @@ function showPause() {
   openPanel(`
     <h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
+    ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
     ${buildList()}
     <button class="btn" id="resumeBtn">Продолжить</button>
     <div class="row2">
@@ -3761,7 +3805,8 @@ function showGameOver() {
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
   if (!game.banked) {
     dropSavedRun();
-    meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1;
+    game.earned = Math.round(game.gold * goldMultiplier(game.challenges));
+    meta.gold += game.earned; if (won) meta.wins = (meta.wins || 0) + 1;
     game.newMaps = mapsEarned(meta, game.t);
     checkAch(false);
     game.banked = true; saveMeta();
@@ -3773,7 +3818,7 @@ function showGameOver() {
       <div><b>${game.level}</b><span>уровень</span></div>
       <div><b>${game.kills}</b><span>побеждено</span></div>
     </div>
-    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.earned}</b> золота${game.earned !== game.gold ? ` (×${goldMultiplier(game.challenges).toFixed(1)})` : ''} · всего ${meta.gold}</p>
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${buildList()}
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
