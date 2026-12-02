@@ -192,6 +192,22 @@ function lateMinutes(s) { return Math.max(0, s.t / 60 - CONFIG.late.from); }
 function enemyHpMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.hpScalePerMin * m + CONFIG.late.hp * L * L; }
 function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.dmgScalePerMin * m + CONFIG.late.dmg * L * L; }
 
+// The Dusk Lord's arrival scatters the small fry: ordinary foes melt into the dark (no gems, no kills).
+// Elites, guardians and the magpie stay. A wave of violet rolls out over the field.
+function lordArrival(s) {
+  const h = s.hero, vw = s.view.w * 0.6, vh = s.view.h * 0.6;
+  for (const e of s.enemies) {
+    if (e.dead || e.boss || e.elite || e.prop || ENEMIES[e.type].thief) continue;
+    e.dead = true;
+    if (Math.abs(e.x - h.x) < vw && Math.abs(e.y - h.y) < vh) {   // the ones in sight sink into a violet wisp
+      addFx(s, { type: 'die', how: 'fade', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: h.x < e.x, t: 0, life: 0.7 });
+      addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.9, dark: true });
+    }
+  }
+  addFx(s, { type: 'ring', x: h.x, y: h.y, r: 170, c: '#8a4fd6', t: 0, life: 1.1 });
+  s.events.push('lordwave');
+}
+
 function spawnSystem(s, dt) {
   const minutes = s.t / 60;
   const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
@@ -202,11 +218,12 @@ function spawnSystem(s, dt) {
     s.finale = true;
     s.boss = spawnEnemy(s, 'dusklord');
     s.events.push('finale');
+    lordArrival(s);
   }
   s.spawnAcc += rate * dt;
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
-    if (s.enemies.length >= CONFIG.maxEnemies) continue;
+    if (s.enemies.length >= (s.finale && !s.endless ? CONFIG.finale.cap : CONFIG.maxEnemies)) continue;
     const type = pickEnemyType(s), e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
@@ -729,7 +746,7 @@ function guardianSlam(s, e, S) {
   s.events.push('slam');
 }
 
-// The Dusk Lord fights in three stages by health (L.phases). 1: rings of orbs and wraith summons.
+// The Dusk Lord fights in three stages by health (L.phases). Left far behind, he steps through the shadows to the hero. 1: rings of orbs and wraith summons.
 // 2: adds a rush along a lane he shows first, ending in a burst of orbs. 3 (enraged): double rings, a spinning spiral of orbs, quicker
 // summons. A stage change stops him for a roar. Returns the velocity he moves at, or null to walk as usual.
 function lordAct(s, e, dt, ux, uy, d) {
@@ -747,7 +764,8 @@ function lordAct(s, e, dt, ux, uy, d) {
   e.summonCd -= dt;
   if (e.summonCd <= 0 && e.state !== 'rush') {
     e.summonCd = L.summonEvery * (e.enraged ? 0.75 : 1);
-    for (let i = 0; i < L.summonN; i++) {
+    const have = s.enemies.reduce((n, o) => n + (o.type === L.summon && !o.dead ? 1 : 0), 0), n = Math.min(L.summonN, L.summonMax - have);
+    for (let i = 0; i < n; i++) {
       const a = (i / L.summonN) * Math.PI * 2;
       spawnEnemy(s, L.summon, e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 20);
     }
@@ -759,6 +777,15 @@ function lordAct(s, e, dt, ux, uy, d) {
     s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false });
   };
   const done = () => { e.state = null; e.actCd = L.every * pace; };
+  const St = L.step, h = s.hero;
+  if (!e.state) {   // left far behind for too long: he steps through the shadows to the hero
+    e.farT = d > St.far ? (e.farT || 0) + dt : 0;
+    if (e.farT > St.wait) {
+      e.state = 'fade'; e.stateT = St.fade; e.farT = 0; e.stepA = s.rng() * Math.PI * 2;
+      s.events.push('lordfade');
+      return [0, 0];
+    }
+  }
   if (!e.state) {
     if (e.actCd > 0) return null;
     const plan = L.plans[e.stage - 1];
@@ -771,6 +798,16 @@ function lordAct(s, e, dt, ux, uy, d) {
   }
   e.stateT -= dt;
   if (e.state === 'roar') { if (e.stateT <= 0) e.state = null; return [0, 0]; }
+  if (e.state === 'fade') {   // the spot he will step out at is marked beside the hero (stepA) while he fades
+    if (e.stateT <= 0) {
+      e.x = h.x + Math.cos(e.stepA) * St.dist; e.y = h.y + Math.sin(e.stepA) * St.dist;
+      e.state = 'emerge'; e.stateT = St.emerge; e.actCd = Math.max(e.actCd, St.emerge + 0.6);
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: 30, c: '#c58cff', t: 0, life: 0.6 });
+      s.events.push('lordstep');
+    }
+    return [0, 0];
+  }
+  if (e.state === 'emerge') { if (e.stateT <= 0) e.state = null; return [0, 0]; }
   if (e.state === 'cast') {
     if (e.stateT <= 0) {
       const off = s.rng() * Math.PI * 2;

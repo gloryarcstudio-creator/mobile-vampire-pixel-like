@@ -13,7 +13,8 @@ const CONFIG = {
   spawn: { base: 1.0, perMin: 1.3, max: 14 },   // enemies per second
   hpScalePerMin: 0.25,                           // enemy HP multiplier growth
   late: { from: 8, hp: 0.06, dmg: 0.012, spawnMax: 24, spawnPerMin: 2 },   // after minute 8 growth turns quadratic
-  finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
+  finale: { at: 900, gold: 150, spawnMul: 0.35, cap: 140 },  // minute 15: the Dusk Lord comes; beating him wins the run.
+                                                  // His arrival scatters the small fry, and the crowd stays under `cap` while he fights
   bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
   chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
   quests: { gold: [40, 60, 90], bonus: 60, map: 300, hero: 300 },   // Поручения дня: gold by tier, for all three; 5 minutes on a map / with a hero
@@ -352,7 +353,9 @@ const ENEMIES = {
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8d0e4', raise: { type: 'skeleton', n: 2 } } },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
-                      summonEvery: 12, summonN: 5, summon: 'wraith',
+                      summonEvery: 12, summonN: 5, summon: 'wraith', summonMax: 12,
+                      // the hero farther than `far` for `wait` s: he melts into the dark and steps out `dist` from the hero
+                      step: { far: 150, wait: 2, fade: 0.6, emerge: 0.5, dist: 60 },
                       // three stages by health: below phases[0] he starts to rush, below phases[1] he is enraged
                       phases: [0.7, 0.4], roar: 0.8, pace: [1, 0.8, 0.65],
                       plans: [['ring'], ['ring', 'rush'], ['ring', 'rush', 'spin']],

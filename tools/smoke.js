@@ -211,6 +211,23 @@ const META = {
     L.dead = true; g.hazards.length = 0;
     return out;
   });
+  // his arrival melts the small fry away (elites stay); left far behind, he steps through the shadows to the hero
+  const step = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    for (let i = 0; i < 5; i++) S.spawnEnemy(g, 'slime', h.x + 30 + i * 6, h.y - 20);
+    const el = S.spawnEnemy(g, 'skeleton', h.x - 30, h.y); S.makeElite(g, el);
+    S.lordArrival(g);
+    const wave = { left: g.enemies.filter(e => !e.dead && e.type === 'slime').length, elite: !el.dead, ev: g.events.includes('lordwave') };
+    el.dead = true;
+    const L = S.spawnEnemy(g, 'dusklord', h.x + 200, h.y); L.dmg = 0; L.summonCd = 1e9; L.actCd = 1e9; L.speed = 0; L.maxHp = L.hp = 1e6;
+    const states = new Set(), ev = new Set();
+    for (let i = 0; i < 60 * 4; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); states.add(L.state); g.events.forEach(e => ev.add(e)); }
+    const out = { wave, states: [...states].filter(Boolean), ev: [...ev].filter(e => /^lord/.test(e)), d: Math.round(Math.hypot(L.x - h.x, L.y - h.y)) };
+    L.dead = true; g.hazards.length = 0;
+    return out;
+  });
+  check('Владыка: явление разгоняет мелочь, шаг тени к герою', step.wave.left === 0 && step.wave.elite && step.wave.ev &&
+    step.states.includes('fade') && step.states.includes('emerge') && step.ev.includes('lordstep') && step.d < 80, JSON.stringify(step));
   check('Владыка: три стадии, рывок по полосе, спираль', lord.stage === 3 && ['roar', 'aim', 'rush', 'spin'].every(x => lord.states.includes(x)) &&
     ['lordrise', 'lordaim', 'lordrush', 'enrage', 'lordspin'].every(x => lord.ev.includes(x)), JSON.stringify(lord));
 

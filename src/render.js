@@ -717,6 +717,20 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    // the Dusk Lord fading into the dark: a pool of shadow gathers where he will step out, beside the hero
+    for (const e of s.enemies) {
+      if (e.state !== 'fade' || !ENEMIES[e.type].lord) continue;
+      const St = ENEMIES[e.type].lord.step, k = 1 - e.stateT / St.fade;
+      const cx = X(h.x + Math.cos(e.stepA) * St.dist), cy = Y(h.y + Math.sin(e.stepA) * St.dist) + 10, R = (8 + 14 * k) * PPU / 1.7;
+      l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, R + 10, 'rgba(150,90,230,A)', 0.15 + 0.2 * k); l.globalCompositeOperation = 'source-over';
+      l.fillStyle = `rgba(20,6,40,${(0.25 + 0.45 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.5, 0, 0, Math.PI * 2); l.fill();
+      l.strokeStyle = `rgba(197,140,255,${(0.3 + 0.6 * k).toFixed(3)})`; l.lineWidth = 2;
+      l.setLineDash([3, 3]); l.lineDashOffset = s.t * 18;
+      l.beginPath(); l.ellipse(cx, cy, R + 3, (R + 3) * 0.5, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+    }
+
     // the Dusk Lord aiming a rush: his lane reddens and chevrons run along it toward the far end
     for (const e of s.enemies) {
       if (e.state !== 'aim' || !ENEMIES[e.type].lord) continue;
@@ -976,7 +990,13 @@ function createRenderer(canvas) {
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
-      spr(d.sprite, a.state === 'slam' ? 0 : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
+      const fade = d.lord && a.state === 'fade' ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord && a.state === 'emerge' ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : null;
+      if (fade !== null) {   // melting into the dark or stepping out of it: wisps rise off him
+        l.globalCompositeOperation = 'lighter'; glow(sx, sy, 30, 'rgba(150,90,230,A)', 0.3 * (1 - fade) + 0.1); l.globalCompositeOperation = 'source-over';
+        l.fillStyle = '#2a1640';
+        for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
+      }
+      spr(d.sprite, a.state === 'slam' ? 0 : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
       if ((a.state === 'cast' || a.state === 'spin') && !ice) {
         const k = a.state === 'spin' ? 0.8 : 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
@@ -1174,7 +1194,7 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
       } else if (f.type === 'puff') {
         const k = f.t / f.life, r = f.r * PPU * (0.6 + k);
-        l.fillStyle = `rgba(220,215,235,${0.45 * (1 - k)})`;
+        l.fillStyle = f.dark ? `rgba(180,120,255,${0.7 * (1 - k)})` : `rgba(220,215,235,${0.45 * (1 - k)})`;   // dark: melted by the Lord's arrival
         for (let i = 0; i < 6; i++) {
           const a = i / 6 * Math.PI * 2 + f.x;
           const pr = Math.max(1, Math.round(3 * (1 - k) + 1));
