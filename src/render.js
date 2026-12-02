@@ -26,13 +26,12 @@ function createRenderer(canvas) {
     for (let f = 0; f < d.n; f++) SP[k].push(buildSprite(d.make(f)));
   }
 
-  // ground tile: twilight meadow with layered grass blades
-  const tile = document.createElement('canvas'); tile.width = tile.height = 96;
-  {
+  // ground tile per map (MAPS[id].look): a base colour with layered blades/flakes and a few specks
+  function groundTile(look) {
+    const tile = document.createElement('canvas'); tile.width = tile.height = 96;
     const t = tile.getContext('2d'), rng = makeRng(7);
-    t.fillStyle = '#3a7350'; t.fillRect(0, 0, 96, 96);
-    const blades = [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]];
-    for (const [col, n] of blades) {
+    t.fillStyle = look.ground; t.fillRect(0, 0, 96, 96);
+    for (const [col, n] of look.blades) {
       t.fillStyle = col;
       for (let i = 0; i < n; i++) {
         const x = Math.floor(rng() * 96), y = Math.floor(rng() * 96), hgt = 1 + Math.floor(rng() * 3);
@@ -40,12 +39,15 @@ function createRenderer(canvas) {
         if (rng() < 0.3) t.fillRect(x + 1, y + 1, 1, hgt);
       }
     }
-    t.fillStyle = '#6a5a44';
+    t.fillStyle = look.specks;
     for (let i = 0; i < 8; i++) t.fillRect(Math.floor(rng() * 96), Math.floor(rng() * 96), 1, 1);
+    return tile;
   }
-  const groundPat = l.createPattern(tile, 'repeat');
-  const DECOR = [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
-    ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]];
+  const GROUNDS = {};
+  function ground(id) {
+    if (!GROUNDS[id]) { const look = MAPS[id].look, tile = groundTile(look); GROUNDS[id] = { tile, pat: l.createPattern(tile, 'repeat'), look }; }
+    return GROUNDS[id];
+  }
 
   function hash(x, y) {
     let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
@@ -143,12 +145,13 @@ function createRenderer(canvas) {
     l.imageSmoothingEnabled = false;
 
     // ground
-    l.save(); l.translate(-camX, -camY); l.fillStyle = groundPat; l.fillRect(camX, camY, W, H); l.restore();
+    const G = ground(s.mapId || 'forest'), DECOR = G.look.decor;
+    l.save(); l.translate(-camX, -camY); l.fillStyle = G.pat; l.fillRect(camX, camY, W, H); l.restore();
     const PC = 120;
     for (let cx = Math.floor(camX / PC) - 1; cx <= Math.floor((camX + W) / PC) + 1; cx++)
       for (let cy = Math.floor(camY / PC) - 1; cy <= Math.floor((camY + H) / PC) + 1; cy++) {
         const r = hash(cx * 3 + 1, cy * 5 + 2);
-        if (r < 0.55) spr('patch', r < 0.3 ? 0 : 1, cx * PC + hash(cx, cy + 7) * PC - camX, cy * PC + hash(cx + 3, cy) * PC - camY);
+        if (r < 0.55) spr(G.look.patch, r < 0.3 ? 0 : 1, cx * PC + hash(cx, cy + 7) * PC - camX, cy * PC + hash(cx + 3, cy) * PC - camY);
       }
     const C = 44;
     for (let cx = Math.floor(camX / C) - 1; cx <= Math.floor((camX + W) / C) + 1; cx++)
@@ -190,6 +193,21 @@ function createRenderer(canvas) {
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, 12);
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
+    }
+
+    // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'frost') continue;
+      const cx = X(z.x), cy = Y(z.y), R = z.r * PPU;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      const a = Math.min(1, z.t / 0.25, (z.life - z.t) / 0.6);
+      l.globalAlpha = a;
+      l.fillStyle = 'rgba(70,110,170,0.55)'; l.beginPath(); l.ellipse(cx, cy, R, R * 0.62, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = 'rgba(205,235,255,0.7)'; l.beginPath(); l.ellipse(cx, cy - 1, R - 2, R * 0.62 - 2, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = 'rgba(235,248,255,0.9)'; l.beginPath(); l.ellipse(cx - R * 0.3, cy - R * 0.2, R * 0.35, R * 0.12, -0.3, 0, Math.PI * 2); l.fill();
+      const gl = (Math.floor(s.t * 3 + z.x) % 4);
+      l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx + R * 0.35 - gl), Math.round(cy - 2), 1, 1); l.fillRect(Math.round(cx - R * 0.5 + gl), Math.round(cy + 3), 1, 1);
+      l.globalAlpha = 1;
     }
 
     // thorn thickets grow on the ground, under everyone
@@ -239,6 +257,11 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (h.chillT > 0) {   // frosted feet while sliding on ice
+          glow(sx, sy + 10, 12, 'rgba(150,210,255,A)', 0.5);
+          l.fillStyle = '#e6f6ff';
+          for (let k = 0; k < 3; k++) l.fillRect(Math.round(sx - 6 + ((s.t * 20 + k * 5) % 12)), Math.round(sy + 6 + ((k * 7 + Math.floor(s.t * 8)) % 6)), 1, 1);
+        }
         // hp bar
         const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
         l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
@@ -252,7 +275,7 @@ function createRenderer(canvas) {
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
       const sz = SP[d.sprite][0];
       if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
-      else shadow(sx, sy + sz.h / 2 + 3, d.float ? 22 : 8);
+      else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       const fr = Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
       if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
@@ -334,7 +357,7 @@ function createRenderer(canvas) {
     // enemy orbs
     l.globalCompositeOperation = 'lighter';
     for (const z of s.hazards) {
-      if (z.dead) continue;
+      if (z.dead || z.kind) continue;
       const zx = X(z.x), zy = Y(z.y);
       if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
       glow(zx, zy, 10 + Math.sin(s.t * 12 + z.x) * 1.5, 'rgba(255,50,100,A)', 0.55);
@@ -344,7 +367,7 @@ function createRenderer(canvas) {
       }
     }
     l.globalCompositeOperation = 'source-over';
-    for (const z of s.hazards) if (!z.dead) spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
+    for (const z of s.hazards) if (!z.dead && !z.kind) spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
 
     // effects
     for (const f of s.fx) {
@@ -454,6 +477,19 @@ function createRenderer(canvas) {
     return c.toDataURL();
   }
 
+  // little postcard of a map for the picker: its ground, a drift, decor and three locals
+  function mapPreviewURL(id, px = 2) {
+    const G = ground(id), w = 120, h = 52;
+    const c = document.createElement('canvas'); c.width = w * px; c.height = h * px;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.scale(px, px);
+    x.drawImage(G.tile, 0, 0); x.drawImage(G.tile, 96, 0);
+    const put = (name, fr, cx, cy) => { const sp = SP[name][fr]; x.drawImage(sp.n, Math.round(cx - sp.w / 2), Math.round(cy - sp.h / 2)); };
+    put(G.look.patch, 1, 70, 34);
+    G.look.decor.slice(0, 9).forEach(([n, fr], i) => put(n, fr, 8 + hash(i, 3) * 104, 6 + hash(3, i) * 40));
+    G.look.preview.forEach((n, i) => put(n, 0, 26 + i * 34, 30 + (i % 2) * 6));
+    return c.toDataURL();
+  }
+
   resize();
-  return { draw, resize, iconURL, shake };
+  return { draw, resize, iconURL, mapPreviewURL, shake };
 }

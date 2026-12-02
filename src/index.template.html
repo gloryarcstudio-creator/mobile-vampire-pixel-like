@@ -88,7 +88,21 @@ h2.dead{color:var(--red)}
 .hrow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px;box-shadow:inset 0 0 0 2px transparent}
 .hrow.sel{box-shadow:inset 0 0 0 2px var(--gold2)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}
-.hlist{max-height:min(68vh,620px)}
+.hlist{max-height:min(38vh,400px)}
+.lbl{font:8px/1 "Press Start 2P",monospace;color:var(--mute);text-align:left;margin:6px 0 6px}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mcard{display:grid;gap:5px;align-content:start;padding:5px 5px 7px;border:3px solid var(--edge);background:var(--edge);box-shadow:inset 0 0 0 2px #4a3a7a;color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.mcard.sel{box-shadow:inset 0 0 0 2px var(--gold)}
+.mcard>img{width:100%;height:auto;aspect-ratio:120/52;image-rendering:pixelated;display:block}
+.mcard b{font:8px/1.4 "Press Start 2P",monospace;color:var(--gold)}
+.mcard.locked>img{filter:brightness(.45) saturate(.4)}
+.mcard.locked b{color:var(--mute)}
+.mcard.nope{animation:nope .3s steps(4)}
+@keyframes nope{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.mlock{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1.2;color:var(--mute)}
+.mlock img{width:14px;height:14px;image-rendering:pixelated}
+.mdesc{font-size:13px;line-height:1.35;color:var(--mute);margin:6px 0 4px;text-align:left}
+.ptip.new{box-shadow:inset 3px 0 0 var(--gold);color:var(--gold)}
 .hrow.locked .pt{filter:brightness(.45) saturate(.3)}
 .hinfo{display:grid;gap:3px;min-width:0}
 .hinfo b{font:11px/1.3 "Press Start 2P",monospace;color:var(--gold)}
