@@ -1048,6 +1048,10 @@ const ICON_MAKERS = {
   iSeal: p => { for (let a = 0; a < 8; a++) PF.ellipse(p, 8 + Math.cos(a * 0.785) * 5.6, 8.5 + Math.sin(a * 0.785) * 5.6, 1.8, 1.8, R.red, { rim: false });
     PF.ellipse(p, 8, 8.5, 6, 6, R.red, { bias: 0.4 }); PF.ellipse(p, 8, 8.5, 3.8, 3.8, R.red.slice(0, 3), { flat: 0.6, rim: false });
     PF.line(p, 5.5, 6, 10.5, 11, R.gold[2]); PF.line(p, 10.5, 6, 5.5, 11, R.gold[2]); PF.px(p, 8, 8.5, R.gold[3]); PF.px(p, 5, 4, R.red[4] || '#ffb0a0'); },
+  iQuest: p => { PF.box(p, 3, 2, 10, 12, R.bone.slice(1), { r: 1, flat: 0.5 });   // a sheet between two rods, three lines and a wax seal
+    PF.capsule(p, 1.5, 2.5, 14.5, 2.5, 1.6, 1.6, R.wood); PF.capsule(p, 1.5, 13.5, 14.5, 13.5, 1.6, 1.6, R.wood);
+    for (const [y, x1] of [[5.5, 11], [7.5, 10], [9.5, 8]]) PF.line(p, 5, y, x1, y, R.bone[0]);
+    PF.ellipse(p, 10.5, 10.5, 2.3, 2.3, R.red); PF.px(p, 10, 10, R.red[4]); },
   iDaily: p => { PF.box(p, 1.5, 2.5, 13, 12.5, R.bone.slice(1), { r: 1.2, flat: 0.5 }); PF.box(p, 1.5, 2.5, 13, 4, R.red, { r: 1 });
     for (const x of [4.5, 11.5]) PF.box(p, x - 0.8, 0.5, 1.8, 4, R.steel, { r: 0.5 });
     PF.poly(p, starPts(8, 10.5, 3.8, 1.7), R.gold, { bias: 0.4 }); },

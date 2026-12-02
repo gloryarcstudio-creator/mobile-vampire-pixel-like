@@ -1932,6 +1932,56 @@ function beastMaps(id) {
   return Object.keys(MAPS).filter(m => ENEMIES[id].final || ENEMIES[id].thief || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
 }
 
+// ---------- Поручения дня ----------
+function strHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+// the day's three goals: one of each tier, of three different kinds, the same all day long
+function questPlan(day, meta) {
+  const rng = makeRng(strHash('quests:' + day)), pool = [], C = CONFIG.quests;
+  for (const [k, Q] of Object.entries(QUESTS)) for (const [goal, tier, text] of Q.goals) pool.push({ k, goal, tier, text });
+  const maps = Object.keys(MAPS).filter(id => id !== 'forest' && mapUnlocked(meta, id));
+  const heroes = Object.keys(HEROES).filter(id => id !== 'wanderer' && heroUnlocked(meta, id));
+  if (maps.length) { const id = maps[Math.floor(rng() * maps.length)]; pool.push({ k: 'map', arg: id, goal: C.map, tier: 1, text: `Продержись 5 минут на карте «${MAPS[id].name}»` }); }
+  if (heroes.length) { const id = heroes[Math.floor(rng() * heroes.length)]; pool.push({ k: 'hero', arg: id, goal: C.hero, tier: 0, text: `Продержись 5 минут за героя «${HEROES[id].name}»` }); }
+  const list = [];
+  for (const tier of [0, 1, 2]) {
+    const opts = pool.filter(q => q.tier === tier && !list.some(o => o.k === q.k));
+    const q = opts[Math.floor(rng() * opts.length)];
+    list.push({ k: q.k, arg: q.arg, goal: q.goal, tier, text: q.text, best: 0, done: false });
+  }
+  return { day, list, bonus: false };
+}
+function questValue(q, s) {
+  const Q = QUESTS[q.k];
+  switch (Q && Q.by) {
+    case 'kills': return s.kills;
+    case 't': return s.t;
+    case 'level': return s.level;
+    case 'bossKills': return s.bossKills;
+    case 'evolutions': return s.evolutions;
+    case 'gold': return s.gold;
+    case 'clean': return s.firstHurt === null ? s.t : s.firstHurt;
+    case 'traderBuys': return s.traderBuys || 0;
+    case 'vows': return s.vowsKept || 0;
+    case 'beast': return (s.killsBy && s.killsBy[Q.type]) || 0;
+    case 'map': return s.mapId === q.arg ? s.t : 0;
+    case 'hero': return s.heroId === q.arg ? s.t : 0;
+  }
+  return 0;
+}
+// raises the day's best values from the run, pays the goals just reached; returns them (null for the all-three bonus)
+function checkQuests(s, meta) {
+  const Q = meta.quests, fresh = [];
+  if (!Q || !Q.list) return fresh;
+  for (const q of Q.list) {
+    if (q.done) continue;
+    const v = questValue(q, s);
+    if (v > q.best) q.best = v;
+    if (v >= q.goal) { q.done = true; q.best = q.goal; meta.gold += CONFIG.quests.gold[q.tier]; fresh.push(q); }
+  }
+  if (!Q.bonus && Q.list.every(q => q.done)) { Q.bonus = true; meta.gold += CONFIG.quests.bonus; fresh.push(null); }
+  return fresh;
+}
+
 function mapUnlocked(meta, id) { return MAPS[id].cost === 0 || (meta.maps || []).includes(id); }
 function mapBuy(meta, id) {
   if (mapUnlocked(meta, id) || meta.gold < MAPS[id].cost) return false;

@@ -88,6 +88,14 @@ h2.dead{color:var(--red)}
 .quad .btn img{width:24px;height:24px;margin:0;flex:none;image-rendering:pixelated}
 .quad .btn span{display:grid;gap:6px;min-width:0}
 .quad .btn small{font-size:8px;color:var(--gold)}
+.quad .btn.wide{grid-column:1/-1}
+.quad .btn{position:relative}
+.quad .btn > .dot{position:absolute;top:7px;right:7px;margin:0}
+.qrow .sinfo b{font:8px/1.4 "Press Start 2P",monospace;color:var(--mute)}
+.qrow.done .sinfo b{color:var(--teal)}
+.qbonus{margin:10px 0 0;font-size:13px;color:var(--mute);text-align:center}
+.qbonus img{width:16px;height:16px;vertical-align:-3px;margin-right:6px;image-rendering:pixelated}
+.qbonus.done{color:var(--teal)}
 .crecs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .crec{display:grid;gap:3px;justify-items:start;padding:5px 5px 7px;background:var(--edge);font:12px/1.3 system-ui,sans-serif;color:var(--mute);text-align:left}
 .crec img{width:100%;height:auto;aspect-ratio:120/52;image-rendering:pixelated}
@@ -356,6 +364,7 @@ const CONFIG = {
   finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
   bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
   chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
+  quests: { gold: [40, 60, 90], bonus: 60, map: 300, hero: 300 },   // Поручения дня: gold by tier, for all three; 5 minutes on a map / with a hero
   thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
   endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100 },   // Вечная ночь after the win: when things come back
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
@@ -830,6 +839,26 @@ const TIP_LOWHP = 0.35;  // share of max HP that triggers the low-health tip
 
 // Achievements: each pays its gold once (ids kept in sr_meta.ach). Done when the run value
 // `stat` (see runStats in core.js) reaches `goal`; checked during the run and when it ends.
+// Поручения дня: three goals a day, one of each tier (0 easy, 1 middling, 2 hard), each to be reached in a single run.
+// `by` is the run value it is measured in (questValue in core.js); goals are [goal, tier, text].
+// Two more kinds come from what the player has: 5 minutes on a map other than the forest, or with a hero other than the Wanderer.
+const QUESTS = {
+  kills:    { icon: 'iSkull', by: 'kills', goals: [[1500, 0, 'Победи 1\u00a0500 врагов за забег'], [3000, 1, 'Победи 3\u00a0000 врагов за забег'], [5000, 2, 'Победи 5\u00a0000 врагов за забег']] },
+  survive:  { icon: 'iTome', by: 't', goals: [[300, 0, 'Продержись 5 минут'], [480, 1, 'Продержись 8 минут'], [600, 2, 'Продержись 10 минут']] },
+  level:    { icon: 'iBook', by: 'level', goals: [[20, 0, 'Дойди до 20 уровня'], [30, 1, 'Дойди до 30 уровня'], [40, 2, 'Дойди до 40 уровня']] },
+  guardian: { icon: 'iMight', by: 'bossKills', goals: [[1, 0, 'Победи стража'], [2, 1, 'Победи двух стражей за забег'], [3, 2, 'Победи трёх стражей за забег']] },
+  evolve:   { icon: 'iEclipse', by: 'evolutions', goals: [[1, 1, 'Создай эволюцию оружия'], [2, 2, 'Создай две эволюции за забег']] },
+  skeleton: { icon: 'iSkull', by: 'beast', type: 'skeleton', goals: [[200, 0, 'Победи 200 скелетов за забег'], [400, 1, 'Победи 400 скелетов за забег']] },
+  wraith:   { icon: 'iSkull', by: 'beast', type: 'wraith', goals: [[200, 0, 'Победи 200 духов за забег'], [400, 1, 'Победи 400 духов за забег']] },
+  troll:    { icon: 'iSkull', by: 'beast', type: 'troll', goals: [[40, 1, 'Победи 40 троллей за забег'], [100, 2, 'Победи 100 троллей за забег']] },
+  gold:     { icon: 'iCoin', by: 'gold', goals: [[100, 0, 'Собери 100 золота за забег'], [200, 1, 'Собери 200 золота за забег'], [400, 2, 'Собери 400 золота за забег']] },
+  clean:    { icon: 'iArmor', by: 'clean', goals: [[90, 1, 'Полторы минуты без единой раны'], [150, 2, 'Две с половиной минуты без единой раны']] },
+  trader:   { icon: 'iDice', by: 'traderBuys', goals: [[1, 0, 'Купи что-нибудь у торговца']] },
+  vow:      { icon: 'iSeal', by: 'vows', goals: [[1, 1, 'Исполни обет алтаря']] },
+  map:      { icon: 'iDaily', by: 'map', goals: [] },
+  hero:     { icon: 'iLaurel', by: 'hero', goals: [] },
+};
+
 const ACHIEVEMENTS = {
   survive5:  { name: 'Пять минут',       text: 'Продержись 5 минут',                     stat: 't',          goal: 300,  gold: 40 },
   boss:      { name: 'Страж пал',        text: 'Победи стража',                          stat: 'bossKills',  goal: 1,    gold: 40 },
@@ -2073,6 +2102,10 @@ const ICON_MAKERS = {
   iSeal: p => { for (let a = 0; a < 8; a++) PF.ellipse(p, 8 + Math.cos(a * 0.785) * 5.6, 8.5 + Math.sin(a * 0.785) * 5.6, 1.8, 1.8, R.red, { rim: false });
     PF.ellipse(p, 8, 8.5, 6, 6, R.red, { bias: 0.4 }); PF.ellipse(p, 8, 8.5, 3.8, 3.8, R.red.slice(0, 3), { flat: 0.6, rim: false });
     PF.line(p, 5.5, 6, 10.5, 11, R.gold[2]); PF.line(p, 10.5, 6, 5.5, 11, R.gold[2]); PF.px(p, 8, 8.5, R.gold[3]); PF.px(p, 5, 4, R.red[4] || '#ffb0a0'); },
+  iQuest: p => { PF.box(p, 3, 2, 10, 12, R.bone.slice(1), { r: 1, flat: 0.5 });   // a sheet between two rods, three lines and a wax seal
+    PF.capsule(p, 1.5, 2.5, 14.5, 2.5, 1.6, 1.6, R.wood); PF.capsule(p, 1.5, 13.5, 14.5, 13.5, 1.6, 1.6, R.wood);
+    for (const [y, x1] of [[5.5, 11], [7.5, 10], [9.5, 8]]) PF.line(p, 5, y, x1, y, R.bone[0]);
+    PF.ellipse(p, 10.5, 10.5, 2.3, 2.3, R.red); PF.px(p, 10, 10, R.red[4]); },
   iDaily: p => { PF.box(p, 1.5, 2.5, 13, 12.5, R.bone.slice(1), { r: 1.2, flat: 0.5 }); PF.box(p, 1.5, 2.5, 13, 4, R.red, { r: 1 });
     for (const x of [4.5, 11.5]) PF.box(p, x - 0.8, 0.5, 1.8, 4, R.steel, { r: 0.5 });
     PF.poly(p, starPts(8, 10.5, 3.8, 1.7), R.gold, { bias: 0.4 }); },
@@ -4964,6 +4997,56 @@ function beastMaps(id) {
   return Object.keys(MAPS).filter(m => ENEMIES[id].final || ENEMIES[id].thief || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
 }
 
+// ---------- Поручения дня ----------
+function strHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+// the day's three goals: one of each tier, of three different kinds, the same all day long
+function questPlan(day, meta) {
+  const rng = makeRng(strHash('quests:' + day)), pool = [], C = CONFIG.quests;
+  for (const [k, Q] of Object.entries(QUESTS)) for (const [goal, tier, text] of Q.goals) pool.push({ k, goal, tier, text });
+  const maps = Object.keys(MAPS).filter(id => id !== 'forest' && mapUnlocked(meta, id));
+  const heroes = Object.keys(HEROES).filter(id => id !== 'wanderer' && heroUnlocked(meta, id));
+  if (maps.length) { const id = maps[Math.floor(rng() * maps.length)]; pool.push({ k: 'map', arg: id, goal: C.map, tier: 1, text: `Продержись 5 минут на карте «${MAPS[id].name}»` }); }
+  if (heroes.length) { const id = heroes[Math.floor(rng() * heroes.length)]; pool.push({ k: 'hero', arg: id, goal: C.hero, tier: 0, text: `Продержись 5 минут за героя «${HEROES[id].name}»` }); }
+  const list = [];
+  for (const tier of [0, 1, 2]) {
+    const opts = pool.filter(q => q.tier === tier && !list.some(o => o.k === q.k));
+    const q = opts[Math.floor(rng() * opts.length)];
+    list.push({ k: q.k, arg: q.arg, goal: q.goal, tier, text: q.text, best: 0, done: false });
+  }
+  return { day, list, bonus: false };
+}
+function questValue(q, s) {
+  const Q = QUESTS[q.k];
+  switch (Q && Q.by) {
+    case 'kills': return s.kills;
+    case 't': return s.t;
+    case 'level': return s.level;
+    case 'bossKills': return s.bossKills;
+    case 'evolutions': return s.evolutions;
+    case 'gold': return s.gold;
+    case 'clean': return s.firstHurt === null ? s.t : s.firstHurt;
+    case 'traderBuys': return s.traderBuys || 0;
+    case 'vows': return s.vowsKept || 0;
+    case 'beast': return (s.killsBy && s.killsBy[Q.type]) || 0;
+    case 'map': return s.mapId === q.arg ? s.t : 0;
+    case 'hero': return s.heroId === q.arg ? s.t : 0;
+  }
+  return 0;
+}
+// raises the day's best values from the run, pays the goals just reached; returns them (null for the all-three bonus)
+function checkQuests(s, meta) {
+  const Q = meta.quests, fresh = [];
+  if (!Q || !Q.list) return fresh;
+  for (const q of Q.list) {
+    if (q.done) continue;
+    const v = questValue(q, s);
+    if (v > q.best) q.best = v;
+    if (v >= q.goal) { q.done = true; q.best = q.goal; meta.gold += CONFIG.quests.gold[q.tier]; fresh.push(q); }
+  }
+  if (!Q.bonus && Q.list.every(q => q.done)) { Q.bonus = true; meta.gold += CONFIG.quests.bonus; fresh.push(null); }
+  return fresh;
+}
+
 function mapUnlocked(meta, id) { return MAPS[id].cost === 0 || (meta.maps || []).includes(id); }
 function mapBuy(meta, id) {
   if (mapUnlocked(meta, id) || meta.gold < MAPS[id].cost) return false;
@@ -6724,7 +6807,8 @@ try {
     nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
     arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
     runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
-    daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) } };
+    daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) },
+    quests: m.quests && Array.isArray(m.quests.list) && m.quests.list.every(q => QUESTS[q.k]) ? m.quests : null };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
@@ -6737,6 +6821,11 @@ if (!meta.ach) {
 }
 if (mapsEarned(meta, best).length) saveMeta();   // a long-enough record also opens maps
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
+// Поручения дня: a new set each day (the plan is kept, so opening a map later in the day changes nothing)
+function ensureQuests() {
+  if (meta.quests && meta.quests.day === dayKey()) return;
+  meta.quests = questPlan(dayKey(), meta); saveMeta();
+}
 
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
@@ -6826,6 +6915,7 @@ function continueRun() {
 
 function showMenu() {
   mode = 'menu';
+  ensureQuests();
   toasts.length = 0; $('toast').hidden = true;   // pop-ups left over from the run are on the results screen anyway
   sfx.music('menu'); sfx.pauseMusic(false);
   $('hud').hidden = true;
@@ -6836,9 +6926,10 @@ function showMenu() {
     ${saved ? `<button class="btn" id="contBtn">Продолжить · ${fmt(saved.s.t)}</button>
     <p class="cont">${saved.s.daily ? 'Вызов дня · ' : ''}${saved.s.endless ? 'Вечная ночь · ' : ''}${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
-    ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt="">Вызов дня${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
     <div class="quad">
+      ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt=""><span>Вызов дня<small>${meta.daily.last !== dayKey() ? 'не сыгран' : meta.daily.streak > 1 ? `серия ${meta.daily.streak}` : 'сыгран'}</small></span>${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
+      <button class="btn ghost${dailyOpen() ? '' : ' wide'}" id="questBtn"><img src="${icon('iQuest')}" alt=""><span>Поручения<small>${questsDone()} из 3${questsDone() < 3 ? '' : ' · всё'}</small></span></button>
       <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt=""><span>Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></span></button>
       <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt=""><span>Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></span></button>
       <button class="btn ghost" id="armsBtn"><img src="${icon('iAxe')}" alt=""><span>Оружейная<small>${evolutionsKnown(meta).length}/${Object.keys(WEAPONS_EVOLVED).length}</small></span></button>
@@ -6854,6 +6945,7 @@ function showMenu() {
   $('startBtn').onclick = showHeroes;
   if (saved) $('contBtn').onclick = continueRun;
   if (dailyOpen()) $('dailyBtn').onclick = () => showDaily(showMenu);
+  $('questBtn').onclick = () => showQuests(showMenu);
   $('shrineBtn').onclick = () => showShrine(showMenu);
   $('helpBtn').onclick = () => showHelp(showMenu);
   $('achBtn').onclick = () => showAchievements(showMenu);
@@ -6885,6 +6977,35 @@ function showHelp(back) {
     <button class="btn" id="helpBack">Понятно</button>
   `, 'shrine');
   $('helpBack').onclick = back;
+}
+
+const questsDone = () => meta.quests ? meta.quests.list.filter(q => q.done).length : 0;
+const TIME_QUESTS = ['t', 'clean', 'map', 'hero'];
+function questProgress(q) {
+  const v = Math.min(q.best, q.goal);
+  return TIME_QUESTS.includes(QUESTS[q.k].by) ? `${fmt(v)} из ${fmt(q.goal)}` : `${fmtNum(Math.floor(v))} из ${fmtNum(q.goal)}`;
+}
+function untilMidnight() {
+  const now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
+  const m = Math.max(1, Math.ceil((mid - now) / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`;
+}
+function showQuests(back) {
+  ensureQuests();
+  const Q = meta.quests, C = CONFIG.quests;
+  const rows = Q.list.map(q => `<div class="srow arow qrow${q.done ? ' done' : ''}">
+      <img src="${icon(QUESTS[q.k].icon)}" alt="">
+      <div class="sinfo"><b>${['Лёгкое', 'Среднее', 'Трудное'][q.tier]}</b><span>${q.text}</span>${q.done ? '' : `<i class="afar"><em style="width:${Math.round(100 * Math.min(1, q.best / q.goal))}%"></em><u>${questProgress(q)}</u></i>`}</div>
+      <span class="reward">${q.done ? 'Есть' : '+' + C.gold[q.tier]}</span>
+    </div>`).join('');
+  openPanel(`
+    <h2>Поручения дня</h2>
+    <p class="sub">Каждое выполняется за один забег, в зачёт идёт лучший. Новые через ${untilMidnight()}</p>
+    <div class="slist">${rows}</div>
+    <p class="qbonus${Q.bonus ? ' done' : ''}"><img src="${icon('iCoin')}" alt="">${Q.bonus ? `Все три выполнены · +${C.bonus} золота получено` : `За все три ещё +${C.bonus} золота`}</p>
+    <button class="btn" id="questBack">Готово</button>
+  `, 'shrine');
+  $('questBack').onclick = back;
 }
 
 // goals that add up across runs show how far along they are
@@ -7079,12 +7200,18 @@ function achToast(id) {
   toasts.push(`<img src="${icon('iTrophy')}" alt=""><span><b>${a.name}</b><i>Достижение · +${a.gold} золота</i></span>`);
   if (!toastBusy) nextToast();
 }
+function questToast(q) {
+  toasts.push(q ? `<img src="${icon('iQuest')}" alt=""><span><b>Поручение выполнено</b><i>${q.text} · +${CONFIG.quests.gold[q.tier]} золота</i></span>`
+    : `<img src="${icon('iQuest')}" alt=""><span><b>Все поручения дня</b><i>Награда · +${CONFIG.quests.bonus} золота</i></span>`);
+  if (!toastBusy) nextToast();
+}
 let achT = 0, saveT = 15;
 function checkAch(popup) {
-  const fresh = checkAchievements(game, meta);
-  if (!fresh.length) return;
-  saveMeta(); game.achRun.push(...fresh);
-  if (popup) fresh.forEach(achToast);
+  ensureQuests();
+  const fresh = checkAchievements(game, meta), qf = checkQuests(game, meta);
+  if (!fresh.length && !qf.length) return;
+  saveMeta(); game.achRun.push(...fresh); (game.questRun = game.questRun || []).push(...qf);
+  if (popup) { fresh.forEach(achToast); qf.forEach(questToast); }
 }
 
 function showSettings(back) {
@@ -7600,6 +7727,7 @@ function showGameOver() {
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${damageList()}
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
+    ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
     ${won ? `<button class="btn night" id="nightBtn"><img src="${icon('iEclipse')}" alt="">Остаться в ночи</button>
@@ -7619,7 +7747,7 @@ function showGameOver() {
 // Вечная ночь: the won run goes on; what was banked stays banked, the rest is banked when the hero falls
 function stayForNight() {
   if (!enterEndless(game)) return;
-  game.banked = false; game.achRun = []; game.newMaps = [];
+  game.banked = false; game.achRun = []; game.questRun = []; game.newMaps = [];
   closePanel(); input.reset();
   $('hud').hidden = false;
   burstT = -1; acc = 0; last = performance.now();

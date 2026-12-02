@@ -16,6 +16,7 @@ const CONFIG = {
   finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
   bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
   chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
+  quests: { gold: [40, 60, 90], bonus: 60, map: 300, hero: 300 },   // Поручения дня: gold by tier, for all three; 5 minutes on a map / with a hero
   thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
   endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100 },   // Вечная ночь after the win: when things come back
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
@@ -490,6 +491,26 @@ const TIP_LOWHP = 0.35;  // share of max HP that triggers the low-health tip
 
 // Achievements: each pays its gold once (ids kept in sr_meta.ach). Done when the run value
 // `stat` (see runStats in core.js) reaches `goal`; checked during the run and when it ends.
+// Поручения дня: three goals a day, one of each tier (0 easy, 1 middling, 2 hard), each to be reached in a single run.
+// `by` is the run value it is measured in (questValue in core.js); goals are [goal, tier, text].
+// Two more kinds come from what the player has: 5 minutes on a map other than the forest, or with a hero other than the Wanderer.
+const QUESTS = {
+  kills:    { icon: 'iSkull', by: 'kills', goals: [[1500, 0, 'Победи 1\u00a0500 врагов за забег'], [3000, 1, 'Победи 3\u00a0000 врагов за забег'], [5000, 2, 'Победи 5\u00a0000 врагов за забег']] },
+  survive:  { icon: 'iTome', by: 't', goals: [[300, 0, 'Продержись 5 минут'], [480, 1, 'Продержись 8 минут'], [600, 2, 'Продержись 10 минут']] },
+  level:    { icon: 'iBook', by: 'level', goals: [[20, 0, 'Дойди до 20 уровня'], [30, 1, 'Дойди до 30 уровня'], [40, 2, 'Дойди до 40 уровня']] },
+  guardian: { icon: 'iMight', by: 'bossKills', goals: [[1, 0, 'Победи стража'], [2, 1, 'Победи двух стражей за забег'], [3, 2, 'Победи трёх стражей за забег']] },
+  evolve:   { icon: 'iEclipse', by: 'evolutions', goals: [[1, 1, 'Создай эволюцию оружия'], [2, 2, 'Создай две эволюции за забег']] },
+  skeleton: { icon: 'iSkull', by: 'beast', type: 'skeleton', goals: [[200, 0, 'Победи 200 скелетов за забег'], [400, 1, 'Победи 400 скелетов за забег']] },
+  wraith:   { icon: 'iSkull', by: 'beast', type: 'wraith', goals: [[200, 0, 'Победи 200 духов за забег'], [400, 1, 'Победи 400 духов за забег']] },
+  troll:    { icon: 'iSkull', by: 'beast', type: 'troll', goals: [[40, 1, 'Победи 40 троллей за забег'], [100, 2, 'Победи 100 троллей за забег']] },
+  gold:     { icon: 'iCoin', by: 'gold', goals: [[100, 0, 'Собери 100 золота за забег'], [200, 1, 'Собери 200 золота за забег'], [400, 2, 'Собери 400 золота за забег']] },
+  clean:    { icon: 'iArmor', by: 'clean', goals: [[90, 1, 'Полторы минуты без единой раны'], [150, 2, 'Две с половиной минуты без единой раны']] },
+  trader:   { icon: 'iDice', by: 'traderBuys', goals: [[1, 0, 'Купи что-нибудь у торговца']] },
+  vow:      { icon: 'iSeal', by: 'vows', goals: [[1, 1, 'Исполни обет алтаря']] },
+  map:      { icon: 'iDaily', by: 'map', goals: [] },
+  hero:     { icon: 'iLaurel', by: 'hero', goals: [] },
+};
+
 const ACHIEVEMENTS = {
   survive5:  { name: 'Пять минут',       text: 'Продержись 5 минут',                     stat: 't',          goal: 300,  gold: 40 },
   boss:      { name: 'Страж пал',        text: 'Победи стража',                          stat: 'bossKills',  goal: 1,    gold: 40 },

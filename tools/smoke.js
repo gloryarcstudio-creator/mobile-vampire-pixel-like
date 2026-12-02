@@ -12,6 +12,7 @@ const check = (name, ok, detail = '') => {
 };
 
 // every field sr_meta can hold; the loader in main.js must keep each of them across a reload
+const TODAY = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
 const META = {
   gold: 5000, levels: { might: 1 }, wins: 2, heroes: ['warden'], hero: 'warden', maps: ['pass', 'ash'], map: 'pass',
   tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
@@ -20,6 +21,10 @@ const META = {
   nightBest: 1234, arms: { bolt: 4, starfall: 1 },
   runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
   recs: { n: 3, time: 1500, kills: 3000, maps: { pass: { runs: 3, wins: 1, best: 900 } } },
+  quests: { day: TODAY, bonus: false, list: [   // today's Поручения дня: an easy one the run will reach, two it will not
+    { k: 'kills', goal: 3, tier: 0, text: 'Победи 3 врагов за забег', best: 0, done: false },
+    { k: 'level', goal: 999, tier: 1, text: 'Дойди до 999 уровня', best: 0, done: false },
+    { k: 'gold', goal: 1e6, tier: 2, text: 'Собери миллион золота', best: 0, done: false }] },
 };
 
 (async () => {
@@ -45,6 +50,11 @@ const META = {
   check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
   check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
   await p.tap('#shrineBack'); await wait(200);
+  // Поручения дня: the menu shows how many are done, the panel lists the three with their progress
+  const qbtn = await game(() => (document.getElementById('questBtn') || {}).textContent || '');
+  await p.tap('#questBtn'); await wait(200);
+  check('поручения дня: кнопка в меню и панель', /0 из 3/.test(qbtn) && await game(() => document.querySelectorAll('.qrow').length === 3 && document.querySelectorAll('.qrow .afar').length === 3), qbtn);
+  await p.tap('#questBack'); await wait(200);
   // settings: a screen option is kept in sr_opts
   await p.tap('#setBtn'); await wait(200);
   await p.tap('.opt[data-opt="shake"]'); await wait(200);
@@ -254,6 +264,8 @@ const META = {
   const end = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
   check('золото, бестиарий и оружейная пополнены', end.gold >= saved.gold + 25 && end.beasts.slime === 14 && end.arms.axe === 2,   // the abandoned run and the new one both held the axe
     JSON.stringify({ gold: end.gold, slime: end.beasts.slime, axe: end.arms.axe }));
+  check('поручение дня выполнено, прогресс других записан', end.quests.list[0].done && !end.quests.list[1].done && end.quests.list[1].best > 1,
+    JSON.stringify(end.quests.list.map(q => [q.best, q.done])));
   check('сохранённый забег удалён', await game(() => !localStorage.getItem('sr_run')));
   check('забег записан в Летопись', end.runs.length === 3 && end.runs[0].r === 'dead' && end.runs[1].r === 'quit' && end.runs[0].h === 'warden' && end.recs.n === 5 && end.recs.maps.pass.runs === 5,
     JSON.stringify({ runs: end.runs.length, first: end.runs[0], n: end.recs.n }));
