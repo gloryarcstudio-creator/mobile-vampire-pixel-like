@@ -192,6 +192,23 @@ function createRenderer(canvas) {
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
+    // thorn thickets grow on the ground, under everyone
+    for (const p of s.projectiles) {
+      if (p.kind !== 'thorn') continue;
+      const cx = X(p.x), cy = Y(p.y), R = p.r * PPU;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      const k = 1 - p.life / p.maxLife, fr = k < 0.12 ? 0 : k > 0.85 ? 2 : 1;
+      l.globalAlpha = k > 0.85 ? Math.max(0, (1 - k) / 0.15) : 1;
+      l.fillStyle = 'rgba(30,16,10,0.3)';
+      l.beginPath(); l.ellipse(cx, cy + 2, R, R * 0.6, 0, 0, Math.PI * 2); l.fill();
+      const n = 1 + Math.floor(p.r / 9);
+      for (let i = 0; i < n; i++) {
+        const a = p.seed * 6.283 + i / n * 6.283, d = i === 0 ? 0 : R * 0.5;
+        spr('thorns', fr, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.55 - 2, i % 2 === 1);
+      }
+      l.globalAlpha = 1;
+    }
+
     // charge lanes: telegraph where a winding-up enemy is about to dash
     for (const e of s.enemies) {
       if (e.state !== 'windup') continue;
@@ -288,6 +305,7 @@ function createRenderer(canvas) {
     // projectiles
     l.globalCompositeOperation = 'lighter';
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
+    for (const p of s.projectiles) if (p.kind === 'spear') glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
     for (const p of s.projectiles) if (p.kind === 'bolt') {
       glow(X(p.x), Y(p.y), p.star ? 11 : 9, p.star ? 'rgba(255,200,80,A)' : 'rgba(160,100,255,A)', 0.5);
       for (let k = 1; k <= 3; k++) {
@@ -298,6 +316,10 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
       if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'spear') {
+        const sp = SP[p.size > 1.2 ? 'spearBig' : 'spear'][0], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
+        l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
+      }
       else if (p.kind === 'axe' || p.kind === 'whirl') {
         const sa = SP.axe[0];
         l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(Math.round(p.rot / (Math.PI / 4)) * (Math.PI / 4));

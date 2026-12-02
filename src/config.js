@@ -88,6 +88,31 @@ const WEAPONS = {
       { text: '+15 урона', mod: { dmg: 15 } },
     ],
   },
+
+  spear: {
+    name: 'Ледяное копьё', icon: 'iSpear', max: 6,
+    desc: 'Летит туда, куда идёшь, пронзает всех и замедляет.',
+    base: { dmg: 12, cd: 1.3, speed: 230, count: 1, slow: 0.8, size: 1 },
+    levels: [
+      { text: '+1 копьё', mod: { count: 1 } },
+      { text: '+7 урона', mod: { dmg: 7 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.25 } },
+      { text: '+1 копьё, замедляет дольше', mod: { count: 1, slow: 0.4 } },
+      { text: '+12 урона, копья крупнее', mod: { dmg: 12, size: 0.3 } },
+    ],
+  },
+  thorns: {
+    name: 'Терновник', icon: 'iThorns', max: 6,
+    desc: 'Под врагами вырастают колючие заросли: ранят и держат.',
+    base: { dmg: 4, cd: 2.6, count: 1, radius: 12, life: 2.5 },
+    levels: [
+      { text: '+1 заросль', mod: { count: 1 } },
+      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: 'Заросли шире', mod: { radius: 3 } },
+      { text: '+1 заросль, растут дольше', mod: { count: 1, life: 1 } },
+      { text: '+4 урона', mod: { dmg: 4 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -119,6 +144,18 @@ const WEAPONS_EVOLVED = {
     base: { dmg: 42, cd: 2.6, count: 4, range: 70, life: 2.4 },
   },
 };
+Object.assign(WEAPONS_EVOLVED, {
+  glacier: {
+    name: 'Копьё зимы', icon: 'iGlacier', kind: 'spear', from: 'spear', needs: 'haste', evolved: true, max: 1,
+    desc: 'Веер из пяти ледяных копий, задетые враги почти замирают.',
+    base: { dmg: 34, cd: 0.75, speed: 270, count: 5, slow: 1.8, size: 1.5 },
+  },
+  bramble: {
+    name: 'Сад терний', icon: 'iBramble', kind: 'thorns', from: 'thorns', needs: 'regen', evolved: true, max: 1,
+    desc: 'Сразу четыре широкие заросли, каждая лечит героя, пока ранит врагов.',
+    base: { dmg: 10, cd: 1.6, count: 4, radius: 20, life: 3, leech: 0.35 },
+  },
+});
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
 // Passives: each level adds `per` to hero stat `stat`.
