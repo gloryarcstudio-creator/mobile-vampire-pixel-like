@@ -166,6 +166,7 @@ function createRenderer(canvas) {
       const px = X(p.x), py = Y(p.y);
       if (p.kind === 'chest') glow(px, py, 22, 'rgba(255,210,90,A)', 0.35 + Math.sin(s.t * 4) * 0.1);
       if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
+      if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, 12);
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
@@ -310,7 +311,8 @@ function createRenderer(canvas) {
     }
     for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
-      if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
+      if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
+      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, '#ff9a3c', 2);
       else digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
       l.globalAlpha = 1;
     }

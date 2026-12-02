@@ -319,6 +319,14 @@ function mkCompass() {
   return PF.outline(p);
 }
 
+function mkCoin(f) {
+  const p = PF.create(9, 9);
+  const rx = [3.8, 2.6, 1.2, 2.6][f];
+  PF.ellipse(p, 4.5, 4.5, rx, 3.8, R.gold, { bias: 0.5 });
+  if (rx > 2) { PF.line(p, 4, 2, 4, 6, R.gold[1]); PF.px(p, 3, 3, R.gold[3]); }
+  return PF.outline(p, { ink: '#3a1a00', amount: 0.6 });
+}
+
 function mkBolt() {
   const p = PF.create(11, 11);
   PF.ellipse(p, 5.5, 5.5, 4.6, 4.6, R.arcane, { rim: false, bias: 0.55 });
@@ -488,6 +496,12 @@ const ICON_MAKERS = {
       const x = 8 + sg * 4;
       PF.poly(p, [[x - sg * 2, 4], [x, 0.5], [x + sg * 4, 1], [x + sg * 5, 6], [x + sg * 3, 8]], R.steel, { vShade: 0.9 }); }
     PF.ellipse(p, 8, 9, 1.4, 1.4, R.gold, { rim: false }); },
+  iCoin: p => { for (const y of [13, 10.5, 8]) PF.ellipse(p, 6, y, 5, 2.2, R.gold, { bias: 0.4 });
+    PF.ellipse(p, 11, 7, 3.6, 4.8, R.gold, { bias: 0.5 }); PF.line(p, 11, 4, 11, 10, R.gold[1]); PF.px(p, 10, 4, R.gold[3]); },
+  iBook: p => { PF.box(p, 2, 2, 12, 12.5, R.red, { r: 1.5, bias: 0.05, dither: 0.2 }); PF.box(p, 3, 12, 11, 2.5, R.bone, { r: 0.5, flat: 0.8 });
+    PF.line(p, 4, 2.5, 4, 12, R.red[0]); PF.poly(p, [[7, 5], [11, 5], [11, 9], [7, 9]], R.gold, { flat: 0.6 }); PF.px(p, 9, 7, R.gold[3]); },
+  iAnkh: p => { PF.ellipse(p, 8, 4.5, 3.4, 3.6, R.gold); PF.ellipse(p, 8, 4.5, 1.5, 1.9, R.cape, { flat: 0.2, rim: false });
+    PF.box(p, 6.8, 7.5, 2.6, 8, R.gold, { r: 0.8 }); PF.box(p, 2.5, 8, 11, 2.6, R.gold, { r: 0.8 }); PF.px(p, 7, 2, '#ffffff'); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -507,6 +521,7 @@ const SPRITES = {
   potion:   { n: 1, make: mkPotion },
   chest:    { n: 1, make: mkChest },
   magnet:   { n: 1, make: mkCompass },
+  coin:     { n: 4, make: mkCoin },
   bolt:     { n: 1, make: mkBolt },
   axe:      { n: 1, make: mkAxe },
   blade:    { n: 1, make: mkBlade },

@@ -14,6 +14,8 @@ function createGame(seed, opts = {}) {
     t: 0,
     rng: makeRng(seed ?? (Date.now() & 0x7fffffff)),
     god: !!opts.god,
+    meta: opts.meta || {},             // shrine levels bought between runs
+    gold: 0, revivesUsed: 0,
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, moving: false, iframes: 0, hurt: 0 },
@@ -27,6 +29,7 @@ function createGame(seed, opts = {}) {
   };
   addWeapon(s, 'bolt');
   recalcStats(s);
+  s.hero.hp = s.hero.maxHp;
   return s;
 }
 
@@ -49,6 +52,7 @@ function addWeapon(s, id) {
 
 function recalcStats(s) {
   const st = { ...BASE_STATS };
+  for (const id in s.meta) if (SHRINE[id]) st[SHRINE[id].stat] += SHRINE[id].per * Math.min(s.meta[id], SHRINE[id].max);
   for (const id in s.passives) {
     const p = PASSIVES[id];
     st[p.stat] += p.per * s.passives[id];
@@ -92,6 +96,17 @@ function stepGame(s, dt, input) {
   if (s.boss && s.boss.dead) s.boss = null;
 
   if (s.god) h.hp = h.maxHp;
+  if (h.hp <= 0 && s.revivesUsed < s.stats.revives) {
+    s.revivesUsed++;
+    h.hp = h.maxHp * 0.5; h.iframes = 2.5;
+    for (const e of s.enemies) {
+      if (e.boss) continue;
+      const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 90) { e.kbx += dx / d * 420; e.kby += dy / d * 420; }
+    }
+    addFx(s, { type: 'ring', x: h.x, y: h.y, r: 90, c: '#ffffff', t: 0, life: 0.7 });
+    s.events.push('revive');
+  }
   if (h.hp <= 0) {
     h.hp = 0; s.over = true; s.events.push('gameover');
     for (let i = 0; i < 30; i++) {
@@ -253,7 +268,7 @@ function enemySystem(s, dt) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
-  const crit = s.rng() < CONFIG.critChance;
+  const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   e.hp -= dmg; e.flash = 0.1;
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
@@ -265,6 +280,9 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 function killEnemy(s, e) {
   e.dead = true; s.kills++;
   dropGem(s, e.x, e.y, e.xp);
+  const G = CONFIG.gold;
+  if (e.boss || e.elite) s.pickups.push({ kind: 'coin', x: e.x + 8, y: e.y + 4, v: e.boss ? G.boss : G.elite });
+  else if (s.rng() < G.coinChance) s.pickups.push({ kind: 'coin', x: e.x + 3, y: e.y, v: G.coinMin + Math.floor(s.rng() * (G.coinMax - G.coinMin + 1)) });
   if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
@@ -501,7 +519,7 @@ function pickupSystem(s, dt) {
     const g = s.gems[i];
     if (pull(g)) {
       s.gems.splice(i, 1);
-      gainXp(s, g.v);
+      gainXp(s, g.v * s.stats.growth);
       s.events.push('gem');
       const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
       for (let k = 0; k < 2; k++) addFx(s, { type: 'spark', x: h.x + (s.rng() - 0.5) * 6, y: h.y - 2, vx: (s.rng() - 0.5) * 30, vy: -30 - s.rng() * 30, c, t: 0, life: 0.35 });
@@ -512,14 +530,26 @@ function pickupSystem(s, dt) {
     if (pull(p)) {
       s.pickups.splice(i, 1);
       if (p.kind === 'potion') { h.hp = Math.min(h.maxHp, h.hp + 30); s.events.push('heal'); }
-      if (p.kind === 'chest') { s.pendingChests++; s.events.push('chest'); }
+      if (p.kind === 'chest') {
+        s.pendingChests++; s.events.push('chest');
+        const [a, b] = CONFIG.gold.chest;
+        addGold(s, a + Math.floor(s.rng() * (b - a + 1)));
+      }
+      if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
       if (p.kind === 'magnet') {
         for (const g of s.gems) { g.mag = true; g.age = 0; }
+        for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 120, c: '#93d2ff', t: 0, life: 0.6 });
         s.events.push('magnet');
       }
     }
   }
+}
+
+function addGold(s, v) {
+  const g = Math.max(1, Math.round(v * s.stats.greed));
+  s.gold += g;
+  addFx(s, { type: 'num', x: s.hero.x, y: s.hero.y - 14, v: g, gold: true, t: 0, life: 0.7 });
 }
 
 function gainXp(s, v) {
@@ -655,4 +685,20 @@ function applyUpgrade(s, c) {
     recalcStats(s);
     if (c.id === 'heart') h.hp = Math.min(h.maxHp, h.hp + 20);
   }
+}
+
+// ---------- shrine (meta progression) ----------
+// meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
+
+function shrineCanBuy(meta, id) {
+  const lvl = meta.levels[id] || 0, def = SHRINE[id];
+  return lvl < def.max && meta.gold >= shrineCost(id, lvl + 1);
+}
+
+function shrineBuy(meta, id) {
+  if (!shrineCanBuy(meta, id)) return false;
+  const lvl = meta.levels[id] || 0;
+  meta.gold -= shrineCost(id, lvl + 1);
+  meta.levels[id] = lvl + 1;
+  return true;
 }
