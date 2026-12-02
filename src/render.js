@@ -822,7 +822,10 @@ function createRenderer(canvas) {
           l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
           continue;
         }
-        const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
+        for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
+          spr(HEROES[s.heroId].sprite, 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
+        }
+        const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
         drawHammer(X, Y, s, h, sx, sy);

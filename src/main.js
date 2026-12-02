@@ -9,7 +9,7 @@ const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPa
 const STEP = 1 / 60;
 
 // control and screen options (Настройки), kept apart from the progress in sr_opts
-const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true };
+const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true, dashLeft: false };
 const JOY_R = [36, 46, 58], JOY_SIZE = ['маленький', 'средний', 'большой'];
 let opts = { ...OPTS0 };
 try {
@@ -17,7 +17,7 @@ try {
   if (o && typeof o === 'object') for (const k in OPTS0) if (typeof o[k] === typeof OPTS0[k]) opts[k] = o[k];
   opts.joySize = Math.max(0, Math.min(2, Math.round(opts.joySize)));
 } catch (_) {}
-function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life }); }
+function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life }); $('dashBtn').classList.toggle('left', opts.dashLeft); }
 function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)); } catch (_) {} applyOpts(); }
 applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
@@ -459,6 +459,7 @@ function showSettings(back) {
     ${sfx.canVibe ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
     <p class="bsec">Управление</p>
     <div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>
+    ${optBtn('dashLeft')}
     <p class="bsec">Экран</p>
     <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
     <div class="row2">${optBtn('nums')}${optBtn('life')}</div>
@@ -471,6 +472,7 @@ function showSettings(back) {
     const k = b.dataset.opt;
     if (k === 'joy') opts.joy = opts.joy === 'follow' ? 'fixed' : 'follow';
     else if (k === 'joySize') opts.joySize = (opts.joySize + 1) % 3;
+    else if (k === 'dashLeft') opts.dashLeft = !opts.dashLeft;
     else opts[k] = !opts[k];
     saveOpts(); sfx.play('gem'); showSettings(back);
   });
@@ -485,9 +487,9 @@ function showSettings(back) {
 }
 
 // a two-line settings button: what it is, and its value
-const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность' };
+const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', dashLeft: 'Кнопка рывка', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность' };
 function optBtn(k) {
-  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : onOff(opts[k]);
+  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : k === 'dashLeft' ? (opts.dashLeft ? 'слева' : 'справа') : onOff(opts[k]);
   return `<button class="btn ghost opt" data-opt="${k}"><small>${OPT_LABEL[k]}</small>${v}</button>`;
 }
 
@@ -991,6 +993,7 @@ function stayForNight() {
 const timesWord = n => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'раза' : 'раз';
 
 $('pauseBtn').onclick = () => { if (mode === 'play') showPause(); };
+$('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode === 'play') input.pressDash(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') showPause();
   else if (document.hidden) persistRun();
@@ -1011,6 +1014,8 @@ function updateHud() {
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
       Object.entries(g.passives).map(([id, lv]) => `<span class="slot p"><img src="${icon(PASSIVES[id].icon)}" alt=""><i>${lv}</i></span>`).join('');
   }
+  const dk = Math.max(0, g.dashCd || 0) / CONFIG.dash.cd;   // Рывок: the dark sweep shrinks as the dash comes back
+  if (dk !== dashShown) { dashShown = dk; $('dashBtn').style.setProperty('--cd', (dk * 360).toFixed(0) + 'deg'); $('dashBtn').classList.toggle('ready', dk === 0); }
   const b = g.boss, lord = b && ENEMIES[b.type].final;
   $('bossbar').hidden = !b;
   if (lord && !$('bossbar').classList.contains('lord')) {   // the Dusk Lord's bar is cut where his stages change
@@ -1149,6 +1154,7 @@ function handleEvents() {
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
+    else if (ev === 'hurt') wantTip('dash', 0.8);
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
@@ -1161,9 +1167,23 @@ function handleEvents() {
   game.events.length = 0;
 }
 
+let dashReq = false, dashShown = -1;   // a dash asked for between steps waits for the next one
+// ?fps in the address: a corner readout of frames per second and the ms a frame spends simulating and drawing
+const PERF = /[?&]fps\b/.test(location.search) ? { n: 0, step: 0, draw: 0, worst: 0, t0: performance.now() } : null;
+function perfTick(now, a, b, c) {
+  PERF.n++; PERF.step += b - a; PERF.draw += c - b; PERF.worst = Math.max(PERF.worst, c - a);
+  if (now - PERF.t0 < 1000) return;
+  const n = PERF.n, st = { fps: Math.round(n * 1000 / (now - PERF.t0)), step: +(PERF.step / n).toFixed(2), draw: +(PERF.draw / n).toFixed(2), worst: +PERF.worst.toFixed(1),
+    foes: game ? game.enemies.length : 0, shots: game ? game.projectiles.length : 0, fx: game ? game.fx.length : 0 };
+  window.__perf = st;
+  if (!PERF.el) { PERF.el = document.createElement('div'); PERF.el.id = 'perf'; document.body.appendChild(PERF.el); }
+  PERF.el.textContent = `${st.fps} к/с · сим ${st.step} мс · рисунок ${st.draw} мс · худший ${st.worst} мс · враги ${st.foes} · снаряды ${st.shots} · fx ${st.fx}`;
+  PERF.n = PERF.step = PERF.draw = PERF.worst = 0; PERF.t0 = now;
+}
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  const pa = PERF && performance.now();
   let dim = 0;
   if (mode === 'play') {
     acc += dt;
@@ -1171,8 +1191,10 @@ function frame(now) {
     updateTips(dt, mv);
     if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); }
     if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
+    if (input.takeDash()) dashReq = true;
     while (acc >= STEP) {
-      stepGame(game, STEP, input.get());
+      stepGame(game, STEP, dashReq ? { ...input.get(), dash: true } : input.get());
+      dashReq = false;
       acc -= STEP;
       if (game.over) { acc = 0; break; }
     }
@@ -1197,8 +1219,9 @@ function frame(now) {
     demo.events.length = 0;
   }
   if ((mode === 'play') !== tip.shown) { tip.shown = mode === 'play'; $('tip').style.visibility = tip.shown ? '' : 'hidden'; }
-  const shown = mode === 'menu' ? demo : game;
+  const shown = mode === 'menu' ? demo : game, pb = PERF && performance.now();
   renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won && !game.endless ? 0.4 : 1) : dim);
+  if (PERF) perfTick(now, pa, pb, performance.now());
   requestAnimationFrame(frame);
 }
 
@@ -1208,6 +1231,7 @@ window.addEventListener('pointerdown', firstGesture);
 window.addEventListener('keydown', firstGesture);
 
 $('skull').src = icon('iSkull');
+$('dashIcon').src = icon('iHaste');
 $('coinIcon').src = icon('iCoin');
 window.addEventListener('resize', () => renderer.resize());
 window.addEventListener('pagehide', persistRun);

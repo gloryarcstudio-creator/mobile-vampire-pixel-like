@@ -25,7 +25,7 @@ function createGame(seed, opts = {}) {
     daily: opts.daily || null, dailyBonus: !!opts.dailyBonus,   // date key of a Вызов дня run, first run of that day
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
-            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0 },
+            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
@@ -40,7 +40,7 @@ function createGame(seed, opts = {}) {
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
-    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
+    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, dashCd: 0,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -116,6 +116,21 @@ function recalcStats(s) {
   h.hp = Math.min(h.hp, h.maxHp);
 }
 
+// Рывок: a short dash along the stick, or where the hero faces when it is let go; the hero cannot be hurt meanwhile
+function dashHero(s, ix, iy) {
+  const h = s.hero, D = CONFIG.dash;
+  if (s.dashCd > 0 || h.dashT > 0) return false;
+  let l = Math.hypot(ix, iy);
+  if (l < 0.2) { ix = h.moving ? h.dirX : h.facing || 1; iy = h.moving ? h.dirY : 0; l = Math.hypot(ix, iy) || 1; }
+  h.dashX = ix / l; h.dashY = iy / l; h.dashT = D.dur;
+  h.iframes = Math.max(h.iframes, D.iframes);
+  s.dashCd = D.cd; s.dashes = (s.dashes || 0) + 1;
+  if (Math.abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
+  addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 4, t: 0, life: 0.35 });
+  s.events.push('dash');
+  return true;
+}
+
 // ---------- main step ----------
 
 function stepGame(s, dt, input) {
@@ -130,7 +145,13 @@ function stepGame(s, dt, input) {
   if (h.chillT > 0) h.chillT -= dt;
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
-  h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt;   // Метель blows the hero along
+  if (s.dashCd > 0) s.dashCd -= dt;
+  if (input.dash) dashHero(s, ix, iy);
+  if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
+    const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
+    h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
+    if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
+  } else { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
@@ -1858,6 +1879,7 @@ function loadRun(json) {
   s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
+  s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);

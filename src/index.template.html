@@ -41,6 +41,12 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 .xp.flash{animation:xpFlash .6s steps(6)}
 @keyframes xpFlash{0%,50%{box-shadow:0 0 0 2px #fff,0 0 12px 2px var(--gold)}100%{box-shadow:0 0 0 2px var(--gold2)}}
 @media (prefers-reduced-motion:reduce){#banner.show,.xp.flash{animation:none}}
+#perf{position:fixed;left:4px;bottom:4px;z-index:99;padding:3px 5px;background:rgba(0,0,0,.65);color:#9fe8ff;font:10px/1.3 monospace;pointer-events:none;max-width:calc(100% - 8px)}
+#dashBtn{-webkit-tap-highlight-color:transparent;outline:none;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:3px solid var(--edge);background:conic-gradient(rgba(8,5,18,.88) var(--cd,0deg),rgba(84,62,150,.88) 0);box-shadow:0 0 0 2px var(--gold2);pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;cursor:pointer}
+#dashBtn.left{right:auto;left:max(16px,env(safe-area-inset-left,0px))}
+#dashBtn img{width:32px;height:32px;image-rendering:pixelated;opacity:.55}
+#dashBtn.ready{box-shadow:0 0 0 2px var(--gold),0 0 12px rgba(255,213,74,.45)}
+#dashBtn.ready img{opacity:1}
 #bossbar{margin:10px auto 0;max-width:320px;text-align:center}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 #bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
@@ -338,6 +344,7 @@ h2.dead{color:var(--red)}
     <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
     <div id="vowbar" hidden><span id="vowtext">Обет</span><div><i id="vowfill"></i><i id="vowtime"></i></div></div>
     <div id="banner" hidden></div>
+    <button id="dashBtn" aria-label="Рывок"><img id="dashIcon" alt=""></button>
   </div>
   <div id="tip" hidden></div>
   <div id="overlay" hidden><div class="panel" id="panel"></div></div>

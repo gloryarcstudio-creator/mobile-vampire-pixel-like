@@ -63,12 +63,20 @@ const META = {
   await p.tap('.opt[data-opt="life"]'); await wait(200);
   check('погоду и живность можно выключить', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').life === false));
   await p.tap('.opt[data-opt="life"]'); await wait(200);
+  await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
+  check('кнопку рывка можно перенести влево', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').dashLeft === true && document.getElementById('dashBtn').classList.contains('left')));
+  await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
   await p.tap('#setBack'); await wait(200);
 
   // 2. a run: level-up cards, reroll, banish, taking a card
   await p.tap('#startBtn'); await wait(250);
   await p.tap('.hrow.sel .pick'); await wait(400);
   check('забег начался', await game(() => !!window.__sr.game && window.__sr.game.heroId === 'warden'));
+  // Рывок: the button throws the hero a short way and starts the cooldown sweep
+  const dx0 = await game(() => ({ x: window.__sr.game.hero.x, y: window.__sr.game.hero.y }));
+  await p.tap('#dashBtn'); await wait(300);
+  const dash = await game(p0 => { const g = window.__sr.game; return { d: Math.round(Math.hypot(g.hero.x - p0.x, g.hero.y - p0.y)), cd: g.dashCd, sweep: document.getElementById('dashBtn').style.getPropertyValue('--cd') }; }, dx0);
+  check('рывок: бросок героя и перезарядка на кнопке', dash.d >= 35 && dash.cd > 0 && parseInt(dash.sweep) > 0, JSON.stringify(dash));
   await game(() => { const g = window.__sr.game; g.god = true; g.propT = 1e9; g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 }); });
   await wait(1300);
   check('карточки нового уровня', await game(() => document.querySelectorAll('.card').length === 3));

@@ -4,6 +4,7 @@
 
 function createInput(el, { onPause } = {}) {
   const keys = new Set();
+  let dashWanted = false;   // Рывок: the button or Space asked for a dash; the next simulation step takes it
   const joy = { active: false, id: null, ox: 0, oy: 0, kx: 0, ky: 0, R: 46, mode: 'follow' };
 
   el.addEventListener('pointerdown', e => {
@@ -32,6 +33,7 @@ function createInput(el, { onPause } = {}) {
   window.addEventListener('keydown', e => {
     if (MAP[e.code]) { keys.add(MAP[e.code]); e.preventDefault(); }
     if ((e.code === 'Escape' || e.code === 'KeyP') && onPause) onPause();
+    if ((e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) { dashWanted = true; e.preventDefault(); }
   });
   window.addEventListener('keyup', e => { if (MAP[e.code]) keys.delete(MAP[e.code]); });
   window.addEventListener('blur', () => { keys.clear(); joy.active = false; });
@@ -49,8 +51,10 @@ function createInput(el, { onPause } = {}) {
     return { x, y };
   }
 
-  function reset() { keys.clear(); joy.active = false; joy.id = null; }
+  function reset() { keys.clear(); joy.active = false; joy.id = null; dashWanted = false; }
+  function pressDash() { dashWanted = true; }
+  function takeDash() { const d = dashWanted; dashWanted = false; return d; }
   function setMode(mode, R) { joy.mode = mode === 'fixed' ? 'fixed' : 'follow'; joy.R = R || 46; }
 
-  return { get, joy, reset, setMode };
+  return { get, joy, reset, setMode, pressDash, takeDash };
 }

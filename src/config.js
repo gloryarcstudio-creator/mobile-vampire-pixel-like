@@ -5,6 +5,7 @@ const CONFIG = {
   targetViewWidth: 300,        // render pixels across the short side of the screen
   pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
   hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
+  dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3 },   // Рывок: a short dash the player triggers, untouchable for a moment
   maxEnemies: 320,
   maxGems: 220,
   maxWeapons: 4,
@@ -474,6 +475,7 @@ const TIPS = {
   move:   { run: true, text: 'Веди пальцем в любом месте экрана, чтобы идти', desk: 'Ходи на WASD или стрелках' },
   auto:   { run: true, text: 'Оружие бьёт само. Твоё дело не попасться толпе' },
   gems:   { run: true, text: 'Собирай кристаллы: они дают новый уровень' },
+  dash:   { run: true, text: 'Кнопка справа внизу — рывок: короткий бросок, во время которого тебя не задеть', desk: 'Пробел — рывок: короткий бросок, во время которого тебя не задеть' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },

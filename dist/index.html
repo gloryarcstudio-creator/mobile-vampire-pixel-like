@@ -41,6 +41,12 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 .xp.flash{animation:xpFlash .6s steps(6)}
 @keyframes xpFlash{0%,50%{box-shadow:0 0 0 2px #fff,0 0 12px 2px var(--gold)}100%{box-shadow:0 0 0 2px var(--gold2)}}
 @media (prefers-reduced-motion:reduce){#banner.show,.xp.flash{animation:none}}
+#perf{position:fixed;left:4px;bottom:4px;z-index:99;padding:3px 5px;background:rgba(0,0,0,.65);color:#9fe8ff;font:10px/1.3 monospace;pointer-events:none;max-width:calc(100% - 8px)}
+#dashBtn{-webkit-tap-highlight-color:transparent;outline:none;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:3px solid var(--edge);background:conic-gradient(rgba(8,5,18,.88) var(--cd,0deg),rgba(84,62,150,.88) 0);box-shadow:0 0 0 2px var(--gold2);pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;cursor:pointer}
+#dashBtn.left{right:auto;left:max(16px,env(safe-area-inset-left,0px))}
+#dashBtn img{width:32px;height:32px;image-rendering:pixelated;opacity:.55}
+#dashBtn.ready{box-shadow:0 0 0 2px var(--gold),0 0 12px rgba(255,213,74,.45)}
+#dashBtn.ready img{opacity:1}
 #bossbar{margin:10px auto 0;max-width:320px;text-align:center}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 #bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
@@ -338,6 +344,7 @@ h2.dead{color:var(--red)}
     <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
     <div id="vowbar" hidden><span id="vowtext">Обет</span><div><i id="vowfill"></i><i id="vowtime"></i></div></div>
     <div id="banner" hidden></div>
+    <button id="dashBtn" aria-label="Рывок"><img id="dashIcon" alt=""></button>
   </div>
   <div id="tip" hidden></div>
   <div id="overlay" hidden><div class="panel" id="panel"></div></div>
@@ -353,6 +360,7 @@ const CONFIG = {
   targetViewWidth: 300,        // render pixels across the short side of the screen
   pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
   hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
+  dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3 },   // Рывок: a short dash the player triggers, untouchable for a moment
   maxEnemies: 320,
   maxGems: 220,
   maxWeapons: 4,
@@ -822,6 +830,7 @@ const TIPS = {
   move:   { run: true, text: 'Веди пальцем в любом месте экрана, чтобы идти', desk: 'Ходи на WASD или стрелках' },
   auto:   { run: true, text: 'Оружие бьёт само. Твоё дело не попасться толпе' },
   gems:   { run: true, text: 'Собирай кристаллы: они дают новый уровень' },
+  dash:   { run: true, text: 'Кнопка справа внизу — рывок: короткий бросок, во время которого тебя не задеть', desk: 'Пробел — рывок: короткий бросок, во время которого тебя не задеть' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
@@ -3093,7 +3102,7 @@ function createGame(seed, opts = {}) {
     daily: opts.daily || null, dailyBonus: !!opts.dailyBonus,   // date key of a Вызов дня run, first run of that day
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
-            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0 },
+            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
@@ -3108,7 +3117,7 @@ function createGame(seed, opts = {}) {
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
-    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
+    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, dashCd: 0,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -3184,6 +3193,21 @@ function recalcStats(s) {
   h.hp = Math.min(h.hp, h.maxHp);
 }
 
+// Рывок: a short dash along the stick, or where the hero faces when it is let go; the hero cannot be hurt meanwhile
+function dashHero(s, ix, iy) {
+  const h = s.hero, D = CONFIG.dash;
+  if (s.dashCd > 0 || h.dashT > 0) return false;
+  let l = Math.hypot(ix, iy);
+  if (l < 0.2) { ix = h.moving ? h.dirX : h.facing || 1; iy = h.moving ? h.dirY : 0; l = Math.hypot(ix, iy) || 1; }
+  h.dashX = ix / l; h.dashY = iy / l; h.dashT = D.dur;
+  h.iframes = Math.max(h.iframes, D.iframes);
+  s.dashCd = D.cd; s.dashes = (s.dashes || 0) + 1;
+  if (Math.abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
+  addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 4, t: 0, life: 0.35 });
+  s.events.push('dash');
+  return true;
+}
+
 // ---------- main step ----------
 
 function stepGame(s, dt, input) {
@@ -3198,7 +3222,13 @@ function stepGame(s, dt, input) {
   if (h.chillT > 0) h.chillT -= dt;
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
-  h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt;   // Метель blows the hero along
+  if (s.dashCd > 0) s.dashCd -= dt;
+  if (input.dash) dashHero(s, ix, iy);
+  if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
+    const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
+    h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
+    if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
+  } else { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
@@ -4926,6 +4956,7 @@ function loadRun(json) {
   s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
+  s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
@@ -5946,7 +5977,10 @@ function createRenderer(canvas) {
           l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
           continue;
         }
-        const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
+        for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
+          spr(HEROES[s.heroId].sprite, 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
+        }
+        const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
         drawHammer(X, Y, s, h, sx, sy);
@@ -6512,6 +6546,7 @@ function createRenderer(canvas) {
 
 function createInput(el, { onPause } = {}) {
   const keys = new Set();
+  let dashWanted = false;   // Рывок: the button or Space asked for a dash; the next simulation step takes it
   const joy = { active: false, id: null, ox: 0, oy: 0, kx: 0, ky: 0, R: 46, mode: 'follow' };
 
   el.addEventListener('pointerdown', e => {
@@ -6540,6 +6575,7 @@ function createInput(el, { onPause } = {}) {
   window.addEventListener('keydown', e => {
     if (MAP[e.code]) { keys.add(MAP[e.code]); e.preventDefault(); }
     if ((e.code === 'Escape' || e.code === 'KeyP') && onPause) onPause();
+    if ((e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) { dashWanted = true; e.preventDefault(); }
   });
   window.addEventListener('keyup', e => { if (MAP[e.code]) keys.delete(MAP[e.code]); });
   window.addEventListener('blur', () => { keys.clear(); joy.active = false; });
@@ -6557,10 +6593,12 @@ function createInput(el, { onPause } = {}) {
     return { x, y };
   }
 
-  function reset() { keys.clear(); joy.active = false; joy.id = null; }
+  function reset() { keys.clear(); joy.active = false; joy.id = null; dashWanted = false; }
+  function pressDash() { dashWanted = true; }
+  function takeDash() { const d = dashWanted; dashWanted = false; return d; }
   function setMode(mode, R) { joy.mode = mode === 'fixed' ? 'fixed' : 'follow'; joy.R = R || 46; }
 
-  return { get, joy, reset, setMode };
+  return { get, joy, reset, setMode, pressDash, takeDash };
 }
 // ---- audio.js ----
 // audio.js — tiny synthesized sound effects (WebAudio), throttled per sound.
@@ -6717,6 +6755,7 @@ function createAudio() {
     lordrise:[500, () => { tone(130, 65, 0.6, 'sawtooth', 0.055); tone(196, 98, 0.5, 'square', 0.03, 0.06); }],
     lordaim: [300, () => { tone(70, 140, 0.8, 'sawtooth', 0.04); }],   // a growl that rises while he aims
     lordrush:[300, () => { tone(900, 120, 0.35, 'sawtooth', 0.035); tone(80, 40, 0.4, 'square', 0.04, 0.02); }],
+    dash:    [150, () => { tone(320, 1400, 0.12, 'triangle', 0.035); tone(160, 90, 0.1, 'sine', 0.03, 0.02); }],   // Рывок: a quick whoosh
     lordwave:[600, () => { tone(220, 40, 1.1, 'sawtooth', 0.045); tone(330, 60, 0.9, 'triangle', 0.03, 0.1); }],   // the small fry melt away
     lordfade:[400, () => { tone(500, 90, 0.55, 'sine', 0.035); }],
     lordstep:[400, () => { tone(60, 180, 0.3, 'sawtooth', 0.04); tone(700, 300, 0.2, 'triangle', 0.025, 0.05); }],
@@ -6838,7 +6877,7 @@ const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPa
 const STEP = 1 / 60;
 
 // control and screen options (Настройки), kept apart from the progress in sr_opts
-const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true };
+const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true, dashLeft: false };
 const JOY_R = [36, 46, 58], JOY_SIZE = ['маленький', 'средний', 'большой'];
 let opts = { ...OPTS0 };
 try {
@@ -6846,7 +6885,7 @@ try {
   if (o && typeof o === 'object') for (const k in OPTS0) if (typeof o[k] === typeof OPTS0[k]) opts[k] = o[k];
   opts.joySize = Math.max(0, Math.min(2, Math.round(opts.joySize)));
 } catch (_) {}
-function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life }); }
+function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life }); $('dashBtn').classList.toggle('left', opts.dashLeft); }
 function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)); } catch (_) {} applyOpts(); }
 applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
@@ -7288,6 +7327,7 @@ function showSettings(back) {
     ${sfx.canVibe ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
     <p class="bsec">Управление</p>
     <div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>
+    ${optBtn('dashLeft')}
     <p class="bsec">Экран</p>
     <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
     <div class="row2">${optBtn('nums')}${optBtn('life')}</div>
@@ -7300,6 +7340,7 @@ function showSettings(back) {
     const k = b.dataset.opt;
     if (k === 'joy') opts.joy = opts.joy === 'follow' ? 'fixed' : 'follow';
     else if (k === 'joySize') opts.joySize = (opts.joySize + 1) % 3;
+    else if (k === 'dashLeft') opts.dashLeft = !opts.dashLeft;
     else opts[k] = !opts[k];
     saveOpts(); sfx.play('gem'); showSettings(back);
   });
@@ -7314,9 +7355,9 @@ function showSettings(back) {
 }
 
 // a two-line settings button: what it is, and its value
-const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность' };
+const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', dashLeft: 'Кнопка рывка', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность' };
 function optBtn(k) {
-  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : onOff(opts[k]);
+  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : k === 'dashLeft' ? (opts.dashLeft ? 'слева' : 'справа') : onOff(opts[k]);
   return `<button class="btn ghost opt" data-opt="${k}"><small>${OPT_LABEL[k]}</small>${v}</button>`;
 }
 
@@ -7820,6 +7861,7 @@ function stayForNight() {
 const timesWord = n => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'раза' : 'раз';
 
 $('pauseBtn').onclick = () => { if (mode === 'play') showPause(); };
+$('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode === 'play') input.pressDash(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') showPause();
   else if (document.hidden) persistRun();
@@ -7840,6 +7882,8 @@ function updateHud() {
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
       Object.entries(g.passives).map(([id, lv]) => `<span class="slot p"><img src="${icon(PASSIVES[id].icon)}" alt=""><i>${lv}</i></span>`).join('');
   }
+  const dk = Math.max(0, g.dashCd || 0) / CONFIG.dash.cd;   // Рывок: the dark sweep shrinks as the dash comes back
+  if (dk !== dashShown) { dashShown = dk; $('dashBtn').style.setProperty('--cd', (dk * 360).toFixed(0) + 'deg'); $('dashBtn').classList.toggle('ready', dk === 0); }
   const b = g.boss, lord = b && ENEMIES[b.type].final;
   $('bossbar').hidden = !b;
   if (lord && !$('bossbar').classList.contains('lord')) {   // the Dusk Lord's bar is cut where his stages change
@@ -7978,6 +8022,7 @@ function handleEvents() {
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
+    else if (ev === 'hurt') wantTip('dash', 0.8);
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
@@ -7990,9 +8035,23 @@ function handleEvents() {
   game.events.length = 0;
 }
 
+let dashReq = false, dashShown = -1;   // a dash asked for between steps waits for the next one
+// ?fps in the address: a corner readout of frames per second and the ms a frame spends simulating and drawing
+const PERF = /[?&]fps\b/.test(location.search) ? { n: 0, step: 0, draw: 0, worst: 0, t0: performance.now() } : null;
+function perfTick(now, a, b, c) {
+  PERF.n++; PERF.step += b - a; PERF.draw += c - b; PERF.worst = Math.max(PERF.worst, c - a);
+  if (now - PERF.t0 < 1000) return;
+  const n = PERF.n, st = { fps: Math.round(n * 1000 / (now - PERF.t0)), step: +(PERF.step / n).toFixed(2), draw: +(PERF.draw / n).toFixed(2), worst: +PERF.worst.toFixed(1),
+    foes: game ? game.enemies.length : 0, shots: game ? game.projectiles.length : 0, fx: game ? game.fx.length : 0 };
+  window.__perf = st;
+  if (!PERF.el) { PERF.el = document.createElement('div'); PERF.el.id = 'perf'; document.body.appendChild(PERF.el); }
+  PERF.el.textContent = `${st.fps} к/с · сим ${st.step} мс · рисунок ${st.draw} мс · худший ${st.worst} мс · враги ${st.foes} · снаряды ${st.shots} · fx ${st.fx}`;
+  PERF.n = PERF.step = PERF.draw = PERF.worst = 0; PERF.t0 = now;
+}
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  const pa = PERF && performance.now();
   let dim = 0;
   if (mode === 'play') {
     acc += dt;
@@ -8000,8 +8059,10 @@ function frame(now) {
     updateTips(dt, mv);
     if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); }
     if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
+    if (input.takeDash()) dashReq = true;
     while (acc >= STEP) {
-      stepGame(game, STEP, input.get());
+      stepGame(game, STEP, dashReq ? { ...input.get(), dash: true } : input.get());
+      dashReq = false;
       acc -= STEP;
       if (game.over) { acc = 0; break; }
     }
@@ -8026,8 +8087,9 @@ function frame(now) {
     demo.events.length = 0;
   }
   if ((mode === 'play') !== tip.shown) { tip.shown = mode === 'play'; $('tip').style.visibility = tip.shown ? '' : 'hidden'; }
-  const shown = mode === 'menu' ? demo : game;
+  const shown = mode === 'menu' ? demo : game, pb = PERF && performance.now();
   renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won && !game.endless ? 0.4 : 1) : dim);
+  if (PERF) perfTick(now, pa, pb, performance.now());
   requestAnimationFrame(frame);
 }
 
@@ -8037,6 +8099,7 @@ window.addEventListener('pointerdown', firstGesture);
 window.addEventListener('keydown', firstGesture);
 
 $('skull').src = icon('iSkull');
+$('dashIcon').src = icon('iHaste');
 $('coinIcon').src = icon('iCoin');
 window.addEventListener('resize', () => renderer.resize());
 window.addEventListener('pagehide', persistRun);
