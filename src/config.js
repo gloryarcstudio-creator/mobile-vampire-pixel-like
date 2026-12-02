@@ -48,6 +48,9 @@ const CONFIG = {
   // usual number of them (kills per second, smoothed) in time drops a chest and coins. A missed vow costs nothing.
   // Туманная топь: Прилив. Every `every` s for `dur` s the mire swells to (1 + `grow`) of its size over `ramp` s and sinks
   // back at the end; as it rises, `rise` drowned climb out of the pools nearest the hero (but not right beside him)
+  // Сумеречное стадо (forest): a few times a run a herd of twilight stags gallops across the field along a marked lane, in `waves`
+  // passes; foes caught on it are trampled (elites and guardians only lose a share of their health), the hero is hurt once per pass
+  herd: { first: 230, every: 150, waves: 3, warn: 1.7, gap: 0.9, n: 7, speed: 140, half: 16, aim: 8, spread: 90, r: 7, edge: 40, hurt: 12, elite: 0.3, boss: 0.06, kb: 120 },
   tide: { first: 240, every: 150, dur: 16, ramp: 3, grow: 0.5, rise: 3, near: 30, far: 150 },
   // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
   // the hero at `push` (quicker downwind, slower against it), carries crystals at `gems` and blows floating enemies along
@@ -347,7 +350,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 const MAPS = {
-  forest: { name: 'Сумеречный лес', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж.', cost: 0,
+  forest: { name: 'Сумеречный лес', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar'], swarm: ['bat', 'wraith'], boss: 'golem',
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
@@ -416,6 +419,7 @@ const TIPS = {
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
@@ -450,6 +454,7 @@ const ACHIEVEMENTS = {
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с каждым из четырёх даров за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
+  trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
   rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };

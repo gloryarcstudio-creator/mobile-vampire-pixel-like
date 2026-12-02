@@ -529,6 +529,31 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    // Сумеречное стадо: the lane the stags will take. While they gather, dust lines march along its edges,
+    // arrows point the way and a dust cloud swells at the edge they come from; once they run, a dusty trail
+    if (s.herd) {
+      const g = s.herd, Hd = CONFIG.herd, cy = Math.round(Y(g.y)), hh = Math.round(Hd.half * PPU), dir = g.dir;
+      if (cy > -hh - 20 && cy < H + hh + 20) {
+        const k = g.deer ? 1 : Math.max(0, Math.min(1, 1 - (g.go - s.t) / Hd.warn)), blink = g.deer ? 0.55 : 0.8 + 0.2 * Math.sin(s.t * (8 + k * 14));
+        l.fillStyle = `rgba(150,140,220,${(0.1 + 0.12 * k).toFixed(3)})`; l.fillRect(0, cy - hh, W, hh * 2);
+        const march = Math.floor(s.t * 40) % 9;
+        l.fillStyle = `rgba(232,224,255,${((0.5 + 0.4 * k) * blink).toFixed(3)})`;
+        for (let x = -9; x < W + 9; x += 9) {   // dust lines marching the way the herd will run
+          const xx = dir > 0 ? x + march : x - march;
+          l.fillRect(xx, cy - hh, 5, 2); l.fillRect(xx, cy + hh - 2, 5, 2);
+        }
+        if (!g.deer) for (let x = -32; x < W + 32; x += 32) {   // pixel chevrons pointing the way
+          const xx = Math.round(x + ((s.t * 60) % 32) * dir);
+          for (let j = -3; j <= 3; j++) l.fillRect(xx + (3 - Math.abs(j)) * dir, cy + j, 2, 1);
+        }
+        const ex = dir > 0 ? 0 : W, grow = g.deer ? 1 : k;   // the cloud at the edge they come from
+        for (let i = 0; i < 6; i++) {
+          const r = (5 + (i % 3) * 3) * (0.5 + grow * 0.7), px = ex + dir * (Math.abs(Math.sin(i * 1.7 + s.t * 3)) * 14 * grow - 4), py = cy + (i / 5 - 0.5) * hh * 1.6;
+          pxEllipse(l, px, py, r, r * 0.7, `rgba(200,190,235,${(0.18 + 0.2 * grow).toFixed(3)})`);
+        }
+      }
+    }
+
     // charge lanes: telegraph where a winding-up enemy is about to dash
     for (const e of s.enemies) {
       if (e.state !== 'windup') continue;
@@ -548,6 +573,7 @@ function createRenderer(canvas) {
     for (const p of s.props) if (!p.dead) actors.push(p);
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
+    if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
     actors.sort((a, b) => a.y - b.y);
@@ -595,6 +621,23 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
         if (p.run) for (const [o, al2] of [[7, 0.12], [3.5, 0.22]]) spr(name, Math.floor(s.t * 12), sx - p.face * o, sy, p.face < 0, false, al2);
         spr(name, p.run ? Math.floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
+        continue;
+      }
+      if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
+        const d = a.stag, dir = s.herd.dir, sx = X(d.x), sy = Y(d.y) - 6;
+        if (sx < -40 || sy < -40 || sx > W + 40 || sy > H + 40) continue;
+        const fr = Math.floor(s.t * 13 + d.ph);
+        shadow(sx, sy + 17, 20);
+        l.fillStyle = 'rgba(210,200,240,0.55)';
+        for (let i = 0; i < 4; i++) {
+          const q = (s.t * 3 + i * 0.25 + d.ph) % 1;
+          l.fillRect(Math.round(sx - dir * (8 + q * 16)), Math.round(sy + 16 - q * 5 - (i % 2) * 2), 2, 1 + (q < 0.5));
+        }
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy, 18, 'rgba(160,150,255,A)', 0.3);
+        l.globalCompositeOperation = 'source-over';
+        spr('stag', fr - 1, sx - dir * 6, sy, dir < 0, false, 0.18);
+        spr('stag', fr, sx, sy, dir < 0, false, 0.92);
         continue;
       }
       if (a.altarStone) {   // the standing stone at the back of the dais, a crystal bobbing over it
@@ -803,6 +846,7 @@ function createRenderer(canvas) {
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
+        if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);

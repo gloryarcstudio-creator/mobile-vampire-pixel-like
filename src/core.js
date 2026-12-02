@@ -34,6 +34,7 @@ function createGame(seed, opts = {}) {
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
+    herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
@@ -50,6 +51,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
   if (MAPS[s.mapId].blizzard) s.windT = CONFIG.blizzard.first;
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
+  if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   addWeapon(s, HEROES[s.heroId].weapon);
   recalcStats(s);
   s.hero.hp = s.hero.maxHp;
@@ -141,6 +143,7 @@ function stepGame(s, dt, input) {
   blizzardSystem(s, dt);
   tideSystem(s, dt);
   buildGrid(s);
+  herdSystem(s, dt);
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
@@ -523,6 +526,50 @@ function enemySystem(s, dt) {
       }
     } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
   }
+}
+
+// Сумеречное стадо (maps with `herd`): every CONFIG.herd.every seconds a herd of twilight stags crosses the field
+// in a few passes. Each pass marks a horizontal lane through the hero first (s.herd.go), then the stags gallop
+// along it from off screen: foes in the way are trampled, the hero is hurt once if caught. Not during the finale.
+function herdSystem(s, dt) {
+  const H = CONFIG.herd, h = s.hero;
+  if (!s.herdLeft && !s.herd && s.t >= s.herdT) {
+    s.herdT = s.t + H.every;
+    if (!(s.finale && !s.endless)) { s.herdLeft = H.waves; s.herdNext = s.t; s.herdEv = 0; s.events.push('herd'); }
+  }
+  if (!s.herd && s.herdLeft > 0 && s.t >= s.herdNext) {   // mark the next lane
+    s.herdLeft--;
+    s.herd = { id: ++s.herdN, y: h.y + (s.rng() * 2 - 1) * H.aim, dir: s.rng() < 0.5 ? -1 : 1, go: s.t + H.warn, deer: null, hit: false };
+    s.events.push('herdwarn');
+  }
+  const g = s.herd;
+  if (!g || s.t < g.go) return;
+  if (!g.deer) {   // the stags burst in from beyond the edge of the screen, in three loose rows
+    const L = s.view.w / 2 + H.edge, row = H.half - H.r * 0.8;
+    g.x0 = h.x - g.dir * L; g.x1 = h.x + g.dir * L; g.deer = [];
+    for (let i = 0; i < H.n; i++) g.deer.push({ x: g.x0 - g.dir * (i * H.spread / H.n + s.rng() * 8), y: g.y + ((i % 3) - 1) * row + (s.rng() - 0.5) * 3, ph: s.rng() * 4 });
+    s.events.push('herdgo');
+  }
+  const src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  let left = 0;
+  for (const d of g.deer) {
+    d.x += g.dir * H.speed * dt;
+    if (g.dir * (d.x - g.x1) > 0) continue;
+    left++;
+    if (!g.hit && h.iframes <= 0 && Math.abs(h.x - d.x) < H.r + h.r && Math.abs(h.y - d.y) < H.r * 0.8 + h.r) { hurtHero(s, H.hurt); g.hit = true; }
+    forEnemiesNear(s, d.x, d.y, H.r, e => {
+      if (e.herdHit === g.id || (!e.prop && ENEMIES[e.type].thief)) return;
+      e.herdHit = g.id;
+      const dmg = e.boss ? e.maxHp * H.boss : e.elite ? e.maxHp * H.elite : e.hp * 2 + 50;
+      damageEnemy(s, e, dmg, g.dir, 0, H.kb);
+      if (e.dead && !e.boss && !e.elite && !e.prop) { s.trampled++; s.herdEv++; }
+    });
+  }
+  s.dmgSrc = src;
+  if (left) return;
+  s.herd = null; s.herdNext = s.t + H.gap;
+  if (!s.herdLeft) { s.herds++; s.herdBest = Math.max(s.herdBest, s.herdEv); s.events.push('herdend'); }
 }
 
 // Прилив (maps with `tide`): every CONFIG.tide.every seconds the mire swells for a while (s.tide 0..1 scales the pools
@@ -1602,6 +1649,8 @@ function loadRun(json) {
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
+  s.herdN = s.herdN || 0; s.herds = s.herds || 0; s.herdEv = s.herdEv || 0; s.herdBest = s.herdBest || 0; s.trampled = s.trampled || 0;
   s.tideT = s.tideT ?? (MAPS[s.mapId].tide ? s.t + 30 : 1e9); s.tideOn = !!s.tideOn; s.tideEnd = s.tideEnd || 0; s.tide = s.tide || 0;
   s.windT = s.windT ?? (MAPS[s.mapId].blizzard ? s.t + 30 : 1e9); s.windOn = !!s.windOn; s.windEnd = s.windEnd || 0; s.windDir = s.windDir || 1; s.wind = s.wind || 0;
   s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
@@ -1620,7 +1669,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, eliteKinds: (s.eliteKinds || []).length,
+    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids

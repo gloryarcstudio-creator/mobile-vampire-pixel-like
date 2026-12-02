@@ -1092,6 +1092,48 @@ function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   return PF.outline(p, outline ? { color: outline } : undefined);
 }
 
+// Сумеречное стадо: a pale stag of the twilight, starry hide and glowing antlers, at full gallop
+const TWI = ['#1e1a44', '#363878', '#5a62a8', '#8c9ad4', '#cdd8ff'];
+const ANTLER = ['#4e4290', '#ab9ef0', '#fff6c8'];
+// leg poses per frame: [hip x, knee dx, knee y, foot dx, foot y]; stretch, front lands, gathered, tucked
+const STAG_LEGS = [
+  { nf: [21, 3, 23, 7, 27], ff: [22.5, 4, 23.5, 8, 28], nh: [10, -2, 25, -7, 29], fh: [11.5, -1, 25, -6, 30] },
+  { nf: [21, 2, 25, 2, 31], ff: [22.5, 3, 25, 5, 30.5], nh: [10, -2, 25, -5, 30.5], fh: [11.5, -2, 25, -6, 29] },
+  { nf: [21, 1, 25, -2, 31], ff: [22.5, 0.5, 25, -1, 30.5], nh: [10, -1.5, 24.5, 3, 31], fh: [11.5, -1, 24.5, 5, 30.5] },
+  { nf: [21, 3, 24, 0, 27.5], ff: [22.5, 3.5, 24, 1, 28], nh: [10, -2, 24, 1, 28.5], fh: [11.5, -1.5, 24, 3, 28] },
+];
+function mkStag(f) {
+  const p = PF.create(36, 34);
+  const b = f === 1 || f === 2 ? 1 : 0, L = STAG_LEGS[f], dark = TWI.slice(0, 4);
+  const leg = ([x, kx, ky, fx, fy], ramp, r) => {   // thigh to the knee, shin to the hoof
+    PF.capsule(p, x, 20 + b, x + kx, ky + 1 + b * 0.5, r, r * 0.75, ramp);
+    PF.capsule(p, x + kx, ky + 1 + b * 0.5, x + fx, fy + 1, r * 0.7, r * 0.55, ramp);
+    PF.px(p, Math.round(x + fx), Math.round(fy + 1), TWI[0]);
+  };
+  leg(L.ff, dark, 1.2); leg(L.fh, dark, 1.3);   // far legs
+  // tail patch and body
+  PF.ellipse(p, 7.4, 17 + b, 2.2, 2.6, TWI.slice(2), { bias: 0.5 });
+  PF.ellipse(p, 11.5, 18 + b, 5.4, 4.5, TWI, { bias: 0.22 });   // haunch
+  PF.ellipse(p, 15.5, 19 + b, 7, 3.6, TWI, { bias: 0.22, rim: false });
+  PF.ellipse(p, 19.5, 18.4 + b, 5.4, 5, TWI, { bias: 0.26 });   // deep chest
+  PF.ellipse(p, 17, 21.6 + b, 4.6, 1.2, TWI.slice(3), { rim: false, dither: 0.55 });
+  for (const [x, y] of [[11, 15], [15, 14], [19, 15], [13, 17], [17, 17], [9, 17]]) PF.px(p, x, y + b, (x + y) % 3 ? TWI[3] : TWI[4]);   // stars on the hide
+  // neck and head held high
+  PF.capsule(p, 22.5, 17 + b, 26, 11 + b, 3, 2, TWI, { bias: 0.3 });
+  PF.ellipse(p, 27.5, 10.2 + b, 2.8, 2.4, TWI, { bias: 0.35 });
+  PF.box(p, 28.4, 9.6 + b, 4.6, 2.6, TWI, { r: 0.9 });
+  PF.px(p, 32, 9.6 + b, INK); PF.px(p, 31, 11.6 + b, TWI[1]);
+  PF.poly(p, [[25.2, 8.8 + b], [22, 7.4 + b], [25.6, 7.4 + b]], TWI);   // ear laid back
+  leg(L.nf, TWI, 1.4); leg(L.nh, TWI, 1.5);   // near legs
+  // antlers swept back and up, tines kept apart so they read; the far antler is only a dark stub
+  PF.line(p, 25.5, 8 + b, 23.5, 5.5 + b, ANTLER[0]); PF.line(p, 23.5, 5.5 + b, 22.5, 3 + b, ANTLER[0]);
+  PF.line(p, 27, 8 + b, 25, 4 + b, ANTLER[1]); PF.line(p, 25, 4 + b, 20, 1.5 + b, ANTLER[1]);
+  PF.line(p, 25.5, 5 + b, 27.5, 1 + b, ANTLER[1]); PF.line(p, 22.5, 2.8 + b, 23, 0 + b, ANTLER[1]);
+  for (const [x, y] of [[27.5, 1], [23, 0], [20, 1.5], [22.5, 3]]) PF.px(p, x, y + b, ANTLER[2]);
+  PF.px(p, 28, 9.2 + b, '#fff6c8');   // a bright eye
+  return PF.outline(p, { color: '#140f30' });
+}
+
 // Дух-волк and the evolved Лунная стая: the snow wolf's shape in spirit colours
 const SPIRIT = ['#1a3260', '#3266a8', '#5fa2e0', '#a6dcff', '#effaff'];
 const MOONW = ['#2c2456', '#5a4c9a', '#9a8ad8', '#d8ccff', '#ffffff'];
@@ -1602,6 +1644,7 @@ const SPRITES = {
   ooze:     { n: 4, make: mkOoze },
   shaman:   { n: 4, make: mkShaman },
   boar:     { n: 4, make: mkBoar },
+  stag:     { n: 4, make: mkStag },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },

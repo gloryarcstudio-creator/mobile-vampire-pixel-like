@@ -144,6 +144,16 @@ const META = {
   await game(() => { const g = window.__sr.game; g.tideOn = false; g.tide = 0; g.tideT = 1e9; });
   check('прилив: трясина поднимается, баннер', tide.on && tide.tide > 0.2 && /Прилив/.test(tide.banner), JSON.stringify(tide));
 
+  // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
+    for (let i = 0; i < 4; i++) { const e = S.spawnEnemy(g, 'slime', h.x - 30 + i * 20, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; } });
+  await wait(600);
+  const lane = await game(() => { const g = window.__sr.game; return { marked: !!g.herd && !g.herd.deer, banner: document.getElementById('banner').textContent }; });
+  let trampled = 0;
+  for (let i = 0; i < 40 && !trampled; i++) { await wait(200); trampled = await game(() => window.__sr.game.trampled); }
+  await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; });
+  check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled }));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }
