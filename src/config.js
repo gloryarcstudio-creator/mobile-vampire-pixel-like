@@ -28,6 +28,9 @@ const CONFIG = {
            drops: [['coin', 38], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4 },      // Ледяная печать: seconds every non-boss enemy stands frozen
+  // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
+  // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
+  daily: { bonus: 1.5, unlock: 60 },
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -325,6 +328,7 @@ const ACHIEVEMENTS = {
   win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
   winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
+  daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };

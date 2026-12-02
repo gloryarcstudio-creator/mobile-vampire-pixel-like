@@ -126,6 +126,20 @@ h2.dead{color:var(--red)}
 .diff img{width:13px;height:13px;image-rendering:pixelated}
 .diff img:first-of-type{margin-left:3px}
 .diff img.off{opacity:.25;filter:grayscale(1)}
+.dcard{display:grid;gap:6px;margin:4px 0 12px}
+.drow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:8px;background:var(--edge);text-align:left}
+.drow>div{display:grid;gap:3px}
+.drow b{font:8px/1.5 "Press Start 2P",monospace;color:var(--gold)}
+.drow span{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink)}
+.drow span>img{width:16px;height:16px;image-rendering:pixelated}
+.drow i{font-size:12px;font-style:normal;color:var(--teal)}
+.drow .pt{width:44px;height:60px;image-rendering:pixelated;object-fit:contain}
+.drow .mp{width:96px;height:auto;aspect-ratio:120/52;image-rendering:pixelated}
+.drow.chal{grid-template-columns:1fr;box-shadow:inset 0 0 0 2px var(--red);background:#2c1432}
+.drow.chal b{color:#ffb0a8}
+.drow .diff{margin:0}
+.dline{display:flex;align-items:center;justify-content:center;gap:6px;margin:-6px 0 10px;font-size:13px;line-height:1.3;color:var(--mute);text-align:center}
+.dline img{width:16px;height:16px;image-rendering:pixelated}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 140px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);padding:8px 14px 8px 10px;background:rgba(18,10,28,.92);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--gold);pointer-events:none;animation:toastIn 3s steps(12) forwards}
 #toast img{width:32px;height:32px;image-rendering:pixelated}
 #toast span{display:grid;gap:3px;text-align:left}

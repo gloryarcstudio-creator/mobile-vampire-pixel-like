@@ -126,6 +126,20 @@ h2.dead{color:var(--red)}
 .diff img{width:13px;height:13px;image-rendering:pixelated}
 .diff img:first-of-type{margin-left:3px}
 .diff img.off{opacity:.25;filter:grayscale(1)}
+.dcard{display:grid;gap:6px;margin:4px 0 12px}
+.drow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:8px;background:var(--edge);text-align:left}
+.drow>div{display:grid;gap:3px}
+.drow b{font:8px/1.5 "Press Start 2P",monospace;color:var(--gold)}
+.drow span{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink)}
+.drow span>img{width:16px;height:16px;image-rendering:pixelated}
+.drow i{font-size:12px;font-style:normal;color:var(--teal)}
+.drow .pt{width:44px;height:60px;image-rendering:pixelated;object-fit:contain}
+.drow .mp{width:96px;height:auto;aspect-ratio:120/52;image-rendering:pixelated}
+.drow.chal{grid-template-columns:1fr;box-shadow:inset 0 0 0 2px var(--red);background:#2c1432}
+.drow.chal b{color:#ffb0a8}
+.drow .diff{margin:0}
+.dline{display:flex;align-items:center;justify-content:center;gap:6px;margin:-6px 0 10px;font-size:13px;line-height:1.3;color:var(--mute);text-align:center}
+.dline img{width:16px;height:16px;image-rendering:pixelated}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 140px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);padding:8px 14px 8px 10px;background:rgba(18,10,28,.92);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--gold);pointer-events:none;animation:toastIn 3s steps(12) forwards}
 #toast img{width:32px;height:32px;image-rendering:pixelated}
 #toast span{display:grid;gap:3px;text-align:left}
@@ -250,6 +264,9 @@ const CONFIG = {
            drops: [['coin', 38], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4 },      // Ледяная печать: seconds every non-boss enemy stands frozen
+  // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
+  // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
+  daily: { bonus: 1.5, unlock: 60 },
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -547,6 +564,7 @@ const ACHIEVEMENTS = {
   win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
   winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
+  daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
@@ -1504,6 +1522,9 @@ function mkPatch(v) {
 function mkIcon(draw) { const p = PF.create(16, 16); draw(p); return PF.outline(p); }
 
 const ICON_MAKERS = {
+  iDaily: p => { PF.box(p, 1.5, 2.5, 13, 12.5, R.bone.slice(1), { r: 1.2, flat: 0.5 }); PF.box(p, 1.5, 2.5, 13, 4, R.red, { r: 1 });
+    for (const x of [4.5, 11.5]) PF.box(p, x - 0.8, 0.5, 1.8, 4, R.steel, { r: 0.5 });
+    PF.poly(p, starPts(8, 10.5, 3.8, 1.7), R.gold, { bias: 0.4 }); },
   iBolt: p => { PF.ellipse(p, 8, 8, 5, 5, R.arcane, { bias: 0.55 }); PF.ellipse(p, 7, 7, 2, 2, R.arcane.slice(3), { rim: false });
     for (const [x, y] of [[8, 1], [8, 2], [8, 14], [8, 13], [1, 8], [2, 8], [14, 8], [13, 8]]) PF.px(p, x, y, R.arcane[3]); },
   iOrbit: p => { for (const [x, y] of [[8, 3], [3.5, 11], [12.5, 11]]) PF.poly(p, [[x, y - 3], [x + 2.5, y], [x, y + 3], [x - 2.5, y]], R.ice, { sideShade: -0.8 });
@@ -1999,6 +2020,7 @@ function createGame(seed, opts = {}) {
     heroId: HEROES[opts.hero] ? opts.hero : 'wanderer',
     mapId: MAPS[opts.map] ? opts.map : 'forest',
     challenges: (opts.challenges || []).filter(id => CHALLENGES[id]),
+    daily: opts.daily || null, dailyBonus: !!opts.dailyBonus,   // date key of a Вызов дня run, first run of that day
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0 },
@@ -2030,6 +2052,18 @@ function chMod(s, key, base, fold) {
   return v;
 }
 function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
+// gold a run banks per coin picked up: challenges, plus the first daily run of the day
+function runGoldMul(s) { return goldMultiplier(s.challenges) * (s.dailyBonus ? CONFIG.daily.bonus : 1); }
+
+// Вызов дня: hero, map, challenge and run seed follow from the date key ('2026-12-02') alone
+function dailySetup(key) {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;   // neighbouring dates far apart
+  const seed = (h >>> 0) & 0x7fffffff, rng = makeRng(seed);
+  const pick = o => { const k = Object.keys(o); return k[Math.floor(rng() * k.length)]; };
+  return { seed, hero: pick(HEROES), map: pick(MAPS), chal: pick(CHALLENGES) };
+}
 
 function weaponStats(id, level) {
   const def = WEAPONS[id];
@@ -3034,7 +3068,8 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length };
+    wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length,
+    streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
 function checkAchievements(s, meta) {
@@ -4005,13 +4040,15 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {} };
+const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, daily: { ...DAILY0 } };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
     maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
     ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
-    beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {} };
+    beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
+    daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) } };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
@@ -4087,7 +4124,7 @@ function savedRun() {
 // starting over keeps the gold the left-behind run had collected
 function abandonSavedRun() {
   const d = savedRun();
-  if (d) { meta.gold += Math.round(d.s.gold * goldMultiplier(d.s.challenges)); bankBeasts(d.s, meta); saveMeta(); }
+  if (d) { meta.gold += Math.round(d.s.gold * runGoldMul(d.s)); bankBeasts(d.s, meta); saveMeta(); }
   dropSavedRun();
 }
 function continueRun() {
@@ -4117,8 +4154,9 @@ function showMenu() {
     <h1>Сумеречный<br>рубеж</h1>
     <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
     ${saved ? `<button class="btn" id="contBtn">Продолжить · ${fmt(saved.s.t)}</button>
-    <p class="cont">${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
+    <p class="cont">${saved.s.daily ? 'Вызов дня · ' : ''}${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
+    ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt="">Вызов дня${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
     <div class="row2 tall">
       <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></button>
@@ -4133,6 +4171,7 @@ function showMenu() {
   `, 'menu');
   $('startBtn').onclick = showHeroes;
   if (saved) $('contBtn').onclick = continueRun;
+  if (dailyOpen()) $('dailyBtn').onclick = () => showDaily(showMenu);
   $('shrineBtn').onclick = () => showShrine(showMenu);
   $('helpBtn').onclick = () => showHelp(showMenu);
   $('achBtn').onclick = () => showAchievements(showMenu);
@@ -4326,7 +4365,7 @@ function showHeroes() {
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
     <p class="lbl">Карта</p>
     <div class="maps">${maps}</div>
-    <p class="mdesc"><span class="diff">Сложность ${[1, 2, 3].map(i => `<img class="${i <= (MAPS[meta.map].difficulty || 1) ? '' : 'off'}" src="${icon('iSkull')}" alt="">`).join('')}</span>${MAPS[meta.map].desc}</p>
+    <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}</span>${MAPS[meta.map].desc}</p>
     ${challengesOpen() ? `<p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
     <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
       `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div>` : ''}
@@ -4353,10 +4392,12 @@ function showHeroes() {
   $('heroBack').onclick = showMenu;
 }
 
-function startGame() {
+// o: a Вызов дня setup ({ seed, hero, map, challenges, daily, dailyBonus }); without it, the menu's choice
+function startGame(o) {
   sfx.unlock();
   abandonSavedRun();
-  game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [] });
+  game = o ? createGame(o.seed, { meta: meta.levels, hero: o.hero, map: o.map, challenges: o.challenges, daily: o.daily, dailyBonus: o.dailyBonus })
+           : createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [] });
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music('run'); sfx.pauseMusic(false);
   input.reset();
@@ -4451,6 +4492,53 @@ function showPause() {
 }
 function resume() { closePanel(); mode = 'play'; last = performance.now(); sfx.pauseMusic(false); }
 
+// ---------- Вызов дня ----------
+
+const dayKey = (shift = 0) => { const d = new Date(); d.setDate(d.getDate() + shift);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const dayLabel = key => { const [, m, d] = key.split('-').map(Number); return d + ' ' + MONTHS[m - 1]; };
+const dayWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };
+const dailyOpen = () => best >= CONFIG.daily.unlock || meta.daily.last !== null;
+const skulls = n => [1, 2, 3].map(i => `<img class="${i <= (n || 1) ? '' : 'off'}" src="${icon('iSkull')}" alt="">`).join('');
+// the streak still counts if the last daily was today or yesterday
+const dailyStreak = () => meta.daily.last === dayKey() || meta.daily.last === dayKey(-1) ? meta.daily.streak : 0;
+
+function showDaily(back) {
+  const key = dayKey(), d = dailySetup(key), h = HEROES[d.hero], m = MAPS[d.map], c = CHALLENGES[d.chal], D = meta.daily;
+  const fresh = D.last !== key, mul = goldMultiplier([d.chal]) * (fresh ? CONFIG.daily.bonus : 1);
+  openPanel(`
+    <h2>Вызов дня</h2>
+    <p class="sub">${dayLabel(key)} · у всех один и тот же забег</p>
+    <div class="dcard">
+      <div class="drow"><img class="pt" src="${portrait(d.hero)}" alt=""><div><b>${h.name}</b><span><img src="${icon(WEAPONS[h.weapon].icon)}" alt="">${WEAPONS[h.weapon].name}</span>${heroUnlocked(meta, d.hero) ? '' : '<i>Ещё не открыт: попробуй сегодня</i>'}</div></div>
+      <div class="drow"><img class="mp" src="${mapPic(d.map)}" alt=""><div><b>${m.name}</b><span class="diff">Сложность ${skulls(m.difficulty)}</span>${mapUnlocked(meta, d.map) ? '' : '<i>Ещё не открыта: попробуй сегодня</i>'}</div></div>
+      <div class="drow chal"><div><b>Испытание: ${c.name}</b><span>${c.text}</span></div></div>
+    </div>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">золото <b>×${mul.toFixed(1)}</b></p>
+    <p class="dline">${fresh ? `Первый забег дня: золото ещё ×${CONFIG.daily.bonus}` : 'Награда первого забега уже получена'}</p>
+    <div class="stats">
+      <div><b>${D.bestDay === key ? fmt(D.best) : '--:--'}</b><span>лучшее сегодня</span></div>
+      <div><b>${dailyStreak()}</b><span>серия</span></div>
+      <div><b>${D.bestStreak || 0}</b><span>лучшая серия</span></div>
+    </div>
+    <button class="btn" id="dailyGo">${fresh ? 'В бой' : 'Ещё раз'}</button>
+    <button class="btn ghost" id="dailyBack">Назад</button>
+  `, 'shrine');
+  $('dailyGo').onclick = startDaily;
+  $('dailyBack').onclick = back;
+}
+
+function startDaily() {
+  const key = dayKey(), d = dailySetup(key), D = meta.daily, first = D.last !== key;
+  if (first) {   // the day's first try extends (or restarts) the streak and earns the bonus
+    D.streak = D.last === dayKey(-1) ? D.streak + 1 : 1;
+    D.bestStreak = Math.max(D.bestStreak || 0, D.streak);
+    D.last = key; saveMeta();
+  }
+  startGame({ seed: d.seed, hero: d.hero, map: d.map, challenges: [d.chal], daily: key, dailyBonus: first });
+}
+
 function showGameOver() {
   mode = 'over';
   sfx.music('menu');
@@ -4459,7 +4547,12 @@ function showGameOver() {
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
   if (!game.banked) {
     dropSavedRun();
-    game.earned = Math.round(game.gold * goldMultiplier(game.challenges));
+    game.earned = Math.round(game.gold * runGoldMul(game));
+    if (game.daily) {   // best time of that day's challenge
+      const D = meta.daily;
+      if (D.bestDay !== game.daily) { D.bestDay = game.daily; D.best = 0; }
+      game.dailyRec = game.t > D.best; D.best = Math.max(D.best, game.t);
+    }
     meta.gold += game.earned; if (won) meta.wins = (meta.wins || 0) + 1;
     game.newMaps = mapsEarned(meta, game.t);
     checkAch(false);
@@ -4473,7 +4566,8 @@ function showGameOver() {
       <div><b>${game.level}</b><span>уровень</span></div>
       <div><b>${game.kills}</b><span>побеждено</span></div>
     </div>
-    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.earned}</b> золота${game.earned !== game.gold ? ` (×${goldMultiplier(game.challenges).toFixed(1)})` : ''} · всего ${meta.gold}</p>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
+    ${game.daily ? `<p class="dline"><img src="${icon('iDaily')}" alt="">Вызов дня: ${game.dailyRec ? 'рекорд дня' : `лучшее сегодня ${fmt(meta.daily.best)}`} · серия ${meta.daily.streak} ${dayWord(meta.daily.streak)}</p>` : ''}
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${damageList()}
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
@@ -4485,7 +4579,7 @@ function showGameOver() {
       <button class="btn ghost" id="menuBtn">В меню</button>
     </div>
   `, 'over');
-  $('againBtn').onclick = startGame;
+  $('againBtn').onclick = () => game.daily ? startDaily() : startGame();
   $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
 }
