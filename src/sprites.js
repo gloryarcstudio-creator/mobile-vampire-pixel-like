@@ -308,6 +308,15 @@ function mkChest() {
   return PF.outline(p);
 }
 
+function mkCompass() {
+  const p = PF.create(14, 14);
+  PF.ellipse(p, 7, 7, 6.2, 6.2, R.gold);
+  PF.ellipse(p, 7, 7, 4.4, 4.4, R.cape, { flat: 0.3, rim: false });
+  PF.poly(p, [[7, 2.5], [8.2, 5.8], [11.5, 7], [8.2, 8.2], [7, 11.5], [5.8, 8.2], [2.5, 7], [5.8, 5.8]], R.blue, { bias: 0.6, rim: false });
+  PF.px(p, 7, 7, '#ffffff'); PF.px(p, 6, 6, R.blue[4]); PF.px(p, 3, 3, R.gold[3]);
+  return PF.outline(p);
+}
+
 function mkBolt() {
   const p = PF.create(11, 11);
   PF.ellipse(p, 5.5, 5.5, 4.6, 4.6, R.arcane, { rim: false, bias: 0.55 });
@@ -461,6 +470,7 @@ const SPRITES = {
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
   potion:   { n: 1, make: mkPotion },
   chest:    { n: 1, make: mkChest },
+  magnet:   { n: 1, make: mkCompass },
   bolt:     { n: 1, make: mkBolt },
   axe:      { n: 1, make: mkAxe },
   blade:    { n: 1, make: mkBlade },

@@ -16,6 +16,9 @@ const CONFIG = {
   bossEvery: 180,                                // seconds
   swarmEvery: 70,                                // seconds, ring of bats
   potionChance: 0.012,
+  magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
+  critChance: 0.08, critMult: 2,
+  levelUpWave: { radius: 48, push: 260 },
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
