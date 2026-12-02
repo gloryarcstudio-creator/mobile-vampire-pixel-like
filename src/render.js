@@ -73,6 +73,7 @@ function createRenderer(canvas) {
   }
 
   const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50' };   // warm or cold flame of each lantern
+  const CRIMSON = [64, 4, 26];   // night colour of Вечная ночь
 
   // frozen enemies (Ледяная печать) are drawn through an icy tint, made once per frame image
   const iceCache = new WeakMap();
@@ -319,7 +320,7 @@ function createRenderer(canvas) {
       if (a === h) {
         const sx = X(h.x), sy = Y(h.y);
         shadow(sx, sy + 12, 12);
-        if (s.over && !s.won) {   // fallen hero
+        if (s.over && (!s.won || s.endless)) {   // fallen hero
           const hs = SP[HEROES[s.heroId].sprite][4];
           l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * Math.PI / 2);
           l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
@@ -444,7 +445,7 @@ function createRenderer(canvas) {
     // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
     {
       const m = s.t / 60, L = CONFIG.late.from, look = G.look;
-      if (s.won) { if (dawnAt === null) dawnAt = now; } else dawnAt = null;
+      if (s.won && !s.endless) { if (dawnAt === null) dawnAt = now; } else dawnAt = null;
       const dawn = dawnAt === null ? 1 : Math.max(0, 1 - (now - dawnAt) / 1.5);
       const nightK = Math.max(0, Math.min(1, (m - L) / 4)) * dawn;
       const goldK = Math.max(0, Math.min(1, (m - L + 2) / 2)) * (1 - nightK) * dawn;
@@ -453,11 +454,19 @@ function createRenderer(canvas) {
         l.fillStyle = `rgba(${look.sunset},${(goldK * 0.75).toFixed(3)})`; l.fillRect(0, 0, W, H);
         l.globalCompositeOperation = 'source-over';
       }
-      const darkA = nightK * (s.finale ? 0.54 : 0.46);
+      // Вечная ночь: the night turns crimson over a few seconds and stays a little deeper
+      const red = s.endless ? Math.min(1, (s.t - s.endlessFrom) / 3) : 0;
+      const darkA = nightK * (s.finale ? 0.54 : 0.46) + red * 0.04;
+      if (red > 0) {   // a blood-red cast over everything, the lit circles included
+        l.globalCompositeOperation = 'soft-light';
+        l.fillStyle = `rgba(255,40,70,${(red * 0.3).toFixed(3)})`; l.fillRect(0, 0, W, H);
+        l.globalCompositeOperation = 'source-over';
+      }
       if (darkA > 0.01) {
         const d = dctx;
         d.globalCompositeOperation = 'copy'; d.globalAlpha = 1;
-        d.fillStyle = `rgba(${look.night},${darkA.toFixed(3)})`; d.fillRect(0, 0, W, H);
+        const nc = red ? look.night.split(',').map((v, i) => Math.round(+v + (CRIMSON[i] - v) * red)).join(',') : look.night;
+        d.fillStyle = `rgba(${nc},${darkA.toFixed(3)})`; d.fillRect(0, 0, W, H);
         d.globalCompositeOperation = 'destination-out';
         let budget = 90;                                                     // caps the cost in a crowded late game
         const light = (x, y, r, a) => {

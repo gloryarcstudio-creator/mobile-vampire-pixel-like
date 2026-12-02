@@ -131,7 +131,7 @@ function showMenu() {
     <h1>Сумеречный<br>рубеж</h1>
     <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
     ${saved ? `<button class="btn" id="contBtn">Продолжить · ${fmt(saved.s.t)}</button>
-    <p class="cont">${saved.s.daily ? 'Вызов дня · ' : ''}${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
+    <p class="cont">${saved.s.daily ? 'Вызов дня · ' : ''}${saved.s.endless ? 'Вечная ночь · ' : ''}${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
     ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt="">Вызов дня${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
@@ -143,7 +143,7 @@ function showMenu() {
       <button class="btn ghost" id="helpBtn">Как играть</button>
       <button class="btn ghost" id="setBtn">Настройки</button>
     </div>
-    ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
+    ${best ? `<p class="best">Рекорд: ${fmt(best)}${meta.nightBest && meta.nightBest >= best ? ' в Вечной ночи' : ''}</p>` : ''}
     ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
   $('startBtn').onclick = showHeroes;
@@ -541,27 +541,31 @@ function startDaily() {
 function showGameOver() {
   mode = 'over';
   sfx.music('menu');
-  const won = game.won;
+  const night = game.endless, won = game.won && !night;   // a fresh victory, or a fall in Вечная ночь
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
   if (!game.banked) {
     dropSavedRun();
-    game.earned = Math.round(game.gold * runGoldMul(game));
+    game.earned = Math.round((game.gold - (game.goldBanked || 0)) * runGoldMul(game));   // a night after the win banks only its own gold
+    game.goldBanked = game.gold;
     if (game.daily) {   // best time of that day's challenge
       const D = meta.daily;
       if (D.bestDay !== game.daily) { D.bestDay = game.daily; D.best = 0; }
       game.dailyRec = game.t > D.best; D.best = Math.max(D.best, game.t);
     }
     meta.gold += game.earned; if (won) meta.wins = (meta.wins || 0) + 1;
+    if (night) { game.nightRec = game.t > (meta.nightBest || 0); meta.nightBest = Math.max(meta.nightBest || 0, game.t); }
     game.newMaps = mapsEarned(meta, game.t);
     checkAch(false);
-    bankBeasts(game, meta);
+    bankBeasts(game, meta); game.killsBy = {};
     game.banked = true; saveMeta();
   }
   openPanel(`
-    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>` : `<h2 class="dead">Ты пал</h2>`}
+    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>`
+      : night ? `<h2 class="dead">Ночь взяла своё</h2><p class="sub">Вечная ночь: ${fmt(game.t - game.endlessFrom)} после победы${game.lordsDown ? ` · Владыка пал ещё ${game.lordsDown} ${timesWord(game.lordsDown)}` : ''}</p>`
+      : `<h2 class="dead">Ты пал</h2>`}
     <div class="stats">
-      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : rec ? 'новый рекорд' : 'продержался'}</span></div>
+      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>
       <div><b>${game.level}</b><span>уровень</span></div>
       <div><b>${game.kills}</b><span>побеждено</span></div>
     </div>
@@ -572,6 +576,8 @@ function showGameOver() {
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
+    ${won ? `<button class="btn night" id="nightBtn"><img src="${icon('iEclipse')}" alt="">Остаться в ночи</button>
+    <p class="ntip">Враги не кончатся, Владыка будет возвращаться. Золото за победу уже в кошельке${meta.nightBest ? `. Рекорд ночи ${fmt(meta.nightBest)}` : ''}</p>` : ''}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
       <button class="btn ghost" id="shrineBtn2">Святилище${shopDot()}</button>
@@ -579,9 +585,22 @@ function showGameOver() {
     </div>
   `, 'over');
   $('againBtn').onclick = () => game.daily ? startDaily() : startGame();
+  if (won) $('nightBtn').onclick = stayForNight;
   $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
 }
+
+// Вечная ночь: the won run goes on; what was banked stays banked, the rest is banked when the hero falls
+function stayForNight() {
+  if (!enterEndless(game)) return;
+  game.banked = false; game.achRun = []; game.newMaps = [];
+  closePanel(); input.reset();
+  $('hud').hidden = false;
+  burstT = -1; acc = 0; last = performance.now();
+  mode = 'play';
+  persistRun();
+}
+const timesWord = n => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'раза' : 'раз';
 
 $('pauseBtn').onclick = () => { if (mode === 'play') showPause(); };
 document.addEventListener('visibilitychange', () => {
@@ -658,7 +677,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { scroll: 4, finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { scroll: 4, finale: 6, enrage: 5, victory: 8, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -674,6 +693,9 @@ const BANNERS = {
   finale: ['Явился Владыка сумерек!', 'boss'],
   enrage: ['Владыка в ярости!', 'boss'],
   victory: ['Рассвет! Рубеж выстоял', 'good'],
+  endless: ['Вечная ночь: враги не кончатся', 'boss'],
+  lordback: ['Владыка сумерек вернулся!', 'boss'],
+  lorddown: ['Владыка снова пал! +150 золота', 'good'],
 };
 let bannerTimer = 0;
 function showBanner(text, cls) {
@@ -688,6 +710,7 @@ function handleEvents() {
   for (const ev of game.events) {
     sfx.play(ev);
     if (ev === 'dusk' || ev === 'finale') sfx.music(ev);
+    else if (ev === 'endless') sfx.music('finale');
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
     if (ev === 'hurt') sfx.buzz(35);
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
@@ -728,7 +751,7 @@ function frame(now) {
     dyingT += dt;
     fxSystem(game, dt * 0.5);
     handleEvents();
-    dim = Math.min(1, dyingT / 1.4) * (game.won ? 0.4 : 1);
+    dim = Math.min(1, dyingT / 1.4) * (game.won && !game.endless ? 0.4 : 1);
     if (dyingT > 1.4) showGameOver();
   } else if (mode === 'menu') {
     stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
@@ -736,7 +759,7 @@ function frame(now) {
   }
   if ((mode === 'play') !== tip.shown) { tip.shown = mode === 'play'; $('tip').style.visibility = tip.shown ? '' : 'hidden'; }
   const shown = mode === 'menu' ? demo : game;
-  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won ? 0.4 : 1) : dim);
+  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won && !game.endless ? 0.4 : 1) : dim);
   requestAnimationFrame(frame);
 }
 
