@@ -17,8 +17,8 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {} };
-try { const m = JSON.parse(localStorage.getItem('sr_meta') || 'null'); if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {} }; } catch (_) {}
+let meta = { gold: 0, levels: {}, wins: 0 };
+try { const m = JSON.parse(localStorage.getItem('sr_meta') || 'null'); if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0 }; } catch (_) {}
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
 
 const ICONS = {};
@@ -54,11 +54,12 @@ function showMenu() {
   $('hud').hidden = true;
   openPanel(`
     <h1>Сумеречный<br>рубеж</h1>
-    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело выжить.</p>
+    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
     <button class="btn" id="startBtn">В бой</button>
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}</button>
     <p class="hint">Телефон: веди пальцем в любом месте экрана.<br>Компьютер: WASD или стрелки, Esc — пауза.</p>
     ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
+    ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
   $('startBtn').onclick = startGame;
   $('shrineBtn').onclick = () => showShrine(showMenu);
@@ -160,17 +161,19 @@ function resume() { closePanel(); mode = 'play'; last = performance.now(); }
 
 function showGameOver() {
   mode = 'over';
+  const won = game.won;
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
-  if (!game.banked) { meta.gold += game.gold; game.banked = true; saveMeta(); }
+  if (!game.banked) { meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1; game.banked = true; saveMeta(); }
   openPanel(`
-    <h2 class="dead">Ты пал</h2>
+    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>` : `<h2 class="dead">Ты пал</h2>`}
     <div class="stats">
-      <div><b>${fmt(game.t)}</b><span>${rec ? 'новый рекорд' : 'продержался'}</span></div>
+      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : rec ? 'новый рекорд' : 'продержался'}</span></div>
       <div><b>${game.level}</b><span>уровень</span></div>
       <div><b>${game.kills}</b><span>побеждено</span></div>
     </div>
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
+    ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${buildList()}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
@@ -202,12 +205,13 @@ function updateHud() {
   }
   const b = g.boss;
   $('bossbar').hidden = !b;
+  if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
 }
 
 // ---------- loop ----------
 
-const SHAKE = { dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -218,6 +222,9 @@ const BANNERS = {
   evolve: ['Оружие переродилось!', 'good'],
   revive: ['Второе дыхание!', 'good'],
   dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
+  finale: ['Явился Владыка сумерек!', 'boss'],
+  enrage: ['Владыка в ярости!', 'boss'],
+  victory: ['Рассвет! Рубеж выстоял', 'good'],
 };
 let bannerTimer = 0;
 function showBanner(text, cls) {
@@ -262,14 +269,14 @@ function frame(now) {
     dyingT += dt;
     fxSystem(game, dt * 0.5);
     handleEvents();
-    dim = Math.min(1, dyingT / 1.4);
+    dim = Math.min(1, dyingT / 1.4) * (game.won ? 0.4 : 1);
     if (dyingT > 1.4) showGameOver();
   } else if (mode === 'menu') {
     stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
     demo.events.length = 0;
   }
   const shown = mode === 'menu' ? demo : game;
-  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? 1 : dim);
+  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won ? 0.4 : 1) : dim);
   requestAnimationFrame(frame);
 }
 

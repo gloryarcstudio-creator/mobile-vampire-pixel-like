@@ -25,6 +25,7 @@ function createGame(seed, opts = {}) {
     kills: 0, pendingLevels: 0, pendingChests: 0,
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
+    finale: false, won: false,         // the Dusk Lord has come / has been beaten
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
@@ -97,6 +98,7 @@ function stepGame(s, dt, input) {
   if (s.enemies.some(e => e.dead)) s.enemies = s.enemies.filter(e => !e.dead);
   if (s.hazards.some(z => z.dead)) s.hazards = s.hazards.filter(z => !z.dead);
   if (s.boss && s.boss.dead) s.boss = null;
+  if (s.won) { s.over = true; return; }
 
   if (s.god) h.hp = h.maxHp;
   if (h.hp <= 0 && s.revivesUsed < s.stats.revives) {
@@ -131,13 +133,19 @@ function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CON
 function spawnSystem(s, dt) {
   const minutes = s.t / 60;
   const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
-  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes);
+  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale ? CONFIG.finale.spawnMul : 1);
   if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
+  if (!s.finale && s.t >= CONFIG.finale.at) {
+    s.finale = true;
+    s.boss = spawnEnemy(s, 'dusklord');
+    s.events.push('finale');
+  }
   s.spawnAcc += rate * dt;
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
     if (s.enemies.length < CONFIG.maxEnemies) spawnEnemy(s, pickEnemyType(s));
   }
+  if (s.finale) return;   // only the Lord and his summons from here on
   if (s.t >= s.nextSwarm) {
     s.nextSwarm += CONFIG.swarmEvery;
     const n = 18 + Math.floor(minutes * 4);
@@ -195,7 +203,8 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  if (d.ranged) e.shotDmg = d.ranged.dmg * dmgMul;
+  const shot = d.ranged || d.lord;
+  if (shot) e.shotDmg = shot.dmg * dmgMul;
   s.enemies.push(e);
   return e;
 }
@@ -269,6 +278,9 @@ function enemySystem(s, dt) {
           s.events.push('cast');
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+    } else if (def.lord) {
+      lordAct(s, e, dt);
+      if (e.state === 'cast') vx = vy = 0;
     } else if (def.charge) {
       // telegraphed dash along a lane locked at the start of the wind-up
       const C = def.charge;
@@ -308,6 +320,45 @@ function enemySystem(s, dt) {
 
     // contact damage
     if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
+  }
+}
+
+// The Dusk Lord: rings of orbs (a second, offset ring once enraged) and wraith summons.
+function lordAct(s, e, dt) {
+  const L = ENEMIES[e.type].lord;
+  const enraged = e.hp < e.maxHp * L.enrage;
+  if (enraged && !e.enraged) {
+    e.enraged = true; e.actCd = Math.min(e.actCd, 0.5);
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 60, c: '#c58cff', t: 0, life: 0.8 });
+    s.events.push('enrage');
+  }
+  if (e.summonCd === undefined) e.summonCd = L.summonEvery * 0.6;
+  e.summonCd -= dt;
+  if (e.state === 'cast') {
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      e.state = null; e.actCd = L.every * (enraged ? 0.7 : 1);
+      const off = s.rng() * Math.PI * 2;
+      const ring = (n, sp, o) => {
+        for (let i = 0; i < n; i++) {
+          const a = o + (i / n) * Math.PI * 2;
+          const c = Math.cos(a), sn = Math.sin(a);
+          s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false });
+        }
+      };
+      ring(L.n, L.speed, off);
+      if (enraged) ring(L.n, L.speed * 0.7, off + Math.PI / L.n);
+      s.events.push('volley');
+    }
+  } else if (e.actCd <= 0) { e.state = 'cast'; e.stateT = L.windup; }
+  if (e.summonCd <= 0) {
+    e.summonCd = L.summonEvery * (enraged ? 0.75 : 1);
+    for (let i = 0; i < L.summonN; i++) {
+      const a = (i / L.summonN) * Math.PI * 2;
+      spawnEnemy(s, L.summon, e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 20);
+    }
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#9fe8ff', t: 0, life: 0.6 });
+    s.events.push('summon');
   }
 }
 
@@ -354,6 +405,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 
 function killEnemy(s, e) {
   e.dead = true; s.kills++;
+  if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
   const sp = ENEMIES[e.type].split;
   if (sp) for (let i = 0; i < sp.n; i++) {
@@ -379,6 +431,26 @@ function killEnemy(s, e) {
     addFx(s, { type: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, c: col, t: 0, life: 0.4 + s.rng() * 0.3 });
   }
   s.events.push('kill');
+}
+
+// Beating the Dusk Lord: dawn breaks, every remaining foe fades, bonus gold.
+function winRun(s, lord) {
+  s.won = true;
+  addGold(s, CONFIG.finale.gold);
+  clearHazards(s, s.hero.x, s.hero.y, 1e9);
+  for (const e of s.enemies) {
+    if (e === lord || e.dead) continue;
+    e.dead = true;
+    if (Math.abs(e.x - s.hero.x) < s.view.w && Math.abs(e.y - s.hero.y) < s.view.h)
+      addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
+  }
+  addFx(s, { type: 'die', x: lord.x, y: lord.y, sprite: ENEMIES[lord.type].sprite, flip: s.hero.x < lord.x, t: 0, life: 1.2 });
+  addFx(s, { type: 'ring', x: lord.x, y: lord.y, r: 120, c: '#ffe48a', t: 0, life: 1.2 });
+  for (let i = 0; i < 40; i++) {
+    const a = s.rng() * Math.PI * 2, v = 30 + s.rng() * 90;
+    addFx(s, { type: 'spark', x: lord.x, y: lord.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 2 ? '#ffe48a' : '#c58cff', t: 0, life: 0.8 + s.rng() * 0.6 });
+  }
+  s.events.push('victory');
 }
 
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',

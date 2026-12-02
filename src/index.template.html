@@ -50,6 +50,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 h1{font:24px/1.35 "Press Start 2P",monospace;color:var(--gold);text-shadow:3px 3px 0 var(--edge),-1px -1px 0 #7a4f1a;margin:4px 0 16px;letter-spacing:-.02em}
 h2{font:16px/1.4 "Press Start 2P",monospace;color:var(--gold);text-shadow:2px 2px 0 var(--edge);margin:0 0 8px}
 h2.dead{color:var(--red)}
+.wins{font:9px/1.6 "Press Start 2P",monospace;color:var(--teal);margin:6px 0 0}
 .lead{font-size:17px;color:var(--ink);margin:0 0 20px}
 .sub{color:var(--mute);margin:0 0 16px}
 .hint{color:var(--mute);font-size:14px;margin:18px 0 0}
@@ -111,7 +112,7 @@ h2.dead{color:var(--red)}
         <button id="pauseBtn" aria-label="Пауза">II</button>
       </div>
     </div>
-    <div id="bossbar" hidden><span>Каменный страж</span><div><i id="bossfill"></i></div></div>
+    <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
     <div id="banner" hidden></div>
   </div>
   <div id="overlay" hidden><div class="panel" id="panel"></div></div>

@@ -370,6 +370,48 @@ function mkBoar(f) {
   return PF.outline(p);
 }
 
+function mkDuskLord(f) {
+  const p = PF.create(42, 52);
+  const w = Math.sin(f / 4 * Math.PI * 2), bob = f % 2 ? 1 : 0;
+  // floating motes under the hem
+  for (const [x, y] of [[12, 49], [20, 51], [28, 49], [16, 50], [25, 51]]) if ((x + y + f) % 3) PF.px(p, x + (f % 2), y - (f % 3), R.arcane[2]);
+  // back arm, skeletal hand
+  PF.capsule(p, 13, 20 + bob, 8.5, 30 + bob, 2, 1.6, R.cape.slice(0, 3));
+  PF.ellipse(p, 8.3, 31.5 + bob, 1.6, 1.6, R.bone.slice(0, 3));
+  // flared robe with a tattered hem
+  PF.poly(p, [[13, 18 + bob], [29, 18 + bob], [32, 31], [35, 46], [31, 44 + w], [28, 48], [24.5, 45], [21, 48.5 - w], [17.5, 45], [14, 48], [11, 44 + w], [7, 46], [10, 31]], R.cape, { vShade: -0.4 });
+  // void opening trimmed with gold
+  PF.poly(p, [[19, 23 + bob], [23, 23 + bob], [25.5, 45], [21, 47 - w], [16.5, 45]], R.void, { flat: 1, rim: false });
+  PF.line(p, 19, 23 + bob, 16.5, 45, R.gold[2]); PF.line(p, 23, 23 + bob, 25.5, 45, R.gold[1]);
+  for (const [x, y] of [[20, 30], [22, 36], [19.5, 40], [21.5, 26]]) PF.px(p, x, y + bob, R.arcane[3]);   // stars inside
+  // mantle
+  PF.ellipse(p, 21, 19 + bob, 10, 4.2, R.cape, { bias: 0.35 });
+  PF.line(p, 12, 21 + bob, 30, 21 + bob, R.gold[2]);
+  // tall hood with horns and a circlet
+  PF.poly(p, [[15, 9 + bob], [21, 0.5 + bob], [27, 9 + bob]], R.cape);
+  PF.ellipse(p, 21, 12 + bob, 6.8, 7.2, R.cape);
+  PF.poly(p, [[15.5, 7 + bob], [10, 1 + bob], [9, 4 + bob], [14.5, 10 + bob]], R.bone);
+  PF.poly(p, [[26.5, 7 + bob], [32, 1 + bob], [33, 4 + bob], [27.5, 10 + bob]], R.bone);
+  PF.line(p, 15, 8 + bob, 27, 8 + bob, R.gold[2]);
+  for (const x of [17, 21, 25]) PF.px(p, x, 7 + bob, R.gold[3]);
+  PF.px(p, 21, 6 + bob, R.gold[3]);
+  // void face, burning violet eyes
+  PF.ellipse(p, 22, 13 + bob, 4, 4.4, R.void, { flat: 0.5, rim: false });
+  const eye = f % 2 ? R.arcane[4] : R.arcane[3];
+  PF.px(p, 20, 12 + bob, eye); PF.px(p, 24, 12 + bob, eye); PF.px(p, 21, 12 + bob, R.arcane[2]); PF.px(p, 25, 12 + bob, R.arcane[2]);
+  PF.px(p, 20, 13 + bob, R.arcane[1]); PF.px(p, 24, 13 + bob, R.arcane[1]);
+  // staff with a dusk orb in a forked head
+  const sx = 35, top = 9 + bob;
+  PF.capsule(p, sx, 47, sx + 0.4, top, 0.7, 0.7, R.leather, { rim: false });
+  PF.line(p, sx, top + 1, sx - 2.5, top - 3, R.gold[1]); PF.line(p, sx, top + 1, sx + 2.5, top - 3, R.gold[2]);
+  PF.ellipse(p, sx, top - 4, 3.2, 3.2, R.arcane, { bias: 0.5 });
+  PF.px(p, sx - 1, top - 5, '#ffffff');
+  // front arm gripping the staff
+  PF.capsule(p, 27, 20 + bob, 32, 27 + bob, 2, 1.6, R.cape);
+  PF.ellipse(p, 34.6, 27.5 + bob, 1.7, 1.6, R.bone.slice(0, 4));
+  return PF.outline(p);
+}
+
 function mkHex(f) {
   const p = PF.create(9, 9);
   PF.ellipse(p, 4.5, 4.5, 3.6, 3.6, R.hex, { bias: 0.25 });
@@ -620,6 +662,7 @@ const SPRITES = {
   shaman:   { n: 4, make: mkShaman },
   boar:     { n: 4, make: mkBoar },
   hex:      { n: 2, make: mkHex },
+  dusklord: { n: 4, make: mkDuskLord },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },

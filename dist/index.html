@@ -50,6 +50,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 h1{font:24px/1.35 "Press Start 2P",monospace;color:var(--gold);text-shadow:3px 3px 0 var(--edge),-1px -1px 0 #7a4f1a;margin:4px 0 16px;letter-spacing:-.02em}
 h2{font:16px/1.4 "Press Start 2P",monospace;color:var(--gold);text-shadow:2px 2px 0 var(--edge);margin:0 0 8px}
 h2.dead{color:var(--red)}
+.wins{font:9px/1.6 "Press Start 2P",monospace;color:var(--teal);margin:6px 0 0}
 .lead{font-size:17px;color:var(--ink);margin:0 0 20px}
 .sub{color:var(--mute);margin:0 0 16px}
 .hint{color:var(--mute);font-size:14px;margin:18px 0 0}
@@ -111,7 +112,7 @@ h2.dead{color:var(--red)}
         <button id="pauseBtn" aria-label="Пауза">II</button>
       </div>
     </div>
-    <div id="bossbar" hidden><span>Каменный страж</span><div><i id="bossfill"></i></div></div>
+    <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
     <div id="banner" hidden></div>
   </div>
   <div id="overlay" hidden><div class="panel" id="panel"></div></div>
@@ -134,6 +135,7 @@ const CONFIG = {
   spawn: { base: 1.0, perMin: 1.3, max: 14 },   // enemies per second
   hpScalePerMin: 0.25,                           // enemy HP multiplier growth
   late: { from: 8, hp: 0.06, dmg: 0.012, spawnMax: 24, spawnPerMin: 2 },   // after minute 8 growth turns quadratic
+  finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
   bossEvery: 180,                                // seconds
   swarmEvery: 70,                                // seconds, ring of bats
@@ -284,6 +286,9 @@ const ENEMIES = {
   boar:     { name: 'Клыкастый вепрь',  sprite: 'boar',     hp: 42,  speed: 30, dmg: 12, r: 6,  xp: 5, from: 360, weight: 3,
               charge: { range: 70, windup: 0.7, dash: 0.55, speed: 165, rest: 0.5, cd: 2.6 } },
   golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
+  dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
+              lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
+                      summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -813,6 +818,48 @@ function mkBoar(f) {
   return PF.outline(p);
 }
 
+function mkDuskLord(f) {
+  const p = PF.create(42, 52);
+  const w = Math.sin(f / 4 * Math.PI * 2), bob = f % 2 ? 1 : 0;
+  // floating motes under the hem
+  for (const [x, y] of [[12, 49], [20, 51], [28, 49], [16, 50], [25, 51]]) if ((x + y + f) % 3) PF.px(p, x + (f % 2), y - (f % 3), R.arcane[2]);
+  // back arm, skeletal hand
+  PF.capsule(p, 13, 20 + bob, 8.5, 30 + bob, 2, 1.6, R.cape.slice(0, 3));
+  PF.ellipse(p, 8.3, 31.5 + bob, 1.6, 1.6, R.bone.slice(0, 3));
+  // flared robe with a tattered hem
+  PF.poly(p, [[13, 18 + bob], [29, 18 + bob], [32, 31], [35, 46], [31, 44 + w], [28, 48], [24.5, 45], [21, 48.5 - w], [17.5, 45], [14, 48], [11, 44 + w], [7, 46], [10, 31]], R.cape, { vShade: -0.4 });
+  // void opening trimmed with gold
+  PF.poly(p, [[19, 23 + bob], [23, 23 + bob], [25.5, 45], [21, 47 - w], [16.5, 45]], R.void, { flat: 1, rim: false });
+  PF.line(p, 19, 23 + bob, 16.5, 45, R.gold[2]); PF.line(p, 23, 23 + bob, 25.5, 45, R.gold[1]);
+  for (const [x, y] of [[20, 30], [22, 36], [19.5, 40], [21.5, 26]]) PF.px(p, x, y + bob, R.arcane[3]);   // stars inside
+  // mantle
+  PF.ellipse(p, 21, 19 + bob, 10, 4.2, R.cape, { bias: 0.35 });
+  PF.line(p, 12, 21 + bob, 30, 21 + bob, R.gold[2]);
+  // tall hood with horns and a circlet
+  PF.poly(p, [[15, 9 + bob], [21, 0.5 + bob], [27, 9 + bob]], R.cape);
+  PF.ellipse(p, 21, 12 + bob, 6.8, 7.2, R.cape);
+  PF.poly(p, [[15.5, 7 + bob], [10, 1 + bob], [9, 4 + bob], [14.5, 10 + bob]], R.bone);
+  PF.poly(p, [[26.5, 7 + bob], [32, 1 + bob], [33, 4 + bob], [27.5, 10 + bob]], R.bone);
+  PF.line(p, 15, 8 + bob, 27, 8 + bob, R.gold[2]);
+  for (const x of [17, 21, 25]) PF.px(p, x, 7 + bob, R.gold[3]);
+  PF.px(p, 21, 6 + bob, R.gold[3]);
+  // void face, burning violet eyes
+  PF.ellipse(p, 22, 13 + bob, 4, 4.4, R.void, { flat: 0.5, rim: false });
+  const eye = f % 2 ? R.arcane[4] : R.arcane[3];
+  PF.px(p, 20, 12 + bob, eye); PF.px(p, 24, 12 + bob, eye); PF.px(p, 21, 12 + bob, R.arcane[2]); PF.px(p, 25, 12 + bob, R.arcane[2]);
+  PF.px(p, 20, 13 + bob, R.arcane[1]); PF.px(p, 24, 13 + bob, R.arcane[1]);
+  // staff with a dusk orb in a forked head
+  const sx = 35, top = 9 + bob;
+  PF.capsule(p, sx, 47, sx + 0.4, top, 0.7, 0.7, R.leather, { rim: false });
+  PF.line(p, sx, top + 1, sx - 2.5, top - 3, R.gold[1]); PF.line(p, sx, top + 1, sx + 2.5, top - 3, R.gold[2]);
+  PF.ellipse(p, sx, top - 4, 3.2, 3.2, R.arcane, { bias: 0.5 });
+  PF.px(p, sx - 1, top - 5, '#ffffff');
+  // front arm gripping the staff
+  PF.capsule(p, 27, 20 + bob, 32, 27 + bob, 2, 1.6, R.cape);
+  PF.ellipse(p, 34.6, 27.5 + bob, 1.7, 1.6, R.bone.slice(0, 4));
+  return PF.outline(p);
+}
+
 function mkHex(f) {
   const p = PF.create(9, 9);
   PF.ellipse(p, 4.5, 4.5, 3.6, 3.6, R.hex, { bias: 0.25 });
@@ -1063,6 +1110,7 @@ const SPRITES = {
   shaman:   { n: 4, make: mkShaman },
   boar:     { n: 4, make: mkBoar },
   hex:      { n: 2, make: mkHex },
+  dusklord: { n: 4, make: mkDuskLord },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
@@ -1123,6 +1171,7 @@ function createGame(seed, opts = {}) {
     kills: 0, pendingLevels: 0, pendingChests: 0,
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
+    finale: false, won: false,         // the Dusk Lord has come / has been beaten
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
@@ -1195,6 +1244,7 @@ function stepGame(s, dt, input) {
   if (s.enemies.some(e => e.dead)) s.enemies = s.enemies.filter(e => !e.dead);
   if (s.hazards.some(z => z.dead)) s.hazards = s.hazards.filter(z => !z.dead);
   if (s.boss && s.boss.dead) s.boss = null;
+  if (s.won) { s.over = true; return; }
 
   if (s.god) h.hp = h.maxHp;
   if (h.hp <= 0 && s.revivesUsed < s.stats.revives) {
@@ -1229,13 +1279,19 @@ function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CON
 function spawnSystem(s, dt) {
   const minutes = s.t / 60;
   const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
-  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes);
+  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale ? CONFIG.finale.spawnMul : 1);
   if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
+  if (!s.finale && s.t >= CONFIG.finale.at) {
+    s.finale = true;
+    s.boss = spawnEnemy(s, 'dusklord');
+    s.events.push('finale');
+  }
   s.spawnAcc += rate * dt;
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
     if (s.enemies.length < CONFIG.maxEnemies) spawnEnemy(s, pickEnemyType(s));
   }
+  if (s.finale) return;   // only the Lord and his summons from here on
   if (s.t >= s.nextSwarm) {
     s.nextSwarm += CONFIG.swarmEvery;
     const n = 18 + Math.floor(minutes * 4);
@@ -1293,7 +1349,8 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  if (d.ranged) e.shotDmg = d.ranged.dmg * dmgMul;
+  const shot = d.ranged || d.lord;
+  if (shot) e.shotDmg = shot.dmg * dmgMul;
   s.enemies.push(e);
   return e;
 }
@@ -1367,6 +1424,9 @@ function enemySystem(s, dt) {
           s.events.push('cast');
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+    } else if (def.lord) {
+      lordAct(s, e, dt);
+      if (e.state === 'cast') vx = vy = 0;
     } else if (def.charge) {
       // telegraphed dash along a lane locked at the start of the wind-up
       const C = def.charge;
@@ -1406,6 +1466,45 @@ function enemySystem(s, dt) {
 
     // contact damage
     if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
+  }
+}
+
+// The Dusk Lord: rings of orbs (a second, offset ring once enraged) and wraith summons.
+function lordAct(s, e, dt) {
+  const L = ENEMIES[e.type].lord;
+  const enraged = e.hp < e.maxHp * L.enrage;
+  if (enraged && !e.enraged) {
+    e.enraged = true; e.actCd = Math.min(e.actCd, 0.5);
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 60, c: '#c58cff', t: 0, life: 0.8 });
+    s.events.push('enrage');
+  }
+  if (e.summonCd === undefined) e.summonCd = L.summonEvery * 0.6;
+  e.summonCd -= dt;
+  if (e.state === 'cast') {
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      e.state = null; e.actCd = L.every * (enraged ? 0.7 : 1);
+      const off = s.rng() * Math.PI * 2;
+      const ring = (n, sp, o) => {
+        for (let i = 0; i < n; i++) {
+          const a = o + (i / n) * Math.PI * 2;
+          const c = Math.cos(a), sn = Math.sin(a);
+          s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false });
+        }
+      };
+      ring(L.n, L.speed, off);
+      if (enraged) ring(L.n, L.speed * 0.7, off + Math.PI / L.n);
+      s.events.push('volley');
+    }
+  } else if (e.actCd <= 0) { e.state = 'cast'; e.stateT = L.windup; }
+  if (e.summonCd <= 0) {
+    e.summonCd = L.summonEvery * (enraged ? 0.75 : 1);
+    for (let i = 0; i < L.summonN; i++) {
+      const a = (i / L.summonN) * Math.PI * 2;
+      spawnEnemy(s, L.summon, e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 20);
+    }
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#9fe8ff', t: 0, life: 0.6 });
+    s.events.push('summon');
   }
 }
 
@@ -1452,6 +1551,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 
 function killEnemy(s, e) {
   e.dead = true; s.kills++;
+  if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
   const sp = ENEMIES[e.type].split;
   if (sp) for (let i = 0; i < sp.n; i++) {
@@ -1477,6 +1577,26 @@ function killEnemy(s, e) {
     addFx(s, { type: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, c: col, t: 0, life: 0.4 + s.rng() * 0.3 });
   }
   s.events.push('kill');
+}
+
+// Beating the Dusk Lord: dawn breaks, every remaining foe fades, bonus gold.
+function winRun(s, lord) {
+  s.won = true;
+  addGold(s, CONFIG.finale.gold);
+  clearHazards(s, s.hero.x, s.hero.y, 1e9);
+  for (const e of s.enemies) {
+    if (e === lord || e.dead) continue;
+    e.dead = true;
+    if (Math.abs(e.x - s.hero.x) < s.view.w && Math.abs(e.y - s.hero.y) < s.view.h)
+      addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
+  }
+  addFx(s, { type: 'die', x: lord.x, y: lord.y, sprite: ENEMIES[lord.type].sprite, flip: s.hero.x < lord.x, t: 0, life: 1.2 });
+  addFx(s, { type: 'ring', x: lord.x, y: lord.y, r: 120, c: '#ffe48a', t: 0, life: 1.2 });
+  for (let i = 0; i < 40; i++) {
+    const a = s.rng() * Math.PI * 2, v = 30 + s.rng() * 90;
+    addFx(s, { type: 'spark', x: lord.x, y: lord.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 2 ? '#ffe48a' : '#c58cff', t: 0, life: 0.8 + s.rng() * 0.6 });
+  }
+  s.events.push('victory');
 }
 
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
@@ -2077,7 +2197,7 @@ function createRenderer(canvas) {
       if (a === h) {
         const sx = X(h.x), sy = Y(h.y);
         shadow(sx, sy + 12, 12);
-        if (s.over) {   // fallen hero
+        if (s.over && !s.won) {   // fallen hero
           const hs = SP.hero[4];
           l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * Math.PI / 2);
           l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
@@ -2098,11 +2218,16 @@ function createRenderer(canvas) {
       const sx = X(a.x), sy = Y(a.y);
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
       const sz = SP[d.sprite][0];
-      if (!d.ghost) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
-      else shadow(sx, sy + sz.h / 2 + 3, 8);
-      const fr = Math.floor(s.t * (d.wobble ? 12 : 7) + a.phase);
-      const bob = d.ghost ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
-      if (a.boss) glow(sx, sy, 36, 'rgba(255,120,40,A)', 0.12);
+      if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
+      else shadow(sx, sy + sz.h / 2 + 3, d.float ? 22 : 8);
+      const fr = Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const bob = d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
+      if (d.lord && a.state === 'cast') {   // gathering ring before a volley
+        const k = 1 - a.stateT / d.lord.windup, rr = Math.round((1 - k) * 46 + 12);
+        l.globalAlpha = 0.3 + k * 0.6; l.strokeStyle = '#ff5a8a'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      }
       if (a.elite) {
         const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((fr % list.length) + list.length) % list.length];
         const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x, img = a.flash > 0 ? (flip ? im.wf : im.wn) : (flip ? im.f : im.n);
@@ -2122,9 +2247,10 @@ function createRenderer(canvas) {
       const afr = a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
       spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast') {
-        const k = 1 - a.stateT / d.ranged.windup;
+        const k = 1 - a.stateT / (d.ranged || d.lord).windup;
+        const ox = d.lord ? 14 : 6, oy = d.lord ? -21 : -10;
         l.globalCompositeOperation = 'lighter';
-        glow(sx + (flip ? -6 : 6), sy - 10, 4 + k * 8, 'rgba(255,60,110,A)', 0.5 + k * 0.4);
+        glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), 'rgba(255,60,110,A)', 0.5 + k * 0.4);
         l.globalCompositeOperation = 'source-over';
       }
     }
@@ -2164,7 +2290,7 @@ function createRenderer(canvas) {
     }
 
     // dusk: the world darkens as the late game sets in; enemy orbs stay bright on top
-    const duskK = Math.max(0, Math.min(1, (s.t / 60 - CONFIG.late.from) / 4));
+    const duskK = s.won ? 0 : Math.max(0, Math.min(1, (s.t / 60 - CONFIG.late.from) / 4));
     if (duskK > 0) { l.fillStyle = `rgba(24,12,64,${(duskK * 0.24).toFixed(3)})`; l.fillRect(0, 0, W, H); }
 
     // enemy orbs
@@ -2383,6 +2509,11 @@ function createAudio() {
     coin:    [60, () => tone(1320, 1760, 0.05, 'square', 0.025)],
     cast:    [220, () => tone(420, 980, 0.12, 'sine', 0.025)],
     charge:  [250, () => { tone(160, 80, 0.22, 'sawtooth', 0.035); }],
+    volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
+    summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
+    enrage:  [500, () => { tone(110, 55, 0.7, 'sawtooth', 0.06); tone(165, 80, 0.6, 'square', 0.035, 0.08); }],
+    finale:  [500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); }],
+    victory: [800, () => { [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, f, i === 6 ? 0.6 : 0.16, 'square', 0.05, i * 0.11)); }],
     dusk:    [500, () => { [330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.5, 'triangle', 0.04, i * 0.18)); }],
     revive:  [500, () => { [392, 523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.06, i * 0.09)); }],
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
@@ -2434,8 +2565,8 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {} };
-try { const m = JSON.parse(localStorage.getItem('sr_meta') || 'null'); if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {} }; } catch (_) {}
+let meta = { gold: 0, levels: {}, wins: 0 };
+try { const m = JSON.parse(localStorage.getItem('sr_meta') || 'null'); if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0 }; } catch (_) {}
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
 
 const ICONS = {};
@@ -2471,11 +2602,12 @@ function showMenu() {
   $('hud').hidden = true;
   openPanel(`
     <h1>Сумеречный<br>рубеж</h1>
-    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело выжить.</p>
+    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
     <button class="btn" id="startBtn">В бой</button>
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}</button>
     <p class="hint">Телефон: веди пальцем в любом месте экрана.<br>Компьютер: WASD или стрелки, Esc — пауза.</p>
     ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
+    ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
   $('startBtn').onclick = startGame;
   $('shrineBtn').onclick = () => showShrine(showMenu);
@@ -2577,17 +2709,19 @@ function resume() { closePanel(); mode = 'play'; last = performance.now(); }
 
 function showGameOver() {
   mode = 'over';
+  const won = game.won;
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
-  if (!game.banked) { meta.gold += game.gold; game.banked = true; saveMeta(); }
+  if (!game.banked) { meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1; game.banked = true; saveMeta(); }
   openPanel(`
-    <h2 class="dead">Ты пал</h2>
+    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>` : `<h2 class="dead">Ты пал</h2>`}
     <div class="stats">
-      <div><b>${fmt(game.t)}</b><span>${rec ? 'новый рекорд' : 'продержался'}</span></div>
+      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : rec ? 'новый рекорд' : 'продержался'}</span></div>
       <div><b>${game.level}</b><span>уровень</span></div>
       <div><b>${game.kills}</b><span>побеждено</span></div>
     </div>
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
+    ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${buildList()}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
@@ -2619,12 +2753,13 @@ function updateHud() {
   }
   const b = g.boss;
   $('bossbar').hidden = !b;
+  if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
 }
 
 // ---------- loop ----------
 
-const SHAKE = { dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -2635,6 +2770,9 @@ const BANNERS = {
   evolve: ['Оружие переродилось!', 'good'],
   revive: ['Второе дыхание!', 'good'],
   dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
+  finale: ['Явился Владыка сумерек!', 'boss'],
+  enrage: ['Владыка в ярости!', 'boss'],
+  victory: ['Рассвет! Рубеж выстоял', 'good'],
 };
 let bannerTimer = 0;
 function showBanner(text, cls) {
@@ -2679,14 +2817,14 @@ function frame(now) {
     dyingT += dt;
     fxSystem(game, dt * 0.5);
     handleEvents();
-    dim = Math.min(1, dyingT / 1.4);
+    dim = Math.min(1, dyingT / 1.4) * (game.won ? 0.4 : 1);
     if (dyingT > 1.4) showGameOver();
   } else if (mode === 'menu') {
     stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
     demo.events.length = 0;
   }
   const shown = mode === 'menu' ? demo : game;
-  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? 1 : dim);
+  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won ? 0.4 : 1) : dim);
   requestAnimationFrame(frame);
 }
 
