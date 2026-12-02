@@ -131,7 +131,7 @@ h2.dead{color:var(--red)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}
 .hlist{max-height:min(38vh,400px)}
 .lbl{font:8px/1 "Press Start 2P",monospace;color:var(--mute);text-align:left;margin:6px 0 6px}
-.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .mcard{display:grid;gap:5px;align-content:start;padding:5px 5px 7px;border:3px solid var(--edge);background:var(--edge);box-shadow:inset 0 0 0 2px #4a3a7a;color:var(--ink);font:inherit;cursor:pointer;text-align:center}
 .mcard.sel{box-shadow:inset 0 0 0 2px var(--gold)}
 .mcard>img{width:100%;height:auto;aspect-ratio:120/52;image-rendering:pixelated;display:block}
@@ -283,6 +283,7 @@ const CONFIG = {
   hpScalePerMin: 0.25,                           // enemy HP multiplier growth
   late: { from: 8, hp: 0.06, dmg: 0.012, spawnMax: 24, spawnPerMin: 2 },   // after minute 8 growth turns quadratic
   finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
+  bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
   thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
   endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100 },   // Вечная ночь after the win: when things come back
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
@@ -511,11 +512,19 @@ const ENEMIES = {
               burn: { r: 10, life: 3, dmg: 4 } },        // dies into a smouldering patch that burns the hero
   imp:      { name: 'Бес-поджигатель',  sprite: 'imp',      hp: 20,  speed: 30, dmg: 6,  r: 5,  xp: 4, from: 240, weight: 2.5, float: true,
               ranged: { keep: 70, every: 3.6, windup: 0.5, speed: 60, dmg: 6, r: 3, life: 4, hand: [6, -2] } },
+  // Misty marsh
+  mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
+  gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
+  toad:     { name: 'Жаба-прыгунья',    sprite: 'toad',     hp: 15,  speed: 10, dmg: 6,  r: 5,  xp: 2, from: 55,  weight: 5,
+              charge: { range: 999, windup: 0.32, dash: 0.3, speed: 150, rest: 0.2, cd: 0.8, hop: true } },   // moves in leaps
+  drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
+              rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   magpie:   { name: 'Сорока-воровка',   sprite: 'magpie',   hp: 60,  speed: 50, dmg: 0,  r: 5,  xp: 3, float: true, thief: true },
   golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
   icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
   ashgolem: { name: 'Пепельный исполин', sprite: 'ashgolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
+  boggolem: { name: 'Трясинный страж',  sprite: 'boggolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
                       summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
@@ -541,6 +550,11 @@ const LORE = {
   beetle: 'Шустрый жук с раскалённым панцирем. Умирая, оставляет тлеющее пятно: в нём жжёт.',
   imp: 'Порхает поодаль и швыряет огненные шары. Перед броском шар в лапе вспыхивает.',
   ashgolem: 'Страж пустоши, внутри у него течёт лава. Приходит раз в три минуты и роняет сундук.',
+  mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
+  gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
+  toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
+  drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
+  boggolem: 'Страж топи, весь в тине и коряжинах. Приходит раз в три минуты и роняет сундук.',
   dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов, а раненый впадает в ярость.',
 };
 
@@ -570,6 +584,14 @@ const MAPS = {
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
+  marsh: { name: 'Туманная топь', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что.',
+    cost: 450, unlockAt: 780, bog: true,
+    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman'], from: { wraith: 170, troll: 240 },
+    swarm: ['gnat', 'wraith'], boss: 'boggolem',
+    look: { ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
+            patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
+              ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
+            mist: true, sunset: '230,170,90', night: '4,18,16' } },
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
@@ -604,6 +626,7 @@ const TIPS = {
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
+  bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
@@ -628,6 +651,7 @@ const ACHIEVEMENTS = {
   win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
   winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
+  winMarsh:  { name: 'Хозяин топи',      text: 'Победи Владыку в Туманной топи',         stat: 'wonMarsh',   goal: 1,    gold: 300 },
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
@@ -858,6 +882,14 @@ const R = {
   obsid:   ['#0b0912', '#1a1628', '#2e2a44', '#4c4a6a', '#8a88b0'],
   chitin:  ['#120806', '#28120c', '#462014', '#6a3420', '#8e4a2c'],
   imp:     ['#2e060c', '#5e1018', '#9a2026', '#d24434', '#f87a56'],
+  mud:     ['#1e1a10', '#3a3220', '#5a4c2e', '#7c6a3e', '#a08c54'],
+  weed:    ['#16260f', '#2a441a', '#456a26', '#6a9234', '#98bc52'],
+  toad:    ['#14240c', '#2c4a18', '#4c7426', '#76a236', '#aad064'],
+  belly:   ['#5e5a2a', '#9c9452', '#cec684', '#f2ecb8'],
+  drown:   ['#122a28', '#244a44', '#3e7466', '#66a28a', '#a2d0b6'],
+  peat:    ['#17140e', '#2a2618', '#443e28', '#625c3a', '#857e52'],
+  marshL:  ['#3e5a0e', '#7ea21c', '#bede40', '#eaffa8', '#ffffff'],
+  water:   ['#142824', '#1e3c34', '#2c5648', '#3e7462'],
 };
 const INK = '#120a1c';
 
@@ -2040,6 +2072,173 @@ function mkBrazier(f) {
   return PF.outline(p, { color: '#140c10' });
 }
 
+// ---------- misty marsh ----------
+
+// Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
+function mkMudling(f) {
+  const p = PF.create(19, 17);
+  const sq = [0, 0.09, 0.16, 0.07][f];
+  const rx = 6.8 * (1 + sq), ry = 6 * (1 - sq), cx = 9.5, cy = 16 - ry;
+  const clip = (x, y) => y <= 15;
+  PF.line(p, cx - 2, cy - ry + 1, cx - 3.5 - sq * 6, cy - ry - 5, R.weed[2]);   // the reed
+  PF.px(p, Math.round(cx - 3.5 - sq * 6), Math.round(cy - ry - 6), R.mud[3]);
+  PF.ellipse(p, cx, cy + 0.5, rx, ry + 0.5, R.mud, { clip, bias: 0.45 });
+  PF.ellipse(p, cx - 1.5, cy - ry * 0.45, rx * 0.75, ry * 0.4, R.weed.slice(1), { clip, rim: false, dither: 0.8 });
+  for (const [x, l] of [[-4, 4], [-1, 5], [2, 3], [5, 4]]) PF.line(p, cx + x, cy - ry * 0.4, cx + x - 0.5, cy - ry * 0.4 + l, R.weed[1 + (x & 1)]);
+  PF.px(p, cx - 3, cy + 3, R.mud[4]); PF.px(p, cx + 4, cy + 2, R.mud[1]);
+  const ey = Math.round(cy - 0.5);
+  for (const ex of [cx + 0.5, cx + 3.5]) { PF.px(p, ex, ey, '#e8e2a8'); PF.px(p, ex + 1, ey, '#f8f4d0'); PF.px(p, ex + 1, ey + 1, INK); PF.px(p, ex, ey + 1, R.mud[1]); }
+  PF.line(p, cx + 2, ey + 3, cx + 4, ey + 3, R.mud[0]);
+  return PF.outline(p, { amount: 0.75 });
+}
+
+// Гнус: a small cloud of midges, every frame they swap places
+function mkGnat(f) {
+  const p = PF.create(16, 14);
+  const rng = makeRng(31 + f * 7);
+  for (let i = 0; i < 10; i++) {
+    const x = 2 + Math.floor(rng() * 12), y = 3 + Math.floor(rng() * 9);
+    PF.px(p, x, y, '#16160c');
+    PF.px(p, x + ((i + f) % 2 ? 1 : -1), y - 1, (i + f) % 3 ? '#d8dcc0' : '#ffffff');   // wings catch the light
+  }
+  PF.px(p, 7, 7, '#ff6a3a'); PF.px(p, 10, 9, '#ff6a3a');   // a couple of red eyes
+  return p;
+}
+
+// Жаба-прыгунья: 0 sits, 1 crouches to leap, 2 in the air, 3 lands
+function mkToad(f) {
+  const p = PF.create(22, 18);
+  const crouch = f === 1, air = f === 2, land = f === 3;
+  const cx = 10, cy = air ? 9 : crouch ? 12.5 : 11.5, ry = air ? 4.2 : crouch ? 4 : 5, rx = air ? 7.6 : 7;
+  // back leg: folded, stretched out behind in the air
+  if (air) { PF.capsule(p, cx - 4, cy + 2, cx - 9, cy + 5, 1.8, 1.1, R.toad.slice(0, 4)); PF.ellipse(p, cx - 9.5, cy + 5.6, 2, 0.9, R.toad.slice(0, 4)); }
+  else { PF.ellipse(p, cx - 4.2, cy + 2.6, 3.6, 2.8, R.toad.slice(0, 4)); PF.ellipse(p, cx - 2.5, 16.4, 2.8, 1, R.toad.slice(0, 4)); }
+  PF.ellipse(p, cx, cy, rx, ry, R.toad, { bias: 0.5 });
+  PF.ellipse(p, cx + 2, cy + ry * 0.45, rx * 0.6, ry * 0.5, R.belly, { rim: false, clip: (x, y) => y > cy });
+  for (const [x, y] of [[-3, -2], [0, -3], [-5, 0], [2, -1]]) PF.px(p, cx + x, Math.round(cy + y), R.toad[1]);   // warts
+  PF.px(p, cx - 1, Math.round(cy - 3), R.toad[4]);
+  // bulging eye and wide mouth
+  const ex = cx + 4, ey = Math.round(cy - ry + 0.5);
+  PF.ellipse(p, ex, ey, 2, 1.8, R.toad.slice(1));
+  PF.px(p, ex, ey, '#f0d040'); PF.px(p, ex + 1, ey, INK); PF.px(p, ex, ey - 1, '#fff6b0');
+  PF.line(p, cx + 3, Math.round(cy + 1), cx + rx - 0.5, Math.round(cy + 0.5), R.toad[0]);
+  // front leg: tucked, reaching forward in the air
+  if (air) PF.capsule(p, cx + 4, cy + 2, cx + 8.5, cy + 4.5, 1.1, 0.8, R.toad);
+  else { PF.capsule(p, cx + 4, cy + 2, cx + 5 + (land ? 1 : 0), 16, 1.1, 0.9, R.toad); PF.ellipse(p, cx + 6 + (land ? 1 : 0), 16.4, 1.8, 0.8, R.toad); }
+  return PF.outline(p, { ink: '#0c1408' });
+}
+
+// Утопленник: a bloated, hunched corpse in rags and weed, arms reaching forward
+function mkDrowned(f) {
+  const p = PF.create(22, 28);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.8, b = f % 2 ? 1 : 0;
+  // back arm, limp
+  PF.capsule(p, 9, 11 + b, 13 + sw * 0.3, 16 + b, 1.4, 1.2, R.drown.slice(0, 4));
+  // legs, shuffling
+  for (const [hx, sg, tone] of [[8.5, -1, R.drown.slice(0, 4)], [11, 1, R.drown]]) {
+    PF.capsule(p, hx, 19 + b, hx + sg * sw, 25, 1.5, 1.3, tone);
+    PF.ellipse(p, hx + sg * sw + 1, 26, 2, 1, tone);
+  }
+  // body: swollen, wrapped in a torn tunic
+  PF.ellipse(p, 10, 15 + b, 5.2, 6, R.drown, { bias: 0.4 });
+  PF.poly(p, [[5, 12 + b], [14.5, 11 + b], [15, 19 + b], [13, 21.5 + b], [11, 20 + b], [9, 22 + b], [6, 20 + b]], ['#1a1c22', '#2c3038', '#424854', '#5c6270'], { vShade: 0.8 });
+  PF.line(p, 6, 16 + b, 14, 15 + b, '#1a1c22');
+  // head bent forward, hair like weed
+  PF.ellipse(p, 13, 7.5 + b, 4, 4, R.drown, { bias: 0.45 });
+  PF.poly(p, [[8.5, 6 + b], [11, 2.5 + b], [15.5, 3.5 + b], [16, 6 + b], [13, 5 + b], [11, 8 + b], [9.5, 12 + b]], R.weed, { vShade: 0.5 });
+  PF.line(p, 9.5, 8 + b, 8, 13 + b, R.weed[1]); PF.line(p, 11, 8 + b, 10.5, 12 + b, R.weed[2]);
+  PF.px(p, 14, 7 + b, '#e8ffe0'); PF.px(p, 15.5, 7 + b, '#e8ffe0'); PF.px(p, 14, 8 + b, R.drown[1]);   // pale empty eyes
+  PF.line(p, 14, 10 + b, 16, 10 + b, R.drown[0]);
+  // front arm stretched out, fingers dripping
+  PF.capsule(p, 12, 12 + b, 18 + sw * 0.4, 14 + b, 1.4, 1.1, R.drown);
+  PF.px(p, 19 + sw * 0.4, 14 + b, R.drown[3]); PF.px(p, 19 + sw * 0.4, 15 + b, R.drown[2]);
+  PF.px(p, 18, 16 + b + (f % 3), '#9fd8e8');   // a drip
+  return PF.outline(p, { ink: '#08140f' });
+}
+
+function mkReed(v) {
+  const p = PF.create(10, 15);
+  const stems = [[2, 14, 1, 3], [4, 14, 5, 1], [6, 14, 8, 4], [5, 14, 3, 6], [7, 14, 9, 8]];
+  stems.slice(0, 3 + v).forEach(([x0, y0, x1, y1], i) => PF.line(p, x0, y0, x1, y1, R.weed[2 + (i % 3)]));
+  if (v !== 1) PF.line(p, 4, 14, 0, 9, R.weed[1]);
+  PF.line(p, 1, 14, 8, 14, R.mud[1]);
+  return p;
+}
+function mkBogTuft(v) {
+  const p = PF.create(11, 8);
+  const blades = [[[2, 7], [0, 3]], [[4, 7], [3, 0]], [[5, 7], [7, 1]], [[7, 7], [10, 3]], [[6, 7], [8, 4]], [[3, 7], [1, 5]]];
+  blades.slice(0, 4 + v).forEach(([[x0, y0], [x1, y1]], i) => PF.line(p, x0, y0, x1, y1, R.weed[2 + (i % 2)]));
+  if (v === 2) { PF.px(p, 3, 0, '#d8c86a'); PF.px(p, 7, 1, '#d8c86a'); }   // seed heads
+  PF.line(p, 2, 7, 7, 7, R.mud[2]);
+  return p;
+}
+function mkCattail() {
+  const p = PF.create(11, 22);
+  for (const [x0, x1, top] of [[3, 2, 4], [6, 7, 2], [8, 9.5, 8]]) {
+    PF.line(p, x0, 21, x1, top + 4, R.weed[2]);
+    PF.box(p, x1 - 1, top, 2.2, 4.5, R.wood.slice(0, 4), { r: 1 });
+    PF.px(p, Math.round(x1), top - 1, R.weed[3]);
+  }
+  PF.line(p, 4, 21, 1, 13, R.weed[3]); PF.line(p, 7, 21, 10, 15, R.weed[1]);
+  PF.line(p, 1, 21, 9, 21, R.mud[1]);
+  return PF.outline(p, { color: '#14200c' });
+}
+function mkMossRock(v) {
+  const p = PF.create(14, 10);
+  PF.ellipse(p, 6.5, 6, v ? 5.5 : 4.6, v ? 3.5 : 3, R.stone.slice(0, 4));
+  if (v) PF.ellipse(p, 11, 7.2, 2.4, 1.8, R.stone.slice(0, 4));
+  PF.ellipse(p, 5.5, 4, v ? 4.4 : 3.6, 2, R.moss, { clip: (x, y) => y < 5 + (x % 3 === 0 ? 1 : 0) });
+  PF.px(p, 3, 5, R.moss[3]); PF.px(p, 8, 4, R.moss[3]);
+  return PF.outline(p, { color: '#121a10' });
+}
+// a drowned dead tree: a split trunk with two bare branches
+function mkSnag() {
+  const p = PF.create(20, 26);
+  PF.capsule(p, 9, 25, 10, 9, 2.8, 1.8, R.bark);
+  PF.capsule(p, 10, 12, 16, 4, 1.2, 0.6, R.bark); PF.capsule(p, 9.5, 15, 3, 8, 1.2, 0.6, R.bark);
+  PF.line(p, 14, 6, 17, 6, R.bark[2]); PF.line(p, 5, 9.5, 3, 12, R.bark[2]);
+  PF.poly(p, [[8.5, 9], [10, 4], [11.5, 9]], R.bark);   // split top
+  PF.line(p, 10, 14, 10, 22, R.bark[0]);
+  PF.ellipse(p, 9.5, 25, 5, 1.3, R.moss, { flat: 0.4 });
+  for (const [x, y] of [[8, 18], [11, 13]]) PF.px(p, x, y, R.moss[2]);
+  PF.line(p, 15, 5, 15, 8, R.weed[2]); PF.line(p, 4, 10, 4, 13, R.weed[2]);   // weed hanging off the branches
+  return PF.outline(p, { color: '#14100a' });
+}
+// a wet patch: dark mud with a puddle, the patch decor of the marsh
+function mkMire(v) {
+  const p = PF.create(40, 18);
+  const n = (x, y) => (Math.sin(x * 1.3 + y * 2.7 + v) + Math.sin(x * 0.5 - y * 1.1)) * 0.07;
+  PF.ellipse(p, 20, 9, 19, 8, ['#2a2a1c', '#302e1e'], { rim: false, dither: 0, flat: 0,
+    clip: (x, y) => Math.hypot((x - 20) / 19, (y - 9) / 8) < 0.88 + n(x, y) });
+  PF.ellipse(p, v ? 17 : 23, 9, v ? 9 : 7, 3.6, R.water, { rim: false, flat: 0.45, clip: (x, y) => Math.hypot((x - (v ? 17 : 23)) / (v ? 8 : 6), (y - 9) / 3) < 0.85 + n(y, x) * 2 });
+  PF.px(p, v ? 14 : 21, 8, '#5a8a7a'); PF.px(p, v ? 15 : 22, 8, '#3e6a5c');
+  for (const [x, y] of [[6, 9], [31, 11], [27, 5], [10, 13]]) PF.px(p, x, y, R.mud[2]);
+  return p;
+}
+// a lily pad with a notch, now and then a white flower
+function mkLily(v) {
+  const p = PF.create(9, 6);
+  PF.ellipse(p, 4.5, 3, 4, 2.4, R.weed.slice(1), { clip: (x, y) => !(x > 4 && Math.abs(y - 3) < (x - 4) * 0.5) });
+  PF.px(p, 3, 2, R.weed[4]);
+  if (v) { PF.px(p, 3, 1, '#ffffff'); PF.px(p, 4, 1, '#ffe0ee'); PF.px(p, 3, 0, '#ffffff'); PF.px(p, 2, 1, '#f0c8d8'); PF.px(p, 3, 2, '#f0d040'); }
+  return PF.outline(p, { color: '#0c1a12' });
+}
+// marsh: a lantern of greenish marsh-fire hung from a crooked pole
+function mkBogLamp(f) {
+  const p = PF.create(16, 26);
+  PF.capsule(p, 4, 25, 5, 4, 1.3, 1, R.bark);
+  PF.capsule(p, 5, 4, 11, 3, 0.9, 0.8, R.bark);
+  PF.ellipse(p, 4.5, 25, 3, 1, R.moss, { flat: 0.4 });
+  PF.line(p, 11, 4, 11, 7, R.steel[1]);   // the chain, swaying a little
+  const sw = [0, 0.5, 0, -0.5][f];
+  PF.box(p, 8 + sw, 7, 6, 8, R.steel.slice(0, 3), { r: 0.6 });
+  PF.box(p, 9 + sw, 8, 4, 6, ['#30500e', '#5a8a18', '#9ac430', '#d8f080'], { rim: false, flat: 0.3, dither: 0.8 });
+  flick(p, 11 + sw, 12.5, f, R.marshL.slice(1), 1);
+  PF.poly(p, [[7.5 + sw, 7.5], [11 + sw, 5], [14.5 + sw, 7.5]], R.steel.slice(0, 4), { flat: 0.4 });
+  PF.box(p, 8 + sw, 14.5, 6, 1.4, R.steel.slice(0, 3), { r: 0.3 });
+  return PF.outline(p, { color: '#121c10' });
+}
+
 // Лунный серп: a crescent blade; the eclipse one is dark with a silver rim
 const MOON = ['#3a3f66', '#7c86b8', '#c4cdf0', '#f2f5ff', '#ffffff'];
 const DUSK = ['#120a26', '#2c1a5a', '#4c3394', '#7a62c8', '#b7a6f2'];
@@ -2150,6 +2349,19 @@ const SPRITES = {
   lantern:  { n: 4, make: mkLantern },
   icelamp:  { n: 4, make: mkIceLamp },
   brazier:  { n: 4, make: mkBrazier },
+  mudling:  { n: 4, make: mkMudling },
+  gnat:     { n: 4, make: mkGnat },
+  toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
+  drowned:  { n: 4, make: mkDrowned },
+  boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },
+  reed:     { n: 3, make: mkReed },
+  bogTuft:  { n: 3, make: mkBogTuft },
+  cattail:  { n: 1, make: mkCattail },
+  mossRock: { n: 2, make: mkMossRock },
+  snag:     { n: 1, make: mkSnag },
+  mire:     { n: 2, make: mkMire },
+  lily:     { n: 2, make: mkLily },
+  bogLamp:  { n: 4, make: mkBogLamp },
   scroll:   { n: 1, make: mkScroll },
   sickle:   { n: 1, make: mkSickle },
   sickleBig:{ n: 1, make: mkSickleBig },
@@ -2175,9 +2387,11 @@ function makeRng(seed) {
 const GRID_CELL = 20;
 
 function createGame(seed, opts = {}) {
+  const sd = seed ?? (Date.now() & 0x7fffffff);
   const s = {
     t: 0,
-    rng: makeRng(seed ?? (Date.now() & 0x7fffffff)),
+    rng: makeRng(sd),
+    bogSeed: sd % 1000003,             // lays out the mire pools of Туманная топь
     god: !!opts.god,
     meta: opts.meta || {},             // shrine levels bought between runs
     gold: 0, revivesUsed: 0,
@@ -2192,6 +2406,7 @@ function createGame(seed, opts = {}) {
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
+    risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
@@ -2277,7 +2492,8 @@ function stepGame(s, dt, input) {
   const il = Math.hypot(ix, iy);
   if (il > 1) { ix /= il; iy /= il; }
   if (h.chillT > 0) h.chillT -= dt;
-  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1);
+  h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
+  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
   h.x += ix * sp * dt; h.y += iy * sp * dt;
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
@@ -2357,6 +2573,17 @@ function spawnSystem(s, dt) {
     s.boss = spawnEnemy(s, 'dusklord');
     s.events.push('lordback');
   }
+  if (s.risers.length) {   // the drowned get up again where they sank
+    for (const r of s.risers) {
+      r.t -= dt;
+      if (r.t > 0) continue;
+      r.e.id = s.nextId++; r.e.riseT = CONFIG.bog.riseT;
+      s.enemies.push(r.e);
+      addFx(s, { type: 'puff', x: r.e.x, y: r.e.y + r.e.r * 0.6, r: 7, t: 0, life: 0.45 });
+      s.events.push('rise');
+    }
+    s.risers = s.risers.filter(r => r.t > 0);
+  }
   if (s.finale && !s.endless) return;   // only the Lord and his summons from here on
   if (s.t >= s.thiefT) {   // a magpie lands near the hero with a hoard, then makes off with it
     s.thiefT = s.t + CONFIG.thief.every;
@@ -2430,6 +2657,32 @@ function spawnEnemy(s, type, x, y) {
   return e;
 }
 
+// ---------- mire (Туманная топь) ----------
+
+// Pools of mire are fixed for the run: at most one per cell of CONFIG.bog.cell, kept inside its cell,
+// none near the starting point. The hero wades through them slowly; the locals do not care.
+function bogHash(a, b, c) {
+  let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function bogPool(s, cx, cy) {
+  const B = CONFIG.bog, k = s.bogSeed | 0;
+  if (bogHash(cx, cy, k) >= B.chance) return null;
+  const r = B.r[0] + bogHash(cy, cx, k + 1) * (B.r[1] - B.r[0]);
+  const x = cx * B.cell + r + bogHash(cx + 7, cy, k) * (B.cell - 2 * r);
+  const y = cy * B.cell + r + bogHash(cx, cy + 7, k) * (B.cell - 2 * r);
+  if (Math.hypot(x, y) < B.safe + r) return null;
+  return { x, y, r, seed: bogHash(cx, cy, k + 2) };
+}
+function bogAt(s, x, y) {
+  if (!MAPS[s.mapId].bog) return null;
+  const B = CONFIG.bog, p = bogPool(s, Math.floor(x / B.cell), Math.floor(y / B.cell));
+  if (!p) return null;
+  const dx = (x - p.x) / p.r, dy = (y - p.y) / (p.r * B.flat);
+  return dx * dx + dy * dy < 1 ? p : null;
+}
+
 // ---------- spatial grid ----------
 
 function gkey(cx, cy) { return (cx + 32768) * 65536 + (cy + 32768); }
@@ -2479,6 +2732,11 @@ function enemySystem(s, dt) {
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
       if (e.flash > 0) e.flash -= dt;
       if (e.orbitCd > 0) e.orbitCd -= dt;
+      continue;
+    }
+    if (e.riseT > 0) {   // climbing out of the mire: no steps, no bite yet
+      e.riseT -= dt;
+      if (e.flash > 0) e.flash -= dt;
       continue;
     }
     let dx = h.x - e.x, dy = h.y - e.y;
@@ -2539,11 +2797,14 @@ function enemySystem(s, dt) {
       const C = def.charge;
       if (e.state === 'windup') {
         vx = vy = 0; e.stateT -= dt;
-        if (e.stateT <= 0) { e.state = 'dash'; e.stateT = C.dash; s.events.push('charge'); }
+        if (e.stateT <= 0) { e.state = 'dash'; e.stateT = C.dash; if (!C.hop) s.events.push('charge'); }
       } else if (e.state === 'dash') {
         vx = e.cdx * C.speed * slow; vy = e.cdy * C.speed * slow; e.stateT -= dt;
-        if (Math.floor(e.stateT * 16) !== Math.floor((e.stateT + dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.35 });
-        if (e.stateT <= 0) { e.state = 'rest'; e.stateT = C.rest; }
+        if (!C.hop && Math.floor(e.stateT * 16) !== Math.floor((e.stateT + dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.35 });
+        if (e.stateT <= 0) {
+          e.state = 'rest'; e.stateT = C.rest;
+          if (C.hop) addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.3 });   // a plop on landing
+        }
       } else if (e.state === 'rest') {
         vx *= 0.2; vy *= 0.2; e.stateT -= dt;
         if (e.stateT <= 0) { e.state = null; e.actCd = C.cd * (0.85 + s.rng() * 0.3); }
@@ -2675,6 +2936,15 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 }
 
 function killEnemy(s, e) {
+  const rise = ENEMIES[e.type].rise;
+  if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
+    e.dead = true;
+    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0 } });
+    addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
+    addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * 1.4, t: 0, life: 0.4 });
+    s.events.push('sink');
+    return;
+  }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
@@ -2723,6 +2993,7 @@ function winRun(s, lord) {
   if (again) s.lordsDown++;
   addGold(s, CONFIG.finale.gold);
   clearHazards(s, s.hero.x, s.hero.y, 1e9);
+  s.risers = [];
   for (const e of s.enemies) {
     if (e === lord || e.dead) continue;
     e.dead = true;
@@ -2751,7 +3022,8 @@ function enterEndless(s) {
 
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
-  cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8' };
+  cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
+  mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a' };
 
 // ---------- weapons ----------
 
@@ -3362,6 +3634,7 @@ function loadRun(json) {
   s.dmgBy = s.dmgBy || {};
   s.killsBy = s.killsBy || {};
   s.props = (s.props || []).filter(p => !p.dead);
+  s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
@@ -3376,7 +3649,7 @@ function loadRun(json) {
 
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
-    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0),
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
@@ -3539,7 +3812,7 @@ function createRenderer(canvas) {
     v.fillStyle = g; v.fillRect(0, 0, W, H);
   }
 
-  const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50' };   // warm or cold flame of each lantern
+  const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50', bogLamp: '170,240,110' };   // warm or cold flame of each lantern
   const CRIMSON = [64, 4, 26];   // night colour of Вечная ночь
 
   // frozen enemies (Ледяная печать) are drawn through an icy tint, made once per frame image
@@ -3565,6 +3838,62 @@ function createRenderer(canvas) {
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
     return s;
+  }
+
+  // a crisp pixel ellipse, filled row by row
+  function pxEllipse(c, cx, cy, rx, ry, col, wob = 0) {
+    c.fillStyle = col;
+    for (let y = -Math.floor(ry); y <= Math.floor(ry); y++) {
+      const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) + (wob ? Math.sin(y * 1.9 + wob * 7) * 0.8 : 0));
+      if (hw > 0) c.fillRect(Math.round(cx) - hw, Math.round(cy) + y, hw * 2, 1);
+    }
+  }
+  // Туманная топь: one pool of mire, drawn once per size and look: muddy rim, dark water, lilies, reeds behind
+  const bogCache = new Map();
+  function bogImage(rx, seed) {
+    const ry = Math.round(rx * CONFIG.bog.flat), key = rx + '|' + Math.floor(seed * 6);
+    let c = bogCache.get(key);
+    if (c) return c;
+    c = document.createElement('canvas'); c.width = rx * 2 + 10; c.height = ry * 2 + 22;
+    const x = c.getContext('2d'), cx = rx + 5, cy = ry + 16, rng = makeRng(Math.floor(seed * 1e6) + rx);
+    const put = (name, fr, px, py) => { const sp = SP[name][fr]; x.drawImage(sp.n, Math.round(px - sp.w / 2), Math.round(py - sp.h)); };
+    pxEllipse(x, cx, cy + 1, rx + 3, ry + 2, '#272515', seed + 1);
+    pxEllipse(x, cx, cy, rx + 1, ry + 0.5, '#33301c', seed + 2);
+    pxEllipse(x, cx, cy, rx, ry, '#132822');
+    pxEllipse(x, cx - rx * 0.1, cy - ry * 0.12, rx * 0.8, ry * 0.68, '#1b382f');
+    x.fillStyle = '#3f6e5e';
+    for (let i = 0; i < 3; i++) x.fillRect(Math.round(cx - rx * 0.5 + rng() * rx * 0.6), Math.round(cy - ry * 0.45 + i * ry * 0.3), 3 + Math.floor(rng() * 4), 1);
+    for (let i = 0, n = 1 + Math.floor(seed * 3); i < n; i++) {   // lily pads
+      const a = seed * 6.283 + i * 2.3, d = 0.35 + rng() * 0.3, sp = SP.lily[0];
+      x.drawImage(SP.lily[i === 0 && seed > 0.5 ? 1 : 0].n, Math.round(cx + Math.cos(a) * rx * d - sp.w / 2), Math.round(cy + Math.sin(a) * ry * d - sp.h / 2));
+    }
+    for (let i = 0; i < 2 + Math.floor(seed * 2); i++) {   // reeds along the far bank
+      const a = Math.PI * (1.15 + rng() * 0.7);
+      put('reed', i % 3, cx + Math.cos(a) * rx * 0.95, cy + Math.sin(a) * ry * 0.9 + 3);
+    }
+    bogCache.set(key, c);
+    return c;
+  }
+  // drifting banks of mist (Туманная топь), above the actors and under the night
+  let mistPuff = null;
+  function drawMist(t, camX, camY) {
+    if (!mistPuff) {
+      mistPuff = document.createElement('canvas'); mistPuff.width = 128; mistPuff.height = 64;
+      const x = mistPuff.getContext('2d'), g = x.createRadialGradient(64, 32, 4, 64, 32, 62);
+      g.addColorStop(0, 'rgba(206,232,222,1)'); g.addColorStop(0.5, 'rgba(198,226,216,0.4)'); g.addColorStop(1, 'rgba(190,220,210,0)');
+      x.setTransform(1, 0, 0, 0.5, 0, 16); x.fillStyle = g; x.fillRect(0, -32, 128, 192);
+    }
+    const P = 150, dx = t * 7, oy = Math.sin(t * 0.2) * 6;
+    for (let cx = Math.floor((camX - dx) / P) - 1; cx <= Math.floor((camX - dx + W) / P) + 1; cx++)
+      for (let cy = Math.floor(camY / P) - 1; cy <= Math.floor((camY + H) / P) + 1; cy++) {
+        const r = hash(cx * 5 + 11, cy * 3 + 4);
+        if (r > 0.45) continue;   // patchy, so the field stays readable
+        const sc = 1.4 + r * 2.2, w = 128 * sc, hh = 64 * sc;
+        const px = cx * P + hash(cx, cy + 21) * P + dx - camX, py = cy * P + hash(cx + 13, cy) * P + oy - camY;
+        l.globalAlpha = 0.05 + r * 0.14;
+        l.drawImage(mistPuff, Math.round(px - w / 2), Math.round(py - hh / 2), Math.round(w), Math.round(hh));
+      }
+    l.globalAlpha = 1;
   }
 
   function shadow(x, y, w) {
@@ -3675,6 +4004,32 @@ function createRenderer(canvas) {
         const [name, fr] = DECOR[Math.floor(hash(cy, cx) * DECOR.length)];
         spr(name, fr, cx * C + r * 80 - camX, cy * C + hash(cx + 9, cy) * C - camY);
       }
+    if (MAPS[s.mapId || 'forest'].bog) {   // pools of mire, laid out per run by bogPool in core.js
+      const B = CONFIG.bog, CW = B.cell * PPU;
+      for (let cx = Math.floor(camX / CW) - 1; cx <= Math.floor((camX + W) / CW) + 1; cx++)
+        for (let cy = Math.floor(camY / CW) - 1; cy <= Math.floor((camY + H) / CW) + 1; cy++) {
+          const b = bogPool(s, cx, cy);
+          if (!b) continue;
+          const rx = Math.round(b.r * PPU), img = bogImage(rx, b.seed), bx = X(b.x), by = Y(b.y);
+          l.drawImage(img, bx - rx - 5, by - Math.round(rx * B.flat) - 16);
+          const k = (s.t * 0.55 + b.seed * 7) % 1;   // a bubble rises and pops now and then
+          if (k < 0.3) {
+            const a = b.seed * 40 + Math.floor(s.t * 0.55 + b.seed * 7), qx = Math.round(bx + Math.cos(a) * rx * 0.45), qy = Math.round(by + Math.sin(a) * rx * B.flat * 0.4);
+            l.fillStyle = k < 0.15 ? '#5e8e7c' : 'rgba(120,170,150,0.6)';
+            if (k < 0.15) l.fillRect(qx, qy, 2, 2);
+            else { const rr = Math.round(2 + (k - 0.15) * 20); l.fillRect(qx - rr, qy, 1, 1); l.fillRect(qx + rr, qy, 1, 1); l.fillRect(qx, qy - Math.ceil(rr / 2), 1, 1); l.fillRect(qx, qy + Math.ceil(rr / 2), 1, 1); }
+          }
+        }
+    }
+    for (const r of s.risers || []) {   // a beaten drowned under the surface: rings and bubbles where it will come up
+      const cx = X(r.e.x), cy = Y(r.e.y) + 8;
+      if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+      pxEllipse(l, cx, cy, 9, 4, 'rgba(20,44,38,0.6)');
+      const k = (s.t * 2.2) % 1;
+      l.strokeStyle = `rgba(150,200,180,${(0.7 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, 4 + k * 9, (4 + k * 9) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+      l.fillStyle = '#7ab0a0'; l.fillRect(cx - 2 + Math.floor(s.t * 9) % 5, cy - 1 - Math.floor(s.t * 6) % 3, 1, 1);
+    }
 
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
@@ -3768,6 +4123,7 @@ function createRenderer(canvas) {
     for (const e of s.enemies) {
       if (e.state !== 'windup') continue;
       const C = ENEMIES[e.type].charge, k = 1 - e.stateT / C.windup;
+      if (C.hop) continue;   // a toad's crouch is its own warning
       const len = C.speed * C.dash * PPU, ex = X(e.x), ey = Y(e.y) + 5;
       if (ex < -len || ey < -len || ex > W + len || ey > H + len) continue;
       l.fillStyle = `rgba(255,70,90,${0.18 + 0.4 * k})`;
@@ -3796,6 +4152,15 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (h.wade && !blink) {   // knee-deep in the mire: water over the feet, rings when walking
+          pxEllipse(l, sx, sy + 11, 8, 2.5, '#1b382f');
+          l.fillStyle = '#3f6e5e'; l.fillRect(sx - 6, sy + 10, 4, 1); l.fillRect(sx + 2, sy + 12, 3, 1);
+          if (h.moving) {
+            const k = (s.t * 2.5) % 1;
+            l.strokeStyle = `rgba(150,200,180,${(0.6 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(sx, sy + 11, 8 + k * 8, (8 + k * 8) * 0.35, 0, 0, Math.PI * 2); l.stroke();
+          }
+        }
         if (h.chillT > 0) {   // frosted feet while sliding on ice
           glow(sx, sy + 10, 12, 'rgba(150,210,255,A)', 0.5);
           l.fillStyle = '#e6f6ff';
@@ -3835,14 +4200,25 @@ function createRenderer(canvas) {
         l.globalAlpha = 0.3 + k * 0.6; l.strokeStyle = '#ff5a8a'; l.lineWidth = 2;
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
+      const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
+      const lift = hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
+      if (a.riseT > 0) {   // a drowned climbing back out of the mire
+        const k = 1 - a.riseT / CONFIG.bog.riseT, gy = sy + Math.round(sz.h / 2);
+        l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
+        spr(d.sprite, 0, sx, sy + Math.round((1 - k) * sz.h * 0.8), h.x < a.x, a.flash > 0);
+        l.restore();
+        pxEllipse(l, sx, gy, 8, 2.5, '#1b382f');
+        continue;
+      }
       if (a.elite) {
-        const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((fr % list.length) + list.length) % list.length];
+        const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((hfr % list.length) + list.length) % list.length];
         const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         glow(sx, sy, 26, 'rgba(255,210,80,A)', 0.35 + Math.sin(s.t * 6) * 0.1);
         const dw = Math.round(im.w * k), dh = Math.round(im.h * k);
         if (d.ghost) l.globalAlpha = 0.85;
-        l.drawImage(img, Math.round(sx - dw / 2), Math.round(sy + bob - dh / 2 - (k - 1) * 4), dw, dh);
+        l.drawImage(img, Math.round(sx - dw / 2), Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4), dw, dh);
         l.globalAlpha = 1;
         // crown marker
         l.fillStyle = '#ffd54a'; const cy0 = Math.round(sy - dh / 2 - (k - 1) * 4 - 5);
@@ -3851,11 +4227,11 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
       const flip = charging || d.thief ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies
-      const jit = a.state === 'windup' && !ice ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
-      const afr = d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const jit = a.state === 'windup' && !ice && !hop ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
-      spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
+      spr(d.sprite, afr, sx + jit, sy + bob - lift, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast' && !ice) {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
@@ -3909,6 +4285,8 @@ function createRenderer(canvas) {
         l.drawImage(p.vx < 0 ? sa.f : sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
       }
     }
+
+    if (G.look.mist) drawMist(s.t, camX, camY);
 
     // time of day: golden hour for two minutes before dusk, then night falls over four minutes
     // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
@@ -4128,6 +4506,7 @@ function createRenderer(canvas) {
     x.drawImage(G.tile, 0, 0); x.drawImage(G.tile, 96, 0);
     const put = (name, fr, cx, cy) => { const sp = SP[name][fr]; x.drawImage(sp.n, Math.round(cx - sp.w / 2), Math.round(cy - sp.h / 2)); };
     put(G.look.patch, 1, 70, 34);
+    if (MAPS[id].bog) x.drawImage(bogImage(22, 0.8), 84 - 27, 30 - 30);   // a pool of mire
     G.look.decor.slice(0, 9).forEach(([n, fr], i) => put(n, fr, 8 + hash(i, 3) * 104, 6 + hash(3, i) * 40));
     G.look.preview.forEach((n, i) => put(n, 0, 26 + i * 34, 30 + (i % 2) * 6));
     return c.toDataURL();
@@ -4332,6 +4711,8 @@ function createAudio() {
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
     banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
+    sink:    [200, () => { tone(320, 90, 0.22, 'sine', 0.04); tone(180, 60, 0.18, 'triangle', 0.025, 0.06); }],   // a gulp into the mire
+    rise:    [300, () => { tone(70, 160, 0.35, 'sawtooth', 0.025); tone(110, 220, 0.3, 'sine', 0.02, 0.05); }],
     thief:   [400, () => { [1568, 1976, 1568, 2349].forEach((f, i) => tone(f, f * 1.08, 0.06, 'square', 0.02, i * 0.07)); }],
     thiefdown:[300, () => { [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.04, i * 0.05)); }],
     thiefgone:[400, () => { tone(1400, 2600, 0.25, 'sine', 0.02); tone(700, 300, 0.3, 'triangle', 0.02, 0.05); }],
@@ -5194,6 +5575,7 @@ function updateTips(dt, mv) {
     showTip(tip.queue.shift());
   }
   if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
+  if (game.hero.wade) wantTip('bog');
   if (!tipSeen('prop') && game.props.some(p => !p.dead && Math.abs(p.x - game.hero.x) < game.view.w * 0.42 && Math.abs(p.y - game.hero.y) < game.view.h * 0.42)) wantTip('prop', 0.4);
 }
 // tips that live inside a menu panel are shown once, then never again
@@ -5307,6 +5689,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer };
+window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy };
 }</script>
 </body></html>

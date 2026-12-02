@@ -74,7 +74,7 @@ function createRenderer(canvas) {
     v.fillStyle = g; v.fillRect(0, 0, W, H);
   }
 
-  const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50' };   // warm or cold flame of each lantern
+  const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50', bogLamp: '170,240,110' };   // warm or cold flame of each lantern
   const CRIMSON = [64, 4, 26];   // night colour of Вечная ночь
 
   // frozen enemies (Ледяная печать) are drawn through an icy tint, made once per frame image
@@ -100,6 +100,62 @@ function createRenderer(canvas) {
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
     return s;
+  }
+
+  // a crisp pixel ellipse, filled row by row
+  function pxEllipse(c, cx, cy, rx, ry, col, wob = 0) {
+    c.fillStyle = col;
+    for (let y = -Math.floor(ry); y <= Math.floor(ry); y++) {
+      const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) + (wob ? Math.sin(y * 1.9 + wob * 7) * 0.8 : 0));
+      if (hw > 0) c.fillRect(Math.round(cx) - hw, Math.round(cy) + y, hw * 2, 1);
+    }
+  }
+  // Туманная топь: one pool of mire, drawn once per size and look: muddy rim, dark water, lilies, reeds behind
+  const bogCache = new Map();
+  function bogImage(rx, seed) {
+    const ry = Math.round(rx * CONFIG.bog.flat), key = rx + '|' + Math.floor(seed * 6);
+    let c = bogCache.get(key);
+    if (c) return c;
+    c = document.createElement('canvas'); c.width = rx * 2 + 10; c.height = ry * 2 + 22;
+    const x = c.getContext('2d'), cx = rx + 5, cy = ry + 16, rng = makeRng(Math.floor(seed * 1e6) + rx);
+    const put = (name, fr, px, py) => { const sp = SP[name][fr]; x.drawImage(sp.n, Math.round(px - sp.w / 2), Math.round(py - sp.h)); };
+    pxEllipse(x, cx, cy + 1, rx + 3, ry + 2, '#272515', seed + 1);
+    pxEllipse(x, cx, cy, rx + 1, ry + 0.5, '#33301c', seed + 2);
+    pxEllipse(x, cx, cy, rx, ry, '#132822');
+    pxEllipse(x, cx - rx * 0.1, cy - ry * 0.12, rx * 0.8, ry * 0.68, '#1b382f');
+    x.fillStyle = '#3f6e5e';
+    for (let i = 0; i < 3; i++) x.fillRect(Math.round(cx - rx * 0.5 + rng() * rx * 0.6), Math.round(cy - ry * 0.45 + i * ry * 0.3), 3 + Math.floor(rng() * 4), 1);
+    for (let i = 0, n = 1 + Math.floor(seed * 3); i < n; i++) {   // lily pads
+      const a = seed * 6.283 + i * 2.3, d = 0.35 + rng() * 0.3, sp = SP.lily[0];
+      x.drawImage(SP.lily[i === 0 && seed > 0.5 ? 1 : 0].n, Math.round(cx + Math.cos(a) * rx * d - sp.w / 2), Math.round(cy + Math.sin(a) * ry * d - sp.h / 2));
+    }
+    for (let i = 0; i < 2 + Math.floor(seed * 2); i++) {   // reeds along the far bank
+      const a = Math.PI * (1.15 + rng() * 0.7);
+      put('reed', i % 3, cx + Math.cos(a) * rx * 0.95, cy + Math.sin(a) * ry * 0.9 + 3);
+    }
+    bogCache.set(key, c);
+    return c;
+  }
+  // drifting banks of mist (Туманная топь), above the actors and under the night
+  let mistPuff = null;
+  function drawMist(t, camX, camY) {
+    if (!mistPuff) {
+      mistPuff = document.createElement('canvas'); mistPuff.width = 128; mistPuff.height = 64;
+      const x = mistPuff.getContext('2d'), g = x.createRadialGradient(64, 32, 4, 64, 32, 62);
+      g.addColorStop(0, 'rgba(206,232,222,1)'); g.addColorStop(0.5, 'rgba(198,226,216,0.4)'); g.addColorStop(1, 'rgba(190,220,210,0)');
+      x.setTransform(1, 0, 0, 0.5, 0, 16); x.fillStyle = g; x.fillRect(0, -32, 128, 192);
+    }
+    const P = 150, dx = t * 7, oy = Math.sin(t * 0.2) * 6;
+    for (let cx = Math.floor((camX - dx) / P) - 1; cx <= Math.floor((camX - dx + W) / P) + 1; cx++)
+      for (let cy = Math.floor(camY / P) - 1; cy <= Math.floor((camY + H) / P) + 1; cy++) {
+        const r = hash(cx * 5 + 11, cy * 3 + 4);
+        if (r > 0.45) continue;   // patchy, so the field stays readable
+        const sc = 1.4 + r * 2.2, w = 128 * sc, hh = 64 * sc;
+        const px = cx * P + hash(cx, cy + 21) * P + dx - camX, py = cy * P + hash(cx + 13, cy) * P + oy - camY;
+        l.globalAlpha = 0.05 + r * 0.14;
+        l.drawImage(mistPuff, Math.round(px - w / 2), Math.round(py - hh / 2), Math.round(w), Math.round(hh));
+      }
+    l.globalAlpha = 1;
   }
 
   function shadow(x, y, w) {
@@ -210,6 +266,32 @@ function createRenderer(canvas) {
         const [name, fr] = DECOR[Math.floor(hash(cy, cx) * DECOR.length)];
         spr(name, fr, cx * C + r * 80 - camX, cy * C + hash(cx + 9, cy) * C - camY);
       }
+    if (MAPS[s.mapId || 'forest'].bog) {   // pools of mire, laid out per run by bogPool in core.js
+      const B = CONFIG.bog, CW = B.cell * PPU;
+      for (let cx = Math.floor(camX / CW) - 1; cx <= Math.floor((camX + W) / CW) + 1; cx++)
+        for (let cy = Math.floor(camY / CW) - 1; cy <= Math.floor((camY + H) / CW) + 1; cy++) {
+          const b = bogPool(s, cx, cy);
+          if (!b) continue;
+          const rx = Math.round(b.r * PPU), img = bogImage(rx, b.seed), bx = X(b.x), by = Y(b.y);
+          l.drawImage(img, bx - rx - 5, by - Math.round(rx * B.flat) - 16);
+          const k = (s.t * 0.55 + b.seed * 7) % 1;   // a bubble rises and pops now and then
+          if (k < 0.3) {
+            const a = b.seed * 40 + Math.floor(s.t * 0.55 + b.seed * 7), qx = Math.round(bx + Math.cos(a) * rx * 0.45), qy = Math.round(by + Math.sin(a) * rx * B.flat * 0.4);
+            l.fillStyle = k < 0.15 ? '#5e8e7c' : 'rgba(120,170,150,0.6)';
+            if (k < 0.15) l.fillRect(qx, qy, 2, 2);
+            else { const rr = Math.round(2 + (k - 0.15) * 20); l.fillRect(qx - rr, qy, 1, 1); l.fillRect(qx + rr, qy, 1, 1); l.fillRect(qx, qy - Math.ceil(rr / 2), 1, 1); l.fillRect(qx, qy + Math.ceil(rr / 2), 1, 1); }
+          }
+        }
+    }
+    for (const r of s.risers || []) {   // a beaten drowned under the surface: rings and bubbles where it will come up
+      const cx = X(r.e.x), cy = Y(r.e.y) + 8;
+      if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+      pxEllipse(l, cx, cy, 9, 4, 'rgba(20,44,38,0.6)');
+      const k = (s.t * 2.2) % 1;
+      l.strokeStyle = `rgba(150,200,180,${(0.7 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, 4 + k * 9, (4 + k * 9) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+      l.fillStyle = '#7ab0a0'; l.fillRect(cx - 2 + Math.floor(s.t * 9) % 5, cy - 1 - Math.floor(s.t * 6) % 3, 1, 1);
+    }
 
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
@@ -303,6 +385,7 @@ function createRenderer(canvas) {
     for (const e of s.enemies) {
       if (e.state !== 'windup') continue;
       const C = ENEMIES[e.type].charge, k = 1 - e.stateT / C.windup;
+      if (C.hop) continue;   // a toad's crouch is its own warning
       const len = C.speed * C.dash * PPU, ex = X(e.x), ey = Y(e.y) + 5;
       if (ex < -len || ey < -len || ex > W + len || ey > H + len) continue;
       l.fillStyle = `rgba(255,70,90,${0.18 + 0.4 * k})`;
@@ -331,6 +414,15 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (h.wade && !blink) {   // knee-deep in the mire: water over the feet, rings when walking
+          pxEllipse(l, sx, sy + 11, 8, 2.5, '#1b382f');
+          l.fillStyle = '#3f6e5e'; l.fillRect(sx - 6, sy + 10, 4, 1); l.fillRect(sx + 2, sy + 12, 3, 1);
+          if (h.moving) {
+            const k = (s.t * 2.5) % 1;
+            l.strokeStyle = `rgba(150,200,180,${(0.6 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(sx, sy + 11, 8 + k * 8, (8 + k * 8) * 0.35, 0, 0, Math.PI * 2); l.stroke();
+          }
+        }
         if (h.chillT > 0) {   // frosted feet while sliding on ice
           glow(sx, sy + 10, 12, 'rgba(150,210,255,A)', 0.5);
           l.fillStyle = '#e6f6ff';
@@ -370,14 +462,25 @@ function createRenderer(canvas) {
         l.globalAlpha = 0.3 + k * 0.6; l.strokeStyle = '#ff5a8a'; l.lineWidth = 2;
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
+      const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
+      const lift = hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
+      if (a.riseT > 0) {   // a drowned climbing back out of the mire
+        const k = 1 - a.riseT / CONFIG.bog.riseT, gy = sy + Math.round(sz.h / 2);
+        l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
+        spr(d.sprite, 0, sx, sy + Math.round((1 - k) * sz.h * 0.8), h.x < a.x, a.flash > 0);
+        l.restore();
+        pxEllipse(l, sx, gy, 8, 2.5, '#1b382f');
+        continue;
+      }
       if (a.elite) {
-        const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((fr % list.length) + list.length) % list.length];
+        const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((hfr % list.length) + list.length) % list.length];
         const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         glow(sx, sy, 26, 'rgba(255,210,80,A)', 0.35 + Math.sin(s.t * 6) * 0.1);
         const dw = Math.round(im.w * k), dh = Math.round(im.h * k);
         if (d.ghost) l.globalAlpha = 0.85;
-        l.drawImage(img, Math.round(sx - dw / 2), Math.round(sy + bob - dh / 2 - (k - 1) * 4), dw, dh);
+        l.drawImage(img, Math.round(sx - dw / 2), Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4), dw, dh);
         l.globalAlpha = 1;
         // crown marker
         l.fillStyle = '#ffd54a'; const cy0 = Math.round(sy - dh / 2 - (k - 1) * 4 - 5);
@@ -386,11 +489,11 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
       const flip = charging || d.thief ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies
-      const jit = a.state === 'windup' && !ice ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
-      const afr = d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const jit = a.state === 'windup' && !ice && !hop ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
-      spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
+      spr(d.sprite, afr, sx + jit, sy + bob - lift, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast' && !ice) {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
@@ -444,6 +547,8 @@ function createRenderer(canvas) {
         l.drawImage(p.vx < 0 ? sa.f : sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
       }
     }
+
+    if (G.look.mist) drawMist(s.t, camX, camY);
 
     // time of day: golden hour for two minutes before dusk, then night falls over four minutes
     // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
@@ -663,6 +768,7 @@ function createRenderer(canvas) {
     x.drawImage(G.tile, 0, 0); x.drawImage(G.tile, 96, 0);
     const put = (name, fr, cx, cy) => { const sp = SP[name][fr]; x.drawImage(sp.n, Math.round(cx - sp.w / 2), Math.round(cy - sp.h / 2)); };
     put(G.look.patch, 1, 70, 34);
+    if (MAPS[id].bog) x.drawImage(bogImage(22, 0.8), 84 - 27, 30 - 30);   // a pool of mire
     G.look.decor.slice(0, 9).forEach(([n, fr], i) => put(n, fr, 8 + hash(i, 3) * 104, 6 + hash(3, i) * 40));
     G.look.preview.forEach((n, i) => put(n, 0, 26 + i * 34, 30 + (i % 2) * 6));
     return c.toDataURL();

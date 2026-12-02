@@ -59,6 +59,14 @@ const R = {
   obsid:   ['#0b0912', '#1a1628', '#2e2a44', '#4c4a6a', '#8a88b0'],
   chitin:  ['#120806', '#28120c', '#462014', '#6a3420', '#8e4a2c'],
   imp:     ['#2e060c', '#5e1018', '#9a2026', '#d24434', '#f87a56'],
+  mud:     ['#1e1a10', '#3a3220', '#5a4c2e', '#7c6a3e', '#a08c54'],
+  weed:    ['#16260f', '#2a441a', '#456a26', '#6a9234', '#98bc52'],
+  toad:    ['#14240c', '#2c4a18', '#4c7426', '#76a236', '#aad064'],
+  belly:   ['#5e5a2a', '#9c9452', '#cec684', '#f2ecb8'],
+  drown:   ['#122a28', '#244a44', '#3e7466', '#66a28a', '#a2d0b6'],
+  peat:    ['#17140e', '#2a2618', '#443e28', '#625c3a', '#857e52'],
+  marshL:  ['#3e5a0e', '#7ea21c', '#bede40', '#eaffa8', '#ffffff'],
+  water:   ['#142824', '#1e3c34', '#2c5648', '#3e7462'],
 };
 const INK = '#120a1c';
 
@@ -1241,6 +1249,173 @@ function mkBrazier(f) {
   return PF.outline(p, { color: '#140c10' });
 }
 
+// ---------- misty marsh ----------
+
+// Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
+function mkMudling(f) {
+  const p = PF.create(19, 17);
+  const sq = [0, 0.09, 0.16, 0.07][f];
+  const rx = 6.8 * (1 + sq), ry = 6 * (1 - sq), cx = 9.5, cy = 16 - ry;
+  const clip = (x, y) => y <= 15;
+  PF.line(p, cx - 2, cy - ry + 1, cx - 3.5 - sq * 6, cy - ry - 5, R.weed[2]);   // the reed
+  PF.px(p, Math.round(cx - 3.5 - sq * 6), Math.round(cy - ry - 6), R.mud[3]);
+  PF.ellipse(p, cx, cy + 0.5, rx, ry + 0.5, R.mud, { clip, bias: 0.45 });
+  PF.ellipse(p, cx - 1.5, cy - ry * 0.45, rx * 0.75, ry * 0.4, R.weed.slice(1), { clip, rim: false, dither: 0.8 });
+  for (const [x, l] of [[-4, 4], [-1, 5], [2, 3], [5, 4]]) PF.line(p, cx + x, cy - ry * 0.4, cx + x - 0.5, cy - ry * 0.4 + l, R.weed[1 + (x & 1)]);
+  PF.px(p, cx - 3, cy + 3, R.mud[4]); PF.px(p, cx + 4, cy + 2, R.mud[1]);
+  const ey = Math.round(cy - 0.5);
+  for (const ex of [cx + 0.5, cx + 3.5]) { PF.px(p, ex, ey, '#e8e2a8'); PF.px(p, ex + 1, ey, '#f8f4d0'); PF.px(p, ex + 1, ey + 1, INK); PF.px(p, ex, ey + 1, R.mud[1]); }
+  PF.line(p, cx + 2, ey + 3, cx + 4, ey + 3, R.mud[0]);
+  return PF.outline(p, { amount: 0.75 });
+}
+
+// Гнус: a small cloud of midges, every frame they swap places
+function mkGnat(f) {
+  const p = PF.create(16, 14);
+  const rng = makeRng(31 + f * 7);
+  for (let i = 0; i < 10; i++) {
+    const x = 2 + Math.floor(rng() * 12), y = 3 + Math.floor(rng() * 9);
+    PF.px(p, x, y, '#16160c');
+    PF.px(p, x + ((i + f) % 2 ? 1 : -1), y - 1, (i + f) % 3 ? '#d8dcc0' : '#ffffff');   // wings catch the light
+  }
+  PF.px(p, 7, 7, '#ff6a3a'); PF.px(p, 10, 9, '#ff6a3a');   // a couple of red eyes
+  return p;
+}
+
+// Жаба-прыгунья: 0 sits, 1 crouches to leap, 2 in the air, 3 lands
+function mkToad(f) {
+  const p = PF.create(22, 18);
+  const crouch = f === 1, air = f === 2, land = f === 3;
+  const cx = 10, cy = air ? 9 : crouch ? 12.5 : 11.5, ry = air ? 4.2 : crouch ? 4 : 5, rx = air ? 7.6 : 7;
+  // back leg: folded, stretched out behind in the air
+  if (air) { PF.capsule(p, cx - 4, cy + 2, cx - 9, cy + 5, 1.8, 1.1, R.toad.slice(0, 4)); PF.ellipse(p, cx - 9.5, cy + 5.6, 2, 0.9, R.toad.slice(0, 4)); }
+  else { PF.ellipse(p, cx - 4.2, cy + 2.6, 3.6, 2.8, R.toad.slice(0, 4)); PF.ellipse(p, cx - 2.5, 16.4, 2.8, 1, R.toad.slice(0, 4)); }
+  PF.ellipse(p, cx, cy, rx, ry, R.toad, { bias: 0.5 });
+  PF.ellipse(p, cx + 2, cy + ry * 0.45, rx * 0.6, ry * 0.5, R.belly, { rim: false, clip: (x, y) => y > cy });
+  for (const [x, y] of [[-3, -2], [0, -3], [-5, 0], [2, -1]]) PF.px(p, cx + x, Math.round(cy + y), R.toad[1]);   // warts
+  PF.px(p, cx - 1, Math.round(cy - 3), R.toad[4]);
+  // bulging eye and wide mouth
+  const ex = cx + 4, ey = Math.round(cy - ry + 0.5);
+  PF.ellipse(p, ex, ey, 2, 1.8, R.toad.slice(1));
+  PF.px(p, ex, ey, '#f0d040'); PF.px(p, ex + 1, ey, INK); PF.px(p, ex, ey - 1, '#fff6b0');
+  PF.line(p, cx + 3, Math.round(cy + 1), cx + rx - 0.5, Math.round(cy + 0.5), R.toad[0]);
+  // front leg: tucked, reaching forward in the air
+  if (air) PF.capsule(p, cx + 4, cy + 2, cx + 8.5, cy + 4.5, 1.1, 0.8, R.toad);
+  else { PF.capsule(p, cx + 4, cy + 2, cx + 5 + (land ? 1 : 0), 16, 1.1, 0.9, R.toad); PF.ellipse(p, cx + 6 + (land ? 1 : 0), 16.4, 1.8, 0.8, R.toad); }
+  return PF.outline(p, { ink: '#0c1408' });
+}
+
+// Утопленник: a bloated, hunched corpse in rags and weed, arms reaching forward
+function mkDrowned(f) {
+  const p = PF.create(22, 28);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.8, b = f % 2 ? 1 : 0;
+  // back arm, limp
+  PF.capsule(p, 9, 11 + b, 13 + sw * 0.3, 16 + b, 1.4, 1.2, R.drown.slice(0, 4));
+  // legs, shuffling
+  for (const [hx, sg, tone] of [[8.5, -1, R.drown.slice(0, 4)], [11, 1, R.drown]]) {
+    PF.capsule(p, hx, 19 + b, hx + sg * sw, 25, 1.5, 1.3, tone);
+    PF.ellipse(p, hx + sg * sw + 1, 26, 2, 1, tone);
+  }
+  // body: swollen, wrapped in a torn tunic
+  PF.ellipse(p, 10, 15 + b, 5.2, 6, R.drown, { bias: 0.4 });
+  PF.poly(p, [[5, 12 + b], [14.5, 11 + b], [15, 19 + b], [13, 21.5 + b], [11, 20 + b], [9, 22 + b], [6, 20 + b]], ['#1a1c22', '#2c3038', '#424854', '#5c6270'], { vShade: 0.8 });
+  PF.line(p, 6, 16 + b, 14, 15 + b, '#1a1c22');
+  // head bent forward, hair like weed
+  PF.ellipse(p, 13, 7.5 + b, 4, 4, R.drown, { bias: 0.45 });
+  PF.poly(p, [[8.5, 6 + b], [11, 2.5 + b], [15.5, 3.5 + b], [16, 6 + b], [13, 5 + b], [11, 8 + b], [9.5, 12 + b]], R.weed, { vShade: 0.5 });
+  PF.line(p, 9.5, 8 + b, 8, 13 + b, R.weed[1]); PF.line(p, 11, 8 + b, 10.5, 12 + b, R.weed[2]);
+  PF.px(p, 14, 7 + b, '#e8ffe0'); PF.px(p, 15.5, 7 + b, '#e8ffe0'); PF.px(p, 14, 8 + b, R.drown[1]);   // pale empty eyes
+  PF.line(p, 14, 10 + b, 16, 10 + b, R.drown[0]);
+  // front arm stretched out, fingers dripping
+  PF.capsule(p, 12, 12 + b, 18 + sw * 0.4, 14 + b, 1.4, 1.1, R.drown);
+  PF.px(p, 19 + sw * 0.4, 14 + b, R.drown[3]); PF.px(p, 19 + sw * 0.4, 15 + b, R.drown[2]);
+  PF.px(p, 18, 16 + b + (f % 3), '#9fd8e8');   // a drip
+  return PF.outline(p, { ink: '#08140f' });
+}
+
+function mkReed(v) {
+  const p = PF.create(10, 15);
+  const stems = [[2, 14, 1, 3], [4, 14, 5, 1], [6, 14, 8, 4], [5, 14, 3, 6], [7, 14, 9, 8]];
+  stems.slice(0, 3 + v).forEach(([x0, y0, x1, y1], i) => PF.line(p, x0, y0, x1, y1, R.weed[2 + (i % 3)]));
+  if (v !== 1) PF.line(p, 4, 14, 0, 9, R.weed[1]);
+  PF.line(p, 1, 14, 8, 14, R.mud[1]);
+  return p;
+}
+function mkBogTuft(v) {
+  const p = PF.create(11, 8);
+  const blades = [[[2, 7], [0, 3]], [[4, 7], [3, 0]], [[5, 7], [7, 1]], [[7, 7], [10, 3]], [[6, 7], [8, 4]], [[3, 7], [1, 5]]];
+  blades.slice(0, 4 + v).forEach(([[x0, y0], [x1, y1]], i) => PF.line(p, x0, y0, x1, y1, R.weed[2 + (i % 2)]));
+  if (v === 2) { PF.px(p, 3, 0, '#d8c86a'); PF.px(p, 7, 1, '#d8c86a'); }   // seed heads
+  PF.line(p, 2, 7, 7, 7, R.mud[2]);
+  return p;
+}
+function mkCattail() {
+  const p = PF.create(11, 22);
+  for (const [x0, x1, top] of [[3, 2, 4], [6, 7, 2], [8, 9.5, 8]]) {
+    PF.line(p, x0, 21, x1, top + 4, R.weed[2]);
+    PF.box(p, x1 - 1, top, 2.2, 4.5, R.wood.slice(0, 4), { r: 1 });
+    PF.px(p, Math.round(x1), top - 1, R.weed[3]);
+  }
+  PF.line(p, 4, 21, 1, 13, R.weed[3]); PF.line(p, 7, 21, 10, 15, R.weed[1]);
+  PF.line(p, 1, 21, 9, 21, R.mud[1]);
+  return PF.outline(p, { color: '#14200c' });
+}
+function mkMossRock(v) {
+  const p = PF.create(14, 10);
+  PF.ellipse(p, 6.5, 6, v ? 5.5 : 4.6, v ? 3.5 : 3, R.stone.slice(0, 4));
+  if (v) PF.ellipse(p, 11, 7.2, 2.4, 1.8, R.stone.slice(0, 4));
+  PF.ellipse(p, 5.5, 4, v ? 4.4 : 3.6, 2, R.moss, { clip: (x, y) => y < 5 + (x % 3 === 0 ? 1 : 0) });
+  PF.px(p, 3, 5, R.moss[3]); PF.px(p, 8, 4, R.moss[3]);
+  return PF.outline(p, { color: '#121a10' });
+}
+// a drowned dead tree: a split trunk with two bare branches
+function mkSnag() {
+  const p = PF.create(20, 26);
+  PF.capsule(p, 9, 25, 10, 9, 2.8, 1.8, R.bark);
+  PF.capsule(p, 10, 12, 16, 4, 1.2, 0.6, R.bark); PF.capsule(p, 9.5, 15, 3, 8, 1.2, 0.6, R.bark);
+  PF.line(p, 14, 6, 17, 6, R.bark[2]); PF.line(p, 5, 9.5, 3, 12, R.bark[2]);
+  PF.poly(p, [[8.5, 9], [10, 4], [11.5, 9]], R.bark);   // split top
+  PF.line(p, 10, 14, 10, 22, R.bark[0]);
+  PF.ellipse(p, 9.5, 25, 5, 1.3, R.moss, { flat: 0.4 });
+  for (const [x, y] of [[8, 18], [11, 13]]) PF.px(p, x, y, R.moss[2]);
+  PF.line(p, 15, 5, 15, 8, R.weed[2]); PF.line(p, 4, 10, 4, 13, R.weed[2]);   // weed hanging off the branches
+  return PF.outline(p, { color: '#14100a' });
+}
+// a wet patch: dark mud with a puddle, the patch decor of the marsh
+function mkMire(v) {
+  const p = PF.create(40, 18);
+  const n = (x, y) => (Math.sin(x * 1.3 + y * 2.7 + v) + Math.sin(x * 0.5 - y * 1.1)) * 0.07;
+  PF.ellipse(p, 20, 9, 19, 8, ['#2a2a1c', '#302e1e'], { rim: false, dither: 0, flat: 0,
+    clip: (x, y) => Math.hypot((x - 20) / 19, (y - 9) / 8) < 0.88 + n(x, y) });
+  PF.ellipse(p, v ? 17 : 23, 9, v ? 9 : 7, 3.6, R.water, { rim: false, flat: 0.45, clip: (x, y) => Math.hypot((x - (v ? 17 : 23)) / (v ? 8 : 6), (y - 9) / 3) < 0.85 + n(y, x) * 2 });
+  PF.px(p, v ? 14 : 21, 8, '#5a8a7a'); PF.px(p, v ? 15 : 22, 8, '#3e6a5c');
+  for (const [x, y] of [[6, 9], [31, 11], [27, 5], [10, 13]]) PF.px(p, x, y, R.mud[2]);
+  return p;
+}
+// a lily pad with a notch, now and then a white flower
+function mkLily(v) {
+  const p = PF.create(9, 6);
+  PF.ellipse(p, 4.5, 3, 4, 2.4, R.weed.slice(1), { clip: (x, y) => !(x > 4 && Math.abs(y - 3) < (x - 4) * 0.5) });
+  PF.px(p, 3, 2, R.weed[4]);
+  if (v) { PF.px(p, 3, 1, '#ffffff'); PF.px(p, 4, 1, '#ffe0ee'); PF.px(p, 3, 0, '#ffffff'); PF.px(p, 2, 1, '#f0c8d8'); PF.px(p, 3, 2, '#f0d040'); }
+  return PF.outline(p, { color: '#0c1a12' });
+}
+// marsh: a lantern of greenish marsh-fire hung from a crooked pole
+function mkBogLamp(f) {
+  const p = PF.create(16, 26);
+  PF.capsule(p, 4, 25, 5, 4, 1.3, 1, R.bark);
+  PF.capsule(p, 5, 4, 11, 3, 0.9, 0.8, R.bark);
+  PF.ellipse(p, 4.5, 25, 3, 1, R.moss, { flat: 0.4 });
+  PF.line(p, 11, 4, 11, 7, R.steel[1]);   // the chain, swaying a little
+  const sw = [0, 0.5, 0, -0.5][f];
+  PF.box(p, 8 + sw, 7, 6, 8, R.steel.slice(0, 3), { r: 0.6 });
+  PF.box(p, 9 + sw, 8, 4, 6, ['#30500e', '#5a8a18', '#9ac430', '#d8f080'], { rim: false, flat: 0.3, dither: 0.8 });
+  flick(p, 11 + sw, 12.5, f, R.marshL.slice(1), 1);
+  PF.poly(p, [[7.5 + sw, 7.5], [11 + sw, 5], [14.5 + sw, 7.5]], R.steel.slice(0, 4), { flat: 0.4 });
+  PF.box(p, 8 + sw, 14.5, 6, 1.4, R.steel.slice(0, 3), { r: 0.3 });
+  return PF.outline(p, { color: '#121c10' });
+}
+
 // Лунный серп: a crescent blade; the eclipse one is dark with a silver rim
 const MOON = ['#3a3f66', '#7c86b8', '#c4cdf0', '#f2f5ff', '#ffffff'];
 const DUSK = ['#120a26', '#2c1a5a', '#4c3394', '#7a62c8', '#b7a6f2'];
@@ -1351,6 +1526,19 @@ const SPRITES = {
   lantern:  { n: 4, make: mkLantern },
   icelamp:  { n: 4, make: mkIceLamp },
   brazier:  { n: 4, make: mkBrazier },
+  mudling:  { n: 4, make: mkMudling },
+  gnat:     { n: 4, make: mkGnat },
+  toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
+  drowned:  { n: 4, make: mkDrowned },
+  boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },
+  reed:     { n: 3, make: mkReed },
+  bogTuft:  { n: 3, make: mkBogTuft },
+  cattail:  { n: 1, make: mkCattail },
+  mossRock: { n: 2, make: mkMossRock },
+  snag:     { n: 1, make: mkSnag },
+  mire:     { n: 2, make: mkMire },
+  lily:     { n: 2, make: mkLily },
+  bogLamp:  { n: 4, make: mkBogLamp },
   scroll:   { n: 1, make: mkScroll },
   sickle:   { n: 1, make: mkSickle },
   sickleBig:{ n: 1, make: mkSickleBig },

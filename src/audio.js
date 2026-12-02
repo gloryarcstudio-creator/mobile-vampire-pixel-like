@@ -136,6 +136,8 @@ function createAudio() {
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
     banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
+    sink:    [200, () => { tone(320, 90, 0.22, 'sine', 0.04); tone(180, 60, 0.18, 'triangle', 0.025, 0.06); }],   // a gulp into the mire
+    rise:    [300, () => { tone(70, 160, 0.35, 'sawtooth', 0.025); tone(110, 220, 0.3, 'sine', 0.02, 0.05); }],
     thief:   [400, () => { [1568, 1976, 1568, 2349].forEach((f, i) => tone(f, f * 1.08, 0.06, 'square', 0.02, i * 0.07)); }],
     thiefdown:[300, () => { [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.04, i * 0.05)); }],
     thiefgone:[400, () => { tone(1400, 2600, 0.25, 'sine', 0.02); tone(700, 300, 0.3, 'triangle', 0.02, 0.05); }],

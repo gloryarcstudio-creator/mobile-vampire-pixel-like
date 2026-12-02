@@ -10,9 +10,11 @@ function makeRng(seed) {
 const GRID_CELL = 20;
 
 function createGame(seed, opts = {}) {
+  const sd = seed ?? (Date.now() & 0x7fffffff);
   const s = {
     t: 0,
-    rng: makeRng(seed ?? (Date.now() & 0x7fffffff)),
+    rng: makeRng(sd),
+    bogSeed: sd % 1000003,             // lays out the mire pools of Туманная топь
     god: !!opts.god,
     meta: opts.meta || {},             // shrine levels bought between runs
     gold: 0, revivesUsed: 0,
@@ -27,6 +29,7 @@ function createGame(seed, opts = {}) {
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
+    risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
@@ -112,7 +115,8 @@ function stepGame(s, dt, input) {
   const il = Math.hypot(ix, iy);
   if (il > 1) { ix /= il; iy /= il; }
   if (h.chillT > 0) h.chillT -= dt;
-  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1);
+  h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
+  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
   h.x += ix * sp * dt; h.y += iy * sp * dt;
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
@@ -192,6 +196,17 @@ function spawnSystem(s, dt) {
     s.boss = spawnEnemy(s, 'dusklord');
     s.events.push('lordback');
   }
+  if (s.risers.length) {   // the drowned get up again where they sank
+    for (const r of s.risers) {
+      r.t -= dt;
+      if (r.t > 0) continue;
+      r.e.id = s.nextId++; r.e.riseT = CONFIG.bog.riseT;
+      s.enemies.push(r.e);
+      addFx(s, { type: 'puff', x: r.e.x, y: r.e.y + r.e.r * 0.6, r: 7, t: 0, life: 0.45 });
+      s.events.push('rise');
+    }
+    s.risers = s.risers.filter(r => r.t > 0);
+  }
   if (s.finale && !s.endless) return;   // only the Lord and his summons from here on
   if (s.t >= s.thiefT) {   // a magpie lands near the hero with a hoard, then makes off with it
     s.thiefT = s.t + CONFIG.thief.every;
@@ -265,6 +280,32 @@ function spawnEnemy(s, type, x, y) {
   return e;
 }
 
+// ---------- mire (Туманная топь) ----------
+
+// Pools of mire are fixed for the run: at most one per cell of CONFIG.bog.cell, kept inside its cell,
+// none near the starting point. The hero wades through them slowly; the locals do not care.
+function bogHash(a, b, c) {
+  let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function bogPool(s, cx, cy) {
+  const B = CONFIG.bog, k = s.bogSeed | 0;
+  if (bogHash(cx, cy, k) >= B.chance) return null;
+  const r = B.r[0] + bogHash(cy, cx, k + 1) * (B.r[1] - B.r[0]);
+  const x = cx * B.cell + r + bogHash(cx + 7, cy, k) * (B.cell - 2 * r);
+  const y = cy * B.cell + r + bogHash(cx, cy + 7, k) * (B.cell - 2 * r);
+  if (Math.hypot(x, y) < B.safe + r) return null;
+  return { x, y, r, seed: bogHash(cx, cy, k + 2) };
+}
+function bogAt(s, x, y) {
+  if (!MAPS[s.mapId].bog) return null;
+  const B = CONFIG.bog, p = bogPool(s, Math.floor(x / B.cell), Math.floor(y / B.cell));
+  if (!p) return null;
+  const dx = (x - p.x) / p.r, dy = (y - p.y) / (p.r * B.flat);
+  return dx * dx + dy * dy < 1 ? p : null;
+}
+
 // ---------- spatial grid ----------
 
 function gkey(cx, cy) { return (cx + 32768) * 65536 + (cy + 32768); }
@@ -314,6 +355,11 @@ function enemySystem(s, dt) {
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
       if (e.flash > 0) e.flash -= dt;
       if (e.orbitCd > 0) e.orbitCd -= dt;
+      continue;
+    }
+    if (e.riseT > 0) {   // climbing out of the mire: no steps, no bite yet
+      e.riseT -= dt;
+      if (e.flash > 0) e.flash -= dt;
       continue;
     }
     let dx = h.x - e.x, dy = h.y - e.y;
@@ -374,11 +420,14 @@ function enemySystem(s, dt) {
       const C = def.charge;
       if (e.state === 'windup') {
         vx = vy = 0; e.stateT -= dt;
-        if (e.stateT <= 0) { e.state = 'dash'; e.stateT = C.dash; s.events.push('charge'); }
+        if (e.stateT <= 0) { e.state = 'dash'; e.stateT = C.dash; if (!C.hop) s.events.push('charge'); }
       } else if (e.state === 'dash') {
         vx = e.cdx * C.speed * slow; vy = e.cdy * C.speed * slow; e.stateT -= dt;
-        if (Math.floor(e.stateT * 16) !== Math.floor((e.stateT + dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.35 });
-        if (e.stateT <= 0) { e.state = 'rest'; e.stateT = C.rest; }
+        if (!C.hop && Math.floor(e.stateT * 16) !== Math.floor((e.stateT + dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.35 });
+        if (e.stateT <= 0) {
+          e.state = 'rest'; e.stateT = C.rest;
+          if (C.hop) addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.3 });   // a plop on landing
+        }
       } else if (e.state === 'rest') {
         vx *= 0.2; vy *= 0.2; e.stateT -= dt;
         if (e.stateT <= 0) { e.state = null; e.actCd = C.cd * (0.85 + s.rng() * 0.3); }
@@ -510,6 +559,15 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 }
 
 function killEnemy(s, e) {
+  const rise = ENEMIES[e.type].rise;
+  if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
+    e.dead = true;
+    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0 } });
+    addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
+    addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * 1.4, t: 0, life: 0.4 });
+    s.events.push('sink');
+    return;
+  }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
@@ -558,6 +616,7 @@ function winRun(s, lord) {
   if (again) s.lordsDown++;
   addGold(s, CONFIG.finale.gold);
   clearHazards(s, s.hero.x, s.hero.y, 1e9);
+  s.risers = [];
   for (const e of s.enemies) {
     if (e === lord || e.dead) continue;
     e.dead = true;
@@ -586,7 +645,8 @@ function enterEndless(s) {
 
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
-  cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8' };
+  cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
+  mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a' };
 
 // ---------- weapons ----------
 
@@ -1197,6 +1257,7 @@ function loadRun(json) {
   s.dmgBy = s.dmgBy || {};
   s.killsBy = s.killsBy || {};
   s.props = (s.props || []).filter(p => !p.dead);
+  s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
@@ -1211,7 +1272,7 @@ function loadRun(json) {
 
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
-    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0),
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
