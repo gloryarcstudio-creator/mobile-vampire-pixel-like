@@ -172,11 +172,14 @@ function createRenderer(canvas) {
     // ground
     const G = ground(s.mapId || 'forest'), DECOR = G.look.decor;
     l.save(); l.translate(-camX, -camY); l.fillStyle = G.pat; l.fillRect(camX, camY, W, H); l.restore();
-    const PC = 120;
+    const PC = 120, glowSpots = [];
     for (let cx = Math.floor(camX / PC) - 1; cx <= Math.floor((camX + W) / PC) + 1; cx++)
       for (let cy = Math.floor(camY / PC) - 1; cy <= Math.floor((camY + H) / PC) + 1; cy++) {
         const r = hash(cx * 3 + 1, cy * 5 + 2);
-        if (r < 0.55) spr(G.look.patch, r < 0.3 ? 0 : 1, cx * PC + hash(cx, cy + 7) * PC - camX, cy * PC + hash(cx + 3, cy) * PC - camY);
+        if (r >= 0.55) continue;
+        const px = cx * PC + hash(cx, cy + 7) * PC - camX, py = cy * PC + hash(cx + 3, cy) * PC - camY;
+        spr(G.look.patch, r < 0.3 ? 0 : 1, px, py);
+        if (G.look.patchGlow) glowSpots.push(px, py, r < 0.3 ? 0 : 1);   // magma pools light up the night
       }
     const C = 44;
     for (let cx = Math.floor(camX / C) - 1; cx <= Math.floor((camX + W) / C) + 1; cx++)
@@ -232,6 +235,27 @@ function createRenderer(canvas) {
       l.fillStyle = 'rgba(235,248,255,0.9)'; l.beginPath(); l.ellipse(cx - R * 0.3, cy - R * 0.2, R * 0.35, R * 0.12, -0.3, 0, Math.PI * 2); l.fill();
       const gl = (Math.floor(s.t * 3 + z.x) % 4);
       l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx + R * 0.35 - gl), Math.round(cy - 2), 1, 1); l.fillRect(Math.round(cx - R * 0.5 + gl), Math.round(cy + 3), 1, 1);
+      l.globalAlpha = 1;
+    }
+
+    // smouldering patches left by fire beetles: scorched ground, flickering embers, small flames
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'ember') continue;
+      const cx = X(z.x), cy = Y(z.y), R = z.r * PPU;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.globalAlpha = Math.max(0, Math.min(1, z.t / 0.2, (z.life - z.t) / 0.6));
+      l.fillStyle = 'rgba(28,10,8,0.55)'; l.beginPath(); l.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = 'rgba(232,80,26,0.32)'; l.beginPath(); l.ellipse(cx, cy, R * 0.72, R * 0.42, 0, 0, Math.PI * 2); l.fill();
+      const rng = makeRng(Math.floor(z.seed * 1e6) + Math.floor(s.t * 10));
+      for (let k = 0; k < 7; k++) {
+        const a = rng() * 6.283, d = Math.sqrt(rng()) * R * 0.85;
+        l.fillStyle = k % 3 ? '#ffa030' : '#ffe890';
+        l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6), 1, 1);
+      }
+      for (let k = 0; k < 3; k++) {
+        const a = z.seed * 6.283 + k * 2.1;
+        spr('flame', Math.floor(s.t * 10 + k), cx + Math.cos(a) * R * 0.45, cy + Math.sin(a) * R * 0.25 - 3);
+      }
       l.globalAlpha = 1;
     }
 
@@ -329,7 +353,7 @@ function createRenderer(canvas) {
       spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast') {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
-        const ox = d.lord ? 14 : 6, oy = d.lord ? -21 : -10;
+        const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), 'rgba(255,60,110,A)', 0.5 + k * 0.4);
         l.globalCompositeOperation = 'source-over';
@@ -408,7 +432,8 @@ function createRenderer(canvas) {
           if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
           if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
         }
-        for (const z of s.hazards) if (!z.dead && z.kind === 'frost') light(X(z.x), Y(z.y), z.r * PPU + 2, 0.3);   // orbs glow on top anyway
+        for (const z of s.hazards) if (!z.dead && z.kind) light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
         for (const e of s.enemies) {
           const ed = ENEMIES[e.type];
           if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);

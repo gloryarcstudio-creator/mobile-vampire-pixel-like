@@ -54,6 +54,11 @@ const R = {
   bark:    ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'],
   sage:    ['#1a2a14', '#304a22', '#4c6e32', '#729650', '#a6c47a'],
   ochre:   ['#2e1a10', '#5a361c', '#8a5a2c', '#b8843e', '#dcb060'],
+  ash:     ['#1c1518', '#30262a', '#4b3e40', '#6f605c', '#9a8a80'],
+  lava:    ['#4a0a06', '#9a200c', '#e8501a', '#ffa030', '#ffe890'],
+  obsid:   ['#0b0912', '#1a1628', '#2e2a44', '#4c4a6a', '#8a88b0'],
+  chitin:  ['#120806', '#28120c', '#462014', '#6a3420', '#8e4a2c'],
+  imp:     ['#2e060c', '#5e1018', '#9a2026', '#d24434', '#f87a56'],
 };
 const INK = '#120a1c';
 
@@ -987,6 +992,130 @@ function mkDrift(v) {
   return p;
 }
 
+// ---------- Ash wastes ----------
+
+function mkCinder(f) {
+  const p = PF.create(18, 19);
+  const sq = [0, 0.08, 0.16, 0.06][f], fl = [0, 1, 0, -1][f];
+  const rx = 6.4 * (1 + sq), ry = 5.6 * (1 - sq), cx = 9, cy = 18 - ry;
+  const clip = (x, y) => y <= 17;
+  // a flame licks from the top
+  const top = cy - ry;
+  PF.poly(p, [[cx - 3, top + 3], [cx - 0.5 + fl * 0.6, top - 4.5], [cx + 2.5, top + 3]], R.lava, { rim: false, flat: 0.7 });
+  PF.poly(p, [[cx - 1.5, top + 3], [cx + 0.2 + fl * 0.4, top - 1.5], [cx + 1.5, top + 3]], R.lava.slice(3), { rim: false });
+  // charred lump with a knob on the back
+  PF.ellipse(p, cx, cy + 0.5, rx, ry + 0.5, R.ash.slice(0, 4), { clip, bias: 0.45 });
+  PF.ellipse(p, cx - 4.2, cy + 1.8, 2.6, 2.4, R.ash.slice(0, 4), { clip });
+  // glowing cracks
+  for (const [x0, y0, x1, y1] of [[-5, 1, -2, 3], [-2, 3, 0, 2], [2, -3, 4, 0], [1, 4, 4, 3]]) PF.line(p, cx + x0, cy + y0, cx + x1, cy + y1, R.lava[2]);
+  PF.px(p, cx - 2, cy + 3, R.lava[3]); PF.px(p, cx + 3, cy - 1, R.lava[3]);
+  // ember eyes, looking right
+  const ey = Math.round(cy - 1);
+  for (const ex of [cx, cx + 3]) { PF.px(p, ex, ey, R.lava[3]); PF.px(p, ex + 1, ey, R.lava[4]); PF.px(p, ex, ey + 1, R.lava[2]); PF.px(p, ex + 1, ey + 1, R.lava[3]); }
+  return PF.outline(p, { ink: '#0e0608', amount: 0.75 });
+}
+
+function mkBeetle(f) {
+  const p = PF.create(23, 16);
+  const ph = f / 4 * Math.PI * 2, b = f % 2 ? 0 : 1;
+  // legs scuttle in a ripple, far side darker
+  for (let i = 0; i < 3; i++) {
+    const x = 6 + i * 4.5, sw = Math.sin(ph + i * 2.1) * 1.4;
+    PF.line(p, x + 1, 9 + b, x + 2 - sw, 13, R.chitin[0]);
+    PF.line(p, x, 10 + b, x - 1.5 + sw, 14.5, R.chitin[2]);
+  }
+  // shell split by a glowing seam
+  PF.ellipse(p, 10, 7.5 + b, 8, 5, R.chitin, { bias: 0.5 });
+  PF.line(p, 3.5, 6.5 + b, 16, 6.5 + b, R.lava[2]);
+  PF.px(p, 10, 6.5 + b, R.lava[3]); PF.px(p, 14, 6.5 + b, R.lava[3]);
+  for (const [x, y] of [[7, 4], [12, 4.5], [9, 9], [13, 9]]) PF.px(p, x, y + b, R.lava[2]);
+  PF.px(p, 8, 3 + b, R.chitin[4]); PF.px(p, 9, 3 + b, R.chitin[4]);
+  // head, ember eye, mandibles, feelers
+  PF.ellipse(p, 18, 8 + b, 2.8, 2.6, R.chitin.slice(0, 4));
+  PF.px(p, 19, 7 + b, R.lava[4]);
+  PF.line(p, 20, 9 + b, 21.5, 10 + b, R.chitin[3]); PF.line(p, 20, 10 + b, 21, 11.5 + b, R.chitin[3]);
+  PF.line(p, 19, 6 + b, 21.5, 1.5 + b, R.chitin[2]); PF.line(p, 18, 6 + b, 19, 2 + b, R.chitin[1]);
+  return PF.outline(p, { ink: '#0c0606' });
+}
+
+function mkImp(f) {
+  const p = PF.create(23, 25);
+  const w = [-2, 0, 2, 0][f], bob = f === 2 ? 1 : 0;
+  const cx = 10, cy = 13 + bob;
+  // leathery wings
+  for (const sgn of [-1, 1]) {
+    const X = x => cx + sgn * x;
+    PF.poly(p, [[X(2), cy - 2], [X(9), cy - 8 + w], [X(8.5), cy - 2 + w * 0.5], [X(6.5), cy - 3], [X(4.5), cy + 1]], R.wing, { vShade: 0.6 });
+    PF.line(p, X(2), cy - 2, X(9), cy - 8 + w, R.imp[0]);
+  }
+  // tail with an arrow tip
+  PF.line(p, cx - 2, cy + 5, cx - 6, cy + 8, R.imp[1]);
+  PF.poly(p, [[cx - 8, cy + 7], [cx - 6.5, cy + 10], [cx - 5, cy + 7.5]], R.imp);
+  // body and dangling legs
+  PF.ellipse(p, cx, cy + 2, 3.6, 4.2, R.imp, { bias: 0.5 });
+  PF.line(p, cx - 1.5, cy + 5.5, cx - 2.2, cy + 9, R.imp[1]); PF.line(p, cx + 1.5, cy + 5.5, cx + 2, cy + 9, R.imp[2]);
+  // head with horns
+  PF.ellipse(p, cx + 0.5, cy - 4, 3.8, 3.4, R.imp, { bias: 0.52 });
+  PF.poly(p, [[cx - 2.5, cy - 6], [cx - 4, cy - 10.5], [cx - 1, cy - 6.8]], R.bone);
+  PF.poly(p, [[cx + 2, cy - 6.8], [cx + 4.5, cy - 10.5], [cx + 3.8, cy - 5.6]], R.bone);
+  // ember eyes and a toothy grin
+  PF.px(p, cx + 1, cy - 4, R.lava[4]); PF.px(p, cx + 3, cy - 4, R.lava[4]);
+  PF.line(p, cx + 0.5, cy - 2, cx + 3.2, cy - 2, R.imp[0]); PF.px(p, cx + 2, cy - 1.6, R.bone[4]);
+  // arm holding a fireball (it flares before each throw)
+  PF.line(p, cx + 2, cy + 1, cx + 5, cy - 1, R.imp[2]);
+  PF.ellipse(p, cx + 6.8, cy - 2.6, 2.3, 2.3, R.lava, { rim: false, bias: 0.6 });
+  PF.px(p, cx + 6, cy - 3, R.lava[4]);
+  return PF.outline(p, { ink: '#14060a' });
+}
+
+function mkAshTuft(v) {
+  const p = PF.create(11, 8);
+  const blades = [[[2, 7], [0, 2]], [[4, 7], [3, 0]], [[5, 7], [6, 1]], [[7, 7], [9, 2]], [[6, 7], [8, 4]], [[3, 7], [1, 4]]];
+  blades.slice(0, 4 + v).forEach(([[x0, y0], [x1, y1]], i) => PF.line(p, x0, y0, x1, y1, R.ash[3 + (i % 2)]));
+  PF.line(p, 2, 7, 7, 7, R.ash[1]);
+  if (v === 1) PF.px(p, 3, 0, R.lava[3]);   // a stray ember
+  return p;
+}
+function mkEmberRock(v) {
+  const p = PF.create(14, 10);
+  PF.ellipse(p, 6.5, 6, v ? 5.5 : 4.6, v ? 3.5 : 3, R.ash);
+  if (v) PF.ellipse(p, 11, 7.2, 2.4, 1.8, R.ash);
+  PF.line(p, 4, 4, 6, 6, R.lava[2]); PF.line(p, 6, 6, 9, 5, R.lava[2]); PF.px(p, 6, 6, R.lava[3]);
+  if (v) PF.px(p, 11, 7, R.lava[3]);
+  return PF.outline(p, { color: '#140c10' });
+}
+function mkObsidian() {
+  const p = PF.create(13, 13);
+  PF.poly(p, [[1.5, 12], [3.5, 6], [6, 12]], R.obsid, { sideShade: -0.8 });
+  PF.poly(p, [[4, 12], [7, 1.5], [9.5, 12]], R.obsid, { sideShade: -0.8 });
+  PF.poly(p, [[8.5, 12], [10.5, 7], [12, 12]], R.obsid, { sideShade: -0.8 });
+  PF.line(p, 6.5, 3, 5.5, 9, R.obsid[4]); PF.px(p, 3, 8, R.obsid[3]);
+  PF.line(p, 1, 12, 12, 12, R.ash[2]);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkCharStump() {
+  const p = PF.create(16, 12);
+  PF.box(p, 2, 4, 12, 7, R.ash.slice(0, 4), { r: 2 });
+  PF.ellipse(p, 8, 4, 6, 2.6, ['#2a2024', '#3a2e30'], { flat: 0.5 });
+  PF.ellipse(p, 8, 4, 3.4, 1.3, R.lava.slice(1, 3), { flat: 0.5, rim: false });
+  PF.px(p, 8, 4, R.lava[3]);
+  PF.line(p, 1, 11, 4, 9, R.ash[2]); PF.line(p, 15, 11, 12, 9, R.ash[1]);
+  PF.line(p, 5, 6, 5, 9, R.ash[0]); PF.line(p, 10, 6, 11, 9, R.ash[0]);
+  return PF.outline(p, { color: '#140c10' });
+}
+// cracked crust over magma: the patch decor of the wastes, it glows at night
+function mkLavaPool(v) {
+  const p = PF.create(44, 20);
+  const n = (x, y) => (Math.sin(x * 1.7 + y * 3.1 + v) + Math.sin(x * 0.6 - y * 1.3)) * 0.06;
+  PF.ellipse(p, 22, 10, 21, 9, ['#2a2024', '#30252a'], { rim: false, dither: 0, flat: 0,
+    clip: (x, y) => Math.hypot((x - 22) / 21, (y - 10) / 9) < 0.9 + n(x, y) });
+  if (v) PF.ellipse(p, 21, 10, 8, 3.6, R.lava, { rim: false, flat: 0.55, clip: (x, y) => Math.hypot((x - 21) / 8, (y - 10) / 3.6) < 0.85 + n(y, x) * 2 });
+  const veins = [[6, 9, 14, 11], [14, 11, 19, 8], [25, 12, 33, 10], [33, 10, 38, 12], [18, 4, 24, 6], [10, 14, 16, 15]];
+  for (const [x0, y0, x1, y1] of veins) PF.line(p, x0, y0, x1, y1, R.lava[1]);
+  for (const [x, y] of [[14, 11], [33, 10], [21, 5], [12, 14]]) PF.px(p, x, y, R.lava[3]);
+  return p;
+}
+
 const SPRITES = {
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
@@ -1041,6 +1170,15 @@ const SPRITES = {
   pine:     { n: 1, make: mkPine },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
+  cinder:   { n: 4, make: mkCinder },
+  beetle:   { n: 4, make: mkBeetle },
+  imp:      { n: 4, make: mkImp },
+  ashgolem: { n: 4, make: f => mkGolem(f, { stone: R.ash, moss: R.lava.slice(1), rune: R.lava, shard: R.obsid }) },
+  ashTuft:  { n: 3, make: mkAshTuft },
+  emberRock:{ n: 2, make: mkEmberRock },
+  obsidian: { n: 1, make: mkObsidian },
+  charStump:{ n: 1, make: mkCharStump },
+  lavaPool: { n: 2, make: mkLavaPool },
 };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
 

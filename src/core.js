@@ -406,6 +406,10 @@ function hazardSystem(s, dt) {
       if (dx * dx + dy * dy < z.r * z.r) { h.chill = z.slow; h.chillT = 0.25; }
       continue;
     }
+    if (z.kind === 'ember') {   // smouldering patch: burns while the hero stands in it (hurt frames pace the ticks)
+      if (z.t > 0.3 && h.iframes <= 0 && dx * dx + dy * dy < z.r * z.r) hurtHero(s, z.dmg);
+      continue;
+    }
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
       z.dead = true; hurtHero(s, z.dmg);
       addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
@@ -437,8 +441,9 @@ function killEnemy(s, e) {
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
-  const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost;
+  const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
   if (fr) s.hazards.push({ kind: 'frost', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: fr.r, dmg: 0, t: 0, life: fr.life, slow: fr.slow });
+  if (bu) s.hazards.push({ kind: 'ember', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: bu.r, dmg: bu.dmg, t: 0, life: bu.life, seed: s.rng() });
   if (sp) for (let i = 0; i < sp.n; i++) {
     const a = (i / sp.n) * Math.PI * 2 + s.rng(), c = spawnEnemy(s, sp.into, e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3);
     c.kbx = Math.cos(a) * 140; c.kby = Math.sin(a) * 140; c.flash = 0.15;
@@ -486,7 +491,8 @@ function winRun(s, lord) {
 }
 
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
-  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff' };
+  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
+  cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a' };
 
 // ---------- weapons ----------
 
@@ -963,7 +969,7 @@ function loadRun(json) {
 
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
-    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids

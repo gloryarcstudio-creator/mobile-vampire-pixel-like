@@ -109,7 +109,7 @@ h2.dead{color:var(--red)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}
 .hlist{max-height:min(38vh,400px)}
 .lbl{font:8px/1 "Press Start 2P",monospace;color:var(--mute);text-align:left;margin:6px 0 6px}
-.maps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .mcard{display:grid;gap:5px;align-content:start;padding:5px 5px 7px;border:3px solid var(--edge);background:var(--edge);box-shadow:inset 0 0 0 2px #4a3a7a;color:var(--ink);font:inherit;cursor:pointer;text-align:center}
 .mcard.sel{box-shadow:inset 0 0 0 2px var(--gold)}
 .mcard>img{width:100%;height:auto;aspect-ratio:120/52;image-rendering:pixelated;display:block}
@@ -118,7 +118,8 @@ h2.dead{color:var(--red)}
 .mcard.locked b{color:var(--mute)}
 .mcard.nope{animation:nope .3s steps(4)}
 @keyframes nope{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.mlock{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1.2;color:var(--mute)}
+.mlock{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px;font-size:12px;line-height:1.2;color:var(--mute)}
+.mlock i{flex-basis:100%;font-style:normal;font-size:11px}
 .mlock img{width:14px;height:14px;image-rendering:pixelated}
 .mdesc{font-size:13px;line-height:1.35;color:var(--mute);margin:6px 0 4px;text-align:left}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 140px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);padding:8px 14px 8px 10px;background:rgba(18,10,28,.92);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--gold);pointer-events:none;animation:toastIn 3s steps(12) forwards}
@@ -422,8 +423,15 @@ const ENEMIES = {
   wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 2, from: 35,  weight: 2.5, pack: 3 },
   wisp:     { name: 'Ледяной огонёк',   sprite: 'wisp',     hp: 18,  speed: 30, dmg: 7,  r: 5,  xp: 3, from: 150, weight: 4, float: true,
               frost: { r: 13, life: 4, slow: 0.55 } },   // leaves a slick of ice that slows the hero
+  // Ash wastes
+  cinder:   { name: 'Тлеющий уголёк',   sprite: 'cinder',   hp: 9,   speed: 21, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
+  beetle:   { name: 'Огнежук',          sprite: 'beetle',   hp: 16,  speed: 28, dmg: 7,  r: 5,  xp: 2, from: 60,  weight: 5,
+              burn: { r: 10, life: 3, dmg: 4 } },        // dies into a smouldering patch that burns the hero
+  imp:      { name: 'Бес-поджигатель',  sprite: 'imp',      hp: 20,  speed: 30, dmg: 6,  r: 5,  xp: 4, from: 240, weight: 2.5, float: true,
+              ranged: { keep: 70, every: 3.6, windup: 0.5, speed: 60, dmg: 6, r: 3, life: 4, hand: [6, -2] } },
   golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
   icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
+  ashgolem: { name: 'Пепельный исполин', sprite: 'ashgolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
                       summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
@@ -444,6 +452,10 @@ const LORE = {
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
   golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Роняет сундук.',
   icegolem: 'Страж перевала, обросший льдом. Приходит раз в три минуты и тоже роняет сундук.',
+  cinder: 'Тлеющий комок угля с огоньком на макушке. Медленный, но в пустоши их всегда много.',
+  beetle: 'Шустрый жук с раскалённым панцирем. Умирая, оставляет тлеющее пятно: в нём жжёт.',
+  imp: 'Порхает поодаль и швыряет огненные шары. Перед броском шар в лапе вспыхивает.',
+  ashgolem: 'Страж пустоши, внутри у него течёт лава. Приходит раз в три минуты и роняет сундук.',
   dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов, а раненый впадает в ярость.',
 };
 
@@ -465,6 +477,14 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'],
             sunset: '255,150,170', night: '6,14,42' } },
+  ash: { name: 'Пепельная пустошь', desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт.',
+    cost: 400, unlockAt: 720,
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar'], from: { wraith: 160, troll: 230 },
+    swarm: ['beetle', 'wraith'], boss: 'ashgolem',
+    look: { ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
+            patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
+              ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'],
+            sunset: '255,100,40', night: '26,6,10' } },
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
@@ -516,6 +536,7 @@ const ACHIEVEMENTS = {
   kills5000: { name: 'Жнец',             text: 'Победи 5000 врагов за забег',            stat: 'kills',      goal: 5000, gold: 120 },
   win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
+  winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
@@ -739,6 +760,11 @@ const R = {
   bark:    ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'],
   sage:    ['#1a2a14', '#304a22', '#4c6e32', '#729650', '#a6c47a'],
   ochre:   ['#2e1a10', '#5a361c', '#8a5a2c', '#b8843e', '#dcb060'],
+  ash:     ['#1c1518', '#30262a', '#4b3e40', '#6f605c', '#9a8a80'],
+  lava:    ['#4a0a06', '#9a200c', '#e8501a', '#ffa030', '#ffe890'],
+  obsid:   ['#0b0912', '#1a1628', '#2e2a44', '#4c4a6a', '#8a88b0'],
+  chitin:  ['#120806', '#28120c', '#462014', '#6a3420', '#8e4a2c'],
+  imp:     ['#2e060c', '#5e1018', '#9a2026', '#d24434', '#f87a56'],
 };
 const INK = '#120a1c';
 
@@ -1672,6 +1698,130 @@ function mkDrift(v) {
   return p;
 }
 
+// ---------- Ash wastes ----------
+
+function mkCinder(f) {
+  const p = PF.create(18, 19);
+  const sq = [0, 0.08, 0.16, 0.06][f], fl = [0, 1, 0, -1][f];
+  const rx = 6.4 * (1 + sq), ry = 5.6 * (1 - sq), cx = 9, cy = 18 - ry;
+  const clip = (x, y) => y <= 17;
+  // a flame licks from the top
+  const top = cy - ry;
+  PF.poly(p, [[cx - 3, top + 3], [cx - 0.5 + fl * 0.6, top - 4.5], [cx + 2.5, top + 3]], R.lava, { rim: false, flat: 0.7 });
+  PF.poly(p, [[cx - 1.5, top + 3], [cx + 0.2 + fl * 0.4, top - 1.5], [cx + 1.5, top + 3]], R.lava.slice(3), { rim: false });
+  // charred lump with a knob on the back
+  PF.ellipse(p, cx, cy + 0.5, rx, ry + 0.5, R.ash.slice(0, 4), { clip, bias: 0.45 });
+  PF.ellipse(p, cx - 4.2, cy + 1.8, 2.6, 2.4, R.ash.slice(0, 4), { clip });
+  // glowing cracks
+  for (const [x0, y0, x1, y1] of [[-5, 1, -2, 3], [-2, 3, 0, 2], [2, -3, 4, 0], [1, 4, 4, 3]]) PF.line(p, cx + x0, cy + y0, cx + x1, cy + y1, R.lava[2]);
+  PF.px(p, cx - 2, cy + 3, R.lava[3]); PF.px(p, cx + 3, cy - 1, R.lava[3]);
+  // ember eyes, looking right
+  const ey = Math.round(cy - 1);
+  for (const ex of [cx, cx + 3]) { PF.px(p, ex, ey, R.lava[3]); PF.px(p, ex + 1, ey, R.lava[4]); PF.px(p, ex, ey + 1, R.lava[2]); PF.px(p, ex + 1, ey + 1, R.lava[3]); }
+  return PF.outline(p, { ink: '#0e0608', amount: 0.75 });
+}
+
+function mkBeetle(f) {
+  const p = PF.create(23, 16);
+  const ph = f / 4 * Math.PI * 2, b = f % 2 ? 0 : 1;
+  // legs scuttle in a ripple, far side darker
+  for (let i = 0; i < 3; i++) {
+    const x = 6 + i * 4.5, sw = Math.sin(ph + i * 2.1) * 1.4;
+    PF.line(p, x + 1, 9 + b, x + 2 - sw, 13, R.chitin[0]);
+    PF.line(p, x, 10 + b, x - 1.5 + sw, 14.5, R.chitin[2]);
+  }
+  // shell split by a glowing seam
+  PF.ellipse(p, 10, 7.5 + b, 8, 5, R.chitin, { bias: 0.5 });
+  PF.line(p, 3.5, 6.5 + b, 16, 6.5 + b, R.lava[2]);
+  PF.px(p, 10, 6.5 + b, R.lava[3]); PF.px(p, 14, 6.5 + b, R.lava[3]);
+  for (const [x, y] of [[7, 4], [12, 4.5], [9, 9], [13, 9]]) PF.px(p, x, y + b, R.lava[2]);
+  PF.px(p, 8, 3 + b, R.chitin[4]); PF.px(p, 9, 3 + b, R.chitin[4]);
+  // head, ember eye, mandibles, feelers
+  PF.ellipse(p, 18, 8 + b, 2.8, 2.6, R.chitin.slice(0, 4));
+  PF.px(p, 19, 7 + b, R.lava[4]);
+  PF.line(p, 20, 9 + b, 21.5, 10 + b, R.chitin[3]); PF.line(p, 20, 10 + b, 21, 11.5 + b, R.chitin[3]);
+  PF.line(p, 19, 6 + b, 21.5, 1.5 + b, R.chitin[2]); PF.line(p, 18, 6 + b, 19, 2 + b, R.chitin[1]);
+  return PF.outline(p, { ink: '#0c0606' });
+}
+
+function mkImp(f) {
+  const p = PF.create(23, 25);
+  const w = [-2, 0, 2, 0][f], bob = f === 2 ? 1 : 0;
+  const cx = 10, cy = 13 + bob;
+  // leathery wings
+  for (const sgn of [-1, 1]) {
+    const X = x => cx + sgn * x;
+    PF.poly(p, [[X(2), cy - 2], [X(9), cy - 8 + w], [X(8.5), cy - 2 + w * 0.5], [X(6.5), cy - 3], [X(4.5), cy + 1]], R.wing, { vShade: 0.6 });
+    PF.line(p, X(2), cy - 2, X(9), cy - 8 + w, R.imp[0]);
+  }
+  // tail with an arrow tip
+  PF.line(p, cx - 2, cy + 5, cx - 6, cy + 8, R.imp[1]);
+  PF.poly(p, [[cx - 8, cy + 7], [cx - 6.5, cy + 10], [cx - 5, cy + 7.5]], R.imp);
+  // body and dangling legs
+  PF.ellipse(p, cx, cy + 2, 3.6, 4.2, R.imp, { bias: 0.5 });
+  PF.line(p, cx - 1.5, cy + 5.5, cx - 2.2, cy + 9, R.imp[1]); PF.line(p, cx + 1.5, cy + 5.5, cx + 2, cy + 9, R.imp[2]);
+  // head with horns
+  PF.ellipse(p, cx + 0.5, cy - 4, 3.8, 3.4, R.imp, { bias: 0.52 });
+  PF.poly(p, [[cx - 2.5, cy - 6], [cx - 4, cy - 10.5], [cx - 1, cy - 6.8]], R.bone);
+  PF.poly(p, [[cx + 2, cy - 6.8], [cx + 4.5, cy - 10.5], [cx + 3.8, cy - 5.6]], R.bone);
+  // ember eyes and a toothy grin
+  PF.px(p, cx + 1, cy - 4, R.lava[4]); PF.px(p, cx + 3, cy - 4, R.lava[4]);
+  PF.line(p, cx + 0.5, cy - 2, cx + 3.2, cy - 2, R.imp[0]); PF.px(p, cx + 2, cy - 1.6, R.bone[4]);
+  // arm holding a fireball (it flares before each throw)
+  PF.line(p, cx + 2, cy + 1, cx + 5, cy - 1, R.imp[2]);
+  PF.ellipse(p, cx + 6.8, cy - 2.6, 2.3, 2.3, R.lava, { rim: false, bias: 0.6 });
+  PF.px(p, cx + 6, cy - 3, R.lava[4]);
+  return PF.outline(p, { ink: '#14060a' });
+}
+
+function mkAshTuft(v) {
+  const p = PF.create(11, 8);
+  const blades = [[[2, 7], [0, 2]], [[4, 7], [3, 0]], [[5, 7], [6, 1]], [[7, 7], [9, 2]], [[6, 7], [8, 4]], [[3, 7], [1, 4]]];
+  blades.slice(0, 4 + v).forEach(([[x0, y0], [x1, y1]], i) => PF.line(p, x0, y0, x1, y1, R.ash[3 + (i % 2)]));
+  PF.line(p, 2, 7, 7, 7, R.ash[1]);
+  if (v === 1) PF.px(p, 3, 0, R.lava[3]);   // a stray ember
+  return p;
+}
+function mkEmberRock(v) {
+  const p = PF.create(14, 10);
+  PF.ellipse(p, 6.5, 6, v ? 5.5 : 4.6, v ? 3.5 : 3, R.ash);
+  if (v) PF.ellipse(p, 11, 7.2, 2.4, 1.8, R.ash);
+  PF.line(p, 4, 4, 6, 6, R.lava[2]); PF.line(p, 6, 6, 9, 5, R.lava[2]); PF.px(p, 6, 6, R.lava[3]);
+  if (v) PF.px(p, 11, 7, R.lava[3]);
+  return PF.outline(p, { color: '#140c10' });
+}
+function mkObsidian() {
+  const p = PF.create(13, 13);
+  PF.poly(p, [[1.5, 12], [3.5, 6], [6, 12]], R.obsid, { sideShade: -0.8 });
+  PF.poly(p, [[4, 12], [7, 1.5], [9.5, 12]], R.obsid, { sideShade: -0.8 });
+  PF.poly(p, [[8.5, 12], [10.5, 7], [12, 12]], R.obsid, { sideShade: -0.8 });
+  PF.line(p, 6.5, 3, 5.5, 9, R.obsid[4]); PF.px(p, 3, 8, R.obsid[3]);
+  PF.line(p, 1, 12, 12, 12, R.ash[2]);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkCharStump() {
+  const p = PF.create(16, 12);
+  PF.box(p, 2, 4, 12, 7, R.ash.slice(0, 4), { r: 2 });
+  PF.ellipse(p, 8, 4, 6, 2.6, ['#2a2024', '#3a2e30'], { flat: 0.5 });
+  PF.ellipse(p, 8, 4, 3.4, 1.3, R.lava.slice(1, 3), { flat: 0.5, rim: false });
+  PF.px(p, 8, 4, R.lava[3]);
+  PF.line(p, 1, 11, 4, 9, R.ash[2]); PF.line(p, 15, 11, 12, 9, R.ash[1]);
+  PF.line(p, 5, 6, 5, 9, R.ash[0]); PF.line(p, 10, 6, 11, 9, R.ash[0]);
+  return PF.outline(p, { color: '#140c10' });
+}
+// cracked crust over magma: the patch decor of the wastes, it glows at night
+function mkLavaPool(v) {
+  const p = PF.create(44, 20);
+  const n = (x, y) => (Math.sin(x * 1.7 + y * 3.1 + v) + Math.sin(x * 0.6 - y * 1.3)) * 0.06;
+  PF.ellipse(p, 22, 10, 21, 9, ['#2a2024', '#30252a'], { rim: false, dither: 0, flat: 0,
+    clip: (x, y) => Math.hypot((x - 22) / 21, (y - 10) / 9) < 0.9 + n(x, y) });
+  if (v) PF.ellipse(p, 21, 10, 8, 3.6, R.lava, { rim: false, flat: 0.55, clip: (x, y) => Math.hypot((x - 21) / 8, (y - 10) / 3.6) < 0.85 + n(y, x) * 2 });
+  const veins = [[6, 9, 14, 11], [14, 11, 19, 8], [25, 12, 33, 10], [33, 10, 38, 12], [18, 4, 24, 6], [10, 14, 16, 15]];
+  for (const [x0, y0, x1, y1] of veins) PF.line(p, x0, y0, x1, y1, R.lava[1]);
+  for (const [x, y] of [[14, 11], [33, 10], [21, 5], [12, 14]]) PF.px(p, x, y, R.lava[3]);
+  return p;
+}
+
 const SPRITES = {
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
@@ -1726,6 +1876,15 @@ const SPRITES = {
   pine:     { n: 1, make: mkPine },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
+  cinder:   { n: 4, make: mkCinder },
+  beetle:   { n: 4, make: mkBeetle },
+  imp:      { n: 4, make: mkImp },
+  ashgolem: { n: 4, make: f => mkGolem(f, { stone: R.ash, moss: R.lava.slice(1), rune: R.lava, shard: R.obsid }) },
+  ashTuft:  { n: 3, make: mkAshTuft },
+  emberRock:{ n: 2, make: mkEmberRock },
+  obsidian: { n: 1, make: mkObsidian },
+  charStump:{ n: 1, make: mkCharStump },
+  lavaPool: { n: 2, make: mkLavaPool },
 };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
 
@@ -2143,6 +2302,10 @@ function hazardSystem(s, dt) {
       if (dx * dx + dy * dy < z.r * z.r) { h.chill = z.slow; h.chillT = 0.25; }
       continue;
     }
+    if (z.kind === 'ember') {   // smouldering patch: burns while the hero stands in it (hurt frames pace the ticks)
+      if (z.t > 0.3 && h.iframes <= 0 && dx * dx + dy * dy < z.r * z.r) hurtHero(s, z.dmg);
+      continue;
+    }
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
       z.dead = true; hurtHero(s, z.dmg);
       addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
@@ -2174,8 +2337,9 @@ function killEnemy(s, e) {
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
-  const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost;
+  const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
   if (fr) s.hazards.push({ kind: 'frost', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: fr.r, dmg: 0, t: 0, life: fr.life, slow: fr.slow });
+  if (bu) s.hazards.push({ kind: 'ember', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: bu.r, dmg: bu.dmg, t: 0, life: bu.life, seed: s.rng() });
   if (sp) for (let i = 0; i < sp.n; i++) {
     const a = (i / sp.n) * Math.PI * 2 + s.rng(), c = spawnEnemy(s, sp.into, e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3);
     c.kbx = Math.cos(a) * 140; c.kby = Math.sin(a) * 140; c.flash = 0.15;
@@ -2223,7 +2387,8 @@ function winRun(s, lord) {
 }
 
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
-  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff' };
+  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
+  cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a' };
 
 // ---------- weapons ----------
 
@@ -2700,7 +2865,7 @@ function loadRun(json) {
 
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
-    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -2939,11 +3104,14 @@ function createRenderer(canvas) {
     // ground
     const G = ground(s.mapId || 'forest'), DECOR = G.look.decor;
     l.save(); l.translate(-camX, -camY); l.fillStyle = G.pat; l.fillRect(camX, camY, W, H); l.restore();
-    const PC = 120;
+    const PC = 120, glowSpots = [];
     for (let cx = Math.floor(camX / PC) - 1; cx <= Math.floor((camX + W) / PC) + 1; cx++)
       for (let cy = Math.floor(camY / PC) - 1; cy <= Math.floor((camY + H) / PC) + 1; cy++) {
         const r = hash(cx * 3 + 1, cy * 5 + 2);
-        if (r < 0.55) spr(G.look.patch, r < 0.3 ? 0 : 1, cx * PC + hash(cx, cy + 7) * PC - camX, cy * PC + hash(cx + 3, cy) * PC - camY);
+        if (r >= 0.55) continue;
+        const px = cx * PC + hash(cx, cy + 7) * PC - camX, py = cy * PC + hash(cx + 3, cy) * PC - camY;
+        spr(G.look.patch, r < 0.3 ? 0 : 1, px, py);
+        if (G.look.patchGlow) glowSpots.push(px, py, r < 0.3 ? 0 : 1);   // magma pools light up the night
       }
     const C = 44;
     for (let cx = Math.floor(camX / C) - 1; cx <= Math.floor((camX + W) / C) + 1; cx++)
@@ -2999,6 +3167,27 @@ function createRenderer(canvas) {
       l.fillStyle = 'rgba(235,248,255,0.9)'; l.beginPath(); l.ellipse(cx - R * 0.3, cy - R * 0.2, R * 0.35, R * 0.12, -0.3, 0, Math.PI * 2); l.fill();
       const gl = (Math.floor(s.t * 3 + z.x) % 4);
       l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx + R * 0.35 - gl), Math.round(cy - 2), 1, 1); l.fillRect(Math.round(cx - R * 0.5 + gl), Math.round(cy + 3), 1, 1);
+      l.globalAlpha = 1;
+    }
+
+    // smouldering patches left by fire beetles: scorched ground, flickering embers, small flames
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'ember') continue;
+      const cx = X(z.x), cy = Y(z.y), R = z.r * PPU;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.globalAlpha = Math.max(0, Math.min(1, z.t / 0.2, (z.life - z.t) / 0.6));
+      l.fillStyle = 'rgba(28,10,8,0.55)'; l.beginPath(); l.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = 'rgba(232,80,26,0.32)'; l.beginPath(); l.ellipse(cx, cy, R * 0.72, R * 0.42, 0, 0, Math.PI * 2); l.fill();
+      const rng = makeRng(Math.floor(z.seed * 1e6) + Math.floor(s.t * 10));
+      for (let k = 0; k < 7; k++) {
+        const a = rng() * 6.283, d = Math.sqrt(rng()) * R * 0.85;
+        l.fillStyle = k % 3 ? '#ffa030' : '#ffe890';
+        l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6), 1, 1);
+      }
+      for (let k = 0; k < 3; k++) {
+        const a = z.seed * 6.283 + k * 2.1;
+        spr('flame', Math.floor(s.t * 10 + k), cx + Math.cos(a) * R * 0.45, cy + Math.sin(a) * R * 0.25 - 3);
+      }
       l.globalAlpha = 1;
     }
 
@@ -3096,7 +3285,7 @@ function createRenderer(canvas) {
       spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast') {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
-        const ox = d.lord ? 14 : 6, oy = d.lord ? -21 : -10;
+        const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), 'rgba(255,60,110,A)', 0.5 + k * 0.4);
         l.globalCompositeOperation = 'source-over';
@@ -3175,7 +3364,8 @@ function createRenderer(canvas) {
           if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
           if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
         }
-        for (const z of s.hazards) if (!z.dead && z.kind === 'frost') light(X(z.x), Y(z.y), z.r * PPU + 2, 0.3);   // orbs glow on top anyway
+        for (const z of s.hazards) if (!z.dead && z.kind) light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
         for (const e of s.enemies) {
           const ed = ENEMIES[e.type];
           if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
@@ -3911,7 +4101,7 @@ function showHeroes() {
     const open = mapUnlocked(meta, id);
     return `<button class="mcard${id === meta.map ? ' sel' : ''}${open ? '' : ' locked'}" data-id="${id}">
       <img src="${mapPic(id)}" alt=""><b>${m.name}</b>
-      ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost} или ${Math.round(m.unlockAt / 60)} мин в забеге</span>`}
+      ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost}<i>или ${Math.round(m.unlockAt / 60)} мин в забеге</i></span>`}
     </button>`;
   }).join('');
   openPanel(`
