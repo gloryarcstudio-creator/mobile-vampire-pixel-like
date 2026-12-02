@@ -459,7 +459,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
   if (e.prop) { breakProp(s, e); return; }
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
-  dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
+  dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg; e.flash = 0.1;
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }

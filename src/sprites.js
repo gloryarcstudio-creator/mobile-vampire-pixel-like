@@ -223,6 +223,37 @@ function mkDruid(f) {
 }
 
 // Pyre priestess: white robe with gold trim, fiery hair, a flame hovering over her palm
+// Лунная ведьма: wide-brimmed hat, silver hair, a dark robe sewn with moons, a crescent sickle in hand
+function mkWitch(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  const robe = ['#1e1240', '#3a2878', '#5c44ac', '#8a6ede'], hair = ['#3c4466', '#6f7aa6', '#aab4d8', '#e6ebfa'];
+  // silver hair streaming behind
+  PF.poly(p, [[7, 6 + b], [10, 6 + b], [8.6, 12.5 + b], [5 - flow, 15.5 + b], [3.8 - flow, 11.5 + b], [5.5, 8 + b]], hair, { vShade: -0.6, bias: 0.2 });
+  // pointed boots under the hem
+  PF.ellipse(p, 9 - sw * 0.6, 25, 1.9, 1.1, R.obsid.slice(1));
+  PF.ellipse(p, 12.6 + sw * 0.6, 25, 2, 1.1, R.obsid.slice(1));
+  // robe with a ragged hem and a silver sash
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [15, 18], [16.3, 24.6], [14, 23.6], [12, 24.6 - flow * 0.3], [9.5, 23.6], [7, 24.6], [4.6, 24], [6, 18]], robe, { vShade: 0.5 });
+  PF.line(p, 7.2, 16.5 + b, 14.2, 16.5 + b, hair[1]); PF.px(p, 10.5, 16.5 + b, MOON[4]);
+  PF.line(p, 5.4, 23.6, 15.6, 23.6, hair[2]);
+  for (const [x, y] of [[8, 20], [13, 21], [10.5, 22.5]]) PF.px(p, x, y, hair[2]);
+  // arm reaching forward with the sickle
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 12.5, 12.5 + b, 15 + ax, 15.2 + b, 1.5, 1.3, robe);
+  PF.ellipse(p, 15.8 + ax, 15.6 + b, 1.3, 1.2, R.skin);
+  crescent(p, 17 + ax, 12.6 + b, 3, MOON, 0.6);
+  // face under the brim
+  PF.ellipse(p, 12.2, 8.9 + b, 2.7, 3, R.skin);
+  PF.px(p, 13.1, 8.7 + b, INK); PF.px(p, 14.6, 9.8 + b, R.skin[1]); PF.px(p, 13.4, 10.9 + b, R.red[2]);
+  PF.poly(p, [[10.5, 6.6 + b], [14.6, 6.6 + b], [14, 7.8 + b], [11, 8.4 + b]], hair.slice(0, 3));
+  // the hat: wide brim, a cone bent backwards, a moon pinned on it
+  PF.ellipse(p, 10.6, 6.2 + b, 6.4, 1.5, robe.slice(0, 3), { flat: 0.4 });
+  PF.line(p, 5, 7 + b, 16, 7 + b, hair[1]);
+  PF.poly(p, [[7.4, 6 + b], [13.4, 6 + b], [10.4, 2 + b], [6.6, 0.3 + b], [8.8, 2.6 + b]], robe, { bias: 0.35 });
+  crescent(p, 11.2, 4.2 + b, 1.4, MOON.slice(2), 0.55);
+  return PF.outline(p);
+}
 function mkPriestess(f) {
   const p = PF.create(20, 27);
   const { walk, sw, b, flow } = heroGait(f);
@@ -1218,6 +1249,7 @@ const SPRITES = {
   priestess:{ n: 6, make: mkPriestess },
   ranger:   { n: 6, make: mkRanger },
   druid:    { n: 6, make: mkDruid },
+  witch:    { n: 6, make: mkWitch },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   skeleton: { n: 4, make: mkSkeleton },
