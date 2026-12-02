@@ -546,7 +546,11 @@ function showPause() {
     <h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
     ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
-    ${damageList()}
+    <div class="seg" role="tablist">
+      <button role="tab" data-tab="dmg" aria-selected="${pauseTab === 'dmg'}">Урон</button>
+      <button role="tab" data-tab="hero" aria-selected="${pauseTab === 'hero'}">Герой</button>
+    </div>
+    <div id="pauseTab">${pauseTab === 'hero' ? heroStats() : damageList()}</div>
     <button class="btn" id="resumeBtn">Продолжить</button>
     <div class="row2">
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
@@ -557,6 +561,37 @@ function showPause() {
   $('resumeBtn').onclick = resume;
   bindToggles();
   $('quitBtn').onclick = startGame;
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    pauseTab = b.dataset.tab; sfx.play('gem');
+    document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    $('pauseTab').innerHTML = pauseTab === 'hero' ? heroStats() : damageList();
+  });
+}
+let pauseTab = 'dmg';
+// what the hero's stats add up to right now: shrine, hero, items and challenges together
+function heroStats() {
+  const g = game, st = g.stats;
+  const pct = v => Math.abs(v) < 0.005 ? '—' : (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
+  const might = st.might * (g.dusk ? 1 + st.duskMight : 1) - 1, gm = runGoldMul(g);
+  const rows = [
+    ['iHeart', 'Здоровье', `${Math.ceil(g.hero.hp)}/${g.hero.maxHp}`, 0],
+    ['iMight', 'Урон', pct(might), might],
+    ['iTome', 'Перезарядка', pct(st.cd - 1), 1 - st.cd],
+    ['iHaste', 'Скорость', pct(st.speed - 1), st.speed - 1],
+    ['iArea', 'Размер атак', pct(st.area - 1), st.area - 1],
+    ['iMagnet', 'Сбор', pct(st.magnet - 1), st.magnet - 1],
+    ['iRegen', 'Лечение', st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '—', st.regen],
+    ['iArmor', 'Броня', st.armor ? String(st.armor) : '—', st.armor],
+    ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
+    ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
+    ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],
+    ['iAnkh', 'Воскрешение', st.revives - g.revivesUsed > 0 ? '×' + (st.revives - g.revivesUsed) : '—', st.revives - g.revivesUsed],
+    ['iDice', 'Переброс', '×' + rerollsLeft(g), 0],
+    ['iSeal', 'Изгнание', '×' + banishesLeft(g), 0],
+  ];
+  return `<ul class="hstats">${rows.map(([ic, name, v, d]) =>
+    `<li><img src="${icon(ic)}" alt=""><span>${name}</span><b class="${d > 0.004 ? 'up' : d < -0.004 ? 'down' : ''}">${v}</b></li>`).join('')}</ul>
+    ${g.dusk && st.duskMight ? '<p class="hnote">В урон входит бонус сумерек</p>' : ''}`;
 }
 function resume() { closePanel(); mode = 'play'; last = performance.now(); sfx.pauseMusic(false); }
 
