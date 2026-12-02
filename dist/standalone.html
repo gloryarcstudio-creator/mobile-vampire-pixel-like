@@ -553,10 +553,16 @@ const ENEMIES = {
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   magpie:   { name: 'Сорока-воровка',   sprite: 'magpie',   hp: 60,  speed: 50, dmg: 0,  r: 5,  xp: 3, float: true, thief: true },
-  golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
-  icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
-  ashgolem: { name: 'Пепельный исполин', sprite: 'ashgolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
-  boggolem: { name: 'Трясинный страж',  sprite: 'boggolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
+  // guardians: every few seconds near the hero they raise their fists and slam the ground (`slam`):
+  // a telegraphed ring that hurts whoever stays inside; each guardian leaves something of its land behind
+  golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffd27a' } },
+  icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#b9efff', leave: { kind: 'frost', n: 4, r: 13, life: 5, slow: 0.55 } } },
+  ashgolem: { name: 'Пепельный исполин', sprite: 'ashgolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffa030', leave: { kind: 'ember', n: 4, r: 10, life: 4, dmg: 4 } } },
+  boggolem: { name: 'Трясинный страж',  sprite: 'boggolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#bede40', raise: { type: 'drowned', n: 2 } } },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
                       summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
@@ -576,17 +582,17 @@ const LORE = {
   frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
-  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Роняет сундук.',
-  icegolem: 'Страж перевала, обросший льдом. Приходит раз в три минуты и тоже роняет сундук.',
+  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. Роняет сундук.',
+  icegolem: 'Страж перевала, обросший льдом. Его удар оземь оставляет вокруг наледь. Приходит раз в три минуты и тоже роняет сундук.',
   cinder: 'Тлеющий комок угля с огоньком на макушке. Медленный, но в пустоши их всегда много.',
   beetle: 'Шустрый жук с раскалённым панцирем. Умирая, оставляет тлеющее пятно: в нём жжёт.',
   imp: 'Порхает поодаль и швыряет огненные шары. Перед броском шар в лапе вспыхивает.',
-  ashgolem: 'Страж пустоши, внутри у него течёт лава. Приходит раз в три минуты и роняет сундук.',
+  ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
   gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
   toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
-  boggolem: 'Страж топи, весь в тине и коряжинах. Приходит раз в три минуты и роняет сундук.',
+  boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
   dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов, а раненый впадает в ярость.',
 };
 
@@ -2830,6 +2836,17 @@ function enemySystem(s, dt) {
         s.events.push('thiefgone');
         continue;
       }
+    } else if (def.slam) {
+      // a guardian near the hero raises its fists, then slams the ground
+      const S = def.slam;
+      if (e.slamCd === undefined) e.slamCd = S.first;
+      if (e.state === 'slam') {
+        vx = vy = 0; e.stateT -= dt;
+        if (e.stateT <= 0) { e.state = null; e.slamCd = S.every; guardianSlam(s, e, S); }
+      } else if ((e.slamCd -= dt) <= 0 && d < S.r * 1.3) {
+        e.state = 'slam'; e.stateT = S.windup;
+        s.events.push('slamup');
+      }
     } else if (def.charge) {
       // telegraphed dash along a lane locked at the start of the wind-up
       const C = def.charge;
@@ -2880,6 +2897,30 @@ function enemySystem(s, dt) {
       }
     } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
   }
+}
+
+// A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
+function guardianSlam(s, e, S) {
+  const h = s.hero;
+  if (Math.hypot(h.x - e.x, h.y - e.y) < S.r + h.r && h.iframes <= 0) hurtHero(s, e.dmg * S.mul);
+  addFx(s, { type: 'ring', x: e.x, y: e.y, r: S.r * 1.15, c: S.ring, t: 0, life: 0.55 });
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    addFx(s, { type: 'puff', x: e.x + Math.cos(a) * S.r * 0.8, y: e.y + 6 + Math.sin(a) * S.r * 0.6, r: 5, t: 0, life: 0.45 });
+  }
+  const L = S.leave;
+  if (L) for (let i = 0; i < L.n; i++) {
+    const a = (i / L.n + s.rng() * 0.2) * Math.PI * 2, d = S.r * (0.5 + s.rng() * 0.4);
+    const x = e.x + Math.cos(a) * d, y = e.y + 4 + Math.sin(a) * d * 0.7;
+    if (L.kind === 'frost') s.hazards.push({ kind: 'frost', x, y, vx: 0, vy: 0, r: L.r, dmg: 0, t: 0, life: L.life, slow: L.slow });
+    else s.hazards.push({ kind: 'ember', x, y, vx: 0, vy: 0, r: L.r, dmg: L.dmg, t: 0, life: L.life, seed: s.rng() });
+  }
+  const U = S.raise;
+  if (U) for (let i = 0; i < U.n; i++) {   // they climb out of the mire, and they do not get up a second time
+    const a = s.rng() * Math.PI * 2, c = spawnEnemy(s, U.type, e.x + Math.cos(a) * S.r * 0.7, e.y + Math.sin(a) * S.r * 0.5);
+    c.risen = true; c.riseT = CONFIG.bog.riseT;
+  }
+  s.events.push('slam');
 }
 
 // The Dusk Lord: rings of orbs (a second, offset ring once enraged) and wraith summons.
@@ -4185,6 +4226,19 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // a guardian winding up a slam: the ring it will strike fills from the middle
+    for (const e of s.enemies) {
+      if (e.state !== 'slam') continue;
+      const S = ENEMIES[e.type].slam, k = 1 - e.stateT / S.windup, R = S.r * PPU, cx = X(e.x), cy = Y(e.y) + 6;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.fillStyle = `rgba(255,70,50,${(0.1 + 0.14 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R * k, R * k * 0.7, 0, 0, Math.PI * 2); l.fill();
+      l.strokeStyle = `rgba(255,90,70,${(0.35 + 0.5 * k).toFixed(3)})`; l.lineWidth = 2;
+      l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 20;
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.7, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+    }
+
     // charge lanes: telegraph where a winding-up enemy is about to dash
     for (const e of s.enemies) {
       if (e.state !== 'windup') continue;
@@ -4293,11 +4347,12 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
       const flip = charging || d.thief ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies
-      const jit = a.state === 'windup' && !ice && !hop ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
-      spr(d.sprite, afr, sx + jit, sy + bob - lift, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
+      spr(d.sprite, a.state === 'slam' ? 0 : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast' && !ice) {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
@@ -4777,6 +4832,8 @@ function createAudio() {
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
     banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
+    slamup:  [600, () => { tone(70, 110, 1.0, 'sawtooth', 0.03); tone(55, 80, 1.0, 'square', 0.015); }],   // a guardian winds up
+    slam:    [300, () => { tone(140, 30, 0.45, 'square', 0.07); tone(90, 20, 0.6, 'sawtooth', 0.05, 0.02); tone(1200, 200, 0.15, 'triangle', 0.02); }],
     sink:    [200, () => { tone(320, 90, 0.22, 'sine', 0.04); tone(180, 60, 0.18, 'triangle', 0.025, 0.06); }],   // a gulp into the mire
     rise:    [300, () => { tone(70, 160, 0.35, 'sawtooth', 0.025); tone(110, 220, 0.3, 'sine', 0.02, 0.05); }],
     thief:   [400, () => { [1568, 1976, 1568, 2349].forEach((f, i) => tone(f, f * 1.08, 0.06, 'square', 0.02, i * 0.07)); }],
@@ -5694,7 +5751,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { slam: 6, scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],

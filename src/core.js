@@ -415,6 +415,17 @@ function enemySystem(s, dt) {
         s.events.push('thiefgone');
         continue;
       }
+    } else if (def.slam) {
+      // a guardian near the hero raises its fists, then slams the ground
+      const S = def.slam;
+      if (e.slamCd === undefined) e.slamCd = S.first;
+      if (e.state === 'slam') {
+        vx = vy = 0; e.stateT -= dt;
+        if (e.stateT <= 0) { e.state = null; e.slamCd = S.every; guardianSlam(s, e, S); }
+      } else if ((e.slamCd -= dt) <= 0 && d < S.r * 1.3) {
+        e.state = 'slam'; e.stateT = S.windup;
+        s.events.push('slamup');
+      }
     } else if (def.charge) {
       // telegraphed dash along a lane locked at the start of the wind-up
       const C = def.charge;
@@ -465,6 +476,30 @@ function enemySystem(s, dt) {
       }
     } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
   }
+}
+
+// A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
+function guardianSlam(s, e, S) {
+  const h = s.hero;
+  if (Math.hypot(h.x - e.x, h.y - e.y) < S.r + h.r && h.iframes <= 0) hurtHero(s, e.dmg * S.mul);
+  addFx(s, { type: 'ring', x: e.x, y: e.y, r: S.r * 1.15, c: S.ring, t: 0, life: 0.55 });
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    addFx(s, { type: 'puff', x: e.x + Math.cos(a) * S.r * 0.8, y: e.y + 6 + Math.sin(a) * S.r * 0.6, r: 5, t: 0, life: 0.45 });
+  }
+  const L = S.leave;
+  if (L) for (let i = 0; i < L.n; i++) {
+    const a = (i / L.n + s.rng() * 0.2) * Math.PI * 2, d = S.r * (0.5 + s.rng() * 0.4);
+    const x = e.x + Math.cos(a) * d, y = e.y + 4 + Math.sin(a) * d * 0.7;
+    if (L.kind === 'frost') s.hazards.push({ kind: 'frost', x, y, vx: 0, vy: 0, r: L.r, dmg: 0, t: 0, life: L.life, slow: L.slow });
+    else s.hazards.push({ kind: 'ember', x, y, vx: 0, vy: 0, r: L.r, dmg: L.dmg, t: 0, life: L.life, seed: s.rng() });
+  }
+  const U = S.raise;
+  if (U) for (let i = 0; i < U.n; i++) {   // they climb out of the mire, and they do not get up a second time
+    const a = s.rng() * Math.PI * 2, c = spawnEnemy(s, U.type, e.x + Math.cos(a) * S.r * 0.7, e.y + Math.sin(a) * S.r * 0.5);
+    c.risen = true; c.riseT = CONFIG.bog.riseT;
+  }
+  s.events.push('slam');
 }
 
 // The Dusk Lord: rings of orbs (a second, offset ring once enraged) and wraith summons.

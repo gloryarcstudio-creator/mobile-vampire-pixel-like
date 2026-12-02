@@ -33,6 +33,12 @@ function fleeInput(S, s) {
     if (d < gd) { gd = d; gx = (g.x - h.x) / d; gy = (g.y - h.y) / d; }
   }
   fx = fx * 40 + gx * 0.6; fy = fy * 40 + gy * 0.6;
+  for (const e of s.enemies) {                              // step out of a guardian's slam circle while it winds up
+    const sl = S.ENEMIES[e.type].slam;
+    if (!sl || e.state !== 'slam') continue;
+    const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (d < sl.r + 12) { fx += dx / d * 5; fy += dy / d * 5; }
+  }
   if (s.boss && S.ENEMIES[s.boss.type].final) {           // stay in range of the final boss
     const bx = s.boss.x - h.x, by = s.boss.y - h.y, bd = Math.hypot(bx, by) || 1;
     const k = bd > 45 ? 1.2 : bd < 30 ? -0.6 : 0;

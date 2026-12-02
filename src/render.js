@@ -381,6 +381,19 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // a guardian winding up a slam: the ring it will strike fills from the middle
+    for (const e of s.enemies) {
+      if (e.state !== 'slam') continue;
+      const S = ENEMIES[e.type].slam, k = 1 - e.stateT / S.windup, R = S.r * PPU, cx = X(e.x), cy = Y(e.y) + 6;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.fillStyle = `rgba(255,70,50,${(0.1 + 0.14 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R * k, R * k * 0.7, 0, 0, Math.PI * 2); l.fill();
+      l.strokeStyle = `rgba(255,90,70,${(0.35 + 0.5 * k).toFixed(3)})`; l.lineWidth = 2;
+      l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 20;
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.7, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+    }
+
     // charge lanes: telegraph where a winding-up enemy is about to dash
     for (const e of s.enemies) {
       if (e.state !== 'windup') continue;
@@ -489,11 +502,12 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
       const flip = charging || d.thief ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies
-      const jit = a.state === 'windup' && !ice && !hop ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
-      spr(d.sprite, afr, sx + jit, sy + bob - lift, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
+      spr(d.sprite, a.state === 'slam' ? 0 : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast' && !ice) {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
