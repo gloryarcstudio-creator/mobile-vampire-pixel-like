@@ -45,6 +45,11 @@ const R = {
   robe:    ['#3c3552', '#7a7396', '#c4c0d8', '#f1eefa'],
   plume:   ['#4a0a14', '#8e1a28', '#d23a3a', '#ff7a5e'],
   fire:    ['#4a1006', '#8e2a12', '#cc4a1c', '#f07a2a', '#ffb24a'],
+  snow:    ['#3a4670', '#6b7fae', '#a6b8da', '#dde7f6', '#ffffff'],
+  frost:   ['#1c2448', '#33497a', '#5679ab', '#8fb5dc', '#cfeaff'],
+  wolf:    ['#15182a', '#2c3250', '#4f5878', '#7c86a8', '#c0c8de'],
+  pine:    ['#0f2630', '#1a3d45', '#285a5a', '#3a7a6c'],
+  straw:   ['#4e4a6a', '#8a87a6', '#c9cbe0'],
 };
 const INK = '#120a1c';
 
@@ -324,43 +329,43 @@ function mkTroll(f) {
   return PF.outline(p);
 }
 
-function mkGolem(f) {
+function mkGolem(f, G = { stone: R.stone, moss: R.moss, rune: R.ember, shard: R.ice }) {
   const p = PF.create(44, 46);
   const ph = f / 4 * Math.PI * 2, lift = Math.sin(ph), b = f % 2 ? 1 : 0;
   // legs
-  PF.box(p, 12, 32 - Math.max(0, lift) * 1.5, 8, 11, R.stone, { r: 2 });
-  PF.box(p, 24, 32 - Math.max(0, -lift) * 1.5, 8, 11, R.stone, { r: 2 });
-  PF.box(p, 10.5, 41 - Math.max(0, lift) * 1.5, 11, 4, R.stone, { r: 1.5 });
-  PF.box(p, 22.5, 41 - Math.max(0, -lift) * 1.5, 11, 4, R.stone, { r: 1.5 });
+  PF.box(p, 12, 32 - Math.max(0, lift) * 1.5, 8, 11, G.stone, { r: 2 });
+  PF.box(p, 24, 32 - Math.max(0, -lift) * 1.5, 8, 11, G.stone, { r: 2 });
+  PF.box(p, 10.5, 41 - Math.max(0, lift) * 1.5, 11, 4, G.stone, { r: 1.5 });
+  PF.box(p, 22.5, 41 - Math.max(0, -lift) * 1.5, 11, 4, G.stone, { r: 1.5 });
   // back arm
-  PF.box(p, 3, 18 + b - lift, 8, 13, R.stone.slice(0, 4), { r: 2.5 });
-  PF.box(p, 2, 30 + b - lift, 10, 8, R.stone.slice(0, 4), { r: 2.5 });
+  PF.box(p, 3, 18 + b - lift, 8, 13, G.stone.slice(0, 4), { r: 2.5 });
+  PF.box(p, 2, 30 + b - lift, 10, 8, G.stone.slice(0, 4), { r: 2.5 });
   // torso
-  PF.box(p, 9, 14 + b, 26, 20, R.stone, { r: 4 });
+  PF.box(p, 9, 14 + b, 26, 20, G.stone, { r: 4 });
   // glowing chest rune
   const rx = 22, ry = 23 + b;
-  for (const [x, y] of [[0, -3], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [1, -1], [-2, 0], [2, 0], [-1, 2], [1, 2]]) PF.px(p, rx + x, ry + y, R.ember[3]);
-  PF.px(p, rx, ry - 1, R.ember[4]);
+  for (const [x, y] of [[0, -3], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [1, -1], [-2, 0], [2, 0], [-1, 2], [1, 2]]) PF.px(p, rx + x, ry + y, G.rune[3]);
+  PF.px(p, rx, ry - 1, G.rune[4]);
   // cracks
-  PF.line(p, 12, 18 + b, 15, 22 + b, R.stone[0]); PF.line(p, 15, 22 + b, 14, 26 + b, R.stone[0]);
-  PF.line(p, 31, 27 + b, 28, 31 + b, R.stone[0]);
+  PF.line(p, 12, 18 + b, 15, 22 + b, G.stone[0]); PF.line(p, 15, 22 + b, 14, 26 + b, G.stone[0]);
+  PF.line(p, 31, 27 + b, 28, 31 + b, G.stone[0]);
   // shoulders: boulders with moss and crystals
-  PF.ellipse(p, 9.5, 16 + b, 6, 5.5, R.stone);
-  PF.ellipse(p, 34, 16 + b, 6.5, 6, R.stone);
-  PF.ellipse(p, 9, 12 + b, 4, 2, R.moss);
-  PF.ellipse(p, 33, 11.5 + b, 4.5, 2, R.moss);
-  PF.poly(p, [[35, 11 + b], [37, 3 + b], [39, 11 + b]], R.ice);
-  PF.poly(p, [[38, 12 + b], [41, 6 + b], [41, 13 + b]], R.ice);
+  PF.ellipse(p, 9.5, 16 + b, 6, 5.5, G.stone);
+  PF.ellipse(p, 34, 16 + b, 6.5, 6, G.stone);
+  PF.ellipse(p, 9, 12 + b, 4, 2, G.moss);
+  PF.ellipse(p, 33, 11.5 + b, 4.5, 2, G.moss);
+  PF.poly(p, [[35, 11 + b], [37, 3 + b], [39, 11 + b]], G.shard);
+  PF.poly(p, [[38, 12 + b], [41, 6 + b], [41, 13 + b]], G.shard);
   // head
-  PF.box(p, 15, 3 + b, 14, 12, R.stone, { r: 3 });
-  PF.ellipse(p, 20, 3.5 + b, 5, 1.6, R.moss);
-  PF.line(p, 17, 8 + b, 28, 8 + b, R.stone[0]);
-  for (const ex of [22, 26]) { PF.px(p, ex, 9 + b, R.ember[4]); PF.px(p, ex + 1, 9 + b, R.ember[3]); PF.px(p, ex, 10 + b, R.ember[2]); PF.px(p, ex + 1, 10 + b, R.ember[2]); }
-  PF.line(p, 21, 13 + b, 27, 13 + b, R.stone[0]);
+  PF.box(p, 15, 3 + b, 14, 12, G.stone, { r: 3 });
+  PF.ellipse(p, 20, 3.5 + b, 5, 1.6, G.moss);
+  PF.line(p, 17, 8 + b, 28, 8 + b, G.stone[0]);
+  for (const ex of [22, 26]) { PF.px(p, ex, 9 + b, G.rune[4]); PF.px(p, ex + 1, 9 + b, G.rune[3]); PF.px(p, ex, 10 + b, G.rune[2]); PF.px(p, ex + 1, 10 + b, G.rune[2]); }
+  PF.line(p, 21, 13 + b, 27, 13 + b, G.stone[0]);
   // front arm and fist
-  PF.box(p, 32, 19 + b + lift, 8, 13, R.stone, { r: 2.5 });
-  PF.box(p, 31, 30 + b + lift, 11, 9, R.stone, { r: 3 });
-  PF.line(p, 33, 33 + b + lift, 40, 33 + b + lift, R.stone[1]);
+  PF.box(p, 32, 19 + b + lift, 8, 13, G.stone, { r: 2.5 });
+  PF.box(p, 31, 30 + b + lift, 11, 9, G.stone, { r: 3 });
+  PF.line(p, 33, 33 + b + lift, 40, 33 + b + lift, G.stone[1]);
   return PF.outline(p);
 }
 
@@ -770,10 +775,146 @@ const ICON_MAKERS = {
     PF.line(p, 4, 2.5, 4, 12, R.red[0]); PF.poly(p, [[7, 5], [11, 5], [11, 9], [7, 9]], R.gold, { flat: 0.6 }); PF.px(p, 9, 7, R.gold[3]); },
   iAnkh: p => { PF.ellipse(p, 8, 4.5, 3.4, 3.6, R.gold); PF.ellipse(p, 8, 4.5, 1.5, 1.9, R.cape, { flat: 0.2, rim: false });
     PF.box(p, 6.8, 7.5, 2.6, 8, R.gold, { r: 0.8 }); PF.box(p, 2.5, 8, 11, 2.6, R.gold, { r: 0.8 }); PF.px(p, 7, 2, '#ffffff'); },
+  iTrophy: p => { PF.line(p, 3, 3, 1.5, 5.5, R.gold[1]); PF.line(p, 1.5, 5.5, 4.5, 8.5, R.gold[1]);
+    PF.line(p, 13, 3, 14.5, 5.5, R.gold[1]); PF.line(p, 14.5, 5.5, 11.5, 8.5, R.gold[1]);
+    PF.poly(p, [[3, 2], [13, 2], [11.5, 8], [8, 10.5], [4.5, 8]], R.gold, { sideShade: -0.6, bias: 0.5 });
+    PF.line(p, 3, 2, 13, 2, R.gold[3]); PF.box(p, 7, 10, 2, 2.5, R.gold); PF.box(p, 4.5, 12.5, 7, 2.5, R.gold, { r: 0.5 });
+    PF.px(p, 8, 5, R.gold[4]); PF.px(p, 7, 5, R.gold[3]); PF.px(p, 9, 5, R.gold[3]); PF.px(p, 8, 4, R.gold[3]); PF.px(p, 8, 6, R.gold[3]); PF.px(p, 5, 3, '#ffffff'); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
 };
+
+// ---------- Snow pass ----------
+
+function mkFrostling(f) {
+  const p = PF.create(20, 18);
+  const sq = [0, 0.1, 0.18, 0.08][f];
+  const rx = 7.2 * (1 + sq), ry = 6.2 * (1 - sq), cy = 17 - ry, cx = 10;
+  const clip = (x, y) => y <= 16;
+  // icicle crown, drawn first so the body overlaps its base
+  const top = cy - ry;
+  PF.poly(p, [[cx - 4.5, top + 3.5], [cx - 3.5, top - 1.5], [cx - 1.8, top + 2.5]], R.ice);
+  PF.poly(p, [[cx - 1.5, top + 2.5], [cx + 0.2, top - 3.2], [cx + 2, top + 2.5]], R.ice);
+  PF.poly(p, [[cx + 2.2, top + 3], [cx + 4, top - 0.8], [cx + 5.2, top + 3.8]], R.ice);
+  PF.ellipse(p, cx, cy + 0.5, rx, ry + 0.5, R.snow, { clip, bias: 0.52 });
+  // packed-snow lumps
+  for (const [x, y] of [[-4, 3], [-1, 4], [3, 3.5], [-5, 0]]) PF.px(p, Math.round(cx + x), Math.round(cy + y), R.snow[2]);
+  PF.px(p, cx - 4, Math.round(cy - ry + 2), '#ffffff'); PF.px(p, cx - 3, Math.round(cy - ry + 1.6), '#ffffff');
+  // glowing eyes, looking right
+  const ey = Math.round(cy - 0.5);
+  for (const ex of [cx, cx + 3]) {
+    PF.px(p, ex, ey, R.ice[1]); PF.px(p, ex + 1, ey, R.ice[2]);
+    PF.px(p, ex, ey + 1, R.ice[2]); PF.px(p, ex + 1, ey + 1, R.ice[4]);
+  }
+  // jagged frown
+  PF.px(p, cx + 1, ey + 3, R.frost[1]); PF.px(p, cx + 2, ey + 4, R.frost[1]); PF.px(p, cx + 3, ey + 3, R.frost[1]); PF.px(p, cx + 4, ey + 4, R.frost[1]);
+  return PF.outline(p, { ink: '#141a38', amount: 0.75 });
+}
+
+function mkWolf(f) {
+  const p = PF.create(31, 20);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 2.6, b = Math.cos(ph) > 0.3 ? 0 : 1;
+  const dark = R.wolf.slice(0, 4);
+  // bushy tail streaming back
+  PF.capsule(p, 7, 8.5 + b, 2.2, 6 + b - Math.sin(ph) * 1.2, 2, 1.3, R.wolf, { bias: 0.4 });
+  PF.px(p, 1.5, Math.round(6 + b - Math.sin(ph) * 1.2), R.wolf[4]);
+  // far legs
+  PF.capsule(p, 9.5, 12 + b, 9 + sw, 18, 1.1, 0.9, dark);
+  PF.capsule(p, 20, 12 + b, 21 - sw, 18, 1.1, 0.9, dark);
+  // lean body with a pale belly
+  PF.ellipse(p, 14.5, 10 + b, 8.4, 4.1, R.wolf, { bias: 0.36 });
+  PF.ellipse(p, 17, 12.3 + b, 5, 1.7, R.wolf.slice(3), { rim: false, dither: 0.55 });
+  // shaggy back line
+  for (let x = 9; x <= 19; x += 2) PF.px(p, x, Math.round(6.2 + b + Math.abs(x - 14) * 0.08), R.wolf[1]);
+  // neck ruff
+  PF.ellipse(p, 20.5, 8.8 + b, 3.6, 4.2, R.wolf, { bias: 0.48 });
+  // near legs
+  PF.capsule(p, 8, 12.5 + b, 7 - sw, 18.5, 1.3, 1, R.wolf);
+  PF.capsule(p, 19, 12.5 + b, 19.5 + sw, 18.5, 1.3, 1, R.wolf);
+  for (const x of [7 - sw, 19.5 + sw]) PF.px(p, Math.round(x), 19, R.wolf[0]);
+  // head with a long muzzle
+  PF.ellipse(p, 23.5, 7.2 + b, 3.6, 3.2, R.wolf, { bias: 0.42 });
+  PF.box(p, 25.5, 7 + b, 4.5, 2.6, R.wolf, { r: 1 });
+  PF.px(p, 29.6, 7 + b, INK); PF.px(p, 29.6, 8 + b, R.wolf[0]);
+  // ears
+  PF.poly(p, [[21, 5.5 + b], [21.6, 0.8 + b], [23.6, 4.6 + b]], R.wolf);
+  PF.poly(p, [[23.2, 4.6 + b], [24.4, 1.2 + b], [25.4, 5 + b]], dark);
+  // icy eye and a fang
+  PF.px(p, 24, 6 + b, R.ice[4]); PF.px(p, 25, 6 + b, R.ice[2]);
+  PF.line(p, 26, 9.4 + b, 29, 9.4 + b, R.wolf[0]); PF.px(p, 27, 10 + b, R.bone[4]);
+  return PF.outline(p);
+}
+
+function mkWisp(f) {
+  const p = PF.create(19, 25);
+  const w = Math.sin(f / 4 * Math.PI * 2);
+  // trailing wisps
+  PF.poly(p, [[5.5, 14], [13.5, 14], [11.5, 20 + w], [9.5, 23.5 - w], [7.5, 20 + w]], R.ice, { vShade: -0.6 });
+  // body: a flame pointing up
+  PF.ellipse(p, 9.5, 12.5, 5.6, 5.4, R.ice, { bias: 0.58 });
+  PF.poly(p, [[4.4, 10.5], [9.5 + w * 0.8, 0.6], [14.6, 10.5]], R.ice, { bias: 0.58 });
+  PF.poly(p, [[4.4, 11.5], [1.4 + w * 0.6, 6], [6.6, 9.4]], R.ice);
+  PF.poly(p, [[14.6, 11.5], [17.6 - w * 0.6, 5.4], [12.4, 9.4]], R.ice);
+  // white-hot core
+  PF.ellipse(p, 9.5, 13, 3.1, 3.3, R.ice.slice(3), { rim: false });
+  // eyes
+  for (const ex of [8, 11]) { PF.px(p, ex, 12, R.frost[0]); PF.px(p, ex, 13, R.frost[1]); }
+  PF.px(p, 9, 15, R.frost[2]); PF.px(p, 10, 15, R.frost[2]);
+  return PF.outline(p, { ink: '#0a1430', amount: 0.8 });
+}
+
+function mkSnowTuft(v) {
+  const p = PF.create(11, 9);
+  const blades = [[[2, 8], [0, 3]], [[4, 8], [3, 1]], [[5, 8], [6, 2]], [[7, 8], [9, 3]], [[6, 8], [8, 5]], [[3, 8], [1, 5]]];
+  blades.slice(0, 4 + v).forEach(([[x0, y0], [x1, y1]], i) => { PF.line(p, x0, y0, x1, y1, R.straw[1 + (i % 2)]); PF.px(p, x1, y1, '#ffffff'); });
+  PF.line(p, 1, 8, 8, 8, R.snow[3]); PF.line(p, 3, 7, 6, 7, R.snow[4]);
+  return p;
+}
+function mkIceShard() {
+  const p = PF.create(13, 13);
+  PF.poly(p, [[1.5, 12], [3, 5], [5.5, 12]], R.ice, { sideShade: -0.8 });
+  PF.poly(p, [[4, 12], [6.5, 1], [9, 12]], R.ice, { sideShade: -0.8 });
+  PF.poly(p, [[8, 12], [10.5, 6], [12, 12]], R.ice, { sideShade: -0.8 });
+  PF.px(p, 6, 3, '#ffffff'); PF.px(p, 6, 4, R.ice[4]);
+  PF.line(p, 1, 12, 12, 12, R.snow[3]);
+  return PF.outline(p, { color: '#2a3a66' });
+}
+function mkSnowRock(v) {
+  const p = PF.create(14, 10);
+  PF.ellipse(p, 6.5, 6, v ? 5.5 : 4.6, v ? 3.5 : 3, R.stone);
+  if (v) PF.ellipse(p, 11, 7.2, 2.4, 1.8, R.stone);
+  PF.ellipse(p, 5.6, 3.3, v ? 3.8 : 3, 1.2, R.snow.slice(2), { rim: false });
+  if (v) PF.ellipse(p, 11, 5.8, 1.8, 0.8, R.snow.slice(3), { rim: false });
+  return PF.outline(p, { color: '#2a3458' });
+}
+function mkPine() {
+  const p = PF.create(17, 24);
+  PF.box(p, 7, 18, 3, 5, R.wood, { r: 0.5 });
+  for (const [y, w] of [[17.5, 7.5], [12.5, 6], [7.5, 4.4]]) {
+    PF.poly(p, [[8.5 - w, y + 1], [8.5, y - 7], [8.5 + w, y + 1]], R.pine, { vShade: -0.5 });
+    PF.poly(p, [[8.5 - w * 0.75, y - 1.2], [8.5, y - 7], [8.5 + w * 0.5, y - 2.4]], R.snow.slice(2), { rim: false });
+  }
+  PF.px(p, 8, 2, '#ffffff');
+  PF.ellipse(p, 8.5, 22.5, 5, 1.3, R.snow.slice(2), { rim: false });
+  return PF.outline(p, { color: '#14243a' });
+}
+function mkSnowStump() {
+  const p = mkStump();
+  PF.ellipse(p, 8, 3.6, 6.2, 2.4, R.snow.slice(2), { rim: false });
+  PF.px(p, 5, 3, '#ffffff'); PF.px(p, 6, 3, '#ffffff');
+  return p;
+}
+function mkDrift(v) {
+  const p = PF.create(44, 20);
+  const ramp = v ? ['#b3c3e0', '#bccbe6'] : ['#8e9fc2', '#95a6c8'];
+  const n = (x, y) => (Math.sin(x * 1.7 + y * 3.1 + v) + Math.sin(x * 0.6 - y * 1.3)) * 0.06;
+  PF.ellipse(p, 22, 10, 21, 9, ramp, { rim: false, dither: 0, flat: 0,
+    clip: (x, y) => Math.hypot((x - 22) / 21, (y - 10) / 9) < 0.9 + n(x, y) });
+  PF.ellipse(p, 20, 9, 12, 5, ramp, { rim: false, dither: 0, flat: 1,
+    clip: (x, y) => Math.hypot((x - 20) / 12, (y - 9) / 5) < 0.85 + n(y, x) });
+  return p;
+}
 
 const SPRITES = {
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
@@ -790,6 +931,10 @@ const SPRITES = {
   boar:     { n: 4, make: mkBoar },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
+  frostling:{ n: 4, make: mkFrostling },
+  wolf:     { n: 4, make: mkWolf },
+  wisp:     { n: 4, make: mkWisp },
+  icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
   spear:    { n: 1, make: () => mkSpear(false) },
   spearBig: { n: 1, make: () => mkSpear(true) },
   thorns:   { n: 3, make: mkThorns },
@@ -817,6 +962,12 @@ const SPRITES = {
   bush:     { n: 1, make: mkBush },
   stump:    { n: 1, make: mkStump },
   patch:    { n: 2, make: mkPatch },
+  snowTuft: { n: 3, make: mkSnowTuft },
+  iceShard: { n: 1, make: mkIceShard },
+  snowRock: { n: 2, make: mkSnowRock },
+  pine:     { n: 1, make: mkPine },
+  snowStump:{ n: 1, make: mkSnowStump },
+  drift:    { n: 2, make: mkDrift },
 };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
 

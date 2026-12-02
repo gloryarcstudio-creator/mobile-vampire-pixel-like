@@ -17,19 +17,29 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', tips: null, tipsOff: false };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
-    tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff };
+    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
+    ach: Array.isArray(m.ach) ? m.ach : null };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
+// achievements arrived later: credit what the record and the win counter already prove
+if (!meta.ach) {
+  meta.ach = [];
+  const old = { t: best, won: meta.wins > 0 ? 1 : 0 };
+  for (const id in ACHIEVEMENTS) { const a = ACHIEVEMENTS[id]; if (old[a.stat] >= a.goal) { meta.ach.push(id); meta.gold += a.gold; } }
+  if (meta.ach.length) saveMeta();
+}
+if (mapsEarned(meta, best).length) saveMeta();   // a long-enough record also opens maps
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
 
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
 const portrait = id => (ICONS['@' + id] ||= renderer.iconURL(HEROES[id].sprite, 3, 4));
+const mapPic = id => (ICONS['#' + id] ||= renderer.mapPreviewURL(id));
 
 function makeDemo() {
   const d = createGame(12345, { god: true });
@@ -75,6 +85,7 @@ function showMenu() {
     <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
     <button class="btn" id="startBtn">В бой</button>
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
+    <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения · ${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</button>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
       <button class="btn ghost" id="setBtn">Настройки</button>
@@ -85,6 +96,7 @@ function showMenu() {
   $('startBtn').onclick = showHeroes;
   $('shrineBtn').onclick = () => showShrine(showMenu);
   $('helpBtn').onclick = () => showHelp(showMenu);
+  $('achBtn').onclick = () => showAchievements(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -109,6 +121,46 @@ function showHelp(back) {
     <button class="btn" id="helpBack">Понятно</button>
   `, 'shrine');
   $('helpBack').onclick = back;
+}
+
+function showAchievements(back) {
+  const rows = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
+    const done = meta.ach.includes(id);
+    return `<div class="srow arow${done ? ' done' : ''}">
+      <img src="${icon('iTrophy')}" alt="">
+      <div class="sinfo"><b>${a.name}</b><span>${a.text}</span></div>
+      <span class="reward">${done ? 'Есть' : '+' + a.gold}</span>
+    </div>`;
+  }).join('');
+  openPanel(`
+    <h2>Достижения</h2>
+    <p class="sub">Каждое приносит золото один раз</p>
+    <div class="slist">${rows}</div>
+    <button class="btn" id="achBack">Готово</button>
+  `, 'shrine');
+  $('achBack').onclick = back;
+}
+
+// achievement pop-ups queue up and show one at a time
+const toasts = [];
+let toastBusy = false;
+function nextToast() {
+  const el = $('toast'), html = toasts.shift();
+  if (!html) { toastBusy = false; el.hidden = true; return; }
+  toastBusy = true; el.innerHTML = html; el.hidden = true; void el.offsetWidth; el.hidden = false;
+  setTimeout(nextToast, 3000);
+}
+function achToast(id) {
+  const a = ACHIEVEMENTS[id];
+  toasts.push(`<img src="${icon('iTrophy')}" alt=""><span><b>${a.name}</b><i>Достижение · +${a.gold} золота</i></span>`);
+  if (!toastBusy) nextToast();
+}
+let achT = 0;
+function checkAch(popup) {
+  const fresh = checkAchievements(game, meta);
+  if (!fresh.length) return;
+  saveMeta(); game.achRun.push(...fresh);
+  if (popup) fresh.forEach(achToast);
 }
 
 function showSettings(back) {
@@ -169,12 +221,31 @@ function showHeroes() {
              : `<button class="buy" data-id="${id}" ${meta.gold < h.cost ? 'disabled' : ''}><img src="${icon('iCoin')}" alt="">${h.cost}</button>`}
     </div>`;
   }).join('');
+  if (!mapUnlocked(meta, meta.map)) meta.map = 'forest';
+  const maps = Object.entries(MAPS).map(([id, m]) => {
+    const open = mapUnlocked(meta, id);
+    return `<button class="mcard${id === meta.map ? ' sel' : ''}${open ? '' : ' locked'}" data-id="${id}">
+      <img src="${mapPic(id)}" alt=""><b>${m.name}</b>
+      ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost} или ${Math.round(m.unlockAt / 60)} мин в забеге</span>`}
+    </button>`;
+  }).join('');
   openPanel(`
-    <h2>Выбери героя</h2>
+    <h2>В бой</h2>
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
+    <p class="lbl">Карта</p>
+    <div class="maps">${maps}</div>
+    <p class="mdesc">${MAPS[meta.map].desc}</p>
+    <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
     <button class="btn ghost" id="heroBack">Назад</button>
   `, 'shrine');
+  document.querySelectorAll('.mcard').forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    if (mapUnlocked(meta, id) || mapBuy(meta, id)) {
+      if (meta.map !== id || b.classList.contains('locked')) sfx.play('levelup');
+      meta.map = id; saveMeta(); showHeroes();
+    } else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
+  });
   document.querySelectorAll('.pick').forEach(b => b.onclick = () => { meta.hero = b.dataset.id; saveMeta(); startGame(); });
   document.querySelectorAll('.hrow .buy').forEach(b => b.onclick = () => {
     if (heroBuy(meta, b.dataset.id)) { meta.hero = b.dataset.id; saveMeta(); sfx.play('levelup'); showHeroes(); }
@@ -184,7 +255,8 @@ function showHeroes() {
 
 function startGame() {
   sfx.unlock();
-  game = createGame(undefined, { meta: meta.levels, hero: meta.hero });
+  game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map });
+  game.achRun = [];
   sfx.music('run'); sfx.pauseMusic(false);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
@@ -266,7 +338,12 @@ function showGameOver() {
   const won = game.won;
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
-  if (!game.banked) { meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1; game.banked = true; saveMeta(); }
+  if (!game.banked) {
+    meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1;
+    game.newMaps = mapsEarned(meta, game.t);
+    checkAch(false);
+    game.banked = true; saveMeta();
+  }
   openPanel(`
     ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>` : `<h2 class="dead">Ты пал</h2>`}
     <div class="stats">
@@ -277,6 +354,8 @@ function showGameOver() {
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${buildList()}
+    ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
+    ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
@@ -410,6 +489,7 @@ function frame(now) {
     acc += dt;
     const mv = input.get();
     updateTips(dt, mv);
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); }
     while (acc >= STEP) {
       stepGame(game, STEP, input.get());
       acc -= STEP;

@@ -17,13 +17,14 @@ function createGame(seed, opts = {}) {
     meta: opts.meta || {},             // shrine levels bought between runs
     gold: 0, revivesUsed: 0,
     heroId: HEROES[opts.hero] ? opts.hero : 'wanderer',
+    mapId: MAPS[opts.map] ? opts.map : 'forest',
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
-            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0 },
+            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
-    kills: 0, pendingLevels: 0, pendingChests: 0,
+    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
     finale: false, won: false,         // the Dusk Lord has come / has been beaten
@@ -80,7 +81,8 @@ function stepGame(s, dt, input) {
   let ix = input.x || 0, iy = input.y || 0;
   const il = Math.hypot(ix, iy);
   if (il > 1) { ix /= il; iy /= il; }
-  const sp = CONFIG.hero.speed * st.speed;
+  if (h.chillT > 0) h.chillT -= dt;
+  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1);
   h.x += ix * sp * dt; h.y += iy * sp * dt;
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
@@ -147,7 +149,10 @@ function spawnSystem(s, dt) {
   s.spawnAcc += rate * dt;
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
-    if (s.enemies.length < CONFIG.maxEnemies) spawnEnemy(s, pickEnemyType(s));
+    if (s.enemies.length >= CONFIG.maxEnemies) continue;
+    const type = pickEnemyType(s), e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
+    // pack hunters arrive together, fanned out around the first one
+    for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
   }
   if (s.finale) return;   // only the Lord and his summons from here on
   if (s.t >= s.nextSwarm) {
@@ -156,7 +161,7 @@ function spawnSystem(s, dt) {
     const R = Math.hypot(s.view.w, s.view.h) / 2 + 12;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      spawnEnemy(s, s.t > 150 ? 'wraith' : 'bat', s.hero.x + Math.cos(a) * R, s.hero.y + Math.sin(a) * R);
+      spawnEnemy(s, MAPS[s.mapId].swarm[s.t > 150 ? 1 : 0], s.hero.x + Math.cos(a) * R, s.hero.y + Math.sin(a) * R);
     }
     s.events.push('swarm');
   }
@@ -168,7 +173,7 @@ function spawnSystem(s, dt) {
   }
   if (s.t >= s.nextBoss) {
     s.nextBoss += CONFIG.bossEvery;
-    s.boss = spawnEnemy(s, 'golem');
+    s.boss = spawnEnemy(s, MAPS[s.mapId].boss);
     s.events.push('boss');
   }
 }
@@ -176,11 +181,12 @@ function spawnSystem(s, dt) {
 function pickEnemyType(s) {
   let total = 0;
   const opts = [];
-  for (const id in ENEMIES) {
-    const d = ENEMIES[id];
-    if (d.boss || s.t < d.from) continue;
+  const M = MAPS[s.mapId];
+  for (const id of M.roster) {
+    const d = ENEMIES[id], from = M.from && M.from[id] !== undefined ? M.from[id] : d.from;
+    if (s.t < from) continue;
     // fresh types ramp in; old types fade a little
-    const age = s.t - d.from;
+    const age = s.t - from;
     const w = d.weight * Math.min(1, 0.3 + age / 60) * (age > 300 ? 0.5 : 1);
     opts.push([id, w]); total += w;
   }
@@ -369,6 +375,7 @@ function lordAct(s, e, dt) {
 function hurtHero(s, dmg) {
   const h = s.hero;
   h.hp -= Math.max(1, dmg - s.stats.armor); h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+  if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
 }
 
@@ -381,6 +388,10 @@ function hazardSystem(s, dt) {
     z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+    if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
+      if (dx * dx + dy * dy < z.r * z.r) { h.chill = z.slow; h.chillT = 0.25; }
+      continue;
+    }
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
       z.dead = true; hurtHero(s, z.dmg);
       addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
@@ -411,7 +422,8 @@ function killEnemy(s, e) {
   e.dead = true; s.kills++;
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
-  const sp = ENEMIES[e.type].split;
+  const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost;
+  if (fr) s.hazards.push({ kind: 'frost', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: fr.r, dmg: 0, t: 0, life: fr.life, slow: fr.slow });
   if (sp) for (let i = 0; i < sp.n; i++) {
     const a = (i / sp.n) * Math.PI * 2 + s.rng(), c = spawnEnemy(s, sp.into, e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3);
     c.kbx = Math.cos(a) * 140; c.kby = Math.sin(a) * 140; c.flash = 0.15;
@@ -422,6 +434,7 @@ function killEnemy(s, e) {
   if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
+    if (e.boss) s.bossKills++;
   } else if (s.rng() < CONFIG.potionChance) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
   } else if (s.rng() < CONFIG.magnetChance) {
@@ -458,7 +471,7 @@ function winRun(s, lord) {
 }
 
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
-  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a' };
+  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff' };
 
 // ---------- weapons ----------
 
@@ -860,6 +873,7 @@ function applyUpgrade(s, c) {
   if (c.kind === 'evolve') {
     const w = s.weapons.find(x => x.id === c.from);
     if (w) { w.id = c.id; w.level = 1; w.st = weaponStats(c.id, 1); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    s.evolutions++;
     s.events.push('evolve');
     return;
   }
@@ -879,6 +893,38 @@ function applyUpgrade(s, c) {
 // meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
 
 // heroes: meta.heroes lists the unlocked ids (the wanderer is always free)
+// ---------- achievements ----------
+
+function runStats(s) {
+  return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0 };
+}
+// marks newly reached achievements in meta, pays their gold, returns their ids
+function checkAchievements(s, meta) {
+  const st = runStats(s), fresh = [];
+  meta.ach = meta.ach || [];
+  for (const id in ACHIEVEMENTS) {
+    const a = ACHIEVEMENTS[id];
+    if (meta.ach.includes(id) || !(st[a.stat] >= a.goal)) continue;
+    meta.ach.push(id); meta.gold += a.gold; fresh.push(id);
+  }
+  return fresh;
+}
+
+function mapUnlocked(meta, id) { return MAPS[id].cost === 0 || (meta.maps || []).includes(id); }
+function mapBuy(meta, id) {
+  if (mapUnlocked(meta, id) || meta.gold < MAPS[id].cost) return false;
+  meta.gold -= MAPS[id].cost;
+  meta.maps = [...(meta.maps || []), id];
+  return true;
+}
+// surviving long enough on any map opens the maps that ask for it; returns the newly opened ids
+function mapsEarned(meta, survived) {
+  const fresh = Object.keys(MAPS).filter(id => !mapUnlocked(meta, id) && MAPS[id].unlockAt && survived >= MAPS[id].unlockAt);
+  if (fresh.length) meta.maps = [...(meta.maps || []), ...fresh];
+  return fresh;
+}
+
 function heroUnlocked(meta, id) { return HEROES[id].cost === 0 || (meta.heroes || []).includes(id); }
 function heroBuy(meta, id) {
   if (heroUnlocked(meta, id) || meta.gold < HEROES[id].cost) return false;
