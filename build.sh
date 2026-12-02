@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p dist
-ORDER="config sprites core render input audio main"
+ORDER="config pixelforge sprites core render input audio main"
 {
   echo "<script>{"
   for f in $ORDER; do echo "// ---- $f.js ----"; cat src/$f.js; done

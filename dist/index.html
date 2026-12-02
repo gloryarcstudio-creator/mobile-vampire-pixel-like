@@ -1,0 +1,1951 @@
+<title>Сумеречный рубеж</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a game, night-forest fantasy
+   IDEA an old cartridge game: chunky pixel frames, gold on deep violet stone
+   PICTURE the live battlefield fills the screen; menus sit over a running demo
+   COLOUR night violet #170f2a ground, meadow teal-green field, gold #ffd54a accent, ember red for HP
+   TYPE Press Start 2P for titles and numbers + Rubik for readable Cyrillic text
+   LAYOUT full-bleed canvas; HUD strip at the top; centred panel for menus, one column on phones */
+:root{color-scheme:dark;--night:#170f2a;--stone:#231840;--stone2:#2e2152;--edge:#0c0718;--gold:#ffd54a;--gold2:#c9902a;--ink:#f6f0e1;--mute:#b9addb;--red:#e0433f;--violet:#8a4fd6;--teal:#62c4ec}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{font:16px/1.4 "Rubik",system-ui,sans-serif}
+#app{position:fixed;inset:0}
+#screen{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated;display:block}
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 6px) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));pointer-events:none}
+.xp{position:relative;height:16px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--gold2)}
+#xpfill{height:100%;width:0;background:linear-gradient(#7fb0ff,#3d6fd1);transition:width .12s}
+#lvl{position:absolute;right:6px;top:1px;font:8px/12px "Press Start 2P",monospace;color:var(--ink);text-shadow:1px 1px 0 var(--edge)}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px;margin-top:8px}
+#slots{display:flex;flex-wrap:wrap;gap:3px}
+.slot{position:relative;width:28px;height:28px;background:var(--stone);border:2px solid var(--edge);box-shadow:inset 0 0 0 1px var(--gold2);display:grid;place-items:center}
+.slot.p{box-shadow:inset 0 0 0 1px var(--violet)}
+.slot img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
+.slot i{position:absolute;right:-3px;bottom:-4px;font:7px/1 "Press Start 2P",monospace;font-style:normal;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
+#timer{font:16px/1 "Press Start 2P",monospace;color:var(--ink);text-shadow:2px 2px 0 var(--edge);padding-top:4px}
+.right{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.kills{display:flex;align-items:center;gap:4px;font:9px/1 "Press Start 2P",monospace;text-shadow:1px 1px 0 var(--edge)}
+.kills img{width:16px;height:16px;image-rendering:pixelated}
+#pauseBtn{pointer-events:auto;width:40px;height:40px;border:2px solid var(--edge);background:var(--stone);box-shadow:inset 0 0 0 2px var(--gold2);color:var(--gold);font:12px/1 "Press Start 2P",monospace;cursor:pointer}
+#bossbar{margin:10px auto 0;max-width:320px;text-align:center}
+#bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
+#bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
+#bossfill{display:block;height:100%;background:var(--red)}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
+.panel{width:min(420px,100%);background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
+.panel.menu{background:rgba(35,24,64,.92)}
+#overlay.low{place-items:end center;background:linear-gradient(transparent 35%,rgba(12,7,24,.7))}
+h1{font:24px/1.35 "Press Start 2P",monospace;color:var(--gold);text-shadow:3px 3px 0 var(--edge),-1px -1px 0 #7a4f1a;margin:4px 0 16px;letter-spacing:-.02em}
+h2{font:16px/1.4 "Press Start 2P",monospace;color:var(--gold);text-shadow:2px 2px 0 var(--edge);margin:0 0 8px}
+h2.dead{color:var(--red)}
+.lead{font-size:17px;color:var(--ink);margin:0 0 20px}
+.sub{color:var(--mute);margin:0 0 16px}
+.hint{color:var(--mute);font-size:14px;margin:18px 0 0}
+.best{font:10px/1.6 "Press Start 2P",monospace;color:var(--gold);margin:12px 0 0}
+.btn{display:block;width:100%;min-height:52px;margin:10px 0 0;border:3px solid var(--edge);background:var(--gold);color:#2a1606;font:13px/1 "Press Start 2P",monospace;box-shadow:inset 0 -5px 0 var(--gold2),inset 0 0 0 2px #ffe98f;cursor:pointer}
+.btn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--gold2)}
+.btn.ghost{background:var(--stone2);color:var(--ink);box-shadow:inset 0 -4px 0 var(--edge),inset 0 0 0 2px #4a3a7a;font-size:10px}
+.btn:focus-visible,.card:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cards{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;row-gap:3px;align-items:center;text-align:left;width:100%;padding:12px;border:3px solid var(--edge);background:var(--stone2);box-shadow:inset 0 0 0 2px #4a3a7a;color:var(--ink);font:inherit;cursor:pointer}
+.card:hover,.card:active{box-shadow:inset 0 0 0 2px var(--gold);background:#3a2a66}
+.card:disabled{opacity:.7}
+.card img{grid-row:1/3;width:48px;height:48px;image-rendering:pixelated;object-fit:contain;background:var(--edge);padding:6px}
+.cname{font-weight:700;font-size:17px;color:var(--gold)}
+.badge{font:8px/1 "Press Start 2P",monospace;padding:4px 5px;background:var(--edge);color:var(--mute);white-space:nowrap}
+.badge.new{background:var(--teal);color:var(--edge)}
+.ctext{grid-column:2/4;font-size:15px;color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stats div{background:var(--edge);padding:10px 4px}
+.stats b{display:block;font:14px/1.2 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap}
+.stats span{font-size:13px;color:var(--mute)}
+.build{list-style:none;margin:6px 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}
+.build li{display:flex;align-items:center;gap:6px;background:var(--edge);padding:5px 6px;font-size:14px}
+.build img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
+.build span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.build b{font:9px/1 "Press Start 2P",monospace;color:var(--gold)}
+@media (max-width:360px){h1{font-size:20px}.build{grid-template-columns:1fr}}
+</style>
+
+<div id="app">
+  <canvas id="screen"></canvas>
+  <div id="hud" hidden>
+    <div class="xp"><div id="xpfill"></div><span id="lvl">Ур. 1</span></div>
+    <div class="bar">
+      <div id="slots"></div>
+      <div id="timer">00:00</div>
+      <div class="right">
+        <span class="kills"><img id="skull" alt=""><span id="kills">0</span></span>
+        <button id="pauseBtn" aria-label="Пауза">II</button>
+      </div>
+    </div>
+    <div id="bossbar" hidden><span>Каменный страж</span><div><i id="bossfill"></i></div></div>
+  </div>
+  <div id="overlay" hidden><div class="panel" id="panel"></div></div>
+</div>
+
+<script>{
+// ---- config.js ----
+// config.js — game data only (balance, weapons, passives, enemies).
+// No logic and no DOM: this file ports as-is to any engine (JSON/ScriptableObject/Resource).
+
+const CONFIG = {
+  targetViewWidth: 300,        // render pixels across the short side of the screen
+  pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
+  hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
+  maxEnemies: 320,
+  maxGems: 220,
+  maxWeapons: 4,
+  maxPassives: 4,
+  xpForLevel: (lvl) => Math.round(4 + (lvl - 1) * 3 + Math.pow(lvl - 1, 1.45)),
+  spawn: { base: 1.0, perMin: 1.3, max: 14 },   // enemies per second
+  hpScalePerMin: 0.25,                           // enemy HP multiplier growth
+  dmgScalePerMin: 0.08,                          // enemy contact damage growth
+  bossEvery: 180,                                // seconds
+  swarmEvery: 70,                                // seconds, ring of bats
+  potionChance: 0.012,
+};
+
+// Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
+const WEAPONS = {
+  bolt: {
+    name: 'Чародейская стрела', icon: 'iBolt', max: 7,
+    desc: 'Сама летит в ближайшего врага.',
+    base: { dmg: 10, cd: 1.0, speed: 170, count: 1, pierce: 1 },
+    levels: [
+      { text: '+1 стрела', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Перезарядка быстрее на 20%', mod: { cd: -0.2 } },
+      { text: '+1 стрела, пробивает ещё одного врага', mod: { count: 1, pierce: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: '+2 стрелы', mod: { count: 2 } },
+    ],
+  },
+  orbit: {
+    name: 'Рунные клинки', icon: 'iOrbit', max: 6,
+    desc: 'Клинки кружат вокруг героя и режут всех рядом.',
+    base: { dmg: 9, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
+    levels: [
+      { text: '+1 клинок', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Радиус больше на 25%', mod: { radius: 6 } },
+      { text: '+1 клинок', mod: { count: 1 } },
+      { text: '+1 клинок и +6 урона', mod: { count: 1, dmg: 6 } },
+    ],
+  },
+  aura: {
+    name: 'Святое пламя', icon: 'iAura', max: 6,
+    desc: 'Огненный круг жжёт врагов вокруг.',
+    base: { dmg: 4, radius: 22, tick: 0.5 },
+    levels: [
+      { text: 'Круг шире', mod: { radius: 5 } },
+      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: 'Жжёт чаще', mod: { tick: -0.1 } },
+      { text: 'Круг шире', mod: { radius: 6 } },
+      { text: '+4 урона и шире', mod: { dmg: 4, radius: 5 } },
+    ],
+  },
+  lightning: {
+    name: 'Гнев небес', icon: 'iZap', max: 6,
+    desc: 'Молнии бьют случайных врагов на экране.',
+    base: { dmg: 22, cd: 2.4, count: 2, splash: 12 },
+    levels: [
+      { text: '+1 молния', mod: { count: 1 } },
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.4 } },
+      { text: '+2 молнии', mod: { count: 2 } },
+      { text: '+10 урона, взрыв шире', mod: { dmg: 10, splash: 8 } },
+    ],
+  },
+  axe: {
+    name: 'Метательный топор', icon: 'iAxe', max: 6,
+    desc: 'Летит дугой вверх и прорубает всех на пути.',
+    base: { dmg: 20, cd: 1.7, count: 1 },
+    levels: [
+      { text: '+1 топор', mod: { count: 1 } },
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.3 } },
+      { text: '+1 топор', mod: { count: 1 } },
+      { text: '+15 урона', mod: { dmg: 15 } },
+    ],
+  },
+};
+
+// Passives: each level adds `per` to hero stat `stat`.
+const PASSIVES = {
+  might:  { name: 'Кулак великана',    icon: 'iMight',  max: 5, stat: 'might',  per: 0.10, text: '+10% урона' },
+  haste:  { name: 'Сапоги странника',  icon: 'iHaste',  max: 5, stat: 'speed',  per: 0.10, text: '+10% скорости бега' },
+  tome:   { name: 'Песочные часы',     icon: 'iTome',   max: 5, stat: 'cd',     per: -0.08, text: 'Оружие перезаряжается на 8% быстрее' },
+  heart:  { name: 'Сердце дракона',    icon: 'iHeart',  max: 5, stat: 'maxHp',  per: 20,   text: '+20 к здоровью и лечит 20' },
+  magnet: { name: 'Звёздный амулет',   icon: 'iMagnet', max: 5, stat: 'magnet', per: 0.40, text: 'Кристаллы опыта летят к тебе издалека' },
+  regen:  { name: 'Росток жизни',      icon: 'iRegen',  max: 5, stat: 'regen',  per: 0.30, text: '+0.3 здоровья в секунду' },
+  armor:  { name: 'Зачарованный щит',  icon: 'iArmor',  max: 5, stat: 'armor',  per: 1,    text: 'Каждый удар по тебе слабее на 1' },
+  area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
+};
+
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1 };
+
+// Enemies. `from` = second when the type starts spawning.
+const ENEMIES = {
+  slime:    { name: 'Болотный слизень', sprite: 'slime',    hp: 8,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
+  bat:      { name: 'Пещерная мышь',    sprite: 'bat',      hp: 5,   speed: 38, dmg: 4,  r: 4,  xp: 1, from: 25,  weight: 8, wobble: true },
+  skeleton: { name: 'Костяной воин',    sprite: 'skeleton', hp: 20,  speed: 26, dmg: 8,  r: 5,  xp: 2, from: 70,  weight: 7 },
+  wraith:   { name: 'Блуждающий дух',   sprite: 'wraith',   hp: 16,  speed: 44, dmg: 9,  r: 5,  xp: 3, from: 140, weight: 5, ghost: true },
+  troll:    { name: 'Топяной тролль',   sprite: 'troll',    hp: 80,  speed: 18, dmg: 14, r: 7,  xp: 8, from: 200, weight: 3 },
+  golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
+};
+
+const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
+// ---- pixelforge.js ----
+// pixelforge.js — a tiny procedural pixel-art kit.
+// Shapes are filled per pixel with a lit normal (light from the top-left), quantized into a
+// colour ramp with ordered dithering. Overlapping shapes get a dark rim, and a final pass adds
+// a selective (colour-tinted) outline. Output is plain pixel data, so it can be exported to PNG
+// sprite sheets for any engine.
+
+const PF = (() => {
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47);
+  const L = (() => { const v = [-0.55, -0.72, 0.6], l = Math.hypot(...v); return v.map(c => c / l); })();
+  const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  function create(w, h) { return { w, h, px: new Array(w * h).fill(null) }; }
+  function get(p, x, y) { return (x < 0 || y < 0 || x >= p.w || y >= p.h) ? null : p.px[y * p.w + x]; }
+  function set(p, x, y, c) {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= p.w || y >= p.h) return;
+    p.px[y * p.w + x] = c;
+  }
+
+  // ---- colour helpers ----
+  function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function toHex(r, g, b) { return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1); }
+  function mix(a, b, t) { const A = hex(a), B = hex(b); return toHex(...A.map((v, i) => Math.round(v + (B[i] - v) * t))); }
+
+  function tone(ramp, t, x, y, dither) {
+    const n = ramp.length;
+    let v = t * (n - 1) + 0.5 + BAYER[(y & 3) * 4 + (x & 3)] * dither;
+    v = Math.max(0, Math.min(n - 1, Math.floor(v)));
+    return ramp[v];
+  }
+
+  // Generic filler: normalAt(x, y) returns [nx, ny, nz] inside the shape or null outside.
+  function fill(p, x0, y0, x1, y1, normalAt, ramp, o = {}) {
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));
+    x1 = Math.min(p.w - 1, Math.ceil(x1)); y1 = Math.min(p.h - 1, Math.ceil(y1));
+    const cells = [], inside = new Set();
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (o.clip && !o.clip(x, y)) continue;
+      const n = normalAt(x + 0.5, y + 0.5);
+      if (!n) continue;
+      cells.push([x, y, n]); inside.add(y * 4096 + x);
+    }
+    const contrast = o.contrast ?? 0.7, bias = o.bias ?? 0.42, dither = o.dither ?? 0.5;
+    for (const [x, y, n] of cells) {
+      let t;
+      if (o.flat !== undefined) t = o.flat;
+      else t = Math.max(0, Math.min(1, (n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) * contrast + bias));
+      let c = tone(ramp, t, x, y, dither);
+      if (o.rim !== false) {
+        for (const [dx, dy] of N4) {
+          const nx = x + dx, ny = y + dy;
+          if (!inside.has(ny * 4096 + nx) && get(p, nx, ny)) { c = o.rimColor || ramp[0]; break; }
+        }
+      }
+      set(p, x, y, c);
+    }
+  }
+
+  function ellipse(p, cx, cy, rx, ry, ramp, o) {
+    fill(p, cx - rx - 1, cy - ry - 1, cx + rx + 1, cy + ry + 1, (x, y) => {
+      const nx = (x - cx) / rx, ny = (y - cy) / ry, d = nx * nx + ny * ny;
+      return d > 1 ? null : [nx, ny, Math.sqrt(1 - d)];
+    }, ramp, o);
+  }
+
+  // tapered tube between two points (limbs, bones, handles)
+  function capsule(p, x0, y0, x1, y1, r0, r1, ramp, o) {
+    const dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy || 1e-6, R = Math.max(r0, r1);
+    fill(p, Math.min(x0, x1) - R - 1, Math.min(y0, y1) - R - 1, Math.max(x0, x1) + R + 1, Math.max(y0, y1) + R + 1, (x, y) => {
+      let t = ((x - x0) * dx + (y - y0) * dy) / len2; t = Math.max(0, Math.min(1, t));
+      const qx = x0 + dx * t, qy = y0 + dy * t, r = r0 + (r1 - r0) * t;
+      const vx = x - qx, vy = y - qy, d = Math.hypot(vx, vy);
+      if (d > r) return null;
+      const k = d / r;
+      return [vx / r, vy / r, Math.sqrt(Math.max(0, 1 - k * k))];
+    }, ramp, o);
+  }
+
+  // rounded, bevelled box (stone blocks, chests, shields)
+  function box(p, x, y, w, h, ramp, o = {}) {
+    const r = o.r ?? 2;
+    const ix0 = x + r, iy0 = y + r, ix1 = x + w - r, iy1 = y + h - r;
+    fill(p, x - 1, y - 1, x + w + 1, y + h + 1, (px, py) => {
+      if (px < x || py < y || px > x + w || py > y + h) return null;
+      const qx = Math.max(ix0, Math.min(ix1, px)), qy = Math.max(iy0, Math.min(iy1, py));
+      const vx = px - qx, vy = py - qy, d = Math.hypot(vx, vy);
+      if (d > r) return null;
+      const k = r ? d / r : 0;
+      return r ? [vx / r, vy / r, Math.sqrt(Math.max(0, 1 - k * k))] : [0, 0, 1];
+    }, ramp, o);
+  }
+
+  // polygon with a soft top-to-bottom gradient (cloaks, wings, blades)
+  function poly(p, pts, ramp, o = {}) {
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    const minY = Math.min(...ys), maxY = Math.max(...ys), minX = Math.min(...xs), maxX = Math.max(...xs);
+    fill(p, minX - 1, minY - 1, maxX + 1, maxY + 1, (x, y) => {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      if (!inside) return null;
+      const ty = (y - minY) / (maxY - minY || 1) * 2 - 1, tx = (x - minX) / (maxX - minX || 1) * 2 - 1;
+      return [tx * (o.sideShade ?? 0.3), ty * (o.vShade ?? 0.6), 0.75];
+    }, ramp, o);
+  }
+
+  function px(p, x, y, c) { set(p, x, y, c); }
+  function line(p, x0, y0, x1, y1, c) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (;;) {
+      set(p, x0, y0, c);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  // selective outline: each empty pixel touching the sprite gets a darkened version of its neighbour
+  function outline(p, o = {}) {
+    const ink = o.ink || '#120a1c', amt = o.amount ?? 0.72;
+    const add = [];
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+      if (get(p, x, y)) continue;
+      let nb = null;
+      for (const [dx, dy] of N4) { const c = get(p, x + dx, y + dy); if (c && !(o.skip && o.skip.has(c))) { nb = c; break; } }
+      if (nb) add.push([x, y, o.color || mix(nb, ink, amt)]);
+    }
+    for (const [x, y, c] of add) set(p, x, y, c);
+    return p;
+  }
+
+  function toCanvas(p, { flip = false, white = false } = {}) {
+    const c = document.createElement('canvas'); c.width = p.w; c.height = p.h;
+    const x = c.getContext('2d'), img = x.createImageData(p.w, p.h);
+    for (let y = 0; y < p.h; y++) for (let i = 0; i < p.w; i++) {
+      const col = p.px[y * p.w + i];
+      if (!col) continue;
+      const [r, g, b] = white ? [255, 255, 255] : hex(col);
+      const k = (y * p.w + (flip ? p.w - 1 - i : i)) * 4;
+      img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    return c;
+  }
+
+  return { create, get, set, px, line, ellipse, capsule, box, poly, fill, outline, toCanvas, mix, hex };
+})();
+// ---- sprites.js ----
+// sprites.js — all art, built procedurally with pixelforge. Each entry: { n: frameCount, make(frame) }.
+// Sprites face right; the renderer mirrors them. Swap any entry for a real sprite sheet later.
+
+const R = {
+  skin:    ['#6e3436', '#b0634f', '#e39c76', '#ffd0ad'],
+  hood:    ['#121a45', '#1f3480', '#2f55b8', '#4b84e6', '#9cc8ff'],
+  tunic:   ['#16204f', '#263f8f', '#3763c4', '#5a8fe8'],
+  cape:    ['#1a0d33', '#2d185c', '#45298a', '#6446b8'],
+  gold:    ['#5e3210', '#a8691a', '#eaa92e', '#ffe48a'],
+  leather: ['#24130c', '#46281a', '#714429', '#a06842'],
+  pants:   ['#1c1626', '#33283f', '#4d3d5c'],
+  steel:   ['#262a40', '#4f5876', '#8d97b6', '#d6deef', '#ffffff'],
+  slime:   ['#0d4527', '#1b7436', '#38ab4b', '#79de66', '#d2ffb0'],
+  fur:     ['#1a0d2e', '#34195c', '#552f94', '#7d52c4', '#a985e6'],
+  wing:    ['#24102f', '#3f1a52', '#5f2a75', '#7f3f94'],
+  bone:    ['#463d33', '#867b69', '#c9bfa6', '#efe9d7', '#ffffff'],
+  rust:    ['#3a1a12', '#6e3420', '#a85a32', '#d0844a'],
+  rag:     ['#2a0e16', '#4e1a26', '#76293a'],
+  ghost:   ['#122c4a', '#20547f', '#3a86ba', '#74bfe8', '#c6f1ff'],
+  void:    ['#05060f', '#0b1028'],
+  troll:   ['#1c2812', '#35481d', '#55702d', '#7c9645', '#a9c26a'],
+  wood:    ['#28150a', '#512d18', '#824c25', '#b5783c', '#d9a060'],
+  stone:   ['#1f2030', '#383a52', '#595d7c', '#868ca8', '#bcc2d8'],
+  moss:    ['#183418', '#2f5e28', '#4f8f3a', '#7cbb52'],
+  ember:   ['#6e180c', '#c83c18', '#ff7a24', '#ffc54a', '#fff3b8'],
+  arcane:  ['#2e1060', '#6a32c8', '#a979ff', '#e2ccff', '#ffffff'],
+  ice:     ['#163a62', '#2b73ad', '#5dbfe9', '#b9efff', '#ffffff'],
+  red:     ['#40091a', '#861b2c', '#cc3434', '#ff6e5e', '#ffcabd'],
+  green:   ['#0f3d1f', '#1f7a34', '#3dbb4c', '#8af06c', '#e1ffc8'],
+  blue:    ['#122a66', '#2350b8', '#3d8ef0', '#93d2ff', '#ffffff'],
+  glass:   ['#2a3a55', '#58739a', '#9ec0dc', '#e6f6ff'],
+  grass:   ['#1e4630', '#2c6040', '#3d7d50', '#58a05e', '#86c46a'],
+  leaf:    ['#173b22', '#25603a', '#3a8a48', '#5fb45a'],
+  petalY:  ['#a8641a', '#f0b232', '#ffe48a'],
+  petalV:  ['#4b2780', '#8a5ad6', '#c9a6ff'],
+  petalW:  ['#8f95b8', '#dfe3f5', '#ffffff'],
+  bread:   ['#5a2a10', '#9a531e', '#d08838', '#f2bd66', '#ffe6a8'],
+};
+const INK = '#120a1c';
+
+// ---------- characters ----------
+
+function mkHero(f) {
+  const p = PF.create(20, 27);
+  const walk = f < 4, ph = f / 4 * Math.PI * 2;
+  const sw = walk ? Math.sin(ph) * 2.3 : 0;
+  const lift = walk ? Math.max(0, Math.cos(ph)) : 0;
+  const b = walk ? (f % 2 ? -1 : 0) : (f === 5 ? 1 : 0);
+  const flow = walk ? Math.abs(Math.sin(ph)) * 1.5 : (f === 5 ? 0.5 : 0);
+
+  // cape trailing behind
+  PF.poly(p, [[7, 10 + b], [12, 10 + b], [13, 20 + b], [3 - flow, 23 + b], [1.5 - flow, 17 + b]], R.cape, { rim: false });
+  // legs
+  PF.capsule(p, 9, 19 + b, 9 - sw, 23.5 - lift * 0.0, 1.5, 1.4, R.pants);
+  PF.ellipse(p, 9.6 - sw, 24.6, 2.3, 1.4, R.leather);
+  PF.capsule(p, 11.4, 19 + b, 11.4 + sw, 23.5, 1.6, 1.5, R.pants);
+  PF.ellipse(p, 12 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.4, 1.5, R.leather);
+  // sword hanging at the back hip
+  PF.capsule(p, 6.5, 17.5 + b, 3, 22 + b, 0.7, 0.7, R.steel, { rim: false });
+  PF.px(p, 7, 17 + b, R.gold[2]); PF.px(p, 6, 16 + b, R.gold[3]); PF.px(p, 8, 18 + b, R.gold[1]);
+  // torso & tunic skirt
+  PF.ellipse(p, 10.5, 15 + b, 4.3, 4.9, R.tunic);
+  PF.poly(p, [[6.5, 17.5 + b], [14.5, 17.5 + b], [15.5, 21 + b], [5.8, 21 + b]], R.tunic, { vShade: 0.9 });
+  for (let x = 7; x <= 14; x++) PF.px(p, x, 18 + b, x === 12 ? R.gold[3] : R.leather[2]);
+  PF.px(p, 11, 18 + b, R.gold[2]); PF.px(p, 13, 18 + b, R.gold[1]);
+  // gold trim on the chest
+  PF.line(p, 9, 12 + b, 11, 16 + b, R.gold[2]);
+  // front arm with sleeve and hand
+  const ax = walk ? -sw * 0.45 : 0;
+  PF.capsule(p, 12.6, 12.4 + b, 14.2 + ax, 16.8 + b, 1.6, 1.4, R.hood);
+  PF.ellipse(p, 14.5 + ax, 17.7 + b, 1.35, 1.35, R.skin);
+  // hood
+  PF.ellipse(p, 10, 7.6 + b, 5.2, 5.2, R.hood);
+  PF.poly(p, [[6.5, 3.5 + b], [2.6, 6 + b], [6, 9.5 + b]], R.hood);
+  // face in the hood opening
+  PF.ellipse(p, 12.6, 8.6 + b, 2.6, 3.0, R.skin);
+  PF.px(p, 13, 8 + b, INK); PF.px(p, 13, 7 + b, R.skin[0]); PF.px(p, 15, 9 + b, R.skin[1]);
+  PF.px(p, 14, 10 + b, R.skin[1]);
+  // hood rim
+  for (const [x, y] of [[10, 5], [10, 6], [10, 7], [10, 8], [10, 9], [11, 10], [11, 4]]) PF.px(p, x, y + b, R.gold[1]);
+  PF.px(p, 11, 5 + b, R.hood[0]);
+  return PF.outline(p);
+}
+
+function mkSlime(f) {
+  const p = PF.create(20, 16);
+  const s = [0, 0.1, 0.18, 0.08][f];
+  const rx = 7.5 * (1 + s), ry = 6.4 * (1 - s), cy = 15 - ry, cx = 10;
+  const ground = y => y <= 14;
+  PF.ellipse(p, cx, cy + 0.6, rx, ry + 0.6, R.slime, { clip: (x, y) => ground(y) });
+  // inner glow and bubbles
+  PF.ellipse(p, cx - 1, cy + 1.5, rx * 0.55, ry * 0.5, R.slime.slice(2), { rim: false, dither: 0.8, clip: (x, y) => ground(y) });
+  PF.px(p, cx - 4, cy + 2, R.slime[4]); PF.px(p, cx + 1, cy + 4, R.slime[3]); PF.px(p, cx - 2, cy + 4, R.slime[4]);
+  // eyes (looking right)
+  const ey = Math.round(cy - 1);
+  for (const ex of [cx - 0.5, cx + 3]) {
+    PF.ellipse(p, ex + 0.5, ey + 0.5, 1.4, 1.9, ['#f6f0e1', '#ffffff'], { rim: false, flat: 1 });
+    PF.px(p, ex + 1, ey + 1, INK); PF.px(p, ex + 1, ey, INK);
+  }
+  // mouth
+  PF.px(p, cx + 2, ey + 3, R.slime[0]); PF.px(p, cx + 3, ey + 3, R.slime[0]); PF.px(p, cx + 4, ey + 3, R.slime[0]);
+  // specular
+  PF.px(p, cx - 4, Math.round(cy - ry + 2), '#ffffff'); PF.px(p, cx - 3, Math.round(cy - ry + 1.6), '#ffffff'); PF.px(p, cx - 5, Math.round(cy - ry + 3), R.slime[4]);
+  return PF.outline(p, { amount: 0.75 });
+}
+
+function mkBat(f) {
+  const p = PF.create(28, 19);
+  const wy = [-5, -1, 4, 0][f];   // wing tip height
+  const cx = 14, cy = 9 + (f === 2 ? 1 : 0);
+  const wing = sgn => {
+    const X = x => cx + sgn * x;
+    const pts = [[X(3), cy - 1], [X(7), cy - 2 + wy * 0.5], [X(12.5), cy - 1 + wy], [X(11), cy + 3 + wy * 0.6], [X(9), cy + 2 + wy * 0.3], [X(7.5), cy + 4 + wy * 0.2], [X(5.5), cy + 2.5], [X(3), cy + 3]];
+    PF.poly(p, pts, R.wing, { vShade: 0.8 });
+    PF.line(p, X(3), cy - 1, X(12.5), cy - 1 + wy, R.fur[1]);
+    PF.line(p, X(7), cy - 2 + wy * 0.5, X(9), cy + 2 + wy * 0.3, R.wing[0]);
+    PF.px(p, X(12.5), cy - 2 + wy, R.bone[3]);
+  };
+  wing(-1); wing(1);
+  // ears
+  PF.poly(p, [[cx - 3.5, cy - 3], [cx - 2.5, cy - 8], [cx - 0.5, cy - 3]], R.fur);
+  PF.poly(p, [[cx + 0.5, cy - 3], [cx + 2.5, cy - 8], [cx + 3.5, cy - 3]], R.fur);
+  PF.px(p, cx - 2, cy - 5, R.red[1]); PF.px(p, cx + 2, cy - 5, R.red[1]);
+  // body
+  PF.ellipse(p, cx, cy + 0.5, 4.2, 4.6, R.fur);
+  PF.ellipse(p, cx + 0.5, cy + 2, 2.4, 2.4, R.fur.slice(1), { dither: 0.9 });
+  // face
+  PF.px(p, cx - 1, cy - 1, R.red[4]); PF.px(p, cx + 2, cy - 1, R.red[4]);
+  PF.px(p, cx - 2, cy - 1, R.red[2]); PF.px(p, cx + 1, cy - 1, R.red[2]);
+  PF.px(p, cx, cy + 1, R.fur[0]); PF.px(p, cx - 1, cy + 2, '#ffffff'); PF.px(p, cx + 1, cy + 2, '#ffffff');
+  // feet
+  PF.px(p, cx - 1, cy + 5, R.fur[0]); PF.px(p, cx + 1, cy + 5, R.fur[0]);
+  return PF.outline(p);
+}
+
+function mkSkeleton(f) {
+  const p = PF.create(20, 29);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 2, b = f % 2 ? -1 : 0;
+  // back arm
+  PF.capsule(p, 7.5, 12 + b, 5.5, 16.5 + b, 0.8, 0.8, R.bone);
+  PF.capsule(p, 5.5, 16.5 + b, 6, 20 + b, 0.7, 0.7, R.bone);
+  // legs
+  for (const [hx, s, tone] of [[8.2, -1, R.bone.slice(0, 4)], [10.8, 1, R.bone]]) {
+    const kx = hx + s * sw * 0.5, fx = hx + s * sw;
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, kx, 23.5, 1.1, 1.1, tone, { rim: false });
+    PF.ellipse(p, fx + 0.8, 27.3, 1.6, 0.9, tone);
+  }
+  // pelvis and rag
+  PF.ellipse(p, 9.5, 19.5 + b, 3.1, 1.6, R.bone);
+  PF.poly(p, [[6, 18.5 + b], [13, 18.5 + b], [12, 22.5 + b], [10.5, 21 + b], [9, 23 + b], [6.5, 21.5 + b]], R.rag);
+  // spine and ribs
+  PF.line(p, 9, 10 + b, 9, 18 + b, R.bone[2]);
+  for (const [y, w] of [[12, 3.4], [14, 3.2], [16, 2.6]]) {
+    PF.capsule(p, 9 - w + 0.6, y + b, 9 + w, y + b, 0.6, 0.6, R.bone, { rim: false });
+    PF.px(p, 9, y + 1 + b, R.bone[1]);
+  }
+  // skull
+  PF.ellipse(p, 10.2, 5.6 + b, 4.4, 4.3, R.bone);
+  PF.box(p, 8.5, 8 + b, 5.5, 2.6, R.bone, { r: 1 });
+  for (const ex of [9.5, 13]) { PF.box(p, ex - 0.5, 4.5 + b, 2, 2.2, R.void, { r: 0, rim: false, flat: 0 }); PF.px(p, ex + 0.5, 5.5 + b, R.red[3]); }
+  PF.px(p, 12, 7 + b, R.bone[0]);
+  for (let x = 9; x <= 13; x++) PF.px(p, x, 9 + b, x % 2 ? R.bone[1] : R.bone[4]);
+  PF.px(p, 7, 3 + b, R.bone[1]); PF.px(p, 8, 2 + b, R.bone[1]);   // crack
+  // front arm with a rusty sword
+  const ax = -sw * 0.3;
+  PF.capsule(p, 11.5, 12 + b, 13 + ax, 16 + b, 0.8, 0.8, R.bone);
+  PF.capsule(p, 13 + ax, 16 + b, 15 + ax, 17.5 + b, 0.7, 0.7, R.bone);
+  PF.capsule(p, 15.5 + ax, 17 + b, 18.5 + ax, 7 + b, 0.9, 0.6, R.rust);
+  PF.line(p, 16 + ax, 15 + b, 18 + ax, 8 + b, R.steel[2]);
+  PF.line(p, 14 + ax, 18 + b, 17 + ax, 18 + b, R.leather[2]);
+  return PF.outline(p);
+}
+
+function mkWraith(f) {
+  const p = PF.create(24, 28);
+  const w = Math.sin(f / 4 * Math.PI * 2);
+  // tattered body
+  PF.poly(p, [[5, 9], [15, 9], [17, 17], [15.5, 24 + w], [13, 21], [11, 26 - w], [8.5, 21.5], [6, 25 + w], [4.5, 19]], R.ghost, { vShade: -0.7 });
+  // back arm
+  PF.capsule(p, 6, 12, 3.5, 17 + w, 1.2, 0.8, R.ghost.slice(0, 4));
+  // hood
+  PF.ellipse(p, 10, 7.5, 5.6, 6, R.ghost);
+  PF.poly(p, [[6, 3], [9, 0.5], [12, 2], [8, 5]], R.ghost);
+  // void face
+  PF.ellipse(p, 12, 8.2, 3, 3.6, R.void, { flat: 0.5, rim: false });
+  PF.px(p, 11, 8, R.ice[4]); PF.px(p, 14, 8, R.ice[4]); PF.px(p, 11, 7, R.ice[2]); PF.px(p, 14, 7, R.ice[2]);
+  PF.px(p, 12, 10, R.void[1]);
+  // front arm reaching out with a lantern
+  PF.capsule(p, 13.5, 12, 18, 14 + w * 0.5, 1.3, 0.9, R.ghost);
+  PF.line(p, 19, 14 + w * 0.5, 19, 16 + w * 0.5, R.steel[1]);
+  PF.box(p, 17.5, 16 + w * 0.5, 3.5, 4.5, R.steel, { r: 1 });
+  PF.ellipse(p, 19.2, 18.3 + w * 0.5, 1, 1.4, R.ember.slice(2), { rim: false });
+  // sash
+  PF.line(p, 6, 14, 15, 16, R.ghost[0]);
+  return PF.outline(p, { ink: '#08102a' });
+}
+
+function mkTroll(f) {
+  const p = PF.create(32, 32);
+  const T = { bias: 0.3, rimColor: R.troll[1], dither: 0.3 };
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 2.2, b = f % 2 ? 1 : 0;
+  // back arm
+  PF.capsule(p, 9, 14 + b, 6.5, 22 + b, 2.6, 2.2, R.troll.slice(0, 4));
+  PF.ellipse(p, 6.4, 23 + b, 2.4, 2.2, R.troll.slice(0, 4));
+  // legs
+  PF.capsule(p, 12.5, 23, 12 - sw, 28.5, 2.6, 2.4, R.troll.slice(0, 4));
+  PF.ellipse(p, 12.5 - sw, 30, 3.4, 1.7, R.troll.slice(0, 4));
+  PF.capsule(p, 18, 23, 18.5 + sw, 28.5, 2.7, 2.5, R.troll);
+  PF.ellipse(p, 19.5 + sw, 30, 3.5, 1.7, R.troll);
+  // body and belly
+  PF.ellipse(p, 15, 17 + b, 8.6, 7.8, R.troll, T);
+  PF.ellipse(p, 17, 19.5 + b, 4.8, 4.2, R.troll.slice(1), { ...T, rimColor: R.troll[2] });
+  for (const [x, y] of [[10, 14], [12, 12], [8, 17], [13, 16]]) PF.px(p, x, y + b, R.troll[1]);   // warts
+  // loincloth
+  PF.poly(p, [[9.5, 22 + b], [21, 22 + b], [20, 26.5 + b], [17, 25 + b], [14, 27 + b], [10.5, 25.5 + b]], R.leather);
+  PF.line(p, 9.5, 22 + b, 21, 22 + b, R.wood[1]);
+  // head, hunched forward
+  PF.ellipse(p, 21, 9.5 + b, 5, 4.6, R.troll, T);
+  PF.poly(p, [[17, 8 + b], [13.5, 5 + b], [17.5, 10 + b]], R.troll);
+  PF.line(p, 19, 7 + b, 25, 7 + b, R.troll[0]);    // heavy brow
+  PF.px(p, 21, 8 + b, R.gold[3]); PF.px(p, 24, 8 + b, R.gold[3]); PF.px(p, 22, 8 + b, R.red[2]); PF.px(p, 25, 8 + b, R.red[2]);
+  PF.px(p, 24, 10 + b, R.troll[1]);   // nose
+  PF.line(p, 21, 12 + b, 25, 12 + b, R.troll[0]);
+  PF.px(p, 21, 11 + b, R.bone[4]); PF.px(p, 25, 11 + b, R.bone[4]); PF.px(p, 21, 10 + b, R.bone[3]);
+  PF.ellipse(p, 19, 5.2 + b, 2.2, 1.3, R.moss);   // mossy hair
+  // front arm with a club
+  const c = Math.sin(ph) * 1.2;
+  PF.capsule(p, 19, 15 + b, 23, 20.5 + b, 2.6, 2.2, R.troll, T);
+  PF.ellipse(p, 24, 21.5 + b, 2.4, 2.2, R.troll, T);
+  PF.capsule(p, 24.5, 22 + b, 28 + c, 10 + b, 1.1, 2.8, R.wood);
+  PF.px(p, 28 + c, 12 + b, R.steel[3]); PF.px(p, 27 + c, 15 + b, R.steel[3]); PF.px(p, 29 + c, 14 + b, R.steel[2]);
+  return PF.outline(p);
+}
+
+function mkGolem(f) {
+  const p = PF.create(44, 46);
+  const ph = f / 4 * Math.PI * 2, lift = Math.sin(ph), b = f % 2 ? 1 : 0;
+  // legs
+  PF.box(p, 12, 32 - Math.max(0, lift) * 1.5, 8, 11, R.stone, { r: 2 });
+  PF.box(p, 24, 32 - Math.max(0, -lift) * 1.5, 8, 11, R.stone, { r: 2 });
+  PF.box(p, 10.5, 41 - Math.max(0, lift) * 1.5, 11, 4, R.stone, { r: 1.5 });
+  PF.box(p, 22.5, 41 - Math.max(0, -lift) * 1.5, 11, 4, R.stone, { r: 1.5 });
+  // back arm
+  PF.box(p, 3, 18 + b - lift, 8, 13, R.stone.slice(0, 4), { r: 2.5 });
+  PF.box(p, 2, 30 + b - lift, 10, 8, R.stone.slice(0, 4), { r: 2.5 });
+  // torso
+  PF.box(p, 9, 14 + b, 26, 20, R.stone, { r: 4 });
+  // glowing chest rune
+  const rx = 22, ry = 23 + b;
+  for (const [x, y] of [[0, -3], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [1, -1], [-2, 0], [2, 0], [-1, 2], [1, 2]]) PF.px(p, rx + x, ry + y, R.ember[3]);
+  PF.px(p, rx, ry - 1, R.ember[4]);
+  // cracks
+  PF.line(p, 12, 18 + b, 15, 22 + b, R.stone[0]); PF.line(p, 15, 22 + b, 14, 26 + b, R.stone[0]);
+  PF.line(p, 31, 27 + b, 28, 31 + b, R.stone[0]);
+  // shoulders: boulders with moss and crystals
+  PF.ellipse(p, 9.5, 16 + b, 6, 5.5, R.stone);
+  PF.ellipse(p, 34, 16 + b, 6.5, 6, R.stone);
+  PF.ellipse(p, 9, 12 + b, 4, 2, R.moss);
+  PF.ellipse(p, 33, 11.5 + b, 4.5, 2, R.moss);
+  PF.poly(p, [[35, 11 + b], [37, 3 + b], [39, 11 + b]], R.ice);
+  PF.poly(p, [[38, 12 + b], [41, 6 + b], [41, 13 + b]], R.ice);
+  // head
+  PF.box(p, 15, 3 + b, 14, 12, R.stone, { r: 3 });
+  PF.ellipse(p, 20, 3.5 + b, 5, 1.6, R.moss);
+  PF.line(p, 17, 8 + b, 28, 8 + b, R.stone[0]);
+  for (const ex of [22, 26]) { PF.px(p, ex, 9 + b, R.ember[4]); PF.px(p, ex + 1, 9 + b, R.ember[3]); PF.px(p, ex, 10 + b, R.ember[2]); PF.px(p, ex + 1, 10 + b, R.ember[2]); }
+  PF.line(p, 21, 13 + b, 27, 13 + b, R.stone[0]);
+  // front arm and fist
+  PF.box(p, 32, 19 + b + lift, 8, 13, R.stone, { r: 2.5 });
+  PF.box(p, 31, 30 + b + lift, 11, 9, R.stone, { r: 3 });
+  PF.line(p, 33, 33 + b + lift, 40, 33 + b + lift, R.stone[1]);
+  return PF.outline(p);
+}
+
+// ---------- pickups & projectiles ----------
+
+function mkGem(ramp, big) {
+  const p = PF.create(big ? 10 : 8, big ? 13 : 11);
+  const w = p.w - 1, h = p.h - 1, cx = w / 2, my = Math.round(h * 0.38);
+  PF.poly(p, [[cx, 0], [0, my], [cx, my]], ramp, { flat: 0.95, rim: false });
+  PF.poly(p, [[cx, 0], [w, my], [cx, my]], ramp, { flat: 0.7, rim: false });
+  PF.poly(p, [[0, my], [cx, my], [cx, h]], ramp, { flat: 0.5, rim: false });
+  PF.poly(p, [[w, my], [cx, my], [cx, h]], ramp, { flat: 0.2, rim: false });
+  PF.px(p, Math.floor(cx) - 1, 2, '#ffffff'); PF.px(p, Math.floor(cx) - 2, my, ramp[4]);
+  return PF.outline(p);
+}
+
+function mkPotion() {
+  const p = PF.create(12, 15);
+  PF.ellipse(p, 6, 9.5, 4.6, 4.6, R.glass);
+  PF.ellipse(p, 6, 9.5, 3.8, 3.8, R.red, { clip: (x, y) => y >= 8 });
+  PF.box(p, 4.5, 2.5, 3, 3.5, R.glass, { r: 1 });
+  PF.box(p, 4, 0.5, 4, 2.5, R.wood, { r: 1 });
+  PF.px(p, 4, 7, '#ffffff'); PF.px(p, 3, 8, R.glass[3]); PF.px(p, 7, 11, R.red[4]);
+  return PF.outline(p);
+}
+
+function mkChest() {
+  const p = PF.create(18, 15);
+  PF.box(p, 1, 6, 16, 8, R.wood, { r: 1 });
+  PF.box(p, 1, 1, 16, 6, R.wood, { r: 2.5 });
+  for (const x of [3, 14]) PF.box(p, x - 1, 1, 2.2, 13, R.steel, { r: 0.5 });
+  PF.line(p, 2, 10, 15, 10, R.wood[1]);
+  PF.box(p, 7.5, 5, 3, 4, R.gold, { r: 0.8 });
+  PF.px(p, 9, 7, R.gold[0]);
+  return PF.outline(p);
+}
+
+function mkBolt() {
+  const p = PF.create(11, 11);
+  PF.ellipse(p, 5.5, 5.5, 4.6, 4.6, R.arcane, { rim: false, bias: 0.55 });
+  PF.ellipse(p, 5, 5, 2, 2, R.arcane.slice(3), { rim: false });
+  for (const [x, y] of [[5, 0], [5, 10], [0, 5], [10, 5]]) PF.px(p, x, y, R.arcane[3]);
+  return p;
+}
+
+function mkAxe() {
+  const p = PF.create(15, 15);
+  PF.capsule(p, 2.5, 13.5, 10, 3.5, 1, 1, R.wood);
+  PF.poly(p, [[7, 3.5], [10, 0.5], [13.5, 0.5], [14.5, 5], [13.5, 10], [10.5, 8], [8.5, 6]], R.steel, { vShade: 0.9 });
+  PF.line(p, 13, 1, 14, 4, R.steel[4]); PF.line(p, 14, 5, 13, 9, R.steel[3]); PF.px(p, 11, 4, R.steel[1]);
+  PF.px(p, 9, 4, R.leather[3]); PF.px(p, 10, 5, R.leather[2]);
+  return PF.outline(p);
+}
+
+function mkBlade() {
+  const p = PF.create(11, 13);
+  PF.poly(p, [[5.5, 0], [10, 6], [5.5, 12.5], [1, 6]], R.ice, { sideShade: -0.8, vShade: 0.6 });
+  PF.line(p, 5, 3, 5, 9, R.ice[4]); PF.px(p, 4, 6, R.ice[4]); PF.px(p, 6, 6, R.ice[4]);
+  return PF.outline(p, { ink: '#0b2340', amount: 0.6 });
+}
+
+function mkFlame(f) {
+  const p = PF.create(7, 10);
+  const s = [0, 1, 0.4][f];
+  PF.ellipse(p, 3.5, 6.5, 3, 3.2, R.ember, { rim: false, bias: 0.55 });
+  PF.poly(p, [[0.8, 6], [3.5 + s, 0], [6.2, 6]], R.ember, { rim: false, flat: 0.75 });
+  PF.ellipse(p, 3.5, 7, 1.4, 1.8, R.ember.slice(3), { rim: false });
+  return p;
+}
+
+// ---------- ground decor ----------
+
+function mkTuft(v) {
+  const p = PF.create(11, 8);
+  const blades = [[[2, 7], [0, 2]], [[4, 7], [3, 0]], [[5, 7], [6, 1]], [[7, 7], [9, 2]], [[6, 7], [8, 4]], [[3, 7], [1, 4]]];
+  blades.slice(0, 4 + v).forEach(([[x0, y0], [x1, y1]], i) => PF.line(p, x0, y0, x1, y1, R.grass[3 + (i % 2)]));
+  PF.line(p, 2, 7, 7, 7, R.grass[1]);
+  return p;
+}
+function mkFlower(ramp) {
+  const p = PF.create(9, 10);
+  PF.line(p, 4, 4, 4, 9, R.leaf[2]); PF.px(p, 3, 7, R.leaf[3]); PF.px(p, 5, 8, R.leaf[3]); PF.px(p, 2, 6, R.leaf[2]);
+  for (const [x, y] of [[4, 1], [2, 3], [6, 3], [3, 5], [5, 5]]) PF.ellipse(p, x + 0.5, y + 0.5, 1.4, 1.4, ramp, { rim: false });
+  PF.px(p, 4, 3, R.gold[3]); PF.px(p, 4, 4, R.gold[1]);
+  return PF.outline(p, { color: '#22402c' });
+}
+function mkStone(v) {
+  const p = PF.create(13, 9);
+  PF.ellipse(p, 6, 5, v ? 5.5 : 4.5, v ? 3.5 : 3, R.stone);
+  if (v) PF.ellipse(p, 10, 6.5, 2.4, 1.8, R.stone);
+  PF.ellipse(p, 4, 3.6, 2, 1, R.moss, { rim: false });
+  return PF.outline(p, { color: '#1c3426' });
+}
+function mkMushrooms() {
+  const p = PF.create(12, 10);
+  for (const [x, y, r] of [[3.5, 4, 3], [8.5, 5.5, 2.3]]) {
+    PF.box(p, x - 0.8, y, 1.8, 9 - y, R.bone, { r: 0.5 });
+    PF.ellipse(p, x, y, r, r * 0.7, R.red, { clip: (px, py) => py <= y });
+    PF.px(p, x - 1, y - 1, '#ffffff'); PF.px(p, x + 1, y - r * 0.5, R.bone[3]);
+  }
+  return PF.outline(p, { color: '#1c3426' });
+}
+function mkBones() {
+  const p = PF.create(14, 7);
+  PF.capsule(p, 2, 5, 11, 2, 0.8, 0.8, R.bone);
+  for (const [x, y] of [[1.5, 4.5], [2.5, 6], [11.5, 1.5], [12, 3]]) PF.ellipse(p, x, y, 1.1, 1.1, R.bone, { rim: false });
+  PF.ellipse(p, 7, 5, 2.3, 1.8, R.bone);
+  PF.px(p, 7, 5, R.bone[0]);
+  return PF.outline(p, { color: '#1c3426' });
+}
+function mkBush() {
+  const p = PF.create(20, 13);
+  for (const [x, y, r] of [[6, 8, 5], [13, 7.5, 5.5], [9.5, 5, 4.5], [16, 9, 3.6]]) PF.ellipse(p, x, y, r, r * 0.85, R.leaf);
+  for (const [x, y] of [[7, 6], [12, 9], [15, 5], [5, 9]]) { PF.px(p, x, y, R.red[3]); PF.px(p, x + 1, y, R.red[2]); }
+  return PF.outline(p, { color: '#16301f' });
+}
+function mkStump() {
+  const p = PF.create(16, 12);
+  PF.box(p, 2, 4, 12, 7, R.wood, { r: 2 });
+  PF.ellipse(p, 8, 4, 6, 2.6, ['#c9925a', '#e2b07a'], { flat: 0.5 });
+  PF.ellipse(p, 8, 4, 3.6, 1.4, ['#a8703e', '#a8703e'], { flat: 0.5, rim: false });
+  PF.ellipse(p, 8, 4, 2, 0.8, ['#d6a06a', '#d6a06a'], { flat: 0.5, rim: false });
+  PF.px(p, 8, 4, R.wood[2]);
+  PF.line(p, 1, 11, 4, 9, R.wood[2]); PF.line(p, 15, 11, 12, 9, R.wood[1]);
+  PF.ellipse(p, 4, 6, 1.6, 1, R.moss, { rim: false });
+  return PF.outline(p, { color: '#16301f' });
+}
+function mkPatch(v) {
+  const p = PF.create(44, 20);
+  const ramp = v ? ['#356f48', '#3a774c'] : ['#2b5c3c', '#30633f'];
+  const n = (x, y) => (Math.sin(x * 1.7 + y * 3.1 + v) + Math.sin(x * 0.6 - y * 1.3)) * 0.06;
+  PF.ellipse(p, 22, 10, 21, 9, ramp, { rim: false, dither: 0, flat: 0,
+    clip: (x, y) => Math.hypot((x - 22) / 21, (y - 10) / 9) < 0.9 + n(x, y) });
+  PF.ellipse(p, 20, 9, 12, 5, ramp, { rim: false, dither: 0, flat: 1,
+    clip: (x, y) => Math.hypot((x - 20) / 12, (y - 9) / 5) < 0.85 + n(y, x) });
+  return p;
+}
+
+// ---------- 16x16 UI icons ----------
+
+function mkIcon(draw) { const p = PF.create(16, 16); draw(p); return PF.outline(p); }
+
+const ICON_MAKERS = {
+  iBolt: p => { PF.ellipse(p, 8, 8, 5, 5, R.arcane, { bias: 0.55 }); PF.ellipse(p, 7, 7, 2, 2, R.arcane.slice(3), { rim: false });
+    for (const [x, y] of [[8, 1], [8, 2], [8, 14], [8, 13], [1, 8], [2, 8], [14, 8], [13, 8]]) PF.px(p, x, y, R.arcane[3]); },
+  iOrbit: p => { for (const [x, y] of [[8, 3], [3.5, 11], [12.5, 11]]) PF.poly(p, [[x, y - 3], [x + 2.5, y], [x, y + 3], [x - 2.5, y]], R.ice, { sideShade: -0.8 });
+    PF.px(p, 8, 9, R.ice[4]); PF.px(p, 7, 10, R.ice[2]); PF.px(p, 9, 10, R.ice[2]); },
+  iAura: p => { PF.ellipse(p, 8, 10, 5.5, 5, R.ember, { bias: 0.6, rim: false }); PF.poly(p, [[3, 10], [8, 0.5], [13, 10]], R.ember, { flat: 0.75, rim: false });
+    PF.poly(p, [[10, 6], [13, 2], [13.5, 8]], R.ember, { flat: 0.6, rim: false }); PF.ellipse(p, 8, 11, 2.6, 3, R.ember.slice(3), { rim: false }); },
+  iZap: p => { PF.poly(p, [[9, 0.5], [3, 9], [7.5, 9], [5.5, 15.5], [13, 6], [8.5, 6], [11.5, 0.5]], R.gold, { bias: 0.6 });
+    PF.line(p, 9, 2, 6, 8, R.gold[3]); PF.line(p, 9, 8, 7, 13, '#ffffff'); },
+  iAxe: p => { PF.capsule(p, 2.5, 14.5, 10.5, 3.5, 1.2, 1.2, R.wood); PF.poly(p, [[7, 3.5], [10.5, 0.5], [14.5, 0.5], [15.5, 6], [14.5, 11.5], [11, 9], [9, 6.5]], R.steel, { vShade: 0.9 });
+    PF.line(p, 14, 1, 15, 5, R.steel[4]); PF.line(p, 15, 6, 14, 10, R.steel[3]); },
+  iMight: p => { PF.box(p, 3, 4, 10, 9, R.steel, { r: 2.5 }); for (const x of [4.5, 7, 9.5, 12]) PF.ellipse(p, x, 4.5, 1.4, 1.5, R.steel);
+    PF.box(p, 4, 12, 8, 3.5, R.gold, { r: 1 }); PF.line(p, 5, 8, 11, 8, R.steel[1]); },
+  iHaste: p => { PF.poly(p, [[4, 1], [9, 1], [9, 9], [14.5, 11], [14.5, 14.5], [3, 14.5], [3, 9]], R.leather, { bias: 0.5 });
+    PF.line(p, 3, 13, 14, 13, R.leather[0]); PF.poly(p, [[0.5, 3], [4, 5], [4, 8], [1, 7]], R.petalW, { flat: 0.8 }); PF.px(p, 6, 4, R.gold[3]); PF.px(p, 6, 6, R.gold[3]); },
+  iTome: p => { PF.box(p, 2, 0.5, 12, 2.5, R.wood, { r: 1 }); PF.box(p, 2, 13, 12, 2.5, R.wood, { r: 1 });
+    PF.poly(p, [[4, 3], [12, 3], [8.6, 8], [12, 13], [4, 13], [7.4, 8]], R.glass, { flat: 0.55 });
+    PF.poly(p, [[5, 4], [11, 4], [8, 7]], R.gold, { flat: 0.7, rim: false }); PF.poly(p, [[5, 12.5], [11, 12.5], [8, 10]], R.gold, { flat: 0.6, rim: false }); PF.px(p, 8, 9, R.gold[3]); },
+  iHeart: p => { PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
+    PF.px(p, 4, 4, '#ffffff'); PF.px(p, 3, 5, R.red[4]); },
+  iMagnet: p => { for (let a = 0; a <= 8; a++) { const t = Math.PI * (1 + a / 8); PF.px(p, 8 + Math.cos(t) * 6, 7 + Math.sin(t) * 6, a % 2 ? R.gold[2] : R.gold[1]); }
+    PF.line(p, 2, 7, 5, 9, R.gold[1]); PF.line(p, 14, 7, 11, 9, R.gold[1]);
+    PF.poly(p, [[8, 7], [12, 11], [8, 15.5], [4, 11]], R.gold, { bias: 0.5 }); PF.ellipse(p, 8, 11, 2, 2.2, R.blue); PF.px(p, 7, 10, '#ffffff'); },
+  iRegen: p => { PF.capsule(p, 8, 15, 8, 6, 0.8, 0.8, R.leaf); PF.poly(p, [[8, 8], [1, 5], [3, 1.5], [8, 5]], R.green); PF.poly(p, [[8, 7], [15, 3], [14, 8.5], [9, 9.5]], R.green);
+    PF.line(p, 7, 6, 3, 3, R.green[1]); PF.line(p, 9, 7, 13, 5, R.green[1]); PF.ellipse(p, 8, 14.5, 4, 1.2, R.wood, { rim: false }); },
+  iArmor: p => { PF.poly(p, [[1.5, 1.5], [14.5, 1.5], [14.5, 8], [8, 15], [1.5, 8]], R.gold, { bias: 0.5 }); PF.poly(p, [[3.5, 3.5], [12.5, 3.5], [12.5, 8], [8, 12.5], [3.5, 8]], R.steel, { bias: 0.5 });
+    PF.line(p, 8, 4, 8, 11, R.ice[3]); PF.line(p, 5, 7, 11, 7, R.ice[3]); },
+  iArea: p => { PF.poly(p, [[7, 0.5], [10.5, 5], [9.5, 15], [4.5, 15], [3.5, 5]], R.ice, { sideShade: -0.8 }); PF.poly(p, [[12.5, 5], [15, 9], [14, 15], [10, 15], [10.5, 9]], R.ice, { sideShade: -0.8 });
+    PF.poly(p, [[2, 8], [4, 11], [4, 15], [0.5, 15], [0.5, 11]], R.ice, { sideShade: -0.8 }); PF.line(p, 6, 3, 6, 12, R.ice[4]); },
+  iBread: p => { PF.ellipse(p, 8, 9, 7, 5, R.bread); for (const x of [5, 8, 11]) PF.line(p, x - 1, 6, x + 1, 9, R.bread[1]); PF.px(p, 4, 6, R.bread[4]); },
+  iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
+    PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
+    PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
+};
+
+const SPRITES = {
+  hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
+  slime:    { n: 4, make: mkSlime },
+  bat:      { n: 4, make: mkBat },
+  skeleton: { n: 4, make: mkSkeleton },
+  wraith:   { n: 4, make: mkWraith },
+  troll:    { n: 4, make: mkTroll },
+  golem:    { n: 4, make: mkGolem },
+  gemBlue:  { n: 1, make: () => mkGem(R.blue) },
+  gemGreen: { n: 1, make: () => mkGem(R.green) },
+  gemRed:   { n: 1, make: () => mkGem(R.red, true) },
+  potion:   { n: 1, make: mkPotion },
+  chest:    { n: 1, make: mkChest },
+  bolt:     { n: 1, make: mkBolt },
+  axe:      { n: 1, make: mkAxe },
+  blade:    { n: 1, make: mkBlade },
+  flame:    { n: 3, make: mkFlame },
+  tuft:     { n: 3, make: mkTuft },
+  flowerY:  { n: 1, make: () => mkFlower(R.petalY) },
+  flowerP:  { n: 1, make: () => mkFlower(R.petalV) },
+  flowerW:  { n: 1, make: () => mkFlower(R.petalW) },
+  stone:    { n: 2, make: mkStone },
+  mushroom: { n: 1, make: mkMushrooms },
+  bones:    { n: 1, make: mkBones },
+  bush:     { n: 1, make: mkBush },
+  stump:    { n: 1, make: mkStump },
+  patch:    { n: 2, make: mkPatch },
+};
+for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
+
+// 3x5 pixel digits for damage numbers
+const DIGITS = [
+  '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
+  '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
+];
+// ---- core.js ----
+// core.js — the whole simulation. Pure logic: no DOM, no canvas, no audio.
+// Renderer reads `state`; input is a plain {x, y} vector; side effects go to state.events.
+// Port target: this file maps 1:1 to a GameState + systems in any engine.
+
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+const GRID_CELL = 20;
+
+function createGame(seed, opts = {}) {
+  const s = {
+    t: 0,
+    rng: makeRng(seed ?? (Date.now() & 0x7fffffff)),
+    god: !!opts.god,
+    view: { w: 220, h: 400 },          // set by the renderer, in world units
+    hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
+            facing: 1, moving: false, iframes: 0, hurt: 0 },
+    level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
+    weapons: [], passives: {}, stats: { ...BASE_STATS },
+    enemies: [], projectiles: [], gems: [], pickups: [], fx: [],
+    kills: 0, pendingLevels: 0, pendingChests: 0,
+    spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextSwarm: CONFIG.swarmEvery,
+    boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
+    grid: new Map(),
+  };
+  addWeapon(s, 'bolt');
+  recalcStats(s);
+  return s;
+}
+
+// ---------- stats & build ----------
+
+function weaponStats(id, level) {
+  const def = WEAPONS[id];
+  const st = { ...def.base };
+  for (let i = 0; i < level - 1; i++) {
+    const m = def.levels[i].mod;
+    for (const k in m) st[k] += m[k];
+  }
+  return st;
+}
+
+function addWeapon(s, id) {
+  s.weapons.push({ id, level: 1, cd: 0.3, tick: 0, st: weaponStats(id, 1), blades: [], radius: 0 });
+  s.buildVersion++;
+}
+
+function recalcStats(s) {
+  const st = { ...BASE_STATS };
+  for (const id in s.passives) {
+    const p = PASSIVES[id];
+    st[p.stat] += p.per * s.passives[id];
+  }
+  st.cd = Math.max(0.4, st.cd);
+  s.stats = st;
+  const h = s.hero;
+  h.maxHp = st.maxHp;
+  h.hp = Math.min(h.hp, h.maxHp);
+}
+
+// ---------- main step ----------
+
+function stepGame(s, dt, input) {
+  if (s.over) return;
+  s.t += dt;
+  const h = s.hero, st = s.stats;
+
+  // hero movement
+  let ix = input.x || 0, iy = input.y || 0;
+  const il = Math.hypot(ix, iy);
+  if (il > 1) { ix /= il; iy /= il; }
+  const sp = CONFIG.hero.speed * st.speed;
+  h.x += ix * sp * dt; h.y += iy * sp * dt;
+  h.moving = il > 0.05;
+  if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
+  if (h.iframes > 0) h.iframes -= dt;
+  if (h.hurt > 0) h.hurt -= dt;
+  if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
+
+  spawnSystem(s, dt);
+  buildGrid(s);
+  enemySystem(s, dt);
+  weaponSystem(s, dt);
+  projectileSystem(s, dt);
+  pickupSystem(s, dt);
+  fxSystem(s, dt);
+
+  // cleanup
+  if (s.enemies.some(e => e.dead)) s.enemies = s.enemies.filter(e => !e.dead);
+  if (s.boss && s.boss.dead) s.boss = null;
+
+  if (s.god) h.hp = h.maxHp;
+  if (h.hp <= 0) { h.hp = 0; s.over = true; s.events.push('gameover'); }
+}
+
+// ---------- spawning ----------
+
+function spawnSystem(s, dt) {
+  const minutes = s.t / 60;
+  const rate = Math.min(CONFIG.spawn.max, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes);
+  s.spawnAcc += rate * dt;
+  while (s.spawnAcc >= 1) {
+    s.spawnAcc -= 1;
+    if (s.enemies.length < CONFIG.maxEnemies) spawnEnemy(s, pickEnemyType(s));
+  }
+  if (s.t >= s.nextSwarm) {
+    s.nextSwarm += CONFIG.swarmEvery;
+    const n = 18 + Math.floor(minutes * 4);
+    const R = Math.hypot(s.view.w, s.view.h) / 2 + 12;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      spawnEnemy(s, s.t > 150 ? 'wraith' : 'bat', s.hero.x + Math.cos(a) * R, s.hero.y + Math.sin(a) * R);
+    }
+    s.events.push('swarm');
+  }
+  if (s.t >= s.nextBoss) {
+    s.nextBoss += CONFIG.bossEvery;
+    s.boss = spawnEnemy(s, 'golem');
+    s.events.push('boss');
+  }
+}
+
+function pickEnemyType(s) {
+  let total = 0;
+  const opts = [];
+  for (const id in ENEMIES) {
+    const d = ENEMIES[id];
+    if (d.boss || s.t < d.from) continue;
+    // fresh types ramp in; old types fade a little
+    const age = s.t - d.from;
+    const w = d.weight * Math.min(1, 0.3 + age / 60) * (age > 300 ? 0.5 : 1);
+    opts.push([id, w]); total += w;
+  }
+  let r = s.rng() * total;
+  for (const [id, w] of opts) { if ((r -= w) <= 0) return id; }
+  return opts[0][0];
+}
+
+function spawnEnemy(s, type, x, y) {
+  const d = ENEMIES[type], h = s.hero;
+  if (x === undefined) {
+    const a = s.rng() * Math.PI * 2;
+    const R = Math.hypot(s.view.w, s.view.h) / 2 + 10 + s.rng() * 20;
+    x = h.x + Math.cos(a) * R; y = h.y + Math.sin(a) * R;
+  }
+  const minutes = s.t / 60;
+  const hpMul = 1 + CONFIG.hpScalePerMin * minutes;
+  const e = {
+    id: s.nextId++, type, x, y, r: d.r,
+    hp: d.hp * hpMul, maxHp: d.hp * hpMul,
+    speed: d.speed * (0.9 + s.rng() * 0.2),
+    dmg: d.dmg * (1 + CONFIG.dmgScalePerMin * minutes),
+    xp: d.xp, boss: !!d.boss, kbx: 0, kby: 0, flash: 0, orbitCd: 0, dead: false,
+    phase: s.rng() * 10,
+  };
+  s.enemies.push(e);
+  return e;
+}
+
+// ---------- spatial grid ----------
+
+function gkey(cx, cy) { return (cx + 32768) * 65536 + (cy + 32768); }
+
+function buildGrid(s) {
+  const g = s.grid;
+  g.clear();
+  for (const e of s.enemies) {
+    const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
+    let a = g.get(k);
+    if (!a) { a = []; g.set(k, a); }
+    a.push(e);
+  }
+}
+
+function forEnemiesNear(s, x, y, r, cb) {
+  const c0x = Math.floor((x - r - 12) / GRID_CELL), c1x = Math.floor((x + r + 12) / GRID_CELL);
+  const c0y = Math.floor((y - r - 12) / GRID_CELL), c1y = Math.floor((y + r + 12) / GRID_CELL);
+  for (let cx = c0x; cx <= c1x; cx++) for (let cy = c0y; cy <= c1y; cy++) {
+    const a = s.grid.get(gkey(cx, cy));
+    if (!a) continue;
+    for (const e of a) {
+      if (e.dead) continue;
+      const rr = r + e.r;
+      const dx = e.x - x, dy = e.y - y;
+      if (dx * dx + dy * dy <= rr * rr) { if (cb(e) === false) return; }
+    }
+  }
+}
+
+// ---------- enemies ----------
+
+function enemySystem(s, dt) {
+  const h = s.hero;
+  const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
+  for (const e of s.enemies) {
+    if (e.dead) continue;
+    let dx = h.x - e.x, dy = h.y - e.y;
+    // enemies left far behind wrap around to the front
+    if (!e.boss && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
+      e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
+      dx = h.x - e.x; dy = h.y - e.y;
+    }
+    const d = Math.hypot(dx, dy) || 1;
+    let vx = dx / d * e.speed, vy = dy / d * e.speed;
+    if (ENEMIES[e.type].wobble) {
+      const w = Math.sin(s.t * 6 + e.phase) * 18;
+      vx += -dy / d * w; vy += dx / d * w;
+    }
+    e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
+    e.kbx *= 0.86; e.kby *= 0.86;
+    if (e.flash > 0) e.flash -= dt;
+    if (e.orbitCd > 0) e.orbitCd -= dt;
+
+    // separation from neighbours (cheap, same-cell-ish)
+    const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
+    const a = s.grid.get(k);
+    if (a) for (const o of a) {
+      if (o === e) continue;
+      const ox = e.x - o.x, oy = e.y - o.y;
+      const rr = e.r + o.r - 1;
+      const dd = ox * ox + oy * oy;
+      if (dd < rr * rr && dd > 0.0001) {
+        const dl = Math.sqrt(dd), push = (rr - dl) * 0.5;
+        const wE = o.boss ? 1 : (e.boss ? 0 : 0.5);
+        e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
+      }
+    }
+
+    // contact damage
+    if (h.iframes <= 0 && d < e.r + h.r) {
+      const dmg = Math.max(1, e.dmg - s.stats.armor);
+      h.hp -= dmg; h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+      s.events.push('hurt');
+    }
+  }
+}
+
+function damageEnemy(s, e, dmg, nx, ny, kb) {
+  if (e.dead) return;
+  dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2));
+  e.hp -= dmg; e.flash = 0.1;
+  if (kb && !e.boss) { e.kbx += nx * kb; e.kby += ny * kb; }
+  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, t: 0, life: 0.6 });
+  s.events.push('hit');
+  if (e.hp <= 0) killEnemy(s, e);
+}
+
+function killEnemy(s, e) {
+  e.dead = true; s.kills++;
+  dropGem(s, e.x, e.y, e.xp);
+  if (e.boss) {
+    s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
+    s.events.push('bossdown');
+  } else if (s.rng() < CONFIG.potionChance) {
+    s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
+  }
+  const col = ENEMY_BLOOD[e.type] || '#fff';
+  for (let i = 0; i < (e.boss ? 24 : 5); i++) {
+    const a = s.rng() * Math.PI * 2, v = 20 + s.rng() * 50;
+    addFx(s, { type: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, c: col, t: 0, life: 0.4 + s.rng() * 0.3 });
+  }
+  s.events.push('kill');
+}
+
+const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8' };
+
+// ---------- weapons ----------
+
+function nearestEnemies(s, n) {
+  const h = s.hero, maxD = Math.hypot(s.view.w, s.view.h) / 2;
+  const list = [];
+  for (const e of s.enemies) {
+    if (e.dead) continue;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (d < maxD) list.push([d, e]);
+  }
+  list.sort((a, b) => a[0] - b[0]);
+  return list.slice(0, n).map(p => p[1]);
+}
+
+function weaponSystem(s, dt) {
+  const h = s.hero, st = s.stats;
+  for (const w of s.weapons) {
+    const ws = w.st;
+    switch (w.id) {
+      case 'bolt': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const targets = nearestEnemies(s, ws.count);
+        if (!targets.length) { w.cd = 0.1; break; }
+        w.cd = ws.cd * st.cd;
+        for (let i = 0; i < ws.count; i++) {
+          const t = targets[i % targets.length];
+          let a = Math.atan2(t.y - h.y, t.x - h.x);
+          if (i >= targets.length) a += (s.rng() - 0.5) * 0.5;
+          s.projectiles.push({ kind: 'bolt', x: h.x, y: h.y - 2, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed,
+            dmg: ws.dmg, pierce: ws.pierce, r: 3 * st.area, life: 1.6, hit: new Set(), kb: 40 });
+        }
+        s.events.push('shoot');
+        break;
+      }
+      case 'axe': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        w.cd = ws.cd * st.cd;
+        for (let i = 0; i < ws.count; i++) {
+          const side = (i % 2 === 0 ? h.facing : -h.facing);
+          s.projectiles.push({ kind: 'axe', x: h.x, y: h.y - 4,
+            vx: side * (25 + i * 14 + s.rng() * 20), vy: -175 - s.rng() * 35, g: 330,
+            dmg: ws.dmg, pierce: 99, r: 5 * st.area, life: 2.4, rot: 0, spin: side * 12, hit: new Set(), kb: 30 });
+        }
+        s.events.push('throw');
+        break;
+      }
+      case 'lightning': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const vis = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2);
+        if (!vis.length) { w.cd = 0.2; break; }
+        w.cd = ws.cd * st.cd;
+        for (let i = 0; i < ws.count && vis.length; i++) {
+          const t = vis.splice(Math.floor(s.rng() * vis.length), 1)[0];
+          const tx = t.x, ty = t.y;
+          addFx(s, { type: 'zap', x: tx, y: ty, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
+          forEnemiesNear(s, tx, ty, ws.splash * st.area, e => damageEnemy(s, e, ws.dmg, 0, 0, 0));
+        }
+        s.events.push('zap');
+        break;
+      }
+      case 'orbit': {
+        const R = ws.radius * st.area;
+        w.blades.length = 0;
+        for (let i = 0; i < ws.count; i++) {
+          const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2;
+          const bx = h.x + Math.cos(a) * R, by = h.y + Math.sin(a) * R;
+          w.blades.push({ x: bx, y: by, a });
+          forEnemiesNear(s, bx, by, 4 * st.area, e => {
+            if (e.orbitCd > 0) return;
+            e.orbitCd = ws.hitCd;
+            const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+            damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 90);
+          });
+        }
+        break;
+      }
+      case 'aura': {
+        w.radius = ws.radius * st.area;
+        w.tick -= dt;
+        if (w.tick > 0) break;
+        w.tick = Math.max(0.15, ws.tick);
+        forEnemiesNear(s, h.x, h.y, w.radius, e => {
+          const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+          damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 25);
+        });
+        break;
+      }
+    }
+  }
+}
+
+function projectileSystem(s, dt) {
+  const h = s.hero;
+  for (const p of s.projectiles) {
+    if (p.g) p.vy += p.g * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.life -= dt;
+    if (p.spin) p.rot += p.spin * dt;
+    forEnemiesNear(s, p.x, p.y, p.r, e => {
+      if (p.hit.has(e.id) || p.pierce <= 0) return;
+      p.hit.add(e.id);
+      const sp = Math.hypot(p.vx, p.vy) || 1;
+      damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+      p.pierce--;
+      if (p.pierce <= 0) return false;
+    });
+    if (p.pierce <= 0) p.life = 0;
+    if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0;
+  }
+  s.projectiles = s.projectiles.filter(p => p.life > 0);
+}
+
+// ---------- pickups ----------
+
+function dropGem(s, x, y, v) {
+  if (s.gems.length >= CONFIG.maxGems) {
+    // merge into the gem farthest from the hero so the floor never floods
+    let far = s.gems[0], fd = -1;
+    for (const g of s.gems) {
+      const d = Math.abs(g.x - s.hero.x) + Math.abs(g.y - s.hero.y);
+      if (d > fd) { fd = d; far = g; }
+    }
+    far.v += v;
+    return;
+  }
+  s.gems.push({ x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false });
+}
+
+function pickupSystem(s, dt) {
+  const h = s.hero;
+  const magR = CONFIG.hero.magnet * s.stats.magnet;
+  const pull = (o) => {
+    const dx = h.x - o.x, dy = h.y - o.y, d = Math.hypot(dx, dy) || 1;
+    if (!o.mag && d < magR) o.mag = true;
+    if (o.mag) {
+      const sp = Math.min(260, 60 + (o.age = (o.age || 0) + dt) * 400);
+      o.x += dx / d * sp * dt; o.y += dy / d * sp * dt;
+    }
+    return d < 7;
+  };
+  for (let i = s.gems.length - 1; i >= 0; i--) {
+    const g = s.gems[i];
+    if (pull(g)) {
+      s.gems.splice(i, 1);
+      gainXp(s, g.v);
+      s.events.push('gem');
+    }
+  }
+  for (let i = s.pickups.length - 1; i >= 0; i--) {
+    const p = s.pickups[i];
+    if (pull(p)) {
+      s.pickups.splice(i, 1);
+      if (p.kind === 'potion') { h.hp = Math.min(h.maxHp, h.hp + 30); s.events.push('heal'); }
+      if (p.kind === 'chest') { s.pendingChests++; s.events.push('chest'); }
+    }
+  }
+}
+
+function gainXp(s, v) {
+  s.xp += v;
+  while (s.xp >= s.xpNext) {
+    s.xp -= s.xpNext;
+    s.level++;
+    s.xpNext = CONFIG.xpForLevel(s.level);
+    s.pendingLevels++;
+    s.events.push('levelup');
+  }
+}
+
+// ---------- effects ----------
+
+function addFx(s, f) {
+  if (f.type === 'num' && s.fx.length > 140) return;
+  s.fx.push(f);
+}
+
+function fxSystem(s, dt) {
+  for (const f of s.fx) {
+    f.t += dt;
+    if (f.type === 'spark') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 120 * dt; }
+    if (f.type === 'num') f.y -= 14 * dt;
+  }
+  s.fx = s.fx.filter(f => f.t < f.life);
+}
+
+// ---------- level-up choices ----------
+
+function getUpgradeChoices(s, n = 3) {
+  const pool = [];
+  const owned = new Set(s.weapons.map(w => w.id));
+  for (const w of s.weapons) if (w.level < WEAPONS[w.id].max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
+  if (s.weapons.length < CONFIG.maxWeapons)
+    for (const id in WEAPONS) if (!owned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
+  const pCount = Object.keys(s.passives).length;
+  for (const id in PASSIVES) {
+    const lvl = s.passives[id] || 0;
+    if (lvl >= PASSIVES[id].max) continue;
+    if (lvl === 0 && pCount >= CONFIG.maxPassives) continue;
+    pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
+  }
+  const out = [];
+  while (out.length < n && pool.length) {
+    const total = pool.reduce((a, c) => a + c.weight, 0);
+    let r = s.rng() * total, i = 0;
+    for (; i < pool.length; i++) if ((r -= pool[i].weight) <= 0) break;
+    out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);
+  }
+  if (!out.length) out.push({ kind: 'heal' });
+  return out;
+}
+
+function describeChoice(c) {
+  if (c.kind === 'heal') return { name: HEAL_OPTION.name, icon: HEAL_OPTION.icon, badge: '', text: HEAL_OPTION.text };
+  const def = c.kind === 'weapon' ? WEAPONS[c.id] : PASSIVES[c.id];
+  let text;
+  if (c.kind === 'weapon') text = c.level === 1 ? def.desc : def.levels[c.level - 2].text;
+  else text = def.text;
+  return { name: def.name, icon: def.icon, badge: c.level === 1 ? 'Новое' : 'Ур. ' + c.level, text };
+}
+
+function applyUpgrade(s, c) {
+  const h = s.hero;
+  if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
+  if (c.kind === 'weapon') {
+    const w = s.weapons.find(x => x.id === c.id);
+    if (!w) addWeapon(s, c.id);
+    else { w.level = c.level; w.st = weaponStats(w.id, w.level); s.buildVersion++; }
+  } else {
+    s.passives[c.id] = c.level;
+    s.buildVersion++;
+    recalcStats(s);
+    if (c.id === 'heart') h.hp = Math.min(h.maxHp, h.hp + 20);
+  }
+}
+// ---- render.js ----
+// render.js — Canvas 2D renderer. Draws a low-res frame and scales it by an integer factor
+// for crisp pixels. World units (game logic) are converted to pixels with CONFIG.pixelsPerUnit,
+// so art resolution can change without touching gameplay. Reads state; only writes state.view.
+
+function buildSprite(pixels) {
+  return {
+    w: pixels.w, h: pixels.h,
+    n: PF.toCanvas(pixels), f: PF.toCanvas(pixels, { flip: true }),
+    wn: PF.toCanvas(pixels, { white: true }), wf: PF.toCanvas(pixels, { flip: true, white: true }),
+  };
+}
+
+function createRenderer(canvas) {
+  const ctx = canvas.getContext('2d');
+  const low = document.createElement('canvas');
+  const l = low.getContext('2d');
+  const PPU = CONFIG.pixelsPerUnit;
+  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
+
+  const SP = {};
+  for (const k in SPRITES) {
+    const d = SPRITES[k];
+    SP[k] = [];
+    for (let f = 0; f < d.n; f++) SP[k].push(buildSprite(d.make(f)));
+  }
+
+  // ground tile: twilight meadow with layered grass blades
+  const tile = document.createElement('canvas'); tile.width = tile.height = 96;
+  {
+    const t = tile.getContext('2d'), rng = makeRng(7);
+    t.fillStyle = '#3a7350'; t.fillRect(0, 0, 96, 96);
+    const blades = [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]];
+    for (const [col, n] of blades) {
+      t.fillStyle = col;
+      for (let i = 0; i < n; i++) {
+        const x = Math.floor(rng() * 96), y = Math.floor(rng() * 96), hgt = 1 + Math.floor(rng() * 3);
+        t.fillRect(x, y, 1, hgt);
+        if (rng() < 0.3) t.fillRect(x + 1, y + 1, 1, hgt);
+      }
+    }
+    t.fillStyle = '#6a5a44';
+    for (let i = 0; i < 8; i++) t.fillRect(Math.floor(rng() * 96), Math.floor(rng() * 96), 1, 1);
+  }
+  const groundPat = l.createPattern(tile, 'repeat');
+  const DECOR = [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
+    ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]];
+
+  function hash(x, y) {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+    const short = Math.min(canvas.width, canvas.height * 0.62);
+    scale = Math.max(1, Math.round(short / CONFIG.targetViewWidth));
+    W = Math.ceil(canvas.width / scale); H = Math.ceil(canvas.height / scale);
+    low.width = W; low.height = H;
+    vignette = document.createElement('canvas'); vignette.width = W; vignette.height = H;
+    const v = vignette.getContext('2d');
+    const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
+    g.addColorStop(0, 'rgba(24,10,56,0)'); g.addColorStop(1, 'rgba(24,10,56,0.55)');
+    v.fillStyle = g; v.fillRect(0, 0, W, H);
+  }
+
+  function spr(name, frame, x, y, flip, white, alpha) {
+    const list = SP[name], s = list[((frame % list.length) + list.length) % list.length];
+    const img = white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+    if (alpha !== undefined) l.globalAlpha = alpha;
+    l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
+    if (alpha !== undefined) l.globalAlpha = 1;
+    return s;
+  }
+
+  function shadow(x, y, w) {
+    const hw = Math.round(w / 2);
+    l.fillStyle = 'rgba(12,8,30,0.32)';
+    l.fillRect(Math.round(x) - hw, Math.round(y) - 1, hw * 2, 3);
+    l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
+  }
+
+  function glow(x, y, r, color, a) {
+    const g = l.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color.replace('A', a)); g.addColorStop(1, color.replace('A', 0));
+    l.fillStyle = g; l.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  function digits(x, y, n, color) {
+    const str = String(n), w = str.length * 4 - 1;
+    let px = Math.round(x - w / 2); const py = Math.round(y);
+    for (const ch of str) {
+      const d = DIGITS[ch.charCodeAt(0) - 48];
+      for (let i = 0; i < 15; i++) if (d[i] === '1') {
+        const dx = px + (i % 3), dy = py + Math.floor(i / 3);
+        l.fillStyle = '#120a1c'; l.fillRect(dx + 1, dy + 1, 1, 1); l.fillRect(dx - 1, dy, 1, 1);
+        l.fillStyle = color; l.fillRect(dx, dy, 1, 1);
+      }
+      px += 4;
+    }
+  }
+
+  function draw(s, joy, focusY = 0.5) {
+    s.view.w = W / PPU; s.view.h = H / PPU;
+    const h = s.hero;
+    const camX = Math.round(h.x * PPU - W / 2), camY = Math.round(h.y * PPU - H * focusY);
+    const X = x => Math.round(x * PPU) - camX, Y = y => Math.round(y * PPU) - camY;
+    l.imageSmoothingEnabled = false;
+
+    // ground
+    l.save(); l.translate(-camX, -camY); l.fillStyle = groundPat; l.fillRect(camX, camY, W, H); l.restore();
+    const PC = 120;
+    for (let cx = Math.floor(camX / PC) - 1; cx <= Math.floor((camX + W) / PC) + 1; cx++)
+      for (let cy = Math.floor(camY / PC) - 1; cy <= Math.floor((camY + H) / PC) + 1; cy++) {
+        const r = hash(cx * 3 + 1, cy * 5 + 2);
+        if (r < 0.55) spr('patch', r < 0.3 ? 0 : 1, cx * PC + hash(cx, cy + 7) * PC - camX, cy * PC + hash(cx + 3, cy) * PC - camY);
+      }
+    const C = 44;
+    for (let cx = Math.floor(camX / C) - 1; cx <= Math.floor((camX + W) / C) + 1; cx++)
+      for (let cy = Math.floor(camY / C) - 1; cy <= Math.floor((camY + H) / C) + 1; cy++) {
+        const r = hash(cx, cy);
+        if (r > 0.5) continue;
+        const [name, fr] = DECOR[Math.floor(hash(cy, cx) * DECOR.length)];
+        spr(name, fr, cx * C + r * 80 - camX, cy * C + hash(cx + 9, cy) * C - camY);
+      }
+
+    // aura: warm disc with a ring of dancing flames
+    for (const w of s.weapons) if (w.id === 'aura') {
+      const R = w.radius * PPU, cx = X(h.x), cy = Y(h.y) + 6;
+      l.fillStyle = 'rgba(255,170,60,0.12)';
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.78, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = 'rgba(255,200,90,0.10)';
+      l.beginPath(); l.ellipse(cx, cy, R * 0.65, R * 0.5, 0, 0, Math.PI * 2); l.fill();
+      const n = Math.max(8, Math.floor(R / 5));
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + s.t * 0.9;
+        spr('flame', Math.floor(s.t * 10 + i), cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.78 - 4);
+      }
+    }
+
+    // pickups
+    for (const g of s.gems) {
+      const name = g.v >= 10 ? 'gemRed' : g.v >= 3 ? 'gemGreen' : 'gemBlue';
+      const gx = X(g.x), gy = Y(g.y);
+      if (gx < -10 || gy < -10 || gx > W + 10 || gy > H + 10) continue;
+      shadow(gx, gy + 6, 5);
+      spr(name, 0, gx, gy + Math.round(Math.sin(s.t * 4 + g.x) * 1));
+    }
+    for (const p of s.pickups) {
+      const px = X(p.x), py = Y(p.y);
+      if (p.kind === 'chest') glow(px, py, 22, 'rgba(255,210,90,A)', 0.35 + Math.sin(s.t * 4) * 0.1);
+      shadow(px, py + 8, 12);
+      spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
+    }
+
+    // actors sorted by y
+    const actors = s.enemies.slice();
+    actors.push(h);
+    actors.sort((a, b) => a.y - b.y);
+    for (const a of actors) {
+      if (a === h) {
+        const sx = X(h.x), sy = Y(h.y);
+        shadow(sx, sy + 12, 12);
+        const blink = h.iframes > 0 && Math.floor(s.t * 20) % 2 === 0;
+        const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
+        if (!blink) spr('hero', fr, sx, sy, h.facing < 0, h.hurt > 0);
+        // hp bar
+        const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
+        l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
+        l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
+        l.fillStyle = '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
+        l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+        continue;
+      }
+      const d = ENEMIES[a.type];
+      const sx = X(a.x), sy = Y(a.y);
+      if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
+      const sz = SP[d.sprite][0];
+      if (!d.ghost) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
+      else shadow(sx, sy + sz.h / 2 + 3, 8);
+      const fr = Math.floor(s.t * (d.wobble ? 12 : 7) + a.phase);
+      const bob = d.ghost ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      if (a.boss) glow(sx, sy, 36, 'rgba(255,120,40,A)', 0.12);
+      spr(d.sprite, fr, sx, sy + bob, h.x < a.x, a.flash > 0, d.ghost ? 0.85 : undefined);
+    }
+
+    // orbit blades with a faint trail
+    for (const w of s.weapons) if (w.id === 'orbit') {
+      const R = w.st.radius * s.stats.area * PPU;
+      for (const b of w.blades) {
+        for (let k = 1; k <= 3; k++) {
+          const ta = b.a - k * 0.18;
+          l.fillStyle = `rgba(185,239,255,${0.35 - k * 0.1})`;
+          l.fillRect(Math.round(X(h.x) + Math.cos(ta) * R) - 1, Math.round(Y(h.y) + Math.sin(ta) * R) - 1, 3, 3);
+        }
+        spr('blade', 0, X(b.x), Y(b.y));
+      }
+    }
+
+    // projectiles
+    l.globalCompositeOperation = 'lighter';
+    for (const p of s.projectiles) if (p.kind === 'bolt') {
+      glow(X(p.x), Y(p.y), 9, 'rgba(160,100,255,A)', 0.5);
+      for (let k = 1; k <= 3; k++) {
+        l.fillStyle = `rgba(185,140,255,${0.5 - k * 0.13})`;
+        l.fillRect(Math.round(X(p.x - p.vx * 0.012 * k)) - 1, Math.round(Y(p.y - p.vy * 0.012 * k)) - 1, 3 - (k > 2), 3 - (k > 2));
+      }
+    }
+    l.globalCompositeOperation = 'source-over';
+    for (const p of s.projectiles) {
+      if (p.kind === 'bolt') spr('bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'axe') {
+        const sa = SP.axe[0];
+        l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(Math.round(p.rot / (Math.PI / 4)) * (Math.PI / 4));
+        l.drawImage(p.vx < 0 ? sa.f : sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
+      }
+    }
+
+    // effects
+    for (const f of s.fx) {
+      if (f.type === 'spark') {
+        l.globalAlpha = 1 - f.t / f.life;
+        l.fillStyle = f.c;
+        const sz = f.t < f.life * 0.4 ? 2 : 1;
+        l.fillRect(X(f.x), Y(f.y), sz, sz);
+        l.globalAlpha = 1;
+      } else if (f.type === 'zap') {
+        const rng = makeRng(f.seed + Math.floor(s.t * 30));
+        const tx = X(f.x), ty = Y(f.y);
+        const sx0 = tx + (rng() - 0.5) * 30;
+        const pts = [[sx0, 0]];
+        const steps = 9;
+        for (let i = 1; i <= steps; i++) {
+          const k = i / steps;
+          pts.push([sx0 + (tx - sx0) * k + (i < steps ? (rng() - 0.5) * 14 : 0), ty * k]);
+        }
+        const fade = 1 - f.t / f.life;
+        l.globalAlpha = fade;
+        for (const [col, wdt] of [['rgba(90,170,255,0.45)', 5], ['rgba(170,225,255,0.9)', 2], ['#ffffff', 1]]) {
+          l.strokeStyle = col; l.lineWidth = wdt; l.beginPath();
+          pts.forEach(([x, y], i) => i ? l.lineTo(x, y) : l.moveTo(x, y)); l.stroke();
+        }
+        l.globalAlpha = 1;
+        l.globalCompositeOperation = 'lighter';
+        glow(tx, ty, 16 * fade + 6, 'rgba(200,230,255,A)', 0.8);
+        l.globalCompositeOperation = 'source-over';
+      }
+    }
+    for (const f of s.fx) if (f.type === 'num') {
+      l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
+      digits(X(f.x), Y(f.y) - 6, f.v, f.v >= 30 ? '#ffd54a' : '#ffffff');
+      l.globalAlpha = 1;
+    }
+
+    // atmosphere
+    l.drawImage(vignette, 0, 0);
+    if (h.hp / h.maxHp < 0.3 && !s.over) {
+      l.fillStyle = `rgba(200,20,40,${0.12 + Math.sin(s.t * 6) * 0.06})`;
+      l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
+    }
+    if (h.hurt > 0) { l.fillStyle = 'rgba(224,67,63,0.15)'; l.fillRect(0, 0, W, H); }
+
+    // blit
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(low, 0, 0, W * scale, H * scale);
+
+    // virtual joystick (device pixels, crisp)
+    if (joy && joy.active) {
+      const ox = joy.ox * dpr, oy = joy.oy * dpr, kx = joy.kx * dpr, ky = joy.ky * dpr, R = joy.R * dpr;
+      ctx.lineWidth = 3 * dpr;
+      ctx.strokeStyle = 'rgba(255,245,220,0.5)'; ctx.fillStyle = 'rgba(20,10,40,0.25)';
+      ctx.beginPath(); ctx.arc(ox, oy, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,213,74,0.85)';
+      ctx.beginPath(); ctx.arc(kx, ky, R * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(27,18,38,0.8)'; ctx.stroke();
+    }
+  }
+
+  function iconURL(name, px = 3) {
+    const s = SP[name][0];
+    const c = document.createElement('canvas'); c.width = s.w * px; c.height = s.h * px;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.drawImage(s.n, 0, 0, c.width, c.height);
+    return c.toDataURL();
+  }
+
+  resize();
+  return { draw, resize, iconURL };
+}
+// ---- input.js ----
+// input.js — floating virtual joystick (touch/mouse drag anywhere) + keyboard.
+// Produces a plain {x, y} vector, length <= 1.
+
+function createInput(el, { onPause } = {}) {
+  const keys = new Set();
+  const joy = { active: false, id: null, ox: 0, oy: 0, kx: 0, ky: 0, R: 46 };
+
+  el.addEventListener('pointerdown', e => {
+    if (joy.active) return;
+    joy.active = true; joy.id = e.pointerId;
+    joy.ox = joy.kx = e.clientX; joy.oy = joy.ky = e.clientY;
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+  el.addEventListener('pointermove', e => {
+    if (!joy.active || e.pointerId !== joy.id) return;
+    let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy;
+    const d = Math.hypot(dx, dy);
+    if (d > joy.R) { // stick base follows the finger
+      joy.ox = e.clientX - dx / d * joy.R; joy.oy = e.clientY - dy / d * joy.R;
+    }
+    joy.kx = e.clientX; joy.ky = e.clientY;
+    e.preventDefault();
+  });
+  const end = e => { if (e.pointerId === joy.id) { joy.active = false; joy.id = null; } };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+
+  const MAP = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+  window.addEventListener('keydown', e => {
+    if (MAP[e.code]) { keys.add(MAP[e.code]); e.preventDefault(); }
+    if ((e.code === 'Escape' || e.code === 'KeyP') && onPause) onPause();
+  });
+  window.addEventListener('keyup', e => { if (MAP[e.code]) keys.delete(MAP[e.code]); });
+  window.addEventListener('blur', () => { keys.clear(); joy.active = false; });
+
+  function get() {
+    let x = 0, y = 0;
+    if (joy.active) {
+      const dx = joy.kx - joy.ox, dy = joy.ky - joy.oy, d = Math.hypot(dx, dy);
+      if (d > joy.R * 0.12) { x = dx / joy.R; y = dy / joy.R; }
+    }
+    if (keys.has('l')) x -= 1; if (keys.has('r')) x += 1;
+    if (keys.has('u')) y -= 1; if (keys.has('d')) y += 1;
+    const len = Math.hypot(x, y);
+    if (len > 1) { x /= len; y /= len; }
+    return { x, y };
+  }
+
+  function reset() { keys.clear(); joy.active = false; joy.id = null; }
+
+  return { get, joy, reset };
+}
+// ---- audio.js ----
+// audio.js — tiny synthesized sound effects (WebAudio), throttled per sound.
+
+function createAudio() {
+  let ctx = null, on = true;
+  const last = {};
+  try { on = localStorage.getItem('sr_sound') !== '0'; } catch (_) {}
+
+  function unlock() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ctx = null; }
+  }
+
+  function tone(f0, f1, dur, type, vol, delay = 0) {
+    if (!ctx || !on) return;
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  const SFX = {
+    hit:     [50,  () => tone(260, 120, 0.05, 'square', 0.025)],
+    kill:    [70,  () => tone(180, 60, 0.08, 'square', 0.03)],
+    gem:     [45,  () => tone(880 + Math.random() * 200, 1500, 0.06, 'triangle', 0.035)],
+    shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
+    throw:   [120, () => tone(300, 500, 0.1, 'triangle', 0.03)],
+    zap:     [120, () => { tone(1200, 80, 0.18, 'sawtooth', 0.035); }],
+    hurt:    [150, () => tone(200, 60, 0.18, 'sawtooth', 0.06)],
+    heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
+    levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
+    chest:   [200, () => { [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.14, 'triangle', 0.05, i * 0.08)); }],
+    boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
+    bossdown:[500, () => { tone(400, 40, 0.6, 'square', 0.06); }],
+    swarm:   [500, () => { tone(600, 200, 0.4, 'triangle', 0.04); }],
+    gameover:[500, () => { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.25, 'square', 0.05, i * 0.2)); }],
+  };
+
+  function play(name) {
+    const s = SFX[name];
+    if (!s || !ctx || !on) return;
+    const now = performance.now();
+    if (last[name] && now - last[name] < s[0]) return;
+    last[name] = now;
+    s[1]();
+  }
+
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem('sr_sound', on ? '1' : '0'); } catch (_) {}
+    return on;
+  }
+
+  return { unlock, play, toggle, get on() { return on; } };
+}
+// ---- main.js ----
+// main.js — browser glue: loop, HUD, menus. Engine-specific; the rest ports.
+
+const $ = id => document.getElementById(id);
+const canvas = $('screen');
+const renderer = createRenderer(canvas);
+const sfx = createAudio();
+const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
+
+const STEP = 1 / 60;
+let mode = 'menu';        // menu | play | choice | pause | over
+let game = null;
+let demo = makeDemo();
+let acc = 0, last = performance.now();
+let shownBuild = -1;
+let best = 0;
+try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
+
+const ICONS = {};
+const icon = name => (ICONS[name] ||= renderer.iconURL(name));
+
+function makeDemo() {
+  const d = createGame(12345, { god: true });
+  d.weapons.length = 0;
+  applyUpgrade(d, { kind: 'weapon', id: 'bolt', level: 1 });
+  applyUpgrade(d, { kind: 'weapon', id: 'orbit', level: 1 });
+  applyUpgrade(d, { kind: 'weapon', id: 'aura', level: 1 });
+  d.t = 150;  // skip ahead so several enemy types appear
+  d.nextSwarm = 1e9; d.nextBoss = 1e9;
+  for (let i = 0; i < 300; i++) stepGame(d, STEP, demoInput(d));
+  return d;
+}
+function demoInput(d) { return { x: Math.cos(d.t * 0.5) * 0.6, y: Math.sin(d.t * 0.7) * 0.4 }; }
+
+function fmt(t) { t = Math.floor(t); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+
+// ---------- screens ----------
+
+function openPanel(html, cls = '') {
+  $('panel').className = 'panel ' + cls;
+  $('overlay').className = cls === 'menu' ? 'low' : '';
+  $('panel').innerHTML = html;
+  $('overlay').hidden = false;
+}
+function closePanel() { $('overlay').hidden = true; $('panel').innerHTML = ''; }
+
+function showMenu() {
+  mode = 'menu';
+  $('hud').hidden = true;
+  openPanel(`
+    <h1>Сумеречный<br>рубеж</h1>
+    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело выжить.</p>
+    <button class="btn" id="startBtn">В бой</button>
+    <p class="hint">Телефон: веди пальцем в любом месте экрана.<br>Компьютер: WASD или стрелки, Esc — пауза.</p>
+    ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
+  `, 'menu');
+  $('startBtn').onclick = startGame;
+}
+
+function startGame() {
+  sfx.unlock();
+  game = createGame();
+  input.reset();
+  acc = 0; shownBuild = -1;
+  closePanel();
+  $('hud').hidden = false;
+  mode = 'play';
+}
+
+function showChoice() {
+  const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
+  const choices = getUpgradeChoices(game, 3);
+  mode = 'choice';
+  input.reset();
+  openPanel(`
+    <h2>${isChest ? 'Сундук стража!' : 'Новый уровень!'}</h2>
+    <p class="sub">${isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
+    <div class="cards">${choices.map((c, i) => {
+      const d = describeChoice(c);
+      return `<button class="card" data-i="${i}">
+        <img src="${icon(d.icon)}" alt="">
+        <span class="cname">${d.name}</span>
+        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : ''}">${d.badge}</span>` : ''}
+        <span class="ctext">${d.text}</span>
+      </button>`;
+    }).join('')}</div>
+  `, 'choice');
+  // short guard so a finger that was steering does not tap a card by accident
+  const cards = [...document.querySelectorAll('.card')];
+  cards.forEach(b => b.disabled = true);
+  setTimeout(() => cards.forEach(b => b.disabled = false), 350);
+  cards.forEach(b => b.onclick = () => {
+    applyUpgrade(game, choices[+b.dataset.i]);
+    if (game.pendingLevels > 0) game.pendingLevels--; else game.pendingChests--;
+    closePanel();
+    mode = 'play';
+    last = performance.now();
+  });
+}
+
+function buildList() {
+  const items = game.weapons.map(w => [WEAPONS[w.id], w.level])
+    .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]));
+  return `<ul class="build">${items.map(([d, lv]) =>
+    `<li><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${lv}</b></li>`).join('')}</ul>`;
+}
+
+function showPause() {
+  mode = 'pause';
+  input.reset();
+  openPanel(`
+    <h2>Пауза</h2>
+    <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
+    ${buildList()}
+    <button class="btn" id="resumeBtn">Продолжить</button>
+    <div class="row2">
+      <button class="btn ghost" id="soundBtn">Звук: ${sfx.on ? 'вкл' : 'выкл'}</button>
+      <button class="btn ghost" id="quitBtn">Заново</button>
+    </div>
+  `, 'pause');
+  $('resumeBtn').onclick = resume;
+  $('soundBtn').onclick = () => { $('soundBtn').textContent = 'Звук: ' + (sfx.toggle() ? 'вкл' : 'выкл'); };
+  $('quitBtn').onclick = startGame;
+}
+function resume() { closePanel(); mode = 'play'; last = performance.now(); }
+
+function showGameOver() {
+  mode = 'over';
+  const rec = game.t > best;
+  if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
+  openPanel(`
+    <h2 class="dead">Ты пал</h2>
+    <div class="stats">
+      <div><b>${fmt(game.t)}</b><span>${rec ? 'новый рекорд' : 'продержался'}</span></div>
+      <div><b>${game.level}</b><span>уровень</span></div>
+      <div><b>${game.kills}</b><span>побеждено</span></div>
+    </div>
+    ${buildList()}
+    <button class="btn" id="againBtn">Ещё раз</button>
+    <button class="btn ghost" id="menuBtn">В меню</button>
+  `, 'over');
+  $('againBtn').onclick = startGame;
+  $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
+}
+
+$('pauseBtn').onclick = () => { if (mode === 'play') showPause(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') showPause(); });
+
+// ---------- HUD ----------
+
+function updateHud() {
+  const g = game;
+  $('xpfill').style.width = (g.xp / g.xpNext * 100).toFixed(1) + '%';
+  $('lvl').textContent = 'Ур. ' + g.level;
+  $('timer').textContent = fmt(g.t);
+  $('kills').textContent = g.kills;
+  if (g.buildVersion !== shownBuild) {
+    shownBuild = g.buildVersion;
+    $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
+      Object.entries(g.passives).map(([id, lv]) => `<span class="slot p"><img src="${icon(PASSIVES[id].icon)}" alt=""><i>${lv}</i></span>`).join('');
+  }
+  const b = g.boss;
+  $('bossbar').hidden = !b;
+  if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
+}
+
+// ---------- loop ----------
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (mode === 'play') {
+    acc += dt;
+    while (acc >= STEP) {
+      stepGame(game, STEP, input.get());
+      acc -= STEP;
+      if (game.over || game.pendingLevels || game.pendingChests) { acc = 0; break; }
+    }
+    for (const ev of game.events) sfx.play(ev);
+    game.events.length = 0;
+    updateHud();
+    if (game.over) showGameOver();
+    else if (game.pendingLevels || game.pendingChests) showChoice();
+  } else if (mode === 'menu') {
+    stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
+    demo.events.length = 0;
+  }
+  const shown = mode === 'menu' ? demo : game;
+  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5);
+  requestAnimationFrame(frame);
+}
+
+$('skull').src = icon('iSkull');
+window.addEventListener('resize', () => renderer.resize());
+showMenu();
+requestAnimationFrame(frame);
+
+// debug/testing handle (harmless in production)
+window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices };
+}</script>
