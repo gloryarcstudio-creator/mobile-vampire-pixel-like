@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..');
 function loadSim() {
   const src = ['config', 'core'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
   // config.js and core.js only declare globals; expose what the bots need.
-  return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, createGame, stepGame, applyUpgrade, getUpgradeChoices, getChestChoices, getEvolutions, evolutionOf, enterEndless };')();
+  return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, createGame, stepGame, applyUpgrade, getUpgradeChoices, getChestChoices, getEvolutions, evolutionOf, enterEndless, closeShop };')();
 }
 
 function fleeInput(S, s, altars) {
@@ -101,6 +101,7 @@ function runJob(job) {
   while (!s.over && s.t < job.tmax) {
     S.stepGame(s, 1 / 60, job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars));
     if (s.events.includes('vow')) sworn++;
+    if (s.shop) S.closeShop(s);   // the bot never buys: if it wanders onto the merchant he just moves on
     if (job.endless && s.won && !s.endless) S.enterEndless(s);   // stay for Вечная ночь
     while (s.pendingLevels || s.pendingChests) {
       if (s.pendingLevels) { S.applyUpgrade(s, pick()); s.pendingLevels--; }

@@ -1790,6 +1790,45 @@ function mkAltarStone(f) {
   PF.line(p, 4, 20, 6, 21, R.stone[1]); PF.line(p, 11, 5, 12, 7, R.stone[3]);
   return PF.outline(p, { color: '#14121e' });
 }
+// Странствующий торговец: an old peddler under a wide-brimmed hat, grey beard, patched travelling cloak, a tall pack
+// heaped with a rolled rug, a pot and bundles, a staff with a lantern hanging from it (frame 1: the flame flickers)
+const PEDDLER = ['#1e140e', '#3a2616', '#5c3c22', '#80583a', '#a87e58'];
+const PATCH = ['#1a2a3a', '#2a4460', '#3e6488', '#5a88b0'];
+function mkTrader(f) {
+  const p = PF.create(26, 30);
+  // the tall pack behind: a frame of poles, a rolled rug across the top, a copper pot, bundles
+  PF.line(p, 4, 6, 4, 25, R.wood[1]); PF.line(p, 11, 6, 11, 23, R.wood[1]);
+  PF.box(p, 3.5, 9.5, 9, 13, R.leather, { r: 1, flat: 0.4 });
+  for (const y of [12, 16, 20]) PF.line(p, 4, y, 11.5, y, R.leather[1]);
+  PF.capsule(p, 2, 8.5, 10.5, 8.5, 2.1, 2.1, R.red.slice(0, 4), { bias: 0.4 }); PF.line(p, 3, 7.5, 10, 7.5, R.red[2]);
+  for (const x of [4, 7, 10]) PF.px(p, x, 9.5, R.gold[2]);
+  PF.ellipse(p, 2, 8.5, 1.2, 2, R.red.slice(1, 4), { rim: false }); PF.px(p, 2, 8.5, R.red[0]);   // the rolled end
+  PF.ellipse(p, 5, 13.5, 2.4, 2.2, R.rust, { bias: 0.4 }); PF.px(p, 4.2, 12.6, R.rust[3]);   // the copper pot
+  PF.box(p, 7.5, 17.5, 4.5, 3.5, PATCH, { r: 0.6, flat: 0.5 });   // a blue bundle
+  // staff with a lantern on a hook, held out in front
+  PF.line(p, 21.5, 28, 21.5, 4, R.wood[2]); PF.line(p, 21.5, 4, 24, 4, R.wood[2]);
+  PF.line(p, 24, 4, 24, 6, R.steel[1]);
+  PF.box(p, 22.5, 6.5, 3, 4, R.steel.slice(0, 3), { r: 0.5, rim: false, flat: 0.6 });
+  PF.px(p, 24, 8, f === 1 ? R.ember[3] : R.ember[4]); PF.px(p, 24, 9, R.ember[2]);
+  // boots and a long cloak
+  PF.ellipse(p, 11.5, 28.4, 2.3, 1.2, R.leather); PF.ellipse(p, 16, 28.4, 2.3, 1.2, R.leather);
+  PF.poly(p, [[10, 13], [18, 13], [19.6, 27.6], [8.4, 27.6]], PEDDLER, { vShade: 0.6, bias: 0.35 });
+  PF.box(p, 15.5, 21.5, 3, 3, PATCH, { rim: false, flat: 0.6 }); PF.px(p, 16, 22, PATCH[3]);   // a patch
+  PF.line(p, 10, 19, 18.6, 19, R.leather[1]); PF.ellipse(p, 12, 21, 1.5, 1.6, R.gold, { rim: false });   // belt and coin purse
+  // arm out to the staff
+  PF.capsule(p, 17, 14.5, 20.6, 17, 1.6, 1.4, PEDDLER, { bias: 0.3 }); PF.ellipse(p, 21.3, 17, 1.3, 1.3, R.skin);
+  // face, a long grey beard, the wide hat with a feather
+  PF.ellipse(p, 15.3, 10.2, 2.8, 3, R.skin);
+  PF.poly(p, [[12.6, 11.4], [18.2, 11.2], [17.4, 16.6], [15.2, 18.4], [13.2, 15.6]], R.bone.slice(0, 4), { bias: 0.4 });
+  PF.line(p, 14.6, 11.6, 17.8, 11.4, R.bone[3]);
+  PF.px(p, 16.2, 9.8, INK); PF.px(p, 18.2, 10.8, R.skin[1]);
+  PF.ellipse(p, 14.5, 7, 7.5, 1.7, PEDDLER, { bias: 0.4 });   // brim
+  PF.poly(p, [[11.5, 7], [12.5, 2.5], [16.5, 2], [17.5, 7]], PEDDLER, { bias: 0.35 });   // crown
+  PF.line(p, 11.8, 6, 17.2, 6, R.red[2]);   // hatband
+  PF.line(p, 12, 5, 9.5, 1, R.gold[3]); PF.px(p, 10, 2, R.gold[2]);   // feather
+  return PF.outline(p);
+}
+
 function mkAltarGem(f) {
   const p = PF.create(9, 13), rc = f === 1 ? R.arcane : ['#2a2240', '#4a3c70', '#7a68a8', '#b0a0d8', '#e0d8f4'];
   PF.poly(p, [[4.5, 0.5], [8, 6], [4.5, 12.5], [1, 6]], rc.slice(0, 4), { flat: 0.2 });
@@ -1941,6 +1980,7 @@ const SPRITES = {
   bogLamp:  { n: 4, make: mkBogLamp },
   altarDais:  { n: 2, make: mkAltarDais },
   altarStone: { n: 2, make: mkAltarStone },
+  trader:   { n: 2, make: mkTrader },
   altarGem:   { n: 2, make: mkAltarGem },
   scroll:   { n: 1, make: mkScroll },
   sickle:   { n: 1, make: mkSickle },

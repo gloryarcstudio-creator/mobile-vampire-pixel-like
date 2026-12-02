@@ -629,6 +629,44 @@ function chestScene(evoIcon, done) {
   requestAnimationFrame(tick);
 }
 
+// Странствующий торговец: the run waits while his wares are open; gold spent here never reaches the purse
+function showShop() {
+  mode = 'shop';
+  input.reset();
+  persistRun();
+  openPanel(`
+    <h2>Торговец</h2>
+    <p class="sub" id="shopSub"></p>
+    <div class="cards" id="wares"></div>
+    <button class="btn ghost" id="leaveBtn">Уйти</button>
+  `, 'choice');
+  const draw = guard => {
+    const sh = game.shop;
+    if (!sh) return;
+    $('shopSub').innerHTML = `Золото забега: <b class="gold">${game.gold}</b>. Что потратишь здесь, не попадёт в кошелёк`;
+    $('wares').innerHTML = sh.wares.map(id => {
+      const w = CONFIG.trader.wares[id], price = warePrice(game, id), sold = sh.sold.includes(id), short = !sold && game.gold < price;
+      return `<button class="card ware" data-id="${id}" ${sold || short ? 'disabled' : ''}>
+        <img src="${icon(w.icon)}" alt="">
+        <span class="cname">${w.name}</span>
+        <span class="badge price${short ? ' short' : ''}">${sold ? 'Куплено' : `<img src="${icon('iCoin')}" alt="">${price}`}</span>
+        <span class="ctext">${w.text}</span>
+      </button>`;
+    }).join('');
+    const cards = [...document.querySelectorAll('.ware')];
+    if (guard) { cards.forEach(b => b.dataset.lock = '1'); setTimeout(() => cards.forEach(b => delete b.dataset.lock), guard); }   // a steering finger must not buy by accident
+    cards.forEach(b => b.onclick = () => {
+      if (b.dataset.lock || !buyWare(game, b.dataset.id)) return;
+      handleEvents(); updateHud(); persistRun(); draw(150);
+    });
+  };
+  draw(350);
+  $('leaveBtn').onclick = () => {
+    closeShop(game); handleEvents();
+    closePanel(); mode = 'play'; last = performance.now(); persistRun();
+  };
+}
+
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
   const fresh = !game.offer;   // a reload shows the same cards again without the opening scene
@@ -1003,6 +1041,7 @@ const BANNERS = {
   tide: ['Прилив! Трясина разливается', 'boss'],
   tideend: ['Вода спадает', ''],
   alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
+  trader: ['Пришёл торговец! Ищи стрелку', 'good'],
   alarmend: ['Набат стих', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
@@ -1047,6 +1086,7 @@ function handleEvents() {
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
+    else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
@@ -1072,6 +1112,7 @@ function frame(now) {
     handleEvents();
     updateHud();
     if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); dropSavedRun(); }
+    else if (game.shop) showShop();
     else if (game.pendingLevels || game.pendingChests) {
       // let the level-up shockwave play out briefly before the cards appear
       if (burstT < 0) burstT = 0.35;
@@ -1107,4 +1148,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy };
+window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice };

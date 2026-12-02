@@ -32,6 +32,7 @@ function createGame(seed, opts = {}) {
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
+    trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0,   // Странствующий торговец
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
@@ -141,6 +142,7 @@ function stepGame(s, dt, input) {
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
+  traderSystem(s, dt);
   meteorSystem(s, dt);
   blizzardSystem(s, dt);
   tideSystem(s, dt);
@@ -1386,6 +1388,62 @@ function altarSystem(s, dt) {
   s.altarT = 5;   // all spots were wet: try again a little later
 }
 
+// Странствующий торговец: placed like the altar (from the run's bog hash, no rng, so bot runs stay the same)
+function traderSystem(s, dt) {
+  const T = CONFIG.trader, h = s.hero, tr = s.trader;
+  if (s.shop) return;   // the browser pauses the run while the wares are open
+  if (tr) {
+    tr.age += dt;
+    if (Math.hypot(tr.x - h.x, tr.y - (h.y + CONFIG.bog.foot)) < T.r) { tr.charge += dt; if (tr.charge >= T.hold) openShop(s); }
+    else tr.charge = Math.max(0, tr.charge - dt * 2);
+    if (!s.shop && tr.charge === 0 && (tr.age > T.life || (s.finale && !s.endless))) traderLeaves(s);
+    return;
+  }
+  if ((s.finale && !s.endless) || s.t < s.traderT) return;
+  s.traderN++;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {
+    const u = bogHash(s.bogSeed, 500 + s.traderN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2.6 : u * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 30;
+    const x = h.x + c * R, y = h.y + sn * R;
+    if (bogAt(s, x, y) || bogAt(s, x + T.r, y) || bogAt(s, x - T.r, y)) continue;
+    if (s.altar && Math.hypot(s.altar.x - x, s.altar.y - y) < 40) continue;
+    s.trader = { x, y, age: 0, charge: 0, n: s.traderN };
+    s.events.push('trader');
+    return;
+  }
+  s.traderT = s.t + 5;   // all spots were wet: try again a little later
+}
+function traderLeaves(s) {
+  const tr = s.trader;
+  if (tr) addFx(s, { type: 'puff', x: tr.x, y: tr.y, r: 12, t: 0, life: 0.5 });
+  s.trader = null; s.shop = null; s.traderT = s.t + CONFIG.trader.every;
+}
+function openShop(s) {
+  s.shop = { wares: Object.keys(CONFIG.trader.wares), sold: [] };
+  s.events.push('shop');
+}
+const warePrice = (s, id) => { const w = CONFIG.trader.wares[id]; return Math.round(w.base + w.perMin * s.t / 60); };
+// buys one ware with this run's gold; false when there is no shop, it is sold out or the purse is short
+function buyWare(s, id) {
+  const sh = s.shop, w = CONFIG.trader.wares[id], h = s.hero;
+  if (!sh || !w || sh.sold.includes(id)) return false;
+  const price = warePrice(s, id);
+  if (s.gold < price) return false;
+  s.gold -= price; sh.sold.push(id); s.traderBuys++;
+  if (id === 'potion') { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.5); s.events.push('heal'); }
+  else if (id === 'tome') gainXp(s, s.xpNext - s.xp);
+  else if (id === 'dice') { s.rerollsUsed--; s.banishesUsed--; }
+  else if (id === 'dust') {
+    for (const g of s.gems) { g.mag = true; g.age = 0; }
+    for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
+  }
+  s.events.push('buy');
+  return true;
+}
+function closeShop(s) { if (s.shop) { traderLeaves(s); s.events.push('traderbye'); } }
+
 function swearVow(s) {
   const A = CONFIG.altar, a = s.altar;
   const need = Math.max(A.minNeed, Math.round(s.kps * A.time * A.need / 5) * 5);
@@ -1708,6 +1766,7 @@ function loadRun(json) {
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
@@ -1732,7 +1791,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids

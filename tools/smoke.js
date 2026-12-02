@@ -153,7 +153,8 @@ const META = {
   check('Боевой молот бьёт и отбрасывает, «Раскол земли» пускает трещины', hammer.a.up && hammer.a.hurt >= 30 && hammer.a.pushed > 1 && hammer.b.cracks >= 3, JSON.stringify(hammer));
 
   // Огненный дождь: a shower begins on cue, marks fall around the hero, the banner names it, stones land
-  await game(() => { const g = window.__sr.game; g.rainT = g.t; });
+  // (no elites from here on: an elite falling mid-check would put its own banner over the one checked)
+  await game(() => { const g = window.__sr.game; g.nextElite = 1e9; for (const e of g.enemies) if (e.elite) e.dead = true; g.rainT = g.t; });
   await wait(700);
   const rain = await game(() => { const g = window.__sr.game;
     return { on: g.raining, marks: g.hazards.filter(z => z.kind === 'meteor').length, banner: document.getElementById('banner').textContent }; });
@@ -185,6 +186,32 @@ const META = {
   for (let i = 0; i < 40 && !trampled; i++) { await wait(200); trampled = await game(() => window.__sr.game.trampled); }
   await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; });
   check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled }));
+
+  // Странствующий торговец: he comes, the hero stands by him, the wares open over a paused run, a potion is bought
+  // with run gold, leaving sends him off. Level-up cards would pause the run first, so take any that are open
+  // and stop new levels for the rest of these checks
+  const clearCards = async () => {
+    for (let i = 0; i < 4 && await game(() => !!document.querySelector('.card[data-i="0"]')); i++) { await p.tap('.card[data-i="0"]'); await wait(300); }
+    await game(() => { const g = window.__sr.game; g.pendingLevels = 0; g.pendingChests = 0; g.xp = 0; g.xpNext = 1e9; });
+  };
+  await clearCards();
+  await game(() => { const g = window.__sr.game; g.gold = 200; g.hero.hp = Math.min(g.hero.hp, 30); g.traderT = g.t; });
+  await wait(400);
+  await game(() => { const g = window.__sr.game, tr = g.trader, h = g.hero; if (tr) { h.x = tr.x; h.y = tr.y - 3; } });
+  let shopOpen = false;
+  for (let i = 0; i < 20 && !shopOpen; i++) { await wait(150); shopOpen = await game(() => !!document.querySelector('.ware')); }
+  const t0 = await game(() => window.__sr.game.t);
+  await wait(300);
+  const paused = await game(t0 => window.__sr.game.t === t0, t0);
+  const price = await game(() => window.__sr.warePrice(window.__sr.game, 'potion')), gold0 = await game(() => window.__sr.game.gold);   // coins picked up on the way count too
+  if (shopOpen) { await p.tap('.ware[data-id="potion"]'); await wait(250); }
+  const bought = await game(() => { const g = window.__sr.game; return { gold: g.gold, sold: g.shop ? g.shop.sold.join() : '', buys: g.traderBuys }; });
+  if (shopOpen) { await p.tap('#leaveBtn'); await wait(300); }
+  const gone = await game(() => { const g = window.__sr.game; return !g.shop && !g.trader && !document.querySelector('.ware'); });
+  await game(() => { window.__sr.game.traderT = 1e9; });
+  await clearCards();   // a bought Свиток знаний leaves level-up cards behind
+  check('торговец: лавка на паузе, покупка за золото забега, уходит', shopOpen && paused && bought.gold === gold0 - price && bought.sold === 'potion' && gone,
+    JSON.stringify({ shopOpen, paused, price, gold0, ...bought, gone }));
 
   // Набат: the bell tolls, foes rush, an armored knight's plate soaks small hits, a kill drops double experience
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.alarmT = g.t;

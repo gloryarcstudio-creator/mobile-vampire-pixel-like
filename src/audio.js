@@ -171,6 +171,10 @@ function createAudio() {
     herdwarn:[600, () => hooves(1.5, 0.02, 0.07)],   // hooves drum closer while the lane is marked
     herdgo:  [600, () => hooves(1.5, 0.09, 0.04)],   // and thunder past
     tide:    [1500, () => { howl(2.2, 0.05); [196, 147, 110].forEach((f, i) => tone(f, f * 0.7, 0.7, 'sine', 0.05, i * 0.25)); }],   // the mire rises: a deep, wet swell
+    trader:  [900, () => [1318, 1568, 2093].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.025, i * 0.09))],   // a merchant's little bell
+    shop:    [400, () => { tone(660, 990, 0.12, 'triangle', 0.03); tone(990, 1320, 0.14, 'triangle', 0.025, 0.08); }],
+    buy:     [120, () => { [1320, 1760, 2200].forEach((f, i) => tone(f, f * 1.05, 0.07, 'square', 0.02, i * 0.05)); }],   // coins on the counter
+    traderbye: [400, () => tone(1046, 784, 0.3, 'triangle', 0.02)],
     alarm:   [1500, () => bell(1)],   // Набат: the outpost bell
     toll:    [900, () => bell(0.6)],
     clank:   [90, () => { tone(1900, 1500, 0.04, 'square', 0.01); tone(2600, 2300, 0.05, 'triangle', 0.008, 0.005); }],   // a blow glances off rusty plate

@@ -591,6 +591,27 @@ function createRenderer(canvas) {
       }
     }
 
+    const tr = s.trader;   // Странствующий торговец: a rug spread on the ground, a ring that fills while the hero stands by
+    if (tr) {
+      const cx = X(tr.x), cy = Y(tr.y);
+      if (cx > -40 && cy > -40 && cx < W + 40 && cy < H + 40) {
+        pxEllipse(l, cx, cy, 18, 7, '#5a1a24'); pxEllipse(l, cx, cy, 15, 5.5, '#8a2a34');
+        l.fillStyle = '#eaa92e'; for (let i = -12; i <= 12; i += 6) l.fillRect(cx + i, cy - 1, 2, 1);
+        const T = CONFIG.trader;
+        if (tr.charge > 0) {
+          const k = Math.min(1, tr.charge / T.hold);
+          l.strokeStyle = 'rgba(18,10,28,0.45)'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, 22, 10, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = '#ffd54a'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, 22, 10, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); l.stroke();
+        } else {
+          const k = (s.t * 0.8) % 1;
+          l.strokeStyle = `rgba(255,213,74,${(0.5 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy - k * 4, 20 + k * 6, 9 + k * 2.5, 0, 0, Math.PI * 2); l.stroke();
+        }
+      }
+    }
+
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
       if (s.over) break;
@@ -752,6 +773,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
+    if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     actors.push(h);
@@ -819,6 +841,17 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
         spr('stag', fr - 1, sx - dir * 6, sy, dir < 0, false, 0.18);
         spr('stag', fr, sx, sy, dir < 0, false, 0.92);
+        continue;
+      }
+      if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
+        const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
+        if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
+        const fl = Math.floor(s.t * 6 + tr.n) % 2, bob = Math.round(Math.sin(s.t * 3) * 1.5), flip = h.x < tr.x;
+        spr('trader', fl, sx, sy, flip);
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + (flip ? -11 : 11), sy - 6, 10, 'rgba(255,190,90,A)', 0.35 + fl * 0.1);
+        l.globalCompositeOperation = 'source-over';
+        spr('coin', Math.floor(s.t * 8) % 4, sx, sy - 22 + bob);
         continue;
       }
       if (a.altarStone) {   // the standing stone at the back of the dais, a crystal bobbing over it
@@ -1041,6 +1074,7 @@ function createRenderer(canvas) {
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
+        if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const p of s.projectiles) {
@@ -1249,6 +1283,7 @@ function createRenderer(canvas) {
     };
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 16);
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
+    if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (dim > 0) { l.fillStyle = `rgba(30,4,16,${dim * 0.6})`; l.fillRect(0, 0, W, H); }
 
     // virtual joystick: two DOM circles, crisp at any pixel ratio

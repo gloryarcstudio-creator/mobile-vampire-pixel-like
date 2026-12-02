@@ -152,6 +152,11 @@ h2.dead{color:var(--red)}
 .badge.new{background:var(--teal);color:var(--edge)}
 .badge.evo{background:var(--gold);color:#2a1606}
 .chint{grid-column:2/4;font-size:13px;color:var(--teal)}
+.badge.price{display:flex;align-items:center;gap:5px;color:var(--gold);font-size:10px}
+.card .badge img{grid-row:auto;width:12px;height:12px;padding:0;background:none}
+.badge.price.short{color:#ff8a7a}
+.ware .ctext{grid-column:2/4}
+#shopSub b{color:var(--gold)}
 .btn.night{background:#5a1430;color:#ffe0e6;box-shadow:inset 0 -5px 0 #2e0818,inset 0 0 0 2px #b03a58}
 .ntip{margin:6px 4px 0;font-size:13px;line-height:1.4;color:var(--mute)}
 .tweak{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -381,6 +386,15 @@ const CONFIG = {
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
   meteor: { first: 210, every: 150, dur: 12, rate: 1.4, fall: 1.1, r: 13, hurt: 14, foe: 45, aim: 0.45, lead: 0.9, spread: 85, near: 45,
             ember: { r: 8, life: 2.5, dmg: 3 } },
+  // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
+  // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
+  trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
+    wares: {
+      potion: { name: 'Целебный отвар', icon: 'potion', text: 'Лечит половину здоровья', base: 20, perMin: 2 },
+      tome:   { name: 'Свиток знаний',  icon: 'iBook',   text: 'Сразу новый уровень', base: 40, perMin: 6 },
+      dice:   { name: 'Кость удачи',    icon: 'iDice',   text: '+1 переброс и +1 изгнание карточек', base: 30, perMin: 0 },
+      dust:   { name: 'Звёздная пыль',  icon: 'iMagnet', text: 'Все кристаллы и монеты летят к тебе', base: 15, perMin: 1 },
+    } },
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -781,6 +795,7 @@ const TIPS = {
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  trader: { run: true, text: 'За краем экрана ждёт торговец. Подойди к нему: зелье, свиток и другое за золото этого забега' },
   alarm:  { run: true, text: 'Набат: враги бегут быстрее, зато опыта с них вдвое. Самое время собирать кристаллы' },
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
@@ -812,6 +827,7 @@ const ACHIEVEMENTS = {
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
   winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
   winMarsh:  { name: 'Хозяин топи',      text: 'Победи Владыку в Туманной топи',         stat: 'wonMarsh',   goal: 1,    gold: 300 },
+  trader:    { name: 'Щедрый гость',     text: 'Купи у торговца 3 товара за один забег',  stat: 'traderBuys', goal: 3,    gold: 100 },
   winRuins:  { name: 'Хозяин заставы',   text: 'Победи Владыку на Павшей заставе',       stat: 'wonRuins',   goal: 1,    gold: 350 },
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
@@ -2778,6 +2794,45 @@ function mkAltarStone(f) {
   PF.line(p, 4, 20, 6, 21, R.stone[1]); PF.line(p, 11, 5, 12, 7, R.stone[3]);
   return PF.outline(p, { color: '#14121e' });
 }
+// Странствующий торговец: an old peddler under a wide-brimmed hat, grey beard, patched travelling cloak, a tall pack
+// heaped with a rolled rug, a pot and bundles, a staff with a lantern hanging from it (frame 1: the flame flickers)
+const PEDDLER = ['#1e140e', '#3a2616', '#5c3c22', '#80583a', '#a87e58'];
+const PATCH = ['#1a2a3a', '#2a4460', '#3e6488', '#5a88b0'];
+function mkTrader(f) {
+  const p = PF.create(26, 30);
+  // the tall pack behind: a frame of poles, a rolled rug across the top, a copper pot, bundles
+  PF.line(p, 4, 6, 4, 25, R.wood[1]); PF.line(p, 11, 6, 11, 23, R.wood[1]);
+  PF.box(p, 3.5, 9.5, 9, 13, R.leather, { r: 1, flat: 0.4 });
+  for (const y of [12, 16, 20]) PF.line(p, 4, y, 11.5, y, R.leather[1]);
+  PF.capsule(p, 2, 8.5, 10.5, 8.5, 2.1, 2.1, R.red.slice(0, 4), { bias: 0.4 }); PF.line(p, 3, 7.5, 10, 7.5, R.red[2]);
+  for (const x of [4, 7, 10]) PF.px(p, x, 9.5, R.gold[2]);
+  PF.ellipse(p, 2, 8.5, 1.2, 2, R.red.slice(1, 4), { rim: false }); PF.px(p, 2, 8.5, R.red[0]);   // the rolled end
+  PF.ellipse(p, 5, 13.5, 2.4, 2.2, R.rust, { bias: 0.4 }); PF.px(p, 4.2, 12.6, R.rust[3]);   // the copper pot
+  PF.box(p, 7.5, 17.5, 4.5, 3.5, PATCH, { r: 0.6, flat: 0.5 });   // a blue bundle
+  // staff with a lantern on a hook, held out in front
+  PF.line(p, 21.5, 28, 21.5, 4, R.wood[2]); PF.line(p, 21.5, 4, 24, 4, R.wood[2]);
+  PF.line(p, 24, 4, 24, 6, R.steel[1]);
+  PF.box(p, 22.5, 6.5, 3, 4, R.steel.slice(0, 3), { r: 0.5, rim: false, flat: 0.6 });
+  PF.px(p, 24, 8, f === 1 ? R.ember[3] : R.ember[4]); PF.px(p, 24, 9, R.ember[2]);
+  // boots and a long cloak
+  PF.ellipse(p, 11.5, 28.4, 2.3, 1.2, R.leather); PF.ellipse(p, 16, 28.4, 2.3, 1.2, R.leather);
+  PF.poly(p, [[10, 13], [18, 13], [19.6, 27.6], [8.4, 27.6]], PEDDLER, { vShade: 0.6, bias: 0.35 });
+  PF.box(p, 15.5, 21.5, 3, 3, PATCH, { rim: false, flat: 0.6 }); PF.px(p, 16, 22, PATCH[3]);   // a patch
+  PF.line(p, 10, 19, 18.6, 19, R.leather[1]); PF.ellipse(p, 12, 21, 1.5, 1.6, R.gold, { rim: false });   // belt and coin purse
+  // arm out to the staff
+  PF.capsule(p, 17, 14.5, 20.6, 17, 1.6, 1.4, PEDDLER, { bias: 0.3 }); PF.ellipse(p, 21.3, 17, 1.3, 1.3, R.skin);
+  // face, a long grey beard, the wide hat with a feather
+  PF.ellipse(p, 15.3, 10.2, 2.8, 3, R.skin);
+  PF.poly(p, [[12.6, 11.4], [18.2, 11.2], [17.4, 16.6], [15.2, 18.4], [13.2, 15.6]], R.bone.slice(0, 4), { bias: 0.4 });
+  PF.line(p, 14.6, 11.6, 17.8, 11.4, R.bone[3]);
+  PF.px(p, 16.2, 9.8, INK); PF.px(p, 18.2, 10.8, R.skin[1]);
+  PF.ellipse(p, 14.5, 7, 7.5, 1.7, PEDDLER, { bias: 0.4 });   // brim
+  PF.poly(p, [[11.5, 7], [12.5, 2.5], [16.5, 2], [17.5, 7]], PEDDLER, { bias: 0.35 });   // crown
+  PF.line(p, 11.8, 6, 17.2, 6, R.red[2]);   // hatband
+  PF.line(p, 12, 5, 9.5, 1, R.gold[3]); PF.px(p, 10, 2, R.gold[2]);   // feather
+  return PF.outline(p);
+}
+
 function mkAltarGem(f) {
   const p = PF.create(9, 13), rc = f === 1 ? R.arcane : ['#2a2240', '#4a3c70', '#7a68a8', '#b0a0d8', '#e0d8f4'];
   PF.poly(p, [[4.5, 0.5], [8, 6], [4.5, 12.5], [1, 6]], rc.slice(0, 4), { flat: 0.2 });
@@ -2929,6 +2984,7 @@ const SPRITES = {
   bogLamp:  { n: 4, make: mkBogLamp },
   altarDais:  { n: 2, make: mkAltarDais },
   altarStone: { n: 2, make: mkAltarStone },
+  trader:   { n: 2, make: mkTrader },
   altarGem:   { n: 2, make: mkAltarGem },
   scroll:   { n: 1, make: mkScroll },
   sickle:   { n: 1, make: mkSickle },
@@ -2977,6 +3033,7 @@ function createGame(seed, opts = {}) {
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
+    trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0,   // Странствующий торговец
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
@@ -3086,6 +3143,7 @@ function stepGame(s, dt, input) {
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
+  traderSystem(s, dt);
   meteorSystem(s, dt);
   blizzardSystem(s, dt);
   tideSystem(s, dt);
@@ -4331,6 +4389,62 @@ function altarSystem(s, dt) {
   s.altarT = 5;   // all spots were wet: try again a little later
 }
 
+// Странствующий торговец: placed like the altar (from the run's bog hash, no rng, so bot runs stay the same)
+function traderSystem(s, dt) {
+  const T = CONFIG.trader, h = s.hero, tr = s.trader;
+  if (s.shop) return;   // the browser pauses the run while the wares are open
+  if (tr) {
+    tr.age += dt;
+    if (Math.hypot(tr.x - h.x, tr.y - (h.y + CONFIG.bog.foot)) < T.r) { tr.charge += dt; if (tr.charge >= T.hold) openShop(s); }
+    else tr.charge = Math.max(0, tr.charge - dt * 2);
+    if (!s.shop && tr.charge === 0 && (tr.age > T.life || (s.finale && !s.endless))) traderLeaves(s);
+    return;
+  }
+  if ((s.finale && !s.endless) || s.t < s.traderT) return;
+  s.traderN++;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {
+    const u = bogHash(s.bogSeed, 500 + s.traderN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2.6 : u * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 30;
+    const x = h.x + c * R, y = h.y + sn * R;
+    if (bogAt(s, x, y) || bogAt(s, x + T.r, y) || bogAt(s, x - T.r, y)) continue;
+    if (s.altar && Math.hypot(s.altar.x - x, s.altar.y - y) < 40) continue;
+    s.trader = { x, y, age: 0, charge: 0, n: s.traderN };
+    s.events.push('trader');
+    return;
+  }
+  s.traderT = s.t + 5;   // all spots were wet: try again a little later
+}
+function traderLeaves(s) {
+  const tr = s.trader;
+  if (tr) addFx(s, { type: 'puff', x: tr.x, y: tr.y, r: 12, t: 0, life: 0.5 });
+  s.trader = null; s.shop = null; s.traderT = s.t + CONFIG.trader.every;
+}
+function openShop(s) {
+  s.shop = { wares: Object.keys(CONFIG.trader.wares), sold: [] };
+  s.events.push('shop');
+}
+const warePrice = (s, id) => { const w = CONFIG.trader.wares[id]; return Math.round(w.base + w.perMin * s.t / 60); };
+// buys one ware with this run's gold; false when there is no shop, it is sold out or the purse is short
+function buyWare(s, id) {
+  const sh = s.shop, w = CONFIG.trader.wares[id], h = s.hero;
+  if (!sh || !w || sh.sold.includes(id)) return false;
+  const price = warePrice(s, id);
+  if (s.gold < price) return false;
+  s.gold -= price; sh.sold.push(id); s.traderBuys++;
+  if (id === 'potion') { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.5); s.events.push('heal'); }
+  else if (id === 'tome') gainXp(s, s.xpNext - s.xp);
+  else if (id === 'dice') { s.rerollsUsed--; s.banishesUsed--; }
+  else if (id === 'dust') {
+    for (const g of s.gems) { g.mag = true; g.age = 0; }
+    for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
+  }
+  s.events.push('buy');
+  return true;
+}
+function closeShop(s) { if (s.shop) { traderLeaves(s); s.events.push('traderbye'); } }
+
 function swearVow(s) {
   const A = CONFIG.altar, a = s.altar;
   const need = Math.max(A.minNeed, Math.round(s.kps * A.time * A.need / 5) * 5);
@@ -4653,6 +4767,7 @@ function loadRun(json) {
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
@@ -4677,7 +4792,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -5383,6 +5498,27 @@ function createRenderer(canvas) {
       }
     }
 
+    const tr = s.trader;   // Странствующий торговец: a rug spread on the ground, a ring that fills while the hero stands by
+    if (tr) {
+      const cx = X(tr.x), cy = Y(tr.y);
+      if (cx > -40 && cy > -40 && cx < W + 40 && cy < H + 40) {
+        pxEllipse(l, cx, cy, 18, 7, '#5a1a24'); pxEllipse(l, cx, cy, 15, 5.5, '#8a2a34');
+        l.fillStyle = '#eaa92e'; for (let i = -12; i <= 12; i += 6) l.fillRect(cx + i, cy - 1, 2, 1);
+        const T = CONFIG.trader;
+        if (tr.charge > 0) {
+          const k = Math.min(1, tr.charge / T.hold);
+          l.strokeStyle = 'rgba(18,10,28,0.45)'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, 22, 10, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = '#ffd54a'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, 22, 10, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); l.stroke();
+        } else {
+          const k = (s.t * 0.8) % 1;
+          l.strokeStyle = `rgba(255,213,74,${(0.5 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy - k * 4, 20 + k * 6, 9 + k * 2.5, 0, 0, Math.PI * 2); l.stroke();
+        }
+      }
+    }
+
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
       if (s.over) break;
@@ -5544,6 +5680,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
+    if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     actors.push(h);
@@ -5611,6 +5748,17 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
         spr('stag', fr - 1, sx - dir * 6, sy, dir < 0, false, 0.18);
         spr('stag', fr, sx, sy, dir < 0, false, 0.92);
+        continue;
+      }
+      if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
+        const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
+        if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
+        const fl = Math.floor(s.t * 6 + tr.n) % 2, bob = Math.round(Math.sin(s.t * 3) * 1.5), flip = h.x < tr.x;
+        spr('trader', fl, sx, sy, flip);
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + (flip ? -11 : 11), sy - 6, 10, 'rgba(255,190,90,A)', 0.35 + fl * 0.1);
+        l.globalCompositeOperation = 'source-over';
+        spr('coin', Math.floor(s.t * 8) % 4, sx, sy - 22 + bob);
         continue;
       }
       if (a.altarStone) {   // the standing stone at the back of the dais, a crystal bobbing over it
@@ -5833,6 +5981,7 @@ function createRenderer(canvas) {
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
+        if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const p of s.projectiles) {
@@ -6041,6 +6190,7 @@ function createRenderer(canvas) {
     };
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 16);
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
+    if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (dim > 0) { l.fillStyle = `rgba(30,4,16,${dim * 0.6})`; l.fillRect(0, 0, W, H); }
 
     // virtual joystick: two DOM circles, crisp at any pixel ratio
@@ -6322,6 +6472,10 @@ function createAudio() {
     herdwarn:[600, () => hooves(1.5, 0.02, 0.07)],   // hooves drum closer while the lane is marked
     herdgo:  [600, () => hooves(1.5, 0.09, 0.04)],   // and thunder past
     tide:    [1500, () => { howl(2.2, 0.05); [196, 147, 110].forEach((f, i) => tone(f, f * 0.7, 0.7, 'sine', 0.05, i * 0.25)); }],   // the mire rises: a deep, wet swell
+    trader:  [900, () => [1318, 1568, 2093].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.025, i * 0.09))],   // a merchant's little bell
+    shop:    [400, () => { tone(660, 990, 0.12, 'triangle', 0.03); tone(990, 1320, 0.14, 'triangle', 0.025, 0.08); }],
+    buy:     [120, () => { [1320, 1760, 2200].forEach((f, i) => tone(f, f * 1.05, 0.07, 'square', 0.02, i * 0.05)); }],   // coins on the counter
+    traderbye: [400, () => tone(1046, 784, 0.3, 'triangle', 0.02)],
     alarm:   [1500, () => bell(1)],   // Набат: the outpost bell
     toll:    [900, () => bell(0.6)],
     clank:   [90, () => { tone(1900, 1500, 0.04, 'square', 0.01); tone(2600, 2300, 0.05, 'triangle', 0.008, 0.005); }],   // a blow glances off rusty plate
@@ -7033,6 +7187,44 @@ function chestScene(evoIcon, done) {
   requestAnimationFrame(tick);
 }
 
+// Странствующий торговец: the run waits while his wares are open; gold spent here never reaches the purse
+function showShop() {
+  mode = 'shop';
+  input.reset();
+  persistRun();
+  openPanel(`
+    <h2>Торговец</h2>
+    <p class="sub" id="shopSub"></p>
+    <div class="cards" id="wares"></div>
+    <button class="btn ghost" id="leaveBtn">Уйти</button>
+  `, 'choice');
+  const draw = guard => {
+    const sh = game.shop;
+    if (!sh) return;
+    $('shopSub').innerHTML = `Золото забега: <b class="gold">${game.gold}</b>. Что потратишь здесь, не попадёт в кошелёк`;
+    $('wares').innerHTML = sh.wares.map(id => {
+      const w = CONFIG.trader.wares[id], price = warePrice(game, id), sold = sh.sold.includes(id), short = !sold && game.gold < price;
+      return `<button class="card ware" data-id="${id}" ${sold || short ? 'disabled' : ''}>
+        <img src="${icon(w.icon)}" alt="">
+        <span class="cname">${w.name}</span>
+        <span class="badge price${short ? ' short' : ''}">${sold ? 'Куплено' : `<img src="${icon('iCoin')}" alt="">${price}`}</span>
+        <span class="ctext">${w.text}</span>
+      </button>`;
+    }).join('');
+    const cards = [...document.querySelectorAll('.ware')];
+    if (guard) { cards.forEach(b => b.dataset.lock = '1'); setTimeout(() => cards.forEach(b => delete b.dataset.lock), guard); }   // a steering finger must not buy by accident
+    cards.forEach(b => b.onclick = () => {
+      if (b.dataset.lock || !buyWare(game, b.dataset.id)) return;
+      handleEvents(); updateHud(); persistRun(); draw(150);
+    });
+  };
+  draw(350);
+  $('leaveBtn').onclick = () => {
+    closeShop(game); handleEvents();
+    closePanel(); mode = 'play'; last = performance.now(); persistRun();
+  };
+}
+
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
   const fresh = !game.offer;   // a reload shows the same cards again without the opening scene
@@ -7407,6 +7599,7 @@ const BANNERS = {
   tide: ['Прилив! Трясина разливается', 'boss'],
   tideend: ['Вода спадает', ''],
   alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
+  trader: ['Пришёл торговец! Ищи стрелку', 'good'],
   alarmend: ['Набат стих', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
@@ -7451,6 +7644,7 @@ function handleEvents() {
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
+    else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
@@ -7476,6 +7670,7 @@ function frame(now) {
     handleEvents();
     updateHud();
     if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); dropSavedRun(); }
+    else if (game.shop) showShop();
     else if (game.pendingLevels || game.pendingChests) {
       // let the level-up shockwave play out briefly before the cards appear
       if (burstT < 0) burstT = 0.35;
@@ -7511,6 +7706,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy };
+window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice };
 }</script>
 </body></html>
