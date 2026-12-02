@@ -306,6 +306,38 @@ function mkSlime(f) {
   return PF.outline(p, { amount: 0.75 });
 }
 
+// Сорока-воровка, side view facing right: 0 perched (wings folded), 1-3 wingbeat. A gold coin in the beak.
+function mkMagpie(f) {
+  const p = PF.create(22, 16);
+  const ink = ['#08070e', '#171522', '#2a2840', '#46445e'], sheen = ['#0b1820', '#1a3a48', '#2c6a78', '#58b4bc'];
+  const b = f === 0 ? 1 : [0, 0, -0.5, 0.5][f];
+  // long tail with a blue-green sheen
+  PF.poly(p, [[8, 8 + b], [1, 6.5 + b], [0.5, 8 + b], [1.5, 9.5 + b], [8, 10 + b]], sheen, { vShade: 0.6 });
+  PF.line(p, 2, 8 + b, 7, 8.6 + b, sheen[3]);
+  // the far wing peeks out on the downstroke
+  if (f === 3) PF.poly(p, [[10, 8 + b], [7, 13 + b], [9.5, 12.5 + b], [12, 9 + b]], ink.slice(0, 3));
+  // body and white belly
+  PF.ellipse(p, 11.5, 8.5 + b, 4.3, 3.2, ink);
+  PF.ellipse(p, 12.6, 9.8 + b, 2.8, 1.8, R.bone.slice(1), { flat: 0.6, rim: false });
+  // head, eye, beak with the stolen coin
+  PF.ellipse(p, 15.6, 5.6 + b, 2.5, 2.3, ink);
+  PF.px(p, 16.4, 5 + b, '#ffffff');
+  PF.line(p, 17.8, 6 + b, 19.6, 6.4 + b, '#8a8aa0');
+  PF.ellipse(p, 20, 7.6 + b, 1.4, 1.4, R.gold, { bias: 0.5 }); PF.px(p, 19.6, 7.1 + b, R.gold[4] || '#fff6c0');
+  // near wing: folded on the perch, then up, level, down
+  const wings = [
+    [[9, 7], [14, 6.5], [13, 9.5], [7, 9.6]],
+    [[10, 7], [6, 0.5], [9, 0.5], [13.5, 6.5]],
+    [[10, 6.8], [2.5, 5], [4, 7.5], [13, 8.5]],
+    [[10.5, 7.5], [8, 14], [11, 13.5], [13.5, 8.5]],
+  ][f];
+  PF.poly(p, wings.map(([x, y]) => [x, y + b]), ink, { vShade: 0.4 });
+  const [w0, w1] = [wings[0], wings[1]];
+  PF.line(p, (w0[0] + w1[0]) / 2, (w0[1] + w1[1]) / 2 + b, (w0[0] * 0.3 + w1[0] * 0.7), (w0[1] * 0.3 + w1[1] * 0.7) + b, R.bone[2]);
+  // legs while perched
+  if (f === 0) { PF.line(p, 11, 11.6 + b, 10.5, 13.5 + b, '#6a6070'); PF.line(p, 13, 11.6 + b, 13, 13.5 + b, '#6a6070'); }
+  return PF.outline(p);
+}
 function mkBat(f) {
   const p = PF.create(28, 19);
   const wy = [-5, -1, 4, 0][f];   // wing tip height
@@ -1260,6 +1292,7 @@ const SPRITES = {
   witch:    { n: 6, make: mkWitch },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
+  magpie:   { n: 4, make: mkMagpie },
   skeleton: { n: 4, make: mkSkeleton },
   wraith:   { n: 4, make: mkWraith },
   troll:    { n: 4, make: mkTroll },

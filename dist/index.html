@@ -282,6 +282,7 @@ const CONFIG = {
   hpScalePerMin: 0.25,                           // enemy HP multiplier growth
   late: { from: 8, hp: 0.06, dmg: 0.012, spawnMax: 24, spawnPerMin: 2 },   // after minute 8 growth turns quadratic
   finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
+  thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
   endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100 },   // Вечная ночь after the win: when things come back
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
   bossEvery: 180,                                // seconds
@@ -509,6 +510,8 @@ const ENEMIES = {
               burn: { r: 10, life: 3, dmg: 4 } },        // dies into a smouldering patch that burns the hero
   imp:      { name: 'Бес-поджигатель',  sprite: 'imp',      hp: 20,  speed: 30, dmg: 6,  r: 5,  xp: 4, from: 240, weight: 2.5, float: true,
               ranged: { keep: 70, every: 3.6, windup: 0.5, speed: 60, dmg: 6, r: 3, life: 4, hand: [6, -2] } },
+  // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
+  magpie:   { name: 'Сорока-воровка',   sprite: 'magpie',   hp: 60,  speed: 50, dmg: 0,  r: 5,  xp: 3, float: true, thief: true },
   golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
   icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
   ashgolem: { name: 'Пепельный исполин', sprite: 'ashgolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
@@ -519,6 +522,7 @@ const ENEMIES = {
 
 // Bestiary: one line per enemy, shown once the player has beaten one.
 const LORE = {
+  magpie: 'Утаскивает блестящее и улетает. Летит рывками и присаживается передохнуть — тут её и лови. Не кусается, но и клад не отдаст, если упустить.',
   slime: 'Медленный и липкий. Поодиночке не страшен, но приходит толпой с первых секунд.',
   bat: 'Летит зигзагом и быстро догоняет. Хрупкая: хватает одного удара.',
   skeleton: 'Старый страж рубежа, которого подняли сумерки. Крепче слизней и бьёт больнее.',
@@ -625,6 +629,7 @@ const ACHIEVEMENTS = {
   winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
+  magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
 
@@ -1099,6 +1104,38 @@ function mkSlime(f) {
   return PF.outline(p, { amount: 0.75 });
 }
 
+// Сорока-воровка, side view facing right: 0 perched (wings folded), 1-3 wingbeat. A gold coin in the beak.
+function mkMagpie(f) {
+  const p = PF.create(22, 16);
+  const ink = ['#08070e', '#171522', '#2a2840', '#46445e'], sheen = ['#0b1820', '#1a3a48', '#2c6a78', '#58b4bc'];
+  const b = f === 0 ? 1 : [0, 0, -0.5, 0.5][f];
+  // long tail with a blue-green sheen
+  PF.poly(p, [[8, 8 + b], [1, 6.5 + b], [0.5, 8 + b], [1.5, 9.5 + b], [8, 10 + b]], sheen, { vShade: 0.6 });
+  PF.line(p, 2, 8 + b, 7, 8.6 + b, sheen[3]);
+  // the far wing peeks out on the downstroke
+  if (f === 3) PF.poly(p, [[10, 8 + b], [7, 13 + b], [9.5, 12.5 + b], [12, 9 + b]], ink.slice(0, 3));
+  // body and white belly
+  PF.ellipse(p, 11.5, 8.5 + b, 4.3, 3.2, ink);
+  PF.ellipse(p, 12.6, 9.8 + b, 2.8, 1.8, R.bone.slice(1), { flat: 0.6, rim: false });
+  // head, eye, beak with the stolen coin
+  PF.ellipse(p, 15.6, 5.6 + b, 2.5, 2.3, ink);
+  PF.px(p, 16.4, 5 + b, '#ffffff');
+  PF.line(p, 17.8, 6 + b, 19.6, 6.4 + b, '#8a8aa0');
+  PF.ellipse(p, 20, 7.6 + b, 1.4, 1.4, R.gold, { bias: 0.5 }); PF.px(p, 19.6, 7.1 + b, R.gold[4] || '#fff6c0');
+  // near wing: folded on the perch, then up, level, down
+  const wings = [
+    [[9, 7], [14, 6.5], [13, 9.5], [7, 9.6]],
+    [[10, 7], [6, 0.5], [9, 0.5], [13.5, 6.5]],
+    [[10, 6.8], [2.5, 5], [4, 7.5], [13, 8.5]],
+    [[10.5, 7.5], [8, 14], [11, 13.5], [13.5, 8.5]],
+  ][f];
+  PF.poly(p, wings.map(([x, y]) => [x, y + b]), ink, { vShade: 0.4 });
+  const [w0, w1] = [wings[0], wings[1]];
+  PF.line(p, (w0[0] + w1[0]) / 2, (w0[1] + w1[1]) / 2 + b, (w0[0] * 0.3 + w1[0] * 0.7), (w0[1] * 0.3 + w1[1] * 0.7) + b, R.bone[2]);
+  // legs while perched
+  if (f === 0) { PF.line(p, 11, 11.6 + b, 10.5, 13.5 + b, '#6a6070'); PF.line(p, 13, 11.6 + b, 13, 13.5 + b, '#6a6070'); }
+  return PF.outline(p);
+}
 function mkBat(f) {
   const p = PF.create(28, 19);
   const wy = [-5, -1, 4, 0][f];   // wing tip height
@@ -2053,6 +2090,7 @@ const SPRITES = {
   witch:    { n: 6, make: mkWitch },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
+  magpie:   { n: 4, make: mkMagpie },
   skeleton: { n: 4, make: mkSkeleton },
   wraith:   { n: 4, make: mkWraith },
   troll:    { n: 4, make: mkTroll },
@@ -2153,6 +2191,7 @@ function createGame(seed, opts = {}) {
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
+    thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
@@ -2318,6 +2357,13 @@ function spawnSystem(s, dt) {
     s.events.push('lordback');
   }
   if (s.finale && !s.endless) return;   // only the Lord and his summons from here on
+  if (s.t >= s.thiefT) {   // a magpie lands near the hero with a hoard, then makes off with it
+    s.thiefT = s.t + CONFIG.thief.every;
+    const a = s.rng() * Math.PI * 2, R = Math.min(s.view.w, s.view.h) * 0.3;
+    const e = spawnEnemy(s, 'magpie', s.hero.x + Math.cos(a) * R, s.hero.y + Math.sin(a) * R);
+    e.life = CONFIG.thief.life; e.state = 'perch'; e.stateT = 0.5; e.cdx = Math.cos(a) || 1;
+    s.events.push('thief');
+  }
   if (s.t >= s.nextSwarm) {
     s.nextSwarm += CONFIG.swarmEvery;
     const n = 18 + Math.floor(minutes * 4);
@@ -2436,7 +2482,7 @@ function enemySystem(s, dt) {
     }
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
+    if (!e.boss && !ENEMIES[e.type].thief && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -2469,6 +2515,24 @@ function enemySystem(s, dt) {
     } else if (def.lord) {
       lordAct(s, e, dt);
       if (e.state === 'cast') vx = vy = 0;
+    } else if (def.thief) {
+      // flies off in bursts away from the hero, perches to rest; slower once well away so it stays in sight
+      const T = CONFIG.thief;
+      e.life -= dt; e.stateT -= dt;
+      if (e.state === 'perch') { vx = vy = 0; if (e.stateT <= 0) { e.state = 'fly'; e.stateT = T.fly * (0.8 + s.rng() * 0.4); } }
+      else {
+        // once well away it stops gaining distance and circles, so it stays on screen
+        const away = d > Math.min(s.view.w, s.view.h) * T.far ? 0 : 1, w = Math.sin(s.t * 5 + e.phase) * 14 + (1 - away) * spd * 0.5;
+        vx = -dx / d * spd * away - dy / d * w; vy = -dy / d * spd * away + dx / d * w;
+        if (Math.abs(vx) > 1) e.cdx = Math.sign(vx);
+        if (e.stateT <= 0) { e.state = 'perch'; e.stateT = T.perch; }
+      }
+      if (e.life <= 0) {   // gone with the hoard
+        e.dead = true;
+        addFx(s, { type: 'puff', x: e.x, y: e.y, r: 8, t: 0, life: 0.5 });
+        s.events.push('thiefgone');
+        continue;
+      }
     } else if (def.charge) {
       // telegraphed dash along a lane locked at the start of the wind-up
       const C = def.charge;
@@ -2507,7 +2571,14 @@ function enemySystem(s, dt) {
     }
 
     // contact damage
-    if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
+    if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
+      if (e.swatT > 0) e.swatT -= dt;
+      else if (Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r + 3) {
+        e.swatT = 0.4; e.hp -= e.maxHp * CONFIG.thief.swat; e.flash = 0.1;
+        addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
+        if (e.hp <= 0) killEnemy(s, e);
+      }
+    } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
   }
 }
 
@@ -2613,6 +2684,15 @@ function killEnemy(s, e) {
     const a = (i / sp.n) * Math.PI * 2 + s.rng(), c = spawnEnemy(s, sp.into, e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3);
     c.kbx = Math.cos(a) * 140; c.kby = Math.sin(a) * 140; c.flash = 0.15;
   }
+  if (ENEMIES[e.type].thief) {   // the hoard spills out
+    const T = CONFIG.thief;
+    for (let i = 0; i < T.coins; i++) {
+      const a = (i / T.coins) * Math.PI * 2 + s.rng();
+      s.pickups.push({ kind: 'coin', x: e.x + Math.cos(a) * 7, y: e.y + Math.sin(a) * 7, v: T.coin[0] + Math.floor(s.rng() * (T.coin[1] - T.coin[0] + 1)) });
+    }
+    s.thievesCaught++;
+    s.events.push('thiefdown');
+  }
   const G = CONFIG.gold;
   if (e.boss || e.elite) s.pickups.push({ kind: 'coin', x: e.x + 8, y: e.y + 4, v: e.boss ? G.boss : G.elite });
   else if (s.rng() < G.coinChance) s.pickups.push({ kind: 'coin', x: e.x + 3, y: e.y, v: G.coinMin + Math.floor(s.rng() * (G.coinMax - G.coinMin + 1)) });
@@ -2670,7 +2750,7 @@ function enterEndless(s) {
 
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
-  cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a' };
+  cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8' };
 
 // ---------- weapons ----------
 
@@ -3281,6 +3361,7 @@ function loadRun(json) {
   s.dmgBy = s.dmgBy || {};
   s.killsBy = s.killsBy || {};
   s.props = (s.props || []).filter(p => !p.dead);
+  s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
@@ -3296,6 +3377,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
+    magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0),
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -3342,7 +3424,7 @@ function bankBeasts(s, meta) {
 }
 // maps where a type turns up: in the roster, as a swarm or as the guardian; the final boss comes everywhere
 function beastMaps(id) {
-  return Object.keys(MAPS).filter(m => ENEMIES[id].final || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
+  return Object.keys(MAPS).filter(m => ENEMIES[id].final || ENEMIES[id].thief || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
 }
 
 function mapUnlocked(meta, id) { return MAPS[id].cost === 0 || (meta.maps || []).includes(id); }
@@ -3767,9 +3849,11 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest';
-      const flip = charging ? a.cdx < 0 : h.x < a.x;
+      const flip = charging || d.thief ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies
       const jit = a.state === 'windup' && !ice ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
-      const afr = ice ? fr : a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
+      const afr = d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+        : ice ? fr : a.state === 'dash' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
+      if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0 ? true : ice ? 'ice' : false, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast' && !ice) {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
@@ -4247,6 +4331,9 @@ function createAudio() {
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
     banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
+    thief:   [400, () => { [1568, 1976, 1568, 2349].forEach((f, i) => tone(f, f * 1.08, 0.06, 'square', 0.02, i * 0.07)); }],
+    thiefdown:[300, () => { [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.04, i * 0.05)); }],
+    thiefgone:[400, () => { tone(1400, 2600, 0.25, 'sine', 0.02); tone(700, 300, 0.3, 'triangle', 0.02, 0.05); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
@@ -4541,7 +4628,7 @@ function showBestiary(back) {
 function showBeast(id, back) {
   const d = ENEMIES[id];
   const traits = [
-    ['Здоровье', d.hp], ['Урон', d.dmg], ['Скорость', speedWord(d.speed)],
+    ['Здоровье', d.hp], ['Урон', d.dmg || 'не кусается'], ['Скорость', speedWord(d.speed)],
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
   ];
@@ -5117,7 +5204,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { scroll: 4, finale: 6, enrage: 5, victory: 8, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -5133,6 +5220,9 @@ const BANNERS = {
   finale: ['Явился Владыка сумерек!', 'boss'],
   enrage: ['Владыка в ярости!', 'boss'],
   victory: ['Рассвет! Рубеж выстоял', 'good'],
+  thief: ['Сорока-воровка с кладом! Догони', ''],
+  thiefdown: ['Клад отбит!', 'good'],
+  thiefgone: ['Сорока улетела с кладом', ''],
   endless: ['Вечная ночь: враги не кончатся', 'boss'],
   lordback: ['Владыка сумерек вернулся!', 'boss'],
   lorddown: ['Владыка снова пал! +150 золота', 'good'],

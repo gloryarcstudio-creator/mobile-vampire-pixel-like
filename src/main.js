@@ -239,7 +239,7 @@ function showBestiary(back) {
 function showBeast(id, back) {
   const d = ENEMIES[id];
   const traits = [
-    ['Здоровье', d.hp], ['Урон', d.dmg], ['Скорость', speedWord(d.speed)],
+    ['Здоровье', d.hp], ['Урон', d.dmg || 'не кусается'], ['Скорость', speedWord(d.speed)],
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
   ];
@@ -815,7 +815,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { scroll: 4, finale: 6, enrage: 5, victory: 8, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { scroll: 4, finale: 6, enrage: 5, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -831,6 +831,9 @@ const BANNERS = {
   finale: ['Явился Владыка сумерек!', 'boss'],
   enrage: ['Владыка в ярости!', 'boss'],
   victory: ['Рассвет! Рубеж выстоял', 'good'],
+  thief: ['Сорока-воровка с кладом! Догони', ''],
+  thiefdown: ['Клад отбит!', 'good'],
+  thiefgone: ['Сорока улетела с кладом', ''],
   endless: ['Вечная ночь: враги не кончатся', 'boss'],
   lordback: ['Владыка сумерек вернулся!', 'boss'],
   lorddown: ['Владыка снова пал! +150 золота', 'good'],
