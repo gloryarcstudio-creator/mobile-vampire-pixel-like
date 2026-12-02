@@ -212,6 +212,24 @@ const ENEMIES = {
                       summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
 };
 
+// Bestiary: one line per enemy, shown once the player has beaten one.
+const LORE = {
+  slime: 'Медленный и липкий. Поодиночке не страшен, но приходит толпой с первых секунд.',
+  bat: 'Летит зигзагом и быстро догоняет. Хрупкая: хватает одного удара.',
+  skeleton: 'Старый страж рубежа, которого подняли сумерки. Крепче слизней и бьёт больнее.',
+  wraith: 'Быстрый дух, скользит сквозь толпу. Налетает стаями, а Владыка зовёт духов на подмогу.',
+  troll: 'Медленный здоровяк с толстой шкурой. Бьёт так, что подпускать его не стоит.',
+  ooze: 'Если его разрубить, разваливается на трёх слизней.',
+  shaman: 'Держится поодаль и бросает колдовские сгустки. Перед броском в руке разгорается огонёк.',
+  boar: 'Замирает, дрожит и бросается рывком по прямой. Красная дорожка показывает, куда.',
+  frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
+  wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
+  wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Роняет сундук.',
+  icegolem: 'Страж перевала, обросший льдом. Приходит раз в три минуты и тоже роняет сундук.',
+  dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов, а раненый впадает в ярость.',
+};
+
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
@@ -282,6 +300,7 @@ const ACHIEVEMENTS = {
   win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
+  bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
 
 // Challenges: optional run modifiers for experienced players. Each adds `gold` to the run's gold

@@ -549,13 +549,16 @@ function createRenderer(canvas) {
   (canvas.parentElement || document.body).appendChild(joyEl);
   let joyOn = false, joyT1 = '', joyT2 = '';
 
-  function iconURL(name, px = 3, frame = 0) {
+  // `dark` draws a flat silhouette (unknown bestiary entries)
+  function iconURL(name, px = 3, frame = 0, dark = false) {
     const s = SP[name][frame];
     const c = document.createElement('canvas'); c.width = s.w * px; c.height = s.h * px;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.drawImage(s.n, 0, 0, c.width, c.height);
+    if (dark) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#4a3a72'; x.fillRect(0, 0, c.width, c.height); }
     return c.toDataURL();
   }
+  const spriteSize = name => ({ w: SP[name][0].w, h: SP[name][0].h });
 
   // little postcard of a map for the picker: its ground, a drift, decor and three locals
   function mapPreviewURL(id, px = 2) {
@@ -571,5 +574,5 @@ function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize, iconURL, mapPreviewURL, shake };
+  return { draw, resize, iconURL, spriteSize, mapPreviewURL, shake };
 }

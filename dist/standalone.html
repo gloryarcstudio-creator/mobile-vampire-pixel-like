@@ -63,6 +63,25 @@ h2.dead{color:var(--red)}
 .btn.ghost{background:var(--stone2);color:var(--ink);box-shadow:inset 0 -4px 0 var(--edge),inset 0 0 0 2px #4a3a7a;font-size:10px}
 .btn:focus-visible,.card:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2.tall .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;min-height:64px}
+.row2.tall .btn img{margin:0}
+.row2 .btn small{font-size:9px;color:var(--gold)}
+.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:min(58vh,540px);overflow-y:auto;padding-right:2px}
+.bcard{display:grid;justify-items:center;align-content:start;gap:5px;min-height:104px;padding:8px 4px;background:var(--edge);border:2px solid transparent;color:var(--ink);font:12px/1.25 system-ui,sans-serif;cursor:pointer}
+.bcard img{height:44px;width:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}
+.bcard b{font-weight:700;color:var(--gold)}
+.bcard span{font:9px/1 "Press Start 2P",monospace;color:var(--teal)}
+.bcard.boss{border-color:#6a4a2a}
+.bcard.unknown{cursor:default;opacity:.8}
+.bcard.unknown b{color:var(--ink);opacity:.6}
+.bcard:not(.unknown):active{transform:translateY(2px)}
+.bcard:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+.bhero{display:flex;justify-content:center;align-items:flex-end;height:110px;margin-top:4px}
+.bhero img{max-height:104px;width:auto;image-rendering:pixelated}
+.lore{margin:10px 4px 6px;line-height:1.45}
+.btraits{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0 0;padding:10px 12px;background:var(--edge);text-align:left}
+.btraits dt{font:9px/1.6 "Press Start 2P",monospace;color:var(--gold)}
+.btraits dd{margin:0}
 .cards{display:grid;gap:10px}
 .card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;row-gap:3px;align-items:center;text-align:left;width:100%;padding:12px;border:3px solid var(--edge);background:var(--stone2);box-shadow:inset 0 0 0 2px #4a3a7a;color:var(--ink);font:inherit;cursor:pointer}
 .card:hover,.card:active{box-shadow:inset 0 0 0 2px var(--gold);background:#3a2a66}
@@ -411,6 +430,24 @@ const ENEMIES = {
                       summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
 };
 
+// Bestiary: one line per enemy, shown once the player has beaten one.
+const LORE = {
+  slime: 'Медленный и липкий. Поодиночке не страшен, но приходит толпой с первых секунд.',
+  bat: 'Летит зигзагом и быстро догоняет. Хрупкая: хватает одного удара.',
+  skeleton: 'Старый страж рубежа, которого подняли сумерки. Крепче слизней и бьёт больнее.',
+  wraith: 'Быстрый дух, скользит сквозь толпу. Налетает стаями, а Владыка зовёт духов на подмогу.',
+  troll: 'Медленный здоровяк с толстой шкурой. Бьёт так, что подпускать его не стоит.',
+  ooze: 'Если его разрубить, разваливается на трёх слизней.',
+  shaman: 'Держится поодаль и бросает колдовские сгустки. Перед броском в руке разгорается огонёк.',
+  boar: 'Замирает, дрожит и бросается рывком по прямой. Красная дорожка показывает, куда.',
+  frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
+  wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
+  wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Роняет сундук.',
+  icegolem: 'Страж перевала, обросший льдом. Приходит раз в три минуты и тоже роняет сундук.',
+  dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов, а раненый впадает в ярость.',
+};
+
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
@@ -481,6 +518,7 @@ const ACHIEVEMENTS = {
   win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
   winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
+  bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
 
 // Challenges: optional run modifiers for experienced players. Each adds `gold` to the run's gold
@@ -1727,6 +1765,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
+    killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
     finale: false, won: false,         // the Dusk Lord has come / has been beaten
@@ -2133,7 +2172,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 }
 
 function killEnemy(s, e) {
-  e.dead = true; s.kills++;
+  e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost;
@@ -2651,6 +2690,7 @@ function loadRun(json) {
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
+  s.killsBy = s.killsBy || {};
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
   s.buildVersion++;
@@ -2659,14 +2699,14 @@ function loadRun(json) {
 
 // ---------- achievements ----------
 
-function runStats(s) {
+function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0 };
+    wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
 function checkAchievements(s, meta) {
-  const st = runStats(s), fresh = [];
+  const st = runStats(s, meta), fresh = [];
   meta.ach = meta.ach || [];
   for (const id in ACHIEVEMENTS) {
     const a = ACHIEVEMENTS[id];
@@ -2674,6 +2714,21 @@ function checkAchievements(s, meta) {
     meta.ach.push(id); meta.gold += a.gold; fresh.push(id);
   }
   return fresh;
+}
+
+// ---------- bestiary ----------
+// Kills per enemy type across runs live in meta.beasts; a type is known after the first kill.
+function beastsKnown(meta, s) {
+  const b = (meta && meta.beasts) || {}, run = (s && s.killsBy) || {};
+  return Object.keys(ENEMIES).filter(id => b[id] || run[id]);
+}
+function bankBeasts(s, meta) {
+  meta.beasts = meta.beasts || {};
+  for (const [id, n] of Object.entries(s.killsBy || {})) if (ENEMIES[id]) meta.beasts[id] = (meta.beasts[id] || 0) + n;
+}
+// maps where a type turns up: in the roster, as a swarm or as the guardian; the final boss comes everywhere
+function beastMaps(id) {
+  return Object.keys(MAPS).filter(m => ENEMIES[id].final || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
 }
 
 function mapUnlocked(meta, id) { return MAPS[id].cost === 0 || (meta.maps || []).includes(id); }
@@ -3262,13 +3317,16 @@ function createRenderer(canvas) {
   (canvas.parentElement || document.body).appendChild(joyEl);
   let joyOn = false, joyT1 = '', joyT2 = '';
 
-  function iconURL(name, px = 3, frame = 0) {
+  // `dark` draws a flat silhouette (unknown bestiary entries)
+  function iconURL(name, px = 3, frame = 0, dark = false) {
     const s = SP[name][frame];
     const c = document.createElement('canvas'); c.width = s.w * px; c.height = s.h * px;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.drawImage(s.n, 0, 0, c.width, c.height);
+    if (dark) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#4a3a72'; x.fillRect(0, 0, c.width, c.height); }
     return c.toDataURL();
   }
+  const spriteSize = name => ({ w: SP[name][0].w, h: SP[name][0].h });
 
   // little postcard of a map for the picker: its ground, a drift, decor and three locals
   function mapPreviewURL(id, px = 2) {
@@ -3284,7 +3342,7 @@ function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize, iconURL, mapPreviewURL, shake };
+  return { draw, resize, iconURL, spriteSize, mapPreviewURL, shake };
 }
 // ---- input.js ----
 // input.js — floating virtual joystick (touch/mouse drag anywhere) + keyboard.
@@ -3542,12 +3600,13 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [] };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {} };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
     maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
-    ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]) };
+    ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
+    beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {} };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
@@ -3565,6 +3624,11 @@ const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
 const portrait = id => (ICONS['@' + id] ||= renderer.iconURL(HEROES[id].sprite, 3, 4));
 const mapPic = id => (ICONS['#' + id] ||= renderer.mapPreviewURL(id));
+// bestiary pictures: scaled by a whole number to about `box` pixels, or a dark silhouette
+function beastPic(id, dark = false, box = 44) {
+  const sp = ENEMIES[id].sprite, sz = renderer.spriteSize(sp), px = Math.max(1, Math.floor(box / Math.max(sz.w, sz.h)));
+  return (ICONS['!' + id + box + (dark ? 'd' : '')] ||= renderer.iconURL(sp, px, 0, dark));
+}
 
 function makeDemo() {
   const d = createGame(12345, { god: true });
@@ -3618,7 +3682,7 @@ function savedRun() {
 // starting over keeps the gold the left-behind run had collected
 function abandonSavedRun() {
   const d = savedRun();
-  if (d) { meta.gold += Math.round(d.s.gold * goldMultiplier(d.s.challenges)); saveMeta(); }
+  if (d) { meta.gold += Math.round(d.s.gold * goldMultiplier(d.s.challenges)); bankBeasts(d.s, meta); saveMeta(); }
   dropSavedRun();
 }
 function continueRun() {
@@ -3626,6 +3690,7 @@ function continueRun() {
   if (!d) { showMenu(); return; }
   sfx.unlock();
   game = d.s; game.achRun = d.ach;
+  game.seenBeasts = new Set(Object.keys(game.killsBy));
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;
@@ -3639,6 +3704,7 @@ function continueRun() {
 
 function showMenu() {
   mode = 'menu';
+  toasts.length = 0; $('toast').hidden = true;   // pop-ups left over from the run are on the results screen anyway
   sfx.music('menu'); sfx.pauseMusic(false);
   $('hud').hidden = true;
   const saved = savedRun();
@@ -3649,7 +3715,10 @@ function showMenu() {
     <p class="cont">${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
-    <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения · ${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</button>
+    <div class="row2 tall">
+      <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></button>
+      <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt="">Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></button>
+    </div>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
       <button class="btn ghost" id="setBtn">Настройки</button>
@@ -3662,6 +3731,7 @@ function showMenu() {
   $('shrineBtn').onclick = () => showShrine(showMenu);
   $('helpBtn').onclick = () => showHelp(showMenu);
   $('achBtn').onclick = () => showAchievements(showMenu);
+  $('beastBtn').onclick = () => showBestiary(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -3704,6 +3774,55 @@ function showAchievements(back) {
     <button class="btn" id="achBack">Готово</button>
   `, 'shrine');
   $('achBack').onclick = back;
+}
+
+// Bestiary: a card per enemy type, unknown ones as silhouettes; a known card opens its page
+const speedWord = v => v < 22 ? 'медленный' : v < 35 ? 'средний' : 'быстрый';
+function showBestiary(back) {
+  const ids = Object.keys(ENEMIES), known = beastsKnown(meta);
+  const total = ids.reduce((n, id) => n + (meta.beasts[id] || 0), 0);
+  const cards = ids.map(id => {
+    const k = known.includes(id);
+    return `<button class="bcard${k ? '' : ' unknown'}${ENEMIES[id].boss ? ' boss' : ''}" data-id="${id}"${k ? '' : ' disabled'}>
+      <img src="${beastPic(id, !k)}" alt="">
+      <b>${k ? ENEMIES[id].name : '???'}</b>
+      ${k ? `<span>×${fmtNum(meta.beasts[id] || 0)}</span>` : ''}
+    </button>`;
+  }).join('');
+  openPanel(`
+    <h2>Бестиарий</h2>
+    <p class="sub">Открыто ${known.length} из ${ids.length}${total ? ` · побеждено всего ${fmtNum(total)}` : ''}</p>
+    <div class="bgrid">${cards}</div>
+    <button class="btn" id="beastBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { sfx.play('gem'); showBeast(b.dataset.id, () => showBestiary(back)); });
+  $('beastBack').onclick = back;
+}
+function showBeast(id, back) {
+  const d = ENEMIES[id];
+  const traits = [
+    ['Здоровье', d.hp], ['Урон', d.dmg], ['Скорость', speedWord(d.speed)],
+    ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
+    ['Побеждено', fmtNum(meta.beasts[id] || 0)],
+  ];
+  openPanel(`
+    <div class="bhero"><img src="${beastPic(id, false, 96)}" alt=""></div>
+    <h2>${d.name}</h2>
+    ${d.boss ? `<p class="sub">${d.final ? 'Владыка' : 'Страж'}</p>` : ''}
+    <p class="lore">${LORE[id] || ''}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <button class="btn" id="beastPageBack">Назад</button>
+  `, 'shrine');
+  $('beastPageBack').onclick = back;
+}
+// the first kill of a type the bestiary has never seen gets a pop-up
+function checkNewBeasts() {
+  for (const id in game.killsBy) {
+    if (meta.beasts[id] || game.seenBeasts.has(id)) continue;
+    game.seenBeasts.add(id);
+    toasts.push(`<img src="${beastPic(id, false, 32)}" alt=""><span><b>${ENEMIES[id].name}</b><i>Новый враг в бестиарии</i></span>`);
+    if (!toastBusy) nextToast();
+  }
 }
 
 // achievement pop-ups queue up and show one at a time
@@ -3832,7 +3951,7 @@ function startGame() {
   sfx.unlock();
   abandonSavedRun();
   game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [] });
-  game.achRun = [];
+  game.achRun = []; game.seenBeasts = new Set();
   sfx.music('run'); sfx.pauseMusic(false);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
@@ -3938,6 +4057,7 @@ function showGameOver() {
     meta.gold += game.earned; if (won) meta.wins = (meta.wins || 0) + 1;
     game.newMaps = mapsEarned(meta, game.t);
     checkAch(false);
+    bankBeasts(game, meta);
     game.banked = true; saveMeta();
   }
   openPanel(`
@@ -4086,7 +4206,7 @@ function frame(now) {
     acc += dt;
     const mv = input.get();
     updateTips(dt, mv);
-    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); }
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); }
     if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
     while (acc >= STEP) {
       stepGame(game, STEP, input.get());
