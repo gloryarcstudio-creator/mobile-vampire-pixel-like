@@ -17,7 +17,7 @@ function createRenderer(canvas) {
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
-  const opt = { flash: true, nums: true };   // screen options from Настройки
+  const opt = { flash: true, nums: true, life: true };   // screen options from Настройки
   function setOptions(o) { Object.assign(opt, o); }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
 
@@ -156,6 +156,74 @@ function createRenderer(canvas) {
         l.drawImage(mistPuff, Math.round(px - w / 2), Math.round(py - hh / 2), Math.round(w), Math.round(hh));
       }
     l.globalAlpha = 1;
+  }
+
+  // Погода и живность (look.ambient / look.glowLife): small life over the field. `drawAmbient` runs over the actors
+  // and under the night, so the dark covers it like everything else; `drawGlowLife` runs after the night and glows.
+  const wrap = (a, m) => ((a % m) + m) % m;
+  // rising embers of the ash wastes, shared by the day pass and the glowing night pass
+  function emberAt(i, t, camX, camY) {
+    const sp = 10 + (i % 4) * 4, x = wrap(hash(i, 41) * 1531 + Math.sin(t * 1.3 + i) * 5 - camX, W + 10) - 5;
+    return [x, wrap(hash(i, 43) * 1297 - t * sp - camY, H + 20) - 10, 0.4 + 0.6 * Math.max(0, Math.sin(t * 5 + i * 1.7))];
+  }
+  function drawAmbient(kind, t, camX, camY) {
+    if (kind === 'snow') {   // two layers of flakes, the near one bigger and faster, both swaying
+      for (let i = 0; i < 72; i++) {
+        const near = i % 3 === 0, par = near ? 1.2 : 0.75;
+        const x = wrap(hash(i, 3) * 977 + t * (near ? 9 : 5) + Math.sin(t * 0.9 + i) * 3 - camX * par, W + 8) - 4;
+        const y = wrap(hash(i, 7) * 911 + t * (near ? 26 : 14) - camY * par, H + 8) - 4;
+        l.fillStyle = near ? 'rgba(255,255,255,0.85)' : 'rgba(228,238,255,0.55)';
+        l.fillRect(Math.round(x), Math.round(y), near ? 2 : 1, near ? 2 : 1);
+      }
+    } else if (kind === 'leaves') {   // a few leaves tumbling down across the forest
+      for (let i = 0; i < 16; i++) {
+        const x = Math.round(wrap(hash(i, 11) * 1409 + t * 11 + Math.sin(t * 1.6 + i * 2) * 7 - camX, W + 40) - 20);
+        const y = Math.round(wrap(hash(i, 13) * 1213 + t * 16 - camY, H + 40) - 20);
+        const ph = Math.sin(t * 3.2 + i * 3);   // the leaf turns as it falls: broad, edge-on, broad the other way
+        l.fillStyle = 'rgba(14,30,16,0.28)'; l.fillRect(x, y + 12, 4, 1);   // its shadow on the grass below
+        spr(i % 3 ? 'leafG' : 'leafO', ph > 0.35 ? 0 : ph > -0.35 ? 1 : 2, x, y, Math.sin(t * 0.7 + i) > 0);
+      }
+    } else if (kind === 'embers') {   // sparks rising off the ash, and grey flakes settling
+      for (let i = 0; i < 36; i++) {
+        const [x, y, a] = emberAt(i, t, camX, camY);
+        l.fillStyle = i % 3 ? `rgba(255,150,50,${(0.85 * a).toFixed(3)})` : `rgba(255,232,150,${a.toFixed(3)})`;
+        l.fillRect(Math.round(x), Math.round(y), 1 + (i % 5 === 0), 1 + (i % 5 === 0));
+      }
+      for (let i = 0; i < 16; i++) {
+        const x = wrap(hash(i, 17) * 997 + t * 4 + Math.sin(t * 0.7 + i) * 4 - camX * 0.9, W + 8) - 4;
+        const y = wrap(hash(i, 19) * 887 + t * 9 - camY * 0.9, H + 8) - 4;
+        l.fillStyle = 'rgba(160,145,140,0.6)'; l.fillRect(Math.round(x), Math.round(y), 1 + (i % 2), 1);
+      }
+    } else if (kind === 'spores') {   // pale spores drifting low over the marsh
+      for (let i = 0; i < 34; i++) {
+        const x = wrap(hash(i, 23) * 1187 + t * 6 + Math.sin(t * 0.6 + i) * 9 - camX, W + 10) - 5;
+        const y = wrap(hash(i, 29) * 1033 + Math.sin(t * 0.8 + i * 1.3) * 6 - t * 2 - camY, H + 10) - 5;
+        l.fillStyle = i % 4 ? 'rgba(232,240,190,0.55)' : 'rgba(250,255,220,0.8)';
+        l.fillRect(Math.round(x), Math.round(y), 1 + (i % 4 === 0), 1 + (i % 4 === 0));
+      }
+    }
+  }
+  // fireflies in the forest, will-o'-the-wisps over the marsh, embers in the ash: they glow as dusk deepens (k)
+  function drawGlowLife(kind, t, camX, camY, k) {
+    l.globalCompositeOperation = 'lighter';
+    if (kind === 'embers') {
+      for (let i = 0; i < 36; i++) { const [x, y, a] = emberAt(i, t, camX, camY); glow(x, y, 5, 'rgba(255,140,40,A)', 0.7 * a * k); }
+    } else {
+      const wisp = kind === 'marshlights', P = wisp ? 170 : 95;
+      for (let cx = Math.floor(camX / P) - 1; cx <= Math.floor((camX + W) / P) + 1; cx++)
+        for (let cy = Math.floor(camY / P) - 1; cy <= Math.floor((camY + H) / P) + 1; cy++) {
+          const r = hash(cx * 7 + 3, cy * 5 + 9);
+          if (r > (wisp ? 0.5 : 0.85)) continue;
+          const ph = r * 40, sx = wisp ? 0.35 : 0.9;
+          const x = cx * P + hash(cx, cy + 31) * P + Math.sin(t * sx + ph) * (wisp ? 18 : 12) - camX;
+          const y = cy * P + hash(cx + 17, cy) * P + Math.cos(t * sx * 1.3 + ph) * (wisp ? 6 : 9) - camY;
+          if (x < -12 || y < -12 || x > W + 12 || y > H + 12) continue;
+          const b = 0.5 + 0.5 * Math.sin(t * (wisp ? 0.8 : 1.9) + ph * 3), a = (0.2 + 0.8 * b * b) * k;   // a slow pulse
+          if (wisp) { glow(x, y, 14, 'rgba(140,255,190,A)', 0.5 * a); glow(x, y, 4, 'rgba(220,255,230,A)', a); }
+          else { glow(x, y, 9, 'rgba(200,255,110,A)', 0.55 * a); l.fillStyle = `rgba(250,255,200,${a.toFixed(3)})`; l.fillRect(Math.round(x), Math.round(y), 2, 1); }
+        }
+    }
+    l.globalCompositeOperation = 'source-over';
   }
 
   function shadow(x, y, w) {
@@ -664,6 +732,7 @@ function createRenderer(canvas) {
     }
 
     if (G.look.mist) drawMist(s.t, camX, camY);
+    if (opt.life && G.look.ambient) drawAmbient(G.look.ambient, s.t, camX, camY);
 
     // time of day: golden hour for two minutes before dusk, then night falls over four minutes
     // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
@@ -738,6 +807,8 @@ function createRenderer(canvas) {
         for (const p of s.props) if (!p.dead) glow(X(p.x), Y(p.y) - 13, 26, pg, nightK * (0.22 + 0.05 * Math.sin(now * 8 + p.seed * 9)));
         l.globalCompositeOperation = 'source-over';
       }
+      const lifeK = Math.max(nightK, goldK * 0.5);
+      if (opt.life && look.glowLife && lifeK > 0.02) drawGlowLife(look.glowLife, s.t, camX, camY, lifeK);
     }
 
     // enemy orbs

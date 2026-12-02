@@ -649,7 +649,7 @@ const LORE = {
 const MAPS = {
   forest: { name: 'Сумеречный лес', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж.', cost: 0,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar'], swarm: ['bat', 'wraith'], boss: 'golem',
-    look: { ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
+    look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
@@ -657,7 +657,7 @@ const MAPS = {
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem',
-    look: { ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
+    look: { ambient: 'snow', ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
@@ -665,7 +665,7 @@ const MAPS = {
     cost: 400, unlockAt: 720,
     roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar'], from: { wraith: 160, troll: 230 },
     swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true,
-    look: { ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
+    look: { ambient: 'embers', glowLife: 'embers', ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
@@ -673,7 +673,7 @@ const MAPS = {
     cost: 450, unlockAt: 780, bog: true,
     roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
-    look: { ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
+    look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
@@ -1764,6 +1764,15 @@ function mkMeteor(f) {
   return PF.outline(p, { ink: '#2a0806', amount: 0.6 });
 }
 
+// a leaf tumbling down: broad, turning edge-on, broad the other way
+function mkLeaf(f, ramp) {
+  const p = PF.create(8, 7);
+  if (f === 0) { PF.ellipse(p, 4, 3.4, 3, 1.7, ramp, { bias: 0.4 }); PF.line(p, 1.6, 3.4, 6, 3.4, ramp[0]); PF.px(p, 0.6, 3.6, ramp[0]); }
+  else if (f === 1) { PF.line(p, 1, 3.6, 6.6, 3, ramp[2]); PF.px(p, 3.6, 3.2, ramp[3]); }
+  else { PF.poly(p, [[1.4, 5.6], [3.6, 1.2], [6.8, 0.8], [5, 4.4]], ramp, { bias: 0.4 }); PF.line(p, 1.6, 5.4, 6, 1.2, ramp[0]); }
+  return PF.outline(p, { amount: 0.5 });
+}
+
 // ---------- ground decor ----------
 
 function mkTuft(v) {
@@ -2533,6 +2542,8 @@ const SPRITES = {
   blade:    { n: 1, make: mkBlade },
   flame:    { n: 3, make: mkFlame },
   meteor:   { n: 2, make: mkMeteor },
+  leafG:    { n: 3, make: f => mkLeaf(f, R.green.slice(0, 4)) },
+  leafO:    { n: 3, make: f => mkLeaf(f, R.gold) },
   flameP:   { n: 3, make: f => mkFlame(f, R.phoenix.slice(0, 4)) },
   star:     { n: 1, make: mkStar },
   bladeBig: { n: 1, make: mkBladeBig },
@@ -4279,7 +4290,7 @@ function createRenderer(canvas) {
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
-  const opt = { flash: true, nums: true };   // screen options from Настройки
+  const opt = { flash: true, nums: true, life: true };   // screen options from Настройки
   function setOptions(o) { Object.assign(opt, o); }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
 
@@ -4418,6 +4429,74 @@ function createRenderer(canvas) {
         l.drawImage(mistPuff, Math.round(px - w / 2), Math.round(py - hh / 2), Math.round(w), Math.round(hh));
       }
     l.globalAlpha = 1;
+  }
+
+  // Погода и живность (look.ambient / look.glowLife): small life over the field. `drawAmbient` runs over the actors
+  // and under the night, so the dark covers it like everything else; `drawGlowLife` runs after the night and glows.
+  const wrap = (a, m) => ((a % m) + m) % m;
+  // rising embers of the ash wastes, shared by the day pass and the glowing night pass
+  function emberAt(i, t, camX, camY) {
+    const sp = 10 + (i % 4) * 4, x = wrap(hash(i, 41) * 1531 + Math.sin(t * 1.3 + i) * 5 - camX, W + 10) - 5;
+    return [x, wrap(hash(i, 43) * 1297 - t * sp - camY, H + 20) - 10, 0.4 + 0.6 * Math.max(0, Math.sin(t * 5 + i * 1.7))];
+  }
+  function drawAmbient(kind, t, camX, camY) {
+    if (kind === 'snow') {   // two layers of flakes, the near one bigger and faster, both swaying
+      for (let i = 0; i < 72; i++) {
+        const near = i % 3 === 0, par = near ? 1.2 : 0.75;
+        const x = wrap(hash(i, 3) * 977 + t * (near ? 9 : 5) + Math.sin(t * 0.9 + i) * 3 - camX * par, W + 8) - 4;
+        const y = wrap(hash(i, 7) * 911 + t * (near ? 26 : 14) - camY * par, H + 8) - 4;
+        l.fillStyle = near ? 'rgba(255,255,255,0.85)' : 'rgba(228,238,255,0.55)';
+        l.fillRect(Math.round(x), Math.round(y), near ? 2 : 1, near ? 2 : 1);
+      }
+    } else if (kind === 'leaves') {   // a few leaves tumbling down across the forest
+      for (let i = 0; i < 16; i++) {
+        const x = Math.round(wrap(hash(i, 11) * 1409 + t * 11 + Math.sin(t * 1.6 + i * 2) * 7 - camX, W + 40) - 20);
+        const y = Math.round(wrap(hash(i, 13) * 1213 + t * 16 - camY, H + 40) - 20);
+        const ph = Math.sin(t * 3.2 + i * 3);   // the leaf turns as it falls: broad, edge-on, broad the other way
+        l.fillStyle = 'rgba(14,30,16,0.28)'; l.fillRect(x, y + 12, 4, 1);   // its shadow on the grass below
+        spr(i % 3 ? 'leafG' : 'leafO', ph > 0.35 ? 0 : ph > -0.35 ? 1 : 2, x, y, Math.sin(t * 0.7 + i) > 0);
+      }
+    } else if (kind === 'embers') {   // sparks rising off the ash, and grey flakes settling
+      for (let i = 0; i < 36; i++) {
+        const [x, y, a] = emberAt(i, t, camX, camY);
+        l.fillStyle = i % 3 ? `rgba(255,150,50,${(0.85 * a).toFixed(3)})` : `rgba(255,232,150,${a.toFixed(3)})`;
+        l.fillRect(Math.round(x), Math.round(y), 1 + (i % 5 === 0), 1 + (i % 5 === 0));
+      }
+      for (let i = 0; i < 16; i++) {
+        const x = wrap(hash(i, 17) * 997 + t * 4 + Math.sin(t * 0.7 + i) * 4 - camX * 0.9, W + 8) - 4;
+        const y = wrap(hash(i, 19) * 887 + t * 9 - camY * 0.9, H + 8) - 4;
+        l.fillStyle = 'rgba(160,145,140,0.6)'; l.fillRect(Math.round(x), Math.round(y), 1 + (i % 2), 1);
+      }
+    } else if (kind === 'spores') {   // pale spores drifting low over the marsh
+      for (let i = 0; i < 34; i++) {
+        const x = wrap(hash(i, 23) * 1187 + t * 6 + Math.sin(t * 0.6 + i) * 9 - camX, W + 10) - 5;
+        const y = wrap(hash(i, 29) * 1033 + Math.sin(t * 0.8 + i * 1.3) * 6 - t * 2 - camY, H + 10) - 5;
+        l.fillStyle = i % 4 ? 'rgba(232,240,190,0.55)' : 'rgba(250,255,220,0.8)';
+        l.fillRect(Math.round(x), Math.round(y), 1 + (i % 4 === 0), 1 + (i % 4 === 0));
+      }
+    }
+  }
+  // fireflies in the forest, will-o'-the-wisps over the marsh, embers in the ash: they glow as dusk deepens (k)
+  function drawGlowLife(kind, t, camX, camY, k) {
+    l.globalCompositeOperation = 'lighter';
+    if (kind === 'embers') {
+      for (let i = 0; i < 36; i++) { const [x, y, a] = emberAt(i, t, camX, camY); glow(x, y, 5, 'rgba(255,140,40,A)', 0.7 * a * k); }
+    } else {
+      const wisp = kind === 'marshlights', P = wisp ? 170 : 95;
+      for (let cx = Math.floor(camX / P) - 1; cx <= Math.floor((camX + W) / P) + 1; cx++)
+        for (let cy = Math.floor(camY / P) - 1; cy <= Math.floor((camY + H) / P) + 1; cy++) {
+          const r = hash(cx * 7 + 3, cy * 5 + 9);
+          if (r > (wisp ? 0.5 : 0.85)) continue;
+          const ph = r * 40, sx = wisp ? 0.35 : 0.9;
+          const x = cx * P + hash(cx, cy + 31) * P + Math.sin(t * sx + ph) * (wisp ? 18 : 12) - camX;
+          const y = cy * P + hash(cx + 17, cy) * P + Math.cos(t * sx * 1.3 + ph) * (wisp ? 6 : 9) - camY;
+          if (x < -12 || y < -12 || x > W + 12 || y > H + 12) continue;
+          const b = 0.5 + 0.5 * Math.sin(t * (wisp ? 0.8 : 1.9) + ph * 3), a = (0.2 + 0.8 * b * b) * k;   // a slow pulse
+          if (wisp) { glow(x, y, 14, 'rgba(140,255,190,A)', 0.5 * a); glow(x, y, 4, 'rgba(220,255,230,A)', a); }
+          else { glow(x, y, 9, 'rgba(200,255,110,A)', 0.55 * a); l.fillStyle = `rgba(250,255,200,${a.toFixed(3)})`; l.fillRect(Math.round(x), Math.round(y), 2, 1); }
+        }
+    }
+    l.globalCompositeOperation = 'source-over';
   }
 
   function shadow(x, y, w) {
@@ -4926,6 +5005,7 @@ function createRenderer(canvas) {
     }
 
     if (G.look.mist) drawMist(s.t, camX, camY);
+    if (opt.life && G.look.ambient) drawAmbient(G.look.ambient, s.t, camX, camY);
 
     // time of day: golden hour for two minutes before dusk, then night falls over four minutes
     // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
@@ -5000,6 +5080,8 @@ function createRenderer(canvas) {
         for (const p of s.props) if (!p.dead) glow(X(p.x), Y(p.y) - 13, 26, pg, nightK * (0.22 + 0.05 * Math.sin(now * 8 + p.seed * 9)));
         l.globalCompositeOperation = 'source-over';
       }
+      const lifeK = Math.max(nightK, goldK * 0.5);
+      if (opt.life && look.glowLife && lifeK > 0.02) drawGlowLife(look.glowLife, s.t, camX, camY, lifeK);
     }
 
     // enemy orbs
@@ -5457,7 +5539,7 @@ const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPa
 const STEP = 1 / 60;
 
 // control and screen options (Настройки), kept apart from the progress in sr_opts
-const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true };
+const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true };
 const JOY_R = [36, 46, 58], JOY_SIZE = ['маленький', 'средний', 'большой'];
 let opts = { ...OPTS0 };
 try {
@@ -5465,7 +5547,7 @@ try {
   if (o && typeof o === 'object') for (const k in OPTS0) if (typeof o[k] === typeof OPTS0[k]) opts[k] = o[k];
   opts.joySize = Math.max(0, Math.min(2, Math.round(opts.joySize)));
 } catch (_) {}
-function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums }); }
+function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life }); }
 function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)); } catch (_) {} applyOpts(); }
 applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
@@ -5852,7 +5934,8 @@ function showSettings(back) {
     <div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>
     <p class="bsec">Экран</p>
     <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
-    <div class="row2">${optBtn('nums')}<button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button></div>
+    <div class="row2">${optBtn('nums')}${optBtn('life')}</div>
+    <button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button>
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
   `, 'pause');
@@ -5875,7 +5958,7 @@ function showSettings(back) {
 }
 
 // a two-line settings button: what it is, and its value
-const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона' };
+const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность' };
 function optBtn(k) {
   const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : onOff(opts[k]);
   return `<button class="btn ghost opt" data-opt="${k}"><small>${OPT_LABEL[k]}</small>${v}</button>`;

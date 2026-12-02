@@ -847,6 +847,15 @@ function mkMeteor(f) {
   return PF.outline(p, { ink: '#2a0806', amount: 0.6 });
 }
 
+// a leaf tumbling down: broad, turning edge-on, broad the other way
+function mkLeaf(f, ramp) {
+  const p = PF.create(8, 7);
+  if (f === 0) { PF.ellipse(p, 4, 3.4, 3, 1.7, ramp, { bias: 0.4 }); PF.line(p, 1.6, 3.4, 6, 3.4, ramp[0]); PF.px(p, 0.6, 3.6, ramp[0]); }
+  else if (f === 1) { PF.line(p, 1, 3.6, 6.6, 3, ramp[2]); PF.px(p, 3.6, 3.2, ramp[3]); }
+  else { PF.poly(p, [[1.4, 5.6], [3.6, 1.2], [6.8, 0.8], [5, 4.4]], ramp, { bias: 0.4 }); PF.line(p, 1.6, 5.4, 6, 1.2, ramp[0]); }
+  return PF.outline(p, { amount: 0.5 });
+}
+
 // ---------- ground decor ----------
 
 function mkTuft(v) {
@@ -1616,6 +1625,8 @@ const SPRITES = {
   blade:    { n: 1, make: mkBlade },
   flame:    { n: 3, make: mkFlame },
   meteor:   { n: 2, make: mkMeteor },
+  leafG:    { n: 3, make: f => mkLeaf(f, R.green.slice(0, 4)) },
+  leafO:    { n: 3, make: f => mkLeaf(f, R.gold) },
   flameP:   { n: 3, make: f => mkFlame(f, R.phoenix.slice(0, 4)) },
   star:     { n: 1, make: mkStar },
   bladeBig: { n: 1, make: mkBladeBig },

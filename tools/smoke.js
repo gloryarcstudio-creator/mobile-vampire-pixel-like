@@ -50,6 +50,9 @@ const META = {
   await p.tap('.opt[data-opt="shake"]'); await wait(200);
   check('настройки сохраняются', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').shake === false));
   await p.tap('.opt[data-opt="shake"]'); await wait(200);
+  await p.tap('.opt[data-opt="life"]'); await wait(200);
+  check('погоду и живность можно выключить', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').life === false));
+  await p.tap('.opt[data-opt="life"]'); await wait(200);
   await p.tap('#setBack'); await wait(200);
 
   // 2. a run: level-up cards, reroll, banish, taking a card
@@ -132,8 +135,10 @@ const META = {
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }
   await game(() => { const g = window.__sr.game; g.pendingLevels = 0; g.pendingChests = 0; g.gems.length = 0; g.pickups.length = 0; });
   await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
-  await wait(2600);
-  check('экран итогов', await game(() => !!document.getElementById('againBtn')));
+  // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll
+  for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
+  check('экран итогов', await game(() => !!document.getElementById('againBtn')),
+    await game(() => JSON.stringify({ over: window.__sr.game && window.__sr.game.over, hp: window.__sr.game && window.__sr.game.hero.hp, cards: document.querySelectorAll('.card').length })));
   const end = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
   check('золото, бестиарий и оружейная пополнены', end.gold >= saved.gold + 25 && end.beasts.slime === 14 && end.arms.axe === 2,   // the abandoned run and the new one both held the axe
     JSON.stringify({ gold: end.gold, slime: end.beasts.slime, axe: end.arms.axe }));

@@ -9,7 +9,7 @@ const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPa
 const STEP = 1 / 60;
 
 // control and screen options (Настройки), kept apart from the progress in sr_opts
-const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true };
+const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true };
 const JOY_R = [36, 46, 58], JOY_SIZE = ['маленький', 'средний', 'большой'];
 let opts = { ...OPTS0 };
 try {
@@ -17,7 +17,7 @@ try {
   if (o && typeof o === 'object') for (const k in OPTS0) if (typeof o[k] === typeof OPTS0[k]) opts[k] = o[k];
   opts.joySize = Math.max(0, Math.min(2, Math.round(opts.joySize)));
 } catch (_) {}
-function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums }); }
+function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life }); }
 function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)); } catch (_) {} applyOpts(); }
 applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
@@ -404,7 +404,8 @@ function showSettings(back) {
     <div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>
     <p class="bsec">Экран</p>
     <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
-    <div class="row2">${optBtn('nums')}<button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button></div>
+    <div class="row2">${optBtn('nums')}${optBtn('life')}</div>
+    <button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button>
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
   `, 'pause');
@@ -427,7 +428,7 @@ function showSettings(back) {
 }
 
 // a two-line settings button: what it is, and its value
-const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона' };
+const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность' };
 function optBtn(k) {
   const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : onOff(opts[k]);
   return `<button class="btn ghost opt" data-opt="${k}"><small>${OPT_LABEL[k]}</small>${v}</button>`;
