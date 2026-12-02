@@ -4267,13 +4267,14 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, daily: { ...DAILY0 } };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, daily: { ...DAILY0 } };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
     maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
     ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
     beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
+    nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
     daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) } };
 } catch (_) {}
 // players from before the tips existed already know the basics
