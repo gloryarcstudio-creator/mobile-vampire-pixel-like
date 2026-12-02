@@ -677,6 +677,22 @@ function weaponSystem(s, dt) {
         s.events.push('thorns');
         break;
       }
+      case 'sickle': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        w.cd = ws.cd * st.cd;
+        // thrown at the nearest foe (or ahead), fanned out when there are several
+        const t = nearestEnemies(s, 1)[0];
+        const base = t ? Math.atan2(t.y - h.y, t.x - h.x) : Math.atan2(h.dirY, h.dirX), R = ws.range * st.area;
+        for (let i = 0; i < ws.count; i++) {
+          const a = base + (i - (ws.count - 1) / 2) * 0.55;
+          s.projectiles.push({ kind: 'sickle', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed,
+            acc: ws.speed * ws.speed / (2 * R), vmax: ws.speed * 1.4, back: false, dmg: ws.dmg, pierce: 1e9,
+            r: 5 * ws.size * st.area, life: 4, rot: 0, spin: 15, hitT: new Map(), kb: 35, big: ws.size > 1.2, vacuum: ws.vacuum || 0 });
+        }
+        s.events.push('sickle');
+        break;
+      }
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -705,6 +721,23 @@ function projectileSystem(s, dt) {
       const k = p.age / p.maxLife, R = p.range * Math.sin(Math.PI * Math.min(1, k)), a = p.a0 + p.age * 4.2;
       const nx = h.x + Math.cos(a) * R, ny = h.y + Math.sin(a) * R * 0.85;
       p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; p.x = nx; p.y = ny;
+    } else if (p.kind === 'sickle') {
+      // boomerang: slows down on the way out, turns, then homes back into the hero's hand
+      const dx = h.x - p.x, dy = h.y - 3 - p.y, d = Math.hypot(dx, dy) || 1;
+      if (!p.back) {
+        p.vx += dx / d * p.acc * dt; p.vy += dy / d * p.acc * dt;
+        if (p.vx * dx + p.vy * dy > 0) { p.back = true; p.hitT.clear(); }   // on the way back it may hit everyone again
+      } else {
+        const sp = Math.min(p.vmax, Math.hypot(p.vx, p.vy) + p.acc * dt * 1.5);
+        p.vx = dx / d * sp; p.vy = dy / d * sp;
+        if (d < 6) p.life = 0;
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.vacuum) {   // Затмение: crystals and coins it passes fly to the hero
+        const V = p.vacuum;
+        for (const g of s.gems) if (!g.mag && Math.abs(g.x - p.x) < V && Math.abs(g.y - p.y) < V) { g.mag = true; g.age = 0; }
+        for (const c of s.pickups) if (c.kind === 'coin' && !c.mag && Math.abs(c.x - p.x) < V && Math.abs(c.y - p.y) < V) { c.mag = true; c.age = 0; }
+      }
     } else {
       if (p.g) p.vy += p.g * dt;
       if (p.homing) {
@@ -741,7 +774,7 @@ function projectileSystem(s, dt) {
       if (p.pierce <= 0) return false;
     });
     if (p.pierce <= 0) p.life = 0;
-    if (p.kind !== 'whirl' && p.kind !== 'thorn' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
+    if (p.kind !== 'whirl' && p.kind !== 'thorn' && p.kind !== 'sickle' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
   }
   s.projectiles = s.projectiles.filter(p => p.life > 0);
 }

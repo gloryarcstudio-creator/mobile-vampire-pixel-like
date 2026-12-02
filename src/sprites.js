@@ -788,6 +788,9 @@ function mkPatch(v) {
 function mkIcon(draw) { const p = PF.create(16, 16); draw(p); return PF.outline(p); }
 
 const ICON_MAKERS = {
+  iSickle: p => { crescent(p, 8, 8, 7, MOON); PF.px(p, 2, 8, '#ffffff'); PF.px(p, 3, 11, MOON[3]); for (const [x, y] of [[13, 13], [14, 11], [11, 14]]) PF.px(p, x, y, MOON[2]); },
+  iEclipse: p => { crescent(p, 8, 8, 7.4, MOON); crescent(p, 7.8, 8.3, 6.1, DUSK, 0.66); PF.px(p, 1, 8, '#ffffff'); PF.px(p, 3, 3, MOON[3]);
+    PF.px(p, 13, 13, '#93d2ff'); PF.px(p, 14, 10, '#8af06c'); },
   iDaily: p => { PF.box(p, 1.5, 2.5, 13, 12.5, R.bone.slice(1), { r: 1.2, flat: 0.5 }); PF.box(p, 1.5, 2.5, 13, 4, R.red, { r: 1 });
     for (const x of [4.5, 11.5]) PF.box(p, x - 0.8, 0.5, 1.8, 4, R.steel, { r: 0.5 });
     PF.poly(p, starPts(8, 10.5, 3.8, 1.7), R.gold, { bias: 0.4 }); },
@@ -1167,6 +1170,27 @@ function mkBrazier(f) {
   return PF.outline(p, { color: '#140c10' });
 }
 
+// Лунный серп: a crescent blade; the eclipse one is dark with a silver rim
+const MOON = ['#3a3f66', '#7c86b8', '#c4cdf0', '#f2f5ff', '#ffffff'];
+const DUSK = ['#120a26', '#2c1a5a', '#4c3394', '#7a62c8', '#b7a6f2'];
+function crescent(p, cx, cy, r, ramp, cut = 0.62) {
+  const ox = cx + r * 0.42, oy = cy - r * 0.32, rr = r * cut + 0.6;
+  PF.ellipse(p, cx, cy, r, r, ramp, { bias: 0.45, clip: (x, y) => Math.hypot(x + 0.5 - ox, y + 0.5 - oy) > rr });
+}
+function mkSickle() {
+  const p = PF.create(13, 13);
+  crescent(p, 6.5, 6.5, 5.6, MOON);
+  PF.px(p, 2, 6, '#ffffff'); PF.px(p, 3, 9, MOON[3]);
+  return PF.outline(p, { color: '#1c2448' });
+}
+function mkSickleBig() {
+  const p = PF.create(19, 19);
+  crescent(p, 9.5, 9.5, 8.4, MOON);
+  crescent(p, 9.2, 9.8, 7, DUSK, 0.66);
+  PF.px(p, 2, 9, '#ffffff'); PF.px(p, 3, 13, MOON[4]); PF.px(p, 4, 4, MOON[3]);
+  return PF.outline(p, { color: '#120a26' });
+}
+
 // Громовой свиток: a sealed scroll with a lightning rune
 function mkScroll() {
   const p = PF.create(15, 12);
@@ -1255,6 +1279,8 @@ const SPRITES = {
   icelamp:  { n: 4, make: mkIceLamp },
   brazier:  { n: 4, make: mkBrazier },
   scroll:   { n: 1, make: mkScroll },
+  sickle:   { n: 1, make: mkSickle },
+  sickleBig:{ n: 1, make: mkSickleBig },
   freeze:   { n: 1, make: mkFreeze },
 };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };

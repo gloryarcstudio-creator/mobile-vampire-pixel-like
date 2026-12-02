@@ -121,6 +121,18 @@ const WEAPONS = {
       { text: '+4 урона', mod: { dmg: 4 } },
     ],
   },
+  sickle: {
+    name: 'Лунный серп', icon: 'iSickle', max: 6,
+    desc: 'Летит к врагу, разворачивается и возвращается: режет всех и туда, и обратно.',
+    base: { dmg: 14, cd: 1.6, count: 1, range: 70, speed: 150, size: 1 },
+    levels: [
+      { text: '+1 серп', mod: { count: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: 'Летит дальше', mod: { range: 20 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.3 } },
+      { text: '+1 серп и +10 урона', mod: { count: 1, dmg: 10 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -162,6 +174,13 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Сад терний', icon: 'iBramble', kind: 'thorns', from: 'thorns', needs: 'regen', evolved: true, max: 1,
     desc: 'Сразу четыре широкие заросли, каждая лечит героя, пока ранит врагов.',
     base: { dmg: 10, cd: 1.6, count: 4, radius: 20, life: 3, leech: 0.35 },
+  },
+});
+Object.assign(WEAPONS_EVOLVED, {
+  eclipse: {
+    name: 'Затмение', icon: 'iEclipse', kind: 'sickle', from: 'sickle', needs: 'magnet', evolved: true, max: 1,
+    desc: 'Три тёмных серпа веером, по пути притягивают к герою кристаллы и монеты.',
+    base: { dmg: 40, cd: 1.1, count: 3, range: 95, speed: 175, size: 1.5, vacuum: 26 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
