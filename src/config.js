@@ -92,6 +92,12 @@ const CONFIG = {
       dice:   { name: 'Кость удачи',    icon: 'iDice',   text: '+1 переброс и +1 изгнание карточек', base: 30, perMin: 0 },
       dust:   { name: 'Звёздная пыль',  icon: 'iMagnet', text: 'Все кристаллы и монеты летят к тебе', base: 15, perMin: 1 },
     } },
+  // Знамения (OMENS): at these times the sky gives a sign, and of `offer` omens the hero keeps one to the end of the run
+  omen: { at: [300, 600], offer: 3,
+          reap: { every: 20, dmg: 30, r: 28 },          // Жатва: every 20th foe down bursts and hurts all round it
+          dew: { heal: 0.25 },                         // Роса: health back for each crystal picked up
+          storm: { every: 5, dmg: 60, r: 14 },          // Гроза: a bolt at the toughest foe on the screen
+          wrath: { per: 100, step: 0.01, cap: 0.3 } },  // Ярость: +1% damage for every 100 foes down this run
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -650,6 +656,18 @@ const HEROES = {
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
+
+// Знамения (CONFIG.omen): `mods` add to the stats like an item, `hpMul` scales the health; the rest is in omenSystem / omenKill
+const OMENS = {
+  reap:  { name: 'Жатва',    icon: 'iOmenReap',  text: 'Каждый 20-й поверженный враг вспыхивает и ранит всех вокруг' },
+  dew:   { name: 'Роса',     icon: 'iOmenDew',   text: 'Каждый подобранный кристалл опыта лечит 0,25 здоровья' },
+  storm: { name: 'Гроза',    icon: 'iOmenStorm', text: 'Раз в 5 секунд молния бьёт самого крепкого врага на экране' },
+  miser: { name: 'Скупец',   icon: 'iOmenCoin',  mods: { greed: 0.5 }, hpMul: 0.85, text: '+50% золота, но здоровья на 15% меньше' },
+  steel: { name: 'Сталь',    icon: 'iOmenSteel', mods: { armor: 2, speed: -0.06 }, text: 'Удары по тебе слабее на 2, но бег на 6% медленнее' },
+  dusk:  { name: 'Сумрак',   icon: 'iOmenDusk',  mods: { duskMight: 0.25 }, text: 'С 8:00 и до конца забега урон +25%' },
+  wrath: { name: 'Ярость',   icon: 'iOmenWrath', text: '+1% урона за каждые 100 поверженных врагов в забеге, до +30%' },
+  moons: { name: 'Две луны', icon: 'iOmenMoons', mods: { rerolls: 2, banishes: 1 }, text: '+2 переброса и +1 изгнание карточек' },
+};
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
 // and again up to `max` (gold has no end); `stat` and `per` work as on a passive, `gold` is paid at once.

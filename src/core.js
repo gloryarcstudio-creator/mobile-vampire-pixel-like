@@ -28,7 +28,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -119,8 +119,11 @@ function recalcStats(s) {
     st[p.stat] += p.per * s.passives[id];
   }
   for (const id in s.boons) if (BOONS[id].stat) st[BOONS[id].stat] += BOONS[id].per * s.boons[id];   // Сверх предела
+  let omenHp = 1;   // Знамения
+  for (const id of s.omens) { const o = OMENS[id]; if (o.mods) for (const k in o.mods) st[k] += o.mods[k]; omenHp *= o.hpMul || 1; }
+  if (hasOmen(s, 'wrath')) { const W = CONFIG.omen.wrath; st.might += Math.min(W.cap, Math.floor(s.kills / W.per) * W.step); }
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
-  st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v));
+  st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
   st.cd = Math.max(0.4, st.cd);
   s.stats = st;
   const h = s.hero;
@@ -209,6 +212,7 @@ function stepGame(s, dt, input) {
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
+  omenSystem(s, dt);
   traderSystem(s, dt);
   meteorSystem(s, dt);
   blizzardSystem(s, dt);
@@ -1454,6 +1458,7 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (s.omens.length) omenKill(s, e);
   if (e.trait) {
     if (!s.eliteKinds.includes(e.trait)) s.eliteKinds.push(e.trait);
     if (e.trait === 'volatile') {   // bursts into a ring of slow orbs
@@ -2280,6 +2285,7 @@ function pickupSystem(s, dt) {
     if (pull(g)) {
       s.gems.splice(i, 1);
       gainXp(s, g.v * s.stats.growth);
+      if (hasOmen(s, 'dew')) h.hp = Math.min(h.maxHp, h.hp + CONFIG.omen.dew.heal);   // Роса
       s.events.push('gem');
       const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
       for (let k = 0; k < 2; k++) addFx(s, { type: 'spark', x: h.x + (s.rng() - 0.5) * 6, y: h.y - 2, vx: (s.rng() - 0.5) * 30, vy: -30 - s.rng() * 30, c, t: 0, life: 0.35 });
@@ -2573,6 +2579,60 @@ function fxSystem(s, dt) {
   s.fx = s.fx.filter(f => f.t < f.life);
 }
 
+// ---------- Знамения: a sign from the sky at 5:00 and 10:00, one omen of three kept to the end of the run ----------
+const hasOmen = (s, id) => s.omens.includes(id);
+function omenSystem(s, dt) {
+  const O = CONFIG.omen;
+  if (!s.omenOffer && s.omenN < O.at.length && s.t >= O.at[s.omenN]) {
+    s.omenN++;
+    const pool = Object.keys(OMENS).filter(id => !s.omens.includes(id));
+    if (!s.finale && pool.length) {
+      s.omenOffer = [];
+      while (s.omenOffer.length < O.offer && pool.length) s.omenOffer.push(pool.splice(Math.floor(s.rng() * pool.length), 1)[0]);
+      s.events.push('omen');
+      addFx(s, { type: 'flash', c: '170,130,255', t: 0, life: 0.7 });
+    }
+  }
+  if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
+    const h = s.hero;
+    let best = null;
+    for (const e of s.enemies) if (!e.dead && !e.under && !e.sleep && !e.prop && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2 && (!best || e.hp > best.hp)) best = e;
+    if (!best) { s.stormT = 0.5; return; }
+    s.stormT = O.storm.every;
+    const src = s.dmgSrc, x = best.x, y = best.y;
+    s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    addFx(s, { type: 'zap', x, y, t: 0, life: 0.3, seed: Math.floor(s.rng() * 1e6), omen: true });
+    forEnemiesNear(s, x, y, O.storm.r, e => damageEnemy(s, e, O.storm.dmg, 0, 0, 0));
+    s.dmgSrc = src;
+    s.events.push('zap');
+  }
+}
+function omenKill(s, e) {
+  const O = CONFIG.omen;
+  if (hasOmen(s, 'wrath') && s.kills % O.wrath.per === 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
+  if (hasOmen(s, 'reap') && ++s.omenKills % O.reap.every === 0) {   // Жатва: this one bursts
+    const src = s.dmgSrc;
+    s.dmgSrc = null;
+    forEnemiesNear(s, e.x, e.y, O.reap.r * s.stats.area, o => {
+      if (o === e) return;
+      const d = Math.hypot(o.x - e.x, o.y - e.y) || 1;
+      damageEnemy(s, o, O.reap.dmg, (o.x - e.x) / d, (o.y - e.y) / d, 60);
+    });
+    s.dmgSrc = src;
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: O.reap.r * s.stats.area, c: '#c99cff', t: 0, life: 0.45 });
+    s.events.push('reap');
+  }
+}
+function takeOmen(s, i) {
+  const id = s.omenOffer && s.omenOffer[i];
+  if (!id) return false;
+  s.omens.push(id); s.omenOffer = null; s.buildVersion++;
+  if (id === 'storm') s.stormT = 1;
+  recalcStats(s);
+  s.events.push('omenTaken');
+  return true;
+}
+
 // ---------- level-up choices ----------
 
 // `avoid`: ids to keep out while the pool has enough else (a reroll shows new cards); `strict` keeps them out always.
@@ -2794,6 +2854,8 @@ function loadRun(json) {
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
+  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0;
+  s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
   s.killsBy = s.killsBy || {};

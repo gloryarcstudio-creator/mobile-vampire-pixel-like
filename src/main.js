@@ -818,10 +818,39 @@ function showChoice() {
   });
 }
 
+// Знамения: of three omens the hero keeps one to the end of the run
+function showOmen() {
+  mode = 'choice';
+  input.reset();
+  persistRun();
+  openPanel(`
+    <h2>Знамение</h2>
+    <p class="sub">${game.omens.length ? 'Небо снова подаёт знак' : 'Небо подаёт знак'}. Выбери одно: оно останется с тобой до конца забега</p>
+    <div class="cards" id="cards">${game.omenOffer.map((id, i) => `<button class="card" data-i="${i}">
+      <img src="${icon(OMENS[id].icon)}" alt="">
+      <span class="cname">${OMENS[id].name}</span>
+      <span class="badge omen">Знамение</span>
+      <span class="ctext">${OMENS[id].text}</span>
+    </button>`).join('')}</div>
+  `, 'omen');
+  const cards = [...document.querySelectorAll('.card')];
+  cards.forEach(b => b.disabled = true);
+  setTimeout(() => cards.forEach(b => b.disabled = false), 400);   // a finger still steering does not pick one by accident
+  cards.forEach(b => b.onclick = () => {
+    if (!takeOmen(game, +b.dataset.i)) return;
+    handleEvents();
+    closePanel();
+    mode = 'play';
+    last = performance.now();
+    persistRun();
+  });
+}
+
 function buildList() {
   const items = game.weapons.map(w => [WEAPONS[w.id], w.level])
     .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]))
-    .concat(Object.entries(game.boons || {}).map(([id, n]) => [BOONS[id], '×' + n]));
+    .concat(Object.entries(game.boons || {}).map(([id, n]) => [BOONS[id], '×' + n]))
+    .concat((game.omens || []).map(id => [OMENS[id], '']));
   return `<ul class="build">${items.map(([d, lv]) =>
     `<li><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${lv}</b></li>`).join('')}</ul>`;
 }
@@ -836,7 +865,8 @@ function damageList() {
     return `<li><i style="width:${(x.share * 100).toFixed(1)}%"></i><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${fmtNum(x.dmg)}</b><em>${Math.round(x.share * 100)}%</em></li>`;
   }).join('');
   const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
-    Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('');   // Сверх предела
+    Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('') +   // Сверх предела
+    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}"></span>`).join('');   // Знамения
   return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
     <ul class="dmg">${rows}</ul>
     ${pas ? `<div class="pas">${pas}</div>` : ''}`;
@@ -851,6 +881,7 @@ function showPause() {
     <h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
     ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
+    ${game.omens.length ? `<p class="sub chal omens">Знамения: ${game.omens.map(id => OMENS[id].name).join(', ')}</p>` : ''}
     <div class="seg" role="tablist">
       <button role="tab" data-tab="dmg" aria-selected="${pauseTab === 'dmg'}">Урон</button>
       <button role="tab" data-tab="hero" aria-selected="${pauseTab === 'hero'}">Герой</button>
@@ -1261,6 +1292,10 @@ function frame(now) {
       if (burstT < 0) burstT = 0.35;
       burstT -= dt;
       if (burstT <= 0) { burstT = -1; showChoice(); }
+    } else if (game.omenOffer) {   // Знамения: the sky flashes, then the three omens
+      if (burstT < 0) burstT = 0.6;
+      burstT -= dt;
+      if (burstT <= 0) { burstT = -1; showOmen(); }
     }
   } else if (mode === 'dying') {
     dyingT += dt;

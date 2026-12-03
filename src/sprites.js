@@ -2974,6 +2974,41 @@ const SPRITES = {
   sickleBig:{ n: 1, make: mkSickleBig },
   freeze:   { n: 1, make: mkFreeze },
 };
+// Знамения: each omen is a round piece of night sky in a thin gold rim, with its sign on it
+const OMEN_SKY = ['#120c2c', '#1f1648', '#2e2266', '#43338c'];
+function omenSky(p) {
+  PF.ellipse(p, 8, 8, 7.4, 7.4, R.gold.slice(0, 3), { rim: false, bias: 0.5 });
+  PF.ellipse(p, 8, 8, 6.4, 6.4, OMEN_SKY, { bias: 0.6, rim: false });
+  for (const [x, y] of [[4, 5], [11, 3], [12, 10], [3, 10]]) PF.px(p, x, y, '#8d7fd0');
+}
+Object.assign(ICON_MAKERS, {
+  iOmenReap: p => { omenSky(p);   // a burst: eight rays round a pale heart
+    PF.poly(p, starPts(8, 8, 5.2, 1.8, 8, -Math.PI / 2), R.arcane.slice(1), { bias: 0.35, rim: false });
+    PF.ellipse(p, 8, 8, 1.6, 1.6, R.arcane.slice(3), { rim: false }); },
+  iOmenDew: p => { omenSky(p);   // a drop of dew
+    PF.ellipse(p, 8, 9.5, 3.2, 3.2, R.ice, { bias: 0.4 }); PF.poly(p, [[5.2, 8.6], [8, 3], [10.8, 8.6]], R.ice, { flat: 0.6, rim: false });
+    PF.px(p, 7, 9, R.ice[4]); PF.px(p, 7, 8, R.ice[3]); },
+  iOmenStorm: p => { omenSky(p);   // a bolt from a small cloud
+    PF.ellipse(p, 6.5, 4.6, 2.6, 1.5, R.robe.slice(1), { bias: 0.4, rim: false }); PF.ellipse(p, 9.2, 4.3, 2, 1.4, R.robe.slice(1), { bias: 0.4, rim: false });
+    PF.poly(p, [[8.2, 5.2], [5, 9.8], [7.6, 9.8], [5.8, 13.6], [11.4, 8], [8.8, 8], [10.6, 5.2]], ['#a8691a', '#eaa92e', '#ffe48a', '#fff6c8'], { bias: 0.7 });
+    PF.line(p, 9.5, 6, 7.5, 9, '#ffffff'); },
+  iOmenCoin: p => { omenSky(p);   // one heavy coin
+    PF.ellipse(p, 8, 8, 4, 4, R.gold, { bias: 0.4 }); PF.ellipse(p, 8, 8, 2.4, 2.4, R.gold.slice(1, 3), { rim: false, flat: 0.6 });
+    PF.line(p, 8, 6.5, 8, 9.5, R.gold[3]); },
+  iOmenSteel: p => { omenSky(p);   // a steel plate shield
+    PF.poly(p, [[4.5, 4.5], [11.5, 4.5], [11.5, 8.5], [8, 12.5], [4.5, 8.5]], R.steel, { vShade: 0.8 });
+    PF.line(p, 8, 5, 8, 11.5, R.steel[1]); PF.px(p, 6, 6, R.steel[4]); },
+  iOmenDusk: p => { omenSky(p);   // the sun half under the edge of the world
+    PF.ellipse(p, 8, 10, 4.2, 4.2, R.fire.slice(1), { bias: 0.35, rim: false, clip: (x, y) => y < 10 });
+    PF.line(p, 2.5, 10, 13.5, 10, R.fire[4]); PF.line(p, 4, 11.5, 12, 11.5, R.fire[2]); },
+  iOmenWrath: p => { omenSky(p);   // a red flame
+    PF.ellipse(p, 8, 10, 3.6, 3.2, R.red.slice(1), { bias: 0.5, rim: false });
+    PF.poly(p, [[4.5, 9.5], [6.5, 6], [8.2, 2.6], [9.2, 6], [11.5, 9.5]], R.red.slice(1), { flat: 0.6, rim: false });
+    PF.ellipse(p, 8, 10.6, 1.9, 2.1, R.red.slice(3), { rim: false }); PF.px(p, 8, 8, R.red[3]); },
+  iOmenMoons: p => { omenSky(p);   // two crescent moons, a pale one and a violet one
+    crescent(p, 6.6, 7, 4.4, MOON, 0.62); crescent(p, 10.6, 10.2, 2.9, R.arcane.slice(2), 0.6); },
+});
+
 // Сверх предела: a boon wears the icon of the item it grows, with a small gold four-point star in the upper right corner
 for (const [k, base] of [['iBoonMight', 'iMight'], ['iBoonHaste', 'iHaste'], ['iBoonTome', 'iTome'], ['iBoonHeart', 'iHeart'], ['iBoonArea', 'iArea'], ['iBoonCoin', 'iCoin']])
   ICON_MAKERS[k] = p => {

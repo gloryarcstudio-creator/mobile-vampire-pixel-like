@@ -188,6 +188,9 @@ h2.dead{color:var(--red)}
 .badge.new{background:var(--teal);color:var(--edge)}
 .badge.evo{background:var(--gold);color:#2a1606}
 .badge.boon{background:#5b3fa0;color:#ffe9a8}
+.badge.omen{background:#1f1648;color:#c99cff;box-shadow:inset 0 0 0 1px #6a32c8}
+.panel.omen{box-shadow:inset 0 0 0 3px #6a32c8,inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45)}
+.panel.omen h2{color:#c99cff}
 .chint{grid-column:2/4;font-size:13px;color:var(--teal)}
 .badge.price{display:flex;align-items:center;gap:5px;color:var(--gold);font-size:10px}
 .card .badge img{grid-row:auto;width:12px;height:12px;padding:0;background:none}
@@ -285,6 +288,7 @@ h2.dead{color:var(--red)}
 .chip.on{box-shadow:inset 0 0 0 2px var(--red);background:#2c1432}
 .chip.on b{color:#ffb0a8}
 .sub.chal{color:#ffb0a8;margin-top:-10px}
+.sub.chal.omens{color:#c99cff}
 .dmg{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:4px;text-align:left}
 .dmg li{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto 36px;gap:8px;align-items:center;background:var(--edge);padding:5px 8px;font-size:14px;overflow:hidden}
 .dmg li>i{position:absolute;left:0;top:0;bottom:0;background:rgba(255,213,74,.14);box-shadow:inset -2px 0 0 rgba(255,213,74,.55)}
@@ -297,6 +301,7 @@ h2.dead{color:var(--red)}
 .pas img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
 .pas b{position:absolute;right:-3px;bottom:-4px;font:7px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 .pas span.boon{box-shadow:inset 0 0 0 1px var(--gold)}
+.pas span.omen{box-shadow:inset 0 0 0 1px #a979ff}
 .ptip.new{box-shadow:inset 3px 0 0 var(--gold);color:var(--gold)}
 .hrow.locked .pt{filter:brightness(.45) saturate(.3)}
 .hinfo{display:grid;gap:3px;min-width:0}
@@ -468,6 +473,12 @@ const CONFIG = {
       dice:   { name: 'Кость удачи',    icon: 'iDice',   text: '+1 переброс и +1 изгнание карточек', base: 30, perMin: 0 },
       dust:   { name: 'Звёздная пыль',  icon: 'iMagnet', text: 'Все кристаллы и монеты летят к тебе', base: 15, perMin: 1 },
     } },
+  // Знамения (OMENS): at these times the sky gives a sign, and of `offer` omens the hero keeps one to the end of the run
+  omen: { at: [300, 600], offer: 3,
+          reap: { every: 20, dmg: 30, r: 28 },          // Жатва: every 20th foe down bursts and hurts all round it
+          dew: { heal: 0.25 },                         // Роса: health back for each crystal picked up
+          storm: { every: 5, dmg: 60, r: 14 },          // Гроза: a bolt at the toughest foe on the screen
+          wrath: { per: 100, step: 0.01, cap: 0.3 } },  // Ярость: +1% damage for every 100 foes down this run
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1026,6 +1037,18 @@ const HEROES = {
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
+
+// Знамения (CONFIG.omen): `mods` add to the stats like an item, `hpMul` scales the health; the rest is in omenSystem / omenKill
+const OMENS = {
+  reap:  { name: 'Жатва',    icon: 'iOmenReap',  text: 'Каждый 20-й поверженный враг вспыхивает и ранит всех вокруг' },
+  dew:   { name: 'Роса',     icon: 'iOmenDew',   text: 'Каждый подобранный кристалл опыта лечит 0,25 здоровья' },
+  storm: { name: 'Гроза',    icon: 'iOmenStorm', text: 'Раз в 5 секунд молния бьёт самого крепкого врага на экране' },
+  miser: { name: 'Скупец',   icon: 'iOmenCoin',  mods: { greed: 0.5 }, hpMul: 0.85, text: '+50% золота, но здоровья на 15% меньше' },
+  steel: { name: 'Сталь',    icon: 'iOmenSteel', mods: { armor: 2, speed: -0.06 }, text: 'Удары по тебе слабее на 2, но бег на 6% медленнее' },
+  dusk:  { name: 'Сумрак',   icon: 'iOmenDusk',  mods: { duskMight: 0.25 }, text: 'С 8:00 и до конца забега урон +25%' },
+  wrath: { name: 'Ярость',   icon: 'iOmenWrath', text: '+1% урона за каждые 100 поверженных врагов в забеге, до +30%' },
+  moons: { name: 'Две луны', icon: 'iOmenMoons', mods: { rerolls: 2, banishes: 1 }, text: '+2 переброса и +1 изгнание карточек' },
+};
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
 // and again up to `max` (gold has no end); `stat` and `per` work as on a passive, `gold` is paid at once.
@@ -4276,6 +4299,41 @@ const SPRITES = {
   sickleBig:{ n: 1, make: mkSickleBig },
   freeze:   { n: 1, make: mkFreeze },
 };
+// Знамения: each omen is a round piece of night sky in a thin gold rim, with its sign on it
+const OMEN_SKY = ['#120c2c', '#1f1648', '#2e2266', '#43338c'];
+function omenSky(p) {
+  PF.ellipse(p, 8, 8, 7.4, 7.4, R.gold.slice(0, 3), { rim: false, bias: 0.5 });
+  PF.ellipse(p, 8, 8, 6.4, 6.4, OMEN_SKY, { bias: 0.6, rim: false });
+  for (const [x, y] of [[4, 5], [11, 3], [12, 10], [3, 10]]) PF.px(p, x, y, '#8d7fd0');
+}
+Object.assign(ICON_MAKERS, {
+  iOmenReap: p => { omenSky(p);   // a burst: eight rays round a pale heart
+    PF.poly(p, starPts(8, 8, 5.2, 1.8, 8, -Math.PI / 2), R.arcane.slice(1), { bias: 0.35, rim: false });
+    PF.ellipse(p, 8, 8, 1.6, 1.6, R.arcane.slice(3), { rim: false }); },
+  iOmenDew: p => { omenSky(p);   // a drop of dew
+    PF.ellipse(p, 8, 9.5, 3.2, 3.2, R.ice, { bias: 0.4 }); PF.poly(p, [[5.2, 8.6], [8, 3], [10.8, 8.6]], R.ice, { flat: 0.6, rim: false });
+    PF.px(p, 7, 9, R.ice[4]); PF.px(p, 7, 8, R.ice[3]); },
+  iOmenStorm: p => { omenSky(p);   // a bolt from a small cloud
+    PF.ellipse(p, 6.5, 4.6, 2.6, 1.5, R.robe.slice(1), { bias: 0.4, rim: false }); PF.ellipse(p, 9.2, 4.3, 2, 1.4, R.robe.slice(1), { bias: 0.4, rim: false });
+    PF.poly(p, [[8.2, 5.2], [5, 9.8], [7.6, 9.8], [5.8, 13.6], [11.4, 8], [8.8, 8], [10.6, 5.2]], ['#a8691a', '#eaa92e', '#ffe48a', '#fff6c8'], { bias: 0.7 });
+    PF.line(p, 9.5, 6, 7.5, 9, '#ffffff'); },
+  iOmenCoin: p => { omenSky(p);   // one heavy coin
+    PF.ellipse(p, 8, 8, 4, 4, R.gold, { bias: 0.4 }); PF.ellipse(p, 8, 8, 2.4, 2.4, R.gold.slice(1, 3), { rim: false, flat: 0.6 });
+    PF.line(p, 8, 6.5, 8, 9.5, R.gold[3]); },
+  iOmenSteel: p => { omenSky(p);   // a steel plate shield
+    PF.poly(p, [[4.5, 4.5], [11.5, 4.5], [11.5, 8.5], [8, 12.5], [4.5, 8.5]], R.steel, { vShade: 0.8 });
+    PF.line(p, 8, 5, 8, 11.5, R.steel[1]); PF.px(p, 6, 6, R.steel[4]); },
+  iOmenDusk: p => { omenSky(p);   // the sun half under the edge of the world
+    PF.ellipse(p, 8, 10, 4.2, 4.2, R.fire.slice(1), { bias: 0.35, rim: false, clip: (x, y) => y < 10 });
+    PF.line(p, 2.5, 10, 13.5, 10, R.fire[4]); PF.line(p, 4, 11.5, 12, 11.5, R.fire[2]); },
+  iOmenWrath: p => { omenSky(p);   // a red flame
+    PF.ellipse(p, 8, 10, 3.6, 3.2, R.red.slice(1), { bias: 0.5, rim: false });
+    PF.poly(p, [[4.5, 9.5], [6.5, 6], [8.2, 2.6], [9.2, 6], [11.5, 9.5]], R.red.slice(1), { flat: 0.6, rim: false });
+    PF.ellipse(p, 8, 10.6, 1.9, 2.1, R.red.slice(3), { rim: false }); PF.px(p, 8, 8, R.red[3]); },
+  iOmenMoons: p => { omenSky(p);   // two crescent moons, a pale one and a violet one
+    crescent(p, 6.6, 7, 4.4, MOON, 0.62); crescent(p, 10.6, 10.2, 2.9, R.arcane.slice(2), 0.6); },
+});
+
 // Сверх предела: a boon wears the icon of the item it grows, with a small gold four-point star in the upper right corner
 for (const [k, base] of [['iBoonMight', 'iMight'], ['iBoonHaste', 'iHaste'], ['iBoonTome', 'iTome'], ['iBoonHeart', 'iHeart'], ['iBoonArea', 'iArea'], ['iBoonCoin', 'iCoin']])
   ICON_MAKERS[k] = p => {
@@ -4354,7 +4412,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -4445,8 +4503,11 @@ function recalcStats(s) {
     st[p.stat] += p.per * s.passives[id];
   }
   for (const id in s.boons) if (BOONS[id].stat) st[BOONS[id].stat] += BOONS[id].per * s.boons[id];   // Сверх предела
+  let omenHp = 1;   // Знамения
+  for (const id of s.omens) { const o = OMENS[id]; if (o.mods) for (const k in o.mods) st[k] += o.mods[k]; omenHp *= o.hpMul || 1; }
+  if (hasOmen(s, 'wrath')) { const W = CONFIG.omen.wrath; st.might += Math.min(W.cap, Math.floor(s.kills / W.per) * W.step); }
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
-  st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v));
+  st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
   st.cd = Math.max(0.4, st.cd);
   s.stats = st;
   const h = s.hero;
@@ -4535,6 +4596,7 @@ function stepGame(s, dt, input) {
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
+  omenSystem(s, dt);
   traderSystem(s, dt);
   meteorSystem(s, dt);
   blizzardSystem(s, dt);
@@ -5780,6 +5842,7 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (s.omens.length) omenKill(s, e);
   if (e.trait) {
     if (!s.eliteKinds.includes(e.trait)) s.eliteKinds.push(e.trait);
     if (e.trait === 'volatile') {   // bursts into a ring of slow orbs
@@ -6606,6 +6669,7 @@ function pickupSystem(s, dt) {
     if (pull(g)) {
       s.gems.splice(i, 1);
       gainXp(s, g.v * s.stats.growth);
+      if (hasOmen(s, 'dew')) h.hp = Math.min(h.maxHp, h.hp + CONFIG.omen.dew.heal);   // Роса
       s.events.push('gem');
       const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
       for (let k = 0; k < 2; k++) addFx(s, { type: 'spark', x: h.x + (s.rng() - 0.5) * 6, y: h.y - 2, vx: (s.rng() - 0.5) * 30, vy: -30 - s.rng() * 30, c, t: 0, life: 0.35 });
@@ -6899,6 +6963,60 @@ function fxSystem(s, dt) {
   s.fx = s.fx.filter(f => f.t < f.life);
 }
 
+// ---------- Знамения: a sign from the sky at 5:00 and 10:00, one omen of three kept to the end of the run ----------
+const hasOmen = (s, id) => s.omens.includes(id);
+function omenSystem(s, dt) {
+  const O = CONFIG.omen;
+  if (!s.omenOffer && s.omenN < O.at.length && s.t >= O.at[s.omenN]) {
+    s.omenN++;
+    const pool = Object.keys(OMENS).filter(id => !s.omens.includes(id));
+    if (!s.finale && pool.length) {
+      s.omenOffer = [];
+      while (s.omenOffer.length < O.offer && pool.length) s.omenOffer.push(pool.splice(Math.floor(s.rng() * pool.length), 1)[0]);
+      s.events.push('omen');
+      addFx(s, { type: 'flash', c: '170,130,255', t: 0, life: 0.7 });
+    }
+  }
+  if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
+    const h = s.hero;
+    let best = null;
+    for (const e of s.enemies) if (!e.dead && !e.under && !e.sleep && !e.prop && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2 && (!best || e.hp > best.hp)) best = e;
+    if (!best) { s.stormT = 0.5; return; }
+    s.stormT = O.storm.every;
+    const src = s.dmgSrc, x = best.x, y = best.y;
+    s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    addFx(s, { type: 'zap', x, y, t: 0, life: 0.3, seed: Math.floor(s.rng() * 1e6), omen: true });
+    forEnemiesNear(s, x, y, O.storm.r, e => damageEnemy(s, e, O.storm.dmg, 0, 0, 0));
+    s.dmgSrc = src;
+    s.events.push('zap');
+  }
+}
+function omenKill(s, e) {
+  const O = CONFIG.omen;
+  if (hasOmen(s, 'wrath') && s.kills % O.wrath.per === 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
+  if (hasOmen(s, 'reap') && ++s.omenKills % O.reap.every === 0) {   // Жатва: this one bursts
+    const src = s.dmgSrc;
+    s.dmgSrc = null;
+    forEnemiesNear(s, e.x, e.y, O.reap.r * s.stats.area, o => {
+      if (o === e) return;
+      const d = Math.hypot(o.x - e.x, o.y - e.y) || 1;
+      damageEnemy(s, o, O.reap.dmg, (o.x - e.x) / d, (o.y - e.y) / d, 60);
+    });
+    s.dmgSrc = src;
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: O.reap.r * s.stats.area, c: '#c99cff', t: 0, life: 0.45 });
+    s.events.push('reap');
+  }
+}
+function takeOmen(s, i) {
+  const id = s.omenOffer && s.omenOffer[i];
+  if (!id) return false;
+  s.omens.push(id); s.omenOffer = null; s.buildVersion++;
+  if (id === 'storm') s.stormT = 1;
+  recalcStats(s);
+  s.events.push('omenTaken');
+  return true;
+}
+
 // ---------- level-up choices ----------
 
 // `avoid`: ids to keep out while the pool has enough else (a reroll shows new cards); `strict` keeps them out always.
@@ -7120,6 +7238,8 @@ function loadRun(json) {
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
+  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0;
+  s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
   s.killsBy = s.killsBy || {};
@@ -9822,6 +9942,9 @@ function createAudio() {
     thiefgone:[400, () => { tone(1400, 2600, 0.25, 'sine', 0.02); tone(700, 300, 0.3, 'triangle', 0.02, 0.05); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
+    omen:    [800, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.5, 'sine', 0.03, i * 0.12)); tone(110, 90, 0.9, 'triangle', 0.03); }],   // Знамения: a bell-like chime from the sky
+    omenTaken: [400, () => { [392, 587, 784].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.035, i * 0.06)); }],
+    reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
     chest:   [200, () => { tone(150, 80, 0.12, 'square', 0.05); tone(600, 900, 0.06, 'triangle', 0.02, 0.05); }],   // picked up: a heavy thunk
@@ -10962,10 +11085,39 @@ function showChoice() {
   });
 }
 
+// Знамения: of three omens the hero keeps one to the end of the run
+function showOmen() {
+  mode = 'choice';
+  input.reset();
+  persistRun();
+  openPanel(`
+    <h2>Знамение</h2>
+    <p class="sub">${game.omens.length ? 'Небо снова подаёт знак' : 'Небо подаёт знак'}. Выбери одно: оно останется с тобой до конца забега</p>
+    <div class="cards" id="cards">${game.omenOffer.map((id, i) => `<button class="card" data-i="${i}">
+      <img src="${icon(OMENS[id].icon)}" alt="">
+      <span class="cname">${OMENS[id].name}</span>
+      <span class="badge omen">Знамение</span>
+      <span class="ctext">${OMENS[id].text}</span>
+    </button>`).join('')}</div>
+  `, 'omen');
+  const cards = [...document.querySelectorAll('.card')];
+  cards.forEach(b => b.disabled = true);
+  setTimeout(() => cards.forEach(b => b.disabled = false), 400);   // a finger still steering does not pick one by accident
+  cards.forEach(b => b.onclick = () => {
+    if (!takeOmen(game, +b.dataset.i)) return;
+    handleEvents();
+    closePanel();
+    mode = 'play';
+    last = performance.now();
+    persistRun();
+  });
+}
+
 function buildList() {
   const items = game.weapons.map(w => [WEAPONS[w.id], w.level])
     .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]))
-    .concat(Object.entries(game.boons || {}).map(([id, n]) => [BOONS[id], '×' + n]));
+    .concat(Object.entries(game.boons || {}).map(([id, n]) => [BOONS[id], '×' + n]))
+    .concat((game.omens || []).map(id => [OMENS[id], '']));
   return `<ul class="build">${items.map(([d, lv]) =>
     `<li><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${lv}</b></li>`).join('')}</ul>`;
 }
@@ -10980,7 +11132,8 @@ function damageList() {
     return `<li><i style="width:${(x.share * 100).toFixed(1)}%"></i><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${fmtNum(x.dmg)}</b><em>${Math.round(x.share * 100)}%</em></li>`;
   }).join('');
   const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
-    Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('');   // Сверх предела
+    Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('') +   // Сверх предела
+    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}"></span>`).join('');   // Знамения
   return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
     <ul class="dmg">${rows}</ul>
     ${pas ? `<div class="pas">${pas}</div>` : ''}`;
@@ -10995,6 +11148,7 @@ function showPause() {
     <h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
     ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
+    ${game.omens.length ? `<p class="sub chal omens">Знамения: ${game.omens.map(id => OMENS[id].name).join(', ')}</p>` : ''}
     <div class="seg" role="tablist">
       <button role="tab" data-tab="dmg" aria-selected="${pauseTab === 'dmg'}">Урон</button>
       <button role="tab" data-tab="hero" aria-selected="${pauseTab === 'hero'}">Герой</button>
@@ -11405,6 +11559,10 @@ function frame(now) {
       if (burstT < 0) burstT = 0.35;
       burstT -= dt;
       if (burstT <= 0) { burstT = -1; showChoice(); }
+    } else if (game.omenOffer) {   // Знамения: the sky flashes, then the three omens
+      if (burstT < 0) burstT = 0.6;
+      burstT -= dt;
+      if (burstT <= 0) { burstT = -1; showOmen(); }
     }
   } else if (mode === 'dying') {
     dyingT += dt;

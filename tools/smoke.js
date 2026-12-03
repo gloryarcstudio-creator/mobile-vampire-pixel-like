@@ -40,6 +40,8 @@ const META = {
   await p.goto(PAGE);
   await game(meta => { localStorage.clear(); localStorage.setItem('sr_best', '700'); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
   await p.reload(); await wait(400);
+  const noOmens = () => game(() => { window.__sr.CONFIG.omen.at = []; });   // Знамения only in their own check: many checks jump the clock past 5:00
+  await noOmens();
 
   // 1. the menu, and sr_meta surviving a load and a save
   check('меню открылось', await game(() => !!document.getElementById('startBtn')));
@@ -154,18 +156,28 @@ const META = {
     beyond.kinds === 'boon,boon,boon,heal' && beyond.badges === 3 && /на пределе/.test(beyond.sub) && tookN === 1 && (took.might > beyond.might || took.gold > beyond.gold || !took.boons.fury && !took.boons.purse),
     JSON.stringify({ beyond, took }));
 
+  // Знамения: at 5:00 the sky gives a sign; of three omens the one taken stays to the end of the run
+  await game(() => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = [300, 600]; g.omenN = 0; g.omenOffer = null; g.t = 299.9; });
+  await wait(1500);
+  const om = await game(() => ({ cards: document.querySelectorAll('.panel.omen .card').length, offer: (window.__sr.game.omenOffer || []).slice() }));
+  await p.tap('.panel.omen .card[data-i="0"]'); await wait(300);
+  const om2 = await game(() => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = []; return { omens: g.omens.slice(), offer: g.omenOffer, open: !document.getElementById('overlay').hidden }; });
+  check('знамение: на 5:00 небо даёт три знака, взятый остаётся до конца забега',
+    om.cards === 3 && om.offer.length === 3 && om2.omens.length === 1 && om2.omens[0] === om.offer[0] && !om2.offer && !om2.open, JSON.stringify({ om, om2 }));
+
   // 3. pause with both tabs, then a reload in the middle of the run
   await wait(400);
   await p.tap('#pauseBtn'); await wait(300);
   check('пауза: урон по оружию', await game(() => !!document.querySelector('.panel .dmg, .panel .build')));
+  check('пауза: знамение названо и видно в сборке', await game(() => /Знамения: /.test(document.getElementById('panel').textContent) && (!!document.querySelector('.panel .pas .omen') || [...document.querySelectorAll('.panel .build li')].length > 0)));
   check('пауза: взятый дар виден в сборке', await game(() => !!document.querySelector('.panel .pas .boon') || [...document.querySelectorAll('.panel .build li')].some(li => /×1/.test(li.textContent))));
   await p.tap('.seg button[data-tab="hero"]'); await wait(200);
   check('пауза: характеристики героя', await game(() => document.querySelectorAll('.hstats li').length >= 10));
   check('пауза: шанс четвёртой карточки в характеристиках', await game(() => [...document.querySelectorAll('.hstats li')].some(li => /Удача/.test(li.textContent) && /100%/.test(li.textContent))));
-  await p.reload(); await wait(500);
+  await p.reload(); await wait(500); await noOmens();
   check('сохранённый забег в меню', await game(() => !!document.getElementById('contBtn')));
   await p.tap('#contBtn'); await wait(400); await p.tap('#resumeBtn'); await wait(400);
-  check('забег продолжился', await game(() => window.__sr.game && window.__sr.game.banned.length === 1 && !window.__sr.game.over && Object.keys(window.__sr.game.boons).length === 1));
+  check('забег продолжился', await game(() => window.__sr.game && window.__sr.game.banned.length === 1 && !window.__sr.game.over && Object.keys(window.__sr.game.boons).length === 1 && window.__sr.game.omens.length === 1));
   // «Заново» in the pause starts over with the same hero and map (the left-behind run goes to the chronicle as abandoned)
   await game(() => { window.__sr.game.t = 30; });
   await p.tap('#pauseBtn'); await wait(300); await p.tap('#quitBtn'); await wait(400);

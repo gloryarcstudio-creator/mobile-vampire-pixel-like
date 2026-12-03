@@ -7,6 +7,7 @@
 //                                                         --smart picks like a player: evolution key, weapon levels, damage items
 //                                                         --dash dashes on when a blow is about to land (else it never dashes)
 //                                                         --give feather:3,might:2 starts every run with these items (idol:6 a weapon at level 6)
+//                                                         --omen dew keeps that omen whenever it is offered (else the first)
 //
 // solo prints, per weapon: kills by 5 and 15 minutes with an immortal hero that circles and
 // lets enemies come to it (fair to close-range weapons), and the median survival time of a
@@ -20,7 +21,7 @@ const ROOT = path.join(__dirname, '..');
 function loadSim() {
   const src = ['config', 'core'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
   // config.js and core.js only declare globals; expose what the bots need.
-  return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, createGame, stepGame, applyUpgrade, getUpgradeChoices, getChestChoices, getEvolutions, evolutionOf, enterEndless, closeShop };')();
+  return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, createGame, stepGame, applyUpgrade, getUpgradeChoices, getChestChoices, getEvolutions, evolutionOf, enterEndless, closeShop, takeOmen, OMENS };')();
 }
 
 function fleeInput(S, s, altars) {
@@ -218,6 +219,7 @@ function runJob(job) {
       else { const ev = S.getEvolutions(s); S.applyUpgrade(s, ev.length ? ev[0] : pick()); s.pendingChests--; }
     }
     if (boonAt === null && Object.keys(s.boons).length) boonAt = s.t;
+    if (s.omenOffer) S.takeOmen(s, job.omen ? Math.max(0, s.omenOffer.indexOf(job.omen)) : 0);   // Знамения: the first, or --omen id when offered
     for (const w of s.weapons) if (got[base(w.id)] === undefined) got[base(w.id)] = s.t;
     for (const m of [300, 900]) if (marks[m] === undefined && s.t >= m) marks[m] = s.kills;
     s.events.length = 0;
@@ -226,7 +228,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, dashes: s.dashes || 0, feather: s.passives.feather || 0, boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt,
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, dashes: s.dashes || 0, feather: s.passives.feather || 0, boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt, omens: (s.omens || []).slice(),
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -278,7 +280,7 @@ async function solo(runs, only) {
 async function mix(runs, opts) {
   const jobs = [];
   for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1, hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee', smart: opts.smart,
-    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, ban: opts.ban, dash: opts.dash, give: opts.give });
+    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, ban: opts.ban, dash: opts.dash, give: opts.give, omen: opts.omen });
   const res = await runAll(jobs);
   if (opts.endless) {
     const n = res.filter(r => r.night !== null), ts = n.map(r => r.night);
@@ -291,6 +293,9 @@ async function mix(runs, opts) {
   if (sum('casts')) console.log(`hooks cast ${sum('casts')}  hooked the hero ${sum('hooked')}`);
   if (sum('mimics')) console.log(`false lanterns woke ${sum('mimics')}  beaten ${sum('mimicsDown')}`);
   if (sum('rings')) console.log(`root rings ${sum('rings')}  held the hero ${sum('snared')}`);
+  const om = {};   // Знамения: how often each was kept, and how those runs ended
+  for (const r of res) for (const id of r.omens || []) { const o = om[id] || (om[id] = { n: 0, won: 0 }); o.n++; if (r.won) o.won++; }
+  if (Object.keys(om).length) console.log('omens kept (runs, of them won): ' + Object.entries(om).map(([id, o]) => `${id} ${o.n}/${o.won}`).join('  '));
   const bo = res.filter(r => r.boonAt !== null);   // Сверх предела
   if (bo.length) console.log(`boons: in ${bo.length} runs, first at ${Math.round(median(bo.map(r => r.boonAt)))}s (median), ${(sum('boons') / bo.length).toFixed(1)} per such run`);
   if (sum('dashes')) console.log(`dashes per minute ${(sum('dashes') / (sum('t') / 60)).toFixed(1)}  feather taken in ${res.filter(r => r.feather).length} runs (at 3: ${res.filter(r => r.feather >= 3).length})  foes cut ${sum('cuts')}`);
@@ -312,7 +317,7 @@ if (argv[0] === '--job') {
 } else if (argv[0] === 'solo') {
   solo(+arg('runs', 6), (arg('weapons', '') || '').split(',').filter(Boolean));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), give: (arg('give', '') || '').split(',').filter(Boolean), endless: argv.includes('--endless'), altars: argv.includes('--altars'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
+  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), give: (arg('give', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
 }
