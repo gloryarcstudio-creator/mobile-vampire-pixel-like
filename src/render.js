@@ -1004,6 +1004,38 @@ function createRenderer(canvas) {
       }
     }
 
+    // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
+    // three spiral arms to a dark throat, quicker the deeper it goes; as it fills in, it all slows and fades
+    if (s.funnel) {
+      const f = s.funnel, C = CONFIG.funnel, R = C.r * PPU, cx = X(f.x), cy = Y(f.y);
+      if (cx > -R && cy > -R && cx < W + R && cy < H + R) {
+        const T = f.t - C.warn, open = T >= 0, k = open ? Math.max(0, Math.min(1, T / C.ramp, (C.dur - T) / C.fade)) : 0;
+        const w = open ? Math.max(0, Math.min(1, (C.dur - T) / C.fade)) : f.t / C.warn;   // how much of it shows
+        const spin = f.seed * 6.283 + (open ? 0.4 * C.warn + 2.6 * T : 0.4 * f.t * f.t / C.warn);   // circling faster once open
+        for (let i = 6; i >= 1; i--) {   // the dip, darker towards the middle
+          l.fillStyle = `rgba(74,44,16,${(0.06 * w + 0.05 * k).toFixed(3)})`;
+          l.beginPath(); l.arc(cx, cy, R * i / 6 * (open ? 1 : 0.55 + 0.45 * w), 0, Math.PI * 2); l.fill();
+        }
+        for (let j = 0; j < 3; j++) for (let i = 4; i < 90; i++) {   // spiral arms of pale sand with a shadow beside them
+          const q = i / 90, rr = R * (1 - q) * (open ? 1 : 0.6 + 0.4 * w), a = spin + j * 2.094 + q * 2.8;
+          const x = Math.round(cx + Math.cos(a) * rr), y = Math.round(cy + Math.sin(a) * rr);
+          l.fillStyle = `rgba(110,72,30,${(0.55 * w).toFixed(3)})`; l.fillRect(x + 1, y + 1, 2, 2);
+          l.fillStyle = `rgba(244,220,160,${(0.7 * w).toFixed(3)})`; l.fillRect(x, y, 2, 2);
+        }
+        for (let g = 0; g < 22; g++) {   // grains riding the spiral down
+          const u = (f.t * (open ? 0.55 : 0.12) + g / 22) % 1, rr = R * (open ? 1 - u : 0.8 + 0.1 * Math.sin(g)), a = spin * 1.3 + g * 2.39 + u * 4.5;
+          l.fillStyle = g % 3 ? `rgba(250,232,180,${(0.8 * w).toFixed(3)})` : `rgba(122,86,52,${(0.8 * w).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), 1, 1);
+        }
+        if (open) {   // the throat, with a pale lip
+          const cr = C.core * PPU * (0.5 + 0.5 * w);
+          l.fillStyle = `rgba(232,200,138,${(0.7 * w).toFixed(3)})`; l.beginPath(); l.arc(cx, cy, cr + 2, 0, Math.PI * 2); l.fill();
+          l.fillStyle = `rgba(46,26,10,${(0.9 * w).toFixed(3)})`; l.beginPath(); l.arc(cx, cy + 1, cr, 0, Math.PI * 2); l.fill();
+          l.fillStyle = `rgba(16,8,2,${(0.9 * w).toFixed(3)})`; l.beginPath(); l.arc(cx, cy + 2, cr * 0.55, 0, Math.PI * 2); l.fill();
+        }
+      }
+    }
+
     // Сумеречное стадо: the lane the stags will take. While they gather, dust lines march along its edges,
     // arrows point the way and a dust cloud swells at the edge they come from; once they run, a dusty trail
     if (s.herd) {
@@ -1605,10 +1637,11 @@ function createRenderer(canvas) {
           if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
           else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
           else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
-          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);
+          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
           else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
-          else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him   // a miner's lamp lights the dark around his head
+          else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
         }
+        if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         for (const m of s.mounds) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer

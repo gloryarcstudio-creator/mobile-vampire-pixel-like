@@ -705,6 +705,39 @@ const META = {
   check('Барханный скорпион бьёт жалом на упреждение: стоящего и идущего прямо задевает, отошедшего нет', sting.stay.up && sting.stay.mark <= 2 && sting.stay.hit && sting.stay.lost >= 12
     && sting.step.up && sting.step.sting && !sting.step.hit && sting.walk.up && sting.walk.ahead >= 15 && sting.walk.hit, JSON.stringify(sting));
 
+  // Воронка: the sand sings, then the funnel drags the hero and walkers to its middle. A common foe there goes under whole,
+  // a bat flies on untouched; a hero who walks away gets out, one standing in the middle burns; filled in, it counts its catch
+  const funnel = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, C = S.CONFIG.funnel, foot = S.CONFIG.bog.foot;
+    const keep = g.weapons.slice(), acc = g.spawnAcc, xn = g.xpNext, god = g.god, fin = g.finale, k0 = g.kills;
+    for (const e of g.enemies) e.dead = true;
+    g.weapons.length = 0; g.spawnAcc = -1e9; g.xpNext = 1e9; g.hazards.length = 0; g.finale = false; g.god = true;
+    const seen = new Set(), step = (n, inp) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const ev of g.events) seen.add(ev); g.events.length = 0; } };
+    g.funnelT = g.t; step(1);
+    const f = g.funnel, out = { up: seen.has('funnelup') && !!f };
+    if (!f) return out;
+    f.x = h.x - 36; f.y = h.y + foot;   // its middle 36 to the left of the hero's feet
+    const dist = () => Math.round(Math.hypot(f.x - h.x, f.y - h.y - foot));
+    const sk = S.spawnEnemy(g, 'skeleton', f.x, f.y - 28); sk.speed = 0; sk.dmg = 0; sk.hp = sk.maxHp = 1e4;
+    const bat = S.spawnEnemy(g, 'bat', f.x + 4, f.y + 26); bat.speed = 0; bat.dmg = 0; bat.hp = bat.maxHp = 1e4;
+    const bx = bat.x, by = bat.y;
+    step(Math.ceil(C.warn * 60) + 2);
+    out.open = seen.has('funnel'); out.d0 = dist();
+    step(90); out.d1 = dist();                       // standing still: dragged in
+    out.sk = sk.dead; out.bat = !bat.dead && Math.round(Math.hypot(bat.x - bx, bat.y - by)) < 4;
+    step(90, { x: 1, y: 0 }); out.d2 = dist();       // walking away: out again
+    g.god = false; h.iframes = 0; h.dashT = 0; h.x = f.x; h.y = f.y - foot; h.hp = h.maxHp;
+    step(12); out.burnt = Math.round(h.maxHp - h.hp); out.burn = seen.has('funnelburn');
+    g.god = true; h.x = f.x + 80; bat.dead = true;
+    step(Math.ceil(C.dur * 60));
+    out.shut = seen.has('funnelshut') && !g.funnel; out.ev = g.funnelEv; out.kills = g.kills - k0;
+    g.weapons.push(...keep); g.spawnAcc = acc; g.xpNext = xn; g.god = god; g.finale = fin; g.funnelT = 1e9; h.hp = h.maxHp; h.iframes = 1;
+    return out;
+  });
+  check('Воронка тянет героя и пеших врагов к середине и глотает их, мышь не трогает, ушедшего отпускает, в середине жжёт', funnel.up && funnel.open
+    && funnel.d0 >= 34 && funnel.d0 - funnel.d1 >= 10 && funnel.d2 > funnel.d1 + 20 && funnel.sk && funnel.bat && funnel.burn && funnel.burnt >= 5
+    && funnel.shut && funnel.ev === 1 && funnel.kills >= 1, JSON.stringify(funnel));
+
   // Рудоед: goes for a gem lying about rather than the hero, swallows it, gets tougher and bigger; killed, he gives back
   // half as much again, and no other glutton touches those gems
   await game(() => { const S = window.__sr, g = S.game, h = g.hero;

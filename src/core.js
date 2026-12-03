@@ -37,6 +37,7 @@ function createGame(seed, opts = {}) {
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
+    funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
@@ -57,6 +58,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
+  if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   addWeapon(s, HEROES[s.heroId].weapon);
   s.hero.hp = s.hero.maxHp;
@@ -196,6 +198,7 @@ function stepGame(s, dt, input) {
   buildGrid(s);
   herdSystem(s, dt);
   caveSystem(s, dt);
+  funnelSystem(s, dt);
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
@@ -873,6 +876,51 @@ function caveLand(s, c) {
   s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
 }
 
+// Воронка (maps with `funnel`): the sand sings, then a funnel opens near the hero and drags walkers to its middle,
+// where common foes go under whole, elites are bitten and the hero burns. Not during the Dusk Lord's finale.
+function funnelSystem(s, dt) {
+  const C = CONFIG.funnel, h = s.hero;
+  if (!s.funnel && s.t >= s.funnelT) {
+    s.funnelT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.2 : s.rng() * Math.PI * 2;
+    const d = C.dist[0] + s.rng() * (C.dist[1] - C.dist[0]);
+    s.funnel = { x: h.x + Math.cos(a) * d, y: h.y + CONFIG.bog.foot + Math.sin(a) * d, t: 0, seed: s.rng(), ev: 0 };
+    s.events.push('funnelup');
+  }
+  const f = s.funnel;
+  if (!f) return;
+  const was = f.t, T = (f.t += dt) - C.warn;   // T: how long it has been open
+  if (was < C.warn && T >= 0) s.events.push('funnel');
+  if (T >= C.dur) {   // filled in: the sand lies still again
+    s.funnel = null; s.funnels++; s.funnelEv = f.ev; s.funnelKills += f.ev; s.funnelBest = Math.max(s.funnelBest, f.ev);
+    s.events.push('funnelshut');
+    return;
+  }
+  if (T < 0) return;
+  const k = Math.min(1, T / C.ramp, (C.dur - T) / C.fade), drag = (d, v) => v * k * (C.edge + (1 - C.edge) * (1 - d / C.r));
+  if (h.dashT <= 0) {   // a dash skims over it
+    const dx = f.x - h.x, dy = f.y - h.y - CONFIG.bog.foot, d = Math.hypot(dx, dy);
+    if (d < C.r && d > 0.5) { const m = Math.min(drag(d, C.pull) * dt, d); h.x += dx / d * m; h.y += dy / d * m; }
+    if (d < C.core && k > 0.5 && h.iframes <= 0) { hurtHero(s, C.hurt); s.funnelHits++; s.events.push('funnelburn'); }
+  }
+  forEnemiesNear(s, f.x, f.y, C.r, e => {
+    const def = ENEMIES[e.type];
+    if (e.boss || e.prop || e.sleep || def.float || def.ghost || (def.wobble && !def.whirl)) return;
+    const dx = f.x - e.x, dy = f.y - e.y - e.r * 0.6, d = Math.hypot(dx, dy);
+    if (d >= C.r) return;
+    if (d > 0.5) { const m = Math.min(drag(d, C.foe) * dt, d); e.x += dx / d * m; e.y += dy / d * m; }
+    if (d >= C.core || k < 0.5) return;
+    if (!e.elite) { e.swallowed = true; f.ev++; killEnemy(s, e); s.events.push('swallow'); return; }
+    if ((e.funT = (e.funT || 0) - dt) > 0) return;
+    e.funT = C.tick;
+    const src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    damageEnemy(s, e, C.bite, 0, 0, 0);
+    s.dmgSrc = src;
+    if (e.dead) { f.ev++; s.events.push('swallow'); }
+  });
+}
+
 // Рудоед: the nearest gem within reach that the hero is not already pulling in; looked for again every 0.3 s
 function gemTarget(s, e, E, dt) {
   if (e.gem && (e.gem.mag || e.gem.gone || e.gem.spat)) e.gem = null;
@@ -1452,7 +1500,7 @@ function killEnemy(s, e) {
   } else if (s.rng() < CONFIG.magnetChance) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
-  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
+  addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3 });   // a funnel's catch goes under
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   const col = ENEMY_BLOOD[e.type] || '#fff';
   for (let i = 0; i < (e.boss ? 24 : 5); i++) {
@@ -2641,6 +2689,7 @@ function loadRun(json) {
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
   s.herdN = s.herdN || 0; s.herds = s.herds || 0; s.herdEv = s.herdEv || 0; s.herdBest = s.herdBest || 0; s.trampled = s.trampled || 0;
@@ -2663,7 +2712,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids

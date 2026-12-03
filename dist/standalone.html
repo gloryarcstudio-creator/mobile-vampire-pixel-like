@@ -433,6 +433,13 @@ const CONFIG = {
   // the hero (`hurt`) and every foe (`foe`) caught under it, then lies as a heap (`mound`: r, life) that walkers have to go
   // round and fliers and spirits pass over; `squash` flattens circles into the ovals of the floor
   cavein: { first: 120, every: 75, warn: 1.7, r: 40, hurt: 22, foe: 90, lead: 0.5, off: 14, squash: 0.7, near: 70, mound: { r: 15, life: 30 } },
+  // Поющие пески: Воронка. Every `every` s (from `first`) the sand starts to sing near the hero, and `warn` s later a funnel
+  // opens there (`dist` from the hero's feet, towards where he is heading) for `dur` s, gathering strength over `ramp` s
+  // and losing it over the last `fade` s. Within `r` it drags walkers to its middle: the hero at up to `pull`, foes at up
+  // to `foe` (`edge` of that at the rim, all of it at the middle). In the middle (`core`) it swallows common foes whole,
+  // bites elites (`bite` every `tick` s) and burns the hero (`hurt`). Guardians, fliers and spirits it leaves alone.
+  funnel: { first: 150, every: 100, warn: 1.6, dur: 8, ramp: 0.6, fade: 0.8, r: 52, core: 10, pull: 28, foe: 60, edge: 0.3,
+            dist: [26, 38], bite: 40, tick: 0.3, hurt: 6 },
   // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
   // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
   trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
@@ -783,7 +790,7 @@ const ENEMIES = {
               eat: { range: 85, rush: 1.25, hp: 3, hpMax: 200, back: 1.5, stages: [[0, 'gemeater', 1], [8, 'gemeater2', 1.3], [20, 'gemeater3', 1.65]] } },
   miner:    { name: 'Мёртвый рудокоп',  sprite: 'miner',    hp: 46,  speed: 18, dmg: 10, r: 6,  xp: 5, from: 190, weight: 3, armor: 1, lamp: [5, -11] },   // the helmet turns the lightest blows; its lamp (offset from the sprite centre) still burns
   // Singing sands
-  sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true },
+  sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true, whirl: true },   // `whirl`: wobbles like a bat but stays on the sand, so a funnel takes it
   // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood
   // (up to `reach` from him): whoever is within `r` of that spot takes `mul` times his bite. Again after `every` s
   scorpion: { name: 'Барханный скорпион', sprite: 'scorpion', hp: 44, speed: 21, dmg: 9,  r: 6,  xp: 5, from: 190, weight: 3,
@@ -915,10 +922,10 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом в круг на песке. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
     roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 160, troll: 250 },
-    swarm: ['sandling', 'wraith'], boss: 'sandgolem',
+    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
             patch: 'duneShade', decor: [['ripple', 0], ['ripple', 1], ['sandRock', 0], ['sandRock', 1], ['statue', 0], ['ripple', 0], ['pillar', 0], ['hornSkull', 0],
@@ -994,6 +1001,7 @@ const TIPS = {
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
+  funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
@@ -1054,6 +1062,7 @@ const ACHIEVEMENTS = {
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
   caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
+  funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150 },
   rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
@@ -4136,6 +4145,7 @@ function createGame(seed, opts = {}) {
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
+    funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
@@ -4156,6 +4166,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
+  if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   addWeapon(s, HEROES[s.heroId].weapon);
   s.hero.hp = s.hero.maxHp;
@@ -4295,6 +4306,7 @@ function stepGame(s, dt, input) {
   buildGrid(s);
   herdSystem(s, dt);
   caveSystem(s, dt);
+  funnelSystem(s, dt);
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
@@ -4972,6 +4984,51 @@ function caveLand(s, c) {
   s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
 }
 
+// Воронка (maps with `funnel`): the sand sings, then a funnel opens near the hero and drags walkers to its middle,
+// where common foes go under whole, elites are bitten and the hero burns. Not during the Dusk Lord's finale.
+function funnelSystem(s, dt) {
+  const C = CONFIG.funnel, h = s.hero;
+  if (!s.funnel && s.t >= s.funnelT) {
+    s.funnelT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.2 : s.rng() * Math.PI * 2;
+    const d = C.dist[0] + s.rng() * (C.dist[1] - C.dist[0]);
+    s.funnel = { x: h.x + Math.cos(a) * d, y: h.y + CONFIG.bog.foot + Math.sin(a) * d, t: 0, seed: s.rng(), ev: 0 };
+    s.events.push('funnelup');
+  }
+  const f = s.funnel;
+  if (!f) return;
+  const was = f.t, T = (f.t += dt) - C.warn;   // T: how long it has been open
+  if (was < C.warn && T >= 0) s.events.push('funnel');
+  if (T >= C.dur) {   // filled in: the sand lies still again
+    s.funnel = null; s.funnels++; s.funnelEv = f.ev; s.funnelKills += f.ev; s.funnelBest = Math.max(s.funnelBest, f.ev);
+    s.events.push('funnelshut');
+    return;
+  }
+  if (T < 0) return;
+  const k = Math.min(1, T / C.ramp, (C.dur - T) / C.fade), drag = (d, v) => v * k * (C.edge + (1 - C.edge) * (1 - d / C.r));
+  if (h.dashT <= 0) {   // a dash skims over it
+    const dx = f.x - h.x, dy = f.y - h.y - CONFIG.bog.foot, d = Math.hypot(dx, dy);
+    if (d < C.r && d > 0.5) { const m = Math.min(drag(d, C.pull) * dt, d); h.x += dx / d * m; h.y += dy / d * m; }
+    if (d < C.core && k > 0.5 && h.iframes <= 0) { hurtHero(s, C.hurt); s.funnelHits++; s.events.push('funnelburn'); }
+  }
+  forEnemiesNear(s, f.x, f.y, C.r, e => {
+    const def = ENEMIES[e.type];
+    if (e.boss || e.prop || e.sleep || def.float || def.ghost || (def.wobble && !def.whirl)) return;
+    const dx = f.x - e.x, dy = f.y - e.y - e.r * 0.6, d = Math.hypot(dx, dy);
+    if (d >= C.r) return;
+    if (d > 0.5) { const m = Math.min(drag(d, C.foe) * dt, d); e.x += dx / d * m; e.y += dy / d * m; }
+    if (d >= C.core || k < 0.5) return;
+    if (!e.elite) { e.swallowed = true; f.ev++; killEnemy(s, e); s.events.push('swallow'); return; }
+    if ((e.funT = (e.funT || 0) - dt) > 0) return;
+    e.funT = C.tick;
+    const src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    damageEnemy(s, e, C.bite, 0, 0, 0);
+    s.dmgSrc = src;
+    if (e.dead) { f.ev++; s.events.push('swallow'); }
+  });
+}
+
 // Рудоед: the nearest gem within reach that the hero is not already pulling in; looked for again every 0.3 s
 function gemTarget(s, e, E, dt) {
   if (e.gem && (e.gem.mag || e.gem.gone || e.gem.spat)) e.gem = null;
@@ -5551,7 +5608,7 @@ function killEnemy(s, e) {
   } else if (s.rng() < CONFIG.magnetChance) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
-  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
+  addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3 });   // a funnel's catch goes under
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   const col = ENEMY_BLOOD[e.type] || '#fff';
   for (let i = 0; i < (e.boss ? 24 : 5); i++) {
@@ -6740,6 +6797,7 @@ function loadRun(json) {
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
   s.herdN = s.herdN || 0; s.herds = s.herds || 0; s.herdEv = s.herdEv || 0; s.herdBest = s.herdBest || 0; s.trampled = s.trampled || 0;
@@ -6762,7 +6820,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -7951,6 +8009,38 @@ function createRenderer(canvas) {
       }
     }
 
+    // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
+    // three spiral arms to a dark throat, quicker the deeper it goes; as it fills in, it all slows and fades
+    if (s.funnel) {
+      const f = s.funnel, C = CONFIG.funnel, R = C.r * PPU, cx = X(f.x), cy = Y(f.y);
+      if (cx > -R && cy > -R && cx < W + R && cy < H + R) {
+        const T = f.t - C.warn, open = T >= 0, k = open ? Math.max(0, Math.min(1, T / C.ramp, (C.dur - T) / C.fade)) : 0;
+        const w = open ? Math.max(0, Math.min(1, (C.dur - T) / C.fade)) : f.t / C.warn;   // how much of it shows
+        const spin = f.seed * 6.283 + (open ? 0.4 * C.warn + 2.6 * T : 0.4 * f.t * f.t / C.warn);   // circling faster once open
+        for (let i = 6; i >= 1; i--) {   // the dip, darker towards the middle
+          l.fillStyle = `rgba(74,44,16,${(0.06 * w + 0.05 * k).toFixed(3)})`;
+          l.beginPath(); l.arc(cx, cy, R * i / 6 * (open ? 1 : 0.55 + 0.45 * w), 0, Math.PI * 2); l.fill();
+        }
+        for (let j = 0; j < 3; j++) for (let i = 4; i < 90; i++) {   // spiral arms of pale sand with a shadow beside them
+          const q = i / 90, rr = R * (1 - q) * (open ? 1 : 0.6 + 0.4 * w), a = spin + j * 2.094 + q * 2.8;
+          const x = Math.round(cx + Math.cos(a) * rr), y = Math.round(cy + Math.sin(a) * rr);
+          l.fillStyle = `rgba(110,72,30,${(0.55 * w).toFixed(3)})`; l.fillRect(x + 1, y + 1, 2, 2);
+          l.fillStyle = `rgba(244,220,160,${(0.7 * w).toFixed(3)})`; l.fillRect(x, y, 2, 2);
+        }
+        for (let g = 0; g < 22; g++) {   // grains riding the spiral down
+          const u = (f.t * (open ? 0.55 : 0.12) + g / 22) % 1, rr = R * (open ? 1 - u : 0.8 + 0.1 * Math.sin(g)), a = spin * 1.3 + g * 2.39 + u * 4.5;
+          l.fillStyle = g % 3 ? `rgba(250,232,180,${(0.8 * w).toFixed(3)})` : `rgba(122,86,52,${(0.8 * w).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), 1, 1);
+        }
+        if (open) {   // the throat, with a pale lip
+          const cr = C.core * PPU * (0.5 + 0.5 * w);
+          l.fillStyle = `rgba(232,200,138,${(0.7 * w).toFixed(3)})`; l.beginPath(); l.arc(cx, cy, cr + 2, 0, Math.PI * 2); l.fill();
+          l.fillStyle = `rgba(46,26,10,${(0.9 * w).toFixed(3)})`; l.beginPath(); l.arc(cx, cy + 1, cr, 0, Math.PI * 2); l.fill();
+          l.fillStyle = `rgba(16,8,2,${(0.9 * w).toFixed(3)})`; l.beginPath(); l.arc(cx, cy + 2, cr * 0.55, 0, Math.PI * 2); l.fill();
+        }
+      }
+    }
+
     // Сумеречное стадо: the lane the stags will take. While they gather, dust lines march along its edges,
     // arrows point the way and a dust cloud swells at the edge they come from; once they run, a dusty trail
     if (s.herd) {
@@ -8552,10 +8642,11 @@ function createRenderer(canvas) {
           if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
           else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
           else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
-          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);
+          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
           else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
-          else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him   // a miner's lamp lights the dark around his head
+          else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
         }
+        if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         for (const m of s.mounds) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
@@ -9324,6 +9415,12 @@ function createAudio() {
     cavein:  [400, () => { tone(110, 28, 0.8, 'square', 0.08); tone(70, 22, 1.0, 'sawtooth', 0.06, 0.03);   // the roof comes down: a crash, then rocks settling
                            for (let i = 0; i < 5; i++) tone(520 - i * 60, 140, 0.07, 'square', 0.02, 0.12 + i * 0.09); }],
     caveinfar: [400, () => { tone(90, 26, 0.7, 'square', 0.04); tone(60, 22, 0.8, 'sawtooth', 0.03, 0.03); }],
+    funnelup: [900, () => { tone(98, 104, 1.6, 'triangle', 0.06); tone(147, 139, 1.5, 'sine', 0.045, 0.15); tone(196, 208, 1.2, 'sine', 0.03, 0.4);   // the sands sing: a low wavering hum
+                            tone(294, 277, 0.9, 'sine', 0.015, 0.7); }],
+    funnel:  [600, () => { tone(160, 50, 0.9, 'sawtooth', 0.035); for (let i = 0; i < 8; i++) tone(1500 - i * 110, 700, 0.04, 'triangle', 0.007, i * 0.1); }],   // the sand gives way and starts to run
+    swallow: [120, () => { tone(220, 70, 0.16, 'triangle', 0.035); tone(110, 50, 0.14, 'sine', 0.025, 0.04); }],   // one more goes under
+    funnelburn: [300, () => { tone(900, 300, 0.12, 'sawtooth', 0.02); }],
+    funnelshut: [400, () => { tone(70, 110, 0.5, 'triangle', 0.035); }],
     meteornear: [110, () => { tone(130, 30, 0.45, 'square', 0.06); tone(70, 25, 0.5, 'sawtooth', 0.04, 0.02); }],
     slam:    [300, () => { tone(140, 30, 0.45, 'square', 0.07); tone(90, 20, 0.6, 'sawtooth', 0.05, 0.02); tone(1200, 200, 0.15, 'triangle', 0.02); }],
     sink:    [200, () => { tone(320, 90, 0.22, 'sine', 0.04); tone(180, 60, 0.18, 'triangle', 0.025, 0.06); }],   // a gulp into the mire
@@ -10770,7 +10867,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -10792,6 +10889,7 @@ const BANNERS = {
   rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
   rainend: ['Огненный дождь стих', ''],
   caveup: ['Обвал! Беги из-под трещин', 'boss'],
+  funnelup: ['Пески поют! Держись края воронки', 'boss'],
   blizzardend: ['Метель утихла', ''],
   herd: ['Сумеречное стадо! Уйди с полосы', 'boss'],
   tide: ['Прилив! Трясина разливается', 'boss'],
@@ -10837,12 +10935,14 @@ function handleEvents() {
     else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');
     else if (ev === 'herdend') showBanner(game.herdEv ? `Стадо умчалось. Растоптано врагов: ${game.herdEv}` : 'Стадо умчалось', game.herdEv ? 'good' : '');
     else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');
+    else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
     else if (ev === 'hurt') wantTip('dash', 0.8);
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'caveup') wantTip('cavein', 0.1);
+    else if (ev === 'funnelup') wantTip('funnel', 0.1);
     else if (ev === 'gulp') wantTip('gemeater', 0.4);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);

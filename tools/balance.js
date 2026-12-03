@@ -84,6 +84,11 @@ function fleeInput(S, s, altars) {
     const c = s.cave, q = S.CONFIG.cavein.squash, dx = h.x - c.x, dy = (h.y + S.CONFIG.bog.foot - c.y) / q, d = Math.hypot(dx, dy) || 1;
     if (d < c.r + 10) { fx += dx / d * 8; fy += dy / d * q * 8; }
   }
+  if (s.funnel) {                                          // keep off a singing funnel's middle, and lean out against its pull
+    const C = S.CONFIG.funnel, f = s.funnel, dx = h.x - f.x, dy = h.y + S.CONFIG.bog.foot - f.y, d = Math.hypot(dx, dy) || 1;
+    const w = f.t < C.warn ? (d < C.core * 3 ? 4 : 0) : (d < C.r ? 2 + 6 * (1 - d / C.r) : 0);
+    fx += dx / d * w; fy += dy / d * w;
+  }
   for (const z of s.hazards) {                             // step out of a falling stone's mark
     if (z.kind !== 'meteor') continue;
     const dx = h.x - z.x, dy = h.y + S.CONFIG.bog.foot - z.y, d = Math.hypot(dx, dy) || 1;
@@ -171,7 +176,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung,
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung,
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -238,6 +243,7 @@ async function mix(runs, opts) {
   if (sum('rings')) console.log(`root rings ${sum('rings')}  held the hero ${sum('snared')}`);
   if (sum('stings')) console.log(`scorpion stings ${sum('stings')}  hit the hero ${sum('stung')}`);
   if (sum('gulped')) console.log(`gem eaters swallowed ${Math.round(sum('gulped'))} xp, gave back ${Math.round(sum('gemsBack'))} (per run: ${Math.round(sum('gulped') / runs)} in, ${Math.round(sum('gemsBack') / runs)} out)`);
+  if (sum('funnels')) console.log(`funnels ${sum('funnels')}  burnt the hero ${sum('funnelHits')}  foes swallowed ${sum('funnelKills')}  (best per run: ${(() => { const b = res.map(r => r.funnelBest).sort((x, y) => x - y); return `median ${b[b.length >> 1]}, max ${b[b.length - 1]}`; })()})`);
   if (sum('caves')) console.log(`cave-ins ${sum('caves')}  hit the hero ${sum('caveHits')}  foes crushed ${sum('caveKills')}  (best per run: ${(() => { const b = res.map(r => r.caveBest).sort((x, y) => x - y); return `median ${b[b.length >> 1]}, max ${b[b.length - 1]}`; })()})`);
   const agg = {};
   for (const r of res) for (const w of r.weapons) (agg[w.id] = agg[w.id] || []).push(w);
