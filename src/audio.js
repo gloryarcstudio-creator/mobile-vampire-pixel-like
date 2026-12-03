@@ -306,6 +306,9 @@ function createAudio() {
     blizzardend: [800, () => howl(1.4, 0.05)],
     rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain
     meteor:  [110, () => { tone(160, 40, 0.3, 'square', 0.025); tone(900, 150, 0.12, 'triangle', 0.012); }],
+    gulp:    [90, () => { tone(260, 120, 0.09, 'square', 0.02); tone(1400, 2200, 0.05, 'triangle', 0.008, 0.04); }],   // Рудоед swallows a gem
+    gemgrow: [300, () => { tone(140, 90, 0.25, 'sawtooth', 0.03); tone(330, 520, 0.18, 'triangle', 0.015, 0.06); }],
+    gemburst:[200, () => { for (let i = 0; i < 5; i++) tone(900 + i * 240, 1300 + i * 260, 0.08, 'triangle', 0.016, i * 0.04); tone(180, 60, 0.2, 'square', 0.03); }],
     caveup:  [900, () => { tone(48, 38, 1.6, 'sawtooth', 0.045); tone(62, 44, 1.5, 'square', 0.02, 0.1);   // the roof groans, grit trickles down
                            for (let i = 0; i < 6; i++) tone(1700 - i * 130, 900, 0.03, 'triangle', 0.008, 0.2 + i * 0.22); }],
     cavein:  [400, () => { tone(110, 28, 0.8, 'square', 0.08); tone(70, 22, 1.0, 'sawtooth', 0.06, 0.03);   // the roof comes down: a crash, then rocks settling

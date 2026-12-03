@@ -1955,6 +1955,32 @@ function mkPick() {   // a pick left driven into the rock
   return PF.outline(p, { color: '#08060c' });
 }
 // the floor of the mines: dark rock with crystal shards poking through (ground patch); it glows at night
+// Рудоед: a squat stone glutton with a sac of clouded crystal on its back, glowing with the gems it swallowed. It grows
+// with its meal: `k` scales the whole body, `n` gems show through the sac.
+const SAC = ['#160f30', '#261c52', '#3c2f78', '#6a5aae', '#a898e4'];
+function mkGemeater(f, k, n) {
+  const W = Math.round(20 * k), H = Math.round(16 * k), p = PF.create(W, H);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.1 * k, b = f % 2 ? 0.5 : 0, cx = W * 0.44, base = H - 1.6;
+  for (const [x, s2] of [[0.26, 1], [0.6, -1]]) PF.capsule(p, W * x, base - 2.6 * k + b, W * x - 0.8 + s2 * sw, base, 0.9 * k, 0.8 * k, CAVE.slice(0, 3));   // far legs
+  PF.ellipse(p, cx, base - 3.4 * k + b, 7.8 * k, 4 * k, CAVE.slice(1), { bias: 0.3 });   // a rocky lump of a body
+  const sx = cx - 0.8 * k, sy = base - 7.6 * k + b, rx = 5.8 * k, ry = 4.7 * k;
+  PF.ellipse(p, sx, sy, rx, ry, SAC, { bias: 0.02, contrast: 0.6 });   // the sac, dark glass so the gems glow through it
+  const GEM = [['#2a6fd0', '#93d2ff', '#eaf6ff'], ['#2e9a3a', '#8af06c', '#e8ffd8'], ['#b0302a', '#ff6e5e', '#ffd8d0']];
+  for (let i = 0; i < n; i++) {   // the swallowed gems, packed in from the bottom of the sac
+    const a = i * 2.39996 + 0.6, d = Math.sqrt((i + 0.5) / Math.max(n, 6)) * 0.72;
+    const gx = Math.round(sx + Math.cos(a) * rx * d), gy = Math.round(sy + 0.6 * k + Math.abs(Math.sin(a)) * ry * d * 0.8 - (i % 2) * ry * 0.25), c = GEM[i % 5 === 4 ? 2 : i % 3 === 2 ? 1 : 0];
+    PF.px(p, gx, gy - 1, c[1]); PF.px(p, gx - 1, gy, c[0]); PF.px(p, gx + 1, gy, c[1]); PF.px(p, gx, gy + 1, c[0]); PF.px(p, gx, gy, c[2]);
+  }
+  PF.line(p, Math.round(sx - rx * 0.55), Math.round(sy - ry * 0.35), Math.round(sx - rx * 0.15), Math.round(sy - ry * 0.75), SAC[4]);   // the glassy shine
+  PF.px(p, Math.round(sx - rx * 0.6), Math.round(sy - ry * 0.1), '#ffffff');
+  const hx = cx + 6.4 * k, hy = base - 3.4 * k + b;
+  PF.ellipse(p, hx, hy, 3.6 * k, 3 * k, CAVE.slice(1), { bias: 0.35 });   // the head, all jaw
+  PF.line(p, Math.round(hx - 0.4 * k), Math.round(hy + 0.9 * k), Math.round(hx + 3 * k), Math.round(hy + 0.6 * k), '#0c0912');   // the mouth
+  PF.px(p, Math.round(hx + 0.6 * k), Math.round(hy + 0.4 * k), R.bone[3]); PF.px(p, Math.round(hx + 1.8 * k), Math.round(hy + 0.4 * k), R.bone[3]);   // teeth
+  PF.px(p, Math.round(hx + 1.2 * k), Math.round(hy - 1 * k), '#ffd27a');   // a greedy little eye
+  for (const [x, s2] of [[0.36, -1], [0.7, 1]]) PF.capsule(p, W * x, base - 2 * k + b, W * x + 0.8 + s2 * sw, base + 0.4, 1 * k, 0.9 * k, CAVE.slice(1, 4));   // near legs
+  return PF.outline(p, { color: '#08060c' });
+}
 // Обвал: the heap a cave-in leaves behind: broken rock piled high, a snapped prop across it and crystals shaken out of
 // the roof. Its foot is an oval 52 px across centred 30 px down (the heap's footprint in the world, see CONFIG.cavein).
 function mkRubble(v) {
@@ -2473,6 +2499,9 @@ const SPRITES = {
   pick:      { n: 1, make: mkPick },
   crystalBed:{ n: 2, make: mkCrystalBed },
   rubble:    { n: 2, make: mkRubble },
+  gemeater:  { n: 4, make: f => mkGemeater(f, 1, 2) },
+  gemeater2: { n: 4, make: f => mkGemeater(f, 1.3, 5) },
+  gemeater3: { n: 4, make: f => mkGemeater(f, 1.65, 9) },
   crystalgolem: { n: 4, make: f => mkGolem(f, { stone: CAVE, moss: CRYST.slice(1), rune: CRYST, shard: CRYST }) },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },

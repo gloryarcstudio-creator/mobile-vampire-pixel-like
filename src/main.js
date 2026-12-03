@@ -1102,7 +1102,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, caveinfar: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -1175,6 +1175,7 @@ function handleEvents() {
     else if (ev === 'hurt') wantTip('dash', 0.8);
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'caveup') wantTip('cavein', 0.1);
+    else if (ev === 'gulp') wantTip('gemeater', 0.4);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);

@@ -585,6 +585,26 @@ const META = {
     g.stats.crit = c; g.stats.might = mi; m.dead = true; return { two, one }; });
   check('Хрустальный страж выбивает трёх осколышей, каска рудокопа гасит единицу урона', shards === 3 && helm.two === 1 && helm.one === 1, JSON.stringify({ shards, ...helm }));
 
+  // Рудоед: goes for a gem lying about rather than the hero, swallows it, gets tougher and bigger; killed, he gives back
+  // half as much again, and no other glutton touches those gems
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    g.gems.length = 0;   // nothing else lying about for him to go for first
+    const e = S.spawnEnemy(g, 'gemeater', h.x + 95, h.y - 10); e.hp = e.maxHp = 1e4; e.dmg = 0; g.smokeEater = e;
+    g.gems.push({ x: h.x + 118, y: h.y - 10, v: 10, vx: 0, vy: 0, mag: false }); g.smokeGem = g.gems[g.gems.length - 1]; });
+  for (let i = 0; i < 30; i++) { if (await game(() => !!window.__sr.game.smokeEater.belly)) break; await wait(100); }
+  const eater = await game(() => { const S = window.__sr, g = S.game, e = g.smokeEater, h = g.hero;
+    const out = { belly: e.belly, hp: e.maxHp - 1e4, spr: e.spr, gone: !g.gems.includes(g.smokeGem) };
+    S.killEnemy(g, e);
+    const spat = g.gems.filter(x => x.spat);
+    out.back = Math.round(spat.reduce((a, x) => a + x.v, 0) * 1000) / 1000; out.n = spat.length;
+    const e2 = S.spawnEnemy(g, 'gemeater', e.x + 4, e.y); e2.hp = e2.maxHp = 1e4; e2.dmg = 0; e2.speed = 0; g.smokeEater2 = e2; g.smokeSpat = spat;
+    return out; });
+  await wait(500);
+  const left = await game(() => { const g = window.__sr.game, e2 = g.smokeEater2, n = g.smokeSpat.filter(x => g.gems.includes(x)).length;
+    e2.dead = true; g.gems = g.gems.filter(x => !x.spat); return { belly2: e2.belly || 0, spatLeft: n }; });
+  check('Рудоед глотает кристалл, растёт и крепнет, а убитый отдаёт в полтора раза больше', eater.gone && eater.belly === 10 && eater.hp === 30 && eater.spr === 'gemeater2'
+    && Math.abs(eater.back - 15) < 0.01 && eater.n >= 2 && left.spatLeft === eater.n, JSON.stringify({ ...eater, ...left }));
+
   // Обвал: the roof cracks over the hero; a foe left under it is crushed, the hero who ran out is not hurt; the heap
   // it leaves pushes the hero and walkers out of its oval while a bat flies over it
   const cv0 = await game(() => { const g = window.__sr.game; g.caveT = g.t; return g.caveHits; });
@@ -653,6 +673,7 @@ const META = {
     for (const e of g.enemies) e.dead = true;
     g.hazards.length = 0; h.iframes = 0; h.pullT = 0; g.dashCd = 0;
     const acc = g.spawnAcc, xn = g.xpNext; g.spawnAcc = -1e9;   // no newcomer's bite (and its iframes) to let the hook pass through
+    const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;   // nor a ring, an elite or a guardian turning up
     g.xpNext = 1e9; g.gems.length = 0;   // and no level-up, whose wave would clear the hook away
     const a = S.spawnEnemy(g, 'angler', h.x + 60, h.y); a.speed = 0; a.hp = a.maxHp = 1e4; a.hookCd = 0;
     const seen = { lure: false, hooked: false, landed: -1, freed: false, after: -1 };
@@ -664,7 +685,7 @@ const META = {
     let caught = false;
     run(300, i => ({ x: 0, y: 0, dash: caught }), ev => { if (ev.includes('hooked')) { caught = true; return false; } if (ev.includes('unhook')) { seen.freed = true; return true; } return false; });
     seen.after = Math.round(Math.hypot(a.x - h.x, a.y - h.y));
-    a.dead = true; g.hazards.length = 0; h.pullT = 0; g.spawnAcc = acc; g.xpNext = xn;
+    a.dead = true; g.hazards.length = 0; h.pullT = 0; g.spawnAcc = acc; g.xpNext = xn; [g.nextSwarm, g.nextElite, g.nextBoss] = nx;
     return seen; });
   check('Болотный удильщик подтягивает крючком, рывок срывает с крючка', angler.lure && angler.hooked && angler.landed <= 20 && angler.freed && angler.after > 30,
     JSON.stringify(angler));

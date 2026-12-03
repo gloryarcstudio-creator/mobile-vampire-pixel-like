@@ -34,7 +34,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', crystalgolem: 'frost' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -1174,7 +1174,7 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
         continue;
       }
-      const d = ENEMIES[a.type];
+      const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
       const sx = X(a.x), sy = Y(a.y);
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
       if (d.mimic) {   // Фонарь-обманка: asleep, drawn exactly as this map's lantern (only it blinks now and then); awake, up on its legs
@@ -1311,7 +1311,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || (d.hook && a.state) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || (d.hook && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -1325,6 +1325,11 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice;
       spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (d.eat && a.belly > 0 && !ice) {   // Рудоед: the gems in his sac glow, brighter the more he has swallowed
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + jit + (flip ? 1 : -1) * Math.round(sz.w * 0.06), sy + bob - lift - Math.round(sz.h * 0.1), Math.round(sz.w * 0.4), 'rgba(120,170,255,A)', Math.min(0.55, 0.15 + a.belly * 0.015) + Math.sin(s.t * 5 + a.phase) * 0.05);
+        l.globalCompositeOperation = 'source-over';
+      }
       if (d.lamp && !ice) {   // the dead miner's lamp still burns on his helmet
         l.globalCompositeOperation = 'lighter';
         glow(sx + jit + (flip ? -d.lamp[0] : d.lamp[0]), sy + bob - lift + d.lamp[1], 7, 'rgba(255,214,120,A)', 0.4 + Math.sin(s.t * 9 + a.phase * 6) * 0.08);
@@ -1506,7 +1511,8 @@ function createRenderer(canvas) {
           if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
           else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
           else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
-          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
+          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);
+          else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him   // a miner's lamp lights the dark around his head
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night

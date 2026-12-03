@@ -524,6 +524,14 @@ function enemySystem(s, dt) {
       vx = ux / ul * spd; vy = uy / ul * spd;
       lure.lured++;
     }
+    if (def.eat) {   // Рудоед: a gem lying about is worth more to him than the hero
+      const G = gemTarget(s, e, def.eat, dt);
+      if (G) {
+        const gx = G.x - e.x, gy = G.y - e.y, gd = Math.hypot(gx, gy) || 1;
+        vx = gx / gd * spd * def.eat.rush; vy = gy / gd * spd * def.eat.rush; e.cdx = gx / gd; e.cdy = gy / gd;   // and faces it
+        if (gd < e.r + 3) swallowGem(s, e, G, def.eat);
+      }
+    }
     if (def.wobble) {
       const w = Math.sin(s.t * 6 + e.phase) * 18;
       vx += -dy / d * w; vy += dx / d * w;
@@ -861,6 +869,40 @@ function caveLand(s, c) {
     addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 3 ? '#6a6480' : '#c8a8ff', t: 0, life: 0.5 + s.rng() * 0.3 });
   }
   s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
+}
+
+// Рудоед: the nearest gem within reach that the hero is not already pulling in; looked for again every 0.3 s
+function gemTarget(s, e, E, dt) {
+  if (e.gem && (e.gem.mag || e.gem.gone || e.gem.spat)) e.gem = null;
+  if ((e.eatT = (e.eatT || 0) - dt) > 0 && e.gem) return e.gem;
+  e.eatT = 0.3;
+  let best = null, bd = E.range * E.range;
+  for (const g of s.gems) {
+    if (g.mag || g.spat) continue;
+    const d2 = (g.x - e.x) * (g.x - e.x) + (g.y - e.y) * (g.y - e.y);
+    if (d2 < bd) { bd = d2; best = g; }
+  }
+  return (e.gem = best);
+}
+
+// he swallows it: tougher with every point inside, and bigger past each stage
+function swallowGem(s, e, g, E) {
+  const i = s.gems.indexOf(g);
+  e.gem = null; e.eatT = 0;
+  if (i < 0) return;
+  s.gems.splice(i, 1); g.gone = true;
+  const add = Math.min(g.v * E.hp, E.hpMax - (e.fed || 0));   // big merged gems would make him a fortress otherwise
+  e.belly = (e.belly || 0) + g.v; e.fed = (e.fed || 0) + add; e.maxHp += add; e.hp += add;
+  s.gulped = (s.gulped || 0) + g.v;
+  let st = E.stages[0];
+  for (const S of E.stages) if (e.belly >= S[0]) st = S;
+  if ((e.spr || E.stages[0][1]) !== st[1]) {
+    e.r0 = e.r0 || e.r; e.spr = st[1]; e.r = e.r0 * st[2];
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.2, c: '#b4a6ee', t: 0, life: 0.4 });
+    s.events.push('gemgrow');
+  }
+  for (let k = 0; k < 3; k++) addFx(s, { type: 'spark', x: e.x + (s.rng() - 0.5) * 6, y: e.y - e.r, vx: (s.rng() - 0.5) * 30, vy: -20 - s.rng() * 25, c: k ? '#93d2ff' : '#b4a6ee', t: 0, life: 0.35 });
+  s.events.push('gulp');
 }
 
 // keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands
@@ -1332,6 +1374,18 @@ function killEnemy(s, e) {
   if (e.burnT > 0) spreadFire(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
+  const eat = ENEMIES[e.type].eat;
+  if (eat && e.belly > 0) {   // Рудоед bursts: all he swallowed comes back, and more, scattered round him
+    const tot = e.belly * eat.back, n = Math.min(8, Math.max(2, Math.ceil(e.belly / 3)));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + s.rng(), d = 6 + s.rng() * 10;
+      dropGem(s, e.x + Math.cos(a) * d, e.y + Math.sin(a) * d * 0.8, tot / n).spat = true;   // no other glutton will touch these
+    }
+    s.gemsBack = (s.gemsBack || 0) + tot;
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#93d2ff', t: 0, life: 0.45 });
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; addFx(s, { type: 'spark', x: e.x, y: e.y - 3, vx: Math.cos(a) * 55, vy: Math.sin(a) * 40 - 30, c: ['#93d2ff', '#8af06c', '#ff6e5e', '#b4a6ee'][k % 4], t: 0, life: 0.5 }); }
+    s.events.push('gemburst');
+  }
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
   if (fr) s.hazards.push({ kind: 'frost', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: fr.r, dmg: 0, t: 0, life: fr.life, slow: fr.slow });
   if (bu) s.hazards.push({ kind: 'ember', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: bu.r, dmg: bu.dmg, t: 0, life: bu.life, seed: s.rng() });
@@ -1369,7 +1423,7 @@ function killEnemy(s, e) {
   } else if (s.rng() < CONFIG.magnetChance) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
-  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
+  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   const col = ENEMY_BLOOD[e.type] || '#fff';
   for (let i = 0; i < (e.boss ? 24 : 5); i++) {
@@ -1417,7 +1471,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rootling: '#b88a5c', shardling: '#c8a8ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -1953,9 +2007,11 @@ function dropGem(s, x, y, v) {
       if (d > fd) { fd = d; far = g; }
     }
     far.v += v;
-    return;
+    return far;
   }
-  s.gems.push({ x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false });
+  const g = { x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false };
+  s.gems.push(g);
+  return g;
 }
 
 function pickupSystem(s, dt) {

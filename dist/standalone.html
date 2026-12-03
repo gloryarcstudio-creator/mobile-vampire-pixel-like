@@ -755,6 +755,11 @@ const ENEMIES = {
               raise: { keep: 80, every: 8, first: 2.5, windup: 1.1, n: 3, ring: 22, max: 6, type: 'skeleton', xp: 1, rise: 0.8, hand: [8, -14] } },
   // Crystal mines
   shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
+  // a stone glutton that goes for the experience lying about rather than the hero: a gem within `range` that the hero
+  // is not already pulling in, it hurries to (`rush` × its speed) and swallows. Each point of experience inside adds `hp`
+  // health (`hpMax` at most in all); past each of `stages` ([swallowed, sprite, size]) it grows. Killed, it gives back `back` × all it swallowed.
+  gemeater: { name: 'Рудоед',           sprite: 'gemeater', hp: 50,  speed: 26, dmg: 8,  r: 6,  xp: 3, from: 270, weight: 2,
+              eat: { range: 85, rush: 1.25, hp: 3, hpMax: 200, back: 1.5, stages: [[0, 'gemeater', 1], [8, 'gemeater2', 1.3], [20, 'gemeater3', 1.65]] } },
   miner:    { name: 'Мёртвый рудокоп',  sprite: 'miner',    hp: 46,  speed: 18, dmg: 10, r: 6,  xp: 5, from: 190, weight: 3, armor: 1, lamp: [5, -11] },   // the helmet turns the lightest blows; its lamp (offset from the sprite centre) still burns
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   mimic:    { name: 'Фонарь-обманка',   sprite: 'mimic',    hp: 40,  speed: 44, dmg: 9,  r: 5,  xp: 4,
@@ -817,6 +822,7 @@ const LORE = {
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
   rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
   shardling: 'Каменная мелочь из Хрустальных копей: на спине у неё растут кристаллы. Быстрая, хрупкая, бегает стаями.',
+  gemeater: 'Каменный обжора из копей. Кристаллы опыта на земле ему милее героя: бежит к ним, глотает и раздувается, а мешок на спине светится всё ярче. Убей его, и он отдаст проглоченное в полтора раза больше.',
   miner: 'Рудокоп, которого копи так и не отпустили. Лампа на каске до сих пор горит, а каска гасит самые лёгкие удары.',
   crystalgolem: 'Страж Хрустальных копей, обросший кристаллами. Ударом оземь выбивает из пола трёх осколышей. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
@@ -871,7 +877,7 @@ const MAPS = {
             sunset: '255,150,90', night: '14,10,26' } },
   mines: { name: 'Хрустальные копи', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Страж копей выбивает из пола осколышей.',
     cost: 550, unlockAt: 900,
-    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 160, troll: 250 },
+    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar'], from: { wraith: 160, troll: 250 },
     swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
@@ -941,6 +947,7 @@ const TIPS = {
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
@@ -3123,6 +3130,32 @@ function mkPick() {   // a pick left driven into the rock
   return PF.outline(p, { color: '#08060c' });
 }
 // the floor of the mines: dark rock with crystal shards poking through (ground patch); it glows at night
+// Рудоед: a squat stone glutton with a sac of clouded crystal on its back, glowing with the gems it swallowed. It grows
+// with its meal: `k` scales the whole body, `n` gems show through the sac.
+const SAC = ['#160f30', '#261c52', '#3c2f78', '#6a5aae', '#a898e4'];
+function mkGemeater(f, k, n) {
+  const W = Math.round(20 * k), H = Math.round(16 * k), p = PF.create(W, H);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.1 * k, b = f % 2 ? 0.5 : 0, cx = W * 0.44, base = H - 1.6;
+  for (const [x, s2] of [[0.26, 1], [0.6, -1]]) PF.capsule(p, W * x, base - 2.6 * k + b, W * x - 0.8 + s2 * sw, base, 0.9 * k, 0.8 * k, CAVE.slice(0, 3));   // far legs
+  PF.ellipse(p, cx, base - 3.4 * k + b, 7.8 * k, 4 * k, CAVE.slice(1), { bias: 0.3 });   // a rocky lump of a body
+  const sx = cx - 0.8 * k, sy = base - 7.6 * k + b, rx = 5.8 * k, ry = 4.7 * k;
+  PF.ellipse(p, sx, sy, rx, ry, SAC, { bias: 0.02, contrast: 0.6 });   // the sac, dark glass so the gems glow through it
+  const GEM = [['#2a6fd0', '#93d2ff', '#eaf6ff'], ['#2e9a3a', '#8af06c', '#e8ffd8'], ['#b0302a', '#ff6e5e', '#ffd8d0']];
+  for (let i = 0; i < n; i++) {   // the swallowed gems, packed in from the bottom of the sac
+    const a = i * 2.39996 + 0.6, d = Math.sqrt((i + 0.5) / Math.max(n, 6)) * 0.72;
+    const gx = Math.round(sx + Math.cos(a) * rx * d), gy = Math.round(sy + 0.6 * k + Math.abs(Math.sin(a)) * ry * d * 0.8 - (i % 2) * ry * 0.25), c = GEM[i % 5 === 4 ? 2 : i % 3 === 2 ? 1 : 0];
+    PF.px(p, gx, gy - 1, c[1]); PF.px(p, gx - 1, gy, c[0]); PF.px(p, gx + 1, gy, c[1]); PF.px(p, gx, gy + 1, c[0]); PF.px(p, gx, gy, c[2]);
+  }
+  PF.line(p, Math.round(sx - rx * 0.55), Math.round(sy - ry * 0.35), Math.round(sx - rx * 0.15), Math.round(sy - ry * 0.75), SAC[4]);   // the glassy shine
+  PF.px(p, Math.round(sx - rx * 0.6), Math.round(sy - ry * 0.1), '#ffffff');
+  const hx = cx + 6.4 * k, hy = base - 3.4 * k + b;
+  PF.ellipse(p, hx, hy, 3.6 * k, 3 * k, CAVE.slice(1), { bias: 0.35 });   // the head, all jaw
+  PF.line(p, Math.round(hx - 0.4 * k), Math.round(hy + 0.9 * k), Math.round(hx + 3 * k), Math.round(hy + 0.6 * k), '#0c0912');   // the mouth
+  PF.px(p, Math.round(hx + 0.6 * k), Math.round(hy + 0.4 * k), R.bone[3]); PF.px(p, Math.round(hx + 1.8 * k), Math.round(hy + 0.4 * k), R.bone[3]);   // teeth
+  PF.px(p, Math.round(hx + 1.2 * k), Math.round(hy - 1 * k), '#ffd27a');   // a greedy little eye
+  for (const [x, s2] of [[0.36, -1], [0.7, 1]]) PF.capsule(p, W * x, base - 2 * k + b, W * x + 0.8 + s2 * sw, base + 0.4, 1 * k, 0.9 * k, CAVE.slice(1, 4));   // near legs
+  return PF.outline(p, { color: '#08060c' });
+}
 // Обвал: the heap a cave-in leaves behind: broken rock piled high, a snapped prop across it and crystals shaken out of
 // the roof. Its foot is an oval 52 px across centred 30 px down (the heap's footprint in the world, see CONFIG.cavein).
 function mkRubble(v) {
@@ -3641,6 +3674,9 @@ const SPRITES = {
   pick:      { n: 1, make: mkPick },
   crystalBed:{ n: 2, make: mkCrystalBed },
   rubble:    { n: 2, make: mkRubble },
+  gemeater:  { n: 4, make: f => mkGemeater(f, 1, 2) },
+  gemeater2: { n: 4, make: f => mkGemeater(f, 1.3, 5) },
+  gemeater3: { n: 4, make: f => mkGemeater(f, 1.65, 9) },
   crystalgolem: { n: 4, make: f => mkGolem(f, { stone: CAVE, moss: CRYST.slice(1), rune: CRYST, shard: CRYST }) },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
@@ -4269,6 +4305,14 @@ function enemySystem(s, dt) {
       vx = ux / ul * spd; vy = uy / ul * spd;
       lure.lured++;
     }
+    if (def.eat) {   // Рудоед: a gem lying about is worth more to him than the hero
+      const G = gemTarget(s, e, def.eat, dt);
+      if (G) {
+        const gx = G.x - e.x, gy = G.y - e.y, gd = Math.hypot(gx, gy) || 1;
+        vx = gx / gd * spd * def.eat.rush; vy = gy / gd * spd * def.eat.rush; e.cdx = gx / gd; e.cdy = gy / gd;   // and faces it
+        if (gd < e.r + 3) swallowGem(s, e, G, def.eat);
+      }
+    }
     if (def.wobble) {
       const w = Math.sin(s.t * 6 + e.phase) * 18;
       vx += -dy / d * w; vy += dx / d * w;
@@ -4606,6 +4650,40 @@ function caveLand(s, c) {
     addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 3 ? '#6a6480' : '#c8a8ff', t: 0, life: 0.5 + s.rng() * 0.3 });
   }
   s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
+}
+
+// Рудоед: the nearest gem within reach that the hero is not already pulling in; looked for again every 0.3 s
+function gemTarget(s, e, E, dt) {
+  if (e.gem && (e.gem.mag || e.gem.gone || e.gem.spat)) e.gem = null;
+  if ((e.eatT = (e.eatT || 0) - dt) > 0 && e.gem) return e.gem;
+  e.eatT = 0.3;
+  let best = null, bd = E.range * E.range;
+  for (const g of s.gems) {
+    if (g.mag || g.spat) continue;
+    const d2 = (g.x - e.x) * (g.x - e.x) + (g.y - e.y) * (g.y - e.y);
+    if (d2 < bd) { bd = d2; best = g; }
+  }
+  return (e.gem = best);
+}
+
+// he swallows it: tougher with every point inside, and bigger past each stage
+function swallowGem(s, e, g, E) {
+  const i = s.gems.indexOf(g);
+  e.gem = null; e.eatT = 0;
+  if (i < 0) return;
+  s.gems.splice(i, 1); g.gone = true;
+  const add = Math.min(g.v * E.hp, E.hpMax - (e.fed || 0));   // big merged gems would make him a fortress otherwise
+  e.belly = (e.belly || 0) + g.v; e.fed = (e.fed || 0) + add; e.maxHp += add; e.hp += add;
+  s.gulped = (s.gulped || 0) + g.v;
+  let st = E.stages[0];
+  for (const S of E.stages) if (e.belly >= S[0]) st = S;
+  if ((e.spr || E.stages[0][1]) !== st[1]) {
+    e.r0 = e.r0 || e.r; e.spr = st[1]; e.r = e.r0 * st[2];
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.2, c: '#b4a6ee', t: 0, life: 0.4 });
+    s.events.push('gemgrow');
+  }
+  for (let k = 0; k < 3; k++) addFx(s, { type: 'spark', x: e.x + (s.rng() - 0.5) * 6, y: e.y - e.r, vx: (s.rng() - 0.5) * 30, vy: -20 - s.rng() * 25, c: k ? '#93d2ff' : '#b4a6ee', t: 0, life: 0.35 });
+  s.events.push('gulp');
 }
 
 // keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands
@@ -5077,6 +5155,18 @@ function killEnemy(s, e) {
   if (e.burnT > 0) spreadFire(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
+  const eat = ENEMIES[e.type].eat;
+  if (eat && e.belly > 0) {   // Рудоед bursts: all he swallowed comes back, and more, scattered round him
+    const tot = e.belly * eat.back, n = Math.min(8, Math.max(2, Math.ceil(e.belly / 3)));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + s.rng(), d = 6 + s.rng() * 10;
+      dropGem(s, e.x + Math.cos(a) * d, e.y + Math.sin(a) * d * 0.8, tot / n).spat = true;   // no other glutton will touch these
+    }
+    s.gemsBack = (s.gemsBack || 0) + tot;
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#93d2ff', t: 0, life: 0.45 });
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; addFx(s, { type: 'spark', x: e.x, y: e.y - 3, vx: Math.cos(a) * 55, vy: Math.sin(a) * 40 - 30, c: ['#93d2ff', '#8af06c', '#ff6e5e', '#b4a6ee'][k % 4], t: 0, life: 0.5 }); }
+    s.events.push('gemburst');
+  }
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
   if (fr) s.hazards.push({ kind: 'frost', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: fr.r, dmg: 0, t: 0, life: fr.life, slow: fr.slow });
   if (bu) s.hazards.push({ kind: 'ember', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: bu.r, dmg: bu.dmg, t: 0, life: bu.life, seed: s.rng() });
@@ -5114,7 +5204,7 @@ function killEnemy(s, e) {
   } else if (s.rng() < CONFIG.magnetChance) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
-  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
+  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   const col = ENEMY_BLOOD[e.type] || '#fff';
   for (let i = 0; i < (e.boss ? 24 : 5); i++) {
@@ -5162,7 +5252,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rootling: '#b88a5c', shardling: '#c8a8ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -5698,9 +5788,11 @@ function dropGem(s, x, y, v) {
       if (d > fd) { fd = d; far = g; }
     }
     far.v += v;
-    return;
+    return far;
   }
-  s.gems.push({ x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false });
+  const g = { x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false };
+  s.gems.push(g);
+  return g;
 }
 
 function pickupSystem(s, dt) {
@@ -6448,7 +6540,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', crystalgolem: 'frost' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -7588,7 +7680,7 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
         continue;
       }
-      const d = ENEMIES[a.type];
+      const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
       const sx = X(a.x), sy = Y(a.y);
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
       if (d.mimic) {   // Фонарь-обманка: asleep, drawn exactly as this map's lantern (only it blinks now and then); awake, up on its legs
@@ -7725,7 +7817,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || (d.hook && a.state) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || (d.hook && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -7739,6 +7831,11 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice;
       spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (d.eat && a.belly > 0 && !ice) {   // Рудоед: the gems in his sac glow, brighter the more he has swallowed
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + jit + (flip ? 1 : -1) * Math.round(sz.w * 0.06), sy + bob - lift - Math.round(sz.h * 0.1), Math.round(sz.w * 0.4), 'rgba(120,170,255,A)', Math.min(0.55, 0.15 + a.belly * 0.015) + Math.sin(s.t * 5 + a.phase) * 0.05);
+        l.globalCompositeOperation = 'source-over';
+      }
       if (d.lamp && !ice) {   // the dead miner's lamp still burns on his helmet
         l.globalCompositeOperation = 'lighter';
         glow(sx + jit + (flip ? -d.lamp[0] : d.lamp[0]), sy + bob - lift + d.lamp[1], 7, 'rgba(255,214,120,A)', 0.4 + Math.sin(s.t * 9 + a.phase * 6) * 0.08);
@@ -7920,7 +8017,8 @@ function createRenderer(canvas) {
           if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
           else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
           else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
-          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
+          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);
+          else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him   // a miner's lamp lights the dark around his head
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
@@ -8665,6 +8763,9 @@ function createAudio() {
     blizzardend: [800, () => howl(1.4, 0.05)],
     rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain
     meteor:  [110, () => { tone(160, 40, 0.3, 'square', 0.025); tone(900, 150, 0.12, 'triangle', 0.012); }],
+    gulp:    [90, () => { tone(260, 120, 0.09, 'square', 0.02); tone(1400, 2200, 0.05, 'triangle', 0.008, 0.04); }],   // Рудоед swallows a gem
+    gemgrow: [300, () => { tone(140, 90, 0.25, 'sawtooth', 0.03); tone(330, 520, 0.18, 'triangle', 0.015, 0.06); }],
+    gemburst:[200, () => { for (let i = 0; i < 5; i++) tone(900 + i * 240, 1300 + i * 260, 0.08, 'triangle', 0.016, i * 0.04); tone(180, 60, 0.2, 'square', 0.03); }],
     caveup:  [900, () => { tone(48, 38, 1.6, 'sawtooth', 0.045); tone(62, 44, 1.5, 'square', 0.02, 0.1);   // the roof groans, grit trickles down
                            for (let i = 0; i < 6; i++) tone(1700 - i * 130, 900, 0.03, 'triangle', 0.008, 0.2 + i * 0.22); }],
     cavein:  [400, () => { tone(110, 28, 0.8, 'square', 0.08); tone(70, 22, 1.0, 'sawtooth', 0.06, 0.03);   // the roof comes down: a crash, then rocks settling
@@ -10114,7 +10215,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, caveinfar: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -10187,6 +10288,7 @@ function handleEvents() {
     else if (ev === 'hurt') wantTip('dash', 0.8);
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'caveup') wantTip('cavein', 0.1);
+    else if (ev === 'gulp') wantTip('gemeater', 0.4);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
