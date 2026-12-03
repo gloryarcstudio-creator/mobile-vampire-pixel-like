@@ -148,7 +148,7 @@ function continueRun() {
   resetTips();
   $('hud').hidden = false;
   updateHud();
-  sfx.music(game.finale ? 'finale' : game.dusk ? 'dusk' : 'run');
+  sfx.music(game.finale ? 'finale' : mapMusic(game, game.dusk ? 'dusk' : 'run'));
   mode = 'play';
   showPause();   // a moment to get ready before the swarm moves again
 }
@@ -542,6 +542,7 @@ function showHeroes() {
     </div>`;
   }).join('');
   if (!mapUnlocked(meta, meta.map)) meta.map = 'forest';
+  sfx.music(mapMusic({ mapId: meta.map }, 'run'));   // the picked map's theme plays while choosing
   const maps = Object.entries(MAPS).map(([id, m]) => {
     const open = mapUnlocked(meta, id);
     return `<button class="mcard${id === meta.map ? ' sel' : ''}${open ? '' : ' locked'}" data-id="${id}">
@@ -588,7 +589,7 @@ function startGame(o) {
   game = o ? createGame(o.seed, { meta: meta.levels, hero: o.hero, map: o.map, challenges: o.challenges, daily: o.daily, dailyBonus: o.dailyBonus })
            : createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [] });
   game.achRun = []; game.seenBeasts = new Set();
-  sfx.music('run'); sfx.pauseMusic(false);
+  sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;
@@ -1149,7 +1150,8 @@ function showBanner(text, cls) {
 function handleEvents() {
   for (const ev of game.events) {
     sfx.play(ev);
-    if (ev === 'dusk' || ev === 'finale') sfx.music(ev);
+    if (ev === 'dusk') sfx.music(mapMusic(game, 'dusk'));
+    else if (ev === 'finale') sfx.music('finale');
     else if (ev === 'endless') sfx.music('finale');
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
     if (ev === 'hurt') sfx.buzz(35);
@@ -1247,4 +1249,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running };
+window.__sr = { get game() { return game; }, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };

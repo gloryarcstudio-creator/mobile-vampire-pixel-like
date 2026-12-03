@@ -53,6 +53,14 @@ const META = {
   });
   const sc1 = await titleScene(); await wait(300); const sc2 = await titleScene();
   check('заставка в меню рисуется и движется', sc1 && sc2 && sc1.cols > 30 && sc1.h !== sc2.h && sc2.run, JSON.stringify([sc1, sc2]));
+  // every map's day and dusk themes play without errors and sit level with the forest's (rendered offline)
+  const loud = await game(async () => {
+    const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins'];
+    for (const n of ['run', 'dusk', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
+    return out;
+  });
+  const base = loud.run && loud.run.rms, off = Object.entries(loud).filter(([, r]) => !r || r.rms < base * 0.6 || r.rms > base * 1.6 || r.peak > 0.6);
+  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 10 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
   check('у игры свой значок', await game(() => /^data:image\/png/.test((document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '')));
   await p.tap('#shrineBtn'); await wait(200);
   await p.tap('.panel button[data-id="vigor"]'); await wait(200);   // any purchase saves the meta
@@ -81,9 +89,11 @@ const META = {
 
   // 2. a run: level-up cards, reroll, banish, taking a card
   await p.tap('#startBtn'); await wait(250);
+  const pickTheme = await game(() => window.__sr.musicTrack());
   await p.tap('.hrow.sel .pick'); await wait(400);
   check('заставка останавливается, когда меню закрыто', await game(() => !window.__sr.titleRunning() && !document.getElementById('titleArt')));
   check('забег начался', await game(() => !!window.__sr.game && window.__sr.game.heroId === 'warden'));
+  check('у карты своя музыка, слышна уже при выборе', pickTheme === 'run_pass' && await game(() => window.__sr.musicTrack() === 'run_pass'), pickTheme + ' / ' + await game(() => window.__sr.musicTrack()));
   // Рывок: the button throws the hero a short way and starts the cooldown sweep
   const dx0 = await game(() => ({ x: window.__sr.game.hero.x, y: window.__sr.game.hero.y }));
   await p.tap('#dashBtn'); await wait(300);
