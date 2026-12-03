@@ -771,7 +771,7 @@ function createRenderer(canvas) {
       l.globalCompositeOperation = 'source-over';
       spr(p.gold ? 'sigilMark' : 'runeMark', armed ? 1 + Math.floor(s.t * 8 + p.seed * 3) % 3 : 0, cx, cy, false, false, a);
       if (armed && p.lured > 0 && !lit) {   // Манящая руна: rings drawing in towards the glyph while it beckons someone
-        const R = RUNE.lure.r * s.stats.area * PPU;
+        const R = RUNE.lure.r * s.stats.area * (1 + (s.stats.runeLure || 0)) * PPU;
         l.strokeStyle = p.gold ? '#ffd27a' : '#b48cff'; l.lineWidth = 1;
         const q = (s.t * 0.9 + p.seed) % 1, r = R * (1 - q) * 0.7 + 6;
         l.globalAlpha = a * 0.4 * Math.sin(Math.PI * q);

@@ -230,6 +230,46 @@ function mkDruid(f) {
   return PF.outline(p);
 }
 
+// Рунописец: an old rune-scribe in a deep ink-blue hooded robe stitched with glowing runes, a grey beard under the hood,
+// a staff topped with a rune stone in the far hand, a scroll case on a strap; the near hand traces a glyph in the air
+const SCRIBE = ['#0a141e', '#13283a', '#1e3e56', '#2e5a78', '#46809e'];
+function mkScribe(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  // staff behind, a rune stone on top that glows
+  const st = walk ? sw * 0.3 : 0;
+  PF.line(p, 3.6 + st, 25, 5 + st, 5 + b, R.wood[2]); PF.line(p, 4.4 + st, 25, 5.6 + st, 6 + b, R.wood[1]);
+  PF.line(p, 5 + st, 5 + b, 3.8 + st, 3.6 + b, R.wood[3]); PF.line(p, 5 + st, 5 + b, 6.4 + st, 3.4 + b, R.wood[3]);
+  PF.ellipse(p, 5.1 + st, 2.6 + b, 1.7, 1.5, ['#2a1c5c', '#5a42b0', '#9a7cf0', '#d6c4ff'], { bias: 0.25 });
+  PF.px(p, 5 + st, 2 + b, fl ? '#ffffff' : '#efe4ff');
+  // feet under the hem
+  PF.ellipse(p, 9 - sw * 0.6, 25, 1.8, 1.1, R.leather);
+  PF.ellipse(p, 12.5 + sw * 0.6, 25, 1.9, 1.1, R.leather);
+  // the long robe, runes stitched along the hem
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [15.2, 18], [16, 24.5], [12, 24 - flow * 0.3], [8.5, 24.5], [5, 24], [6.2, 18]], SCRIBE, { vShade: 0.5, bias: 0.35 });
+  PF.line(p, 5.4, 23.2, 15.6, 23.2, SCRIBE[1]);
+  for (const [x, y] of [[6.5, 22.2], [9, 22], [11.5, 22.2], [14, 22]]) { PF.px(p, x, y, fl ? '#d6c4ff' : '#b49cff'); PF.px(p, x + 1, y + (x % 2 ? -1 : 1) * 0.5, '#8a6ce0'); }
+  PF.line(p, 10.5, 12 + b, 10.8, 21.5, SCRIBE[2]);   // the robe's fold
+  // a belt with a scroll case on its strap
+  PF.line(p, 7, 16.5 + b, 14.6, 16.5 + b, R.leather[2]); PF.px(p, 10.5, 16.5 + b, R.gold[3]);
+  PF.line(p, 8, 11.5 + b, 13.8, 16 + b, R.leather[1]);
+  PF.box(p, 13.2, 15.2 + b, 2.2, 4.5, R.leather, { r: 0.8, flat: 0.5 }); PF.px(p, 14.2, 15 + b, R.gold[2]);
+  // near arm raised a little, two fingers tracing a glowing glyph in the air
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 12.6, 12.5 + b, 15 + ax, 14.4 + b, 1.6, 1.4, SCRIBE);
+  PF.ellipse(p, 15.8 + ax, 14 + b, 1.3, 1.2, R.skin);
+  PF.px(p, 17.4 + ax, 12.6 + b, '#d6c4ff'); PF.px(p, 18.2 + ax, 11.8 + b, fl ? '#ffffff' : '#b49cff'); PF.px(p, 17.6 + ax, 11 + b, '#8a6ce0');
+  // the deep hood, a lit face under it, a long grey beard
+  PF.ellipse(p, 10.2, 7 + b, 4.8, 4.8, SCRIBE, { bias: 0.3 });
+  PF.poly(p, [[6, 8 + b], [5.4, 12 + b], [8, 11.5 + b]], SCRIBE.slice(0, 4), { rim: false });   // the hood's fall over the shoulder
+  PF.ellipse(p, 12.4, 8.6 + b, 2.4, 2.7, R.skin, { bias: 0.4 });
+  PF.line(p, 10.4, 6.6 + b, 14.6, 6.4 + b, SCRIBE[0]);   // the hood's shadow on the brow
+  PF.poly(p, [[10.8, 9.8 + b], [14.6, 9.8 + b], [14.4, 13 + b], [12.6, 15 + b], [11.2, 13.2 + b]], R.steel.slice(1), { bias: 0.5 });
+  PF.px(p, 13.2, 8 + b, '#e8dcff');   // the eye catches the rune light
+  PF.px(p, 12, 12 + b, R.steel[2]); PF.px(p, 13.4, 13.4 + b, R.steel[2]);
+  return PF.outline(p);
+}
+
 // Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
 // an auburn braid, a fang necklace, a little spirit flame over the open palm
 function mkTamer(f) {
@@ -2156,6 +2196,7 @@ const SPRITES = {
   witch:    { n: 6, make: mkWitch },
   tamer:    { n: 6, make: mkTamer },
   smith:    { n: 6, make: mkSmith },
+  scribe:   { n: 6, make: mkScribe },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },

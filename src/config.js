@@ -304,7 +304,7 @@ const PASSIVES = {
   crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, rerolls: 1, banishes: 1 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, rerolls: 1, banishes: 1 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -517,6 +517,9 @@ const HEROES = {
   smith:     { name: 'Кузнец',        sprite: 'smith',     weapon: 'hammer', cost: 350,
                perks: [['+', 'Урон по элите и стражам +30%'], ['+', '+25 к здоровью'], ['-', 'Скорость −6%']],
                mods: { bigMight: 0.3, maxHp: 25, speed: -0.06 } },
+  scribe:    { name: 'Рунописец',     sprite: 'scribe',    weapon: 'rune', cost: 400,
+               perks: [['+', 'Руны манят врагов вдвое дальше'], ['+', 'Руны бьют на 30% сильнее'], ['-', 'Здоровья на 10 меньше']],
+               mods: { runeLure: 1, runeMight: 0.3, maxHp: -10 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

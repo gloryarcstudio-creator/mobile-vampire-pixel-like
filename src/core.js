@@ -1626,7 +1626,8 @@ function weaponSystem(s, dt) {
           const old = mine.reduce((a, b) => (a.born <= b.born ? a : b));
           old.life = 0; addFx(s, { type: 'runefade', x: old.x, y: old.y, gold: old.gold, t: 0, life: 0.35 });
         }
-        s.projectiles.push({ kind: 'rune', x: h.x, y: h.y + RUNE.dy, vx: 0, vy: 0, dmg: ws.dmg, pierce: 1e9, r: 0, R: ws.radius * st.area,
+        s.projectiles.push({ kind: 'rune', x: h.x, y: h.y + RUNE.dy, vx: 0, vy: 0, dmg: ws.dmg * (1 + (st.runeMight || 0)), pierce: 1e9,   // Рунописец: his runes hit harder
+          r: 0, R: ws.radius * st.area,
           life: ws.life, maxLife: ws.life, arm: ws.arm, armMax: ws.arm, charges: ws.charges, rearm: ws.rearm || 0, slow: ws.slow || 0,
           gold: !!WEAPONS[w.id].evolved, born: s.t, flash: 0, seed: s.rng() });
         s.events.push('rune');
@@ -1671,7 +1672,7 @@ function runeLures(s) {
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
 function lureOf(s, e, def, lures) {
   if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.lord || def.thief) return null;
-  const r = RUNE.lure.r * s.stats.area;
+  const r = RUNE.lure.r * s.stats.area * (1 + (s.stats.runeLure || 0));   // Рунописец: his runes beckon from further off
   let best = null, bd = r * r;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
