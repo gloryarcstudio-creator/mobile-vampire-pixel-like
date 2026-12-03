@@ -39,6 +39,9 @@ const CONFIG = {
              ward:     { name: 'Элита под оберегом', ward: 0.5, regen: 0.3, after: 3 },
              volatile: { name: 'Взрывная элита', orbs: 10, speed: 38, r: 4, dmg: 0.6, life: 3.2 },
              leader:   { name: 'Элита-вожак', every: 6, first: 2, n: 3 },
+             // gathers light for `windup` s, then gives back `heal` of their max HP to every hurt foe within `r`
+             // (not to itself, not to a guardian); tries again `every` s later, or in half a second if nobody near was hurt
+             mend:     { name: 'Целящая элита', every: 5, first: 2.5, windup: 0.6, r: 50, heal: 0.3 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
@@ -536,7 +539,7 @@ const TIPS = {
   dash:   { run: true, text: 'Кнопка справа внизу — рывок: короткий бросок, во время которого тебя не задеть', desk: 'Пробел — рывок: короткий бросок, во время которого тебя не задеть' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
-  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
+  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих, целящая лечит соседей' },
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
@@ -603,7 +606,7 @@ const ACHIEVEMENTS = {
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
-  elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с каждым из четырёх даров за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
+  elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
   rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },

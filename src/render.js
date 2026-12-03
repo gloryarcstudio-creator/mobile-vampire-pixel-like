@@ -468,12 +468,13 @@ function createRenderer(canvas) {
   }
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
     volatile: ['#ff7a4a', ['..1..', '.11..', '.111.', '11111', '.111.']],   // a flame
     leader:   ['#9af06c', ['1....', '111..', '11111', '111..', '1....']],   // a pennant
+    mend:     ['#ff9ad0', ['..1..', '..1..', '11111', '..1..', '..1..']],   // a healer's cross
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -1228,6 +1229,14 @@ function createRenderer(canvas) {
           const sh = (s.t * 1.6 + a.phase) % (Math.PI * 2);   // a glint running round the rim
           l.strokeStyle = 'rgba(235,245,255,0.85)'; l.lineWidth = 1;
           l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, sh, sh + 0.7); l.stroke();
+        } else if (tr === 'mend' && a.mendT > 0 && !ice) {   // gathering light: pink motes drawn in, the glow swelling
+          const T = CONFIG.elite.traits.mend, k = 1 - a.mendT / T.windup, cy = top + dh / 2;
+          l.globalCompositeOperation = 'lighter'; glow(sx, cy, 18 + k * 14, 'rgba(255,140,200,A)', 0.25 + k * 0.35); l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 8; i++) {
+            const an = i / 8 * Math.PI * 2 + a.phase, d = (1 - k) * (T.r * PPU * 0.55) + 3;
+            l.fillStyle = i % 2 ? '#ffffff' : '#ff9ad0';
+            l.fillRect(Math.round(sx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.6), 2, 2);
+          }
         } else if (tr === 'volatile' && !ice) {   // sparks rising off it
           l.fillStyle = '#ffb24a';
           for (let i = 0; i < 3; i++) {
@@ -1602,7 +1611,16 @@ function createRenderer(canvas) {
       }
     }
     for (const f of s.fx) {
-      if (f.type === 'spark') {
+      if (f.type === 'mend') {   // a healed foe: pink crosses float up off it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - f.r * PPU;
+        l.globalAlpha = 1 - k * k;
+        for (let i = 0; i < 3; i++) {
+          const q = Math.min(1, k * 1.4 + i * 0.12), px = Math.round(cx + (i - 1) * 5 + Math.sin(q * 6 + i) * 1.5), py = Math.round(cy - 2 - q * 14 - i * 3);
+          l.fillStyle = '#120a1c'; l.fillRect(px - 2, py - 1, 5, 3); l.fillRect(px - 1, py - 2, 3, 5);
+          l.fillStyle = i === 1 ? '#ffffff' : '#ff9ad0'; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'spark') {
         l.globalAlpha = 1 - f.t / f.life;
         l.fillStyle = f.c;
         const sz = f.t < f.life * 0.4 ? 2 : 1;

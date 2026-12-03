@@ -341,6 +341,7 @@ function makeElite(s, e) {
   if (id === 'swift') e.speed = Math.min(e.speed * T.speed, CONFIG.hero.speed * T.cap);
   if (id === 'ward') { e.wardMax = e.maxHp * T.ward; e.ward = e.wardMax; e.wardT = 0; }
   if (id === 'leader') e.callCd = T.first;
+  if (id === 'mend') { e.mendCd = T.first; e.mendT = 0; }
   return e;
 }
 
@@ -360,6 +361,24 @@ function eliteTrait(s, e, dt) {
     }
     addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.6, c: '#9af06c', t: 0, life: 0.5 });
     s.events.push('call');
+  } else if (e.trait === 'mend') {   // gathers light, then heals every hurt foe around it
+    const mendable = m => m !== e && !m.boss && !m.prop && !m.sleep && m.hp < m.maxHp;
+    if (e.mendT > 0) {
+      if ((e.mendT -= dt) > 0) return;
+      let n = 0;
+      forEnemiesNear(s, e.x, e.y, T.r, m => {
+        if (!mendable(m)) return;
+        m.hp = Math.min(m.maxHp, m.hp + m.maxHp * T.heal); n++;
+        addFx(s, { type: 'mend', x: m.x, y: m.y, r: m.r, t: 0, life: 0.9 });
+      });
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: T.r, c: '#ff9ad0', t: 0, life: 0.55 });
+      e.mendCd = T.every; e.mended = (e.mended || 0) + n;
+      s.events.push('mend');
+    } else if ((e.mendCd -= dt) <= 0) {
+      let hurt = false;
+      forEnemiesNear(s, e.x, e.y, T.r, m => { if (!hurt && mendable(m) && m.hp < m.maxHp * 0.9) hurt = true; });
+      if (hurt) { e.mendT = T.windup; s.events.push('mendup'); } else e.mendCd = 0.5;
+    }
   }
 }
 

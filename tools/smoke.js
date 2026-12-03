@@ -146,6 +146,25 @@ const META = {
   await wait(300);
   check('элита с даром и баннером', await game(() => { const e = window.__sr.game.enemies.find(x => x.elite);
     return !!e && !!e.trait && /элит/i.test(document.getElementById('banner').textContent); }), await game(() => document.getElementById('banner').textContent));
+  // Целящая элита: gathers light, then heals the hurt around it — not itself, not a guardian, not those out of reach
+  const mend = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, bossKeep = g.boss;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.weapons.length = 0;
+    const put = (type, dx, dy) => { const e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; return e; };
+    const el = S.makeElite(g, put('troll', 60, 0));
+    el.trait = 'mend'; el.mendCd = 0.05; el.mendT = 0; el.hp = el.maxHp * 0.5;
+    const near = put('skeleton', 75, 12), guard = put('golem', 40, -30), far = put('skeleton', 60, 120);
+    for (const e of [near, guard, far]) e.hp = e.maxHp * 0.3;
+    const seen = { up: false, mend: false };
+    for (let i = 0; i < 70; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); seen.up ||= g.events.includes('mendup'); seen.mend ||= g.events.includes('mend'); g.events.length = 0; }
+    const f = e => Math.round(e.hp / e.maxHp * 100);
+    const out = { ...seen, near: f(near), guard: f(guard), far: f(far), self: f(el), fx: g.fx.some(x => x.type === 'mend') };
+    for (const e of [el, near, guard, far]) e.dead = true;
+    g.boss = bossKeep; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Целящая элита лечит раненых рядом, но не себя, не стража и не дальних', mend.up && mend.mend && mend.near === 60 && mend.guard === 30 && mend.far === 30 && mend.self === 50 && mend.fx, JSON.stringify(mend));
 
   // the spirit wolf hunts on its own; the owl's eye is offered only while a wolf is held
   const wolf = await game(() => {
