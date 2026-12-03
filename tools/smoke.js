@@ -262,6 +262,27 @@ const META = {
     return out;
   });
   check('Рунные клинки разлетаются взмахом и режут дальше своего круга', blades.swung && blades.hurtBefore === 0 && blades.hurt > 0 && blades.maxR >= 45, JSON.stringify(blades));
+  // Дух-волк: a wolf springs onto prey a good way off, and the landing hits the one beside it too
+  const leap = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'spirit', level: 1 });
+    const w = g.weapons[0];
+    const pair = [[50, 0], [50, 8]].map(([dx, dy]) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; });
+    let leapt = -1, landed = -1, hop = 0;
+    for (let i = 0; i < 90; i++) {
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      if (leapt < 0 && g.events.includes('leap')) leapt = i;
+      if (landed < 0 && g.events.includes('pounce')) landed = i;
+      g.events.length = 0;
+      hop = Math.max(hop, ...(w.pets || []).map(p => p.hop || 0));
+    }
+    const out = { leapt, landed, hop: Math.round(hop), hurt: pair.map(e => Math.round(1e4 - e.hp)) };
+    for (const e of pair) e.dead = true; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Дух-волк прыгает на добычу, приземление бьёт и соседа', leap.leapt >= 0 && leap.landed > leap.leapt && leap.landed - leap.leapt <= 20 && leap.hop >= 5 && leap.hurt.every(d => d > 0), JSON.stringify(leap));
   // Кузнец: his blows land 30% harder on elites and guardians
   const smith = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, st = g.stats, keep = { big: st.bigMight, crit: st.crit };

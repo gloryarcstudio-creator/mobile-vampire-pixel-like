@@ -963,12 +963,21 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.pet) {   // Дух-волк: a see-through wolf with a soft glow, lunging when it bites
-        const p = a.pet, sx = X(p.x) + (p.bite > 0 ? p.face * 3 : 0), sy = Y(p.y) - 4;
+        const p = a.pet, hop = Math.round((p.hop || 0) * 1.6), sx = X(p.x) + (p.bite > 0 ? p.face * 3 : 0), sy = Y(p.y) - 4 - hop;
         if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
         const name = a.moon ? 'moonWolf' : 'spiritWolf';
+        if (p.leap) {   // Прыжок: a ghostly streak back along the arc, a shadow left on the ground below
+          shadow(X(p.x), Y(p.y) + 7, Math.max(5, 10 - hop * 0.3));
+          const J = p.leap;
+          for (let k = 1; k <= 3; k++) {
+            const kk = Math.max(0, J.k - k * 0.12), q = 1 - (1 - kk) * (1 - kk);
+            spr(name, 1, X(J.x0 + (J.tx - J.x0) * q), Y(J.y0 + (J.ty - J.y0) * q) - 4 - Math.round(Math.sin(Math.PI * kk) * 16), p.face < 0, false, 0.26 - k * 0.06);
+          }
+        }
         l.globalCompositeOperation = 'lighter';
-        glow(sx, sy, 16, a.moon ? 'rgba(170,150,255,A)' : 'rgba(110,180,255,A)', 0.28);
+        glow(sx, sy, 16, a.moon ? 'rgba(170,150,255,A)' : 'rgba(110,180,255,A)', p.leap ? 0.45 : 0.28);
         l.globalCompositeOperation = 'source-over';
+        if (p.leap) { spr(name, 1, sx, sy, p.face < 0, false, 0.92); continue; }
         if (p.run) for (const [o, al2] of [[7, 0.12], [3.5, 0.22]]) spr(name, Math.floor(s.t * 12), sx - p.face * o, sy, p.face < 0, false, al2);
         spr(name, p.run ? Math.floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
         continue;
@@ -1472,6 +1481,23 @@ function createRenderer(canvas) {
         for (let i = 0; i < 14; i++) {   // grit kicked up off the ridge
           const a = i / 14 * 6.283 + hash(i, Math.floor(f.x * 7)) * 0.4, z = 7 * Math.sin(Math.PI * Math.min(1, k * 1.6));
           l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.62 - z * (0.5 + hash(i, 3))), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'pounce') {   // a wolf lands: a burst of ghost light, claw rakes and spirit sparks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 3, r = f.r * PPU * (0.45 + 0.55 * Math.sqrt(k));
+        const c1 = f.moon ? '#b9a6ff' : '#8fd0ff', c2 = f.moon ? '#f2ecff' : '#e8f8ff';
+        l.globalAlpha = (1 - k) * 0.8;
+        l.strokeStyle = c1; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = c2;
+        for (let i = 0; i < 3; i++) {   // three claw rakes across the spot
+          const ox = (i - 1) * 4, len = Math.round(9 * Math.min(1, k * 4));
+          for (let j = 0; j < len; j++) l.fillRect(Math.round(cx + ox - 4 + j * 0.9), Math.round(cy - 7 + j * 1.1), 1, 1);
+        }
+        l.fillStyle = c1;
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * 6.283 + hash(i, Math.floor(f.x * 5)) * 0.5, d = r * (0.7 + 0.5 * k), z = 9 * k * (1 - k) * 4 * hash(i + 5, 2);
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.55 - z), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn

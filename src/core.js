@@ -1282,7 +1282,10 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
 // ---------- weapons ----------
 
 // Дух-волк: each wolf picks an enemy within `range` of the hero, the ones closest to the hero first (no two on one prey),
-// runs it down and bites every `cd` seconds; the evolved pack's bites also tear at whoever stands close
+// runs it down and bites every `cd` seconds; the evolved pack's bites also tear at whoever stands close.
+// Прыжок: a wolf whose prey is `min`..`max` away springs onto it over `t` s (it homes on the prey in the air) and
+// the landing hits everyone within `r` for `dmg` × a bite; then it waits `cd` s (Песочные часы shorten it)
+const WOLF = { leap: { min: 18, max: 60, t: 0.26, cd: 2.2, r: 13, dmg: 1.5, kb: 70 } };
 function familiarAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats, n = ws.count, leash = ws.range;
   w.pets = w.pets || [];
@@ -1293,6 +1296,8 @@ function familiarAct(s, w, ws, dt) {
     const p = w.pets[i];
     if (p.cd > 0) p.cd -= dt;
     if (p.bite > 0) p.bite -= dt;
+    if (p.lcd > 0) p.lcd -= dt;
+    if (p.leap) { leapStep(s, p, ws, dt); if (p.leap) { taken.add(p.leap.id); continue; } }
     if (Math.hypot(p.x - h.x, p.y - h.y) > leash * 3) { p.x = h.x - h.facing * 8; p.y = h.y + 4; p.tgt = 0; }   // lost: back at heel
     let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead && !e.under && !e.sleep) : null;
     if (t && (taken.has(t.id) || Math.hypot(t.x - h.x, t.y - h.y) > leash * 1.3)) t = null;
@@ -1314,6 +1319,13 @@ function familiarAct(s, w, ws, dt) {
       gx = h.x - h.facing * 10 + Math.cos(a) * 7; gy = h.y + 5 + Math.sin(a) * 4;
     }
     const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1, reach = t ? t.r + 3 : 1.5;
+    const L = WOLF.leap;
+    if (t && !(p.lcd > 0) && d >= L.min && d <= L.max) {   // spring onto the prey
+      p.leap = { id: t.id, k: 0, x0: p.x, y0: p.y, tx: t.x, ty: t.y };
+      p.face = dx > 0 ? 1 : -1; p.run = true;
+      s.events.push('leap');
+      continue;
+    }
     p.run = d > reach;
     if (p.run) {
       const m = Math.min(d - reach * 0.6, spd * dt);
@@ -1332,6 +1344,30 @@ function familiarAct(s, w, ws, dt) {
       s.events.push('bite');
     }
   }
+}
+
+// a wolf in mid-leap: it flies on an arc towards its prey (following it if it moves) and lands with a blow
+function leapStep(s, p, ws, dt) {
+  const L = WOLF.leap, J = p.leap, st = s.stats;
+  const t = s.enemies.find(e => e.id === J.id && !e.dead);
+  if (t) { J.tx = t.x; J.ty = t.y; }   // a prey that died mid-leap: land where it was
+  J.k = Math.min(1, J.k + dt / L.t);
+  const k = J.k, q = 1 - (1 - k) * (1 - k);   // fast off the ground, settling at the end
+  p.x = J.x0 + (J.tx - J.x0) * q; p.y = J.y0 + (J.ty - J.y0) * q;
+  p.hop = Math.sin(Math.PI * k) * 10;
+  if (Math.abs(J.tx - J.x0) > 0.5) p.face = J.tx > J.x0 ? 1 : -1;
+  if (k < 1) return;
+  p.leap = null; p.hop = 0; p.run = false; p.bite = 0.16;
+  p.lcd = L.cd * st.cd; p.cd = Math.min(p.cd, ws.cd * st.cd * 0.5);
+  if (t) p.tgt = t.id;
+  const dmg = ws.dmg * (1 + st.petMight) * L.dmg, R = L.r * st.area;
+  forEnemiesNear(s, p.x, p.y, R, e => {
+    if (e.sleep || e.under) return;
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg, dx / d, dy / d, L.kb);
+  });
+  addFx(s, { type: 'pounce', x: p.x, y: p.y, r: R, moon: !!ws.cleave, t: 0, life: 0.34 });
+  s.events.push('pounce');
 }
 
 function nearestEnemies(s, n) {

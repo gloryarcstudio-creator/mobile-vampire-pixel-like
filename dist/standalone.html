@@ -4643,7 +4643,10 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
 // ---------- weapons ----------
 
 // Дух-волк: each wolf picks an enemy within `range` of the hero, the ones closest to the hero first (no two on one prey),
-// runs it down and bites every `cd` seconds; the evolved pack's bites also tear at whoever stands close
+// runs it down and bites every `cd` seconds; the evolved pack's bites also tear at whoever stands close.
+// Прыжок: a wolf whose prey is `min`..`max` away springs onto it over `t` s (it homes on the prey in the air) and
+// the landing hits everyone within `r` for `dmg` × a bite; then it waits `cd` s (Песочные часы shorten it)
+const WOLF = { leap: { min: 18, max: 60, t: 0.26, cd: 2.2, r: 13, dmg: 1.5, kb: 70 } };
 function familiarAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats, n = ws.count, leash = ws.range;
   w.pets = w.pets || [];
@@ -4654,6 +4657,8 @@ function familiarAct(s, w, ws, dt) {
     const p = w.pets[i];
     if (p.cd > 0) p.cd -= dt;
     if (p.bite > 0) p.bite -= dt;
+    if (p.lcd > 0) p.lcd -= dt;
+    if (p.leap) { leapStep(s, p, ws, dt); if (p.leap) { taken.add(p.leap.id); continue; } }
     if (Math.hypot(p.x - h.x, p.y - h.y) > leash * 3) { p.x = h.x - h.facing * 8; p.y = h.y + 4; p.tgt = 0; }   // lost: back at heel
     let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead && !e.under && !e.sleep) : null;
     if (t && (taken.has(t.id) || Math.hypot(t.x - h.x, t.y - h.y) > leash * 1.3)) t = null;
@@ -4675,6 +4680,13 @@ function familiarAct(s, w, ws, dt) {
       gx = h.x - h.facing * 10 + Math.cos(a) * 7; gy = h.y + 5 + Math.sin(a) * 4;
     }
     const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1, reach = t ? t.r + 3 : 1.5;
+    const L = WOLF.leap;
+    if (t && !(p.lcd > 0) && d >= L.min && d <= L.max) {   // spring onto the prey
+      p.leap = { id: t.id, k: 0, x0: p.x, y0: p.y, tx: t.x, ty: t.y };
+      p.face = dx > 0 ? 1 : -1; p.run = true;
+      s.events.push('leap');
+      continue;
+    }
     p.run = d > reach;
     if (p.run) {
       const m = Math.min(d - reach * 0.6, spd * dt);
@@ -4693,6 +4705,30 @@ function familiarAct(s, w, ws, dt) {
       s.events.push('bite');
     }
   }
+}
+
+// a wolf in mid-leap: it flies on an arc towards its prey (following it if it moves) and lands with a blow
+function leapStep(s, p, ws, dt) {
+  const L = WOLF.leap, J = p.leap, st = s.stats;
+  const t = s.enemies.find(e => e.id === J.id && !e.dead);
+  if (t) { J.tx = t.x; J.ty = t.y; }   // a prey that died mid-leap: land where it was
+  J.k = Math.min(1, J.k + dt / L.t);
+  const k = J.k, q = 1 - (1 - k) * (1 - k);   // fast off the ground, settling at the end
+  p.x = J.x0 + (J.tx - J.x0) * q; p.y = J.y0 + (J.ty - J.y0) * q;
+  p.hop = Math.sin(Math.PI * k) * 10;
+  if (Math.abs(J.tx - J.x0) > 0.5) p.face = J.tx > J.x0 ? 1 : -1;
+  if (k < 1) return;
+  p.leap = null; p.hop = 0; p.run = false; p.bite = 0.16;
+  p.lcd = L.cd * st.cd; p.cd = Math.min(p.cd, ws.cd * st.cd * 0.5);
+  if (t) p.tgt = t.id;
+  const dmg = ws.dmg * (1 + st.petMight) * L.dmg, R = L.r * st.area;
+  forEnemiesNear(s, p.x, p.y, R, e => {
+    if (e.sleep || e.under) return;
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg, dx / d, dy / d, L.kb);
+  });
+  addFx(s, { type: 'pounce', x: p.x, y: p.y, r: R, moon: !!ws.cleave, t: 0, life: 0.34 });
+  s.events.push('pounce');
 }
 
 function nearestEnemies(s, n) {
@@ -6767,12 +6803,21 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.pet) {   // Дух-волк: a see-through wolf with a soft glow, lunging when it bites
-        const p = a.pet, sx = X(p.x) + (p.bite > 0 ? p.face * 3 : 0), sy = Y(p.y) - 4;
+        const p = a.pet, hop = Math.round((p.hop || 0) * 1.6), sx = X(p.x) + (p.bite > 0 ? p.face * 3 : 0), sy = Y(p.y) - 4 - hop;
         if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
         const name = a.moon ? 'moonWolf' : 'spiritWolf';
+        if (p.leap) {   // Прыжок: a ghostly streak back along the arc, a shadow left on the ground below
+          shadow(X(p.x), Y(p.y) + 7, Math.max(5, 10 - hop * 0.3));
+          const J = p.leap;
+          for (let k = 1; k <= 3; k++) {
+            const kk = Math.max(0, J.k - k * 0.12), q = 1 - (1 - kk) * (1 - kk);
+            spr(name, 1, X(J.x0 + (J.tx - J.x0) * q), Y(J.y0 + (J.ty - J.y0) * q) - 4 - Math.round(Math.sin(Math.PI * kk) * 16), p.face < 0, false, 0.26 - k * 0.06);
+          }
+        }
         l.globalCompositeOperation = 'lighter';
-        glow(sx, sy, 16, a.moon ? 'rgba(170,150,255,A)' : 'rgba(110,180,255,A)', 0.28);
+        glow(sx, sy, 16, a.moon ? 'rgba(170,150,255,A)' : 'rgba(110,180,255,A)', p.leap ? 0.45 : 0.28);
         l.globalCompositeOperation = 'source-over';
+        if (p.leap) { spr(name, 1, sx, sy, p.face < 0, false, 0.92); continue; }
         if (p.run) for (const [o, al2] of [[7, 0.12], [3.5, 0.22]]) spr(name, Math.floor(s.t * 12), sx - p.face * o, sy, p.face < 0, false, al2);
         spr(name, p.run ? Math.floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
         continue;
@@ -7278,6 +7323,23 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.62 - z * (0.5 + hash(i, 3))), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'pounce') {   // a wolf lands: a burst of ghost light, claw rakes and spirit sparks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 3, r = f.r * PPU * (0.45 + 0.55 * Math.sqrt(k));
+        const c1 = f.moon ? '#b9a6ff' : '#8fd0ff', c2 = f.moon ? '#f2ecff' : '#e8f8ff';
+        l.globalAlpha = (1 - k) * 0.8;
+        l.strokeStyle = c1; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = c2;
+        for (let i = 0; i < 3; i++) {   // three claw rakes across the spot
+          const ox = (i - 1) * 4, len = Math.round(9 * Math.min(1, k * 4));
+          for (let j = 0; j < len; j++) l.fillRect(Math.round(cx + ox - 4 + j * 0.9), Math.round(cy - 7 + j * 1.1), 1, 1);
+        }
+        l.fillStyle = c1;
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * 6.283 + hash(i, Math.floor(f.x * 5)) * 0.5, d = r * (0.7 + 0.5 * k), z = 9 * k * (1 - k) * 4 * hash(i + 5, 2);
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.55 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn
         spr(f.gold ? 'sigilMark' : 'runeMark', 0, X(f.x), Y(f.y), false, false, 0.8 * (1 - f.t / f.life));
       } else if (f.type === 'ring') {
@@ -7727,6 +7789,8 @@ function createAudio() {
     kill:    [70,  () => tone(180, 60, 0.08, 'square', 0.03)],
     gem:     [45,  () => tone(880 + Math.random() * 200, 1500, 0.06, 'triangle', 0.035)],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
+    leap:    [200, () => { tone(340, 760, 0.12, 'triangle', 0.01); }],   // Дух-волк springs
+    pounce:  [160, () => { tone(150, 60, 0.12, 'square', 0.02); tone(900, 300, 0.08, 'triangle', 0.012, 0.02); }],   // and lands
     bite:    [120, () => { tone(260, 90, 0.06, 'square', 0.018); tone(1100, 500, 0.04, 'triangle', 0.01, 0.01); }],   // Дух-волк snaps
     throw:   [120, () => tone(300, 500, 0.1, 'triangle', 0.03)],
     zap:     [120, () => { tone(1200, 80, 0.18, 'sawtooth', 0.035); }],
