@@ -665,6 +665,8 @@ const ACHIEVEMENTS = {
   winMines:  { name: 'Хозяин копей',     text: 'Победи Владыку в Хрустальных копях',     stat: 'wonMines',   goal: 1,    gold: 400 },
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
+  wonDark:   { name: 'Свет во тьме',     text: 'Победи Владыку в испытании «Безлунье»',  stat: 'wonDark',    goal: 1,    gold: 200 },
+  wonLone:   { name: 'Одним клинком',    text: 'Победи Владыку в испытании «Аскет»',     stat: 'wonLone',    goal: 1,    gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -681,5 +683,10 @@ const CHALLENGES = {
   swift:  { name: 'Быстрые тени',     text: 'Враги на 20% быстрее',              gold: 0.5, mods: { enemySpeed: 1.2 } },
   glass:  { name: 'Стеклянная пушка', text: 'Здоровья вдвое меньше, урон +25%',  gold: 0.4, mods: { hpMul: 0.5, might: 0.25 } },
   famine: { name: 'Без зелий',        text: 'С врагов не падают зелья',          gold: 0.2, mods: { potions: 0 } },
+  // `dark`: night from the first minute (only the light pools show the field); `weapons`: weapon slots at most,
+  // `passives`: extra item slots. One weapon alone is harsh on a blind pick (bot: 12 wins of 96 even with +30%),
+  // but a player who takes the evolution key early wins nearly as often as with four (57 vs 69, `mix --smart`)
+  dark:   { name: 'Безлунье',         text: 'Ночь с первой минуты',              gold: 0.25, mods: { dark: 1 } },
+  lone:   { name: 'Аскет',            text: 'Одно оружие, зато урон +30% и пятый предмет', gold: 0.35, mods: { weapons: 1, passives: 1, might: 0.3 } },
 };
 const CHALLENGE_UNLOCK = 600;

@@ -326,7 +326,7 @@ const META = {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
     const run = gift => {
       for (const e of g.enemies) e.dead = true;
-      g.spawnAcc = -1e9; g.projectiles.length = 0; g.stats.zapChain = gift ? 2 : 0; g.stats.zapArc = gift ? 0.3 : 0; g.stats.crit = 0; g.stats.might = 1; g.stats.area = 1;
+      g.spawnAcc = -1e9; g.projectiles.length = 0; g.stats.zapChain = gift ? 2 : 0; g.stats.zapArc = gift ? 0.3 : 0; g.stats.crit = -1; g.stats.might = 1; g.stats.area = 1; g.stats.amount = 0;   // no crit (the base chance included), no second bolt from a Mirror
       g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'lightning', level: 1 });
       const w = g.weapons[0]; w.st.count = 1; w.cd = 0;
       const foes = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2, e = S.spawnEnemy(g, 'skeleton', h.x + 60 + Math.cos(a) * 15, h.y - 20 + Math.sin(a) * 15);   // a tight knot, 26 apart: out of the splash, in jumping reach
@@ -391,6 +391,35 @@ const META = {
   check('Огранщица: луч на четверть длиннее и на полпути раскалывается на три', cutter.plain.L === 110 && cutter.gift.L === 138 && cutter.plain.fan >= 4 && cutter.plain.forked === 0
     && cutter.gift.forked >= 2 && cutter.gift.fan >= cutter.plain.fan + 2,
     JSON.stringify(cutter));
+  // Безлунье: night over the field from the first minute; Аскет: no second weapon on the cards, and a fifth item slot
+  const trials = await game(async () => {
+    const S = window.__sr, g = S.game, c = document.getElementById('screen');
+    const keep = { ch: g.challenges.slice(), w: g.weapons.slice(), p: { ...g.passives }, t: g.t, god: g.god };
+    const lum = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let v = 0, n = 0; for (let i = 0; i < d.length; i += 64) { v += d[i] + d[i + 1] + d[i + 2]; n++; } return Math.round(v / n); };
+    const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // a minute in, before dusk; every clock and counter goes back afterwards, so nothing timed from minute one fires late
+    const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number'));
+    g.god = true; g.t = 60;
+    g.challenges = []; await frames(); const day = lum();
+    g.challenges = ['dark']; await frames(); const dark = lum();
+    Object.assign(g, nums);
+    const setPas = o => { for (const k of Object.keys(g.passives)) delete g.passives[k]; Object.assign(g.passives, o); };
+    const offers = (ch, nw, np) => {
+      g.challenges = ch; g.weapons.length = 0; g.weapons.push(...keep.w.slice(0, nw)); setPas({});
+      for (const id of ['might', 'haste', 'tome', 'heart'].slice(0, np)) g.passives[id] = 1;
+      let newW = 0, newP = 0;
+      for (let i = 0; i < 40; i++) for (const o of S.getUpgradeChoices(g, 3)) {
+        if (o.kind === 'weapon' && o.level === 1) newW++;
+        if (o.kind === 'passive' && o.level === 1) newP++;
+      }
+      return { newW, newP };
+    };
+    const plain = offers([], 1, 4), lone = offers(['lone'], 1, 4);
+    g.challenges = keep.ch; g.weapons.length = 0; g.weapons.push(...keep.w); setPas(keep.p); g.god = keep.god;
+    return { day, dark, plain, lone };
+  });
+  check('Безлунье: ночь с первой минуты; Аскет: второго оружия нет, есть пятый предмет', trials.dark < trials.day * 0.75
+    && trials.plain.newW > 0 && trials.plain.newP === 0 && trials.lone.newW === 0 && trials.lone.newP > 0, JSON.stringify(trials));
   // Зеркало-двойник: one more arrow in a volley (and one more wolf) per level; the weapons already held get it too
   const twin = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, pas = { ...g.passives }, st = { ...g.stats };
@@ -431,11 +460,12 @@ const META = {
     b.burnT = 1; b.burnDmg = 4; b.burnSrc = 'aura'; S.killEnemy(g, b);
     out.spread = c.burnT > 0; out.farUntouched = !(far.burnT > 0);
     for (const e of [a, c, far]) e.dead = true;
+    const crit = g.stats.crit; g.stats.crit = -1;   // a crit on the wave alone (base chance 8%) would make it outhit the blow
     g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'hammer', level: 1 }); g.weapons[0].cd = 0;
     const near = mk(20, 0, 1e4), wave = mk(50, 0, 1e4);
     for (let i = 0; i < 30; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
     out.blow = 1e4 - near.hp; out.wave = 1e4 - wave.hp;
-    near.dead = wave.dead = true;
+    near.dead = wave.dead = true; g.stats.crit = crit;
     g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
     return out;
   });
@@ -524,12 +554,13 @@ const META = {
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
+    window.__herdArms = g.weapons.splice(0);   // no blow knocks the slimes off the lane before the stags come
     for (let i = 0; i < 4; i++) { const e = S.spawnEnemy(g, 'slime', h.x - 30 + i * 20, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; } });
   await wait(600);
   const lane = await game(() => { const g = window.__sr.game; return { marked: !!g.herd && !g.herd.deer, banner: document.getElementById('banner').textContent }; });
   let trampled = 0;
   for (let i = 0; i < 40 && !trampled; i++) { await wait(200); trampled = await game(() => window.__sr.game.trampled); }
-  await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; });
+  await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; g.weapons.push(...window.__herdArms); });
   check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled }));
 
   // Владыка сумерек: below 70% of his health he roars and starts to rush along a lane he marks first,
@@ -594,13 +625,15 @@ const META = {
 
   // Набат: the bell tolls, foes rush, an armored knight's plate soaks small hits, a kill drops double experience
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.alarmT = g.t;
+    const b = document.getElementById('banner'); window.__banners = [];   // every banner shown: a pickup's own banner may take its place
+    new MutationObserver(() => window.__banners.push(b.textContent)).observe(b, { childList: true, characterData: true, subtree: true });
     const e = S.spawnEnemy(g, 'armored', h.x + 200, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; g.smokeKnight = e; });
   await wait(1200);
   const bell = await game(() => { const S = window.__sr, g = S.game, k = g.smokeKnight, hp = k.hp;
     const c = g.stats.crit; g.stats.crit = -1; S.damageEnemy(g, k, 3, 0, 0, 0); g.stats.crit = c; const soaked = hp - k.hp;   // without plate it would be 3 or more
     const n = g.gems.length, r = S.spawnEnemy(g, 'rat', g.hero.x + 220, g.hero.y); S.killEnemy(g, r);
     const gem = g.gems.length > n ? g.gems[g.gems.length - 1].v : -1;
-    k.dead = true; return { on: g.alarmOn, alarm: g.alarm, soaked, gem, banner: document.getElementById('banner').textContent }; });
+    k.dead = true; return { on: g.alarmOn, alarm: g.alarm, soaked, gem, banner: window.__banners.find(t => /Набат/.test(t)) || document.getElementById('banner').textContent }; });
   await game(() => { const g = window.__sr.game; g.alarmOn = false; g.alarm = 0; g.alarmT = 1e9; });
   check('набат: враги звереют, опыт вдвое, латы гасят слабый удар', bell.on && bell.alarm > 0.5 && bell.soaked >= 1 && bell.soaked < 3 && bell.gem === 2 && /Набат/.test(bell.banner), JSON.stringify(bell));
 
@@ -733,11 +766,13 @@ const META = {
     for (const e of g.enemies) e.dead = true;
     g.hazards.length = 0; h.iframes = 0; h.pullT = 0; g.dashCd = 0;
     const acc = g.spawnAcc, xn = g.xpNext; g.spawnAcc = -1e9;   // no newcomer's bite (and its iframes) to let the hook pass through
+    const arms = g.weapons.slice(); g.weapons.length = 0;   // nor a blow knocking him off his line mid-cast, so the hook flies wide
     const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;   // nor a ring, an elite or a guardian turning up
     g.xpNext = 1e9; g.gems.length = 0;   // and no level-up, whose wave would clear the hook away
     const a = S.spawnEnemy(g, 'angler', h.x + 60, h.y); a.speed = 0; a.hp = a.maxHp = 1e4; a.hookCd = 0;
     const seen = { lure: false, hooked: false, landed: -1, freed: false, after: -1 };
-    const run = (n, inp, stop) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp(i)); const ev = g.events.slice(); g.events.length = 0; if (a.state === 'lure') seen.lure = true; if (stop(ev)) return true; } return false; };
+    const ax = a.x, ay = a.y;   // pinned: a nudge from a neighbour or a heap mid-windup would send the hook wide of a still hero
+    const run = (n, inp, stop) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp(i)); a.x = ax; a.y = ay; const ev = g.events.slice(); g.events.length = 0; if (a.state === 'lure') seen.lure = true; if (stop(ev)) return true; } return false; };
     const still = () => ({ x: 0, y: 0 });
     run(300, still, ev => { if (ev.includes('hooked')) seen.hooked = true; return seen.hooked && !(h.pullT > 0); });
     seen.landed = Math.round(Math.hypot(a.x - h.x, a.y - h.y));
@@ -745,7 +780,7 @@ const META = {
     let caught = false;
     run(300, i => ({ x: 0, y: 0, dash: caught }), ev => { if (ev.includes('hooked')) { caught = true; return false; } if (ev.includes('unhook')) { seen.freed = true; return true; } return false; });
     seen.after = Math.round(Math.hypot(a.x - h.x, a.y - h.y));
-    a.dead = true; g.hazards.length = 0; h.pullT = 0; g.spawnAcc = acc; g.xpNext = xn; [g.nextSwarm, g.nextElite, g.nextBoss] = nx;
+    a.dead = true; g.hazards.length = 0; h.pullT = 0; g.spawnAcc = acc; g.xpNext = xn; [g.nextSwarm, g.nextElite, g.nextBoss] = nx; g.weapons.push(...arms);
     return seen; });
   check('Болотный удильщик подтягивает крючком, рывок срывает с крючка', angler.lure && angler.hooked && angler.landed <= 20 && angler.freed && angler.after > 30,
     JSON.stringify(angler));

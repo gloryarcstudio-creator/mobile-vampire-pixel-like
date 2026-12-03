@@ -1506,7 +1506,8 @@ function createRenderer(canvas) {
       const m = s.t / 60, L = CONFIG.late.from, look = G.look;
       if (s.won && !s.endless) { if (dawnAt === null) dawnAt = now; } else dawnAt = null;
       const dawn = dawnAt === null ? 1 : Math.max(0, 1 - (now - dawnAt) / 1.5);
-      const nightK = Math.max(0, Math.min(1, (m - L) / 4)) * dawn;
+      const moonless = chMod(s, 'dark', 0, Math.max) > 0;   // «Безлунье»: night from the first minute
+      const nightK = (moonless ? 1 : Math.max(0, Math.min(1, (m - L) / 4))) * dawn;
       const goldK = Math.max(0, Math.min(1, (m - L + 2) / 2)) * (1 - nightK) * dawn;
       if (goldK > 0) {
         l.globalCompositeOperation = 'soft-light';

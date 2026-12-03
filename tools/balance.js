@@ -3,7 +3,8 @@
 //
 //   node tools/balance.js solo [--runs 6]                 one weapon only, ideal upgrade order
 //   node tools/balance.js mix  [--runs 24] [--hero id] [--map id] [--chal a,b] [--cfg '{"props":{"max":0}}']
-//                                                         normal runs, first offered upgrade; --cfg overrides CONFIG
+//                                                         normal runs, first offered upgrade; --cfg overrides CONFIG;
+//                                                         --smart picks like a player: evolution key, weapon levels, damage items
 //
 // solo prints, per weapon: kills by 5 and 15 minutes with an immortal hero that circles and
 // lets enemies come to it (fair to close-range weapons), and the median survival time of a
@@ -131,6 +132,16 @@ function runJob(job) {
       }
       return { kind: 'heal' };
     };
+  } else if (job.smart) {   // --smart: of the three cards, a held weapon's evolution key first, then its levels, then damage items
+    const rank = c => {
+      if (c.kind === 'passive' && s.weapons.some(w => { const e = S.evolutionOf(w.id); return e && e.needs === c.id; })) return 0;
+      if (c.kind === 'weapon' && c.level > 1) return 1;
+      const i = ['might', 'tome', 'area', 'twin'].indexOf(c.id);
+      if (c.kind === 'passive' && i >= 0) return 2 + i * 0.1;
+      if (c.kind === 'weapon') return 3;
+      return c.kind === 'passive' ? 4 : 5;
+    };
+    pick = () => S.getUpgradeChoices(s, 3).map((c, i) => [rank(c) + i * 0.001, c]).sort((a, b) => a[0] - b[0])[0][1];
   } else {
     pick = () => S.getUpgradeChoices(s, 3)[0];
   }
@@ -206,7 +217,7 @@ async function solo(runs, only) {
 
 async function mix(runs, opts) {
   const jobs = [];
-  for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1, hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee',
+  for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1, hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee', smart: opts.smart,
     tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, ban: opts.ban });
   const res = await runAll(jobs);
   if (opts.endless) {
@@ -236,7 +247,7 @@ if (argv[0] === '--job') {
 } else if (argv[0] === 'solo') {
   solo(+arg('runs', 6), (arg('weapons', '') || '').split(',').filter(Boolean));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { endless: argv.includes('--endless'), altars: argv.includes('--altars'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
+  mix(+arg('runs', 24), { smart: argv.includes('--smart'), endless: argv.includes('--endless'), altars: argv.includes('--altars'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
 }
