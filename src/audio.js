@@ -229,6 +229,10 @@ function createAudio() {
     wormwarn:[400, () => { tone(60, 110, 0.9, 'sawtooth', 0.035); tone(90, 70, 0.9, 'square', 0.015, 0.1); }],   // a rumble under the feet
     erupt:   [300, () => { tone(140, 40, 0.4, 'square', 0.06); tone(900, 200, 0.18, 'sawtooth', 0.025, 0.02); }],
     wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
+    hookup:  [400, () => { tone(520, 980, 0.8, 'sine', 0.03); tone(780, 1470, 0.7, 'triangle', 0.012, 0.1); }],   // the lure hums brighter
+    hookcast:[200, () => { tone(1500, 300, 0.16, 'sawtooth', 0.025); }],   // the line whips out
+    hooked:  [250, () => { tone(200, 70, 0.2, 'square', 0.05); [0, 0.05, 0.1, 0.15, 0.2].forEach(d => tone(900, 700, 0.025, 'square', 0.012, d)); }],   // caught, the reel clicks
+    unhook:  [200, () => { tone(1800, 600, 0.08, 'triangle', 0.03); }],   // the line snaps
     heave:   [400, () => { tone(85, 150, 0.7, 'sawtooth', 0.04); tone(64, 110, 0.6, 'square', 0.016, 0.08); }],   // the yeti grunts, lifting the ball
     roll:    [300, () => { tone(75, 48, 0.9, 'triangle', 0.06); tone(120, 60, 0.45, 'square', 0.014, 0.04); }],
     crush:   [90,  () => { tone(170, 55, 0.12, 'square', 0.04); }],

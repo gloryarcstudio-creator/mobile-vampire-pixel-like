@@ -353,6 +353,25 @@ const META = {
   check('Снежный йети катит ком: тот растёт, давит врагов на пути и сбивает героя', yeti.heave && yeti.aimLeft && yeti.roll && yeti.r1 > yeti.r0 + 1 && yeti.crushed && !yeti.self && yeti.hit,
     JSON.stringify(yeti));
 
+  // Болотный удильщик: shows the line, casts, the hook drags the hero to his maw; a dash tears free
+  const angler = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    for (const e of g.enemies) e.dead = true;
+    g.hazards.length = 0; h.iframes = 0; h.pullT = 0; g.dashCd = 0;
+    const a = S.spawnEnemy(g, 'angler', h.x + 60, h.y); a.speed = 0; a.hp = a.maxHp = 1e4; a.hookCd = 0;
+    const seen = { lure: false, hooked: false, landed: -1, freed: false, after: -1 };
+    const run = (n, inp, stop) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp(i)); const ev = g.events.slice(); g.events.length = 0; if (a.state === 'lure') seen.lure = true; if (stop(ev)) return true; } return false; };
+    const still = () => ({ x: 0, y: 0 });
+    run(300, still, ev => { if (ev.includes('hooked')) seen.hooked = true; return seen.hooked && !(h.pullT > 0); });
+    seen.landed = Math.round(Math.hypot(a.x - h.x, a.y - h.y));
+    h.x -= 50; a.state = null; a.hookCd = 0; g.lastHook = -1e9; g.hazards.length = 0; h.iframes = 0; g.dashCd = 0;   // step back and let him cast again
+    let caught = false;
+    run(300, i => ({ x: 0, y: 0, dash: caught }), ev => { if (ev.includes('hooked')) { caught = true; return false; } if (ev.includes('unhook')) { seen.freed = true; return true; } return false; });
+    seen.after = Math.round(Math.hypot(a.x - h.x, a.y - h.y));
+    a.dead = true; g.hazards.length = 0; h.pullT = 0;
+    return seen; });
+  check('Болотный удильщик подтягивает крючком, рывок срывает с крючка', angler.lure && angler.hooked && angler.landed <= 20 && angler.freed && angler.after > 30,
+    JSON.stringify(angler));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }

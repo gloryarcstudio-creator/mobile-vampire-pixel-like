@@ -699,6 +699,10 @@ const ENEMIES = {
   gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
   toad:     { name: 'Жаба-прыгунья',    sprite: 'toad',     hp: 15,  speed: 10, dmg: 6,  r: 5,  xp: 2, from: 55,  weight: 5,
               charge: { range: 999, windup: 0.32, dash: 0.3, speed: 150, rest: 0.2, cd: 0.8, hop: true } },   // moves in leaps
+  angler:   { name: 'Болотный удильщик', sprite: 'angler',  hp: 30,  speed: 20, dmg: 7,  r: 6,  xp: 5, from: 300, weight: 0.9,
+              hook: { keep: 62, range: 105, near: 26, first: 2, every: 8, gap: 3, windup: 0.9, speed: 160, len: 115, r: 3, back: 240,
+                      pull: 210, to: 16, hit: 0.6, lure: [5, -6] } },   // casts a hook down the line he shows; on the hero it drags him in.
+                                                                      // `lure`: where the line starts, in world units from his centre (facing right)
   drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
   // Fallen outpost (ruins)
@@ -761,6 +765,7 @@ const LORE = {
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
   gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
   toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
+  angler: 'Сидит в тине, над пастью качается светящаяся приманка. Закидывает крючок по прямой: зацепит героя, подтянет к самой пасти. Перед броском приманка разгорается, а красная линия показывает, куда полетит крючок. Рывок срывает с крючка.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
   rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
@@ -799,7 +804,7 @@ const MAPS = {
             sunset: '255,100,40', night: '26,6,10' } },
   marsh: { name: 'Туманная топь', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. В прилив трясина разливается.',
     cost: 450, unlockAt: 780, bog: true, tide: true,
-    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman'], from: { wraith: 170, troll: 240 },
+    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
     look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
@@ -861,6 +866,7 @@ const TIPS = {
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
+  angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
@@ -2862,6 +2868,42 @@ function mkToad(f) {
   return PF.outline(p, { ink: '#0c1408' });
 }
 
+// Болотный удильщик: a squat mire fish on stubby legs, a huge underslung maw full of needle teeth, weed on its back,
+// a whip of a stalk arching over its head (the glowing lure on its tip is drawn by the renderer)
+const ANGLER = ['#0c1a18', '#1a322e', '#2c5046', '#467260', '#709a80'];
+function mkAngler(f) {
+  const p = PF.create(28, 24);
+  const ph = f / 4 * Math.PI * 2, b = f % 2 ? 1 : 0, tw = Math.sin(ph) * 1.4, gape = f === 1 || f === 2 ? 1 : 0;
+  const dark = ANGLER.slice(0, 4);
+  // tail fin, flicking
+  PF.poly(p, [[6, 12 + b], [1, 7 + b + tw], [2.5, 13 + b], [1, 18 + b - tw], [6, 15 + b]], dark, { vShade: 0.4 });
+  // back leg and front fin-leg
+  PF.capsule(p, 9, 18 + b, 8 - tw * 0.5, 22, 1.6, 1.3, dark);
+  PF.ellipse(p, 8.5 - tw * 0.5, 22.6, 2.2, 0.9, dark);
+  // the body, fat and low, with a pale belly
+  PF.ellipse(p, 13, 14 + b, 8.4, 6.4, ANGLER, { bias: 0.34, rimColor: ANGLER[1] });
+  PF.ellipse(p, 15, 17.6 + b, 6.2, 2.4, R.belly.slice(0, 3), { rim: false, dither: 0.6, bias: 0.3 });
+  for (const [x, y] of [[9, 11], [12, 9], [15, 10], [8, 14], [11, 13]]) PF.px(p, x, y + b, ANGLER[1]);   // dark spots
+  PF.px(p, 13, 10 + b, ANGLER[4]); PF.px(p, 10, 12 + b, ANGLER[4]);
+  // weed trailing over the back
+  PF.line(p, 7, 9 + b, 10, 8 + b, R.weed[2]); PF.line(p, 10, 8 + b, 13, 8.6 + b, R.weed[3]); PF.line(p, 7, 9 + b, 6, 12 + b, R.weed[1]);
+  // the head and the great underslung maw
+  PF.ellipse(p, 20, 12 + b, 5.6, 5, ANGLER, { bias: 0.38, rimColor: ANGLER[1] });
+  PF.poly(p, [[16, 14 + b], [26.5, 12.5 + b - gape], [26.5, 14 + b], [17, 16 + b]], ['#1a0c10', '#2e1216'], { rim: false });   // the gullet
+  PF.poly(p, [[16, 16 + b], [26.5, 14 + b + gape], [26, 18 + b + gape], [17.5, 19 + b]], ANGLER.slice(1), { vShade: 0.5 });   // the jutting jaw
+  for (let x = 18; x <= 26; x += 2) { PF.px(p, x, Math.round(13.6 + b - gape * (x - 16) / 10), R.bone[4]); PF.px(p, x + 1, Math.round(14.8 + b + gape * (x - 16) / 10), R.bone[3]); }   // needle teeth
+  // a small mean eye high on the head
+  PF.px(p, 20, 9 + b, '#f0d040'); PF.px(p, 21, 9 + b, INK); PF.px(p, 20, 8 + b, '#fff6b0');
+  // front fin-leg
+  PF.capsule(p, 17, 18 + b, 19 + tw * 0.5, 22, 1.5, 1.2, ANGLER);
+  PF.ellipse(p, 20 + tw * 0.5, 22.6, 2.2, 0.9, ANGLER);
+  // the stalk, swaying a little
+  const sx = 22.5 + tw * 0.4;
+  PF.line(p, 18, 7.5 + b, 18.6, 3.5 + b, ANGLER[2]); PF.line(p, 18.6, 3.5 + b, 20.5, 1.6 + b, ANGLER[3]); PF.line(p, 20.5, 1.6 + b, sx, 2 + b, ANGLER[3]);
+  PF.px(p, Math.round(sx), 3 + b, ANGLER[2]);
+  return PF.outline(p, { ink: '#0a120c' });
+}
+
 // Утопленник: a bloated, hunched corpse in rags and weed, arms reaching forward
 function mkDrowned(f) {
   const p = PF.create(22, 28);
@@ -3129,6 +3171,7 @@ const SPRITES = {
   spiritWolf: { n: 4, make: f => mkWolf(f, SPIRIT, R.gold.concat(['#fff6c8']), '#0c1a3a') },
   moonWolf:   { n: 4, make: f => mkWolf(f, MOONW, R.gold.concat(['#fff6c8']), '#160f30') },
   wisp:     { n: 4, make: mkWisp },
+  angler:   { n: 4, make: mkAngler },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
@@ -3361,8 +3404,20 @@ function stepGame(s, dt, input) {
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
+  let puller = null;
+  if (h.pullT > 0) {   // on a marsh angler's line: a dash tears free, and so does his death
+    puller = s.enemies.find(e => e.id === h.pullBy && !e.dead);
+    if (!puller || (input.dash && s.dashCd <= 0 && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
+  }
   if (input.dash) dashHero(s, ix, iy);
-  if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
+  if (puller) {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
+    const P = ENEMIES[puller.type].hook, px = puller.x - h.x, py = puller.y - h.y, pd = Math.hypot(px, py) || 1;
+    const step = Math.min(P.pull * dt, Math.max(0, pd - P.to));
+    h.x += px / pd * step; h.y += py / pd * step; h.pullT -= dt;
+    if (Math.abs(px) > 1) h.facing = px > 0 ? 1 : -1;
+    if (pd - step <= P.to + 0.5) h.pullT = 0;
+    if (Math.floor(h.pullT / 0.06) !== Math.floor((h.pullT + dt) / 0.06)) addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 3, t: 0, life: 0.35 });
+  } else if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
     const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
     if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
@@ -3710,6 +3765,8 @@ function enemySystem(s, dt) {
       [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
     } else if (def.roll) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.hook) {
+      [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lord) {
       const mv = lordAct(s, e, dt, dx / d, dy / d, d);
       if (mv) { vx = mv[0]; vy = mv[1]; }
@@ -4118,6 +4175,64 @@ function rollSnowball(s, z) {
   }
 }
 
+// Болотный удильщик: keeps at a distance like a caster; ready, on screen and no other angler just cast, he locks the line
+// toward the hero while the lure blazes ('lure', the line shows), then casts the hook down it and waits ('reel') while it is out.
+function anglerAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].hook;
+  if (e.hookCd === undefined) e.hookCd = K.first;
+  if (e.state === 'lure') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    const [lx, ly] = lureAt(e, K);
+    s.hazards.push({ kind: 'hook', x: lx, y: ly, vx: e.cdx * K.speed, vy: e.cdy * K.speed, r: K.r, t: 0, life: 99, dmg: e.dmg * K.hit, from: e.id, mode: 'out', ox: lx, oy: ly });
+    e.state = 'reel';
+    s.events.push('hookcast');
+    return [0, 0];
+  }
+  if (e.state === 'reel') {   // the hook is out; it clears the state when it comes back or lets go
+    if (!s.hazards.some(z => z.kind === 'hook' && z.from === e.id && !z.dead)) { e.state = null; e.hookCd = K.every * (0.85 + (e.id % 4) * 0.1); }
+    return [0, 0];
+  }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < K.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.hookCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastHook < K.gap)) {
+    e.state = 'lure'; e.stateT = K.windup; e.cdx = dx / d; e.cdy = dy / d; s.lastHook = s.t;
+    s.events.push('hookup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+const lureAt = (e, K) => [e.x + (e.cdx < 0 ? -K.lure[0] : K.lure[0]), e.y + K.lure[1]];
+
+// the hook in flight: out down its line to `len`, then back; on the hero it holds on while he is dragged in
+function hookStep(s, z, dt) {
+  const h = s.hero, e = s.enemies.find(o => o.id === z.from && !o.dead);
+  if (!e) { z.dead = true; return; }
+  const K = ENEMIES[e.type].hook, [lx, ly] = lureAt(e, K);
+  if (z.mode === 'out') {
+    const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+    if (h.iframes <= 0 && h.dashT <= 0 && dx * dx + dy * dy < rr * rr) {
+      z.mode = 'pull'; z.vx = z.vy = 0;
+      hurtHero(s, z.dmg);
+      const far = Math.hypot(e.x - h.x, e.y - h.y);
+      h.pullT = far / K.pull + 0.3; h.pullBy = e.id;
+      h.iframes = Math.max(h.iframes, h.pullT + 0.15);   // dragged, not mauled on the way
+      addFx(s, { type: 'ring', x: h.x, y: h.y, r: 12, c: '#eaffa8', t: 0, life: 0.35 });
+      s.events.push('hooked');
+    } else if (Math.hypot(z.x - z.ox, z.y - z.oy) >= K.len) { z.mode = 'back'; z.vx = z.vy = 0; }
+    return;
+  }
+  if (z.mode === 'pull') {
+    z.x = h.x; z.y = h.y - 2;
+    if (!(h.pullT > 0)) { z.mode = 'back'; }
+    return;
+  }
+  const bx = lx - z.x, by = ly - z.y, bd = Math.hypot(bx, by);   // reeling in
+  if (bd < K.back * dt + 1) { z.dead = true; return; }
+  z.x += bx / bd * K.back * dt; z.y += by / bd * K.back * dt;
+}
+
 // the priest is down: everything he raised falls apart
 function crumbleRaised(s, e) {
   e.runes = null;
@@ -4249,6 +4364,7 @@ function hazardSystem(s, dt) {
     z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
     if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
+    if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -4270,6 +4386,7 @@ function clearHazards(s, x, y, r) {
   for (const z of s.hazards) {
     if (z.dead || z.kind === 'meteor' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone cannot be stopped
     z.dead = true;
+    if (z.kind === 'hook' && z.mode === 'pull') s.hero.pullT = 0;   // the line snaps
     addFx(s, { type: 'puff', x: z.x, y: z.y, r: 3, t: 0, life: 0.3 });
   }
 }
@@ -4401,7 +4518,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6' };
+  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462' };
 
 // ---------- weapons ----------
 
@@ -5876,6 +5993,16 @@ function createRenderer(canvas) {
     }
   }
 
+  // an angler's lure: a glowing bead that pulses (ph), and blazes up (k 0..1) while he winds up a cast
+  function lureBulb(x, y, k, ph) {
+    x = Math.round(x); y = Math.round(y);
+    l.globalCompositeOperation = 'lighter';
+    glow(x, y, 5 + k * 9, 'rgba(210,255,110,A)', 0.35 + Math.sin(ph) * 0.08 + k * 0.5);
+    l.globalCompositeOperation = 'source-over';
+    l.fillStyle = '#bede40'; l.fillRect(x - 1, y - 1, 3, 3);
+    l.fillStyle = '#fbffd8'; l.fillRect(x - 1, y - 1, 2, 2);
+  }
+
   // the snowball a yeti holds over its head while it heaves, swelling to the size it will roll at
   function heldSnowball(a, d, sx, top, k) {
     const Rl = d.roll, q = 1 - a.stateT / Rl.windup, r = Math.max(2, Math.round((2 + (Rl.r[0] * PPU - 2) * Math.min(1, q * 1.4)) * k));
@@ -6323,6 +6450,15 @@ function createRenderer(canvas) {
       }
     }
 
+    // hook lines: while an angler's lure blazes, the line his hook will fly down
+    for (const e of s.enemies) {
+      if (e.state !== 'lure') continue;
+      const K = ENEMIES[e.type].hook, k = 1 - e.stateT / K.windup, [lx, ly] = lureAt(e, K), ex = X(lx), ey = Y(ly), len = K.len * PPU;
+      if (ex < -len || ey < -len || ex > W + len || ey > H + len) continue;
+      l.fillStyle = `rgba(255,70,90,${0.2 + 0.45 * k})`;
+      for (let d = 6; d < len; d += 5) l.fillRect(Math.round(ex + e.cdx * d) - 1, Math.round(ey + e.cdy * d) - 1, d < len * k + 6 ? 2 : 1, d < len * k + 6 ? 2 : 1);
+    }
+
     // actors sorted by y
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
@@ -6506,6 +6642,7 @@ function createRenderer(canvas) {
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
         if (heave) heldSnowball(a, d, sx, top, k);
+        if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU * k), top + dh / 2 + Math.round(d.hook.lure[1] * PPU * k), a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
           const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
           l.globalCompositeOperation = 'lighter';
@@ -6530,7 +6667,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies
+      const flip = charging || d.thief || (d.hook && a.state) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -6545,6 +6682,7 @@ function createRenderer(canvas) {
       const heave = d.roll && a.state === 'heave' && !ice;
       spr(heave ? 'yetiHeave' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
       if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
+      if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU), sy + bob + Math.round(d.hook.lure[1] * PPU), ice ? 0 : a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
         const k = 1 - a.stateT / d.raise.windup, [ox, oy] = d.raise.hand;
         l.globalCompositeOperation = 'lighter';
@@ -6570,6 +6708,23 @@ function createRenderer(canvas) {
       for (let d = r; d < r + 14; d += 2) l.fillRect(Math.round(cx - ux * d) - 1, Math.round(cy + r - 1 - uy * d), 3, 1);
       shadow(cx, cy + r, r * 2);
       snowball(cx, cy, r, z.t * vl * PPU / Math.max(1, r), ux, uy);
+    }
+
+    // hooks: the line from the angler's stalk to the hook, the hook itself a glowing lure on a barb
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'hook') continue;
+      const e = s.enemies.find(o => o.id === z.from && !o.dead);
+      if (!e) continue;
+      const K = ENEMIES[e.type].hook, [lx, ly] = lureAt(e, K), ax = X(lx), ay = Y(ly), bx = X(z.x), by = Y(z.y);
+      if (Math.min(ax, bx) > W + 10 || Math.max(ax, bx) < -10 || Math.min(ay, by) > H + 10 || Math.max(ay, by) < -10) continue;
+      const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2)), sag = z.mode === 'pull' ? 0 : 4;
+      l.fillStyle = 'rgba(226,240,200,0.85)';
+      for (let i = 0; i <= n; i++) {   // a slack line, taut while it drags the hero
+        const q = i / n;
+        l.fillRect(Math.round(ax + (bx - ax) * q), Math.round(ay + (by - ay) * q + Math.sin(q * Math.PI) * sag), 1, 1);
+      }
+      l.fillStyle = '#c8d0e4'; l.fillRect(Math.round(bx) - 1, Math.round(by) + 1, 1, 2); l.fillRect(Math.round(bx), Math.round(by) + 3, 2, 1); l.fillRect(Math.round(bx) + 2, Math.round(by) + 2, 1, 1);   // the barb
+      lureBulb(bx, by, z.mode === 'out' ? 0.6 : 0.3, s.t * 4 + e.phase);
     }
 
     // orbit blades with a faint trail
@@ -7240,6 +7395,10 @@ function createAudio() {
     wormwarn:[400, () => { tone(60, 110, 0.9, 'sawtooth', 0.035); tone(90, 70, 0.9, 'square', 0.015, 0.1); }],   // a rumble under the feet
     erupt:   [300, () => { tone(140, 40, 0.4, 'square', 0.06); tone(900, 200, 0.18, 'sawtooth', 0.025, 0.02); }],
     wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
+    hookup:  [400, () => { tone(520, 980, 0.8, 'sine', 0.03); tone(780, 1470, 0.7, 'triangle', 0.012, 0.1); }],   // the lure hums brighter
+    hookcast:[200, () => { tone(1500, 300, 0.16, 'sawtooth', 0.025); }],   // the line whips out
+    hooked:  [250, () => { tone(200, 70, 0.2, 'square', 0.05); [0, 0.05, 0.1, 0.15, 0.2].forEach(d => tone(900, 700, 0.025, 'square', 0.012, d)); }],   // caught, the reel clicks
+    unhook:  [200, () => { tone(1800, 600, 0.08, 'triangle', 0.03); }],   // the line snaps
     heave:   [400, () => { tone(85, 150, 0.7, 'sawtooth', 0.04); tone(64, 110, 0.6, 'square', 0.016, 0.08); }],   // the yeti grunts, lifting the ball
     roll:    [300, () => { tone(75, 48, 0.9, 'triangle', 0.06); tone(120, 60, 0.45, 'square', 0.014, 0.04); }],
     crush:   [90,  () => { tone(170, 55, 0.12, 'square', 0.04); }],
@@ -8725,7 +8884,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { erupt: 3, snowhit: 3, hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { erupt: 3, snowhit: 3, hooked: 2, hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -8801,6 +8960,7 @@ function handleEvents() {
     else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'wormwarn') wantTip('worm', 0.3);
     else if (ev === 'heave') wantTip('yeti', 0.2);
+    else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }

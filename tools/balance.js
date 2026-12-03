@@ -51,11 +51,22 @@ function fleeInput(S, s, altars) {
     const Rl = S.ENEMIES[e.type].roll, px = h.x - e.x, py = h.y - e.y, along = px * e.cdx + py * e.cdy, side = py * e.cdx - px * e.cdy;
     if (e.stateT < 0.5 && along > 0 && along < Rl.speed * 1.2 && Math.abs(side) < Rl.r[1] + h.r + 4) { const sg = side >= 0 ? 1 : -1; fx += -e.cdy * sg * 4; fy += e.cdx * sg * 4; }
   }
+  for (const e of s.enemies) {                              // and off an angler's line just before he casts
+    if (e.state !== 'lure' || e.stateT > 0.45) continue;
+    const K = S.ENEMIES[e.type].hook, px = h.x - e.x, py = h.y - e.y, along = px * e.cdx + py * e.cdy, side = py * e.cdx - px * e.cdy;
+    if (along > 0 && along < K.len + 6 && Math.abs(side) < K.r + h.r + 4) { const sg = side >= 0 ? 1 : -1; fx += -e.cdy * sg * 4; fy += e.cdx * sg * 4; }
+  }
   for (const z of s.hazards) {                             // and off a snowball's path when it is about a second away
     if (z.kind !== 'snowball') continue;
     const vl = Math.hypot(z.vx, z.vy) || 1, ux = z.vx / vl, uy = z.vy / vl, px = h.x - z.x, py = h.y - z.y;
     const along = px * ux + py * uy, side = py * ux - px * uy;
     if (along > -z.r && along < vl * Math.min(1.2, z.life - z.t) && Math.abs(side) < z.r + h.r + 6) { const sg = side >= 0 ? 1 : -1; fx += -uy * sg * 4; fy += ux * sg * 4; }
+  }
+  for (const z of s.hazards) {                             // or a hook in flight
+    if (z.kind !== 'hook' || z.mode !== 'out') continue;
+    const vl = Math.hypot(z.vx, z.vy) || 1, ux = z.vx / vl, uy = z.vy / vl, px = h.x - z.x, py = h.y - z.y;
+    const along = px * ux + py * uy, side = py * ux - px * uy;
+    if (along > -z.r && along < vl * 0.5 && Math.abs(side) < z.r + h.r + 4) { const sg = side >= 0 ? 1 : -1; fx += -uy * sg * 4; fy += ux * sg * 4; }
   }
   for (const z of s.hazards) {                             // step out of a falling stone's mark
     if (z.kind !== 'meteor') continue;
@@ -114,12 +125,12 @@ function runJob(job) {
     pick = () => S.getUpgradeChoices(s, 3)[0];
   }
   const got = {}, marks = {};
-  let sworn = 0, rolls = 0, snowhits = 0, crushed = 0;
+  let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0;
   for (const w of s.weapons) got[base(w.id)] = 0;
   while (!s.over && s.t < job.tmax) {
     S.stepGame(s, 1 / 60, job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars));
     if (s.events.includes('vow')) sworn++;
-    for (const ev of s.events) { if (ev === 'roll') rolls++; else if (ev === 'snowhit') snowhits++; else if (ev === 'crush') crushed++; }
+    for (const ev of s.events) { if (ev === 'roll') rolls++; else if (ev === 'snowhit') snowhits++; else if (ev === 'crush') crushed++; else if (ev === 'hookcast') casts++; else if (ev === 'hooked') hooked++; }
     if (s.shop) S.closeShop(s);   // the bot never buys: if it wanders onto the merchant he just moves on
     if (job.endless && s.won && !s.endless) S.enterEndless(s);   // stay for Вечная ночь
     while (s.pendingLevels || s.pendingChests) {
@@ -134,7 +145,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, rolls, snowhits, crushed,
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, rolls, snowhits, crushed, casts, hooked,
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -196,6 +207,7 @@ async function mix(runs, opts) {
   const sum = k => res.reduce((a, r) => a + (r[k] || 0), 0);
   console.log(`runs ${runs}  median survival ${median(res.map(r => r.t))}s  finale (15:00) ${res.filter(r => r.t >= 900).length}  wins ${res.filter(r => r.won).length}  lanterns/min ${(mean(res.map(r => r.props / Math.max(1, r.t / 60)))).toFixed(1)}  vows ${sum('kept')}/${sum('sworn')}  dry rains ${sum('dry')}/${sum('rains')}  trampled ${sum('trampled')} in ${sum('herds')} herds (best herd per run: ${(() => { const b = res.map(r => r.herdBest || 0).sort((x, y) => x - y); return b.length ? `median ${b[b.length >> 1]}, max ${b[b.length - 1]}, 100+ in ${b.filter(x => x >= 100).length}` : '-'; })()})`);
   if (sum('rolls')) console.log(`snowballs ${sum('rolls')}  hit the hero ${sum('snowhits')}  foes crushed ${sum('crushed')}`);
+  if (sum('casts')) console.log(`hooks cast ${sum('casts')}  hooked the hero ${sum('hooked')}`);
   const agg = {};
   for (const r of res) for (const w of r.weapons) (agg[w.id] = agg[w.id] || []).push(w);
   console.log('weapon     owned  share  dmg/s while owned');

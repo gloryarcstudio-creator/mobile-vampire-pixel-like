@@ -432,6 +432,16 @@ function createRenderer(canvas) {
     }
   }
 
+  // an angler's lure: a glowing bead that pulses (ph), and blazes up (k 0..1) while he winds up a cast
+  function lureBulb(x, y, k, ph) {
+    x = Math.round(x); y = Math.round(y);
+    l.globalCompositeOperation = 'lighter';
+    glow(x, y, 5 + k * 9, 'rgba(210,255,110,A)', 0.35 + Math.sin(ph) * 0.08 + k * 0.5);
+    l.globalCompositeOperation = 'source-over';
+    l.fillStyle = '#bede40'; l.fillRect(x - 1, y - 1, 3, 3);
+    l.fillStyle = '#fbffd8'; l.fillRect(x - 1, y - 1, 2, 2);
+  }
+
   // the snowball a yeti holds over its head while it heaves, swelling to the size it will roll at
   function heldSnowball(a, d, sx, top, k) {
     const Rl = d.roll, q = 1 - a.stateT / Rl.windup, r = Math.max(2, Math.round((2 + (Rl.r[0] * PPU - 2) * Math.min(1, q * 1.4)) * k));
@@ -879,6 +889,15 @@ function createRenderer(canvas) {
       }
     }
 
+    // hook lines: while an angler's lure blazes, the line his hook will fly down
+    for (const e of s.enemies) {
+      if (e.state !== 'lure') continue;
+      const K = ENEMIES[e.type].hook, k = 1 - e.stateT / K.windup, [lx, ly] = lureAt(e, K), ex = X(lx), ey = Y(ly), len = K.len * PPU;
+      if (ex < -len || ey < -len || ex > W + len || ey > H + len) continue;
+      l.fillStyle = `rgba(255,70,90,${0.2 + 0.45 * k})`;
+      for (let d = 6; d < len; d += 5) l.fillRect(Math.round(ex + e.cdx * d) - 1, Math.round(ey + e.cdy * d) - 1, d < len * k + 6 ? 2 : 1, d < len * k + 6 ? 2 : 1);
+    }
+
     // actors sorted by y
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
@@ -1062,6 +1081,7 @@ function createRenderer(canvas) {
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
         if (heave) heldSnowball(a, d, sx, top, k);
+        if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU * k), top + dh / 2 + Math.round(d.hook.lure[1] * PPU * k), a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
           const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
           l.globalCompositeOperation = 'lighter';
@@ -1086,7 +1106,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies
+      const flip = charging || d.thief || (d.hook && a.state) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -1101,6 +1121,7 @@ function createRenderer(canvas) {
       const heave = d.roll && a.state === 'heave' && !ice;
       spr(heave ? 'yetiHeave' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
       if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
+      if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU), sy + bob + Math.round(d.hook.lure[1] * PPU), ice ? 0 : a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
         const k = 1 - a.stateT / d.raise.windup, [ox, oy] = d.raise.hand;
         l.globalCompositeOperation = 'lighter';
@@ -1126,6 +1147,23 @@ function createRenderer(canvas) {
       for (let d = r; d < r + 14; d += 2) l.fillRect(Math.round(cx - ux * d) - 1, Math.round(cy + r - 1 - uy * d), 3, 1);
       shadow(cx, cy + r, r * 2);
       snowball(cx, cy, r, z.t * vl * PPU / Math.max(1, r), ux, uy);
+    }
+
+    // hooks: the line from the angler's stalk to the hook, the hook itself a glowing lure on a barb
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'hook') continue;
+      const e = s.enemies.find(o => o.id === z.from && !o.dead);
+      if (!e) continue;
+      const K = ENEMIES[e.type].hook, [lx, ly] = lureAt(e, K), ax = X(lx), ay = Y(ly), bx = X(z.x), by = Y(z.y);
+      if (Math.min(ax, bx) > W + 10 || Math.max(ax, bx) < -10 || Math.min(ay, by) > H + 10 || Math.max(ay, by) < -10) continue;
+      const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2)), sag = z.mode === 'pull' ? 0 : 4;
+      l.fillStyle = 'rgba(226,240,200,0.85)';
+      for (let i = 0; i <= n; i++) {   // a slack line, taut while it drags the hero
+        const q = i / n;
+        l.fillRect(Math.round(ax + (bx - ax) * q), Math.round(ay + (by - ay) * q + Math.sin(q * Math.PI) * sag), 1, 1);
+      }
+      l.fillStyle = '#c8d0e4'; l.fillRect(Math.round(bx) - 1, Math.round(by) + 1, 1, 2); l.fillRect(Math.round(bx), Math.round(by) + 3, 2, 1); l.fillRect(Math.round(bx) + 2, Math.round(by) + 2, 1, 1);   // the barb
+      lureBulb(bx, by, z.mode === 'out' ? 0.6 : 0.3, s.t * 4 + e.phase);
     }
 
     // orbit blades with a faint trail

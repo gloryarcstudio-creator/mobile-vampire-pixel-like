@@ -1773,6 +1773,42 @@ function mkToad(f) {
   return PF.outline(p, { ink: '#0c1408' });
 }
 
+// Болотный удильщик: a squat mire fish on stubby legs, a huge underslung maw full of needle teeth, weed on its back,
+// a whip of a stalk arching over its head (the glowing lure on its tip is drawn by the renderer)
+const ANGLER = ['#0c1a18', '#1a322e', '#2c5046', '#467260', '#709a80'];
+function mkAngler(f) {
+  const p = PF.create(28, 24);
+  const ph = f / 4 * Math.PI * 2, b = f % 2 ? 1 : 0, tw = Math.sin(ph) * 1.4, gape = f === 1 || f === 2 ? 1 : 0;
+  const dark = ANGLER.slice(0, 4);
+  // tail fin, flicking
+  PF.poly(p, [[6, 12 + b], [1, 7 + b + tw], [2.5, 13 + b], [1, 18 + b - tw], [6, 15 + b]], dark, { vShade: 0.4 });
+  // back leg and front fin-leg
+  PF.capsule(p, 9, 18 + b, 8 - tw * 0.5, 22, 1.6, 1.3, dark);
+  PF.ellipse(p, 8.5 - tw * 0.5, 22.6, 2.2, 0.9, dark);
+  // the body, fat and low, with a pale belly
+  PF.ellipse(p, 13, 14 + b, 8.4, 6.4, ANGLER, { bias: 0.34, rimColor: ANGLER[1] });
+  PF.ellipse(p, 15, 17.6 + b, 6.2, 2.4, R.belly.slice(0, 3), { rim: false, dither: 0.6, bias: 0.3 });
+  for (const [x, y] of [[9, 11], [12, 9], [15, 10], [8, 14], [11, 13]]) PF.px(p, x, y + b, ANGLER[1]);   // dark spots
+  PF.px(p, 13, 10 + b, ANGLER[4]); PF.px(p, 10, 12 + b, ANGLER[4]);
+  // weed trailing over the back
+  PF.line(p, 7, 9 + b, 10, 8 + b, R.weed[2]); PF.line(p, 10, 8 + b, 13, 8.6 + b, R.weed[3]); PF.line(p, 7, 9 + b, 6, 12 + b, R.weed[1]);
+  // the head and the great underslung maw
+  PF.ellipse(p, 20, 12 + b, 5.6, 5, ANGLER, { bias: 0.38, rimColor: ANGLER[1] });
+  PF.poly(p, [[16, 14 + b], [26.5, 12.5 + b - gape], [26.5, 14 + b], [17, 16 + b]], ['#1a0c10', '#2e1216'], { rim: false });   // the gullet
+  PF.poly(p, [[16, 16 + b], [26.5, 14 + b + gape], [26, 18 + b + gape], [17.5, 19 + b]], ANGLER.slice(1), { vShade: 0.5 });   // the jutting jaw
+  for (let x = 18; x <= 26; x += 2) { PF.px(p, x, Math.round(13.6 + b - gape * (x - 16) / 10), R.bone[4]); PF.px(p, x + 1, Math.round(14.8 + b + gape * (x - 16) / 10), R.bone[3]); }   // needle teeth
+  // a small mean eye high on the head
+  PF.px(p, 20, 9 + b, '#f0d040'); PF.px(p, 21, 9 + b, INK); PF.px(p, 20, 8 + b, '#fff6b0');
+  // front fin-leg
+  PF.capsule(p, 17, 18 + b, 19 + tw * 0.5, 22, 1.5, 1.2, ANGLER);
+  PF.ellipse(p, 20 + tw * 0.5, 22.6, 2.2, 0.9, ANGLER);
+  // the stalk, swaying a little
+  const sx = 22.5 + tw * 0.4;
+  PF.line(p, 18, 7.5 + b, 18.6, 3.5 + b, ANGLER[2]); PF.line(p, 18.6, 3.5 + b, 20.5, 1.6 + b, ANGLER[3]); PF.line(p, 20.5, 1.6 + b, sx, 2 + b, ANGLER[3]);
+  PF.px(p, Math.round(sx), 3 + b, ANGLER[2]);
+  return PF.outline(p, { ink: '#0a120c' });
+}
+
 // Утопленник: a bloated, hunched corpse in rags and weed, arms reaching forward
 function mkDrowned(f) {
   const p = PF.create(22, 28);
@@ -2040,6 +2076,7 @@ const SPRITES = {
   spiritWolf: { n: 4, make: f => mkWolf(f, SPIRIT, R.gold.concat(['#fff6c8']), '#0c1a3a') },
   moonWolf:   { n: 4, make: f => mkWolf(f, MOONW, R.gold.concat(['#fff6c8']), '#160f30') },
   wisp:     { n: 4, make: mkWisp },
+  angler:   { n: 4, make: mkAngler },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
