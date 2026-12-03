@@ -422,6 +422,12 @@ const ENEMIES = {
   gemeater: { name: 'Рудоед',           sprite: 'gemeater', hp: 50,  speed: 26, dmg: 8,  r: 6,  xp: 3, from: 270, weight: 2,
               eat: { range: 85, rush: 1.25, hp: 3, hpMax: 200, back: 1.5, stages: [[0, 'gemeater', 1], [8, 'gemeater2', 1.3], [20, 'gemeater3', 1.65]] } },
   miner:    { name: 'Мёртвый рудокоп',  sprite: 'miner',    hp: 46,  speed: 18, dmg: 10, r: 6,  xp: 5, from: 190, weight: 3, armor: 1, lamp: [5, -11] },   // the helmet turns the lightest blows; its lamp (offset from the sprite centre) still burns
+  // Singing sands
+  sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true },
+  // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood
+  // (up to `reach` from him): whoever is within `r` of that spot takes `mul` times his bite. Again after `every` s
+  scorpion: { name: 'Барханный скорпион', sprite: 'scorpion', hp: 44, speed: 21, dmg: 9,  r: 6,  xp: 5, from: 190, weight: 3,
+              sting: { near: 20, reach: 30, lead: 0.8, lunge: 0.15, stop: 6, r: 8, windup: 0.6, rest: 0.45, every: 3, first: 0.8, mul: 1.8 } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   mimic:    { name: 'Фонарь-обманка',   sprite: 'mimic',    hp: 40,  speed: 44, dmg: 9,  r: 5,  xp: 4,
               mimic: { wake: 16, rise: 0.45, pounce: 170, coins: 6, coin: [2, 4] } },   // stands among the lanterns; wakes when the hero comes near or a weapon touches it
@@ -440,6 +446,8 @@ const ENEMIES = {
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8d0e4', raise: { type: 'skeleton', n: 2 } } },
   crystalgolem: { name: 'Хрустальный страж', sprite: 'crystalgolem', hp: 1100, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8a8ff', raise: { type: 'shardling', n: 3 } } },
+  sandgolem: { name: 'Песчаный страж', sprite: 'sandgolem', hp: 1150, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#f0d27a', raise: { type: 'sandling', n: 3 } } },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
                       summonEvery: 12, summonN: 5, summon: 'wraith', summonMax: 12,
@@ -486,6 +494,9 @@ const LORE = {
   gemeater: 'Каменный обжора из копей. Кристаллы опыта на земле ему милее героя: бежит к ним, глотает и раздувается, а мешок на спине светится всё ярче. Убей его, и он отдаст проглоченное в полтора раза больше.',
   miner: 'Рудокоп, которого копи так и не отпустили. Лампа на каске до сих пор горит, а каска гасит самые лёгкие удары.',
   crystalgolem: 'Страж Хрустальных копей, обросший кристаллами. Ударом оземь выбивает из пола трёх осколышей. Приходит каждые три минуты.',
+  sandling: 'Маленький смерч с глазами-угольками. Крутится на острие, петляет и бросается под ноги стаями. Хрупкий.',
+  scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
+  sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
   necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
   armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
@@ -544,6 +555,15 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
+  dunes: { name: 'Поющие пески', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом в круг на песке. Страж песков поднимает из дюн пыльников.',
+    cost: 600, unlockAt: 900,
+    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 160, troll: 250 },
+    swarm: ['sandling', 'wraith'], boss: 'sandgolem',
+    // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
+    look: { ambient: 'sand', glowLife: 'scarabs', ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
+            patch: 'duneShade', decor: [['ripple', 0], ['ripple', 1], ['sandRock', 0], ['sandRock', 1], ['statue', 0], ['ripple', 0], ['pillar', 0], ['hornSkull', 0],
+              ['dryBush', 0], ['dryBush', 1], ['urn', 0], ['bones', 0], ['statue', 1], ['ripple', 1]], preview: ['scorpion', 'sandling', 'skeleton'], prop: 'censer', propChips: ['#fbe08a', '#ffb040', '#a87a24', '#3a2408'],
+            sunset: '255,150,70', night: '16,10,36' } },
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
@@ -611,6 +631,7 @@ const TIPS = {
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
@@ -663,6 +684,7 @@ const ACHIEVEMENTS = {
   trader:    { name: 'Щедрый гость',     text: 'Купи у торговца 3 товара за один забег',  stat: 'traderBuys', goal: 3,    gold: 100 },
   winRuins:  { name: 'Хозяин заставы',   text: 'Победи Владыку на Павшей заставе',       stat: 'wonRuins',   goal: 1,    gold: 350 },
   winMines:  { name: 'Хозяин копей',     text: 'Победи Владыку в Хрустальных копях',     stat: 'wonMines',   goal: 1,    gold: 400 },
+  winDunes:  { name: 'Хозяин песков',    text: 'Победи Владыку в Поющих песках',          stat: 'wonDunes',   goal: 1,    gold: 450 },
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   wonDark:   { name: 'Свет во тьме',     text: 'Победи Владыку в испытании «Безлунье»',  stat: 'wonDark',    goal: 1,    gold: 200 },

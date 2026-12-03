@@ -55,12 +55,12 @@ const META = {
   check('заставка в меню рисуется и движется', sc1 && sc2 && sc1.cols > 30 && sc1.h !== sc2.h && sc2.run, JSON.stringify([sc1, sc2]));
   // every map's day and dusk themes play without errors and sit level with the forest's (rendered offline)
   const loud = await game(async () => {
-    const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins', 'mines'];
+    const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins', 'mines', 'dunes'];
     for (const n of ['run', 'dusk', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
     return out;
   });
   const base = loud.run && loud.run.rms, off = Object.entries(loud).filter(([, r]) => !r || r.rms < base * 0.6 || r.rms > base * 1.6 || r.peak > 0.6);
-  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 12 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
+  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 14 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
   check('у игры свой значок', await game(() => /^data:image\/png/.test((document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '')));
   await p.tap('#shrineBtn'); await wait(200);
   await p.tap('.panel button[data-id="vigor"]'); await wait(200);   // any purchase saves the meta
@@ -677,6 +677,33 @@ const META = {
     hp = m.hp; S.damageEnemy(g, m, 1, 0, 0, 0); const one = hp - m.hp;     // the lightest blow still gets through
     g.stats.crit = c; g.stats.might = mi; m.dead = true; return { two, one }; });
   check('Хрустальный страж выбивает трёх осколышей, каска рудокопа гасит единицу урона', shards === 3 && helm.two === 1 && helm.one === 1, JSON.stringify({ shards, ...helm }));
+  // Барханный скорпион: close up he rears his tail and marks the sand where the hero will be if he keeps going (under
+  // him if he stands); the sting falls there after the windup and hurts harder than his bite. A hero who stepped off
+  // the mark is not touched; one who walks on into it is.
+  const sting = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, xn = g.xpNext, god = g.god;
+    for (const e of g.enemies) e.dead = true;
+    g.weapons.length = 0; g.spawnAcc = -1e9; g.xpNext = 1e9; g.hazards.length = 0; g.god = false;
+    const run = (stepOff, walk) => {
+      h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; h.moving = false;
+      const e = S.spawnEnemy(g, 'scorpion', h.x + 14, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; e.stingCd = 0;
+      const ex = e.x, ey = e.y, out = { up: false, mark: -1, ahead: 0, hit: false, lost: 0, sting: false };
+      for (let i = 0; i < 90; i++) {
+        const hp = h.hp; S.stepGame(g, 1 / 60, { x: 0, y: walk ? 1 : 0 }); e.x = ex; e.y = ey;   // he holds his ground; no bite while we look
+        const ev = g.events.slice(); g.events.length = 0;
+        if (ev.includes('stingup')) { out.up = true; out.mark = Math.round(Math.hypot(e.stx - h.x, e.sty - h.y)); out.ahead = Math.round(e.sty - h.y); if (stepOff) h.x -= 20; h.iframes = 0; }
+        if (ev.includes('stung')) { out.hit = true; out.lost = Math.round(hp - h.hp); }
+        if (ev.includes('sting')) { out.sting = true; break; }
+        if (!out.up) h.iframes = 1;   // the bite before he rears does not count
+      }
+      e.dead = true; return out;
+    };
+    const out = { stay: run(false), step: run(true), walk: run(false, true) };
+    g.weapons.push(...keep); g.spawnAcc = acc; g.xpNext = xn; g.god = god; h.hp = h.maxHp; h.iframes = 1;
+    return out;
+  });
+  check('Барханный скорпион бьёт жалом на упреждение: стоящего и идущего прямо задевает, отошедшего нет', sting.stay.up && sting.stay.mark <= 2 && sting.stay.hit && sting.stay.lost >= 12
+    && sting.step.up && sting.step.sting && !sting.step.hit && sting.walk.up && sting.walk.ahead >= 15 && sting.walk.hit, JSON.stringify(sting));
 
   // Рудоед: goes for a gem lying about rather than the hero, swallows it, gets tougher and bigger; killed, he gives back
   // half as much again, and no other glutton touches those gems

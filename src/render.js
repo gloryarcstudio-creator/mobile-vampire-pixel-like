@@ -34,7 +34,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', sandling: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -159,6 +159,11 @@ function createRenderer(canvas) {
         pxEllipse(l, sx, sy, 6 * sc, 2.2 * sc, 'rgba(190,230,255,0.55)', m.seed);
         l.fillStyle = '#ffffff';
         for (let i = 0; i < 3; i++) l.fillRect(Math.round(sx + (hash(i, Math.floor(m.seed * 999)) - 0.5) * 12 * sc), Math.round(sy - 1 + (hash(i, 5) - 0.5) * 3), 1, 2);
+      } else if (m.kind === 'sand') {   // a whirl dropping its grit: a low heap of sand and a few grains round it
+        pxEllipse(l, sx, sy, 5 * sc, 1.8 * sc, 'rgba(150,110,62,0.6)', m.seed);
+        pxEllipse(l, sx - sc, sy - 1, 3 * sc, 1.2 * sc, 'rgba(226,196,138,0.75)', m.seed);
+        l.fillStyle = '#d8b878';
+        for (let i = 0; i < 5; i++) l.fillRect(Math.round(sx + (hash(i, Math.floor(m.seed * 999)) - 0.5) * 16 * sc), Math.round(sy + (hash(i, 13) - 0.5) * 5), 1, 1);
       } else if (m.kind === 'rust') {   // empty plate falls apart: rust flakes and a dented helm
         pxEllipse(l, sx, sy, 7 * sc, 2.4 * sc, 'rgba(60,34,22,0.5)', m.seed);
         for (let i = 0; i < 6; i++) {
@@ -209,6 +214,11 @@ function createRenderer(canvas) {
       t.fillStyle = col;
       for (let i = 0; i < n; i++) {
         const x = Math.floor(rng() * 96), y = Math.floor(rng() * 96), hgt = 1 + Math.floor(rng() * 3);
+        if (look.grain === 'ripple') {   // sand: short flat strokes, the odd one bent, like ripples the wind combed
+          t.fillRect(x, y, hgt + 1, 1);
+          if (rng() < 0.3) t.fillRect(x + hgt + 1, y - 1, 2, 1);
+          continue;
+        }
         t.fillRect(x, y, 1, hgt);
         if (rng() < 0.3) t.fillRect(x + 1, y + 1, 1, hgt);
       }
@@ -254,7 +264,7 @@ function createRenderer(canvas) {
     wv.fillStyle = wg; wv.fillRect(0, 0, W, H);
   }
 
-  const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50', bogLamp: '170,240,110' };   // warm or cold flame of each lantern
+  const PROP_GLOW = { lantern: '255,180,90', icelamp: '140,210,255', brazier: '255,130,50', bogLamp: '170,240,110', censer: '255,170,70' };   // warm or cold flame of each lantern
   const CRIMSON = [64, 4, 26];   // night colour of Вечная ночь
 
   // frozen enemies (Ледяная печать) are drawn through an icy tint, made once per frame image
@@ -382,6 +392,13 @@ function createRenderer(canvas) {
         l.fillStyle = i % 5 ? 'rgba(190,180,210,0.45)' : 'rgba(225,215,245,0.7)';
         l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 5 === 0));
       }
+    } else if (kind === 'sand') {   // grains of sand skimming low along the ground on the wind, now and then a long streak
+      for (let i = 0; i < 40; i++) {
+        const sp = 30 + (i % 4) * 12, x = wrap(hash(i, 61) * 1297 + t * sp - camX, W + 30) - 15;
+        const y = wrap(hash(i, 67) * 1129 + Math.sin(t * 2 + i) * 2 - camY, H + 10) - 5;
+        l.fillStyle = i % 3 ? 'rgba(240,214,160,0.55)' : 'rgba(255,240,200,0.8)';
+        l.fillRect(Math.round(x), Math.round(y), i % 7 === 0 ? 6 : 1 + (i % 2), 1);
+      }
     } else if (kind === 'spores') {   // pale spores drifting low over the marsh
       for (let i = 0; i < 34; i++) {
         const x = wrap(hash(i, 23) * 1187 + t * 6 + Math.sin(t * 0.6 + i) * 9 - camX, W + 10) - 5;
@@ -396,6 +413,20 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'lighter';
     if (kind === 'embers') {
       for (let i = 0; i < 36; i++) { const [x, y, a] = emberAt(i, t, camX, camY); glow(x, y, 5, 'rgba(255,140,40,A)', 0.7 * a * k); }
+    } else if (kind === 'scarabs') {   // glow-beetles crawling over the cooling sand in straight slow lines, turning now and then
+      const P = 110;
+      for (let cx = Math.floor(camX / P) - 1; cx <= Math.floor((camX + W) / P) + 1; cx++)
+        for (let cy = Math.floor(camY / P) - 1; cy <= Math.floor((camY + H) / P) + 1; cy++) {
+          const r = hash(cx * 3 + 5, cy * 7 + 2);
+          if (r > 0.55) continue;
+          const leg = Math.floor(t / 6 + r * 9), q = (t / 6 + r * 9) % 1, a0 = hash(cx + leg, cy) * 6.28, a1 = hash(cx + leg + 1, cy) * 6.28;
+          const bx = cx * P + hash(cx, cy + 41) * P, by = cy * P + hash(cx + 43, cy) * P;   // they wander round a home spot
+          const x = bx + Math.cos(a0) * 14 * (1 - q) + Math.cos(a1) * 14 * q - camX, y = by + Math.sin(a0) * 8 * (1 - q) + Math.sin(a1) * 8 * q - camY;
+          if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
+          const a = (0.55 + 0.45 * Math.sin(t * 1.3 + r * 30)) * k;
+          glow(x, y, 7, 'rgba(90,255,210,A)', 0.5 * a);
+          l.fillStyle = `rgba(200,255,240,${a.toFixed(3)})`; l.fillRect(Math.round(x), Math.round(y), 2, 1);
+        }
     } else if (kind === 'glints') {   // the crystals in the walls catch the dark: violet glints that flare and fade
       const P = 70;
       for (let cx = Math.floor(camX / P) - 1; cx <= Math.floor((camX + W) / P) + 1; cx++)
@@ -1035,6 +1066,16 @@ function createRenderer(canvas) {
       for (let d = 6; d < len; d += 5) l.fillRect(Math.round(ex + e.cdx * d) - 1, Math.round(ey + e.cdy * d) - 1, d < len * k + 6 ? 2 : 1, d < len * k + 6 ? 2 : 1);
     }
 
+    // sting marks: where a rearing scorpion's tail will come down, a ring on the sand closing in as the strike nears
+    for (const e of s.enemies) {
+      if (e.state !== 'sting') continue;
+      const K = ENEMIES[e.type].sting, k = 1 - e.stateT / K.windup, cx = X(e.stx), cy = Y(e.sty) + 4, R = K.r * PPU;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      pxEllipse(l, cx, cy, R * (0.25 + 0.75 * k), R * 0.55 * (0.25 + 0.75 * k), `rgba(255,70,90,${(0.08 + 0.16 * k).toFixed(3)})`);
+      l.fillStyle = `rgba(255,70,90,${(0.3 + 0.45 * k).toFixed(3)})`;
+      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(a) * R) - 1, Math.round(cy + Math.sin(a) * R * 0.55) - 1, 2, 2); }
+    }
+
     // actors sorted by y
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
@@ -1311,7 +1352,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || (d.hook && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -1323,8 +1364,14 @@ function createRenderer(canvas) {
         l.fillStyle = '#2a1640';
         for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
       }
-      const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice;
-      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
+      const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
+      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (rearing) {   // venom gathers on the raised sting
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + (flip ? -5 : 5), sy - rear - 6, 6, 'rgba(190,255,80,A)', 0.25 + 0.4 * (1 - a.stateT / d.sting.windup));
+        l.globalCompositeOperation = 'source-over';
+      }
       if (d.eat && a.belly > 0 && !ice) {   // Рудоед: the gems in his sac glow, brighter the more he has swallowed
         l.globalCompositeOperation = 'lighter';
         glow(sx + jit + (flip ? 1 : -1) * Math.round(sz.w * 0.06), sy + bob - lift - Math.round(sz.h * 0.1), Math.round(sz.w * 0.4), 'rgba(120,170,255,A)', Math.min(0.55, 0.15 + a.belly * 0.015) + Math.sin(s.t * 5 + a.phase) * 0.05);
@@ -1559,6 +1606,7 @@ function createRenderer(canvas) {
           else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
           else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
           else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);
+          else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
           else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him   // a miner's lamp lights the dark around his head
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);

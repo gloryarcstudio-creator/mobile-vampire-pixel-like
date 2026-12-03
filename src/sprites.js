@@ -2092,6 +2092,171 @@ function mkCrystalBed(v) {
   return p;
 }
 
+// ---------- Поющие пески (dunes) ----------
+const DUNE = ['#4a3018', '#7a5430', '#a87e48', '#d0a868', '#f0d49a'];
+const GRIT = ['#22140a', '#462c16', '#70502a', '#9c7442', '#e8cc90'];
+const SCORP = ['#140806', '#30140c', '#562818', '#844226', '#b46438'];
+const VENOM = ['#3e5a08', '#7aae18', '#c0f040', '#f0ffb8'];
+const TERRA = ['#2e140c', '#5a2a16', '#8c4626', '#b86a3c', '#de9a64'];
+const BRASS = ['#3a2408', '#6e4a14', '#a87a24', '#d8ac44', '#fbe08a'];
+const TURQ = ['#0a3438', '#16706c', '#34b4a0', '#94ecd4', '#ffffff'];
+// Пыльник: a little whirl of grit spinning on its tip, a dark hollow in the top of the funnel and two ember eyes in it
+function mkSandling(f) {
+  const p = PF.create(17, 20);
+  const ph = f / 4 * Math.PI * 2;
+  for (let i = 5; i >= 0; i--) {   // the funnel, from the tip up: each ring swings a little off the one below
+    const y = 5 + i * 2.3, rx = Math.max(1.3, 7 - i * 1.08), sway = Math.sin(ph + i * 0.9) * (0.3 + i * 0.22);
+    PF.ellipse(p, 8.5 + sway, y, rx, i ? 1.9 : 2.6, GRIT, { bias: 0.3 });
+  }
+  PF.ellipse(p, 8.5, 4.6, 4.6, 1.5, ['#1a0e06', '#2c1a0c'], { rim: false, flat: 1 });   // the hollow eye of the whirl
+  for (let i = 1; i < 6; i++) {   // streaks of pale grit wound round it, turning with the frames
+    const a = ph * 1.5 + i * 2.1, y = 5 + i * 2.3, rx = Math.max(1.2, 6.6 - i * 1.05) * 0.85, sway = Math.sin(ph + i * 0.9) * (0.3 + i * 0.22);
+    if (Math.sin(a) < 0) continue;
+    const x = 8.5 + sway + Math.cos(a) * rx, d = Math.cos(a) > 0 ? -1 : 1;
+    PF.px(p, x, y + 0.7, GRIT[4]); PF.px(p, x + d, y + 0.7, GRIT[4]); PF.px(p, x + 2 * d, y + 0.7, GRIT[3]);
+  }
+  for (const x of [6.5, 10.5]) { PF.px(p, x, 4.6, '#ffb43a'); PF.px(p, x, 3.6, '#ffe38a'); }
+  PF.outline(p, { color: '#1c0e06' });
+  for (const [x, y] of [[2, 17], [14, 18], [4, 19], [13, 15]]) if ((x + f) % 3) PF.px(p, x + (f % 2), y, GRIT[3]);   // grains flung off the tip
+  return p;
+}
+// Барханный скорпион: a dark rust-brown scorpion, claws forward, the tail curled over its back with a venom-green sting;
+// `up` rears the tail high and the sting glows (the windup of its strike)
+function mkScorpion(f, up = 0) {
+  const p = PF.create(30, up ? 24 : 19), oy = up ? 5 : 0;
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2;
+  for (let i = 0; i < 4; i++) {   // far legs
+    const x = 9 + i * 3, k = (i % 2 ? 1 : -1) * sw;
+    PF.line(p, x, 12 + oy, x - 1.5 + k, 17 + oy, SCORP[1]);
+  }
+  // the tail: a chain of segments up and over the back, ending in the sting
+  const tail = up ? [[8, 16], [6, 12.5], [6, 8.5], [8, 5], [11.5, 2.8], [15.5, 2.4], [19, 4]] : [[8, 11.5], [5.5, 9.5], [4.8, 6.6], [6.2, 4], [9.2, 3.2], [12, 4.4]];
+  tail.forEach(([x, y], i) => { if (i) PF.ellipse(p, x, y, 2.1 - i * 0.14, 1.9 - i * 0.12, SCORP, { bias: 0.35 }); });
+  const [tx, sy] = tail[tail.length - 1];
+  if (up) PF.poly(p, [[tx - 1, sy - 0.6], [tx + 2.6, sy + 1.2], [tx + 1.4, sy + 4.4], [tx - 0.6, sy + 1.6]], VENOM, { flat: 0.4 });   // the sting, swung forward and down
+  else PF.poly(p, [[tx + 0.5, sy - 1.3], [tx + 3.4, sy + 0.6], [tx + 0.8, sy + 1.4]], VENOM.slice(0, 3), { flat: 0.5 });
+  // body: a flat plated oval with three back ridges, the head end towards +x
+  PF.ellipse(p, 14, 12 + oy, 7.6, 3.6, SCORP, { bias: 0.25 });
+  for (const x of [11, 14, 17]) PF.line(p, x, 9.2 + oy, x - 0.6, 14.4 + oy, SCORP[1]);
+  PF.ellipse(p, 21.5, 12.2 + oy, 3.2, 2.6, SCORP, { bias: 0.25 });
+  PF.px(p, 22.4, 11 + oy, '#ff5a2e'); PF.px(p, 23.4, 11.2 + oy, '#ffa040');   // small red eyes
+  // the claws: an arm forward each side, the pincers opening and closing with the walk
+  const op = f % 2 ? 1 : 0;
+  for (const [ay, tone] of [[10.5, SCORP.slice(0, 4)], [14, SCORP]]) {
+    PF.capsule(p, 22, ay + oy, 25.5, ay + (ay < 12 ? -1.5 : 1.2) + oy, 1, 0.9, tone);
+    const cx = 27, cy = ay + (ay < 12 ? -1.6 : 1.4) + oy;
+    PF.ellipse(p, cx, cy, 2, 1.5, tone, { bias: 0.3 });
+    PF.line(p, cx + 1.4, cy - 0.6 - op * 0.6, cx + 2.6, cy - 1.2 - op, tone[2]); PF.line(p, cx + 1.4, cy + 0.6 + op * 0.6, cx + 2.6, cy + 1 + op, tone[2]);
+  }
+  for (let i = 0; i < 4; i++) {   // near legs
+    const x = 10 + i * 3, k = (i % 2 ? -1 : 1) * sw;
+    PF.line(p, x, 14 + oy, x + 1.2 + k, 18 + oy, SCORP[2]); PF.px(p, Math.round(x + 1.2 + k), Math.round(18 + oy), SCORP[0]);
+  }
+  PF.line(p, 9, 10 + oy, 19, 10 + oy, SCORP[4]);   // the sun on its back plates
+  PF.outline(p, { color: '#120604' });
+  if (up) { PF.px(p, Math.round(tx + 1), Math.round(sy + 1), '#ffffff'); PF.px(p, Math.round(tx + 1.4), Math.round(sy + 5) + f % 2, VENOM[3]); }   // a drop of venom glistens on the sting
+  return p;
+}
+// ripples the wind combs into the sand: a few long wavy strokes, darker in the troughs and lit on the crests
+function mkRipple(v) {
+  const p = PF.create(30, 9);
+  for (let k = 0; k < (v ? 4 : 3); k++) {
+    const y0 = 1.5 + k * 2.2, x0 = k % 2 ? 3 : 0, len = v ? 26 - k * 3 : 22 - k * 4;
+    for (let x = 0; x < len; x++) {
+      const y = y0 + Math.sin((x + k * 5) * 0.35) * 0.8;
+      PF.px(p, x0 + x, y, DUNE[1]); if (x % 3) PF.px(p, x0 + x, y - 1, DUNE[4]);
+    }
+  }
+  return p;
+}
+function mkSandRock(v) {   // a wind-worn lump of ochre stone, sand drifted up its foot
+  const p = PF.create(17, 12);
+  PF.ellipse(p, 8, 6.5, v ? 6.6 : 5.4, v ? 4.6 : 4, R.ochre, { bias: 0.3 });
+  if (v) PF.ellipse(p, 13, 8, 3, 2.4, R.ochre, { bias: 0.3 });
+  PF.line(p, 4, 5, 9, 4, R.ochre[1]); PF.line(p, 6, 7.5, 11, 7, R.ochre[1]);   // the bands the wind cut
+  PF.ellipse(p, 8, 10.4, v ? 8 : 6.6, 1.6, DUNE.slice(1, 4), { rim: false, flat: 0.6 });
+  return PF.outline(p, { color: '#2a1608' });
+}
+// the stone head of a fallen colossus, sunk to the chin in a dune: calm eyes, a cracked brow, a chipped nose
+function mkStatue(v) {
+  const p = PF.create(24, 22);
+  PF.ellipse(p, 12, 11, 8, 9, R.ochre, { bias: 0.25, clip: (x, y) => y < 18.5 });
+  PF.box(p, 4.5, 3, 15, 4.5, R.ochre.slice(0, 4), { r: 1.4 });   // a plain headband
+  PF.line(p, 5, 7.6, 19, 7.6, R.ochre[1]);
+  for (const x of [8.5, 15.5]) { PF.line(p, x - 2, 9.6, x + 1.5, 9.6, R.ochre[1]); PF.line(p, x - 1.5, 10.6, x + 1.5, 10.6, R.ochre[0]); }   // brows over half-shut eyes
+  PF.poly(p, [[11.6, 10], [13, 10], [13.8, 14.4], [11.4, 14.4]], R.ochre.slice(1, 5), { flat: 0.5 }); PF.line(p, 11.2, 14.6, 13.8, 14.6, R.ochre[0]);   // the nose, its tip chipped
+  PF.line(p, 9.6, 16.4, 15, 16.4, R.ochre[0]); PF.line(p, 10.6, 17.2, 14, 17.2, R.ochre[3]);   // closed lips
+  if (v) { PF.line(p, 14, 3, 17, 8, R.ochre[0]); PF.line(p, 17, 8, 16, 11, R.ochre[0]); }   // a long crack down the brow
+  else PF.poly(p, [[16, 3], [20, 3], [19.5, 7]], DUNE.slice(1, 4), { flat: 0.6 });   // sand heaped in a broken corner
+  PF.ellipse(p, 12, 19, 11.5, 3, DUNE.slice(1, 4), { flat: 0.5, bias: 0.4 });   // the dune it sinks into
+  return PF.outline(p, { color: '#2a1608' });
+}
+function mkPillar() {   // a broken pillar of ochre stone, its fluting worn smooth on the windward side
+  const p = PF.create(14, 26);
+  PF.box(p, 1, 21, 12, 4, R.ochre, { r: 1 });
+  PF.box(p, 2.5, 7, 9, 15, R.ochre, { r: 1 });
+  for (const x of [5, 7.5, 10]) PF.line(p, x, 8, x, 20, R.ochre[1]);
+  PF.poly(p, [[2.5, 8], [4, 2.5], [6, 5.5], [8, 1.5], [9.5, 5], [11.5, 3.5], [11.5, 8]], R.ochre);
+  PF.ellipse(p, 9.5, 23.5, 5, 2, DUNE.slice(1, 4), { flat: 0.6, rim: false });
+  return PF.outline(p, { color: '#2a1608' });
+}
+function mkHornSkull() {   // the bleached skull of a horned beast, half in the sand
+  const p = PF.create(20, 11);
+  PF.ellipse(p, 10, 6.5, 4.2, 3.4, R.bone);
+  PF.box(p, 8, 7.5, 4, 3.2, R.bone.slice(0, 4), { r: 1 });
+  PF.capsule(p, 6.6, 5, 2.4, 2.2, 1.2, 0.6, R.bone); PF.px(p, 1.6, 3, R.bone[2]);
+  PF.capsule(p, 13.4, 5, 17.6, 2.2, 1.2, 0.6, R.bone); PF.px(p, 18.4, 3, R.bone[2]);
+  PF.px(p, 8.5, 6, R.bone[0]); PF.px(p, 11.5, 6, R.bone[0]); PF.px(p, 9.5, 9.5, R.bone[1]); PF.px(p, 10.5, 9.5, R.bone[1]);
+  PF.ellipse(p, 13, 9.6, 4, 1.2, DUNE.slice(1, 4), { flat: 0.6, rim: false });
+  return PF.outline(p, { color: '#2a1608' });
+}
+function mkDryBush(v) {   // a tangle of grey-brown thorny twigs
+  const p = PF.create(17, 12);
+  const tw = ['#3a2a1c', '#6a5038', '#9a8060'];
+  const rays = v ? [[-2.4, 6], [-1.9, 7], [-1.4, 8], [-1, 6.5], [-0.6, 7.5], [-0.2, 5]] : [[-2.6, 5.5], [-2, 7], [-1.5, 6], [-1, 7.5], [-0.5, 6]];
+  for (const [a, L] of rays) {
+    const x1 = 8.5 + Math.cos(a) * L, y1 = 10.5 + Math.sin(a) * L;
+    PF.line(p, 8.5, 10.5, x1, y1, tw[1]);
+    PF.line(p, (8.5 + x1) / 2, (10.5 + y1) / 2, (8.5 + x1) / 2 + Math.cos(a + 0.7) * 2.4, (10.5 + y1) / 2 + Math.sin(a + 0.7) * 2.4, tw[2]);
+  }
+  PF.ellipse(p, 8.5, 10.8, 3, 1, tw, { rim: false });
+  return PF.outline(p, { color: '#22140a' });
+}
+function mkUrn() {   // a big clay jar, cracked open, the shards beside it
+  const p = PF.create(16, 15);
+  PF.ellipse(p, 6.5, 8.5, 4.8, 5.4, TERRA, { bias: 0.3 });
+  PF.box(p, 4, 2, 5, 2.4, TERRA.slice(0, 4), { r: 0.8 });
+  PF.line(p, 2.5, 7.5, 10.5, 7.5, TERRA[4]); PF.line(p, 2.5, 9, 10.5, 9, TERRA[1]);   // a painted band
+  PF.poly(p, [[8, 5.5], [11.5, 7], [11, 12], [8.5, 10]], ['#1a0a06', '#2e140c'], { rim: false, flat: 1 });   // the dark hole of the break
+  for (const [x, y, r] of [[13, 12.5, 1.8], [10.5, 13.4, 1.2]]) PF.ellipse(p, x, y, r, r * 0.6, TERRA.slice(1), { bias: 0.3 });
+  return PF.outline(p, { color: '#22100a' });
+}
+// a dune's shadowed lee: a darker crescent of sand with the wind's ripples on it (ground patch)
+function mkDuneShade(v) {
+  const p = PF.create(50, 20);
+  const n = (x, y) => (Math.sin(x * 0.9 + y * 2.1 + v) + Math.sin(x * 0.37 - y * 1.3)) * 0.05;
+  PF.ellipse(p, 25, 11, 23, 7.5, ['#9e7646', '#a47c4a'], { rim: false, dither: 0, flat: 0, clip: (x, y) => Math.hypot((x - 25) / 23, (y - 11) / 7.5) < 0.92 + n(x, y) && Math.hypot((x - 25 - 4) / 21, (y - 6.5) / 6.5) > 0.9 });
+  for (let k = 0; k < 4; k++) for (let x = 6 + k * 3; x < 44 - k * 4; x++) {
+    const y = 10 + k * 2 + Math.sin(x * 0.4 + k * 2 + v) * 0.7;
+    if (p.px[Math.floor(y) * 50 + x]) PF.px(p, x, y, x % 4 ? '#8e683c' : '#b48a54');
+  }
+  return p;
+}
+// Поющие пески: a brass censer on three legs, a flame in its bowl and a thread of incense curling up
+function mkCenser(f) {
+  const p = PF.create(15, 24);
+  PF.line(p, 3, 23, 5, 15, BRASS[1]); PF.line(p, 12, 23, 10, 15, BRASS[1]); PF.line(p, 7.5, 23, 7.5, 16, BRASS[0]);
+  for (const x of [3, 12]) PF.px(p, x, 23, BRASS[3]);
+  PF.ellipse(p, 7.5, 14.5, 5.6, 3.2, BRASS.slice(0, 4), { clip: (x, y) => y >= 13 });
+  PF.ellipse(p, 7.5, 13, 4.6, 1.4, ['#3a1408', '#6e2a10', '#c8501c', '#ffb040'], { rim: false, flat: 0.6 });
+  PF.box(p, 1.5, 12.5, 12, 1.6, BRASS.slice(1), { r: 0.5 });
+  for (const x of [4, 7.5, 11]) PF.px(p, x, 15.5, TURQ[2]);   // turquoise studs round the bowl
+  flick(p, 7.5, 11.5, f, R.ember, 1.15);
+  const curl = [[7.5, 5.5], [8.5, 4], [7.5, 2.5], [6.5, 1]];   // incense smoke
+  curl.forEach(([x, y], i) => { if ((i + f) % 4 !== 3) PF.px(p, x + Math.sin((f + i) * 1.4) * 0.8, y, i % 2 ? '#d8d0c8' : '#b8b0a8'); });
+  return PF.outline(p, { color: '#22140a' });
+}
+
 // ---------- lanterns (break them for a find) ----------
 
 const WARM = ['#a8691a', '#eaa92e', '#ffd27a', '#fff3b8'];
@@ -2108,6 +2273,7 @@ const MIMIC_FACE = {
   icelamp: { m: [2.5, 10.5, 13], eyes: [[5, 9.5], [8, 9.5]], legs: [6.5, 16] },
   brazier: { m: [1.5, 12.5, 13], eyes: [[5, 10.5], [9, 10.5]], legs: [7, 14] },
   bogLamp: { m: [8, 14, 11.5], eyes: [[9.5, 9], [12.5, 9]], legs: [5, 17] },
+  censer:  { m: [2.5, 12.5, 15], eyes: [[5.5, 13.5], [9.5, 13.5]], legs: [7.5, 17] },
 };
 const MIMIC_LEG = ['#5a4a44', '#8a7466', '#b8a290'];
 function mkMimic(make, face, f) {
@@ -2672,6 +2838,20 @@ const SPRITES = {
   mimic_icelamp: { n: 4, make: f => mkMimic(mkIceLamp, 'icelamp', f) },
   mimic_brazier: { n: 4, make: f => mkMimic(mkBrazier, 'brazier', f) },
   mimic_bogLamp: { n: 4, make: f => mkMimic(mkBogLamp, 'bogLamp', f) },
+  mimic_censer: { n: 4, make: f => mkMimic(mkCenser, 'censer', f) },
+  censer:    { n: 4, make: mkCenser },
+  sandling:  { n: 4, make: mkSandling },
+  scorpion:  { n: 4, make: mkScorpion },
+  scorpionSting: { n: 2, make: f => mkScorpion(f, 1) },
+  sandgolem: { n: 4, make: f => mkGolem(f, { stone: R.ochre, moss: DUNE.slice(1), rune: TURQ, shard: R.ochre }) },
+  ripple:    { n: 2, make: mkRipple },
+  sandRock:  { n: 2, make: mkSandRock },
+  statue:    { n: 2, make: mkStatue },
+  pillar:    { n: 1, make: mkPillar },
+  hornSkull: { n: 1, make: mkHornSkull },
+  dryBush:   { n: 2, make: mkDryBush },
+  urn:       { n: 1, make: mkUrn },
+  duneShade: { n: 2, make: mkDuneShade },
   altarDais:  { n: 2, make: mkAltarDais },
   altarStone: { n: 2, make: mkAltarStone },
   trader:   { n: 2, make: mkTrader },

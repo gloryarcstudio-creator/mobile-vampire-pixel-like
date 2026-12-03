@@ -560,6 +560,8 @@ function enemySystem(s, dt) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.sting) {
+      [vx, vy] = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
     } else if (def.snare) {
       [vx, vy] = rootAct(s, e, dt, dx, dy, d, spd);
     } else if (def.mimic && e.state === 'wake') {   // springing up on its legs, then a pounce
@@ -1132,6 +1134,33 @@ function anglerAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Барханный скорпион: close to the hero he stops and rears his tail; the spot it will come down on (where the hero
+// stood, no further than `reach`) is marked on the sand. After the windup the sting falls: a hero still within `r`
+// of the spot takes `mul` times his bite. Then a moment to recover, and he crawls on.
+function stingAct(s, e, dt, dx, dy, d, spd, vx, vy) {
+  const K = ENEMIES[e.type].sting, h = s.hero;
+  if (e.stingCd === undefined) e.stingCd = K.first;
+  if (e.state === 'sting') {
+    if ((e.stateT -= dt) > 0) return e.stateT < K.lunge ? [e.cdx * e.lungeV, e.cdy * e.lungeV] : [0, 0];   // the last instant: a lunge to the mark
+    e.state = 'recoil'; e.stateT = K.rest; e.stingCd = K.every;
+    if (Math.hypot(h.x - e.stx, h.y - e.sty) < K.r + h.r && h.iframes <= 0 && h.dashT <= 0) { hurtHero(s, e.dmg * K.mul); s.events.push('stung'); }
+    addFx(s, { type: 'puff', x: e.stx, y: e.sty + 2, r: 5, t: 0, life: 0.4 });
+    s.events.push('sting');
+    return [0, 0];
+  }
+  if (e.state === 'recoil') { if ((e.stateT -= dt) <= 0) e.state = null; return [0, 0]; }
+  if ((e.stingCd -= dt) <= 0 && d < K.near) {
+    // he aims where the hero will be if he keeps going: one who turns or stops is not there when the sting falls
+    const go = h.moving ? CONFIG.hero.speed * s.stats.speed * K.windup * K.lead : 0;
+    let mx = dx + h.dirX * go, my = dy + h.dirY * go, ml = Math.hypot(mx, my) || 1;
+    if (ml > K.reach) { mx *= K.reach / ml; my *= K.reach / ml; ml = K.reach; }
+    e.state = 'sting'; e.stateT = K.windup; e.cdx = mx / ml; e.cdy = my / ml;
+    e.stx = e.x + mx; e.sty = e.y + my; e.lungeV = Math.max(0, ml - K.stop) / K.lunge;
+    s.events.push('stingup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
 const lureAt = (e, K) => [e.x + (e.cdx < 0 ? -K.lure[0] : K.lure[0]), e.y + K.lure[1]];
 
 // the hook in flight: out down its line to `len`, then back; on the hero it holds on while he is dragged in
@@ -1471,7 +1500,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rootling: '#b88a5c', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -2632,7 +2661,7 @@ function loadRun(json) {
 
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
-    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };

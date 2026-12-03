@@ -70,6 +70,11 @@ function fleeInput(S, s, altars) {
     const along = px * ux + py * uy, side = py * ux - px * uy;
     if (along > -z.r && along < vl * 0.5 && Math.abs(side) < z.r + h.r + 4) { const sg = side >= 0 ? 1 : -1; fx += -uy * sg * 4; fy += ux * sg * 4; }
   }
+  for (const e of s.enemies) {                              // and out of a scorpion's mark on the sand once it is about to strike
+    if (e.state !== 'sting' || e.stateT > 0.4) continue;
+    const K = S.ENEMIES[e.type].sting, dx = h.x - e.stx, dy = h.y - e.sty, d = Math.hypot(dx, dy) || 1;
+    if (d < K.r + h.r + 6) { fx += dx / d * 5; fy += dy / d * 5; }
+  }
   for (const z of s.hazards) {                             // step out of a Корнехват's ring of root tips before they shoot up
     if (z.kind !== 'roots' || z.sprung) continue;
     const dx = h.x - z.x, dy = h.y + S.CONFIG.bog.foot - z.y, d = Math.hypot(dx, dy) || 1;
@@ -146,12 +151,12 @@ function runJob(job) {
     pick = () => S.getUpgradeChoices(s, 3)[0];
   }
   const got = {}, marks = {};
-  let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0, mimics = 0, rings = 0, snared = 0;
+  let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0, mimics = 0, rings = 0, snared = 0, stings = 0, stung = 0;
   for (const w of s.weapons) got[base(w.id)] = 0;
   while (!s.over && s.t < job.tmax) {
     S.stepGame(s, 1 / 60, job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars));
     if (s.events.includes('vow')) sworn++;
-    for (const ev of s.events) { if (ev === 'roll') rolls++; else if (ev === 'snowhit') snowhits++; else if (ev === 'crush') crushed++; else if (ev === 'hookcast') casts++; else if (ev === 'hooked') hooked++; else if (ev === 'mimic') mimics++; else if (ev === 'rootwarn') rings++; else if (ev === 'snared') snared++; }
+    for (const ev of s.events) { if (ev === 'roll') rolls++; else if (ev === 'snowhit') snowhits++; else if (ev === 'crush') crushed++; else if (ev === 'hookcast') casts++; else if (ev === 'hooked') hooked++; else if (ev === 'mimic') mimics++; else if (ev === 'rootwarn') rings++; else if (ev === 'snared') snared++; else if (ev === 'stingup') stings++; else if (ev === 'stung') stung++; }
     if (s.shop) S.closeShop(s);   // the bot never buys: if it wanders onto the merchant he just moves on
     if (job.endless && s.won && !s.endless) S.enterEndless(s);   // stay for Вечная ночь
     while (s.pendingLevels || s.pendingChests) {
@@ -166,7 +171,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared,
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung,
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -231,6 +236,7 @@ async function mix(runs, opts) {
   if (sum('casts')) console.log(`hooks cast ${sum('casts')}  hooked the hero ${sum('hooked')}`);
   if (sum('mimics')) console.log(`false lanterns woke ${sum('mimics')}  beaten ${sum('mimicsDown')}`);
   if (sum('rings')) console.log(`root rings ${sum('rings')}  held the hero ${sum('snared')}`);
+  if (sum('stings')) console.log(`scorpion stings ${sum('stings')}  hit the hero ${sum('stung')}`);
   if (sum('gulped')) console.log(`gem eaters swallowed ${Math.round(sum('gulped'))} xp, gave back ${Math.round(sum('gemsBack'))} (per run: ${Math.round(sum('gulped') / runs)} in, ${Math.round(sum('gemsBack') / runs)} out)`);
   if (sum('caves')) console.log(`cave-ins ${sum('caves')}  hit the hero ${sum('caveHits')}  foes crushed ${sum('caveKills')}  (best per run: ${(() => { const b = res.map(r => r.caveBest).sort((x, y) => x - y); return `median ${b[b.length >> 1]}, max ${b[b.length - 1]}`; })()})`);
   const agg = {};

@@ -1186,6 +1186,7 @@ function handleEvents() {
     else if (ev === 'rootwarn') wantTip('rootling', 0.2);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
+    else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'herd') wantTip('herd', 0.3);

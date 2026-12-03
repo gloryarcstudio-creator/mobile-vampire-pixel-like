@@ -68,6 +68,18 @@ const MUSIC = {
                 bass: [0, 3, 6, 10, 12], arp: [0, 2, 3, 7, 10, 12, 14], arpWave: 'sine', arpOct: 3, arpVol: 0.03,
                 pad: true, padOct: 0, padWave: 'triangle', padVol: 0.022,
                 drip: [3, 11], tom: [0, 6, 10], kick: [0, 8], hat: [2, 6, 10, 14], hatVol: 0.018 },
+  // Поющие пески: D with a raised third and a flat second (D Eb F# G A Bb C), a lilting swung hand-drum pattern,
+  // a plucked arpeggio and a long winding reed-like lead
+  run_dunes:  { bpm: 98, swing: 0.2, bars: [[38, 'M'], [39, 'M'], [38, 'M'], [36, 'm']],
+                bass: [0, 6, 10], arp: [0, 3, 6, 8, 11, 14], arpWave: 'triangle', arpOct: 2, arpVol: 0.03,
+                pad: true, padOct: 0, padWave: 'sine', padVol: 0.018,
+                lead: [[0, 74, 4], [4, 72, 2], [6, 70, 2], [8, 69, 8], [16, 70, 2], [18, 69, 2], [20, 67, 4], [24, 66, 8],
+                       [32, 67, 4], [36, 66, 2], [38, 63, 2], [40, 62, 8], [48, 66, 4], [52, 63, 4], [56, 62, 8]], leadWave: 'triangle', leadVol: 0.034,
+                tom: [0, 3, 6, 10, 12], kick: [0, 8], hat: [2, 6, 10, 14], hatVol: 0.014 },
+  dusk_dunes: { bpm: 112, swing: 0.2, bars: [[38, 'M'], [39, 'M'], [43, 'm'], [38, 'M']],
+                bass: [0, 3, 6, 10, 12], arp: [0, 2, 3, 6, 8, 10, 11, 14], arpWave: 'triangle', arpOct: 2, arpVol: 0.028,
+                pad: true, padOct: 0, padWave: 'sine', padVol: 0.016,
+                tom: [0, 2, 3, 6, 8, 10, 11, 14], kick: [0, 8], snare: [12], snareVol: 0.035, hat: [4, 12], hatVol: 0.016 },
 };
 // the theme for a run phase ('run' or 'dusk') on the run's map
 const mapMusic = (s, phase) => MUSIC[phase + '_' + s.mapId] ? phase + '_' + s.mapId : phase;
@@ -248,6 +260,9 @@ function createAudio() {
     erupt:   [300, () => { tone(140, 40, 0.4, 'square', 0.06); tone(900, 200, 0.18, 'sawtooth', 0.025, 0.02); }],
     wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
     mimic:   [300, () => { tone(140, 380, 0.22, 'sawtooth', 0.045); [0.05, 0.09, 0.13, 0.17].forEach(d => tone(1400, 900, 0.025, 'square', 0.014, d)); }],   // a snarl and a clatter of legs
+    stingup: [400, () => { [0, 0.04, 0.08, 0.12, 0.16, 0.2].forEach(d => tone(2400, 2100, 0.02, 'square', 0.008, d)); tone(300, 520, 0.5, 'sawtooth', 0.014); }],   // a dry rattle as the tail goes up
+    sting:   [250, () => { tone(900, 160, 0.12, 'sawtooth', 0.03); tone(120, 60, 0.12, 'square', 0.03, 0.02); }],   // the sting strikes the sand
+    stung:   [250, () => { tone(1300, 500, 0.14, 'triangle', 0.03); }],
     hookup:  [400, () => { tone(520, 980, 0.8, 'sine', 0.03); tone(780, 1470, 0.7, 'triangle', 0.012, 0.1); }],   // the lure hums brighter
     hookcast:[200, () => { tone(1500, 300, 0.16, 'sawtooth', 0.025); }],   // the line whips out
     hooked:  [250, () => { tone(200, 70, 0.2, 'square', 0.05); [0, 0.05, 0.1, 0.15, 0.2].forEach(d => tone(900, 700, 0.025, 'square', 0.012, d)); }],   // caught, the reel clicks
