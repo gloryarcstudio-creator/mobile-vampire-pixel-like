@@ -872,6 +872,7 @@ function heroStats() {
     ['iRegen', 'Лечение', st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '—', st.regen],
     ['iArmor', 'Броня', st.armor ? String(st.armor) : '—', st.armor],
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
+    ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
     ...(st.bigMight ? [['iHammer', 'По крупным', pct(st.bigMight), st.bigMight]] : []),
     ...(st.runeLure ? [['iRune', 'Зов рун', pct(st.runeLure), st.runeLure]] : []),

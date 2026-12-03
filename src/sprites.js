@@ -1079,6 +1079,13 @@ const ICON_MAKERS = {
     for (const x of [5, 10]) { PF.px(p, x, 7, R.gold[3]); PF.px(p, x + 1, 7, R.gold[2]); } PF.px(p, 3, 2, SPIRIT[4]); },
   iMoonpack: p => { crescent(p, 8, 8, 7.2, MOON, 0.7); PF.ellipse(p, 9.5, 9.5, 4.4, 4, MOONW, { bias: 0.45 }); PF.poly(p, [[6.5, 7.5], [7, 3.5], [9, 6.5]], MOONW); PF.poly(p, [[10.5, 6.5], [12.5, 3.5], [13, 7.5]], MOONW);
     PF.px(p, 8, 9, R.gold[3]); PF.px(p, 11, 9, R.gold[3]); PF.px(p, 9.5, 12, INK); },
+  iMirror: p => {   // a gilt hand mirror; in its glass a second, ghostly arrow beside the real one
+    PF.capsule(p, 5.5, 11, 2.2, 14.6, 1.3, 1.1, R.wood.slice(1)); PF.px(p, 2, 15, R.gold[2]); PF.px(p, 5, 11.5, R.gold[3]);
+    PF.ellipse(p, 9.3, 6.6, 6.2, 6.2, R.gold, { bias: 0.4 });
+    PF.ellipse(p, 9.3, 6.6, 4.6, 4.6, ['#0e2140', '#163a62', '#1f527e'], { bias: 0.35, rim: false });
+    const arrow = (dx, dy, c, c2) => { for (const [x, y] of [[5, 8], [6, 7], [7, 6]]) PF.px(p, x + dx, y + dy, c2); for (const [x, y] of [[8, 5], [6, 5], [7, 5], [8, 6], [8, 7]]) PF.px(p, x + dx, y + dy, c); };
+    arrow(0, -1, '#ffffff', R.ice[3]); arrow(4, 2, R.arcane[3], R.arcane[2]);   // the arrow and its double
+    PF.px(p, 15, 2, R.gold[3]); PF.px(p, 14, 1, R.gold[2]); },
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },

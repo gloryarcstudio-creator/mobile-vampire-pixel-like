@@ -254,6 +254,27 @@ const META = {
     return out;
   });
   check('Рунописец: руны манят вдвое дальше', !scribe.plain && scribe.gift, JSON.stringify(scribe));
+  // Зеркало-двойник: one more arrow in a volley (and one more wolf) per level; the weapons already held get it too
+  const twin = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, pas = { ...g.passives }, st = { ...g.stats };
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; delete g.passives.twin; g.stats.amount = 0;
+    g.weapons.length = 0; g.projectiles.length = 0;
+    S.applyUpgrade(g, { kind: 'weapon', id: 'bolt', level: 1 }); S.applyUpgrade(g, { kind: 'weapon', id: 'spirit', level: 1 });
+    const foe = S.spawnEnemy(g, 'skeleton', h.x + 40, h.y); foe.dmg = 0; foe.hp = foe.maxHp = 1e4;
+    const volley = () => { g.projectiles.length = 0; g.weapons[0].cd = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); return g.projectiles.filter(p => p.kind === 'bolt').length; };
+    const out = { bolts: [volley()], wolves: [] };
+    out.wolves.push((g.weapons[1].pets || []).length);
+    for (const L of [1, 2]) {
+      S.applyUpgrade(g, { kind: 'passive', id: 'twin', level: L });
+      out.bolts.push(volley()); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); out.wolves.push(g.weapons[1].pets.length);
+    }
+    out.card = S.getUpgradeChoices(g, 40).some(c => c.id === 'twin');   // maxed: no more cards for it
+    foe.dead = true; g.projectiles.length = 0;
+    g.passives = pas; g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Зеркало-двойник: +1 стрела и +1 волк за уровень', twin.bolts.join() === '1,2,3' && twin.wolves.join() === '1,2,3' && !twin.card, JSON.stringify(twin));
   // Святое пламя sets foes alight (they burn on outside the circle) and a burning foe's death sets its neighbours alight;
   // the war hammer's wave hits beyond the blow's circle, lighter
   const fire = await game(() => {

@@ -661,10 +661,13 @@ const PASSIVES = {
   regen:  { name: 'Росток жизни',      icon: 'iRegen',  max: 5, stat: 'regen',  per: 0.30, text: '+0.3 здоровья в секунду' },
   armor:  { name: 'Зачарованный щит',  icon: 'iArmor',  max: 5, stat: 'armor',  per: 1,    text: 'Каждый удар по тебе слабее на 1' },
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
+  // every weapon that throws, swings or summons several of something gets one more: an arrow, a blade, a wolf, a rune
+  // (the stat `amount` is added to the weapon's `count`; Святое пламя has no count and gains nothing)
+  twin:   { name: 'Зеркало-двойник',   icon: 'iMirror', max: 2, stat: 'amount', per: 1,    text: '+1 снаряд к каждому оружию: лишняя стрела, клинок, волк или руна' },
   crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, rerolls: 1, banishes: 1 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, rerolls: 1, banishes: 1 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2211,6 +2214,13 @@ const ICON_MAKERS = {
     for (const x of [5, 10]) { PF.px(p, x, 7, R.gold[3]); PF.px(p, x + 1, 7, R.gold[2]); } PF.px(p, 3, 2, SPIRIT[4]); },
   iMoonpack: p => { crescent(p, 8, 8, 7.2, MOON, 0.7); PF.ellipse(p, 9.5, 9.5, 4.4, 4, MOONW, { bias: 0.45 }); PF.poly(p, [[6.5, 7.5], [7, 3.5], [9, 6.5]], MOONW); PF.poly(p, [[10.5, 6.5], [12.5, 3.5], [13, 7.5]], MOONW);
     PF.px(p, 8, 9, R.gold[3]); PF.px(p, 11, 9, R.gold[3]); PF.px(p, 9.5, 12, INK); },
+  iMirror: p => {   // a gilt hand mirror; in its glass a second, ghostly arrow beside the real one
+    PF.capsule(p, 5.5, 11, 2.2, 14.6, 1.3, 1.1, R.wood.slice(1)); PF.px(p, 2, 15, R.gold[2]); PF.px(p, 5, 11.5, R.gold[3]);
+    PF.ellipse(p, 9.3, 6.6, 6.2, 6.2, R.gold, { bias: 0.4 });
+    PF.ellipse(p, 9.3, 6.6, 4.6, 4.6, ['#0e2140', '#163a62', '#1f527e'], { bias: 0.35, rim: false });
+    const arrow = (dx, dy, c, c2) => { for (const [x, y] of [[5, 8], [6, 7], [7, 6]]) PF.px(p, x + dx, y + dy, c2); for (const [x, y] of [[8, 5], [6, 5], [7, 5], [8, 6], [8, 7]]) PF.px(p, x + dx, y + dy, c); };
+    arrow(0, -1, '#ffffff', R.ice[3]); arrow(4, 2, R.arcane[3], R.arcane[2]);   // the arrow and its double
+    PF.px(p, 15, 2, R.gold[3]); PF.px(p, 14, 1, R.gold[2]); },
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
@@ -3536,18 +3546,21 @@ function dailySetup(key) {
   return { seed, hero: pick(HEROES), map: pick(MAPS), chal: pick(CHALLENGES) };
 }
 
-function weaponStats(id, level) {
+// `extra`: Зеркало-двойник's `amount`, added to the weapon's count of arrows, blades, wolves, runes…
+function weaponStats(id, level, extra = 0) {
   const def = WEAPONS[id];
   const st = { ...def.base };
   for (let i = 0; i < level - 1; i++) {
     const m = def.levels[i].mod;
     for (const k in m) st[k] += m[k];
   }
+  if (extra && st.count !== undefined) st.count += extra;
   return st;
 }
+const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), (s.stats && s.stats.amount) || 0); };
 
 function addWeapon(s, id) {
-  s.weapons.push({ id, level: 1, cd: 0.3, tick: 0, st: weaponStats(id, 1), blades: [], radius: 0 });
+  s.weapons.push({ id, level: 1, cd: 0.3, tick: 0, st: weaponStats(id, 1, (s.stats && s.stats.amount) || 0), blades: [], radius: 0 });
   s.buildVersion++;
 }
 
@@ -5188,7 +5201,7 @@ const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 
 function hammerStrike(s, w, ws) {
   const h = s.hero, st = s.stats, R = ws.radius * st.area, D = ws.reach * st.area, C = HAMMER.crack, Sh = HAMMER.shock;
   for (let i = 0; i < ws.count; i++) {
-    const a = w.swing.a + i * Math.PI, cx = h.x + Math.cos(a) * D, cy = h.y + Math.sin(a) * D * 0.8;
+    const a = w.swing.a + i * Math.PI * 2 / ws.count, cx = h.x + Math.cos(a) * D, cy = h.y + Math.sin(a) * D * 0.8;
     const hit = new Set();
     forEnemiesNear(s, cx, cy, R, e => {
       const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
@@ -5731,7 +5744,7 @@ function applyUpgrade(s, c) {
   if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
   if (c.kind === 'evolve') {
     const w = s.weapons.find(x => x.id === c.from);
-    if (w) { w.id = c.id; w.level = 1; w.st = weaponStats(c.id, 1); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    if (w) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = []; s.buildVersion++; }
     s.evolutions++;
     s.events.push('evolve');
     return;
@@ -5739,12 +5752,13 @@ function applyUpgrade(s, c) {
   if (c.kind === 'weapon') {
     const w = s.weapons.find(x => x.id === c.id);
     if (!w) addWeapon(s, c.id);
-    else { w.level = c.level; w.st = weaponStats(w.id, w.level); s.buildVersion++; }
+    else { w.level = c.level; restat(s, w); s.buildVersion++; }
   } else {
     s.passives[c.id] = c.level;
     s.buildVersion++;
     recalcStats(s);
     if (c.id === 'heart') h.hp = Math.min(h.maxHp, h.hp + 20);
+    if (PASSIVES[c.id].stat === 'amount') for (const w of s.weapons) { restat(s, w); w.blades = []; }
   }
 }
 
@@ -5785,7 +5799,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level)); w.blades = []; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; }
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
@@ -9335,6 +9349,7 @@ function heroStats() {
     ['iRegen', 'Лечение', st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '—', st.regen],
     ['iArmor', 'Броня', st.armor ? String(st.armor) : '—', st.armor],
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
+    ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
     ...(st.bigMight ? [['iHammer', 'По крупным', pct(st.bigMight), st.bigMight]] : []),
     ...(st.runeLure ? [['iRune', 'Зов рун', pct(st.runeLure), st.runeLure]] : []),

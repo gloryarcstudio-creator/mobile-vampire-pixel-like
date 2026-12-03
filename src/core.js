@@ -83,18 +83,21 @@ function dailySetup(key) {
   return { seed, hero: pick(HEROES), map: pick(MAPS), chal: pick(CHALLENGES) };
 }
 
-function weaponStats(id, level) {
+// `extra`: Зеркало-двойник's `amount`, added to the weapon's count of arrows, blades, wolves, runes…
+function weaponStats(id, level, extra = 0) {
   const def = WEAPONS[id];
   const st = { ...def.base };
   for (let i = 0; i < level - 1; i++) {
     const m = def.levels[i].mod;
     for (const k in m) st[k] += m[k];
   }
+  if (extra && st.count !== undefined) st.count += extra;
   return st;
 }
+const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), (s.stats && s.stats.amount) || 0); };
 
 function addWeapon(s, id) {
-  s.weapons.push({ id, level: 1, cd: 0.3, tick: 0, st: weaponStats(id, 1), blades: [], radius: 0 });
+  s.weapons.push({ id, level: 1, cd: 0.3, tick: 0, st: weaponStats(id, 1, (s.stats && s.stats.amount) || 0), blades: [], radius: 0 });
   s.buildVersion++;
 }
 
@@ -1735,7 +1738,7 @@ const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 
 function hammerStrike(s, w, ws) {
   const h = s.hero, st = s.stats, R = ws.radius * st.area, D = ws.reach * st.area, C = HAMMER.crack, Sh = HAMMER.shock;
   for (let i = 0; i < ws.count; i++) {
-    const a = w.swing.a + i * Math.PI, cx = h.x + Math.cos(a) * D, cy = h.y + Math.sin(a) * D * 0.8;
+    const a = w.swing.a + i * Math.PI * 2 / ws.count, cx = h.x + Math.cos(a) * D, cy = h.y + Math.sin(a) * D * 0.8;
     const hit = new Set();
     forEnemiesNear(s, cx, cy, R, e => {
       const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
@@ -2278,7 +2281,7 @@ function applyUpgrade(s, c) {
   if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
   if (c.kind === 'evolve') {
     const w = s.weapons.find(x => x.id === c.from);
-    if (w) { w.id = c.id; w.level = 1; w.st = weaponStats(c.id, 1); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    if (w) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = []; s.buildVersion++; }
     s.evolutions++;
     s.events.push('evolve');
     return;
@@ -2286,12 +2289,13 @@ function applyUpgrade(s, c) {
   if (c.kind === 'weapon') {
     const w = s.weapons.find(x => x.id === c.id);
     if (!w) addWeapon(s, c.id);
-    else { w.level = c.level; w.st = weaponStats(w.id, w.level); s.buildVersion++; }
+    else { w.level = c.level; restat(s, w); s.buildVersion++; }
   } else {
     s.passives[c.id] = c.level;
     s.buildVersion++;
     recalcStats(s);
     if (c.id === 'heart') h.hp = Math.min(h.maxHp, h.hp + 20);
+    if (PASSIVES[c.id].stat === 'amount') for (const w of s.weapons) { restat(s, w); w.blades = []; }
   }
 }
 
@@ -2332,7 +2336,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level)); w.blades = []; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; }
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
