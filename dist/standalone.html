@@ -568,6 +568,21 @@ const WEAPONS = {
       { text: '+1 волк', mod: { count: 1 } },
     ],
   },
+  // a rune traced on the ground under the hero: it arms after `arm` s and bursts when a foe steps on it, hurting
+  // everyone within `radius`. Foes chase the hero, so a hero on the move leaves a trail of them behind. `count`
+  // runes lie on the ground at once (a new one wipes out the oldest), never two on the same spot
+  rune: {
+    name: 'Руна-ловушка', icon: 'iRune', kind: 'rune', max: 6,
+    desc: 'Под ногами героя остаётся руна. Наступит враг, и она взорвётся, раня всех вокруг. Беги, и за тобой потянется цепочка рун.',
+    base: { dmg: 36, cd: 0.8, count: 5, radius: 22, life: 10, arm: 0.4, charges: 1 },
+    levels: [
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: '+1 руна на земле', mod: { count: 1 } },
+      { text: 'Взрыв шире', mod: { radius: 4 } },
+      { text: 'Чертит быстрее', mod: { cd: -0.25 } },
+      { text: '+14 урона, взрыв шире', mod: { dmg: 14, radius: 2 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -626,6 +641,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Затмение', icon: 'iEclipse', kind: 'sickle', from: 'sickle', needs: 'magnet', evolved: true, max: 1,
     desc: 'Три тёмных серпа веером, по пути притягивают к герою кристаллы и монеты.',
     base: { dmg: 40, cd: 1.1, count: 3, range: 95, speed: 175, size: 1.5, vacuum: 26 },
+  },
+  sigil: {
+    name: 'Рунная печать', icon: 'iSigil', kind: 'rune', from: 'rune', needs: 'haste', evolved: true, max: 1,
+    desc: 'Золотые печати взрываются трижды, а задетые враги еле плетутся.',
+    base: { dmg: 58, cd: 0.5, count: 7, radius: 30, life: 14, arm: 0.3, charges: 3, rearm: 0.5, slow: 1.6 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -1994,6 +2014,29 @@ function mkThorns(f) {
   return PF.outline(p, { ink: '#0c0806', amount: 0.85 });
 }
 
+// a rune traced on the ground, seen at a slant: a ring with four notches and a branching glyph inside.
+// Frame 0 is still being drawn (dim); in 1–3 it glows and a bright spot runs round the ring
+function mkRuneMark(f, gold) {
+  const p = PF.create(23, 13), cx = 11, cy = 6, rx = 9.6, ry = 4.9;
+  const C = gold ? R.starG : R.arcane, dim = f === 0;
+  for (let i = 0; i < 80; i++) {
+    const a = i / 80 * Math.PI * 2, hot = !dim && Math.abs(((i / 80 - (f - 1) / 3 + 1) % 1) - 0.5) > 0.42;
+    PF.px(p, Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), dim ? C[1] : hot ? C[4] : C[2]);
+  }
+  for (const a of [0.25, 1.82, 3.39, 4.96]) {   // notches just outside the ring
+    const x = Math.round(cx + Math.cos(a) * (rx + 1.4)), y = Math.round(cy + Math.sin(a) * (ry + 1));
+    PF.px(p, x, y, dim ? C[0] : C[1]);
+  }
+  const g = dim ? C[1] : C[3], tip = dim ? C[2] : C[4];
+  PF.line(p, cx, cy - 3, cx, cy + 3, g);          // the stem
+  PF.line(p, cx - 1, cy - 1, cx - 3, cy - 3, g);  // a branch up and left
+  PF.line(p, cx + 1, cy, cx + 4, cy - 2, g);      // a branch up and right
+  PF.line(p, cx - 1, cy + 2, cx - 3, cy + 2, g);  // a foot
+  PF.px(p, cx, cy - 3, tip); PF.px(p, cx + 4, cy - 2, tip); PF.px(p, cx - 3, cy - 3, tip);
+  if (gold) { PF.px(p, cx + 3, cy + 2, C[3]); PF.px(p, cx - 5, cy, C[2]); PF.px(p, cx + 6, cy + 1, C[2]); }
+  return p;
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -2138,6 +2181,15 @@ const ICON_MAKERS = {
     PF.px(p, 8, 12, R.ember[4]); PF.capsule(p, 8, 6, 8, 10.5, 1, 1, R.wood);
     PF.box(p, 1.5, 0.5, 13, 6, QUAKE_IRON, { r: 0.6, flat: 0.45 }); PF.box(p, 6.5, 5.5, 3, 2, R.gold, { r: 0.3, rim: false, flat: 0.7 });
     for (const [x, y] of [[3, 2], [3, 3], [4, 4], [12, 2], [12, 3], [11, 4]]) PF.px(p, x, y, R.ember[3]); PF.px(p, 1, 10, R.ember[2]); PF.px(p, 14, 9, R.ember[2]); },
+  iRune: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.4, R.stone.slice(0, 4), { bias: 0.35 }); const g = R.arcane;
+    for (const [x, y] of [[8, 3], [8, 13], [3, 8.5], [13, 8.5]]) PF.px(p, Math.round(x), Math.round(y), g[1]);   // notches round the edge
+    for (const [x0, y0, x1, y1] of [[8, 4, 8, 12], [7, 7, 4, 4], [9, 8, 12, 5], [7, 11, 4, 11]]) { PF.line(p, x0 + 1, y0, x1 + 1, y1, g[1]); PF.line(p, x0, y0, x1, y1, g[3]); }   // the glyph, with a violet shadow
+    PF.px(p, 8, 4, g[4]); PF.px(p, 4, 4, g[4]); PF.px(p, 12, 5, g[4]); PF.px(p, 8, 8, g[4]); },
+  iSigil: p => { const g = R.starG;
+    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 6.6), Math.round(8 + Math.sin(a) * 6.6), i % 12 < 2 ? g[4] : g[2]); }
+    for (const a of [0.4, 2, 3.5, 5.1]) PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(8 + Math.sin(a) * 4.6), g[1]);
+    PF.line(p, 8, 4, 8, 12, g[3]); PF.line(p, 7, 7, 5, 5, g[3]); PF.line(p, 9, 8, 11, 6, g[3]); PF.line(p, 7, 11, 5, 11, g[2]);
+    PF.px(p, 8, 4, g[4]); PF.px(p, 5, 5, g[4]); PF.px(p, 11, 6, g[4]); },
   iSickle: p => { crescent(p, 8, 8, 7, MOON); PF.px(p, 2, 8, '#ffffff'); PF.px(p, 3, 11, MOON[3]); for (const [x, y] of [[13, 13], [14, 11], [11, 14]]) PF.px(p, x, y, MOON[2]); },
   iEclipse: p => { crescent(p, 8, 8, 7.4, MOON); crescent(p, 7.8, 8.3, 6.1, DUSK, 0.66); PF.px(p, 1, 8, '#ffffff'); PF.px(p, 3, 3, MOON[3]);
     PF.px(p, 13, 13, '#93d2ff'); PF.px(p, 14, 10, '#8af06c'); },
@@ -3222,6 +3274,8 @@ const SPRITES = {
   spear:    { n: 1, make: () => mkSpear(false) },
   spearBig: { n: 1, make: () => mkSpear(true) },
   thorns:   { n: 3, make: mkThorns },
+  runeMark: { n: 4, make: f => mkRuneMark(f, false) },
+  sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
@@ -4822,6 +4876,22 @@ function weaponSystem(s, dt) {
         s.events.push('hammerup');
         break;
       }
+      case 'rune': {   // Руна-ловушка: traced at the hero's feet, never on top of another one
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const mine = s.projectiles.filter(p => p.kind === 'rune' && p.src === w.id && p.life > 0);
+        if (mine.some(p => Math.abs(p.x - h.x) < RUNE.gap && Math.abs(p.y - RUNE.dy - h.y) < RUNE.gap * 0.7)) { w.cd = 0.1; break; }   // standing still: one is enough
+        w.cd = ws.cd * st.cd;
+        if (mine.length >= ws.count) {   // the oldest one fades so the new one can be drawn
+          const old = mine.reduce((a, b) => (a.born <= b.born ? a : b));
+          old.life = 0; addFx(s, { type: 'runefade', x: old.x, y: old.y, gold: old.gold, t: 0, life: 0.35 });
+        }
+        s.projectiles.push({ kind: 'rune', x: h.x, y: h.y + RUNE.dy, vx: 0, vy: 0, dmg: ws.dmg, pierce: 1e9, r: 0, R: ws.radius * st.area,
+          life: ws.life, maxLife: ws.life, arm: ws.arm, armMax: ws.arm, charges: ws.charges, rearm: ws.rearm || 0, slow: ws.slow || 0,
+          gold: !!WEAPONS[w.id].evolved, born: s.t, flash: 0, seed: s.rng() });
+        s.events.push('rune');
+        break;
+      }
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -4838,6 +4908,35 @@ function weaponSystem(s, dt) {
     // shots remember which weapon fired them
     for (let i = n0; i < s.projectiles.length; i++) if (!s.projectiles[i].src) s.projectiles[i].src = w.id;
   }
+}
+
+// runes lie a little below the hero's middle (at the feet); `trigger`: how close a foe must step; `fuse`: the rune
+// flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer
+const RUNE = { dy: 4, trigger: 8, fuse: 0.3, gap: 12, kb: 40 };
+// a rune on the ground: arms, flares under the first foe to step on it, bursts (Рунная печать: again after `rearm`)
+function runeStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt;
+  if (p.flash > 0) p.flash -= dt;
+  if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) { p.life = 0; return; }   // left far behind
+  if (p.arm > 0) { p.arm -= dt; return; }
+  if (!(p.fuse > 0)) {
+    let foe = false;
+    forEnemiesNear(s, p.x, p.y, RUNE.trigger, e => { if (!e.prop && !e.sleep) { foe = true; return false; } });   // a lantern (or a false one) sets nothing off
+    if (!foe) return;
+    p.fuse = RUNE.fuse; p.life = Math.max(p.life, RUNE.fuse + 0.05);
+    return;
+  }
+  if ((p.fuse -= dt) > 0) return;
+  p.fuse = 0;
+  forEnemiesNear(s, p.x, p.y, p.R, e => {
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (p.slow && !e.prop) e.slowT = Math.max(e.slowT || 0, p.slow);
+    damageEnemy(s, e, p.dmg, dx / d, dy / d, RUNE.kb);
+  });
+  addFx(s, { type: 'runeburst', x: p.x, y: p.y, r: p.R, gold: p.gold, t: 0, life: 0.5, seed: Math.floor(s.rng() * 1e6) });
+  s.events.push('runeburst');
+  if (--p.charges > 0) { p.arm = p.rearm; p.flash = 0.25; } else p.life = 0;
 }
 
 const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 0.5, spread: 0.55 } };
@@ -4863,6 +4962,7 @@ function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
     s.dmgSrc = p.src || null;
+    if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -6390,6 +6490,21 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // runes traced on the ground: drawn in over a moment (dim until armed), then they glow and pulse
+    for (const p of s.projectiles) {
+      if (p.kind !== 'rune') continue;
+      const cx = X(p.x), cy = Y(p.y);
+      if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+      const inK = Math.min(1, (p.maxLife - p.life) / 0.25), out = Math.min(1, p.life / 0.8), armed = p.arm <= 0;
+      const blink = p.life < 2 ? 0.55 + 0.45 * Math.cos(p.life * 18) : 1;   // about to fade: it flickers
+      const a = inK * out * blink, pulse = 0.5 + 0.5 * Math.sin(s.t * 5 + p.seed * 9), lit = p.fuse > 0;   // lit: a foe stepped on it
+      l.globalCompositeOperation = 'lighter';
+      glow(cx, cy, (p.gold ? 16 : 13) * (lit ? 1.4 : 1), p.gold ? 'rgba(255,196,80,A)' : 'rgba(160,100,255,A)',
+        a * (lit ? 0.6 + 0.3 * Math.sin(s.t * 60) : armed ? 0.22 + 0.12 * pulse + (p.flash > 0 ? 0.4 : 0) : 0.08));
+      l.globalCompositeOperation = 'source-over';
+      spr(p.gold ? 'sigilMark' : 'runeMark', armed ? 1 + Math.floor(s.t * 8 + p.seed * 3) % 3 : 0, cx, cy, false, false, a);
+    }
+
     // a guardian winding up a slam: the ring it will strike fills from the middle
     for (const e of s.enemies) {
       if (e.state !== 'slam') continue;
@@ -6974,11 +7089,13 @@ function createRenderer(canvas) {
           else if (p.kind === 'thorn') light(X(p.x), Y(p.y), p.r * PPU, 0.15);
           else if (p.kind === 'sickle') light(X(p.x), Y(p.y), p.big ? 22 : 14, 0.6);
           else if (p.kind === 'crack') light(X(p.x), Y(p.y) + 4, 18, 0.7);
+          else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
           else light(X(p.x), Y(p.y), 10, 0.35);
         }
         for (const f of s.fx) {
           if (f.type === 'zap') light(X(f.x), Y(f.y), 40, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
+          else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
         d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
@@ -7059,6 +7176,25 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         if (f.t < 0.08 && opt.flash) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 0.8, f.big ? 'rgba(255,150,60,A)' : 'rgba(255,240,210,A)', 0.6); l.globalCompositeOperation = 'source-over'; }
+      } else if (f.type === 'runeburst') {   // a rune goes off: a flash at the glyph, a flat ring rolling out, shards of light flying up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, c = f.gold ? [255, 205, 100] : [185, 130, 255];
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.35) glow(cx, cy - 2, R * (0.5 + k), `rgba(${c},A)`, 0.7 * (1 - k / 0.35));
+        l.globalCompositeOperation = 'source-over';
+        const r = R * (0.3 + 0.7 * Math.sqrt(k));
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = `rgb(${c})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = 'rgba(255,255,255,0.8)'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, r * 0.7, r * 0.42, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = f.gold ? '#fff2a8' : '#e2ccff';
+        for (let i = 0; i < 7; i++) {   // shards of the glyph thrown up
+          const a = hash(i, f.seed) * 6.283, d = R * 0.5 * Math.sqrt(k) * (0.6 + hash(i + 9, f.seed) * 0.6), z = 26 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn
+        spr(f.gold ? 'sigilMark' : 'runeMark', 0, X(f.x), Y(f.y), false, false, 0.8 * (1 - f.t / f.life));
       } else if (f.type === 'ring') {
         const k = f.t / f.life, r = f.r * PPU * (0.25 + 0.75 * Math.sqrt(k));
         l.globalAlpha = 1 - k;
@@ -7551,6 +7687,8 @@ function createAudio() {
     hammerup:[160, () => tone(170, 420, 0.18, 'triangle', 0.018)],   // the hammer goes up
     hammer:  [150, () => { tone(120, 36, 0.32, 'square', 0.05); tone(70, 30, 0.4, 'sine', 0.08); tone(700, 120, 0.08, 'triangle', 0.02, 0.01); }],   // and comes down
     sickle:  [160, () => { tone(420, 900, 0.1, 'triangle', 0.025); tone(900, 520, 0.12, 'sine', 0.018, 0.09); }],
+    rune:    [500, () => tone(990, 1480, 0.08, 'sine', 0.006)],   // a rune traced on the ground: a faint chime
+    runeburst: [70, () => { tone(240, 55, 0.24, 'square', 0.03); tone(1300, 420, 0.14, 'triangle', 0.016); tone(660, 990, 0.08, 'sine', 0.012, 0.03); }],   // it goes off
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
     freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
@@ -9009,7 +9147,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],

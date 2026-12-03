@@ -181,6 +181,34 @@ const META = {
     g.weapons.length = 0; g.weapons.push(...keep);
     return { a, b };
   });
+  // Руна-ловушка: drawn at the hero's feet (one only while he stands still), it bursts under a foe;
+  // evolved, a seal goes off three times and slows whoever it catches
+  const rune = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    const run = id => {
+      g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      g.weapons[0].cd = 0;
+      for (let i = 0; i < 150; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const still = g.projectiles.filter(p => p.kind === 'rune').length, r = g.projectiles.find(p => p.kind === 'rune');
+      h.x += 60;   // step away, and a troll walks onto the rune
+      const e = S.spawnEnemy(g, 'troll', r.x, r.y - 1); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
+      let bursts = 0, slowed = false;
+      for (let i = 0; i < 150; i++) {   // the blast throws it back; it keeps coming onto the rune
+        e.x = r.x; e.y = r.y - 1; e.kbx = e.kby = 0;
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 }); bursts += g.events.filter(v => v === 'runeburst').length; g.events.length = 0; slowed = slowed || e.slowT > 0;
+      }
+      const out = { still, bursts, hurt: 1e4 - e.hp, slowed, gone: !g.projectiles.includes(r) };
+      e.dead = true; g.projectiles.length = 0; h.x -= 60; return out;
+    };
+    const a = run('rune'), b = run('sigil');
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return { a, b };
+  });
+  check('Руна-ловушка ложится под ноги и взрывается под врагом, «Рунная печать» трижды и замедляет',
+    rune.a.still === 1 && rune.a.bursts === 1 && rune.a.hurt >= 20 && !rune.a.slowed && rune.a.gone && rune.b.still === 1 && rune.b.bursts === 3 && rune.b.slowed && rune.b.gone,
+    JSON.stringify(rune));
   // Кузнец: his blows land 30% harder on elites and guardians
   const smith = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, st = g.stats, keep = { big: st.bigMight, crit: st.crit };
@@ -359,7 +387,8 @@ const META = {
   const angler = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
     for (const e of g.enemies) e.dead = true;
     g.hazards.length = 0; h.iframes = 0; h.pullT = 0; g.dashCd = 0;
-    const acc = g.spawnAcc; g.spawnAcc = -1e9;   // no newcomer's bite (and its iframes) to let the hook pass through
+    const acc = g.spawnAcc, xn = g.xpNext; g.spawnAcc = -1e9;   // no newcomer's bite (and its iframes) to let the hook pass through
+    g.xpNext = 1e9; g.gems.length = 0;   // and no level-up, whose wave would clear the hook away
     const a = S.spawnEnemy(g, 'angler', h.x + 60, h.y); a.speed = 0; a.hp = a.maxHp = 1e4; a.hookCd = 0;
     const seen = { lure: false, hooked: false, landed: -1, freed: false, after: -1 };
     const run = (n, inp, stop) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp(i)); const ev = g.events.slice(); g.events.length = 0; if (a.state === 'lure') seen.lure = true; if (stop(ev)) return true; } return false; };
@@ -370,7 +399,7 @@ const META = {
     let caught = false;
     run(300, i => ({ x: 0, y: 0, dash: caught }), ev => { if (ev.includes('hooked')) { caught = true; return false; } if (ev.includes('unhook')) { seen.freed = true; return true; } return false; });
     seen.after = Math.round(Math.hypot(a.x - h.x, a.y - h.y));
-    a.dead = true; g.hazards.length = 0; h.pullT = 0; g.spawnAcc = acc;
+    a.dead = true; g.hazards.length = 0; h.pullT = 0; g.spawnAcc = acc; g.xpNext = xn;
     return seen; });
   check('Болотный удильщик подтягивает крючком, рывок срывает с крючка', angler.lure && angler.hooked && angler.landed <= 20 && angler.freed && angler.after > 30,
     JSON.stringify(angler));

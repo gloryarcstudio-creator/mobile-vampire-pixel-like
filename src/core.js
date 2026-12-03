@@ -1515,6 +1515,22 @@ function weaponSystem(s, dt) {
         s.events.push('hammerup');
         break;
       }
+      case 'rune': {   // Руна-ловушка: traced at the hero's feet, never on top of another one
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const mine = s.projectiles.filter(p => p.kind === 'rune' && p.src === w.id && p.life > 0);
+        if (mine.some(p => Math.abs(p.x - h.x) < RUNE.gap && Math.abs(p.y - RUNE.dy - h.y) < RUNE.gap * 0.7)) { w.cd = 0.1; break; }   // standing still: one is enough
+        w.cd = ws.cd * st.cd;
+        if (mine.length >= ws.count) {   // the oldest one fades so the new one can be drawn
+          const old = mine.reduce((a, b) => (a.born <= b.born ? a : b));
+          old.life = 0; addFx(s, { type: 'runefade', x: old.x, y: old.y, gold: old.gold, t: 0, life: 0.35 });
+        }
+        s.projectiles.push({ kind: 'rune', x: h.x, y: h.y + RUNE.dy, vx: 0, vy: 0, dmg: ws.dmg, pierce: 1e9, r: 0, R: ws.radius * st.area,
+          life: ws.life, maxLife: ws.life, arm: ws.arm, armMax: ws.arm, charges: ws.charges, rearm: ws.rearm || 0, slow: ws.slow || 0,
+          gold: !!WEAPONS[w.id].evolved, born: s.t, flash: 0, seed: s.rng() });
+        s.events.push('rune');
+        break;
+      }
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -1531,6 +1547,35 @@ function weaponSystem(s, dt) {
     // shots remember which weapon fired them
     for (let i = n0; i < s.projectiles.length; i++) if (!s.projectiles[i].src) s.projectiles[i].src = w.id;
   }
+}
+
+// runes lie a little below the hero's middle (at the feet); `trigger`: how close a foe must step; `fuse`: the rune
+// flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer
+const RUNE = { dy: 4, trigger: 8, fuse: 0.3, gap: 12, kb: 40 };
+// a rune on the ground: arms, flares under the first foe to step on it, bursts (Рунная печать: again after `rearm`)
+function runeStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt;
+  if (p.flash > 0) p.flash -= dt;
+  if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) { p.life = 0; return; }   // left far behind
+  if (p.arm > 0) { p.arm -= dt; return; }
+  if (!(p.fuse > 0)) {
+    let foe = false;
+    forEnemiesNear(s, p.x, p.y, RUNE.trigger, e => { if (!e.prop && !e.sleep) { foe = true; return false; } });   // a lantern (or a false one) sets nothing off
+    if (!foe) return;
+    p.fuse = RUNE.fuse; p.life = Math.max(p.life, RUNE.fuse + 0.05);
+    return;
+  }
+  if ((p.fuse -= dt) > 0) return;
+  p.fuse = 0;
+  forEnemiesNear(s, p.x, p.y, p.R, e => {
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (p.slow && !e.prop) e.slowT = Math.max(e.slowT || 0, p.slow);
+    damageEnemy(s, e, p.dmg, dx / d, dy / d, RUNE.kb);
+  });
+  addFx(s, { type: 'runeburst', x: p.x, y: p.y, r: p.R, gold: p.gold, t: 0, life: 0.5, seed: Math.floor(s.rng() * 1e6) });
+  s.events.push('runeburst');
+  if (--p.charges > 0) { p.arm = p.rearm; p.flash = 0.25; } else p.life = 0;
 }
 
 const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 0.5, spread: 0.55 } };
@@ -1556,6 +1601,7 @@ function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
     s.dmgSrc = p.src || null;
+    if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;

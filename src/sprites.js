@@ -893,6 +893,29 @@ function mkThorns(f) {
   return PF.outline(p, { ink: '#0c0806', amount: 0.85 });
 }
 
+// a rune traced on the ground, seen at a slant: a ring with four notches and a branching glyph inside.
+// Frame 0 is still being drawn (dim); in 1–3 it glows and a bright spot runs round the ring
+function mkRuneMark(f, gold) {
+  const p = PF.create(23, 13), cx = 11, cy = 6, rx = 9.6, ry = 4.9;
+  const C = gold ? R.starG : R.arcane, dim = f === 0;
+  for (let i = 0; i < 80; i++) {
+    const a = i / 80 * Math.PI * 2, hot = !dim && Math.abs(((i / 80 - (f - 1) / 3 + 1) % 1) - 0.5) > 0.42;
+    PF.px(p, Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), dim ? C[1] : hot ? C[4] : C[2]);
+  }
+  for (const a of [0.25, 1.82, 3.39, 4.96]) {   // notches just outside the ring
+    const x = Math.round(cx + Math.cos(a) * (rx + 1.4)), y = Math.round(cy + Math.sin(a) * (ry + 1));
+    PF.px(p, x, y, dim ? C[0] : C[1]);
+  }
+  const g = dim ? C[1] : C[3], tip = dim ? C[2] : C[4];
+  PF.line(p, cx, cy - 3, cx, cy + 3, g);          // the stem
+  PF.line(p, cx - 1, cy - 1, cx - 3, cy - 3, g);  // a branch up and left
+  PF.line(p, cx + 1, cy, cx + 4, cy - 2, g);      // a branch up and right
+  PF.line(p, cx - 1, cy + 2, cx - 3, cy + 2, g);  // a foot
+  PF.px(p, cx, cy - 3, tip); PF.px(p, cx + 4, cy - 2, tip); PF.px(p, cx - 3, cy - 3, tip);
+  if (gold) { PF.px(p, cx + 3, cy + 2, C[3]); PF.px(p, cx - 5, cy, C[2]); PF.px(p, cx + 6, cy + 1, C[2]); }
+  return p;
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -1037,6 +1060,15 @@ const ICON_MAKERS = {
     PF.px(p, 8, 12, R.ember[4]); PF.capsule(p, 8, 6, 8, 10.5, 1, 1, R.wood);
     PF.box(p, 1.5, 0.5, 13, 6, QUAKE_IRON, { r: 0.6, flat: 0.45 }); PF.box(p, 6.5, 5.5, 3, 2, R.gold, { r: 0.3, rim: false, flat: 0.7 });
     for (const [x, y] of [[3, 2], [3, 3], [4, 4], [12, 2], [12, 3], [11, 4]]) PF.px(p, x, y, R.ember[3]); PF.px(p, 1, 10, R.ember[2]); PF.px(p, 14, 9, R.ember[2]); },
+  iRune: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.4, R.stone.slice(0, 4), { bias: 0.35 }); const g = R.arcane;
+    for (const [x, y] of [[8, 3], [8, 13], [3, 8.5], [13, 8.5]]) PF.px(p, Math.round(x), Math.round(y), g[1]);   // notches round the edge
+    for (const [x0, y0, x1, y1] of [[8, 4, 8, 12], [7, 7, 4, 4], [9, 8, 12, 5], [7, 11, 4, 11]]) { PF.line(p, x0 + 1, y0, x1 + 1, y1, g[1]); PF.line(p, x0, y0, x1, y1, g[3]); }   // the glyph, with a violet shadow
+    PF.px(p, 8, 4, g[4]); PF.px(p, 4, 4, g[4]); PF.px(p, 12, 5, g[4]); PF.px(p, 8, 8, g[4]); },
+  iSigil: p => { const g = R.starG;
+    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 6.6), Math.round(8 + Math.sin(a) * 6.6), i % 12 < 2 ? g[4] : g[2]); }
+    for (const a of [0.4, 2, 3.5, 5.1]) PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(8 + Math.sin(a) * 4.6), g[1]);
+    PF.line(p, 8, 4, 8, 12, g[3]); PF.line(p, 7, 7, 5, 5, g[3]); PF.line(p, 9, 8, 11, 6, g[3]); PF.line(p, 7, 11, 5, 11, g[2]);
+    PF.px(p, 8, 4, g[4]); PF.px(p, 5, 5, g[4]); PF.px(p, 11, 6, g[4]); },
   iSickle: p => { crescent(p, 8, 8, 7, MOON); PF.px(p, 2, 8, '#ffffff'); PF.px(p, 3, 11, MOON[3]); for (const [x, y] of [[13, 13], [14, 11], [11, 14]]) PF.px(p, x, y, MOON[2]); },
   iEclipse: p => { crescent(p, 8, 8, 7.4, MOON); crescent(p, 7.8, 8.3, 6.1, DUSK, 0.66); PF.px(p, 1, 8, '#ffffff'); PF.px(p, 3, 3, MOON[3]);
     PF.px(p, 13, 13, '#93d2ff'); PF.px(p, 14, 10, '#8af06c'); },
@@ -2121,6 +2153,8 @@ const SPRITES = {
   spear:    { n: 1, make: () => mkSpear(false) },
   spearBig: { n: 1, make: () => mkSpear(true) },
   thorns:   { n: 3, make: mkThorns },
+  runeMark: { n: 4, make: f => mkRuneMark(f, false) },
+  sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },

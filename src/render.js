@@ -738,6 +738,21 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // runes traced on the ground: drawn in over a moment (dim until armed), then they glow and pulse
+    for (const p of s.projectiles) {
+      if (p.kind !== 'rune') continue;
+      const cx = X(p.x), cy = Y(p.y);
+      if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+      const inK = Math.min(1, (p.maxLife - p.life) / 0.25), out = Math.min(1, p.life / 0.8), armed = p.arm <= 0;
+      const blink = p.life < 2 ? 0.55 + 0.45 * Math.cos(p.life * 18) : 1;   // about to fade: it flickers
+      const a = inK * out * blink, pulse = 0.5 + 0.5 * Math.sin(s.t * 5 + p.seed * 9), lit = p.fuse > 0;   // lit: a foe stepped on it
+      l.globalCompositeOperation = 'lighter';
+      glow(cx, cy, (p.gold ? 16 : 13) * (lit ? 1.4 : 1), p.gold ? 'rgba(255,196,80,A)' : 'rgba(160,100,255,A)',
+        a * (lit ? 0.6 + 0.3 * Math.sin(s.t * 60) : armed ? 0.22 + 0.12 * pulse + (p.flash > 0 ? 0.4 : 0) : 0.08));
+      l.globalCompositeOperation = 'source-over';
+      spr(p.gold ? 'sigilMark' : 'runeMark', armed ? 1 + Math.floor(s.t * 8 + p.seed * 3) % 3 : 0, cx, cy, false, false, a);
+    }
+
     // a guardian winding up a slam: the ring it will strike fills from the middle
     for (const e of s.enemies) {
       if (e.state !== 'slam') continue;
@@ -1322,11 +1337,13 @@ function createRenderer(canvas) {
           else if (p.kind === 'thorn') light(X(p.x), Y(p.y), p.r * PPU, 0.15);
           else if (p.kind === 'sickle') light(X(p.x), Y(p.y), p.big ? 22 : 14, 0.6);
           else if (p.kind === 'crack') light(X(p.x), Y(p.y) + 4, 18, 0.7);
+          else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
           else light(X(p.x), Y(p.y), 10, 0.35);
         }
         for (const f of s.fx) {
           if (f.type === 'zap') light(X(f.x), Y(f.y), 40, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
+          else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
         d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
@@ -1407,6 +1424,25 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         if (f.t < 0.08 && opt.flash) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 0.8, f.big ? 'rgba(255,150,60,A)' : 'rgba(255,240,210,A)', 0.6); l.globalCompositeOperation = 'source-over'; }
+      } else if (f.type === 'runeburst') {   // a rune goes off: a flash at the glyph, a flat ring rolling out, shards of light flying up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, c = f.gold ? [255, 205, 100] : [185, 130, 255];
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.35) glow(cx, cy - 2, R * (0.5 + k), `rgba(${c},A)`, 0.7 * (1 - k / 0.35));
+        l.globalCompositeOperation = 'source-over';
+        const r = R * (0.3 + 0.7 * Math.sqrt(k));
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = `rgb(${c})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = 'rgba(255,255,255,0.8)'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, r * 0.7, r * 0.42, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = f.gold ? '#fff2a8' : '#e2ccff';
+        for (let i = 0; i < 7; i++) {   // shards of the glyph thrown up
+          const a = hash(i, f.seed) * 6.283, d = R * 0.5 * Math.sqrt(k) * (0.6 + hash(i + 9, f.seed) * 0.6), z = 26 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn
+        spr(f.gold ? 'sigilMark' : 'runeMark', 0, X(f.x), Y(f.y), false, false, 0.8 * (1 - f.t / f.life));
       } else if (f.type === 'ring') {
         const k = f.t / f.life, r = f.r * PPU * (0.25 + 0.75 * Math.sqrt(k));
         l.globalAlpha = 1 - k;

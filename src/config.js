@@ -208,6 +208,21 @@ const WEAPONS = {
       { text: '+1 волк', mod: { count: 1 } },
     ],
   },
+  // a rune traced on the ground under the hero: it arms after `arm` s and bursts when a foe steps on it, hurting
+  // everyone within `radius`. Foes chase the hero, so a hero on the move leaves a trail of them behind. `count`
+  // runes lie on the ground at once (a new one wipes out the oldest), never two on the same spot
+  rune: {
+    name: 'Руна-ловушка', icon: 'iRune', kind: 'rune', max: 6,
+    desc: 'Под ногами героя остаётся руна. Наступит враг, и она взорвётся, раня всех вокруг. Беги, и за тобой потянется цепочка рун.',
+    base: { dmg: 36, cd: 0.8, count: 5, radius: 22, life: 10, arm: 0.4, charges: 1 },
+    levels: [
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: '+1 руна на земле', mod: { count: 1 } },
+      { text: 'Взрыв шире', mod: { radius: 4 } },
+      { text: 'Чертит быстрее', mod: { cd: -0.25 } },
+      { text: '+14 урона, взрыв шире', mod: { dmg: 14, radius: 2 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -266,6 +281,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Затмение', icon: 'iEclipse', kind: 'sickle', from: 'sickle', needs: 'magnet', evolved: true, max: 1,
     desc: 'Три тёмных серпа веером, по пути притягивают к герою кристаллы и монеты.',
     base: { dmg: 40, cd: 1.1, count: 3, range: 95, speed: 175, size: 1.5, vacuum: 26 },
+  },
+  sigil: {
+    name: 'Рунная печать', icon: 'iSigil', kind: 'rune', from: 'rune', needs: 'haste', evolved: true, max: 1,
+    desc: 'Золотые печати взрываются трижды, а задетые враги еле плетутся.',
+    base: { dmg: 58, cd: 0.5, count: 7, radius: 30, life: 14, arm: 0.3, charges: 3, rearm: 0.5, slow: 1.6 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
