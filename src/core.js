@@ -10,47 +10,102 @@ function makeRng(seed) {
 const GRID_CELL = 20;
 
 function createGame(seed, opts = {}) {
+  const sd = seed ?? (Date.now() & 0x7fffffff);
   const s = {
     t: 0,
-    rng: makeRng(seed ?? (Date.now() & 0x7fffffff)),
+    rng: makeRng(sd),
+    bogSeed: sd % 1000003,             // lays out the mire pools of Туманная топь
     god: !!opts.god,
+    look: opts.look === 'alt' ? 'alt' : null,   // Облик победителя: only how the hero is drawn
     meta: opts.meta || {},             // shrine levels bought between runs
     gold: 0, revivesUsed: 0,
+    rerollsUsed: 0, banishesUsed: 0, banned: [], offer: null,   // Переброс / Изгнание on the level-up cards
     heroId: HEROES[opts.hero] ? opts.hero : 'wanderer',
     mapId: MAPS[opts.map] ? opts.map : 'forest',
+    challenges: (opts.challenges || []).filter(id => CHALLENGES[id]),
+    daily: opts.daily || null, dailyBonus: !!opts.dailyBonus,   // date key of a Вызов дня run, first run of that day
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
-            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0 },
+            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
-    kills: 0, pendingLevels: 0, pendingChests: 0,
+    risers: [],                        // beaten drowned, about to get up again
+    thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
+    trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0,   // Странствующий торговец
+    altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
+    eliteKinds: [],                    // elite gifts beaten this run
+    alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
+    caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
+    funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
+    herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
+    tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
+    windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
+    rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
+    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, dashCd: 0,
+    dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
+    killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
     finale: false, won: false,         // the Dusk Lord has come / has been beaten
+    endless: false, endlessFrom: 0, nextLord: 0, lordsDown: 0,   // Вечная ночь: the run goes on after the win
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
+  if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
+  if (MAPS[s.mapId].blizzard) s.windT = CONFIG.blizzard.first;
+  if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
+  if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
+  if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
+  if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
+  if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
+  recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   addWeapon(s, HEROES[s.heroId].weapon);
-  recalcStats(s);
   s.hero.hp = s.hero.maxHp;
   return s;
 }
 
 // ---------- stats & build ----------
 
-function weaponStats(id, level) {
+// combined value of one challenge modifier over the run's active challenges
+function chMod(s, key, base, fold) {
+  let v = base;
+  for (const id of s.challenges || []) { const m = CHALLENGES[id].mods; if (m[key] !== undefined) v = fold(v, m[key]); }
+  return v;
+}
+function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
+// gold a run banks per coin picked up: challenges, plus the first daily run of the day
+function runGoldMul(s) { return goldMultiplier(s.challenges) * (s.dailyBonus ? CONFIG.daily.bonus : 1); }
+
+// Вызов дня: hero, map, challenge and run seed follow from the date key ('2026-12-02') alone
+function dailySetup(key) {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;   // neighbouring dates far apart
+  const seed = (h >>> 0) & 0x7fffffff, rng = makeRng(seed);
+  const pick = o => { const k = Object.keys(o); return k[Math.floor(rng() * k.length)]; };
+  return { seed, hero: pick(HEROES), map: pick(MAPS), chal: pick(CHALLENGES) };
+}
+
+// `extra`: Зеркало-двойник's `amount`, added to the weapon's count of arrows, blades, wolves, runes…
+function weaponStats(id, level, extra = 0) {
   const def = WEAPONS[id];
   const st = { ...def.base };
   for (let i = 0; i < level - 1; i++) {
     const m = def.levels[i].mod;
     for (const k in m) st[k] += m[k];
   }
+  if (extra && st.count !== undefined) st.count += extra;
+  else if (extra && st.flares !== undefined) st.flares += extra;   // the holy flame has no count: the mirror gives it tongues
   return st;
 }
+// …plus Танцовщица клинков's own extra blade for the rune blades and their evolution
+const extraCount = (s, id) => { const st = s.stats || {}; return (st.amount || 0) + ((WEAPONS[id].kind || id) === 'orbit' ? st.bladeCount || 0 : 0); };
+const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
-  s.weapons.push({ id, level: 1, cd: 0.3, tick: 0, st: weaponStats(id, 1), blades: [], radius: 0 });
+  s.weapons.push({ id, level: 1, cd: 0.3, tick: 0, st: weaponStats(id, 1, extraCount(s, id)), blades: [], radius: 0 });
   s.buildVersion++;
 }
 
@@ -63,11 +118,45 @@ function recalcStats(s) {
     const p = PASSIVES[id];
     st[p.stat] += p.per * s.passives[id];
   }
+  for (const id in s.boons) if (BOONS[id].stat) st[BOONS[id].stat] += BOONS[id].per * s.boons[id];   // Сверх предела
+  st.might += chMod(s, 'might', 0, (a, v) => a + v);
+  st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v));
   st.cd = Math.max(0.4, st.cd);
   s.stats = st;
   const h = s.hero;
   h.maxHp = st.maxHp;
   h.hp = Math.min(h.hp, h.maxHp);
+}
+
+// Перо буревестника: a dash cuts each foe it passes once, and throws it aside, away from its line
+function dashCut(s, h) {
+  const F = CONFIG.dash.feather, cut = h.cut || (h.cut = []), src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, h.x, h.y, F.r, e => {
+    if (e.prop || cut.includes(e.id)) return;
+    cut.push(e.id);
+    const side = (e.x - h.x) * -h.dashY + (e.y - h.y) * h.dashX >= 0 ? 1 : -1;
+    damageEnemy(s, e, F.cut * s.stats.feather, -h.dashY * side, h.dashX * side, F.kb);
+    for (let i = 0; i < 3; i++) addFx(s, { type: 'spark', x: e.x, y: e.y - 2, vx: (h.dashX * 60 + (s.rng() - 0.5) * 40), vy: (h.dashY * 60 - 20 + (s.rng() - 0.5) * 30), c: i ? '#d6deef' : '#ffffff', t: 0, life: 0.3 });
+    s.events.push('cut');
+  });
+  s.dmgSrc = src;
+}
+
+// Рывок: a short dash along the stick, or where the hero faces when it is let go; the hero cannot be hurt meanwhile
+function dashHero(s, ix, iy) {
+  const h = s.hero, D = CONFIG.dash;
+  if (s.dashCd > 0 || h.dashT > 0) return false;
+  let l = Math.hypot(ix, iy);
+  if (l < 0.2) { ix = h.moving ? h.dirX : h.facing || 1; iy = h.moving ? h.dirY : 0; l = Math.hypot(ix, iy) || 1; }
+  h.dashX = ix / l; h.dashY = iy / l; h.dashT = D.dur;
+  h.iframes = Math.max(h.iframes, D.iframes);
+  s.dashCd = s.dashMax = D.cd * (1 - D.feather.cd * s.stats.feather); s.dashes = (s.dashes || 0) + 1;
+  h.cut = [];   // Перо буревестника: who this dash has cut already
+  if (Math.abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
+  addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 4, t: 0, life: 0.35 });
+  s.events.push('dash');
+  return true;
 }
 
 // ---------- main step ----------
@@ -82,20 +171,57 @@ function stepGame(s, dt, input) {
   const il = Math.hypot(ix, iy);
   if (il > 1) { ix /= il; iy /= il; }
   if (h.chillT > 0) h.chillT -= dt;
-  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1);
-  h.x += ix * sp * dt; h.y += iy * sp * dt;
+  h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
+  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
+  if (s.dashCd > 0) s.dashCd -= dt;
+  let puller = null;
+  if (h.pullT > 0) {   // on a marsh angler's line: a dash tears free, and so does his death
+    puller = s.enemies.find(e => e.id === h.pullBy && !e.dead);
+    if (!puller || (input.dash && s.dashCd <= 0 && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
+  }
+  if (input.dash) dashHero(s, ix, iy);
+  if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
+    if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
+    else h.snareT -= dt;
+  }
+  if (puller) {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
+    const P = ENEMIES[puller.type].hook, px = puller.x - h.x, py = puller.y - h.y, pd = Math.hypot(px, py) || 1;
+    const step = Math.min(P.pull * dt, Math.max(0, pd - P.to));
+    h.x += px / pd * step; h.y += py / pd * step; h.pullT -= dt;
+    if (Math.abs(px) > 1) h.facing = px > 0 ? 1 : -1;
+    if (pd - step <= P.to + 0.5) h.pullT = 0;
+    if (Math.floor(h.pullT / 0.06) !== Math.floor((h.pullT + dt) / 0.06)) addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 3, t: 0, life: 0.35 });
+  } else if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
+    const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
+    h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
+    if (s.stats.feather > 0) dashCut(s, h);
+    if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
+  } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
+  if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
   if (h.iframes > 0) h.iframes -= dt;
   if (h.hurt > 0) h.hurt -= dt;
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
+  if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
 
   spawnSystem(s, dt);
+  propSystem(s, dt);
+  altarSystem(s, dt);
+  traderSystem(s, dt);
+  meteorSystem(s, dt);
+  blizzardSystem(s, dt);
+  tideSystem(s, dt);
+  alarmSystem(s, dt);
   buildGrid(s);
+  herdSystem(s, dt);
+  caveSystem(s, dt);
+  funnelSystem(s, dt);
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
+  burnSystem(s, dt);
   hazardSystem(s, dt);
   pickupSystem(s, dt);
   fxSystem(s, dt);
@@ -104,14 +230,14 @@ function stepGame(s, dt, input) {
   if (s.enemies.some(e => e.dead)) s.enemies = s.enemies.filter(e => !e.dead);
   if (s.hazards.some(z => z.dead)) s.hazards = s.hazards.filter(z => !z.dead);
   if (s.boss && s.boss.dead) s.boss = null;
-  if (s.won) { s.over = true; return; }
+  if (s.won && !s.endless) { s.over = true; return; }
 
   if (s.god) h.hp = h.maxHp;
   if (h.hp <= 0 && s.revivesUsed < s.stats.revives) {
     s.revivesUsed++;
     h.hp = h.maxHp * 0.5; h.iframes = 2.5;
     for (const e of s.enemies) {
-      if (e.boss) continue;
+      if (e.boss || e.sleep) continue;
       const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
       if (d < 90) { e.kbx += dx / d * 420; e.kby += dy / d * 420; }
     }
@@ -136,25 +262,66 @@ function lateMinutes(s) { return Math.max(0, s.t / 60 - CONFIG.late.from); }
 function enemyHpMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.hpScalePerMin * m + CONFIG.late.hp * L * L; }
 function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.dmgScalePerMin * m + CONFIG.late.dmg * L * L; }
 
+// The Dusk Lord's arrival scatters the small fry: ordinary foes melt into the dark (no gems, no kills).
+// Elites, guardians and the magpie stay. A wave of violet rolls out over the field.
+function lordArrival(s) {
+  const h = s.hero, vw = s.view.w * 0.6, vh = s.view.h * 0.6;
+  for (const e of s.enemies) {
+    if (e.dead || e.boss || e.elite || e.prop || e.sleep || ENEMIES[e.type].thief) continue;   // a sleeping false lantern stays a lantern
+    e.dead = true;
+    if (Math.abs(e.x - h.x) < vw && Math.abs(e.y - h.y) < vh) {   // the ones in sight sink into a violet wisp
+      addFx(s, { type: 'die', how: 'fade', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: h.x < e.x, t: 0, life: 0.7 });
+      addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.9, dark: true });
+    }
+  }
+  addFx(s, { type: 'ring', x: h.x, y: h.y, r: 170, c: '#8a4fd6', t: 0, life: 1.1 });
+  s.events.push('lordwave');
+}
+
 function spawnSystem(s, dt) {
   const minutes = s.t / 60;
   const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
-  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale ? CONFIG.finale.spawnMul : 1);
+  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale && !s.endless ? CONFIG.finale.spawnMul : 1)
+    * chMod(s, 'spawnMul', 1, (a, v) => a * v) * (s.vow ? CONFIG.altar.spawnMul : 1);
   if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
   if (!s.finale && s.t >= CONFIG.finale.at) {
     s.finale = true;
     s.boss = spawnEnemy(s, 'dusklord');
     s.events.push('finale');
+    lordArrival(s);
   }
   s.spawnAcc += rate * dt;
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
-    if (s.enemies.length >= CONFIG.maxEnemies) continue;
+    if (s.enemies.length >= (s.finale && !s.endless ? CONFIG.finale.cap : CONFIG.maxEnemies)) continue;
     const type = pickEnemyType(s), e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
   }
-  if (s.finale) return;   // only the Lord and his summons from here on
+  if (s.endless && s.t >= s.nextLord && !s.boss) {   // the Lord rises again every few minutes of Вечная ночь
+    s.nextLord = s.t + CONFIG.endless.lordEvery;
+    s.boss = spawnEnemy(s, 'dusklord');
+    s.events.push('lordback');
+  }
+  if (s.risers.length) {   // the drowned get up again where they sank
+    for (const r of s.risers) {
+      r.t -= dt;
+      if (r.t > 0) continue;
+      r.e.id = s.nextId++; r.e.riseT = CONFIG.bog.riseT;
+      s.enemies.push(r.e);
+      addFx(s, { type: 'puff', x: r.e.x, y: r.e.y + r.e.r * 0.6, r: 7, t: 0, life: 0.45 });
+      s.events.push('rise');
+    }
+    s.risers = s.risers.filter(r => r.t > 0);
+  }
+  if (s.finale && !s.endless) return;   // only the Lord and his summons from here on
+  if (s.t >= s.thiefT) {   // a magpie lands near the hero with a hoard, then makes off with it
+    s.thiefT = s.t + CONFIG.thief.every;
+    const a = s.rng() * Math.PI * 2, R = Math.min(s.view.w, s.view.h) * 0.3;
+    const e = spawnEnemy(s, 'magpie', s.hero.x + Math.cos(a) * R, s.hero.y + Math.sin(a) * R);
+    e.life = CONFIG.thief.life; e.state = 'perch'; e.stateT = 0.5; e.cdx = Math.cos(a) || 1;
+    s.events.push('thief');
+  }
   if (s.t >= s.nextSwarm) {
     s.nextSwarm += CONFIG.swarmEvery;
     const n = 18 + Math.floor(minutes * 4);
@@ -167,10 +334,10 @@ function spawnSystem(s, dt) {
   }
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every;
-    const e = spawnEnemy(s, pickEnemyType(s));
-    e.elite = true; e.hp *= CONFIG.elite.hpMul; e.maxHp = e.hp; e.r *= 1.6; e.xp *= CONFIG.elite.xpMul; e.speed *= 0.85;
+    makeElite(s, spawnEnemy(s, pickEnemyType(s)));
     s.events.push('elite');
   }
+  if (s.t >= s.nextBoss && s.boss && ENEMIES[s.boss.type].final) s.nextBoss = s.t + 20;   // the guardian waits for the Lord
   if (s.t >= s.nextBoss) {
     s.nextBoss += CONFIG.bossEvery;
     s.boss = spawnEnemy(s, MAPS[s.mapId].boss);
@@ -195,6 +362,55 @@ function pickEnemyType(s) {
   return opts[0][0];
 }
 
+// an elite: bigger, tougher, carries a chest, and has one gift from CONFIG.elite.traits
+function makeElite(s, e) {
+  const E = CONFIG.elite, ids = Object.keys(E.traits), id = ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
+  e.elite = true; e.trait = id;
+  e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
+  if (id === 'swift') e.speed = Math.min(e.speed * T.speed, CONFIG.hero.speed * T.cap);
+  if (id === 'ward') { e.wardMax = e.maxHp * T.ward; e.ward = e.wardMax; e.wardT = 0; }
+  if (id === 'leader') e.callCd = T.first;
+  if (id === 'mend') { e.mendCd = T.first; e.mendT = 0; }
+  return e;
+}
+
+function eliteTrait(s, e, dt) {
+  const T = CONFIG.elite.traits[e.trait];
+  if (e.trait === 'ward') {   // the shield grows back once nothing has hit it for a while
+    e.wardT += dt;
+    if (e.wardT > T.after && e.ward < e.wardMax) {
+      if (e.ward <= 0) { addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2, c: '#9cc8ff', t: 0, life: 0.4 }); s.events.push('wardup'); }
+      e.ward = Math.min(e.wardMax, e.ward + e.wardMax * T.regen * dt);
+    }
+  } else if (e.trait === 'leader' && (e.callCd -= dt) <= 0) {   // calls its kind to its side
+    e.callCd = T.every;
+    for (let i = 0; i < T.n && s.enemies.length < CONFIG.maxEnemies; i++) {
+      const a = (i / T.n + s.rng() * 0.3) * Math.PI * 2, m = spawnEnemy(s, e.type, e.x + Math.cos(a) * e.r * 1.6, e.y + Math.sin(a) * e.r * 1.2);
+      addFx(s, { type: 'puff', x: m.x, y: m.y + m.r * 0.6, r: 6, t: 0, life: 0.4 });
+    }
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.6, c: '#9af06c', t: 0, life: 0.5 });
+    s.events.push('call');
+  } else if (e.trait === 'mend') {   // gathers light, then heals every hurt foe around it
+    const mendable = m => m !== e && !m.boss && !m.prop && !m.sleep && m.hp < m.maxHp;
+    if (e.mendT > 0) {
+      if ((e.mendT -= dt) > 0) return;
+      let n = 0;
+      forEnemiesNear(s, e.x, e.y, T.r, m => {
+        if (!mendable(m)) return;
+        m.hp = Math.min(m.maxHp, m.hp + m.maxHp * T.heal); n++;
+        addFx(s, { type: 'mend', x: m.x, y: m.y, r: m.r, t: 0, life: 0.9 });
+      });
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: T.r, c: '#ff9ad0', t: 0, life: 0.55 });
+      e.mendCd = T.every; e.mended = (e.mended || 0) + n;
+      s.events.push('mend');
+    } else if ((e.mendCd -= dt) <= 0) {
+      let hurt = false;
+      forEnemiesNear(s, e.x, e.y, T.r, m => { if (!hurt && mendable(m) && m.hp < m.maxHp * 0.9) hurt = true; });
+      if (hurt) { e.mendT = T.windup; s.events.push('mendup'); } else e.mendCd = 0.5;
+    }
+  }
+}
+
 function spawnEnemy(s, type, x, y) {
   const d = ENEMIES[type], h = s.hero;
   if (x === undefined) {
@@ -206,7 +422,7 @@ function spawnEnemy(s, type, x, y) {
   const e = {
     id: s.nextId++, type, x, y, r: d.r,
     hp: d.hp * hpMul, maxHp: d.hp * hpMul,
-    speed: d.speed * (0.9 + s.rng() * 0.2),
+    speed: d.speed * (0.9 + s.rng() * 0.2) * chMod(s, 'enemySpeed', 1, (a, v) => a * v),
     dmg: d.dmg * dmgMul,
     xp: d.xp, boss: !!d.boss, kbx: 0, kby: 0, flash: 0, orbitCd: 0, dead: false,
     phase: s.rng() * 10,
@@ -215,8 +431,40 @@ function spawnEnemy(s, type, x, y) {
   };
   const shot = d.ranged || d.lord;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
+  if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   s.enemies.push(e);
   return e;
+}
+
+// ---------- mire (Туманная топь) ----------
+
+// Pools of mire are fixed for the run: at most one per cell of CONFIG.bog.cell, kept inside its cell,
+// none near the starting point. The hero wades through them slowly; the locals do not care.
+function bogHash(a, b, c) {
+  let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function bogPool(s, cx, cy) {
+  const B = CONFIG.bog, k = s.bogSeed | 0;
+  if (bogHash(cx, cy, k) >= B.chance) return null;
+  const r = B.r[0] + bogHash(cy, cx, k + 1) * (B.r[1] - B.r[0]);
+  const x = cx * B.cell + r + bogHash(cx + 7, cy, k) * (B.cell - 2 * r);
+  const y = cy * B.cell + r + bogHash(cx, cy + 7, k) * (B.cell - 2 * r);
+  if (Math.hypot(x, y) < B.safe + r) return null;
+  return { x, y, r, seed: bogHash(cx, cy, k + 2) };
+}
+function bogAt(s, x, y) {
+  if (!MAPS[s.mapId].bog) return null;
+  const B = CONFIG.bog, cx = Math.floor(x / B.cell), cy = Math.floor(y / B.cell), m = 1 + CONFIG.tide.grow * (s.tide || 0);
+  const n = m > 1 ? 1 : 0;   // a swollen pool can spill over into the next cell
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const p = bogPool(s, cx + i, cy + j);
+    if (!p) continue;
+    const dx = (x - p.x) / (p.r * m), dy = (y - p.y) / (p.r * m * B.flat);
+    if (dx * dx + dy * dy < 1) return p;
+  }
+  return null;
 }
 
 // ---------- spatial grid ----------
@@ -227,10 +475,19 @@ function buildGrid(s) {
   const g = s.grid;
   g.clear();
   for (const e of s.enemies) {
+    if (e.under) continue;   // a worm under the ash: nothing can reach it
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     let a = g.get(k);
     if (!a) { a = []; g.set(k, a); }
     a.push(e);
+  }
+  // lanterns share the grid, so every weapon that hits enemies can break them too
+  for (const p of s.props) {
+    if (p.dead) continue;
+    const k = gkey(Math.floor(p.x / GRID_CELL), Math.floor(p.y / GRID_CELL));
+    let a = g.get(k);
+    if (!a) { a = []; g.set(k, a); }
+    a.push(p);
   }
 }
 
@@ -241,7 +498,7 @@ function forEnemiesNear(s, x, y, r, cb) {
     const a = s.grid.get(gkey(cx, cy));
     if (!a) continue;
     for (const e of a) {
-      if (e.dead) continue;
+      if (e.dead || e.under) continue;   // a worm that went under since the grid was built
       const rr = r + e.r;
       const dx = e.x - x, dy = e.y - y;
       if (dx * dx + dy * dy <= rr * rr) { if (cb(e) === false) return; }
@@ -254,20 +511,49 @@ function forEnemiesNear(s, x, y, r, cb) {
 function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
+  const lures = runeLures(s);   // Руна-ловушка: armed runes draw walkers off their way
   for (const e of s.enemies) {
     if (e.dead) continue;
+    if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
+    if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
+      e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+      if (e.flash > 0) e.flash -= dt;
+      if (e.orbitCd > 0) e.orbitCd -= dt;
+      continue;
+    }
+    if (e.riseT > 0) {   // climbing out of the mire: no steps, no bite yet
+      e.riseT -= dt;
+      if (e.flash > 0) e.flash -= dt;
+      continue;
+    }
+    if (e.trait) eliteTrait(s, e, dt);
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
+    if (!e.boss && !ENEMIES[e.type].thief && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     const slow = e.slowT > 0 ? 0.45 : 1;
-    const spd = e.speed * slow;
+    const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);   // Набат: they rush
     if (e.slowT > 0) e.slowT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
+    const lure = lureOf(s, e, def, lures);
+    if (lure) {   // turned aside towards the glowing rune
+      const lx = lure.x - e.x, ly = lure.y - e.y, ld = Math.hypot(lx, ly) || 1, P = RUNE.lure.pull;
+      const ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Math.hypot(ux, uy) || 1;
+      vx = ux / ul * spd; vy = uy / ul * spd;
+      lure.lured++;
+    }
+    if (def.eat) {   // Рудоед: a gem lying about is worth more to him than the hero
+      const G = gemTarget(s, e, def.eat, dt);
+      if (G) {
+        const gx = G.x - e.x, gy = G.y - e.y, gd = Math.hypot(gx, gy) || 1;
+        vx = gx / gd * spd * def.eat.rush; vy = gy / gd * spd * def.eat.rush; e.cdx = gx / gd; e.cdy = gy / gd;   // and faces it
+        if (gd < e.r + 3) swallowGem(s, e, G, def.eat);
+      }
+    }
     if (def.wobble) {
       const w = Math.sin(s.t * 6 + e.phase) * 18;
       vx += -dy / d * w; vy += dx / d * w;
@@ -284,23 +570,70 @@ function enemySystem(s, dt) {
           e.state = null; e.actCd = R.every * (0.85 + s.rng() * 0.3);
           const ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
           const ax = h.x - ox, ay = h.y - oy, al = Math.hypot(ax, ay) || 1;
-          s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false });
+          s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false, arrow: !!R.arrow });
           s.events.push('cast');
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+    } else if (def.burrow) {
+      [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.raise) {
+      [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.roll) {
+      [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.hook) {
+      [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.sting) {
+      [vx, vy] = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
+    } else if (def.snare) {
+      [vx, vy] = rootAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.mimic && e.state === 'wake') {   // springing up on its legs, then a pounce
+      vx = vy = 0;
+      if ((e.stateT -= dt) <= 0) { e.state = null; e.kbx += e.cdx * def.mimic.pounce; e.kby += e.cdy * def.mimic.pounce; }
     } else if (def.lord) {
-      lordAct(s, e, dt);
-      if (e.state === 'cast') vx = vy = 0;
+      const mv = lordAct(s, e, dt, dx / d, dy / d, d);
+      if (mv) { vx = mv[0]; vy = mv[1]; }
+    } else if (def.thief) {
+      // flies off in bursts away from the hero, perches to rest; slower once well away so it stays in sight
+      const T = CONFIG.thief;
+      e.life -= dt; e.stateT -= dt;
+      if (e.state === 'perch') { vx = vy = 0; if (e.stateT <= 0) { e.state = 'fly'; e.stateT = T.fly * (0.8 + s.rng() * 0.4); } }
+      else {
+        // once well away it stops gaining distance and circles, so it stays on screen
+        const away = d > Math.min(s.view.w, s.view.h) * T.far ? 0 : 1, w = Math.sin(s.t * 5 + e.phase) * 14 + (1 - away) * spd * 0.5;
+        vx = -dx / d * spd * away - dy / d * w; vy = -dy / d * spd * away + dx / d * w;
+        if (Math.abs(vx) > 1) e.cdx = Math.sign(vx);
+        if (e.stateT <= 0) { e.state = 'perch'; e.stateT = T.perch; }
+      }
+      if (e.life <= 0) {   // gone with the hoard
+        e.dead = true;
+        addFx(s, { type: 'puff', x: e.x, y: e.y, r: 8, t: 0, life: 0.5 });
+        s.events.push('thiefgone');
+        continue;
+      }
+    } else if (def.slam) {
+      // a guardian near the hero raises its fists, then slams the ground
+      const S = def.slam;
+      if (e.slamCd === undefined) e.slamCd = S.first;
+      if (e.state === 'slam') {
+        vx = vy = 0; e.stateT -= dt;
+        if (e.stateT <= 0) { e.state = null; e.slamCd = S.every; guardianSlam(s, e, S); }
+      } else if ((e.slamCd -= dt) <= 0 && d < S.r * 1.3) {
+        e.state = 'slam'; e.stateT = S.windup;
+        s.events.push('slamup');
+      }
     } else if (def.charge) {
       // telegraphed dash along a lane locked at the start of the wind-up
       const C = def.charge;
       if (e.state === 'windup') {
         vx = vy = 0; e.stateT -= dt;
-        if (e.stateT <= 0) { e.state = 'dash'; e.stateT = C.dash; s.events.push('charge'); }
+        if (e.stateT <= 0) { e.state = 'dash'; e.stateT = C.dash; if (!C.hop) s.events.push('charge'); }
       } else if (e.state === 'dash') {
         vx = e.cdx * C.speed * slow; vy = e.cdy * C.speed * slow; e.stateT -= dt;
-        if (Math.floor(e.stateT * 16) !== Math.floor((e.stateT + dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.35 });
-        if (e.stateT <= 0) { e.state = 'rest'; e.stateT = C.rest; }
+        if (!C.hop && Math.floor(e.stateT * 16) !== Math.floor((e.stateT + dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.35 });
+        if (e.stateT <= 0) {
+          e.state = 'rest'; e.stateT = C.rest;
+          if (C.hop) addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.3 });   // a plop on landing
+        }
       } else if (e.state === 'rest') {
         vx *= 0.2; vy *= 0.2; e.stateT -= dt;
         if (e.stateT <= 0) { e.state = null; e.actCd = C.cd * (0.85 + s.rng() * 0.3); }
@@ -313,11 +646,12 @@ function enemySystem(s, dt) {
     if (e.flash > 0) e.flash -= dt;
     if (e.orbitCd > 0) e.orbitCd -= dt;
 
+    if (e.under) continue;   // under the ash it neither jostles nor bites
     // separation from neighbours (cheap, same-cell-ish)
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e) continue;
+      if (o === e || o.prop || o.sleep) continue;
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -327,54 +661,722 @@ function enemySystem(s, dt) {
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
+    if (s.mounds.length && !def.float && !def.wobble && !def.ghost) moundPush(s, e, e.r * 0.6, e.r * 0.6);   // walkers go round a heap of fallen rock; bats, gnats and spirits pass over
 
     // contact damage
-    if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
+    if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
+      if (e.swatT > 0) e.swatT -= dt;
+      else if (Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r + 3) {
+        e.swatT = 0.4; e.hp -= e.maxHp * CONFIG.thief.swat; e.flash = 0.1;
+        addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
+        if (e.hp <= 0) killEnemy(s, e);
+      }
+    } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
   }
 }
 
-// The Dusk Lord: rings of orbs (a second, offset ring once enraged) and wraith summons.
-function lordAct(s, e, dt) {
-  const L = ENEMIES[e.type].lord;
-  const enraged = e.hp < e.maxHp * L.enrage;
-  if (enraged && !e.enraged) {
-    e.enraged = true; e.actCd = Math.min(e.actCd, 0.5);
-    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 60, c: '#c58cff', t: 0, life: 0.8 });
-    s.events.push('enrage');
+// Набат (maps with `alarm`): every CONFIG.alarm.every seconds the outpost's bell tolls for a while. Foes run faster
+// (s.alarm 0..1 eases it in and out) but every gem they drop is worth CONFIG.alarm.xp times more. Not during the finale.
+function alarmSystem(s, dt) {
+  const A = CONFIG.alarm;
+  if (!s.alarmOn && s.t >= s.alarmT) {
+    s.alarmT = s.t + A.every;
+    if (!(s.finale && !s.endless)) { s.alarmOn = true; s.alarmEnd = s.t + A.dur; s.tollT = s.t + A.toll; s.events.push('alarm'); }
   }
+  let k = 0;
+  if (s.alarmOn) {
+    if (s.t >= s.alarmEnd) { s.alarmOn = false; s.events.push('alarmend'); }
+    else {
+      k = Math.max(0, Math.min(1, (s.t - (s.alarmEnd - A.dur)) / A.ramp, (s.alarmEnd - s.t) / A.ramp));
+      if (s.t >= s.tollT) { s.tollT = s.t + A.toll; s.events.push('toll'); }
+    }
+  }
+  s.alarm = k;
+}
+
+// Сумеречное стадо (maps with `herd`): every CONFIG.herd.every seconds a herd of twilight stags crosses the field
+// in a few passes. Each pass marks a horizontal lane through the hero first (s.herd.go), then the stags gallop
+// along it from off screen: foes in the way are trampled, the hero is hurt once if caught. Not during the finale.
+function herdSystem(s, dt) {
+  const H = CONFIG.herd, h = s.hero;
+  if (!s.herdLeft && !s.herd && s.t >= s.herdT) {
+    s.herdT = s.t + H.every;
+    if (!(s.finale && !s.endless)) { s.herdLeft = H.waves; s.herdNext = s.t; s.herdEv = 0; s.events.push('herd'); }
+  }
+  if (!s.herd && s.herdLeft > 0 && s.t >= s.herdNext) {   // mark the next lane
+    s.herdLeft--;
+    s.herd = { id: ++s.herdN, y: h.y + (s.rng() * 2 - 1) * H.aim, dir: s.rng() < 0.5 ? -1 : 1, go: s.t + H.warn, deer: null, hit: false };
+    s.events.push('herdwarn');
+  }
+  const g = s.herd;
+  if (!g || s.t < g.go) return;
+  if (!g.deer) {   // the stags burst in from beyond the edge of the screen, in three loose rows
+    const L = s.view.w / 2 + H.edge, row = H.half - H.r * 0.8;
+    g.x0 = h.x - g.dir * L; g.x1 = h.x + g.dir * L; g.deer = [];
+    for (let i = 0; i < H.n; i++) g.deer.push({ x: g.x0 - g.dir * (i * H.spread / H.n + s.rng() * 8), y: g.y + ((i % 3) - 1) * row + (s.rng() - 0.5) * 3, ph: s.rng() * 4 });
+    s.events.push('herdgo');
+  }
+  const src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  let left = 0;
+  for (const d of g.deer) {
+    d.x += g.dir * H.speed * dt;
+    if (g.dir * (d.x - g.x1) > 0) continue;
+    left++;
+    if (!g.hit && h.iframes <= 0 && Math.abs(h.x - d.x) < H.r + h.r && Math.abs(h.y - d.y) < H.r * 0.8 + h.r) { hurtHero(s, H.hurt); g.hit = true; }
+    forEnemiesNear(s, d.x, d.y, H.r, e => {
+      if (e.herdHit === g.id || (!e.prop && ENEMIES[e.type].thief)) return;
+      e.herdHit = g.id;
+      const dmg = e.boss ? e.maxHp * H.boss : e.elite ? e.maxHp * H.elite : e.hp * 2 + 50;
+      damageEnemy(s, e, dmg, g.dir, 0, H.kb);
+      if (e.dead && !e.boss && !e.elite && !e.prop) { s.trampled++; s.herdEv++; }
+    });
+  }
+  s.dmgSrc = src;
+  if (left) return;
+  s.herd = null; s.herdNext = s.t + H.gap;
+  if (!s.herdLeft) { s.herds++; s.herdBest = Math.max(s.herdBest, s.herdEv); s.events.push('herdend'); }
+}
+
+// Прилив (maps with `tide`): every CONFIG.tide.every seconds the mire swells for a while (s.tide 0..1 scales the pools
+// in bogAt), and drowned climb out of the pools nearest the hero. Not during the Dusk Lord's finale.
+function tideSystem(s, dt) {
+  const T = CONFIG.tide, h = s.hero;
+  if (!s.tideOn && s.t >= s.tideT) {
+    s.tideT = s.t + T.every;
+    if (!(s.finale && !s.endless)) {
+      s.tideOn = true; s.tideEnd = s.t + T.dur;
+      s.events.push('tide');
+      if (!MAPS[s.mapId].bog) return;   // no mire here to rise from
+      const B = CONFIG.bog, hx = Math.floor(h.x / B.cell), hy = Math.floor(h.y / B.cell), pools = [];
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+        const p = bogPool(s, hx + i, hy + j);
+        if (!p) continue;
+        const d = Math.hypot(p.x - h.x, p.y - h.y);
+        if (d > T.near + p.r && d < T.far) pools.push([d, p]);
+      }
+      pools.sort((a, b) => a[0] - b[0]);
+      for (const [, p] of pools.slice(0, T.rise)) {
+        const c = spawnEnemy(s, 'drowned', p.x, p.y);
+        c.risen = true; c.riseT = B.riseT;
+      }
+    }
+  }
+  let k = 0;
+  if (s.tideOn) {
+    if (s.t >= s.tideEnd) { s.tideOn = false; s.events.push('tideend'); }
+    else k = Math.max(0, Math.min(1, (s.t - (s.tideEnd - T.dur)) / T.ramp, (s.tideEnd - s.t) / T.ramp));
+  }
+  s.tide = k;
+}
+
+// Метель (maps with `blizzard`): every CONFIG.blizzard.every seconds the wind rises for a while, left or right.
+// s.wind is its strength with sign; the hero's step adds it, loose crystals and floating enemies are carried along.
+// Not during the Dusk Lord's finale.
+function blizzardSystem(s, dt) {
+  const B = CONFIG.blizzard;
+  if (!s.windOn && s.t >= s.windT) {
+    s.windT = s.t + B.every;
+    if (!(s.finale && !s.endless)) {
+      s.windOn = true; s.windEnd = s.t + B.dur; s.windDir = s.rng() < 0.5 ? -1 : 1;
+      s.events.push('blizzard');
+    }
+  }
+  let k = 0;
+  if (s.windOn) {
+    if (s.t >= s.windEnd) { s.windOn = false; s.events.push('blizzardend'); }
+    else k = Math.max(0, Math.min(1, (s.t - (s.windEnd - B.dur)) / B.ramp, (s.windEnd - s.t) / B.ramp));
+  }
+  s.wind = k * s.windDir;
+  if (!s.wind) return;
+  for (const g of s.gems) if (!g.mag) g.x += s.wind * B.gems * dt;
+  for (const e of s.enemies) if (!e.boss && !e.dead && ENEMIES[e.type].float) e.x += s.wind * B.push * B.floaters * dt;
+}
+
+// Огненный дождь (maps with `meteors`): a shower of burning stones every CONFIG.meteor.every seconds.
+// Each stone marks its spot first; about half aim where the hero is heading. Not during the Dusk Lord's finale.
+function meteorSystem(s, dt) {
+  const M = CONFIG.meteor, h = s.hero;
+  if (!s.raining && s.t >= s.rainT) {
+    s.rainT = s.t + M.every;
+    if (s.finale && !s.endless) return;
+    s.raining = true; s.rainEnd = s.t + M.dur; s.rainAcc = 0.6; s.rainHit = false;
+    s.events.push('rain');
+  }
+  if (!s.raining) return;
+  if (s.t >= s.rainEnd) {
+    s.raining = false; s.rains++;
+    if (!s.rainHit) s.rainsDry++;
+    s.events.push('rainend');
+    return;
+  }
+  s.rainAcc += dt * M.rate;
+  while (s.rainAcc >= 1) {
+    s.rainAcc -= 1;
+    let x, y;
+    const fy = h.y + CONFIG.bog.foot;   // stones land where the feet are
+    if (s.rng() < M.aim) {
+      const go = h.moving ? CONFIG.hero.speed * s.stats.speed * M.lead : 0;
+      x = h.x + h.dirX * go + (s.rng() - 0.5) * 18; y = fy + h.dirY * go + (s.rng() - 0.5) * 12;
+    } else {
+      const a = s.rng() * Math.PI * 2, d = 18 + s.rng() * M.spread;
+      x = h.x + Math.cos(a) * d; y = fy + Math.sin(a) * d * 0.8;
+    }
+    s.hazards.push({ kind: 'meteor', x, y, vx: 0, vy: 0, r: M.r, dmg: M.hurt, t: 0, life: M.fall, seed: s.rng() });
+  }
+}
+
+// a stone lands: hurts whoever stands inside the marked oval, then smoulders
+function meteorLand(s, z) {
+  const M = CONFIG.meteor, h = s.hero;
+  const dx = (h.x - z.x) / (z.r + h.r * 0.5), dy = (h.y + CONFIG.bog.foot - z.y) / ((z.r + h.r * 0.5) * 0.62);
+  if (dx * dx + dy * dy < 1 && h.iframes <= 0) { hurtHero(s, z.dmg); s.rainHit = true; }
+  const src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  forEnemiesNear(s, z.x, z.y, z.r, e => {
+    const q = Math.hypot(e.x - z.x, e.y - z.y) || 1;
+    damageEnemy(s, e, M.foe, (e.x - z.x) / q, (e.y - z.y) / q, 70);
+  });
+  s.dmgSrc = src;
+  s.hazards.push({ kind: 'ember', x: z.x, y: z.y, vx: 0, vy: 0, r: M.ember.r, dmg: M.ember.dmg, t: 0, life: M.ember.life, seed: z.seed });
+  addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.1, c: '#ffa030', t: 0, life: 0.4 });
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + z.seed * 6, v = 30 + s.rng() * 40;
+    addFx(s, { type: 'spark', x: z.x, y: z.y - 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 35, c: i % 2 ? '#ffa030' : '#ffe890', t: 0, life: 0.45 + s.rng() * 0.3 });
+  }
+  s.events.push(Math.hypot(h.x - z.x, h.y - z.y) < M.near ? 'meteornear' : 'meteor');
+}
+
+// Обвал (maps with `cavein`): the roof cracks over where the hero is heading, then comes down on whoever is still there
+// and leaves a heap of rock to go round. Not during the Dusk Lord's finale.
+function caveSystem(s, dt) {
+  const C = CONFIG.cavein, h = s.hero;
+  if (s.mounds.length) {
+    for (const m of s.mounds) m.t += dt;
+    if (s.mounds.some(m => m.t >= m.life)) s.mounds = s.mounds.filter(m => m.t < m.life);
+  }
+  if (!s.cave && s.t >= s.caveT) {
+    s.caveT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const go = h.moving ? CONFIG.hero.speed * s.stats.speed * C.lead : 0, a = s.rng() * Math.PI * 2, o = s.rng() * C.off;
+    s.cave = { x: h.x + h.dirX * go + Math.cos(a) * o, y: h.y + CONFIG.bog.foot + h.dirY * go + Math.sin(a) * o * C.squash, r: C.r, t: 0, life: C.warn, seed: s.rng() };
+    s.events.push('caveup');
+  }
+  const c = s.cave;
+  if (!c) return;
+  c.t += dt;
+  if (c.t >= c.life) { s.cave = null; caveLand(s, c); }
+}
+
+// the roof comes down: hurts the hero and crushes the foes inside the oval, then the heap settles there
+function caveLand(s, c) {
+  const C = CONFIG.cavein, h = s.hero;
+  const inside = (x, y, pad) => { const dx = (x - c.x) / (c.r + pad), dy = (y - c.y) / ((c.r + pad) * C.squash); return dx * dx + dy * dy < 1; };
+  if (inside(h.x, h.y + CONFIG.bog.foot, h.r * 0.5) && h.iframes <= 0) { hurtHero(s, C.hurt); s.caveHits++; }
+  const k0 = s.kills, src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  forEnemiesNear(s, c.x, c.y, c.r, e => {
+    if (!inside(e.x, e.y, e.r * 0.5)) return;
+    const q = Math.hypot(e.x - c.x, e.y - c.y) || 1;
+    damageEnemy(s, e, C.foe, (e.x - c.x) / q, (e.y - c.y) / q, 90);
+  });
+  s.dmgSrc = src;
+  s.caves++; s.caveEv = s.kills - k0; s.caveKills += s.caveEv; s.caveBest = Math.max(s.caveBest, s.caveEv);
+  s.mounds.push({ x: c.x, y: c.y, r: C.mound.r, t: 0, life: C.mound.life, seed: c.seed });
+  addFx(s, { type: 'ring', x: c.x, y: c.y, r: c.r * 1.05, c: '#c8b8e8', t: 0, life: 0.5 });
+  for (let i = 0; i < 10; i++) {   // a cloud of dust over the whole oval
+    const a = i / 10 * Math.PI * 2 + c.seed * 6, d = c.r * (0.25 + 0.6 * ((i * 7) % 10) / 10);
+    addFx(s, { type: 'puff', x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * C.squash, r: 7 + (i % 3) * 2, t: 0, life: 0.6 + (i % 4) * 0.1 });
+  }
+  for (let i = 0; i < 10; i++) {   // and chips of rock and crystal flying off the heap
+    const a = i / 10 * Math.PI * 2 + c.seed * 3, v = 40 + s.rng() * 50;
+    addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 3 ? '#6a6480' : '#c8a8ff', t: 0, life: 0.5 + s.rng() * 0.3 });
+  }
+  s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
+}
+
+// Воронка (maps with `funnel`): the sand sings, then a funnel opens near the hero and drags walkers to its middle,
+// where common foes go under whole, elites are bitten and the hero burns. Not during the Dusk Lord's finale.
+function funnelSystem(s, dt) {
+  const C = CONFIG.funnel, h = s.hero;
+  if (!s.funnel && s.t >= s.funnelT) {
+    s.funnelT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.2 : s.rng() * Math.PI * 2;
+    const d = C.dist[0] + s.rng() * (C.dist[1] - C.dist[0]);
+    s.funnel = { x: h.x + Math.cos(a) * d, y: h.y + CONFIG.bog.foot + Math.sin(a) * d, t: 0, seed: s.rng(), ev: 0 };
+    s.events.push('funnelup');
+  }
+  const f = s.funnel;
+  if (!f) return;
+  const was = f.t, T = (f.t += dt) - C.warn;   // T: how long it has been open
+  if (was < C.warn && T >= 0) s.events.push('funnel');
+  if (T >= C.dur) {   // filled in: the sand lies still again
+    s.funnel = null; s.funnels++; s.funnelEv = f.ev; s.funnelKills += f.ev; s.funnelBest = Math.max(s.funnelBest, f.ev);
+    s.events.push('funnelshut');
+    return;
+  }
+  if (T < 0) return;
+  const k = Math.min(1, T / C.ramp, (C.dur - T) / C.fade), drag = (d, v) => v * k * (C.edge + (1 - C.edge) * (1 - d / C.r));
+  if (h.dashT <= 0) {   // a dash skims over it
+    const dx = f.x - h.x, dy = f.y - h.y - CONFIG.bog.foot, d = Math.hypot(dx, dy);
+    if (d < C.r && d > 0.5) { const m = Math.min(drag(d, C.pull) * dt, d); h.x += dx / d * m; h.y += dy / d * m; }
+    if (d < C.core && k > 0.5 && h.iframes <= 0) { hurtHero(s, C.hurt); s.funnelHits++; s.events.push('funnelburn'); }
+  }
+  forEnemiesNear(s, f.x, f.y, C.r, e => {
+    const def = ENEMIES[e.type];
+    if (e.boss || e.prop || e.sleep || def.float || def.ghost || (def.wobble && !def.whirl)) return;
+    const dx = f.x - e.x, dy = f.y - e.y - e.r * 0.6, d = Math.hypot(dx, dy);
+    if (d >= C.r) return;
+    if (d > 0.5) { const m = Math.min(drag(d, C.foe) * dt, d); e.x += dx / d * m; e.y += dy / d * m; }
+    if (d >= C.core || k < 0.5) return;
+    if (!e.elite) { e.swallowed = true; f.ev++; killEnemy(s, e); s.events.push('swallow'); return; }
+    if ((e.funT = (e.funT || 0) - dt) > 0) return;
+    e.funT = C.tick;
+    const src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    damageEnemy(s, e, C.bite, 0, 0, 0);
+    s.dmgSrc = src;
+    if (e.dead) { f.ev++; s.events.push('swallow'); }
+  });
+}
+
+// Рудоед: the nearest gem within reach that the hero is not already pulling in; looked for again every 0.3 s
+function gemTarget(s, e, E, dt) {
+  if (e.gem && (e.gem.mag || e.gem.gone || e.gem.spat)) e.gem = null;
+  if ((e.eatT = (e.eatT || 0) - dt) > 0 && e.gem) return e.gem;
+  e.eatT = 0.3;
+  let best = null, bd = E.range * E.range;
+  for (const g of s.gems) {
+    if (g.mag || g.spat) continue;
+    const d2 = (g.x - e.x) * (g.x - e.x) + (g.y - e.y) * (g.y - e.y);
+    if (d2 < bd) { bd = d2; best = g; }
+  }
+  return (e.gem = best);
+}
+
+// he swallows it: tougher with every point inside, and bigger past each stage
+function swallowGem(s, e, g, E) {
+  const i = s.gems.indexOf(g);
+  e.gem = null; e.eatT = 0;
+  if (i < 0) return;
+  s.gems.splice(i, 1); g.gone = true;
+  const add = Math.min(g.v * E.hp, E.hpMax - (e.fed || 0));   // big merged gems would make him a fortress otherwise
+  e.belly = (e.belly || 0) + g.v; e.fed = (e.fed || 0) + add; e.maxHp += add; e.hp += add;
+  s.gulped = (s.gulped || 0) + g.v;
+  let st = E.stages[0];
+  for (const S of E.stages) if (e.belly >= S[0]) st = S;
+  if ((e.spr || E.stages[0][1]) !== st[1]) {
+    e.r0 = e.r0 || e.r; e.spr = st[1]; e.r = e.r0 * st[2];
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.2, c: '#b4a6ee', t: 0, life: 0.4 });
+    s.events.push('gemgrow');
+  }
+  for (let k = 0; k < 3; k++) addFx(s, { type: 'spark', x: e.x + (s.rng() - 0.5) * 6, y: e.y - e.r, vx: (s.rng() - 0.5) * 30, vy: -20 - s.rng() * 25, c: k ? '#93d2ff' : '#b4a6ee', t: 0, life: 0.35 });
+  s.events.push('gulp');
+}
+
+// keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands
+function moundPush(s, o, foot, pad) {
+  const q = CONFIG.cavein.squash;
+  for (const m of s.mounds) {
+    const R = m.r + pad, dx = o.x - m.x, dy = (o.y + foot - m.y) / q, d2 = dx * dx + dy * dy;
+    if (d2 >= R * R) continue;
+    if (d2 < 1e-6) { o.x = m.x + R; continue; }
+    const k = R / Math.sqrt(d2);
+    o.x = m.x + dx * k; o.y = m.y - foot + dy * k * q;
+  }
+}
+
+// A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
+function guardianSlam(s, e, S) {
+  const h = s.hero;
+  if (Math.hypot(h.x - e.x, h.y - e.y) < S.r + h.r && h.iframes <= 0) hurtHero(s, e.dmg * S.mul);
+  addFx(s, { type: 'ring', x: e.x, y: e.y, r: S.r * 1.15, c: S.ring, t: 0, life: 0.55 });
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    addFx(s, { type: 'puff', x: e.x + Math.cos(a) * S.r * 0.8, y: e.y + 6 + Math.sin(a) * S.r * 0.6, r: 5, t: 0, life: 0.45 });
+  }
+  const L = S.leave;
+  if (L) for (let i = 0; i < L.n; i++) {
+    const a = (i / L.n + s.rng() * 0.2) * Math.PI * 2, d = S.r * (0.5 + s.rng() * 0.4);
+    const x = e.x + Math.cos(a) * d, y = e.y + 4 + Math.sin(a) * d * 0.7;
+    if (L.kind === 'frost') s.hazards.push({ kind: 'frost', x, y, vx: 0, vy: 0, r: L.r, dmg: 0, t: 0, life: L.life, slow: L.slow });
+    else s.hazards.push({ kind: 'ember', x, y, vx: 0, vy: 0, r: L.r, dmg: L.dmg, t: 0, life: L.life, seed: s.rng() });
+  }
+  const U = S.raise;
+  if (U) for (let i = 0; i < U.n; i++) {   // they climb out of the mire, and they do not get up a second time
+    const a = s.rng() * Math.PI * 2, c = spawnEnemy(s, U.type, e.x + Math.cos(a) * S.r * 0.7, e.y + Math.sin(a) * S.r * 0.5);
+    c.risen = true; c.riseT = CONFIG.bog.riseT;
+  }
+  s.events.push('slam');
+}
+
+// Костяной жрец keeps his distance, strafing like the casters. Every `every` s near the hero he stops and lays runes
+// between himself and the hero; after `windup` s the dead climb out of them (no more than `max` of his at once).
+function necroAct(s, e, dt, dx, dy, d, spd) {
+  const R = ENEMIES[e.type].raise;
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < R.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < R.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  if (e.raiseCd === undefined) e.raiseCd = R.first;
+  if (e.state === 'raise') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = null; e.raiseCd = R.every;
+    for (const r of e.runes) {
+      const m = spawnEnemy(s, R.type, r.x, r.y);
+      m.master = e.id; m.xp = R.xp; m.riseT = m.riseMax = R.rise;
+    }
+    e.runes = null;
+    s.events.push('raise');
+    return [0, 0];
+  }
+  if ((e.raiseCd -= dt) <= 0 && d < R.keep * 1.8) {
+    let have = 0;
+    for (const o of s.enemies) if (o.master === e.id && !o.dead) have++;
+    const n = Math.min(R.n, R.max - have);
+    if (n <= 0) { e.raiseCd = 1.5; return [vx, vy]; }
+    e.state = 'raise'; e.stateT = R.windup; e.runes = [];
+    const a0 = Math.atan2(dy, dx);
+    for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.8; e.runes.push({ x: e.x + Math.cos(a) * R.ring, y: e.y + Math.sin(a) * R.ring }); }
+    s.events.push('raiseup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+
+// Корнехват: walks up; near, on screen and with no root ring in the last `gap` s, it stands and drives its roots in
+// (state 'root'); at the end of that a ring of root tips marks where the hero stands (hazard 'roots'). Returns its velocity.
+function rootAct(s, e, dt, dx, dy, d, spd) {
+  const N = ENEMIES[e.type].snare, h = s.hero;
+  if (e.rootCd === undefined) e.rootCd = N.first;
+  if (e.state === 'root') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = null; e.rootCd = N.every * (0.85 + s.rng() * 0.3);
+    s.hazards.push({ kind: 'roots', x: h.x, y: h.y + CONFIG.bog.foot, vx: 0, vy: 0, r: N.r, dmg: e.dmg * N.hit, t: 0, life: N.warn + 0.7,
+      warn: N.warn, hold: N.hold, sprung: false, by: e.id, seed: s.rng() });
+    s.events.push('rootwarn');
+    return [0, 0];
+  }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.rootCd -= dt) <= 0 && d < N.near && !(s.t - (s.lastRoot || -99) < N.gap) && seen) {
+    e.state = 'root'; e.stateT = N.windup; s.lastRoot = s.t;
+    s.events.push('rootup');
+    return [0, 0];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+// a ring of root tips: after `warn` s the roots shoot up and hold a hero still standing in it (a dashing one slips by)
+function rootsStep(s, z) {
+  const h = s.hero;
+  if (z.sprung || z.t < z.warn) return;
+  z.sprung = true;
+  const dx = h.x - z.x, dy = h.y + CONFIG.bog.foot - z.y;
+  if (dx * dx + dy * dy < (z.r + h.r * 0.5) * (z.r + h.r * 0.5) && !(h.dashT > 0)) {
+    h.snareT = z.hold; h.pullT = 0;
+    if (h.iframes <= 0) hurtHero(s, z.dmg);
+    s.events.push('snared');
+  } else s.events.push('rootmiss');
+  addFx(s, { type: 'puff', x: z.x, y: z.y, r: 8, t: 0, life: 0.45 });
+}
+
+// Пепельный червь: under the ash it creeps toward the hero; near, it marks where the hero stands (the mound slides
+// there), bursts out after `warn` s, stays up to be beaten, sinks and burrows again. Returns its velocity.
+function wormAct(s, e, dt, dx, dy, d, spd) {
+  const B = ENEMIES[e.type].burrow, h = s.hero;
+  e.stateT -= dt;
+  if (e.state === 'under') {
+    if (e.stateT <= 0 && d < B.near) {
+      e.state = 'warn'; e.stateT = B.warn; e.wx = h.x; e.wy = h.y;
+      s.events.push('wormwarn');
+    }
+    return [dx / d * spd * B.dig, dy / d * spd * B.dig];
+  }
+  if (e.state === 'warn') {   // the mound slides under the mark
+    const mx = e.wx - e.x, my = e.wy - e.y, md = Math.hypot(mx, my);
+    if (e.stateT > 0) return md > 1 ? [mx / md * Math.min(spd * 3, md / Math.max(0.05, e.stateT)), my / md * Math.min(spd * 3, md / Math.max(0.05, e.stateT))] : [0, 0];
+    e.x = e.wx; e.y = e.wy; e.under = false; e.state = 'up'; e.stateT = B.up;
+    if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < B.r + h.r) hurtHero(s, e.dmg * B.hit);
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: B.r + 6, c: '#ff7a24', t: 0, life: 0.5 });
+    addFx(s, { type: 'puff', x: e.x, y: e.y + 3, r: 10, t: 0, life: 0.6 });
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, v = 40 + (i % 3) * 18;
+      addFx(s, { type: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 2 ? '#ffa030' : '#ffe890', t: 0, life: 0.6 });
+    }
+    s.events.push('erupt');
+    return [0, 0];
+  }
+  if (e.state === 'up') {
+    if (e.stateT <= 0) { e.state = 'dive'; e.stateT = B.dive; s.events.push('wormdive'); }
+    return [0, 0];
+  }
+  // dive: sinking back into the ash
+  if (e.stateT <= 0) {
+    e.state = 'under'; e.under = true; e.stateT = B.under[0] + (e.id % 5) / 4 * (B.under[1] - B.under[0]);
+    addFx(s, { type: 'puff', x: e.x, y: e.y + 3, r: 7, t: 0, life: 0.5 });
+  }
+  return [0, 0];
+}
+
+// Снежный йети: walks up; in range he stops, locks the lane toward the hero and heaves a snowball overhead (the lane
+// shows), then sets it rolling. The ball grows as it rolls, knocks the hero down and flattens every foe in its way.
+function yetiAct(s, e, dt, dx, dy, d, spd) {
+  const R = ENEMIES[e.type].roll;
+  if (e.rollCd === undefined) e.rollCd = R.first;
+  if (e.state === 'heave') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = 'toss'; e.stateT = R.rest;
+    const o = e.r + R.r[0];
+    s.hazards.push({ kind: 'snowball', x: e.x + e.cdx * o, y: e.y + e.cdy * o, vx: e.cdx * R.speed, vy: e.cdy * R.speed, r: R.r[0], t: 0, life: R.life,
+      dmg: e.dmg * R.hit, crush: R.crush * enemyHpMul(s), from: e.id, hit: [] });
+    addFx(s, { type: 'puff', x: e.x + e.cdx * o, y: e.y + e.cdy * o + 3, r: 6, t: 0, life: 0.4 });
+    s.events.push('roll');
+    return [0, 0];
+  }
+  if (e.state === 'toss') { if ((e.stateT -= dt) <= 0) e.state = null; return [0, 0]; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;   // only from where the hero can see him
+  if ((e.rollCd -= dt) <= 0 && d < R.range && d > R.near && seen && !(s.t - s.lastHeave < R.gap)) {
+    e.state = 'heave'; e.stateT = R.windup; e.cdx = dx / d; e.cdy = dy / d; s.lastHeave = s.t;
+    e.rollCd = R.every * (0.85 + (e.id % 4) * 0.1);
+    s.events.push('heave');
+    return [0, 0];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+
+// a snowball rolling down its lane: it grows, flattens foes (each once) and lanterns, and bursts on the hero
+function rollSnowball(s, z) {
+  const R = ENEMIES.yeti.roll, h = s.hero;
+  z.r = R.r[0] + (R.r[1] - R.r[0]) * Math.min(1, z.t / R.grow);
+  if (Math.floor(z.t / 0.14) !== Math.floor((z.t - 1 / 60) / 0.14)) addFx(s, { type: 'puff', x: z.x - z.vx * 0.12, y: z.y + z.r * 0.8, r: 1.5 + z.r * 0.15, t: 0, life: 0.35 });   // snow kicked up behind
+  const vl = Math.hypot(z.vx, z.vy) || 1;
+  forEnemiesNear(s, z.x, z.y, z.r, o => {
+    if (o.prop) { breakProp(s, o); return; }
+    if (o.id === z.from || z.hit.includes(o.id)) return;
+    z.hit.push(o.id);
+    if (o.sleep) wakeMimic(s, o);
+    o.hp -= z.crush; o.flash = 0.12;
+    if (!o.boss) { const sg = (o.y - z.y) * z.vx - (o.x - z.x) * z.vy >= 0 ? 1 : -1; o.kbx += -z.vy / vl * sg * 110; o.kby += z.vx / vl * sg * 110; }   // shoved aside, out of the lane
+    addFx(s, { type: 'num', x: o.x, y: o.y - o.r - 3, v: Math.round(z.crush), snow: true, t: 0, life: 0.6 });
+    s.events.push('crush');
+    if (o.hp <= 0) killEnemy(s, o);
+  });
+  const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+  if (z.t >= z.life || (h.iframes <= 0 && dx * dx + dy * dy < rr * rr)) {
+    const hit = z.t < z.life;
+    if (hit) hurtHero(s, z.dmg);
+    z.dead = true;
+    addFx(s, { type: 'puff', x: z.x, y: z.y, r: z.r * 1.3, t: 0, life: 0.5 });
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2, v = 30 + (i % 3) * 16;
+      addFx(s, { type: 'spark', x: z.x, y: z.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, c: i % 2 ? '#ffffff' : '#b9efff', t: 0, life: 0.5 });
+    }
+    s.events.push(hit ? 'snowhit' : 'snowburst');
+  }
+}
+
+// Болотный удильщик: keeps at a distance like a caster; ready, on screen and no other angler just cast, he locks the line
+// toward the hero while the lure blazes ('lure', the line shows), then casts the hook down it and waits ('reel') while it is out.
+function anglerAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].hook;
+  if (e.hookCd === undefined) e.hookCd = K.first;
+  if (e.state === 'lure') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    const [lx, ly] = lureAt(e, K);
+    s.hazards.push({ kind: 'hook', x: lx, y: ly, vx: e.cdx * K.speed, vy: e.cdy * K.speed, r: K.r, t: 0, life: 99, dmg: e.dmg * K.hit, from: e.id, mode: 'out', ox: lx, oy: ly });
+    e.state = 'reel';
+    s.events.push('hookcast');
+    return [0, 0];
+  }
+  if (e.state === 'reel') {   // the hook is out; it clears the state when it comes back or lets go
+    if (!s.hazards.some(z => z.kind === 'hook' && z.from === e.id && !z.dead)) { e.state = null; e.hookCd = K.every * (0.85 + (e.id % 4) * 0.1); }
+    return [0, 0];
+  }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < K.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.hookCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastHook < K.gap)) {
+    e.state = 'lure'; e.stateT = K.windup; e.cdx = dx / d; e.cdy = dy / d; s.lastHook = s.t;
+    s.events.push('hookup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// Барханный скорпион: close to the hero he stops and rears his tail; the spot it will come down on (where the hero
+// stood, no further than `reach`) is marked on the sand. After the windup the sting falls: a hero still within `r`
+// of the spot takes `mul` times his bite. Then a moment to recover, and he crawls on.
+function stingAct(s, e, dt, dx, dy, d, spd, vx, vy) {
+  const K = ENEMIES[e.type].sting, h = s.hero;
+  if (e.stingCd === undefined) e.stingCd = K.first;
+  if (e.state === 'sting') {
+    if ((e.stateT -= dt) > 0) return e.stateT < K.lunge ? [e.cdx * e.lungeV, e.cdy * e.lungeV] : [0, 0];   // the last instant: a lunge to the mark
+    e.state = 'recoil'; e.stateT = K.rest; e.stingCd = K.every;
+    if (Math.hypot(h.x - e.stx, h.y - e.sty) < K.r + h.r && h.iframes <= 0 && h.dashT <= 0) { hurtHero(s, e.dmg * K.mul); s.events.push('stung'); }
+    addFx(s, { type: 'puff', x: e.stx, y: e.sty + 2, r: 5, t: 0, life: 0.4 });
+    s.events.push('sting');
+    return [0, 0];
+  }
+  if (e.state === 'recoil') { if ((e.stateT -= dt) <= 0) e.state = null; return [0, 0]; }
+  if ((e.stingCd -= dt) <= 0 && d < K.near) {
+    // he aims where the hero will be if he keeps going: one who turns or stops is not there when the sting falls
+    const go = h.moving ? CONFIG.hero.speed * s.stats.speed * K.windup * K.lead : 0;
+    let mx = dx + h.dirX * go, my = dy + h.dirY * go, ml = Math.hypot(mx, my) || 1;
+    if (ml > K.reach) { mx *= K.reach / ml; my *= K.reach / ml; ml = K.reach; }
+    e.state = 'sting'; e.stateT = K.windup; e.cdx = mx / ml; e.cdy = my / ml;
+    e.stx = e.x + mx; e.sty = e.y + my; e.lungeV = Math.max(0, ml - K.stop) / K.lunge;
+    s.events.push('stingup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+const lureAt = (e, K) => [e.x + (e.cdx < 0 ? -K.lure[0] : K.lure[0]), e.y + K.lure[1]];
+
+// the hook in flight: out down its line to `len`, then back; on the hero it holds on while he is dragged in
+function hookStep(s, z, dt) {
+  const h = s.hero, e = s.enemies.find(o => o.id === z.from && !o.dead);
+  if (!e) { z.dead = true; return; }
+  const K = ENEMIES[e.type].hook, [lx, ly] = lureAt(e, K);
+  if (z.mode === 'out') {
+    const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+    if (h.iframes <= 0 && h.dashT <= 0 && dx * dx + dy * dy < rr * rr) {
+      z.mode = 'pull'; z.vx = z.vy = 0;
+      hurtHero(s, z.dmg);
+      const far = Math.hypot(e.x - h.x, e.y - h.y);
+      h.pullT = far / K.pull + 0.3; h.pullBy = e.id;
+      h.iframes = Math.max(h.iframes, h.pullT + 0.15);   // dragged, not mauled on the way
+      addFx(s, { type: 'ring', x: h.x, y: h.y, r: 12, c: '#eaffa8', t: 0, life: 0.35 });
+      s.events.push('hooked');
+    } else if (Math.hypot(z.x - z.ox, z.y - z.oy) >= K.len) { z.mode = 'back'; z.vx = z.vy = 0; }
+    return;
+  }
+  if (z.mode === 'pull') {
+    z.x = h.x; z.y = h.y - 2;
+    if (!(h.pullT > 0)) { z.mode = 'back'; }
+    return;
+  }
+  const bx = lx - z.x, by = ly - z.y, bd = Math.hypot(bx, by);   // reeling in
+  if (bd < K.back * dt + 1) { z.dead = true; return; }
+  z.x += bx / bd * K.back * dt; z.y += by / bd * K.back * dt;
+}
+
+// the priest is down: everything he raised falls apart
+function crumbleRaised(s, e) {
+  e.runes = null;
+  let n = 0;
+  for (const o of s.enemies) {
+    if (o.master !== e.id || o.dead) continue;
+    o.dead = true; n++;
+    addFx(s, { type: 'die', x: o.x, y: o.y, sprite: ENEMIES[o.type].sprite, flip: s.hero.x < o.x, t: 0, life: 0.3 });
+  }
+  addFx(s, { type: 'ring', x: e.x, y: e.y, r: 40, c: '#9dff6a', t: 0, life: 0.6 });
+  if (n) s.events.push('crumble');
+}
+
+// The Dusk Lord fights in three stages by health (L.phases). Left far behind, he steps through the shadows to the hero. 1: rings of orbs and wraith summons.
+// 2: adds a rush along a lane he shows first, ending in a burst of orbs. 3 (enraged): double rings, a spinning spiral of orbs, quicker
+// summons. A stage change stops him for a roar. Returns the velocity he moves at, or null to walk as usual.
+function lordAct(s, e, dt, ux, uy, d) {
+  const L = ENEMIES[e.type].lord, frac = e.hp / e.maxHp;
+  const stage = frac < L.phases[1] ? 3 : frac < L.phases[0] ? 2 : 1;
+  if (!e.stage) e.stage = 1;
+  if (stage > e.stage) {
+    e.stage = stage; e.enraged = stage === 3;
+    e.state = 'roar'; e.stateT = L.roar; e.actCd = Math.min(e.actCd, 0.4);
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 60, c: stage === 3 ? '#c58cff' : '#ff5a8a', t: 0, life: 0.8 });
+    s.events.push(stage === 3 ? 'enrage' : 'lordrise');
+  }
+  const pace = L.pace[e.stage - 1], R = L.rush, P = L.spin;
   if (e.summonCd === undefined) e.summonCd = L.summonEvery * 0.6;
   e.summonCd -= dt;
-  if (e.state === 'cast') {
-    e.stateT -= dt;
-    if (e.stateT <= 0) {
-      e.state = null; e.actCd = L.every * (enraged ? 0.7 : 1);
-      const off = s.rng() * Math.PI * 2;
-      const ring = (n, sp, o) => {
-        for (let i = 0; i < n; i++) {
-          const a = o + (i / n) * Math.PI * 2;
-          const c = Math.cos(a), sn = Math.sin(a);
-          s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false });
-        }
-      };
-      ring(L.n, L.speed, off);
-      if (enraged) ring(L.n, L.speed * 0.7, off + Math.PI / L.n);
-      s.events.push('volley');
-    }
-  } else if (e.actCd <= 0) { e.state = 'cast'; e.stateT = L.windup; }
-  if (e.summonCd <= 0) {
-    e.summonCd = L.summonEvery * (enraged ? 0.75 : 1);
-    for (let i = 0; i < L.summonN; i++) {
+  if (e.summonCd <= 0 && e.state !== 'rush') {
+    e.summonCd = L.summonEvery * (e.enraged ? 0.75 : 1);
+    const have = s.enemies.reduce((n, o) => n + (o.type === L.summon && !o.dead ? 1 : 0), 0), n = Math.min(L.summonN, L.summonMax - have);
+    for (let i = 0; i < n; i++) {
       const a = (i / L.summonN) * Math.PI * 2;
       spawnEnemy(s, L.summon, e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 20);
     }
     addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#9fe8ff', t: 0, life: 0.6 });
     s.events.push('summon');
   }
+  const orb = (a, sp) => {
+    const c = Math.cos(a), sn = Math.sin(a);
+    s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false });
+  };
+  const done = () => { e.state = null; e.actCd = L.every * pace; };
+  const St = L.step, h = s.hero;
+  if (!e.state) {   // left far behind for too long: he steps through the shadows to the hero
+    e.farT = d > St.far ? (e.farT || 0) + dt : 0;
+    if (e.farT > St.wait) {
+      e.state = 'fade'; e.stateT = St.fade; e.farT = 0; e.stepA = s.rng() * Math.PI * 2;
+      s.events.push('lordfade');
+      return [0, 0];
+    }
+  }
+  if (!e.state) {
+    if (e.actCd > 0) return null;
+    const plan = L.plans[e.stage - 1];
+    let act = plan[(e.actN = (e.actN || 0) + 1) % plan.length];
+    if (act === 'rush' && d > R.range) act = 'ring';
+    if (act === 'ring') { e.state = 'cast'; e.stateT = L.windup; }
+    else if (act === 'rush') { e.state = 'aim'; e.stateT = R.windup; e.cdx = ux; e.cdy = uy; s.events.push('lordaim'); }
+    else { e.state = 'spin'; e.stateT = P.lead + P.dur; e.spinA = Math.atan2(uy, ux); e.spinDir = e.actN % 2 ? 1 : -1; e.spinT = 0; s.events.push('lordspin'); }
+    return [0, 0];
+  }
+  e.stateT -= dt;
+  if (e.state === 'roar') { if (e.stateT <= 0) e.state = null; return [0, 0]; }
+  if (e.state === 'fade') {   // the spot he will step out at is marked beside the hero (stepA) while he fades
+    if (e.stateT <= 0) {
+      e.x = h.x + Math.cos(e.stepA) * St.dist; e.y = h.y + Math.sin(e.stepA) * St.dist;
+      e.state = 'emerge'; e.stateT = St.emerge; e.actCd = Math.max(e.actCd, St.emerge + 0.6);
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: 30, c: '#c58cff', t: 0, life: 0.6 });
+      s.events.push('lordstep');
+    }
+    return [0, 0];
+  }
+  if (e.state === 'emerge') { if (e.stateT <= 0) e.state = null; return [0, 0]; }
+  if (e.state === 'cast') {
+    if (e.stateT <= 0) {
+      const off = s.rng() * Math.PI * 2;
+      for (let i = 0; i < L.n; i++) orb(off + (i / L.n) * Math.PI * 2, L.speed);
+      if (e.enraged) for (let i = 0; i < L.n; i++) orb(off + Math.PI / L.n + (i / L.n) * Math.PI * 2, L.speed * 0.7);
+      s.events.push('volley');
+      done();
+    }
+    return [0, 0];
+  }
+  if (e.state === 'aim') {   // the lane is locked when he starts to aim
+    if (e.stateT <= 0) { e.state = 'rush'; e.stateT = R.len / R.speed; s.events.push('lordrush'); }
+    return [0, 0];
+  }
+  if (e.state === 'rush') {
+    if (Math.floor(e.stateT * 14) !== Math.floor((e.stateT + dt) * 14)) addFx(s, { type: 'puff', x: e.x - e.cdx * 8, y: e.y + 8, r: 4, t: 0, life: 0.4 });
+    if (e.stateT <= 0) {
+      e.state = 'rest'; e.stateT = R.rest;
+      const off = Math.atan2(e.cdy, e.cdx) + Math.PI / R.burst;
+      for (let i = 0; i < R.burst; i++) orb(off + (i / R.burst) * Math.PI * 2, L.speed * 0.8);
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: 34, c: '#ff5a8a', t: 0, life: 0.5 });
+      s.events.push('volley');
+    }
+    return [e.cdx * R.speed, e.cdy * R.speed];
+  }
+  if (e.state === 'rest') { if (e.stateT <= 0) done(); return [0, 0]; }
+  if (e.state === 'spin') {   // after a short lead, two arms of orbs sweep round him
+    if (e.stateT < P.dur) {
+      e.spinA += P.turn * e.spinDir * dt;
+      if ((e.spinT -= dt) <= 0) {
+        e.spinT += P.rate;
+        for (let i = 0; i < P.arms; i++) orb(e.spinA + (i / P.arms) * Math.PI * 2, P.speed);
+      }
+    }
+    if (e.stateT <= 0) done();
+    return [0, 0];
+  }
+  return null;
 }
 
 function hurtHero(s, dmg) {
   const h = s.hero;
   h.hp -= Math.max(1, dmg - s.stats.armor); h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+  if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
 }
 
@@ -385,10 +1387,18 @@ function hazardSystem(s, dt) {
   for (const z of s.hazards) {
     if (z.dead) continue;
     z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
+    if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
+    if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
+    if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
+    if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
       if (dx * dx + dy * dy < z.r * z.r) { h.chill = z.slow; h.chillT = 0.25; }
+      continue;
+    }
+    if (z.kind === 'ember') {   // smouldering patch: burns while the hero stands in it (hurt frames pace the ticks)
+      if (z.t > 0.3 && h.iframes <= 0 && dx * dx + dy * dy < z.r * z.r) hurtHero(s, z.dmg);
       continue;
     }
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
@@ -400,32 +1410,102 @@ function hazardSystem(s, dt) {
 
 function clearHazards(s, x, y, r) {
   for (const z of s.hazards) {
-    if (z.dead || Math.hypot(z.x - x, z.y - y) > r) continue;
+    if (z.dead || z.kind === 'meteor' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone cannot be stopped
     z.dead = true;
+    if (z.kind === 'hook' && z.mode === 'pull') s.hero.pullT = 0;   // the line snaps
     addFx(s, { type: 'puff', x: z.x, y: z.y, r: 3, t: 0, life: 0.3 });
   }
 }
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
+  if (e.prop) { breakProp(s, e); return; }
+  if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
-  dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
+  dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
+    * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
+  const armor = ENEMIES[e.type].armor;
+  if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
+  if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp + (e.ward || 0)));
+  const full = dmg;
+  if (e.trait === 'ward') {   // the shield soaks the hit first
+    e.wardT = 0;
+    if (e.ward > 0) {
+      const a = Math.min(e.ward, dmg);
+      e.ward -= a; dmg -= a;
+      if (e.ward <= 0) { e.ward = 0; addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.4, c: '#9cc8ff', t: 0, life: 0.45 }); s.events.push('wardbreak'); }
+    }
+  }
   e.hp -= dmg; e.flash = 0.1;
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
-  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, crit, t: 0, life: crit ? 0.8 : 0.6 });
+  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
   if (e.hp <= 0) killEnemy(s, e);
 }
 
 function killEnemy(s, e) {
-  e.dead = true; s.kills++;
+  const rise = ENEMIES[e.type].rise;
+  if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
+    e.dead = true;
+    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0 } });
+    addFx(s, { type: 'die', how: 'sink', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
+    addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * 1.4, t: 0, life: 0.4 });
+    s.events.push('sink');
+    return;
+  }
+  e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (e.trait) {
+    if (!s.eliteKinds.includes(e.trait)) s.eliteKinds.push(e.trait);
+    if (e.trait === 'volatile') {   // bursts into a ring of slow orbs
+      const T = CONFIG.elite.traits.volatile, off = s.rng() * Math.PI * 2;
+      for (let i = 0; i < T.orbs; i++) {
+        const a = off + i / T.orbs * Math.PI * 2;
+        s.hazards.push({ x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 6, vx: Math.cos(a) * T.speed, vy: Math.sin(a) * T.speed, r: T.r, dmg: Math.round(e.dmg * T.dmg), t: 0, life: T.life, dead: false });
+      }
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: 30, c: '#ff6e5e', t: 0, life: 0.5 });
+      s.events.push('burst');
+    }
+  }
+  if (ENEMIES[e.type].raise) crumbleRaised(s, e);
+  if (e.burnT > 0) spreadFire(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
-  dropGem(s, e.x, e.y, e.xp);
-  const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost;
+  dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
+  const eat = ENEMIES[e.type].eat;
+  if (eat && e.belly > 0) {   // Рудоед bursts: all he swallowed comes back, and more, scattered round him
+    const tot = e.belly * eat.back, n = Math.min(8, Math.max(2, Math.ceil(e.belly / 3)));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + s.rng(), d = 6 + s.rng() * 10;
+      dropGem(s, e.x + Math.cos(a) * d, e.y + Math.sin(a) * d * 0.8, tot / n).spat = true;   // no other glutton will touch these
+    }
+    s.gemsBack = (s.gemsBack || 0) + tot;
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#93d2ff', t: 0, life: 0.45 });
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; addFx(s, { type: 'spark', x: e.x, y: e.y - 3, vx: Math.cos(a) * 55, vy: Math.sin(a) * 40 - 30, c: ['#93d2ff', '#8af06c', '#ff6e5e', '#b4a6ee'][k % 4], t: 0, life: 0.5 }); }
+    s.events.push('gemburst');
+  }
+  const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
   if (fr) s.hazards.push({ kind: 'frost', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: fr.r, dmg: 0, t: 0, life: fr.life, slow: fr.slow });
+  if (bu) s.hazards.push({ kind: 'ember', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: bu.r, dmg: bu.dmg, t: 0, life: bu.life, seed: s.rng() });
   if (sp) for (let i = 0; i < sp.n; i++) {
     const a = (i / sp.n) * Math.PI * 2 + s.rng(), c = spawnEnemy(s, sp.into, e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3);
     c.kbx = Math.cos(a) * 140; c.kby = Math.sin(a) * 140; c.flash = 0.15;
+  }
+  const mi = ENEMIES[e.type].mimic;
+  if (mi) {   // the false lantern spills its gold
+    for (let i = 0; i < mi.coins; i++) {
+      const a = (i / mi.coins) * Math.PI * 2 + s.rng();
+      s.pickups.push({ kind: 'coin', x: e.x + Math.cos(a) * 7, y: e.y + Math.sin(a) * 7, v: mi.coin[0] + Math.floor(s.rng() * (mi.coin[1] - mi.coin[0] + 1)) });
+    }
+    propFind(s, e.x, e.y - 4);   // and whatever the lantern it pretended to be would have held
+    s.mimicsDown = (s.mimicsDown || 0) + 1;
+  }
+  if (ENEMIES[e.type].thief) {   // the hoard spills out
+    const T = CONFIG.thief;
+    for (let i = 0; i < T.coins; i++) {
+      const a = (i / T.coins) * Math.PI * 2 + s.rng();
+      s.pickups.push({ kind: 'coin', x: e.x + Math.cos(a) * 7, y: e.y + Math.sin(a) * 7, v: T.coin[0] + Math.floor(s.rng() * (T.coin[1] - T.coin[0] + 1)) });
+    }
+    s.thievesCaught++;
+    s.events.push('thiefdown');
   }
   const G = CONFIG.gold;
   if (e.boss || e.elite) s.pickups.push({ kind: 'coin', x: e.x + 8, y: e.y + 4, v: e.boss ? G.boss : G.elite });
@@ -433,12 +1513,13 @@ function killEnemy(s, e) {
   if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
-  } else if (s.rng() < CONFIG.potionChance) {
+    if (e.boss) s.bossKills++;
+  } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
   } else if (s.rng() < CONFIG.magnetChance) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
-  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
+  addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3 });   // a funnel's catch goes under
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   const col = ENEMY_BLOOD[e.type] || '#fff';
   for (let i = 0; i < (e.boss ? 24 : 5); i++) {
@@ -450,14 +1531,17 @@ function killEnemy(s, e) {
 
 // Beating the Dusk Lord: dawn breaks, every remaining foe fades, bonus gold.
 function winRun(s, lord) {
+  const again = s.won;   // in Вечная ночь the Lord comes back; beating him again clears the field but the night goes on
   s.won = true;
+  if (again) s.lordsDown++;
   addGold(s, CONFIG.finale.gold);
   clearHazards(s, s.hero.x, s.hero.y, 1e9);
+  s.risers = [];
   for (const e of s.enemies) {
     if (e === lord || e.dead) continue;
     e.dead = true;
     if (Math.abs(e.x - s.hero.x) < s.view.w && Math.abs(e.y - s.hero.y) < s.view.h)
-      addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
+      addFx(s, { type: 'die', how: 'fade', x: e.x, y: e.y, sprite: ENEMIES[e.type].mimic ? mimicSprite(s) : ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
   }
   addFx(s, { type: 'die', x: lord.x, y: lord.y, sprite: ENEMIES[lord.type].sprite, flip: s.hero.x < lord.x, t: 0, life: 1.2 });
   addFx(s, { type: 'ring', x: lord.x, y: lord.y, r: 120, c: '#ffe48a', t: 0, life: 1.2 });
@@ -465,19 +1549,122 @@ function winRun(s, lord) {
     const a = s.rng() * Math.PI * 2, v = 30 + s.rng() * 90;
     addFx(s, { type: 'spark', x: lord.x, y: lord.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 2 ? '#ffe48a' : '#c58cff', t: 0, life: 0.8 + s.rng() * 0.6 });
   }
-  s.events.push('victory');
+  s.events.push(again ? 'lorddown' : 'victory');
+}
+
+// Вечная ночь: after the win the player may stay. The night turns crimson, swarms, elites and guardians
+// come back, everything keeps growing on the same curves, and the Lord returns every CONFIG.endless.lordEvery.
+function enterEndless(s) {
+  if (!s.won || s.endless) return false;
+  s.endless = true; s.over = false; s.endlessFrom = s.t;
+  s.nextSwarm = s.t + CONFIG.endless.swarmIn; s.nextElite = s.t + CONFIG.endless.eliteIn;
+  s.nextBoss = s.t + CONFIG.endless.bossIn; s.nextLord = s.t + CONFIG.endless.lordEvery;
+  s.events.push('endless');
+  return true;
 }
 
 const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
-  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff' };
+  ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
+  cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
+  mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
+  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
+
+// Дух-волк: each wolf picks an enemy within `range` of the hero, the ones closest to the hero first (no two on one prey),
+// runs it down and bites every `cd` seconds; the evolved pack's bites also tear at whoever stands close.
+// Прыжок: a wolf whose prey is `min`..`max` away springs onto it over `t` s (it homes on the prey in the air) and
+// the landing hits everyone within `r` for `dmg` × a bite; then it waits `cd` s (Песочные часы shorten it)
+const WOLF = { leap: { min: 18, max: 60, t: 0.26, cd: 2.2, r: 13, dmg: 1.5, kb: 70 } };
+function familiarAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, n = ws.count, leash = ws.range;
+  w.pets = w.pets || [];
+  while (w.pets.length < n) w.pets.push({ x: h.x - h.facing * 8, y: h.y + 4, cd: 0.25 * w.pets.length, tgt: 0, face: h.facing, bite: 0, run: false });
+  if (w.pets.length > n) w.pets.length = n;
+  const taken = new Set();
+  for (let i = 0; i < n; i++) {
+    const p = w.pets[i];
+    if (p.cd > 0) p.cd -= dt;
+    if (p.bite > 0) p.bite -= dt;
+    if (p.lcd > 0) p.lcd -= dt;
+    if (p.leap) { leapStep(s, p, ws, dt); if (p.leap) { taken.add(p.leap.id); continue; } }
+    if (Math.hypot(p.x - h.x, p.y - h.y) > leash * 3) { p.x = h.x - h.facing * 8; p.y = h.y + 4; p.tgt = 0; }   // lost: back at heel
+    let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead && !e.under && !e.sleep) : null;
+    if (t && (taken.has(t.id) || Math.hypot(t.x - h.x, t.y - h.y) > leash * 1.3)) t = null;
+    if (!t) {
+      let bd = 1e9;
+      for (const e of s.enemies) {
+        if (e.dead || e.under || e.sleep || taken.has(e.id) || e.riseT > 0) continue;
+        const dh = Math.hypot(e.x - h.x, e.y - h.y);
+        if (dh > leash) continue;
+        const d = dh + Math.hypot(e.x - p.x, e.y - p.y) * 0.35;   // guard the hero first, then what is close at paw
+        if (d < bd) { bd = d; t = e; }
+      }
+      p.tgt = t ? t.id : 0;
+    }
+    let gx, gy, spd = ws.speed;
+    if (t) { taken.add(t.id); gx = t.x; gy = t.y; }
+    else {   // nothing to hunt: trot at the hero's side
+      const a = (i / n) * Math.PI * 2 + s.t * 0.5;
+      gx = h.x - h.facing * 10 + Math.cos(a) * 7; gy = h.y + 5 + Math.sin(a) * 4;
+    }
+    const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1, reach = t ? t.r + 3 : 1.5;
+    const L = WOLF.leap;
+    if (t && !(p.lcd > 0) && d >= L.min && d <= L.max) {   // spring onto the prey
+      p.leap = { id: t.id, k: 0, x0: p.x, y0: p.y, tx: t.x, ty: t.y };
+      p.face = dx > 0 ? 1 : -1; p.run = true;
+      s.events.push('leap');
+      continue;
+    }
+    p.run = d > reach;
+    if (p.run) {
+      const m = Math.min(d - reach * 0.6, spd * dt);
+      p.x += dx / d * m; p.y += dy / d * m;
+      if (Math.abs(dx) > 0.5) p.face = dx > 0 ? 1 : -1;
+    }
+    if (t && d <= reach + 1.5 && p.cd <= 0) {
+      p.cd = ws.cd * st.cd; p.bite = 0.16;
+      const dmg = ws.dmg * (1 + st.petMight);   // Хозяйка стаи: wolves bite harder
+      damageEnemy(s, t, dmg, dx / d, dy / d, 55);
+      if (ws.cleave) forEnemiesNear(s, t.x, t.y, ws.cleave * st.area, e => {
+        if (e === t) return;
+        const q = Math.hypot(e.x - t.x, e.y - t.y) || 1;
+        damageEnemy(s, e, dmg * 0.6, (e.x - t.x) / q, (e.y - t.y) / q, 30);
+      });
+      s.events.push('bite');
+    }
+  }
+}
+
+// a wolf in mid-leap: it flies on an arc towards its prey (following it if it moves) and lands with a blow
+function leapStep(s, p, ws, dt) {
+  const L = WOLF.leap, J = p.leap, st = s.stats;
+  const t = s.enemies.find(e => e.id === J.id && !e.dead);
+  if (t) { J.tx = t.x; J.ty = t.y; }   // a prey that died mid-leap: land where it was
+  J.k = Math.min(1, J.k + dt / L.t);
+  const k = J.k, q = 1 - (1 - k) * (1 - k);   // fast off the ground, settling at the end
+  p.x = J.x0 + (J.tx - J.x0) * q; p.y = J.y0 + (J.ty - J.y0) * q;
+  p.hop = Math.sin(Math.PI * k) * 10;
+  if (Math.abs(J.tx - J.x0) > 0.5) p.face = J.tx > J.x0 ? 1 : -1;
+  if (k < 1) return;
+  p.leap = null; p.hop = 0; p.run = false; p.bite = 0.16;
+  p.lcd = L.cd * st.cd; p.cd = Math.min(p.cd, ws.cd * st.cd * 0.5);
+  if (t) p.tgt = t.id;
+  const dmg = ws.dmg * (1 + st.petMight) * L.dmg, R = L.r * st.area;
+  forEnemiesNear(s, p.x, p.y, R, e => {
+    if (e.sleep || e.under) return;
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg, dx / d, dy / d, L.kb);
+  });
+  addFx(s, { type: 'pounce', x: p.x, y: p.y, r: R, moon: !!ws.cleave, t: 0, life: 0.34 });
+  s.events.push('pounce');
+}
 
 function nearestEnemies(s, n) {
   const h = s.hero, maxD = Math.hypot(s.view.w, s.view.h) / 2;
   const list = [];
   for (const e of s.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.under || e.sleep) continue;   // a worm under the ash, a false lantern asleep
     const d = Math.hypot(e.x - h.x, e.y - h.y);
     if (d < maxD) list.push([d, e]);
   }
@@ -488,7 +1675,7 @@ function nearestEnemies(s, n) {
 function nearestTo(s, x, y, r, skip) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
-    if (skip && skip.has(e.id)) return;
+    if (e.prop || e.sleep || (skip && skip.has(e.id))) return;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < bd) { bd = d; best = e; }
   });
@@ -498,7 +1685,8 @@ function nearestTo(s, x, y, r, skip) {
 function weaponSystem(s, dt) {
   const h = s.hero, st = s.stats;
   for (const w of s.weapons) {
-    const ws = w.st;
+    const ws = w.st, n0 = s.projectiles.length;
+    s.dmgSrc = w.id;
     switch (WEAPONS[w.id].kind || w.id) {
       case 'bolt': {
         w.cd -= dt;
@@ -533,7 +1721,7 @@ function weaponSystem(s, dt) {
       case 'lightning': {
         w.cd -= dt;
         if (w.cd > 0) break;
-        const vis = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2);
+        const vis = s.enemies.filter(e => !e.dead && !e.under && !e.sleep && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2);
         if (!vis.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
         for (let i = 0; i < ws.count && vis.length; i++) {
@@ -542,12 +1730,13 @@ function weaponSystem(s, dt) {
           addFx(s, { type: 'zap', x: tx, y: ty, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
           const struck = new Set();
           forEnemiesNear(s, tx, ty, ws.splash * st.area, e => { struck.add(e.id); damageEnemy(s, e, ws.dmg, 0, 0, 0); });
-          // evolved: the bolt jumps on to nearby enemies
+          // evolved: the bolt jumps on to nearby enemies; Заклинатель бурь's bolts jump `zapChain` more times, and harder
           let fx = tx, fy = ty;
-          for (let c = 0; c < (ws.chain || 0); c++) {
+          const jumps = (ws.chain || 0) + (st.zapChain || 0), arc = Math.min(1, 0.7 + (st.zapArc || 0));
+          for (let c = 0; c < jumps; c++) {
             let best = null, bd = 45;
             forEnemiesNear(s, fx, fy, 45, e => {
-              if (struck.has(e.id)) return;
+              if (e.prop || struck.has(e.id)) return;
               const d = Math.hypot(e.x - fx, e.y - fy);
               if (d < bd) { bd = d; best = e; }
             });
@@ -555,20 +1744,32 @@ function weaponSystem(s, dt) {
             struck.add(best.id);
             addFx(s, { type: 'zap', x: best.x, y: best.y, fromX: fx, fromY: fy, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
             fx = best.x; fy = best.y;
-            damageEnemy(s, best, ws.dmg * 0.7, 0, 0, 0);
+            damageEnemy(s, best, ws.dmg * arc, 0, 0, 0);
           }
         }
         s.events.push('zap');
         break;
       }
       case 'orbit': {
-        const R = ws.radius * st.area;
+        // Взмах: every so often the blades fling out to a wide ring and come back, cutting all the way
+        const P = ORBIT.swing;
+        const often = 1 + (st.bladeSwing || 0);   // Танцовщица клинков: the swing comes round twice as often
+        if (w.swingT === undefined) w.swingT = P.first / often;
+        let ext = 0;
+        if (w.swing !== undefined && w.swing !== null) {
+          w.swing += dt;
+          const t = w.swing;
+          ext = t < P.out ? Math.sin(t / P.out * Math.PI / 2) : Math.max(0, Math.cos((t - P.out) / P.back * Math.PI / 2));
+          if (t >= P.out + P.back) { w.swing = null; w.swingT = Math.max(0.1, (P.every * st.cd + P.out + P.back) / often - P.out - P.back); ext = 0; }
+        } else if ((w.swingT -= dt) <= 0) { w.swing = 0; s.events.push('bladeswing'); }
+        w.ext = ext;
+        const R0 = ws.radius * st.area, R1 = R0 * (1 + (ws.reach || P.reach) * ext);
         w.blades.length = 0;
-        for (let i = 0; i < ws.count; i++) {
-          const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2;
+        for (let i = 0; i < ws.count; i++) {   // every other blade flies out; the rest keep guarding the hero
+          const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2, R = i % 2 ? R1 : R0;
           const bx = h.x + Math.cos(a) * R, by = h.y + Math.sin(a) * R;
-          w.blades.push({ x: bx, y: by, a });
-          forEnemiesNear(s, bx, by, (ws.slow ? 5 : 4) * st.area, e => {
+          w.blades.push({ x: bx, y: by, a, r: R });
+          forEnemiesNear(s, bx, by, (ws.slow ? 8 : 6) * st.area, e => {
             if (e.orbitCd > 0) return;
             e.orbitCd = ws.hitCd;
             if (ws.slow) e.slowT = ws.slow;
@@ -578,8 +1779,12 @@ function weaponSystem(s, dt) {
         }
         break;
       }
+      case 'familiar': familiarAct(s, w, ws, dt); break;
+      case 'prism': prismAct(s, w, ws, dt); break;
+      case 'idol': idolPlant(s, w, ws, dt); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
+        if (ws.flares > 0 && (w.flareT = (w.flareT ?? FLARE.first) - dt) <= 0) flareLash(s, w, ws);
         w.tick -= dt;
         if (w.tick > 0) break;
         w.tick = Math.max(0.15, ws.tick);
@@ -587,7 +1792,9 @@ function weaponSystem(s, dt) {
         forEnemiesNear(s, h.x, h.y, w.radius, e => {
           const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
           damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 25);
+          if (e.prop) return;
           burned++;
+          if (ws.burn && !e.dead) { e.burnT = ws.burn; e.burnDmg = ws.dmg * BURN.k; e.burnSrc = w.id; }   // set alight
         });
         if (ws.heal && burned) h.hp = Math.min(h.maxHp, h.hp + ws.heal);
         break;
@@ -608,15 +1815,67 @@ function weaponSystem(s, dt) {
       case 'thorns': {
         w.cd -= dt;
         if (w.cd > 0) break;
-        const near = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
+        const near = s.enemies.filter(e => !e.dead && !e.under && !e.sleep && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
         if (!near.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
+        // the first thicket grows under the closest foe, the rest among the next few
+        const d2 = e => (e.x - h.x) * (e.x - h.x) + (e.y - h.y) * (e.y - h.y);
+        near.sort((a, b) => d2(a) - d2(b));
         for (let i = 0; i < ws.count && near.length; i++) {
-          const t = near.splice(Math.floor(s.rng() * near.length), 1)[0];
+          const t = near.splice(i === 0 ? 0 : Math.floor(s.rng() * Math.min(near.length, 10)), 1)[0];
           s.projectiles.push({ kind: 'thorn', x: t.x, y: t.y, vx: 0, vy: 0, dmg: ws.dmg, pierce: 1e9, r: ws.radius * st.area,
             life: ws.life, maxLife: ws.life, hitT: new Map(), kb: 0, root: 0.35, leech: ws.leech || 0, seed: s.rng() });
         }
         s.events.push('thorns');
+        break;
+      }
+      case 'sickle': {
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        w.cd = ws.cd * st.cd;
+        // thrown at the nearest foe (or ahead), fanned out when there are several
+        const t = nearestEnemies(s, 1)[0];
+        const base = t ? Math.atan2(t.y - h.y, t.x - h.x) : Math.atan2(h.dirY, h.dirX), R = ws.range * st.area;
+        for (let i = 0; i < ws.count; i++) {
+          const a = base + (i - (ws.count - 1) / 2) * 0.55;
+          s.projectiles.push({ kind: 'sickle', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed,
+            acc: ws.speed * ws.speed / (2 * R), vmax: ws.speed * 1.4, back: false, dmg: ws.dmg, pierce: 1e9,
+            r: 5 * ws.size * st.area, life: 4, rot: 0, spin: 15, hitT: new Map(), kb: 35, big: ws.size > 1.2, vacuum: ws.vacuum || 0 });
+        }
+        s.events.push('sickle');
+        break;
+      }
+      case 'hammer': {   // Боевой молот: raised for HAMMER.windup s, then brought down in front (and behind with count 2)
+        w.cd -= dt;
+        if (w.swing) {
+          w.swing.t += dt;
+          if (!w.swing.hit && w.swing.t >= HAMMER.windup) { w.swing.hit = true; hammerStrike(s, w, ws); }
+          if (w.swing.t >= HAMMER.windup + HAMMER.hold) w.swing = null;
+          break;
+        }
+        if (w.cd > 0) break;
+        const t = nearestEnemies(s, 1)[0];
+        if (!t || Math.hypot(t.x - h.x, t.y - h.y) > (ws.reach + ws.radius * HAMMER.shock.r) * st.area) { w.cd = 0.1; break; }   // within the wave's reach
+        w.cd = ws.cd * st.cd;
+        w.swing = { t: 0, a: Math.atan2(t.y - h.y, t.x - h.x), hit: false };
+        s.events.push('hammerup');
+        break;
+      }
+      case 'rune': {   // Руна-ловушка: traced at the hero's feet, never on top of another one
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const mine = s.projectiles.filter(p => p.kind === 'rune' && p.src === w.id && p.life > 0);
+        if (mine.some(p => Math.abs(p.x - h.x) < RUNE.gap && Math.abs(p.y - RUNE.dy - h.y) < RUNE.gap * 0.7)) { w.cd = 0.1; break; }   // standing still: one is enough
+        w.cd = ws.cd * st.cd;
+        if (mine.length >= ws.count) {   // the oldest one fades so the new one can be drawn
+          const old = mine.reduce((a, b) => (a.born <= b.born ? a : b));
+          old.life = 0; addFx(s, { type: 'runefade', x: old.x, y: old.y, gold: old.gold, t: 0, life: 0.35 });
+        }
+        s.projectiles.push({ kind: 'rune', x: h.x, y: h.y + RUNE.dy, vx: 0, vy: 0, dmg: ws.dmg * (1 + (st.runeMight || 0)), pierce: 1e9,   // Рунописец: his runes hit harder
+          r: 0, R: ws.radius * st.area,
+          life: ws.life, maxLife: ws.life, arm: ws.arm, armMax: ws.arm, charges: ws.charges, rearm: ws.rearm || 0, slow: ws.slow || 0,
+          gold: !!WEAPONS[w.id].evolved, born: s.t, flash: 0, seed: s.rng() });
+        s.events.push('rune');
         break;
       }
       case 'axewhirl': {
@@ -632,18 +1891,319 @@ function weaponSystem(s, dt) {
         break;
       }
     }
+    // shots remember which weapon fired them
+    for (let i = n0; i < s.projectiles.length; i++) if (!s.projectiles[i].src) s.projectiles[i].src = w.id;
   }
+}
+
+// Кристальная призма: the crystal hangs `lift` above the hero and loops round his head `r` wide; a beam fades out over
+// `fade` s after its sweep; `kb`: how hard it pushes. Arcs narrower than `min` are widened so a lone foe is still swept.
+// `fork` (Огранщица): `at` of the way out the beam splits, and two more rays run on to its full reach, `a` off either side
+// (half way, so the split is on screen: a phone shows only about 77 to either side of the hero and 130 up and down)
+const PRISM = { r: 9, lift: 12, spin: 1.7, fade: 0.14, min: 0.3, kb: 25, fork: { at: 0.45, a: 0.4 } };
+// distance from (px, py) to the segment (ax, ay)–(bx, by)
+function segDist(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, q = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1)));
+  return Math.hypot(px - ax - vx * q, py - ay - vy * q);
+}
+// where a split beam breaks and the ends of its two side rays: [x, y, [[endX, endY], [endX, endY]]]
+function prismFork(w, a) {
+  const F = PRISM.fork, sx = w.px + Math.cos(a) * w.L * F.at, sy = w.py + Math.sin(a) * w.L * F.at, fl = w.L * (1 - F.at);
+  return [sx, sy, [-1, 1].map(sg => [sx + Math.cos(a + sg * F.a) * fl, sy + Math.sin(a + sg * F.a) * fl])];
+}
+const angWrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// the best arcs for `n` beams from (o.x, o.y): the window `W` wide with the most foes, then the next best among the rest;
+// with `ring` they start evenly round the circle from the best one
+function prismArcs(s, o, L, W, n, ring) {
+  const ang = [], h = s.hero, vw = s.view.w / 2, vh = s.view.h / 2;   // it aims at foes on screen only (the beam hurts any it crosses)
+  forEnemiesNear(s, o.x, o.y, L, e => { if (!e.sleep && !e.prop && Math.abs(e.x - h.x) < vw && Math.abs(e.y - h.y) < vh) ang.push(Math.atan2(e.y - o.y, e.x - o.x)); });
+  if (!ang.length) return null;
+  const best = list => {   // a sliding window over the sorted angles, wrapping round
+    const a = [...list].sort((x, y) => x - y), m = a.length, b = a.concat(a.map(x => x + Math.PI * 2));
+    let bi = 0, bn = 0, bj = 0;
+    for (let i = 0, j = 0; i < m; i++) {
+      if (j < i) j = i;
+      while (j + 1 < i + m && b[j + 1] - b[i] <= W) j++;
+      if (j - i + 1 > bn) { bn = j - i + 1; bi = i; bj = j; }
+    }
+    return { mid: (b[bi] + b[bj]) / 2, lo: b[bi], hi: b[bj] };
+  };
+  const out = [], first = best(ang);
+  out.push(first.mid);
+  if (ring) { for (let k = 1; k < n; k++) out.push(first.mid + k * Math.PI * 2 / n); return out; }
+  let left = ang;
+  for (let k = 1; k < n; k++) {
+    const prev = out[out.length - 1];
+    left = left.filter(a => Math.abs(angWrap(a - prev)) > W / 2);
+    out.push(left.length ? best(left).mid : first.mid + k * Math.PI * 2 / n);
+  }
+  return out;
+}
+function prismAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, a0 = s.t * PRISM.spin;
+  w.px = h.x + Math.cos(a0) * PRISM.r; w.py = h.y - PRISM.lift + Math.sin(a0) * PRISM.r * 0.35;
+  const L = ws.len * st.area * (1 + (st.beamLen || 0)), half = ws.width * st.area / 2, W = Math.max(PRISM.min, ws.sweep);   // Огранщица: longer beams
+  w.L = L; w.fork = !!st.beamFork;
+  if (!w.beams) w.beams = [];
+  const strike = (b, e) => {
+    const dx = e.x - w.px, dy = e.y - w.py, d = Math.hypot(dx, dy) || 1;
+    b.hit.add(e.id); b.hits++;
+    damageEnemy(s, e, ws.dmg, dx / d, dy / d, PRISM.kb);
+    if (ws.slow && !e.dead && !e.prop) e.slowT = Math.max(e.slowT || 0, ws.slow);
+    addFx(s, { type: 'spark', x: e.x, y: e.y - 4, vx: dy / d * 40 * (s.rng() - 0.5), vy: -30 - s.rng() * 30, c: ws.ring ? `hsl(${Math.floor(s.rng() * 360)},90%,75%)` : '#d8fbff', t: 0, life: 0.35 });
+  };
+  for (const b of w.beams) {   // sweep: everyone between where the beam was and where it is now is hit, once a sweep
+    b.t += dt;
+    if (b.done) continue;
+    const prev = b.a, q = Math.min(1, b.t / ws.dur);
+    b.a = b.a0 + (b.a1 - b.a0) * q * q * (3 - 2 * q);   // eases in and out
+    if (q >= 1) b.done = true;
+    const lo = Math.min(prev, b.a), hi = Math.max(prev, b.a), mid = (lo + hi) / 2;
+    forEnemiesNear(s, w.px, w.py, L, e => {
+      if (b.hit.has(e.id)) return;
+      const dx = e.x - w.px, dy = e.y - w.py, d = Math.hypot(dx, dy) || 1;
+      const tol = Math.asin(Math.min(1, (half + e.r) / d)), a = mid + angWrap(Math.atan2(dy, dx) - mid);
+      if (a < lo - tol || a > hi + tol) return;
+      strike(b, e);
+    });
+    if (w.fork) {   // the side rays sweep along with the beam
+      const [sx, sy, ends] = prismFork(w, b.a);
+      forEnemiesNear(s, sx, sy, L * (1 - PRISM.fork.at), e => {
+        if (b.hit.has(e.id) || !ends.some(([ex, ey]) => segDist(e.x, e.y, sx, sy, ex, ey) <= half + e.r)) return;
+        b.forked = (b.forked || 0) + 1;
+        strike(b, e);
+      });
+    }
+  }
+  w.beams = w.beams.filter(b => b.t < ws.dur + PRISM.fade);
+  w.cd -= dt;
+  if (w.cd > 0 || w.beams.some(b => !b.done)) return;
+  const arcs = prismArcs(s, { x: w.px, y: w.py }, L, W, ws.count, ws.ring);
+  if (!arcs) { w.cd = 0.15; return; }
+  w.cd = ws.cd * st.cd;
+  w.flip = !w.flip;
+  for (const m of arcs) {
+    const dir = w.flip ? 1 : -1;
+    w.beams.push({ a0: m - dir * W / 2, a1: m + dir * W / 2, a: m - dir * W / 2, t: 0, done: false, hit: new Set(), hits: 0 });
+  }
+  s.events.push(ws.ring ? 'rainbow' : 'prism');
+}
+
+// Рунные клинки: `swing` — every other blade flies out to (1 + reach) times their ring over `out` s and back over `back` s,
+// every `every` s (Песочные часы shorten the wait)
+const ORBIT = { swing: { first: 1.5, every: 2.4, out: 0.3, back: 0.45, reach: 1.0 } };
+
+// runes lie a little below the hero's middle (at the feet); `trigger`: how close a foe must step; `fuse`: the rune
+// flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer.
+// `lure`: an armed rune beckons — walkers within `r` (× area) turn off their way towards it, `pull` of their step
+const RUNE = { dy: 4, trigger: 8, fuse: 0.3, gap: 12, kb: 40, lure: { r: 50, pull: 0.8 } };
+// the armed runes on the ground (and Ваятель's risen idols), for enemySystem: whoever walks near one is drawn to it.
+// `lureR`: how far each one beckons from
+function runeLures(s) {
+  let out = null;
+  const st = s.stats, runeR = RUNE.lure.r * st.area * (1 + (st.runeLure || 0)), idolR = IDOL.lure * st.area;   // Рунописец: his runes beckon from further off
+  for (const p of s.projectiles) {
+    if (p.kind === 'idol') { if (!p.lure || p.life <= 0 || p.age < IDOL.rise) continue; p.lureR = idolR; }
+    else if (p.kind !== 'rune' || p.life <= 0 || p.arm > 0 || !(p.charges > 0)) continue;
+    else p.lureR = runeR;
+    p.lured = 0;
+    (out || (out = [])).push(p);
+  }
+  return out;
+}
+// the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
+function lureOf(s, e, def, lures) {
+  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.lord || def.thief) return null;
+  let best = null, bd = Infinity;
+  for (const p of lures) {
+    const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
+    if (d2 < bd && d2 < p.lureR * p.lureR) { bd = d2; best = p; }
+  }
+  return best;
+}
+// a rune on the ground: arms, flares under the first foe to step on it, bursts (Рунная печать: again after `rearm`)
+function runeStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt;
+  if (p.flash > 0) p.flash -= dt;
+  if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) { p.life = 0; return; }   // left far behind
+  if (p.arm > 0) { p.arm -= dt; return; }
+  if (!(p.fuse > 0)) {
+    let foe = false;
+    forEnemiesNear(s, p.x, p.y, RUNE.trigger, e => { if (!e.prop && !e.sleep) { foe = true; return false; } });   // a lantern (or a false one) sets nothing off
+    if (!foe) return;
+    p.fuse = RUNE.fuse; p.life = Math.max(p.life, RUNE.fuse + 0.05);
+    return;
+  }
+  if ((p.fuse -= dt) > 0) return;
+  p.fuse = 0;
+  forEnemiesNear(s, p.x, p.y, p.R, e => {
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (p.slow && !e.prop) e.slowT = Math.max(e.slowT || 0, p.slow);
+    damageEnemy(s, e, p.dmg, dx / d, dy / d, RUNE.kb);
+  });
+  addFx(s, { type: 'runeburst', x: p.x, y: p.y, r: p.R, gold: p.gold, t: 0, life: 0.5, seed: Math.floor(s.rng() * 1e6) });
+  s.events.push('runeburst');
+  if (--p.charges > 0) { p.arm = p.rearm; p.flash = 0.25; } else p.life = 0;
+}
+
+// Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
+// One that dies burning sets up to `spread` foes within `reach` alight for `spreadT` s, so fire runs through a pack
+const BURN = { every: 0.5, k: 0.6, reach: 16, spread: 3, spreadT: 1.6 };
+function spreadFire(s, e) {
+  let n = 0;
+  forEnemiesNear(s, e.x, e.y, BURN.reach, o => {
+    if (o === e || o.dead || o.prop || o.sleep || o.burnT > BURN.spreadT * 0.5) return;
+    o.burnT = BURN.spreadT; o.burnDmg = e.burnDmg; o.burnSrc = e.burnSrc; o.burnAcc = 0;
+    addFx(s, { type: 'spark', x: o.x, y: o.y - 4, vx: (o.x - e.x) * 2, vy: -40, c: '#ffc54a', t: 0, life: 0.35 });
+    if (++n >= BURN.spread) return false;
+  });
+}
+function burnSystem(s, dt) {
+  for (const e of s.enemies) {
+    if (!(e.burnT > 0) || e.dead) continue;
+    e.burnT -= dt;
+    if (e.under || (e.burnAcc = (e.burnAcc || 0) + dt) < BURN.every) continue;   // a worm under the ash is out of reach
+    e.burnAcc -= BURN.every;
+    s.dmgSrc = e.burnSrc || null;
+    damageEnemy(s, e, e.burnDmg, 0, 0, 0);
+  }
+  s.dmgSrc = null;
+}
+
+// Языки пламени: every `every` s (Песочные часы shorten it) the holy flame lashes `flares` tongues at the foes nearest
+// to it just outside the circle, out to `reach` times its radius: `dmg` of a tick, and they catch fire
+const FLARE = { first: 0.6, every: 1.0, reach: 1.9, dmg: 1.5, kb: 45 };
+function flareLash(s, w, ws) {
+  const h = s.hero, st = s.stats, R0 = w.radius, R1 = R0 * FLARE.reach, list = [];
+  w.flareT = FLARE.every * st.cd;
+  forEnemiesNear(s, h.x, h.y, R1, e => {
+    if (e.prop || e.sleep) return;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (d > R0 * 0.85 && d <= R1 + e.r) list.push([d, e]);
+  });
+  if (!list.length) { w.flareT = 0.15; return; }
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [d, e] of list.slice(0, ws.flares)) {
+    const ux = (e.x - h.x) / (d || 1), uy = (e.y - h.y) / (d || 1);
+    addFx(s, { type: 'tongue', x: h.x + ux * R0, y: h.y + uy * R0, tx: e.x, ty: e.y, phx: w.id === 'phoenix', t: 0, life: 0.32, seed: e.id });
+    damageEnemy(s, e, ws.dmg * FLARE.dmg, ux, uy, FLARE.kb);
+    if (ws.burn && !e.dead) { e.burnT = ws.burn; e.burnDmg = ws.dmg * BURN.k; e.burnSrc = w.id; }
+  }
+  s.events.push('flare');
+}
+
+// `shock`: the blow's wave rolls on to `r` times the circle and hits whoever it reaches outside it for `dmg` of the blow
+const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 0.5, spread: 0.55 }, shock: { r: 1.9, dmg: 0.45, kb: 55 } };
+function hammerStrike(s, w, ws) {
+  const h = s.hero, st = s.stats, R = ws.radius * st.area, D = ws.reach * st.area, C = HAMMER.crack, Sh = HAMMER.shock;
+  for (let i = 0; i < ws.count; i++) {
+    const a = w.swing.a + i * Math.PI * 2 / ws.count, cx = h.x + Math.cos(a) * D, cy = h.y + Math.sin(a) * D * 0.8;
+    const hit = new Set();
+    forEnemiesNear(s, cx, cy, R, e => {
+      const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
+      hit.add(e.id);
+      damageEnemy(s, e, ws.dmg, dx / d, dy / d, ws.knock);
+    });
+    forEnemiesNear(s, cx, cy, R * Sh.r, e => {   // the wave through the ground: lighter, but it reaches further
+      if (hit.has(e.id)) return;
+      const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
+      damageEnemy(s, e, ws.dmg * Sh.dmg, dx / d, dy / d, Sh.kb);
+    });
+    addFx(s, { type: 'quake', x: cx, y: cy, r: R, a, t: 0, life: ws.cracks ? 0.7 : 0.5, big: !!ws.cracks });
+    addFx(s, { type: 'shock', x: cx, y: cy, r: R * Sh.r, r0: R, big: !!ws.cracks, t: 0, life: 0.38 });
+    for (let c = 0; c < (ws.cracks || 0); c++) {   // Раскол земли: fiery cracks run on through the ground
+      const ca = a + (c - (ws.cracks - 1) / 2) * C.spread;
+      s.projectiles.push({ kind: 'crack', x: cx, y: cy, ox: cx, oy: cy, vx: Math.cos(ca) * C.speed, vy: Math.sin(ca) * C.speed,
+        dmg: ws.dmg * C.dmg, pierce: 1e9, r: 6 * st.area, life: C.life, maxLife: C.life, hit: new Set(), kb: 30 });
+    }
+  }
+  s.events.push('hammer');
+}
+
+// Сторожевой идол: `count` idols go down round the hero (only once a foe is near enough to be worth guarding against),
+// a little apart so they do not stand on each other; one alone goes down behind the hero, where the chase comes from
+// Ваятель (`idolLure`): his idols beckon walkers within `lure` (× area) like a rune does; every foe pressing on one
+// wears `chip` s off its time each second, so a crowded idol crumbles sooner
+const IDOL = { gap: 16, ring: 22, rise: 0.35, head: 4, spread: 0.2, dartLife: 1.1, lure: 45, chip: 0.35, chipR: 9 };
+function idolPlant(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  w.cd -= dt;
+  if (w.cd > 0) return;
+  if (!nearestTo(s, h.x, h.y, ws.range * st.area * 1.3)) { w.cd = 0.2; return; }
+  w.cd = ws.cd * st.cd;
+  const n = ws.count, ring = ws.fan > 1, R = ring ? IDOL.ring : IDOL.gap;
+  const back = h.moving ? Math.atan2(-h.dirY, -h.dirX) : h.facing > 0 ? Math.PI : 0;
+  const a0 = ring ? s.rng() * Math.PI * 2 : back + (n > 1 ? -Math.PI / 2 : 0);
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i * (ring ? Math.PI * 2 / n : Math.PI / Math.max(1, n - 1));
+    s.projectiles.push({ kind: 'idol', x: h.x + Math.cos(a) * R, y: h.y + Math.sin(a) * R * 0.7, vx: 0, vy: 0, pierce: 1e9, r: 0,
+      dmg: ws.dmg, fan: ws.fan || 1, dartPierce: ws.pierce || 1, rate: ws.rate, range: ws.range * st.area, speed: ws.speed,
+      life: ws.life * (1 + (st.idolLife || 0)), maxLife: ws.life * (1 + (st.idolLife || 0)), age: 0, shot: IDOL.rise + i * 0.1, flash: 0,   // Ваятель: his stand longer
+      gold: !!WEAPONS[w.id].evolved, lure: !!st.idolLure, lured: 0, seed: s.rng() });
+    const q = s.projectiles[s.projectiles.length - 1];
+    addFx(s, { type: 'quake', x: q.x, y: q.y + 2.5, r: 8, a: q.seed * 6.283, t: 0, life: 0.45, big: false });   // it thuds down in a puff of dust
+  }
+  s.events.push('idol');
+}
+// an idol rises out of the ground, then throws a dart (a fan of them, evolved) at the nearest foe whenever it is ready;
+// at the end of its time it cracks and crumbles
+function idolStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt; p.age += dt;
+  if (p.flash > 0) p.flash -= dt;
+  if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0;   // left far behind
+  if (p.lure && p.age >= IDOL.rise) {   // foes crowding a beckoning idol chip at it
+    let n = 0;
+    forEnemiesNear(s, p.x, p.y, IDOL.chipR, e => { if (!e.prop && !e.sleep && !e.under) n++; });
+    if (n) {
+      p.life -= dt * n * IDOL.chip;
+      if ((p.chipT = (p.chipT || 0) - dt) <= 0) { p.chipT = 0.3; addFx(s, { type: 'spark', x: p.x, y: p.y - 3, vx: (p.seed - 0.5) * 60, vy: -45, c: p.gold ? '#ffd54a' : '#9aa0b8', t: 0, life: 0.3 }); }
+    }
+  }
+  if (p.life <= 0) { addFx(s, { type: 'idolfall', x: p.x, y: p.y, gold: p.gold, t: 0, life: 0.45, seed: Math.floor(p.seed * 1e6) }); s.events.push('idolfall'); return; }
+  if ((p.shot -= dt) > 0) return;
+  const hy = p.y - IDOL.head, t = nearestTo(s, p.x, hy, p.range);
+  if (!t) { p.shot = 0.1; return; }
+  p.shot = p.rate * s.stats.cd; p.flash = 0.14;
+  const a = Math.atan2(t.y - hy, t.x - p.x);
+  for (let i = 0; i < p.fan; i++) {
+    const da = (i - (p.fan - 1) / 2) * IDOL.spread;
+    s.projectiles.push({ kind: 'dart', x: p.x, y: hy, vx: Math.cos(a + da) * p.speed, vy: Math.sin(a + da) * p.speed,
+      dmg: p.dmg, pierce: p.dartPierce, r: 3 * s.stats.area, life: IDOL.dartLife, hit: new Set(), kb: 25, gold: p.gold, src: p.src });
+  }
+  s.events.push('idolshot');
 }
 
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
+    s.dmgSrc = p.src || null;
+    if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
+    if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
       const k = p.age / p.maxLife, R = p.range * Math.sin(Math.PI * Math.min(1, k)), a = p.a0 + p.age * 4.2;
       const nx = h.x + Math.cos(a) * R, ny = h.y + Math.sin(a) * R * 0.85;
       p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; p.x = nx; p.y = ny;
+    } else if (p.kind === 'sickle') {
+      // boomerang: slows down on the way out, turns, then homes back into the hero's hand
+      const dx = h.x - p.x, dy = h.y - 3 - p.y, d = Math.hypot(dx, dy) || 1;
+      if (!p.back) {
+        p.vx += dx / d * p.acc * dt; p.vy += dy / d * p.acc * dt;
+        if (p.vx * dx + p.vy * dy > 0) { p.back = true; p.hitT.clear(); }   // on the way back it may hit everyone again
+      } else {
+        const sp = Math.min(p.vmax, Math.hypot(p.vx, p.vy) + p.acc * dt * 1.5);
+        p.vx = dx / d * sp; p.vy = dy / d * sp;
+        if (d < 6) p.life = 0;
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.vacuum) {   // Затмение: crystals and coins it passes fly to the hero
+        const V = p.vacuum;
+        for (const g of s.gems) if (!g.mag && Math.abs(g.x - p.x) < V && Math.abs(g.y - p.y) < V) { g.mag = true; g.age = 0; }
+        for (const c of s.pickups) if (c.kind === 'coin' && !c.mag && Math.abs(c.x - p.x) < V && Math.abs(c.y - p.y) < V) { c.mag = true; c.age = 0; }
+      }
     } else {
       if (p.g) p.vy += p.g * dt;
       if (p.homing) {
@@ -680,7 +2240,7 @@ function projectileSystem(s, dt) {
       if (p.pierce <= 0) return false;
     });
     if (p.pierce <= 0) p.life = 0;
-    if (p.kind !== 'whirl' && p.kind !== 'thorn' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
+    if (p.kind !== 'whirl' && p.kind !== 'thorn' && p.kind !== 'sickle' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
   }
   s.projectiles = s.projectiles.filter(p => p.life > 0);
 }
@@ -696,9 +2256,11 @@ function dropGem(s, x, y, v) {
       if (d > fd) { fd = d; far = g; }
     }
     far.v += v;
-    return;
+    return far;
   }
-  s.gems.push({ x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false });
+  const g = { x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false };
+  s.gems.push(g);
+  return g;
 }
 
 function pickupSystem(s, dt) {
@@ -730,10 +2292,19 @@ function pickupSystem(s, dt) {
       if (p.kind === 'potion') { h.hp = Math.min(h.maxHp, h.hp + 30); s.events.push('heal'); }
       if (p.kind === 'chest') {
         s.pendingChests++; s.events.push('chest');
-        const [a, b] = CONFIG.gold.chest;
+        const [a, b] = CONFIG.gold.chest, had = s.gold;
         addGold(s, a + Math.floor(s.rng() * (b - a + 1)));
+        s.chestGold = s.gold - had;   // shown when the chest is opened
       }
       if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
+      if (p.kind === 'scroll') thunderScroll(s);
+      if (p.kind === 'freeze') {
+        s.freezeT = CONFIG.props.freeze;
+        clearHazards(s, h.x, h.y, Math.hypot(s.view.w, s.view.h) / 2);   // orbs in flight shatter too
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 130, c: '#bfe6ff', t: 0, life: 0.7 });
+        addFx(s, { type: 'flash', c: '190,230,255', t: 0, life: 0.4 });
+        s.events.push('freeze');
+      }
       if (p.kind === 'magnet') {
         for (const g of s.gems) { g.mag = true; g.age = 0; }
         for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
@@ -742,6 +2313,216 @@ function pickupSystem(s, dt) {
       }
     }
   }
+}
+
+// ---------- Алтарь обета ----------
+// An altar rises just past the edge of the view (where is hashed from the run seed, so the rng stream
+// is untouched until someone swears on it). Standing on it swears a vow: kill `need` in `time` seconds.
+function altarSystem(s, dt) {
+  const A = CONFIG.altar, h = s.hero;
+  s.kps += ((s.kills - s.killsSeen) / dt - s.kps) * Math.min(1, dt / 20);   // kills per second, smoothed over ~20 s
+  s.killsSeen = s.kills;
+  const a = s.altar, v = s.vow;
+  if (v) {
+    v.got = s.kills - v.k0; v.t -= dt;
+    if (v.got >= v.need) keepVow(s);
+    else if (v.t <= 0) breakVow(s);
+    return;
+  }
+  if (a) {
+    a.age += dt;
+    if (Math.hypot(a.x - h.x, a.y - (h.y + CONFIG.bog.foot)) < A.r) { a.charge += dt; if (a.charge >= A.hold) swearVow(s); }
+    else a.charge = Math.max(0, a.charge - dt * 2);
+    if (!s.vow && a.charge === 0 && (a.age > A.life || (s.finale && !s.endless))) {   // nobody came: it sinks back
+      addFx(s, { type: 'puff', x: a.x, y: a.y, r: 12, t: 0, life: 0.5 });
+      s.altar = null; s.altarT = A.every;
+    }
+    return;
+  }
+  if (!s.endless && s.t > CONFIG.finale.at - A.time - 15) return;   // no vow that would run into the finale
+  if ((s.altarT -= dt) > 0) return;
+  s.altarN++;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {   // mostly ahead of a walking hero, never in a mire pool
+    const u = bogHash(s.bogSeed, s.altarN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2.2 : u * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 26;
+    const x = h.x + c * R, y = h.y + sn * R;
+    if (bogAt(s, x, y) || bogAt(s, x + A.r, y) || bogAt(s, x - A.r, y)) continue;
+    s.altar = { x, y, age: 0, charge: 0, n: s.altarN };
+    s.events.push('altarup');
+    return;
+  }
+  s.altarT = 5;   // all spots were wet: try again a little later
+}
+
+// Странствующий торговец: placed like the altar (from the run's bog hash, no rng, so bot runs stay the same)
+function traderSystem(s, dt) {
+  const T = CONFIG.trader, h = s.hero, tr = s.trader;
+  if (s.shop) return;   // the browser pauses the run while the wares are open
+  if (tr) {
+    tr.age += dt;
+    if (Math.hypot(tr.x - h.x, tr.y - (h.y + CONFIG.bog.foot)) < T.r) { tr.charge += dt; if (tr.charge >= T.hold) openShop(s); }
+    else tr.charge = Math.max(0, tr.charge - dt * 2);
+    if (!s.shop && tr.charge === 0 && (tr.age > T.life || (s.finale && !s.endless))) traderLeaves(s);
+    return;
+  }
+  if ((s.finale && !s.endless) || s.t < s.traderT) return;
+  s.traderN++;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {
+    const u = bogHash(s.bogSeed, 500 + s.traderN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2.6 : u * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 30;
+    const x = h.x + c * R, y = h.y + sn * R;
+    if (bogAt(s, x, y) || bogAt(s, x + T.r, y) || bogAt(s, x - T.r, y)) continue;
+    if (s.altar && Math.hypot(s.altar.x - x, s.altar.y - y) < 40) continue;
+    s.trader = { x, y, age: 0, charge: 0, n: s.traderN };
+    s.events.push('trader');
+    return;
+  }
+  s.traderT = s.t + 5;   // all spots were wet: try again a little later
+}
+function traderLeaves(s) {
+  const tr = s.trader;
+  if (tr) addFx(s, { type: 'puff', x: tr.x, y: tr.y, r: 12, t: 0, life: 0.5 });
+  s.trader = null; s.shop = null; s.traderT = s.t + CONFIG.trader.every;
+}
+function openShop(s) {
+  s.shop = { wares: Object.keys(CONFIG.trader.wares), sold: [] };
+  s.events.push('shop');
+}
+const warePrice = (s, id) => { const w = CONFIG.trader.wares[id]; return Math.round(w.base + w.perMin * s.t / 60); };
+// buys one ware with this run's gold; false when there is no shop, it is sold out or the purse is short
+function buyWare(s, id) {
+  const sh = s.shop, w = CONFIG.trader.wares[id], h = s.hero;
+  if (!sh || !w || sh.sold.includes(id)) return false;
+  const price = warePrice(s, id);
+  if (s.gold < price) return false;
+  s.gold -= price; sh.sold.push(id); s.traderBuys++;
+  if (id === 'potion') { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.5); s.events.push('heal'); }
+  else if (id === 'tome') gainXp(s, s.xpNext - s.xp);
+  else if (id === 'dice') { s.rerollsUsed--; s.banishesUsed--; }
+  else if (id === 'dust') {
+    for (const g of s.gems) { g.mag = true; g.age = 0; }
+    for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
+  }
+  s.events.push('buy');
+  return true;
+}
+function closeShop(s) { if (s.shop) { traderLeaves(s); s.events.push('traderbye'); } }
+
+function swearVow(s) {
+  const A = CONFIG.altar, a = s.altar;
+  const need = Math.max(A.minNeed, Math.round(s.kps * A.time * A.need / 5) * 5);
+  s.vow = { t: A.time, time: A.time, need, got: 0, k0: s.kills };
+  a.charge = A.hold;
+  addFx(s, { type: 'ring', x: a.x, y: a.y, r: 40, c: '#c9a6ff', t: 0, life: 0.7 });
+  s.events.push('vow');
+}
+
+function keepVow(s) {
+  const A = CONFIG.altar, a = s.altar, h = s.hero;
+  s.vow = null; s.altar = null; s.altarT = A.every; s.vowsKept++;
+  s.pickups.push({ kind: 'chest', x: h.x + 14, y: h.y - 4 });
+  for (let i = 0; i < A.coins; i++) {
+    const ang = i / A.coins * Math.PI * 2;
+    s.pickups.push({ kind: 'coin', x: h.x + 14 + Math.cos(ang) * 11, y: h.y - 4 + Math.sin(ang) * 8, v: A.coin[0] + i % (A.coin[1] - A.coin[0] + 1) });
+  }
+  addFx(s, { type: 'ring', x: a.x, y: a.y, r: 46, c: '#ffd27a', t: 0, life: 0.8 });
+  addFx(s, { type: 'die', x: a.x, y: a.y - 6, sprite: 'altarStone', flip: false, t: 0, life: 0.4 });
+  s.events.push('vowkept');
+}
+
+function breakVow(s) {
+  const a = s.altar;
+  s.vow = null; s.altar = null; s.altarT = CONFIG.altar.every;
+  for (let i = 0; i < 6; i++) addFx(s, { type: 'puff', x: a.x + (i % 3 - 1) * 8, y: a.y + (i < 3 ? -3 : 3), r: 6, t: 0, life: 0.5 });
+  addFx(s, { type: 'die', x: a.x, y: a.y - 6, sprite: 'altarStone', flip: false, t: 0, life: 0.4 });
+  s.events.push('vowbroken');
+}
+
+// ---------- lanterns ----------
+
+function propSystem(s, dt) {
+  const P = CONFIG.props, h = s.hero, far = Math.hypot(s.view.w, s.view.h) * 0.9;
+  for (const p of s.props) {
+    if (p.dead) continue;
+    const d = Math.hypot(p.x - h.x, p.y - h.y);
+    if (d > far) p.dead = true;                  // left far behind: gone quietly
+    else if (d < p.r + h.r) breakProp(s, p);     // walked into it
+  }
+  if (s.props.some(p => p.dead)) s.props = s.props.filter(p => !p.dead);
+  if ((s.propT -= dt) > 0 || s.props.length >= P.max) return;
+  s.propT = P.every * (0.75 + s.rng() * 0.5);
+  // just past the edge of the view, mostly ahead of a walking hero
+  const a = h.moving && s.rng() < 0.7 ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.4 : s.rng() * Math.PI * 2;
+  const c = Math.cos(a), sn = Math.sin(a);
+  const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 14;
+  const x = h.x + c * R, y = h.y + sn * R;
+  if (s.t >= P.mimic.from && s.rng() < P.mimic.chance) {   // Фонарь-обманка: looks like any other lantern until it wakes
+    const m = spawnEnemy(s, 'mimic', x, y);
+    m.sleep = true; m.state = 'sleep';
+    return;
+  }
+  s.props.push({ id: s.nextId++, prop: true, x, y, r: P.r, dead: false, seed: s.rng() });
+}
+
+const mimicSprite = s => 'mimic_' + ((MAPS[s.mapId] || MAPS.forest).look.prop || 'lantern');   // dressed as this map's lantern
+
+// a sleeping Фонарь-обманка: wakes when the hero comes close (or a weapon touches it, see damageEnemy); left far behind, gone
+function mimicSleep(s, e) {
+  const M = ENEMIES[e.type].mimic, h = s.hero, d = Math.hypot(e.x - h.x, e.y - h.y);
+  if (d > Math.hypot(s.view.w, s.view.h) * 0.9) { e.dead = true; return; }
+  if (d < M.wake + h.r) wakeMimic(s, e);
+}
+function wakeMimic(s, e) {
+  const M = ENEMIES[e.type].mimic, h = s.hero, dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+  e.sleep = false; e.state = 'wake'; e.stateT = M.rise; e.cdx = dx / d; e.cdy = dy / d;
+  addFx(s, { type: 'puff', x: e.x, y: e.y + 3, r: 7, t: 0, life: 0.45 });
+  addFx(s, { type: 'ring', x: e.x, y: e.y, r: 18, c: '#ffd27a', t: 0, life: 0.4 });
+  s.events.push('mimic');
+}
+
+// what a lantern holds: one roll on CONFIG.props.drops (a beaten Фонарь-обманка gives it too)
+function propFind(s, x, y) {
+  const P = CONFIG.props;
+  let r = s.rng() * P.drops.reduce((n, d) => n + d[1], 0), kind = P.drops[0][0];
+  for (const [k, w] of P.drops) if ((r -= w) <= 0) { kind = k; break; }
+  if (kind === 'potion' && chMod(s, 'potions', 1, (a, v) => a * v) <= 0) kind = 'coin';   // «Без зелий» holds here too
+  if (kind === 'coin') s.pickups.push({ kind, x, y, v: P.coin[0] + Math.floor(s.rng() * (P.coin[1] - P.coin[0] + 1)) });
+  else if (kind === 'gem') dropGem(s, x, y, P.gem);
+  else s.pickups.push({ kind, x, y });
+}
+
+function breakProp(s, p) {
+  if (p.dead) return;
+  p.dead = true; s.propsBroken++;
+  propFind(s, p.x, p.y);
+  const chips = MAPS[s.mapId].look.propChips || ['#ffb347', '#6b4a2e'];
+  addFx(s, { type: 'die', x: p.x, y: p.y - 4, sprite: MAPS[s.mapId].look.prop || 'lantern', flip: false, t: 0, life: 0.3 });
+  addFx(s, { type: 'puff', x: p.x, y: p.y + 2, r: 5, t: 0, life: 0.4 });
+  for (let i = 0; i < 9; i++) {
+    const a = s.rng() * Math.PI * 2, v = 25 + s.rng() * 45;
+    addFx(s, { type: 'spark', x: p.x, y: p.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 35, c: chips[i % chips.length], t: 0, life: 0.45 + s.rng() * 0.3 });
+  }
+  s.events.push('propbreak');
+}
+
+// Громовой свиток: lightning on every non-boss enemy on screen
+function thunderScroll(s) {
+  const h = s.hero, hw = s.view.w / 2 + 8, hh = s.view.h / 2 + 8, src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  let zaps = 0;
+  for (const e of s.enemies.slice()) {
+    if (e.dead || e.boss || e.under || e.sleep || Math.abs(e.x - h.x) > hw || Math.abs(e.y - h.y) > hh) continue;
+    if (zaps++ < 24) addFx(s, { type: 'zap', x: e.x, y: e.y, t: 0, life: 0.3, seed: Math.floor(s.rng() * 1e6) });
+    const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+    damageEnemy(s, e, e.maxHp * CONFIG.props.scroll + 10, (e.x - h.x) / d, (e.y - h.y) / d, 60);
+  }
+  s.dmgSrc = src;
+  addFx(s, { type: 'flash', c: '235,245,255', t: 0, life: 0.35 });
+  s.events.push('scroll');
 }
 
 function addGold(s, v) {
@@ -766,7 +2547,7 @@ function gainXp(s, v) {
 function levelUpWave(s) {
   const h = s.hero, R = CONFIG.levelUpWave.radius;
   for (const e of s.enemies) {
-    if (e.dead || e.boss) continue;
+    if (e.dead || e.boss || e.sleep) continue;
     const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
     if (d > R) continue;
     const k = CONFIG.levelUpWave.push * (1 - d / R * 0.5);
@@ -794,27 +2575,56 @@ function fxSystem(s, dt) {
 
 // ---------- level-up choices ----------
 
-function getUpgradeChoices(s, n = 3) {
+// `avoid`: ids to keep out while the pool has enough else (a reroll shows new cards); `strict` keeps them out always.
+function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
   const pool = [];
+  const banned = new Set(s.banned || []);
   const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
-  for (const w of s.weapons) if (w.level < WEAPONS[w.id].max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
-  if (s.weapons.length < CONFIG.maxWeapons)
-    for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
-  const pCount = Object.keys(s.passives).length;
+  for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
+  if (s.weapons.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
+    for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved && !banned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
+  const pCount = Object.keys(s.passives).filter(id => !PASSIVES[id].free).length;   // `free` items take no slot
   for (const id in PASSIVES) {
     const lvl = s.passives[id] || 0;
-    if (lvl >= PASSIVES[id].max) continue;
-    if (lvl === 0 && pCount >= CONFIG.maxPassives) continue;
+    if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
+    if (lvl === 0 && !PASSIVES[id].free && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
+    if (lvl === 0 && PASSIVES[id].with && !owned.has(PASSIVES[id].with)) continue;   // companion item: only beside its weapon
+    if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
+  const dry = !pool.length;   // no weapon or item can grow any more
   const out = [];
-  while (out.length < n && pool.length) {
-    const total = pool.reduce((a, c) => a + c.weight, 0);
-    let r = s.rng() * total, i = 0;
-    for (; i < pool.length; i++) if ((r -= pool[i].weight) <= 0) break;
-    out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);
+  const draw = (list, lim = n) => {
+    while (out.length < lim && list.length) {
+      const total = list.reduce((a, c) => a + c.weight, 0);
+      let r = s.rng() * total, i = 0;
+      for (; i < list.length; i++) if ((r -= list[i].weight) <= 0) break;
+      out.push(list.splice(Math.min(i, list.length - 1), 1)[0]);
+    }
+  };
+  if (avoid) {
+    draw(pool.filter(c => !avoid.has(c.id)));
+    if (!strict) draw(pool.filter(c => avoid.has(c.id)));
+  } else draw(pool);
+  // Сверх предела: boons fill the cards the items leave empty; with no item left the bread keeps the last place
+  if (out.length < n) {
+    const boons = boonPool(s), lim = n - (dry && !strict ? 1 : 0);
+    if (avoid) {
+      draw(boons.filter(c => !avoid.has(c.id)), lim);
+      if (!strict) draw(boons.filter(c => avoid.has(c.id)), lim);
+    } else draw(boons, lim);
+    if (dry && !strict) out.push({ kind: 'heal' });
   }
-  if (!out.length) out.push({ kind: 'heal' });
+  if (!out.length && !strict) out.push({ kind: 'heal' });
+  return out;
+}
+
+function boonPool(s) {
+  const out = [], banned = new Set(s.banned || []);
+  for (const id in BOONS) {
+    const lv = s.boons[id] || 0;
+    if (!banned.has(id) && lv < (BOONS[id].max || Infinity)) out.push({ kind: 'boon', id, level: lv + 1, weight: 1 });
+  }
   return out;
 }
 
@@ -837,6 +2647,44 @@ function getChestChoices(s) {
   return ev.length ? ev : getUpgradeChoices(s, 3);
 }
 
+// ---------- the cards on screen: Переброс and Изгнание ----------
+// The cards of a level-up or chest stay in s.offer until one is taken, so a reload shows the same ones.
+const isChestTurn = s => s.pendingChests > 0 && s.pendingLevels === 0;
+function currentOffer(s) {
+  if (!s.offer) s.offer = isChestTurn(s) ? getChestChoices(s) : getUpgradeChoices(s, 3);
+  return s.offer;
+}
+const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);
+const banishesLeft = s => Math.max(0, s.stats.banishes - s.banishesUsed);
+// evolutions and the last-resort heal can't be rerolled or banished (the bread beside boons can't be banished either)
+const offerTweakable = s => !!(s.offer && s.offer.some(c => c.kind !== 'heal') && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive' || c.kind === 'boon' || c.kind === 'heal'));
+function takeOffer(s, i) {
+  const c = currentOffer(s)[i];
+  if (!c) return false;
+  applyUpgrade(s, c);
+  s.offer = null;
+  if (s.pendingLevels > 0) s.pendingLevels--; else if (s.pendingChests > 0) s.pendingChests--;
+  return true;
+}
+// a fresh set of cards, other than the ones just shown while the pool allows it
+function rerollOffer(s) {
+  if (!offerTweakable(s) || rerollsLeft(s) <= 0) return false;
+  s.rerollsUsed++;
+  s.offer = getUpgradeChoices(s, s.offer.length, new Set(s.offer.map(c => c.id)));
+  return true;
+}
+// the card's item never comes again this run; a new card takes its place if the pool has one
+function banishOffer(s, i) {
+  const c = s.offer && s.offer[i];
+  if (!c || c.kind === 'heal' || !offerTweakable(s) || banishesLeft(s) <= 0) return false;
+  s.banishesUsed++;
+  s.banned.push(c.id);
+  const pick = getUpgradeChoices(s, 1, new Set(s.offer.map(o => o.id)), true)[0];
+  if (pick) s.offer[i] = pick; else s.offer.splice(i, 1);
+  if (!s.offer.length) s.offer.push({ kind: 'heal' });
+  return true;
+}
+
 function evolutionOf(weaponId) {
   for (const id in WEAPONS_EVOLVED) if (WEAPONS_EVOLVED[id].from === weaponId) return WEAPONS_EVOLVED[id];
   return null;
@@ -844,6 +2692,10 @@ function evolutionOf(weaponId) {
 
 function describeChoice(c, s) {
   if (c.kind === 'heal') return { name: HEAL_OPTION.name, icon: HEAL_OPTION.icon, badge: '', text: HEAL_OPTION.text };
+  if (c.kind === 'boon') {
+    const b = BOONS[c.id], had = s && s.boons[c.id] || 0;
+    return { name: b.name, icon: b.icon, badge: 'Дар', text: b.text, hint: had ? `Взято: ${had}${b.max ? ' из ' + b.max : ''}` : '' };
+  }
   if (c.kind === 'evolve') {
     const d = WEAPONS[c.id];
     return { name: d.name, icon: d.icon, badge: 'Эволюция', text: d.desc };
@@ -868,21 +2720,33 @@ function describeChoice(c, s) {
 function applyUpgrade(s, c) {
   const h = s.hero;
   if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
+  if (c.kind === 'boon') {
+    const b = BOONS[c.id];
+    s.boons[c.id] = (s.boons[c.id] || 0) + 1;
+    s.buildVersion++;
+    if (b.gold) addGold(s, b.gold);
+    if (b.stat) recalcStats(s);
+    if (b.stat === 'maxHp') h.hp = Math.min(h.maxHp, h.hp + b.per);
+    s.events.push('boon');
+    return;
+  }
   if (c.kind === 'evolve') {
     const w = s.weapons.find(x => x.id === c.from);
-    if (w) { w.id = c.id; w.level = 1; w.st = weaponStats(c.id, 1); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    if (w) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    s.evolutions++;
     s.events.push('evolve');
     return;
   }
   if (c.kind === 'weapon') {
     const w = s.weapons.find(x => x.id === c.id);
     if (!w) addWeapon(s, c.id);
-    else { w.level = c.level; w.st = weaponStats(w.id, w.level); s.buildVersion++; }
+    else { w.level = c.level; restat(s, w); s.buildVersion++; }
   } else {
     s.passives[c.id] = c.level;
     s.buildVersion++;
     recalcStats(s);
     if (c.id === 'heart') h.hp = Math.min(h.maxHp, h.hp + 20);
+    if (PASSIVES[c.id].stat === 'amount') for (const w of s.weapons) { restat(s, w); w.blades = []; }
   }
 }
 
@@ -890,6 +2754,226 @@ function applyUpgrade(s, c) {
 // meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
 
 // heroes: meta.heroes lists the unlocked ids (the wanderer is always free)
+// Damage per weapon the hero holds now; an evolved weapon also counts what its base form dealt.
+function damageReport(s) {
+  const rows = s.weapons.map(w => {
+    const from = WEAPONS[w.id].from;
+    return { id: w.id, level: w.level, dmg: Math.round((s.dmgBy[w.id] || 0) + (from ? s.dmgBy[from] || 0 : 0)) };
+  });
+  const total = rows.reduce((n, r) => n + r.dmg, 0);
+  for (const r of rows) r.share = total ? r.dmg / total : 0;
+  rows.sort((a, b) => b.dmg - a.dmg);
+  return { rows, total, dps: s.t > 0 ? total / s.t : 0 };
+}
+
+// ---------- save & resume ----------
+// A run in progress is saved as plain JSON so a phone that kills the tab does not lose it.
+// Projectiles and effects live a second or two and are dropped; the RNG restarts from a fresh seed.
+const SAVE_VERSION = 1;
+const SAVE_SKIP = new Set(['rng', 'grid', 'projectiles', 'fx', 'events', 'boss']);
+function saveRun(s) {
+  const out = {};
+  for (const k in s) if (!SAVE_SKIP.has(k)) out[k] = s[k];
+  return JSON.stringify({ v: SAVE_VERSION, s: out, boss: s.boss ? s.boss.id : 0 });
+}
+function loadRun(json) {
+  let d;
+  try { d = JSON.parse(json); } catch (_) { return null; }
+  if (!d || d.v !== SAVE_VERSION || !d.s) return null;
+  const s = d.s;
+  if (s.over || !HEROES[s.heroId] || !MAPS[s.mapId] || !s.hero || !Array.isArray(s.enemies)) return null;
+  s.rng = makeRng((Date.now() ^ Math.floor(s.t * 977)) & 0x7fffffff);
+  s.grid = new Map(); s.projectiles = []; s.fx = []; s.events = [];
+  // content can change between versions: drop what no longer exists, rebuild weapon stats
+  s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
+  s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; }
+  for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
+  s.boons = s.boons || {};
+  for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
+  s.boss = s.enemies.find(e => e.id === d.boss) || null;
+  s.dmgBy = s.dmgBy || {};
+  s.killsBy = s.killsBy || {};
+  s.props = (s.props || []).filter(p => !p.dead);
+  s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
+  s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0;
+  s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
+  s.eliteKinds = s.eliteKinds || [];
+  s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
+  s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
+  s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
+  s.herdN = s.herdN || 0; s.herds = s.herds || 0; s.herdEv = s.herdEv || 0; s.herdBest = s.herdBest || 0; s.trampled = s.trampled || 0;
+  s.tideT = s.tideT ?? (MAPS[s.mapId].tide ? s.t + 30 : 1e9); s.tideOn = !!s.tideOn; s.tideEnd = s.tideEnd || 0; s.tide = s.tide || 0;
+  s.windT = s.windT ?? (MAPS[s.mapId].blizzard ? s.t + 30 : 1e9); s.windOn = !!s.windOn; s.windEnd = s.windEnd || 0; s.windDir = s.windDir || 1; s.wind = s.wind || 0;
+  s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
+  s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
+  s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
+  s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
+  s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
+  s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
+  recalcStats(s);
+  s.buildVersion++;
+  return s;
+}
+
+// ---------- achievements ----------
+
+function runStats(s, meta) {
+  return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
+    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, eliteKinds: (s.eliteKinds || []).length,
+    streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
+}
+// marks newly reached achievements in meta, pays their gold, returns their ids
+function checkAchievements(s, meta) {
+  const st = runStats(s, meta), fresh = [];
+  meta.ach = meta.ach || [];
+  for (const id in ACHIEVEMENTS) {
+    const a = ACHIEVEMENTS[id];
+    if (meta.ach.includes(id) || !(st[a.stat] >= a.goal)) continue;
+    meta.ach.push(id); meta.gold += a.gold; fresh.push(id);
+  }
+  return fresh;
+}
+
+// ---------- bestiary ----------
+// Kills per enemy type across runs live in meta.beasts; a type is known after the first kill.
+function beastsKnown(meta, s) {
+  const b = (meta && meta.beasts) || {}, run = (s && s.killsBy) || {};
+  return Object.keys(ENEMIES).filter(id => b[id] || run[id]);
+}
+// ---------- Оружейная: weapons held and evolutions made over all runs ----------
+// ids held this run; an evolution counts its base weapon too
+function armsOfRun(s) {
+  const out = new Set();
+  for (const w of s.weapons) { out.add(w.id); if (WEAPONS[w.id] && WEAPONS[w.id].from) out.add(WEAPONS[w.id].from); }
+  return [...out];
+}
+// banked once per weapon per run, even when Вечная ночь banks the run twice
+function bankArms(s, meta) {
+  meta.arms = meta.arms || {};
+  s.armsBanked = s.armsBanked || [];
+  for (const id of armsOfRun(s)) {
+    if (!WEAPONS[id] || s.armsBanked.includes(id)) continue;
+    meta.arms[id] = (meta.arms[id] || 0) + 1; s.armsBanked.push(id);
+  }
+}
+function evolutionsKnown(meta, s) {
+  const a = (meta && meta.arms) || {}, run = s ? armsOfRun(s) : [];
+  return Object.keys(WEAPONS_EVOLVED).filter(id => a[id] || run.includes(id));
+}
+// ---------- Летопись: the last runs and the records of each map ----------
+// One entry per run. A run that goes on into Вечная ночь keeps the entry banked at the win
+// (its id rides along in s.chronId) and updates it when the night ends.
+function chronicleEntry(s, result, day, gold) {
+  let top = null, most = 0;
+  for (const id in s.dmgBy || {}) if (s.dmgBy[id] > most) { most = s.dmgBy[id]; top = id; }
+  return { day, r: result, h: s.heroId, m: s.mapId, t: Math.round(s.t), lv: s.level, k: s.kills, g: gold,
+    w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
+    n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0 };
+}
+// runs, wins and the longest run of each hero; an older save rebuilds them from the runs it still keeps
+function heroRecs(meta) {
+  const R = meta.recs = meta.recs || {};
+  if (!R.heroes) {
+    R.heroes = {};
+    for (const e of meta.runs || []) {
+      const hr = R.heroes[e.h] = R.heroes[e.h] || { runs: 0, wins: 0, best: 0 };
+      hr.runs++; if (e.r === 'win' || e.r === 'night') hr.wins++; hr.best = Math.max(hr.best, e.t || 0);
+    }
+  }
+  return R.heroes;
+}
+// how many heroes have beaten the Dusk Lord, this run's hero included once it has
+function heroesWon(meta, s) {
+  const H = meta ? heroRecs(meta) : {}, ids = new Set(Object.keys(H).filter(id => HEROES[id] && H[id].wins > 0));
+  if (s && s.won) ids.add(s.heroId);
+  return ids.size;
+}
+function bankChronicle(s, meta, e) {
+  const R = meta.recs = meta.recs || {};
+  R.n = R.n || 0; R.time = R.time || 0; R.kills = R.kills || 0; R.maps = R.maps || {};
+  const mr = R.maps[e.m] = R.maps[e.m] || { runs: 0, wins: 0, best: 0 };
+  const H = heroRecs(meta), hr = H[e.h] = H[e.h] || { runs: 0, wins: 0, best: 0 };
+  meta.runs = meta.runs || [];
+  const prev = s.chronId ? meta.runs.find(x => x.id === s.chronId) : null;
+  if (prev) {   // the night after a win: one run, one line
+    R.time += e.t - prev.t; R.kills += e.k - prev.k;
+    Object.assign(prev, e, { id: prev.id, r: 'night', g: prev.g + e.g });
+  } else {
+    R.n++; R.time += e.t; R.kills += e.k;
+    mr.runs++; if (e.r === 'win') mr.wins++;
+    hr.runs++; if (e.r === 'win') hr.wins++;
+    e.id = R.n; s.chronId = e.id;
+    meta.runs.unshift(e);
+    meta.runs.length = Math.min(meta.runs.length, CONFIG.chronicle.keep);
+  }
+  mr.best = Math.max(mr.best, e.t); hr.best = Math.max(hr.best, e.t);
+}
+function bankBeasts(s, meta) {
+  meta.beasts = meta.beasts || {};
+  for (const [id, n] of Object.entries(s.killsBy || {})) if (ENEMIES[id]) meta.beasts[id] = (meta.beasts[id] || 0) + n;
+}
+// maps where a type turns up: in the roster, as a swarm or as the guardian; the final boss comes everywhere
+function beastMaps(id) {
+  return Object.keys(MAPS).filter(m => ENEMIES[id].final || ENEMIES[id].thief || ENEMIES[id].mimic || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
+}
+
+// ---------- Поручения дня ----------
+function strHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+// the day's three goals: one of each tier, of three different kinds, the same all day long
+function questPlan(day, meta) {
+  const rng = makeRng(strHash('quests:' + day)), pool = [], C = CONFIG.quests;
+  for (const [k, Q] of Object.entries(QUESTS)) for (const [goal, tier, text] of Q.goals) pool.push({ k, goal, tier, text });
+  const maps = Object.keys(MAPS).filter(id => id !== 'forest' && mapUnlocked(meta, id));
+  const heroes = Object.keys(HEROES).filter(id => id !== 'wanderer' && heroUnlocked(meta, id));
+  if (maps.length) { const id = maps[Math.floor(rng() * maps.length)]; pool.push({ k: 'map', arg: id, goal: C.map, tier: 1, text: `Продержись 5 минут на карте «${MAPS[id].name}»` }); }
+  if (heroes.length) { const id = heroes[Math.floor(rng() * heroes.length)]; pool.push({ k: 'hero', arg: id, goal: C.hero, tier: 0, text: `Продержись 5 минут за героя «${HEROES[id].name}»` }); }
+  const list = [];
+  for (const tier of [0, 1, 2]) {
+    const opts = pool.filter(q => q.tier === tier && !list.some(o => o.k === q.k));
+    const q = opts[Math.floor(rng() * opts.length)];
+    list.push({ k: q.k, arg: q.arg, goal: q.goal, tier, text: q.text, best: 0, done: false });
+  }
+  return { day, list, bonus: false };
+}
+function questValue(q, s) {
+  const Q = QUESTS[q.k];
+  switch (Q && Q.by) {
+    case 'kills': return s.kills;
+    case 't': return s.t;
+    case 'level': return s.level;
+    case 'bossKills': return s.bossKills;
+    case 'evolutions': return s.evolutions;
+    case 'gold': return s.gold;
+    case 'clean': return s.firstHurt === null ? s.t : s.firstHurt;
+    case 'traderBuys': return s.traderBuys || 0;
+    case 'vows': return s.vowsKept || 0;
+    case 'beast': return (s.killsBy && s.killsBy[Q.type]) || 0;
+    case 'map': return s.mapId === q.arg ? s.t : 0;
+    case 'hero': return s.heroId === q.arg ? s.t : 0;
+  }
+  return 0;
+}
+// raises the day's best values from the run, pays the goals just reached; returns them (null for the all-three bonus)
+function checkQuests(s, meta) {
+  const Q = meta.quests, fresh = [];
+  if (!Q || !Q.list) return fresh;
+  for (const q of Q.list) {
+    if (q.done) continue;
+    const v = questValue(q, s);
+    if (v > q.best) q.best = v;
+    if (v >= q.goal) { q.done = true; q.best = q.goal; meta.gold += CONFIG.quests.gold[q.tier]; fresh.push(q); }
+  }
+  if (!Q.bonus && Q.list.every(q => q.done)) { Q.bonus = true; meta.gold += CONFIG.quests.bonus; fresh.push(null); }
+  return fresh;
+}
+
 function mapUnlocked(meta, id) { return MAPS[id].cost === 0 || (meta.maps || []).includes(id); }
 function mapBuy(meta, id) {
   if (mapUnlocked(meta, id) || meta.gold < MAPS[id].cost) return false;

@@ -3,10 +3,29 @@
 const $ = id => document.getElementById(id);
 const canvas = $('screen');
 const renderer = createRenderer(canvas);
+const title = createTitleArt(renderer);
+// the app icon for the tab and the home screen, drawn from the same art as the title scene
+try {
+  const url = title.iconURL('hero', 4);
+  for (const rel of ['icon', 'apple-touch-icon']) { const l = document.createElement('link'); l.rel = rel; l.href = url; document.head.appendChild(l); }
+} catch (_) { /* no canvas export: the browser keeps its default icon */ }
 const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
 
 const STEP = 1 / 60;
+
+// control and screen options (Настройки), kept apart from the progress in sr_opts
+const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true, dashLeft: false };
+const JOY_R = [36, 46, 58], JOY_SIZE = ['маленький', 'средний', 'большой'];
+let opts = { ...OPTS0 };
+try {
+  const o = JSON.parse(localStorage.getItem('sr_opts') || 'null');
+  if (o && typeof o === 'object') for (const k in OPTS0) if (typeof o[k] === typeof OPTS0[k]) opts[k] = o[k];
+  opts.joySize = Math.max(0, Math.min(2, Math.round(opts.joySize)));
+} catch (_) {}
+function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life }); $('dashBtn').classList.toggle('left', opts.dashLeft); }
+function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)); } catch (_) {} applyOpts(); }
+applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
 let burstT = -1, dyingT = 0;
 let game = null;
@@ -17,20 +36,50 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false };
+const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
-    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff };
+    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
+    ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
+    beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
+    nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
+    arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
+    runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
+    daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) },
+    quests: m.quests && Array.isArray(m.quests.list) && m.quests.list.every(q => QUESTS[q.k]) ? m.quests : null,
+    looks: m.looks && typeof m.looks === 'object' ? m.looks : {} };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
+// achievements arrived later: credit what the record and the win counter already prove
+if (!meta.ach) {
+  meta.ach = [];
+  const old = { t: best, won: meta.wins > 0 ? 1 : 0 };
+  for (const id in ACHIEVEMENTS) { const a = ACHIEVEMENTS[id]; if (old[a.stat] >= a.goal) { meta.ach.push(id); meta.gold += a.gold; } }
+  if (meta.ach.length) saveMeta();
+}
+if (mapsEarned(meta, best).length) saveMeta();   // a long-enough record also opens maps
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
+// Поручения дня: a new set each day (the plan is kept, so opening a map later in the day changes nothing)
+function ensureQuests() {
+  if (meta.quests && meta.quests.day === dayKey()) return;
+  meta.quests = questPlan(dayKey(), meta); saveMeta();
+}
 
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
-const portrait = id => (ICONS['@' + id] ||= renderer.iconURL(HEROES[id].sprite, 3, 4));
+const portrait = (id, alt) => (ICONS['@' + id + (alt ? '+' : '')] ||= renderer.iconURL(HEROES[id].sprite + (alt ? 'Alt' : ''), 3, 4));
+// Облик победителя: open once the hero has beaten the Lord; picked per hero in the list of heroes (meta.looks)
+const lookOpen = id => HEROES[id].alt !== undefined && (heroRecs(meta)[id] || {}).wins > 0;
+const lookOn = id => lookOpen(id) && !!(meta.looks || {})[id];
 const mapPic = id => (ICONS['#' + id] ||= renderer.mapPreviewURL(id));
+// bestiary pictures: scaled by a whole number to about `box` pixels, or a dark silhouette
+function beastPic(id, dark = false, box = 44) {
+  const sp = ENEMIES[id].sprite, sz = renderer.spriteSize(sp), px = Math.max(1, Math.floor(box / Math.max(sz.w, sz.h)));
+  return (ICONS['!' + id + box + (dark ? 'd' : '')] ||= renderer.iconURL(sp, px, 0, dark));
+}
 
 function makeDemo() {
   const d = createGame(12345, { god: true });
@@ -61,31 +110,93 @@ const onOff = v => v ? 'вкл' : 'выкл';
 const soundLabel = () => 'Звук: ' + onOff(sfx.on);
 const musicLabel = () => 'Музыка: ' + onOff(sfx.musicOn);
 const vibeLabel = () => 'Вибрация: ' + onOff(sfx.vibeOn);
-const tipsLabel = () => 'Подсказки: ' + onOff(!meta.tipsOff);
 function bindToggles() {
   $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); };
   $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); };
 }
 
+// ---------- saved run: a phone may kill the tab while the game is in the background ----------
+const RUN_KEY = 'sr_run';
+function persistRun() {
+  if (!game || game.over || game.banked || !['play', 'choice', 'pause'].includes(mode)) return;
+  try { localStorage.setItem(RUN_KEY, JSON.stringify({ run: saveRun(game), ach: game.achRun || [] })); } catch (_) {}
+}
+function dropSavedRun() { try { localStorage.removeItem(RUN_KEY); } catch (_) {} }
+function savedRun() {
+  try {
+    const d = JSON.parse(localStorage.getItem(RUN_KEY) || 'null');
+    const s = d && loadRun(d.run);
+    return s ? { s, ach: d.ach || [] } : null;
+  } catch (_) { return null; }
+}
+// starting over keeps the gold the left-behind run had collected
+function abandonSavedRun() {
+  const d = savedRun();
+  if (d) {
+    const g = Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s));   // a night after the win banked its first part already
+    meta.gold += g; bankBeasts(d.s, meta); bankArms(d.s, meta);
+    if (d.s.t >= 10 || d.s.endless) bankChronicle(d.s, meta, chronicleEntry(d.s, d.s.endless ? 'night' : 'quit', dayKey(), g));
+    saveMeta();
+  }
+  dropSavedRun();
+}
+function continueRun() {
+  const d = savedRun();
+  if (!d) { showMenu(); return; }
+  sfx.unlock();
+  game = d.s; game.achRun = d.ach;
+  game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
+  input.reset();
+  acc = 0; shownBuild = -1; burstT = -1;
+  $('banner').hidden = true;
+  resetTips();
+  $('hud').hidden = false;
+  updateHud();
+  sfx.music(game.finale ? 'finale' : mapMusic(game, game.dusk ? 'dusk' : 'run'));
+  mode = 'play';
+  showPause();   // a moment to get ready before the swarm moves again
+}
+
 function showMenu() {
   mode = 'menu';
+  ensureQuests();
+  toasts.length = 0; $('toast').hidden = true;   // pop-ups left over from the run are on the results screen anyway
   sfx.music('menu'); sfx.pauseMusic(false);
   $('hud').hidden = true;
+  const saved = savedRun();
   openPanel(`
-    <h1>Сумеречный<br>рубеж</h1>
-    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
-    <button class="btn" id="startBtn">В бой</button>
+    <div class="titleArt"><canvas id="titleArt" aria-hidden="true"></canvas><h1>Сумеречный<br>рубеж</h1></div>
+    <p class="lead">Оружие бьёт само. Продержись 15 минут и встреть Владыку сумерек.</p>
+    ${saved ? `<button class="btn" id="contBtn">Продолжить · ${fmt(saved.s.t)}</button>
+    <p class="cont">${saved.s.daily ? 'Вызов дня · ' : ''}${saved.s.endless ? 'Вечная ночь · ' : ''}${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
+    <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
+    <div class="quad">
+      ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt=""><span>Вызов дня<small>${meta.daily.last !== dayKey() ? 'не сыгран' : meta.daily.streak > 1 ? `серия ${meta.daily.streak}` : 'сыгран'}</small></span>${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
+      <button class="btn ghost${dailyOpen() ? '' : ' wide'}" id="questBtn"><img src="${icon('iQuest')}" alt=""><span>Поручения<small>${questsDone()} из 3${questsDone() < 3 ? '' : ' · всё'}</small></span></button>
+      <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt=""><span>Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></span></button>
+      <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt=""><span>Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></span></button>
+      <button class="btn ghost" id="armsBtn"><img src="${icon('iAxe')}" alt=""><span>Оружейная<small>${evolutionsKnown(meta).length}/${Object.keys(WEAPONS_EVOLVED).length}</small></span></button>
+      <button class="btn ghost" id="chronBtn"><img src="${icon('iChron')}" alt=""><span>Летопись<small>${meta.recs.n ? fmtNum(meta.recs.n) + ' ' + runsWord(meta.recs.n) : 'пусто'}</small></span></button>
+    </div>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
       <button class="btn ghost" id="setBtn">Настройки</button>
     </div>
-    ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
+    ${best ? `<p class="best">Рекорд: ${fmt(best)}${meta.nightBest && meta.nightBest >= best ? ' в Вечной ночи' : ''}</p>` : ''}
     ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
+  title.mount($('titleArt'), (HEROES[meta.hero] || HEROES.wanderer).sprite);   // the hero picked last stands on the wall
   $('startBtn').onclick = showHeroes;
+  if (saved) $('contBtn').onclick = continueRun;
+  if (dailyOpen()) $('dailyBtn').onclick = () => showDaily(showMenu);
+  $('questBtn').onclick = () => showQuests(showMenu);
   $('shrineBtn').onclick = () => showShrine(showMenu);
   $('helpBtn').onclick = () => showHelp(showMenu);
+  $('achBtn').onclick = () => showAchievements(showMenu);
+  $('beastBtn').onclick = () => showBestiary(showMenu);
+  $('armsBtn').onclick = () => showArmory(showMenu);
+  $('chronBtn').onclick = () => showChronicle(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -102,6 +213,7 @@ function showHelp(back) {
     ['gemBlue', 'Кристаллы дают опыт. На новом уровне выбери одно из трёх улучшений. Слотов 4 под оружие и 4 под предметы.'],
     ['chest', 'Элита и стражи роняют сундуки. Оружие на максимуме и нужный предмет: сундук предложит эволюцию.'],
     ['coin', 'Зелья лечат. Золото остаётся после забега: трать его в Святилище и на новых героев.'],
+    ['lantern', 'Фонари разбиваются оружием или на бегу. Внутри зелье, золото, кристалл, компас, громовой свиток или ледяная печать.'],
     ['iSkull', 'С 8-й минуты сгущаются сумерки. В 15:00 приходит Владыка сумерек. Победи его, и рубеж выстоит.'],
   ];
   openPanel(`
@@ -112,25 +224,286 @@ function showHelp(back) {
   $('helpBack').onclick = back;
 }
 
+const questsDone = () => meta.quests ? meta.quests.list.filter(q => q.done).length : 0;
+const TIME_QUESTS = ['t', 'clean', 'map', 'hero'];
+function questProgress(q) {
+  const v = Math.min(q.best, q.goal);
+  return TIME_QUESTS.includes(QUESTS[q.k].by) ? `${fmt(v)} из ${fmt(q.goal)}` : `${fmtNum(Math.floor(v))} из ${fmtNum(q.goal)}`;
+}
+function untilMidnight() {
+  const now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
+  const m = Math.max(1, Math.ceil((mid - now) / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`;
+}
+function showQuests(back) {
+  ensureQuests();
+  const Q = meta.quests, C = CONFIG.quests;
+  const rows = Q.list.map(q => `<div class="srow arow qrow${q.done ? ' done' : ''}">
+      <img src="${icon(QUESTS[q.k].icon)}" alt="">
+      <div class="sinfo"><b>${['Лёгкое', 'Среднее', 'Трудное'][q.tier]}</b><span>${q.text}</span>${q.done ? '' : `<i class="afar"><em style="width:${Math.round(100 * Math.min(1, q.best / q.goal))}%"></em><u>${questProgress(q)}</u></i>`}</div>
+      <span class="reward">${q.done ? 'Есть' : '+' + C.gold[q.tier]}</span>
+    </div>`).join('');
+  openPanel(`
+    <h2>Поручения дня</h2>
+    <p class="sub">Каждое выполняется за один забег, в зачёт идёт лучший. Новые через ${untilMidnight()}</p>
+    <div class="slist">${rows}</div>
+    <p class="qbonus${Q.bonus ? ' done' : ''}"><img src="${icon('iCoin')}" alt="">${Q.bonus ? `Все три выполнены · +${C.bonus} золота получено` : `За все три ещё +${C.bonus} золота`}</p>
+    <button class="btn" id="questBack">Готово</button>
+  `, 'shrine');
+  $('questBack').onclick = back;
+}
+
+// goals that add up across runs show how far along they are
+const ACH_SO_FAR = {
+  beasts: () => beastsKnown(meta).length, evoKinds: () => evolutionsKnown(meta).length,
+  heroesWon: () => heroesWon(meta), magpies: () => (meta.beasts && meta.beasts.magpie) || 0,
+};
+function showAchievements(back) {
+  const rows = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
+    const done = meta.ach.includes(id), far = !done && ACH_SO_FAR[a.stat] ? Math.min(a.goal, ACH_SO_FAR[a.stat]()) : -1;
+    return `<div class="srow arow${done ? ' done' : ''}">
+      <img src="${icon('iTrophy')}" alt="">
+      <div class="sinfo"><b>${a.name}</b><span>${a.text}</span>${far >= 0 ? `<i class="afar"><em style="width:${Math.round(100 * far / a.goal)}%"></em><u>${far} из ${a.goal}</u></i>` : ''}</div>
+      <span class="reward">${done ? 'Есть' : '+' + a.gold}</span>
+    </div>`;
+  }).join('');
+  openPanel(`
+    <h2>Достижения</h2>
+    <p class="sub">Каждое приносит золото один раз</p>
+    <div class="slist">${rows}</div>
+    <button class="btn" id="achBack">Готово</button>
+  `, 'shrine');
+  $('achBack').onclick = back;
+}
+
+// Bestiary: a card per enemy type, unknown ones as silhouettes; a known card opens its page
+const speedWord = v => v < 22 ? 'медленный' : v < 35 ? 'средний' : 'быстрый';
+function showBestiary(back) {
+  const ids = Object.keys(ENEMIES), known = beastsKnown(meta);
+  const total = ids.reduce((n, id) => n + (meta.beasts[id] || 0), 0);
+  const cards = ids.map(id => {
+    const k = known.includes(id);
+    return `<button class="bcard${k ? '' : ' unknown'}${ENEMIES[id].boss ? ' boss' : ''}" data-id="${id}"${k ? '' : ' disabled'}>
+      <img src="${beastPic(id, !k)}" alt="">
+      <b>${k ? ENEMIES[id].name : '???'}</b>
+      ${k ? `<span>×${fmtNum(meta.beasts[id] || 0)}</span>` : ''}
+    </button>`;
+  }).join('');
+  openPanel(`
+    <h2>Бестиарий</h2>
+    <p class="sub">Открыто ${known.length} из ${ids.length}${total ? ` · побеждено всего ${fmtNum(total)}` : ''}</p>
+    <div class="bgrid">${cards}</div>
+    <button class="btn" id="beastBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { sfx.play('gem'); showBeast(b.dataset.id, () => showBestiary(back)); });
+  $('beastBack').onclick = back;
+}
+// ---------- Летопись: totals, records of each map, the last runs ----------
+const runsWord = n => (n % 10 === 1 && n % 100 !== 11) ? 'забег' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'забега' : 'забегов';
+const chronDay = key => !key ? '' : key === dayKey() ? 'сегодня' : key === dayKey(-1) ? 'вчера' : dayLabel(key);
+const hoursLabel = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? `${h} ч ${m % 60} мин` : `${m} мин`; };
+const CHRON_RES = { win: ['Победа', 'win'], night: ['Вечная ночь', 'night'], dead: ['Пал', 'dead'], quit: ['Брошен', 'quit'] };
+function showChronicle(back) {
+  const R = meta.recs || {}, M = R.maps || {};
+  const maps = Object.keys(MAPS).map(id => {
+    const r = M[id], open = mapUnlocked(meta, id);
+    return `<div class="crec${open ? '' : ' locked'}"><img src="${mapPic(id)}" alt=""><b>${MAPS[id].name}</b>
+      ${r && r.runs ? `<span>Лучшее <em>${fmt(r.best)}</em></span><span>Побед <em>${r.wins}</em> из ${r.runs}</span>` : `<span>${open ? 'Ещё не было забегов' : 'Карта закрыта'}</span>`}</div>`;
+  }).join('');
+  const HR = heroRecs(meta);
+  const heroCards = Object.keys(HEROES).map(id => {
+    const r = HR[id], open = heroUnlocked(meta, id);
+    return `<div class="crec hero${open ? '' : ' locked'}${r && r.wins ? ' won' : ''}"><img src="${portrait(id)}" alt=""><b>${HEROES[id].name}</b>
+      ${r && r.runs ? `<span>Лучшее <em>${fmt(r.best)}</em></span><span>Побед <em>${r.wins}</em> из ${r.runs}</span>` : `<span>${open ? 'Ещё не было забегов' : 'Герой не открыт'}</span>`}</div>`;
+  }).join('');
+  const rows = (meta.runs || []).map(e => {
+    const [label, cls] = CHRON_RES[e.r] || CHRON_RES.dead, hero = HEROES[e.h] ? e.h : 'wanderer';
+    const arms = (e.w || []).filter(id => WEAPONS[id]).map(id => `<img src="${armPic(id, false, 2)}" alt="${WEAPONS[id].name}"${id === e.top ? ' class="top"' : ''}>`).join('');
+    const tags = [e.dy ? `<img src="${icon('iDaily')}" alt="">Вызов дня` : '', e.c && e.c.length ? `испытаний: ${e.c.length}` : '',
+      e.r === 'night' ? `ночь ${fmt(e.n)}${e.lords ? ` · Владыка пал ещё ${e.lords} ${timesWord(e.lords)}` : ''}` : ''].filter(Boolean).join(' · ');
+    return `<div class="crow ${cls}"><img class="pt" src="${portrait(hero)}" alt="">
+      <div class="cmain"><b><i>${label}</i> ${fmt(e.t)}</b><span>${MAPS[e.m] ? MAPS[e.m].name : ''} · ${chronDay(e.day)}</span>${tags ? `<span class="ctag">${tags}</span>` : ''}<span class="carms">${arms}</span></div>
+      <div class="cnum"><span>ур. <b>${e.lv}</b></span><span><b>${fmtNum(e.k)}</b> врагов</span><span><img src="${icon('iCoin')}" alt="">${fmtNum(e.g)}</span></div></div>`;
+  }).join('');
+  openPanel(`
+    <h2>Летопись</h2>
+    <p class="sub">${R.n ? `${fmtNum(R.n)} ${runsWord(R.n)} · в бою ${hoursLabel(R.time || 0)} · побеждено ${fmtNum(R.kills || 0)}` : 'Здесь появятся твои забеги'}</p>
+    <p class="lbl">Карты</p>
+    <div class="crecs">${maps}</div>
+    <p class="lbl">Герои · победили Владыку ${heroesWon(meta)} из ${Object.keys(HEROES).length}</p>
+    <div class="crecs heroes">${heroCards}</div>
+    <p class="lbl">Последние забеги${(meta.runs || []).length ? ` · ${meta.runs.length}` : ''}</p>
+    <div class="slist chron">${rows || '<p class="cempty">Пока пусто. Сыграй забег, и он ляжет сюда строчкой.</p>'}</div>
+    <button class="btn" id="chronBack">Готово</button>
+  `, 'shrine');
+  $('chronBack').onclick = back;
+}
+function showBeast(id, back) {
+  const d = ENEMIES[id];
+  const traits = [
+    ['Здоровье', d.hp], ['Урон', d.dmg || 'не кусается'], ['Скорость', speedWord(d.speed)],
+    ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
+    ['Побеждено', fmtNum(meta.beasts[id] || 0)],
+  ];
+  openPanel(`
+    <div class="bhero"><img src="${beastPic(id, false, 96)}" alt=""></div>
+    <h2>${d.name}</h2>
+    ${d.boss ? `<p class="sub">${d.final ? 'Владыка' : 'Страж'}</p>` : ''}
+    <p class="lore">${LORE[id] || ''}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <button class="btn" id="beastPageBack">Назад</button>
+  `, 'shrine');
+  $('beastPageBack').onclick = back;
+}
+// Оружейная: every weapon with how often it was taken, the evolutions (dark until made once), the items
+const armPic = (id, dark = false, px = 3) => (ICONS['%' + id + px + (dark ? 'd' : '')] ||= renderer.iconURL((WEAPONS[id] || PASSIVES[id]).icon, px, 0, dark));
+function showArmory(back) {
+  const base = Object.keys(WEAPONS).filter(id => !WEAPONS[id].evolved), evos = Object.keys(WEAPONS_EVOLVED), known = evolutionsKnown(meta);
+  const arms = meta.arms || {};
+  const card = (id, dark, label, count) => `<button class="bcard arm${dark ? ' unknown dim' : ''}" data-id="${id}">
+      <img src="${armPic(id, dark)}" alt=""><b>${label}</b>${count ? `<span>×${fmtNum(count)}</span>` : ''}</button>`;
+  openPanel(`
+    <h2>Оружейная</h2>
+    <p class="sub">Эволюций открыто ${known.length} из ${evos.length}</p>
+    <div class="bgrid tall">
+      <p class="bsec">Оружие</p>
+      ${base.map(id => card(id, false, WEAPONS[id].name, arms[id])).join('')}
+      <p class="bsec">Эволюции</p>
+      ${evos.map(id => known.includes(id) ? card(id, false, WEAPONS[id].name, arms[id]) : card(id, true, '???', 0)).join('')}
+      <p class="bsec">Предметы</p>
+      ${Object.keys(PASSIVES).map(id => card(id, false, PASSIVES[id].name, 0)).join('')}
+    </div>
+    <button class="btn" id="armsBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.bcard.arm').forEach(b => b.onclick = () => { sfx.play('gem'); showArm(b.dataset.id, () => showArmory(back)); });
+  $('armsBack').onclick = back;
+}
+function showArm(id, back) {
+  const W = WEAPONS[id], P = PASSIVES[id], arms = meta.arms || {};
+  let title, sub = '', lore, traits = [];
+  if (P) {
+    title = P.name; lore = P.text;
+    const keys = Object.values(WEAPONS_EVOLVED).filter(e => e.needs === id);
+    traits = [['Уровней', P.max]];
+    if (P.with) traits.push(['Выпадает', `только вместе с «${WEAPONS[P.with].name}»`]);
+    if (P.dashes) traits.push(['Выпадает', `после ${P.dashes} рывков за забег`]);
+    if (P.free) traits.push(['Место', 'не занимает место под предмет']);
+    const known = evolutionsKnown(meta);
+    for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
+  } else if (W.evolved) {
+    const known = evolutionsKnown(meta).includes(id);
+    title = known ? W.name : '???'; sub = 'Эволюция';
+    lore = known ? W.desc : 'Эта эволюция ещё не создана.';
+    traits = [['Из', `«${WEAPONS[W.from].name}» на максимуме`], ['Нужно', `«${PASSIVES[W.needs].name}»`], ['Как', 'Сундук стража или элиты']];
+    if (known) traits.push(['Создано', fmtNum(arms[id] || 0)]);
+  } else {
+    const ev = evolutionOf(id), evKnown = ev && evolutionsKnown(meta).some(e => WEAPONS_EVOLVED[e] === ev);
+    title = W.name; lore = W.desc;
+    traits = W.levels.map((l, i) => ['Ур. ' + (i + 2), l.text]);
+    if (ev) traits.push(['Эволюция', `${evKnown ? `«${ev.name}»` : '???'}: максимум + «${PASSIVES[ev.needs].name}»`]);
+    traits.push(['Забегов', fmtNum(arms[id] || 0)]);
+  }
+  const dark = W && W.evolved && !evolutionsKnown(meta).includes(id);
+  openPanel(`
+    <div class="bhero"><img src="${armPic(id, dark, 6)}" alt=""></div>
+    <h2>${title}</h2>
+    ${sub ? `<p class="sub">${sub}</p>` : ''}
+    <p class="lore">${lore}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <button class="btn" id="armPageBack">Назад</button>
+  `, 'shrine');
+  $('armPageBack').onclick = back;
+}
+// the first time ever an evolution is made it gets a pop-up too
+function checkNewArms() {
+  for (const id of evolutionsKnown(null, game)) {
+    if ((meta.arms && meta.arms[id]) || game.seenBeasts.has('%' + id)) continue;
+    game.seenBeasts.add('%' + id);
+    toasts.push(`<img src="${armPic(id, false, 2)}" alt=""><span><b>${WEAPONS[id].name}</b><i>Новая эволюция в Оружейной</i></span>`);
+    if (!toastBusy) nextToast();
+  }
+}
+// the first kill of a type the bestiary has never seen gets a pop-up
+function checkNewBeasts() {
+  for (const id in game.killsBy) {
+    if (meta.beasts[id] || game.seenBeasts.has(id)) continue;
+    game.seenBeasts.add(id);
+    toasts.push(`<img src="${beastPic(id, false, 32)}" alt=""><span><b>${ENEMIES[id].name}</b><i>Новый враг в бестиарии</i></span>`);
+    if (!toastBusy) nextToast();
+  }
+}
+
+// achievement pop-ups queue up and show one at a time
+const toasts = [];
+let toastBusy = false;
+function nextToast() {
+  const el = $('toast'), html = toasts.shift();
+  if (!html) { toastBusy = false; el.hidden = true; return; }
+  toastBusy = true; el.innerHTML = html; el.hidden = true; void el.offsetWidth; el.hidden = false;
+  setTimeout(nextToast, 3000);
+}
+function achToast(id) {
+  const a = ACHIEVEMENTS[id];
+  toasts.push(`<img src="${icon('iTrophy')}" alt=""><span><b>${a.name}</b><i>Достижение · +${a.gold} золота</i></span>`);
+  if (!toastBusy) nextToast();
+}
+function questToast(q) {
+  toasts.push(q ? `<img src="${icon('iQuest')}" alt=""><span><b>Поручение выполнено</b><i>${q.text} · +${CONFIG.quests.gold[q.tier]} золота</i></span>`
+    : `<img src="${icon('iQuest')}" alt=""><span><b>Все поручения дня</b><i>Награда · +${CONFIG.quests.bonus} золота</i></span>`);
+  if (!toastBusy) nextToast();
+}
+let achT = 0, saveT = 15;
+function checkAch(popup) {
+  ensureQuests();
+  const fresh = checkAchievements(game, meta), qf = checkQuests(game, meta);
+  if (!fresh.length && !qf.length) return;
+  saveMeta(); game.achRun.push(...fresh); (game.questRun = game.questRun || []).push(...qf);
+  if (popup) { fresh.forEach(achToast); qf.forEach(questToast); }
+}
+
 function showSettings(back) {
   openPanel(`
     <h2>Настройки</h2>
-    <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
-    <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+    <p class="bsec">Звук</p>
+    <div class="row2">
+      <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
+      <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+    </div>
     ${sfx.canVibe ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
-    <button class="btn ghost" id="tipsBtn">${tipsLabel()}</button>
+    <p class="bsec">Управление</p>
+    <div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>
+    ${optBtn('dashLeft')}
+    <p class="bsec">Экран</p>
+    <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
+    <div class="row2">${optBtn('nums')}${optBtn('life')}</div>
+    <button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button>
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
   `, 'pause');
   bindToggles();
+  document.querySelectorAll('.opt[data-opt]').forEach(b => b.onclick = () => {
+    const k = b.dataset.opt;
+    if (k === 'joy') opts.joy = opts.joy === 'follow' ? 'fixed' : 'follow';
+    else if (k === 'joySize') opts.joySize = (opts.joySize + 1) % 3;
+    else if (k === 'dashLeft') opts.dashLeft = !opts.dashLeft;
+    else opts[k] = !opts[k];
+    saveOpts(); sfx.play('gem'); showSettings(back);
+  });
   if (sfx.canVibe) $('vibeBtn').onclick = () => { sfx.toggleVibe(); $('vibeBtn').textContent = vibeLabel(); };
-  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); $('tipsBtn').textContent = tipsLabel(); };
+  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); showSettings(back); };
   $('tipsReset').onclick = () => {
     meta.tips = []; meta.tipsOff = false; saveMeta();
-    $('tipsBtn').textContent = tipsLabel();
+    $('tipsBtn').innerHTML = '<small>Подсказки</small>' + onOff(true);
     $('tipsReset').textContent = 'Вернутся в новом забеге'; $('tipsReset').disabled = true;
   };
   $('setBack').onclick = back;
+}
+
+// a two-line settings button: what it is, and its value
+const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', dashLeft: 'Кнопка рывка', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность' };
+function optBtn(k) {
+  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : k === 'dashLeft' ? (opts.dashLeft ? 'слева' : 'справа') : onOff(opts[k]);
+  return `<button class="btn ghost opt" data-opt="${k}"><small>${OPT_LABEL[k]}</small>${v}</button>`;
 }
 
 function showShrine(back) {
@@ -157,25 +530,31 @@ function showShrine(back) {
   $('shrineBack').onclick = back;
 }
 
+const challengesOpen = () => meta.wins > 0 || best >= CHALLENGE_UNLOCK;
+
 function showHeroes() {
   sfx.unlock();
   mode = 'menu';
+  const HR = heroRecs(meta);
   const rows = Object.entries(HEROES).map(([id, h]) => {
-    const open = heroUnlocked(meta, id), w = WEAPONS[h.weapon];
+    const open = heroUnlocked(meta, id), w = WEAPONS[h.weapon], r = HR[id];
     const perks = h.perks.map(([sign, t]) => `<span class="${sign === '-' ? 'minus' : 'plus'}">${t}</span>`).join('');
+    const rec = r && r.runs ? `<span class="hrec">${r.wins ? `Побед ${r.wins} · ` : ''}лучшее ${fmt(r.best)}</span>` : '';
     return `<div class="hrow${id === meta.hero ? ' sel' : ''}${open ? '' : ' locked'}">
-      <img class="pt" src="${portrait(id)}" alt="">
-      <div class="hinfo"><b>${h.name}</b><span class="hw"><img src="${icon(w.icon)}" alt="">${w.name}</span>${perks}</div>
+      <img class="pt" src="${portrait(id, lookOn(id))}" alt="">
+      <div class="hinfo"><b>${h.name}${r && r.wins ? `<img class="won" src="${icon('iLaurel')}" alt="Побеждал Владыку">` : ''}</b><span class="hw"><img src="${icon(w.icon)}" alt="">${w.name}</span>${perks}
+      ${open && lookOpen(id) ? `<button class="look" data-id="${id}" aria-pressed="${lookOn(id)}"><img src="${portrait(id, !lookOn(id))}" alt="">${lookOn(id) ? 'Облик победителя' : 'Обычный облик'}<i aria-hidden="true">⇄</i></button>` : ''}${rec}</div>
       ${open ? `<button class="pick" data-id="${id}">Играть</button>`
              : `<button class="buy" data-id="${id}" ${meta.gold < h.cost ? 'disabled' : ''}><img src="${icon('iCoin')}" alt="">${h.cost}</button>`}
     </div>`;
   }).join('');
   if (!mapUnlocked(meta, meta.map)) meta.map = 'forest';
+  sfx.music(mapMusic({ mapId: meta.map }, 'run'));   // the picked map's theme plays while choosing
   const maps = Object.entries(MAPS).map(([id, m]) => {
     const open = mapUnlocked(meta, id);
     return `<button class="mcard${id === meta.map ? ' sel' : ''}${open ? '' : ' locked'}" data-id="${id}">
       <img src="${mapPic(id)}" alt=""><b>${m.name}</b>
-      ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost} или ${Math.round(m.unlockAt / 60)} мин в забеге</span>`}
+      ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost}<i>или ${Math.round(m.unlockAt / 60)} мин в забеге</i></span>`}
     </button>`;
   }).join('');
   openPanel(`
@@ -183,11 +562,19 @@ function showHeroes() {
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
     <p class="lbl">Карта</p>
     <div class="maps">${maps}</div>
-    <p class="mdesc">${MAPS[meta.map].desc}</p>
+    <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}</span>${MAPS[meta.map].desc}</p>
+    ${challengesOpen() ? `<p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
+    <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
+      `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div>` : ''}
     <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
     <button class="btn ghost" id="heroBack">Назад</button>
   `, 'shrine');
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    meta.chal = meta.chal.includes(id) ? meta.chal.filter(x => x !== id) : [...meta.chal, id];
+    saveMeta(); sfx.play('gem'); showHeroes();
+  });
   document.querySelectorAll('.mcard').forEach(b => b.onclick = () => {
     const id = b.dataset.id;
     if (mapUnlocked(meta, id) || mapBuy(meta, id)) {
@@ -196,16 +583,24 @@ function showHeroes() {
     } else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
   });
   document.querySelectorAll('.pick').forEach(b => b.onclick = () => { meta.hero = b.dataset.id; saveMeta(); startGame(); });
+  document.querySelectorAll('.look').forEach(b => b.onclick = () => {
+    const id = b.dataset.id; meta.looks = meta.looks || {}; meta.looks[id] = !meta.looks[id]; meta.hero = id;
+    saveMeta(); sfx.play('gem'); showHeroes();
+  });
   document.querySelectorAll('.hrow .buy').forEach(b => b.onclick = () => {
     if (heroBuy(meta, b.dataset.id)) { meta.hero = b.dataset.id; saveMeta(); sfx.play('levelup'); showHeroes(); }
   });
   $('heroBack').onclick = showMenu;
 }
 
-function startGame() {
+// o: a Вызов дня setup ({ seed, hero, map, challenges, daily, dailyBonus }); without it, the menu's choice
+function startGame(o) {
   sfx.unlock();
-  game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map });
-  sfx.music('run'); sfx.pauseMusic(false);
+  abandonSavedRun();
+  game = o ? createGame(o.seed, { meta: meta.levels, hero: o.hero, map: o.map, challenges: o.challenges, daily: o.daily, dailyBonus: o.dailyBonus, look: lookOn(o.hero) ? 'alt' : null })
+           : createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [], look: lookOn(meta.hero) ? 'alt' : null });
+  game.achRun = []; game.seenBeasts = new Set();
+  sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
   $('banner').hidden = true;
@@ -216,57 +611,249 @@ function startGame() {
   mode = 'play';
 }
 
+// Открытие сундука: before a chest's cards a short scene plays on a small canvas that CSS scales up,
+// so it stays pixel art. The chest rattles, light leaks from under the lid, then the lid flies open: a flash,
+// turning rays, a spray of coins and sparks. From an evolution chest the reborn weapon rises in violet light.
+// `done` is called once the scene has played (about a second) or when the player taps it.
+function chestScene(evoIcon, done) {
+  const cv = $('chestCv'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.imageSmoothingEnabled = false;
+  const OPEN = 0.55, END = 1.25, cx = W / 2, cy = H - 30;
+  const closed = renderer.sprite('chest'), open = renderer.sprite('chestOpen'), item = evoIcon ? renderer.sprite(evoIcon) : null;
+  const ray = evoIcon ? ['169,121,255', '255,213,74'] : ['255,213,74', '255,240,190'];
+  const bits = [];
+  let t0 = performance.now(), opened = false, over = false;
+  const finish = () => { if (over) return; over = true; done(); };
+  $('chestFx').onclick = finish;
+  sfx.play('chestshake');
+  function burst() {
+    opened = true;
+    sfx.play(evoIcon ? 'evoopen' : 'chestopen');
+    const coins = evoIcon ? 6 : 11;
+    for (let i = 0; i < coins; i++) bits.push({ coin: true, x: cx, y: cy - 6, vx: (Math.random() - 0.5) * 90, vy: -70 - Math.random() * 55, f: Math.random() * 4, t: 0 });
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, v = 25 + Math.random() * 60;
+      bits.push({ x: cx, y: cy - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 3 ? ray[0] : '255,255,255', t: 0 });
+    }
+    if (game.chestGold) { const g = $('chestGold'); g.innerHTML = `<img src="${icon('iCoin')}" alt="">+${game.chestGold}`; g.className = 'pop'; }
+  }
+  let last = 0;
+  function tick(now) {
+    if (over || !cv.isConnected) return;
+    const t = (now - t0) / 1000, dt = Math.min(0.05, t - last); last = t;
+    if (!opened && t >= OPEN) burst();
+    c.clearRect(0, 0, W, H);
+    // glow behind the chest: a seam of light before, a wide halo after
+    const k = opened ? Math.min(1, (t - OPEN) / 0.2) : t / OPEN;
+    const halo = c.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, opened ? 46 : 10 + k * 10);
+    halo.addColorStop(0, `rgba(${ray[1]},${(opened ? 0.55 : 0.35 * k).toFixed(2)})`); halo.addColorStop(1, `rgba(${ray[0]},0)`);
+    c.fillStyle = halo; c.fillRect(0, 0, W, H);
+    if (opened) {   // rays turning behind the open chest
+      const a0 = t * 0.7, len = 64 * Math.min(1, (t - OPEN) / 0.25);
+      const fade = [0, 1].map(j => {   // each ray fades out before the edge of the scene
+        const g = c.createRadialGradient(cx, cy - 6, 4, cx, cy - 6, len);
+        g.addColorStop(0, `rgba(${ray[j]},${(0.4 * k).toFixed(2)})`); g.addColorStop(1, `rgba(${ray[j]},0)`);
+        return g;
+      });
+      for (let i = 0; i < 12; i++) {
+        const a = a0 + i / 12 * Math.PI * 2;
+        c.fillStyle = fade[i % 2];
+        c.beginPath(); c.moveTo(cx, cy - 6);
+        c.lineTo(cx + Math.cos(a - 0.08) * len, cy - 6 + Math.sin(a - 0.08) * len);
+        c.lineTo(cx + Math.cos(a + 0.08) * len, cy - 6 + Math.sin(a + 0.08) * len);
+        c.fill();
+      }
+    }
+    // the chest, drawn at twice its size: rattling and hopping before it opens
+    let dx = 0, dy = 0;
+    if (!opened) { const amp = 0.4 + t * 2.6; dx = Math.round(Math.sin(t * 55) * amp); dy = t > 0.3 ? -Math.round(Math.abs(Math.sin(t * 24)) * 2) : 0; }
+    const img = opened ? open : closed, cw = img.width * 2, ch = img.height * 2;
+    c.drawImage(img, Math.round(cx - cw / 2) + dx, Math.round(cy + 15 - ch) + dy, cw, ch);
+    if (!opened && t > 0.15) {   // light leaking from under the lid
+      c.fillStyle = `rgba(255,240,190,${(0.4 + 0.6 * k).toFixed(2)})`;
+      c.fillRect(Math.round(cx - 14) + dx, Math.round(cy + 15 - ch + 12) + dy, 28, 1);
+    }
+    if (item) {   // the reborn weapon rises out of the chest
+      const q = Math.min(1, Math.max(0, (t - OPEN - 0.1) / 0.45)), e = 1 - (1 - q) * (1 - q);
+      if (q > 0) {
+        const iy = cy - 10 - e * 24 + Math.sin(t * 4) * 1.5;
+        const g2 = c.createRadialGradient(cx, iy, 1, cx, iy, 22);
+        g2.addColorStop(0, `rgba(230,210,255,${(0.7 * e).toFixed(2)})`); g2.addColorStop(1, 'rgba(169,121,255,0)');
+        c.fillStyle = g2; c.fillRect(cx - 24, iy - 24, 48, 48);
+        c.globalAlpha = Math.min(1, q * 2);
+        c.drawImage(item, Math.round(cx - item.width), Math.round(iy - item.height), item.width * 2, item.height * 2);
+        c.globalAlpha = 1;
+      }
+    }
+    for (const b of bits) {   // coins and sparks fly out and fall
+      b.t += dt; b.vy += (b.coin ? 170 : 60) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.coin) {
+        if (b.y > cy + 13) { b.y = cy + 13; b.vy *= -0.35; b.vx *= 0.6; }
+        c.globalAlpha = Math.max(0, Math.min(1, 1.6 - b.t));
+        const ci = renderer.sprite('coin', Math.floor(b.f + b.t * 12));
+        c.drawImage(ci, Math.round(b.x - ci.width / 2), Math.round(b.y - ci.height / 2));
+      } else {
+        c.globalAlpha = Math.max(0, 1 - b.t / 0.7);
+        c.fillStyle = `rgb(${b.c})`; c.fillRect(Math.round(b.x), Math.round(b.y), 1, 1);
+      }
+    }
+    c.globalAlpha = 1;
+    if (opened && opts.flash && t - OPEN < 0.25) {   // a white burst where the lid flew off
+      const f = c.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, 50);
+      f.addColorStop(0, `rgba(255,255,255,${(0.9 * (1 - (t - OPEN) / 0.25)).toFixed(2)})`); f.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = f; c.fillRect(0, 0, W, H);
+    }
+    if (t >= END) finish();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+// Странствующий торговец: the run waits while his wares are open; gold spent here never reaches the purse
+function showShop() {
+  mode = 'shop';
+  input.reset();
+  persistRun();
+  openPanel(`
+    <h2>Торговец</h2>
+    <p class="sub" id="shopSub"></p>
+    <div class="cards" id="wares"></div>
+    <button class="btn ghost" id="leaveBtn">Уйти</button>
+  `, 'choice');
+  const draw = guard => {
+    const sh = game.shop;
+    if (!sh) return;
+    $('shopSub').innerHTML = `Золото забега: <b class="gold">${game.gold}</b>. Что потратишь здесь, не попадёт в кошелёк`;
+    $('wares').innerHTML = sh.wares.map(id => {
+      const w = CONFIG.trader.wares[id], price = warePrice(game, id), sold = sh.sold.includes(id), short = !sold && game.gold < price;
+      return `<button class="card ware" data-id="${id}" ${sold || short ? 'disabled' : ''}>
+        <img src="${icon(w.icon)}" alt="">
+        <span class="cname">${w.name}</span>
+        <span class="badge price${short ? ' short' : ''}">${sold ? 'Куплено' : `<img src="${icon('iCoin')}" alt="">${price}`}</span>
+        <span class="ctext">${w.text}</span>
+      </button>`;
+    }).join('');
+    const cards = [...document.querySelectorAll('.ware')];
+    if (guard) { cards.forEach(b => b.dataset.lock = '1'); setTimeout(() => cards.forEach(b => delete b.dataset.lock), guard); }   // a steering finger must not buy by accident
+    cards.forEach(b => b.onclick = () => {
+      if (b.dataset.lock || !buyWare(game, b.dataset.id)) return;
+      handleEvents(); updateHud(); persistRun(); draw(150);
+    });
+  };
+  draw(350);
+  $('leaveBtn').onclick = () => {
+    closeShop(game); handleEvents();
+    closePanel(); mode = 'play'; last = performance.now(); persistRun();
+  };
+}
+
 function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
-  const choices = isChest ? getChestChoices(game) : getUpgradeChoices(game, 3);
+  const fresh = !game.offer;   // a reload shows the same cards again without the opening scene
+  const choices = currentOffer(game);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
+  persistRun();
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
+  const beyond = choices.some(c => c.kind === 'boon') && !choices.some(c => c.kind === 'weapon' || c.kind === 'passive');   // Сверх предела
+  const sub = isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
+  const opening = isChest && fresh;
   mode = 'choice';
   input.reset();
   openPanel(`
     <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
-    <p class="sub">${isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
-    <div class="cards">${choices.map((c, i) => {
+    <p class="sub" id="choiceSub">${sub}</p>
+    ${opening ? '<div class="chestfx" id="chestFx"><canvas id="chestCv" width="120" height="84"></canvas><b id="chestGold"></b></div>' : ''}
+    <div class="cards${opening ? ' wait' : ''}" id="cards"></div>
+    <div class="tweak" id="tweak"></div>
+    ${tipHtml}
+  `, 'choice');
+  let banishing = false;
+  const take = (i) => {
+    if (!takeOffer(game, i)) return;
+    closePanel();
+    mode = 'play';
+    last = performance.now();
+  };
+  const draw = (guard) => {
+    const offer = game.offer;
+    $('cards').innerHTML = offer.map((c, i) => {
       const d = describeChoice(c, game);
       return `<button class="card" data-i="${i}">
         <img src="${icon(d.icon)}" alt="">
         <span class="cname">${d.name}</span>
-        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : ''}">${d.badge}</span>` : ''}
+        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : c.kind === 'boon' ? 'boon' : ''}">${d.badge}</span>` : ''}
         <span class="ctext">${d.text}</span>
         ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
-    }).join('')}</div>
-    ${tipHtml}
-  `, 'choice');
-  // short guard so a finger that was steering does not tap a card by accident
-  const cards = [...document.querySelectorAll('.card')];
-  cards.forEach(b => b.disabled = true);
-  setTimeout(() => cards.forEach(b => b.disabled = false), 350);
-  cards.forEach(b => b.onclick = () => {
-    applyUpgrade(game, choices[+b.dataset.i]);
-    if (game.pendingLevels > 0) game.pendingLevels--; else game.pendingChests--;
-    closePanel();
-    mode = 'play';
-    last = performance.now();
+    }).join('');
+    $('cards').classList.toggle('banishing', banishing);
+    $('choiceSub').textContent = banishing ? 'Какую карточку изгнать? Она не выпадет до конца забега' : sub;
+    const rl = rerollsLeft(game), bl = banishesLeft(game);
+    $('tweak').hidden = !offerTweakable(game) || (!rl && !bl && !game.stats.rerolls && !game.stats.banishes);
+    $('tweak').innerHTML = `
+      <button class="btn ghost" id="rerollBtn" ${rl && !banishing ? '' : 'disabled'}><img src="${icon('iDice')}" alt="">Переброс<b>${rl}</b></button>
+      <button class="btn ghost${banishing ? ' on' : ''}" id="banishBtn" ${bl || banishing ? '' : 'disabled'}><img src="${icon('iSeal')}" alt="">${banishing ? 'Отмена' : 'Изгнать<b>' + bl + '</b>'}</button>`;
+    const cards = [...document.querySelectorAll('.card')];
+    // short guard so a finger that was steering (or still tapping) does not pick a card by accident
+    if (guard) { cards.forEach(b => b.disabled = true); setTimeout(() => cards.forEach(b => b.disabled = false), guard); }
+    cards.forEach(b => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (!banishing) { take(i); return; }
+      banishing = false;
+      if (banishOffer(game, i)) { sfx.play('banish'); persistRun(); }
+      draw(200);
+    });
+    $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250); } };
+    $('banishBtn').onclick = () => { banishing = !banishing; sfx.play('gem'); draw(0); };
+  };
+  if (!opening) { draw(350); return; }
+  $('tweak').hidden = true;
+  chestScene(isEvo ? describeChoice(choices[0], game).icon : null, () => {
+    $('chestFx').classList.add('done');
+    $('cards').classList.remove('wait'); $('cards').classList.add('reveal');
+    draw(300);
   });
 }
 
 function buildList() {
   const items = game.weapons.map(w => [WEAPONS[w.id], w.level])
-    .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]));
+    .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]))
+    .concat(Object.entries(game.boons || {}).map(([id, n]) => [BOONS[id], '×' + n]));
   return `<ul class="build">${items.map(([d, lv]) =>
     `<li><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${lv}</b></li>`).join('')}</ul>`;
 }
 
+// weapons ranked by the damage they dealt this run, then the passives as a row of icons
+const fmtNum = n => Math.round(n).toLocaleString('ru-RU');
+function damageList() {
+  const r = damageReport(game);
+  if (!r.total) return buildList();
+  const rows = r.rows.map(x => {
+    const d = WEAPONS[x.id];
+    return `<li><i style="width:${(x.share * 100).toFixed(1)}%"></i><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${fmtNum(x.dmg)}</b><em>${Math.round(x.share * 100)}%</em></li>`;
+  }).join('');
+  const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
+    Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('');   // Сверх предела
+  return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
+    <ul class="dmg">${rows}</ul>
+    ${pas ? `<div class="pas">${pas}</div>` : ''}`;
+}
+
 function showPause() {
+  persistRun();
   mode = 'pause';
   input.reset();
   sfx.pauseMusic(true);
   openPanel(`
     <h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
-    ${buildList()}
+    ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
+    <div class="seg" role="tablist">
+      <button role="tab" data-tab="dmg" aria-selected="${pauseTab === 'dmg'}">Урон</button>
+      <button role="tab" data-tab="hero" aria-selected="${pauseTab === 'hero'}">Герой</button>
+    </div>
+    <div id="pauseTab">${pauseTab === 'hero' ? heroStats() : damageList()}</div>
     <button class="btn" id="resumeBtn">Продолжить</button>
     <div class="row2">
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
@@ -276,47 +863,176 @@ function showPause() {
   `, 'pause');
   $('resumeBtn').onclick = resume;
   bindToggles();
-  $('quitBtn').onclick = startGame;
+  $('quitBtn').onclick = () => game.daily ? startDaily() : startGame();   // the same hero, map and challenges (or the same daily)
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    pauseTab = b.dataset.tab; sfx.play('gem');
+    document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    $('pauseTab').innerHTML = pauseTab === 'hero' ? heroStats() : damageList();
+  });
+}
+let pauseTab = 'dmg';
+// what the hero's stats add up to right now: shrine, hero, items and challenges together
+function heroStats() {
+  const g = game, st = g.stats;
+  const pct = v => Math.abs(v) < 0.005 ? '—' : (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
+  const might = st.might * (g.dusk ? 1 + st.duskMight : 1) - 1, gm = runGoldMul(g);
+  const rows = [
+    ['iHeart', 'Здоровье', `${Math.ceil(g.hero.hp)}/${g.hero.maxHp}`, 0],
+    ['iMight', 'Урон', pct(might), might],
+    ['iTome', 'Перезарядка', pct(st.cd - 1), 1 - st.cd],
+    ['iHaste', 'Скорость', pct(st.speed - 1), st.speed - 1],
+    ['iArea', 'Размер атак', pct(st.area - 1), st.area - 1],
+    ['iMagnet', 'Сбор', pct(st.magnet - 1), st.magnet - 1],
+    ['iRegen', 'Лечение', st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '—', st.regen],
+    ['iArmor', 'Броня', st.armor ? String(st.armor) : '—', st.armor],
+    ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
+    ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
+    ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
+    ...(st.bigMight ? [['iHammer', 'По крупным', pct(st.bigMight), st.bigMight]] : []),
+    ...(st.runeLure ? [['iRune', 'Зов рун', pct(st.runeLure), st.runeLure]] : []),
+    ...(st.runeMight ? [['iSigil', 'Сила рун', pct(st.runeMight), st.runeMight]] : []),
+    ...(st.bladeCount ? [['iOrbit', 'Клинки', '+' + st.bladeCount, st.bladeCount]] : []),
+    ...(st.bladeSwing ? [['iMaelstrom', 'Взмах', '×' + (1 + st.bladeSwing), st.bladeSwing]] : []),
+    ...(st.zapChain ? [['iZap', 'Цепь молний', '+' + st.zapChain, st.zapChain]] : []),
+    ...(st.zapArc ? [['iWrath', 'Сила цепи', Math.round(Math.min(1, 0.7 + st.zapArc) * 100) + '%', st.zapArc]] : []),
+    ...(st.beamLen ? [['iPrism', 'Длина луча', pct(st.beamLen), st.beamLen]] : []),
+    ...(st.beamFork ? [['iRainbow', 'Раскол луча', '×3', st.beamFork]] : []),
+    ...(st.idolLure ? [['iIdol', 'Зов идолов', 'да', st.idolLure]] : []),
+    ...(st.idolLife ? [['iCircle', 'Идолы стоят', pct(st.idolLife), st.idolLife]] : []),
+    ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
+    ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],
+    ['iAnkh', 'Воскрешение', st.revives - g.revivesUsed > 0 ? '×' + (st.revives - g.revivesUsed) : '—', st.revives - g.revivesUsed],
+    ['iDice', 'Переброс', '×' + rerollsLeft(g), 0],
+    ['iSeal', 'Изгнание', '×' + banishesLeft(g), 0],
+  ];
+  return `<ul class="hstats">${rows.map(([ic, name, v, d]) =>
+    `<li><img src="${icon(ic)}" alt=""><span>${name}</span><b class="${d > 0.004 ? 'up' : d < -0.004 ? 'down' : ''}">${v}</b></li>`).join('')}</ul>
+    ${g.dusk && st.duskMight ? '<p class="hnote">В урон входит бонус сумерек</p>' : ''}`;
 }
 function resume() { closePanel(); mode = 'play'; last = performance.now(); sfx.pauseMusic(false); }
+
+// ---------- Вызов дня ----------
+
+const dayKey = (shift = 0) => { const d = new Date(); d.setDate(d.getDate() + shift);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const dayLabel = key => { const [, m, d] = key.split('-').map(Number); return d + ' ' + MONTHS[m - 1]; };
+const dayWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };
+const dailyOpen = () => best >= CONFIG.daily.unlock || meta.daily.last !== null;
+const skulls = n => [1, 2, 3].map(i => `<img class="${i <= (n || 1) ? '' : 'off'}" src="${icon('iSkull')}" alt="">`).join('');
+// the streak still counts if the last daily was today or yesterday
+const dailyStreak = () => meta.daily.last === dayKey() || meta.daily.last === dayKey(-1) ? meta.daily.streak : 0;
+
+function showDaily(back) {
+  const key = dayKey(), d = dailySetup(key), h = HEROES[d.hero], m = MAPS[d.map], c = CHALLENGES[d.chal], D = meta.daily;
+  const fresh = D.last !== key, mul = goldMultiplier([d.chal]) * (fresh ? CONFIG.daily.bonus : 1);
+  openPanel(`
+    <h2>Вызов дня</h2>
+    <p class="sub">${dayLabel(key)} · у всех один и тот же забег</p>
+    <div class="dcard">
+      <div class="drow"><img class="pt" src="${portrait(d.hero)}" alt=""><div><b>${h.name}</b><span><img src="${icon(WEAPONS[h.weapon].icon)}" alt="">${WEAPONS[h.weapon].name}</span>${heroUnlocked(meta, d.hero) ? '' : '<i>Ещё не открыт: попробуй сегодня</i>'}</div></div>
+      <div class="drow"><img class="mp" src="${mapPic(d.map)}" alt=""><div><b>${m.name}</b><span class="diff">Сложность ${skulls(m.difficulty)}</span>${mapUnlocked(meta, d.map) ? '' : '<i>Ещё не открыта: попробуй сегодня</i>'}</div></div>
+      <div class="drow chal"><div><b>Испытание: ${c.name}</b><span>${c.text}</span></div></div>
+    </div>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">золото <b>×${mul.toFixed(1)}</b></p>
+    <p class="dline">${fresh ? `Первый забег дня: золото ещё ×${CONFIG.daily.bonus}` : 'Награда первого забега уже получена'}</p>
+    <div class="stats">
+      <div><b>${D.bestDay === key ? fmt(D.best) : '--:--'}</b><span>лучшее сегодня</span></div>
+      <div><b>${dailyStreak()}</b><span>серия</span></div>
+      <div><b>${D.bestStreak || 0}</b><span>лучшая серия</span></div>
+    </div>
+    <button class="btn" id="dailyGo">${fresh ? 'В бой' : 'Ещё раз'}</button>
+    <button class="btn ghost" id="dailyBack">Назад</button>
+  `, 'shrine');
+  $('dailyGo').onclick = startDaily;
+  $('dailyBack').onclick = back;
+}
+
+function startDaily() {
+  const key = dayKey(), d = dailySetup(key), D = meta.daily, first = D.last !== key;
+  if (first) {   // the day's first try extends (or restarts) the streak and earns the bonus
+    D.streak = D.last === dayKey(-1) ? D.streak + 1 : 1;
+    D.bestStreak = Math.max(D.bestStreak || 0, D.streak);
+    D.last = key; saveMeta();
+  }
+  startGame({ seed: d.seed, hero: d.hero, map: d.map, challenges: [d.chal], daily: key, dailyBonus: first });
+}
 
 function showGameOver() {
   mode = 'over';
   sfx.music('menu');
-  const won = game.won;
+  const night = game.endless, won = game.won && !night;   // a fresh victory, or a fall in Вечная ночь
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
   if (!game.banked) {
-    meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1;
+    dropSavedRun();
+    game.earned = Math.round((game.gold - (game.goldBanked || 0)) * runGoldMul(game));   // a night after the win banks only its own gold
+    game.goldBanked = game.gold;
+    if (game.daily) {   // best time of that day's challenge
+      const D = meta.daily;
+      if (D.bestDay !== game.daily) { D.bestDay = game.daily; D.best = 0; }
+      game.dailyRec = game.t > D.best; D.best = Math.max(D.best, game.t);
+    }
+    meta.gold += game.earned; if (won) meta.wins = (meta.wins || 0) + 1;
+    if (night) { game.nightRec = game.t > (meta.nightBest || 0); meta.nightBest = Math.max(meta.nightBest || 0, game.t); }
     game.newMaps = mapsEarned(meta, game.t);
+    checkAch(false);
+    bankBeasts(game, meta); game.killsBy = {};
+    bankArms(game, meta);
+    const lookBefore = lookOpen(game.heroId);
+    bankChronicle(game, meta, chronicleEntry(game, won ? 'win' : night ? 'night' : 'dead', dayKey(), game.earned));
+    game.newLook = !lookBefore && lookOpen(game.heroId);   // the first win with this hero opens his second look
     game.banked = true; saveMeta();
   }
   openPanel(`
-    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>` : `<h2 class="dead">Ты пал</h2>`}
+    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>`
+      : night ? `<h2 class="dead">Ночь взяла своё</h2><p class="sub">Вечная ночь: ${fmt(game.t - game.endlessFrom)} после победы${game.lordsDown ? ` · Владыка пал ещё ${game.lordsDown} ${timesWord(game.lordsDown)}` : ''}</p>`
+      : `<h2 class="dead">Ты пал</h2>`}
     <div class="stats">
-      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : rec ? 'новый рекорд' : 'продержался'}</span></div>
+      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>
       <div><b>${game.level}</b><span>уровень</span></div>
       <div><b>${game.kills}</b><span>побеждено</span></div>
     </div>
-    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
+    ${game.daily ? `<p class="dline"><img src="${icon('iDaily')}" alt="">Вызов дня: ${game.dailyRec ? 'рекорд дня' : `лучшее сегодня ${fmt(meta.daily.best)}`} · серия ${meta.daily.streak} ${dayWord(meta.daily.streak)}</p>` : ''}
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
-    ${buildList()}
+    ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
+    ${damageList()}
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
+    ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
+    ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
+    ${won ? `<button class="btn night" id="nightBtn"><img src="${icon('iEclipse')}" alt="">Остаться в ночи</button>
+    <p class="ntip">Враги не кончатся, Владыка будет возвращаться. Золото за победу уже в кошельке${meta.nightBest ? `. Рекорд ночи ${fmt(meta.nightBest)}` : ''}</p>` : ''}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
       <button class="btn ghost" id="shrineBtn2">Святилище${shopDot()}</button>
       <button class="btn ghost" id="menuBtn">В меню</button>
     </div>
   `, 'over');
-  $('againBtn').onclick = startGame;
+  $('againBtn').onclick = () => game.daily ? startDaily() : startGame();
+  if (won) $('nightBtn').onclick = stayForNight;
   $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
 }
 
+// Вечная ночь: the won run goes on; what was banked stays banked, the rest is banked when the hero falls
+function stayForNight() {
+  if (!enterEndless(game)) return;
+  game.banked = false; game.achRun = []; game.questRun = []; game.newMaps = [];
+  closePanel(); input.reset();
+  $('hud').hidden = false;
+  burstT = -1; acc = 0; last = performance.now();
+  mode = 'play';
+  persistRun();
+}
+const timesWord = n => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'раза' : 'раз';
+
 $('pauseBtn').onclick = () => { if (mode === 'play') showPause(); };
+$('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode === 'play') input.pressDash(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') showPause();
+  else if (document.hidden) persistRun();
   sfx.pauseMusic(document.hidden || mode === 'pause');
 });
 
@@ -334,10 +1050,27 @@ function updateHud() {
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
       Object.entries(g.passives).map(([id, lv]) => `<span class="slot p"><img src="${icon(PASSIVES[id].icon)}" alt=""><i>${lv}</i></span>`).join('');
   }
-  const b = g.boss;
+  const dk = Math.max(0, g.dashCd || 0) / (g.dashMax || CONFIG.dash.cd);   // Рывок: the dark sweep shrinks as the dash comes back
+  if (dk !== dashShown) { dashShown = dk; $('dashBtn').style.setProperty('--cd', (dk * 360).toFixed(0) + 'deg'); $('dashBtn').classList.toggle('ready', dk === 0); }
+  const b = g.boss, lord = b && ENEMIES[b.type].final;
   $('bossbar').hidden = !b;
+  if (lord && !$('bossbar').classList.contains('lord')) {   // the Dusk Lord's bar is cut where his stages change
+    const P = ENEMIES[b.type].lord.phases;
+    $('bossbar').style.setProperty('--p1', P[0] * 100 + '%'); $('bossbar').style.setProperty('--p2', P[1] * 100 + '%');
+  }
+  $('bossbar').classList.toggle('lord', !!lord);
+  $('bossbar').classList.toggle('s3', !!lord && b.stage === 3);
   if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
+  const v = g.vow;   // Алтарь обета: kills so far / needed, and a thin gold line of the time left
+  $('vowbar').hidden = !v;
+  if (v) {
+    const txt = `Обет ${Math.min(v.got, v.need)}/${v.need} · ${Math.ceil(v.t)} с`;
+    if ($('vowtext').textContent !== txt) $('vowtext').textContent = txt;
+    $('vowfill').style.width = Math.min(100, v.got / v.need * 100).toFixed(1) + '%';
+    $('vowtime').style.width = Math.max(0, v.t / v.time * 100).toFixed(1) + '%';
+    $('vowbar').classList.toggle('late', v.t < 6);
+  }
 }
 
 // ---------- first-run tips ----------
@@ -377,6 +1110,9 @@ function updateTips(dt, mv) {
     showTip(tip.queue.shift());
   }
   if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
+  if (game.hero.wade) wantTip('bog');
+  if (!tipSeen('altar') && game.altar && !game.vow && Math.abs(game.altar.x - game.hero.x) < game.view.w * 0.42 && Math.abs(game.altar.y - game.hero.y) < game.view.h * 0.42) wantTip('altar', 0.3);
+  if (!tipSeen('prop') && game.props.some(p => !p.dead && Math.abs(p.x - game.hero.x) < game.view.w * 0.42 && Math.abs(p.y - game.hero.y) < game.view.h * 0.42)) wantTip('prop', 0.4);
 }
 // tips that live inside a menu panel are shown once, then never again
 function panelTip(id) {
@@ -387,21 +1123,51 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
   magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
-  elite: ['Элитный враг несёт сундук', ''],
+  scroll: ['Громовой свиток: гром по врагам', 'good'],
+  freeze: ['Ледяная печать: враги застыли', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
   revive: ['Второе дыхание!', 'good'],
   dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
   finale: ['Явился Владыка сумерек!', 'boss'],
+  lordrise: ['Владыка бросается напролом!', 'boss'],
   enrage: ['Владыка в ярости!', 'boss'],
   victory: ['Рассвет! Рубеж выстоял', 'good'],
+  thief: ['Сорока-воровка с кладом! Догони', ''],
+  thiefdown: ['Клад отбит!', 'good'],
+  thiefgone: ['Сорока улетела с кладом', ''],
+  rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
+  rainend: ['Огненный дождь стих', ''],
+  caveup: ['Обвал! Беги из-под трещин', 'boss'],
+  funnelup: ['Пески поют! Держись края воронки', 'boss'],
+  blizzardend: ['Метель утихла', ''],
+  herd: ['Сумеречное стадо! Уйди с полосы', 'boss'],
+  tide: ['Прилив! Трясина разливается', 'boss'],
+  tideend: ['Вода спадает', ''],
+  alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
+  trader: ['Пришёл торговец! Ищи стрелку', 'good'],
+  alarmend: ['Набат стих', ''],
+  altarup: ['Поднялся древний алтарь', ''],
+  vowkept: ['Обет исполнен! Сундук твой', 'good'],
+  vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
+  endless: ['Вечная ночь: враги не кончатся', 'boss'],
+  lordback: ['Владыка сумерек вернулся!', 'boss'],
+  lorddown: ['Владыка снова пал! +150 золота', 'good'],
 };
+// the newest elite's gift names the banner: «Взрывная элита несёт сундук»
+function eliteName() {
+  for (let i = game.enemies.length - 1; i >= 0; i--) {
+    const e = game.enemies[i];
+    if (e.elite && e.trait && CONFIG.elite.traits[e.trait]) return CONFIG.elite.traits[e.trait].name;
+  }
+  return 'Элитный враг';
+}
 let bannerTimer = 0;
 function showBanner(text, cls) {
   const b = $('banner');
@@ -414,35 +1180,79 @@ function showBanner(text, cls) {
 function handleEvents() {
   for (const ev of game.events) {
     sfx.play(ev);
-    if (ev === 'dusk' || ev === 'finale') sfx.music(ev);
+    if (ev === 'dusk') sfx.music(mapMusic(game, 'dusk'));
+    else if (ev === 'finale') sfx.music('finale');
+    else if (ev === 'endless') sfx.music('finale');
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
     if (ev === 'hurt') sfx.buzz(35);
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
-    if (SHAKE[ev]) renderer.shake(SHAKE[ev]);
+    if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
+    else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');
+    else if (ev === 'herdend') showBanner(game.herdEv ? `Стадо умчалось. Растоптано врагов: ${game.herdEv}` : 'Стадо умчалось', game.herdEv ? 'good' : '');
+    else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');
+    else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
+    else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
+    else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
-    else if (ev === 'elite') wantTip('elite', 2.8);
+    else if (ev === 'hurt') wantTip('dash', 0.8);
+    else if (ev === 'rain') wantTip('meteor', 1.2);
+    else if (ev === 'caveup') wantTip('cavein', 0.1);
+    else if (ev === 'funnelup') wantTip('funnel', 0.1);
+    else if (ev === 'gulp') wantTip('gemeater', 0.4);
+    else if (ev === 'blizzard') wantTip('blizzard', 1.2);
+    else if (ev === 'tide') wantTip('tide', 1.5);
+    else if (ev === 'alarm') wantTip('alarm', 1.5);
+    else if (ev === 'raiseup') wantTip('necro', 0.6);
+    else if (ev === 'wormwarn') wantTip('worm', 0.3);
+    else if (ev === 'rootwarn') wantTip('rootling', 0.2);
+    else if (ev === 'heave') wantTip('yeti', 0.2);
+    else if (ev === 'hookup') wantTip('angler', 0.2);
+    else if (ev === 'stingup') wantTip('scorpion', 0.1);
+    else if (ev === 'mimic') wantTip('mimic', 0.5);
+    else if (ev === 'trader') wantTip('trader', 1.2);
+    else if (ev === 'herd') wantTip('herd', 0.3);
+    else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }
   game.events.length = 0;
 }
 
+let dashReq = false, dashShown = -1;   // a dash asked for between steps waits for the next one
+// ?fps in the address: a corner readout of frames per second and the ms a frame spends simulating and drawing
+const PERF = /[?&]fps\b/.test(location.search) ? { n: 0, step: 0, draw: 0, worst: 0, t0: performance.now() } : null;
+function perfTick(now, a, b, c) {
+  PERF.n++; PERF.step += b - a; PERF.draw += c - b; PERF.worst = Math.max(PERF.worst, c - a);
+  if (now - PERF.t0 < 1000) return;
+  const n = PERF.n, st = { fps: Math.round(n * 1000 / (now - PERF.t0)), step: +(PERF.step / n).toFixed(2), draw: +(PERF.draw / n).toFixed(2), worst: +PERF.worst.toFixed(1),
+    foes: game ? game.enemies.length : 0, shots: game ? game.projectiles.length : 0, fx: game ? game.fx.length : 0 };
+  window.__perf = st;
+  if (!PERF.el) { PERF.el = document.createElement('div'); PERF.el.id = 'perf'; document.body.appendChild(PERF.el); }
+  PERF.el.textContent = `${st.fps} к/с · сим ${st.step} мс · рисунок ${st.draw} мс · худший ${st.worst} мс · враги ${st.foes} · снаряды ${st.shots} · fx ${st.fx}`;
+  PERF.n = PERF.step = PERF.draw = PERF.worst = 0; PERF.t0 = now;
+}
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  const pa = PERF && performance.now();
   let dim = 0;
   if (mode === 'play') {
     acc += dt;
     const mv = input.get();
     updateTips(dt, mv);
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); }
+    if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
+    if (input.takeDash()) dashReq = true;
     while (acc >= STEP) {
-      stepGame(game, STEP, input.get());
+      stepGame(game, STEP, dashReq ? { ...input.get(), dash: true } : input.get());
+      dashReq = false;
       acc -= STEP;
       if (game.over) { acc = 0; break; }
     }
     handleEvents();
     updateHud();
-    if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); }
+    if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); dropSavedRun(); }
+    else if (game.shop) showShop();
     else if (game.pendingLevels || game.pendingChests) {
       // let the level-up shockwave play out briefly before the cards appear
       if (burstT < 0) burstT = 0.35;
@@ -453,15 +1263,16 @@ function frame(now) {
     dyingT += dt;
     fxSystem(game, dt * 0.5);
     handleEvents();
-    dim = Math.min(1, dyingT / 1.4) * (game.won ? 0.4 : 1);
+    dim = Math.min(1, dyingT / 1.4) * (game.won && !game.endless ? 0.4 : 1);
     if (dyingT > 1.4) showGameOver();
   } else if (mode === 'menu') {
     stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
     demo.events.length = 0;
   }
   if ((mode === 'play') !== tip.shown) { tip.shown = mode === 'play'; $('tip').style.visibility = tip.shown ? '' : 'hidden'; }
-  const shown = mode === 'menu' ? demo : game;
-  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won ? 0.4 : 1) : dim);
+  const shown = mode === 'menu' ? demo : game, pb = PERF && performance.now();
+  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won && !game.endless ? 0.4 : 1) : dim);
+  if (PERF) perfTick(now, pa, pb, performance.now());
   requestAnimationFrame(frame);
 }
 
@@ -471,10 +1282,12 @@ window.addEventListener('pointerdown', firstGesture);
 window.addEventListener('keydown', firstGesture);
 
 $('skull').src = icon('iSkull');
+$('dashIcon').src = icon('iHaste');
 $('coinIcon').src = icon('iCoin');
 window.addEventListener('resize', () => renderer.resize());
+window.addEventListener('pagehide', persistRun);
 showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy };
+window.__sr = { get game() { return game; }, CONFIG, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
