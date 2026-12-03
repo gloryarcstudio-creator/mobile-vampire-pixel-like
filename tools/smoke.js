@@ -43,6 +43,17 @@ const META = {
 
   // 1. the menu, and sr_meta surviving a load and a save
   check('меню открылось', await game(() => !!document.getElementById('startBtn')));
+  // the title scene: the last picked hero on the wall, moving while the menu is open; the app icon is set
+  const titleScene = () => game(() => {
+    const c = document.getElementById('titleArt'); if (!c) return null;
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, cols = new Set();
+    let h = 0;
+    for (let i = 0; i < d.length; i += 4) { cols.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); h = (h * 31 + d[i] + 3 * d[i + 1] + 7 * d[i + 2]) | 0; }
+    return { cols: cols.size, h, run: window.__sr.titleRunning() };
+  });
+  const sc1 = await titleScene(); await wait(300); const sc2 = await titleScene();
+  check('заставка в меню рисуется и движется', sc1 && sc2 && sc1.cols > 30 && sc1.h !== sc2.h && sc2.run, JSON.stringify([sc1, sc2]));
+  check('у игры свой значок', await game(() => /^data:image\/png/.test((document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '')));
   await p.tap('#shrineBtn'); await wait(200);
   await p.tap('.panel button[data-id="vigor"]'); await wait(200);   // any purchase saves the meta
   const saved = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
@@ -71,6 +82,7 @@ const META = {
   // 2. a run: level-up cards, reroll, banish, taking a card
   await p.tap('#startBtn'); await wait(250);
   await p.tap('.hrow.sel .pick'); await wait(400);
+  check('заставка останавливается, когда меню закрыто', await game(() => !window.__sr.titleRunning() && !document.getElementById('titleArt')));
   check('забег начался', await game(() => !!window.__sr.game && window.__sr.game.heroId === 'warden'));
   // Рывок: the button throws the hero a short way and starts the cooldown sweep
   const dx0 = await game(() => ({ x: window.__sr.game.hero.x, y: window.__sr.game.hero.y }));

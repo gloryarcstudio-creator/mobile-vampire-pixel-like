@@ -3,6 +3,12 @@
 const $ = id => document.getElementById(id);
 const canvas = $('screen');
 const renderer = createRenderer(canvas);
+const title = createTitleArt(renderer);
+// the app icon for the tab and the home screen, drawn from the same art as the title scene
+try {
+  const url = title.iconURL('hero', 4);
+  for (const rel of ['icon', 'apple-touch-icon']) { const l = document.createElement('link'); l.rel = rel; l.href = url; document.head.appendChild(l); }
+} catch (_) { /* no canvas export: the browser keeps its default icon */ }
 const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
 
@@ -155,8 +161,8 @@ function showMenu() {
   $('hud').hidden = true;
   const saved = savedRun();
   openPanel(`
-    <h1>Сумеречный<br>рубеж</h1>
-    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
+    <div class="titleArt"><canvas id="titleArt" aria-hidden="true"></canvas><h1>Сумеречный<br>рубеж</h1></div>
+    <p class="lead">Оружие бьёт само. Продержись 15 минут и встреть Владыку сумерек.</p>
     ${saved ? `<button class="btn" id="contBtn">Продолжить · ${fmt(saved.s.t)}</button>
     <p class="cont">${saved.s.daily ? 'Вызов дня · ' : ''}${saved.s.endless ? 'Вечная ночь · ' : ''}${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
@@ -176,6 +182,7 @@ function showMenu() {
     ${best ? `<p class="best">Рекорд: ${fmt(best)}${meta.nightBest && meta.nightBest >= best ? ' в Вечной ночи' : ''}</p>` : ''}
     ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
+  title.mount($('titleArt'), (HEROES[meta.hero] || HEROES.wanderer).sprite);   // the hero picked last stands on the wall
   $('startBtn').onclick = showHeroes;
   if (saved) $('contBtn').onclick = continueRun;
   if (dailyOpen()) $('dailyBtn').onclick = () => showDaily(showMenu);
@@ -1239,4 +1246,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice };
+window.__sr = { get game() { return game; }, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running };
