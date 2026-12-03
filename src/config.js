@@ -109,8 +109,8 @@ const WEAPONS = {
   },
   aura: {
     name: 'Святое пламя', icon: 'iAura', max: 6,
-    desc: 'Огненный круг жжёт врагов вокруг.',
-    base: { dmg: 6, radius: 24, tick: 0.5 },
+    desc: 'Огненный круг жжёт врагов вокруг и поджигает их. Сгоревший враг перекидывает огонь на соседей.',
+    base: { dmg: 9, radius: 28, tick: 0.5, burn: 2 },
     levels: [
       { text: 'Круг шире', mod: { radius: 5 } },
       { text: '+4 урона', mod: { dmg: 4 } },
@@ -184,8 +184,8 @@ const WEAPONS = {
   // them, hurting and knocking back everyone in a circle. Few hits but heavy ones, so rusty plate barely blunts it
   hammer: {
     name: 'Боевой молот', icon: 'iHammer', kind: 'hammer', max: 6,
-    desc: 'Тяжёлый удар оземь перед героем бьёт и отбрасывает всех в круге. Броня его почти не держит.',
-    base: { dmg: 40, cd: 1.8, radius: 20, reach: 16, count: 1, knock: 110 },
+    desc: 'Тяжёлый удар оземь перед героем бьёт и отбрасывает всех в круге, а волна от удара задевает и тех, кто дальше. Броня его почти не держит.',
+    base: { dmg: 44, cd: 1.6, radius: 20, reach: 16, count: 1, knock: 110 },
     levels: [
       { text: '+12 урона', mod: { dmg: 12 } },
       { text: 'Круг удара шире', mod: { radius: 5 } },
@@ -240,8 +240,8 @@ const WEAPONS_EVOLVED = {
   },
   phoenix: {
     name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
-    desc: 'Широкий круг огня жжёт чаще и лечит героя, пока кого-то жжёт.',
-    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6 },
+    desc: 'Широкий круг огня жжёт чаще, поджигает надолго и лечит героя, пока кого-то жжёт.',
+    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6, burn: 3 },
   },
   wrath: {
     name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,

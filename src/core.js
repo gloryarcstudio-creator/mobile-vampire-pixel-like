@@ -185,6 +185,7 @@ function stepGame(s, dt, input) {
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
+  burnSystem(s, dt);
   hazardSystem(s, dt);
   pickupSystem(s, dt);
   fxSystem(s, dt);
@@ -1188,6 +1189,7 @@ function killEnemy(s, e) {
     }
   }
   if (ENEMIES[e.type].raise) crumbleRaised(s, e);
+  if (e.burnT > 0) spreadFire(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
@@ -1448,7 +1450,9 @@ function weaponSystem(s, dt) {
         forEnemiesNear(s, h.x, h.y, w.radius, e => {
           const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
           damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 25);
-          if (!e.prop) burned++;
+          if (e.prop) return;
+          burned++;
+          if (ws.burn && !e.dead) { e.burnT = ws.burn; e.burnDmg = ws.dmg * BURN.k; e.burnSrc = w.id; }   // set alight
         });
         if (ws.heal && burned) h.hp = Math.min(h.maxHp, h.hp + ws.heal);
         break;
@@ -1509,7 +1513,7 @@ function weaponSystem(s, dt) {
         }
         if (w.cd > 0) break;
         const t = nearestEnemies(s, 1)[0];
-        if (!t || Math.hypot(t.x - h.x, t.y - h.y) > (ws.reach + ws.radius) * st.area + 10) { w.cd = 0.1; break; }
+        if (!t || Math.hypot(t.x - h.x, t.y - h.y) > (ws.reach + ws.radius * HAMMER.shock.r) * st.area) { w.cd = 0.1; break; }   // within the wave's reach
         w.cd = ws.cd * st.cd;
         w.swing = { t: 0, a: Math.atan2(t.y - h.y, t.x - h.x), hit: false };
         s.events.push('hammerup');
@@ -1578,16 +1582,49 @@ function runeStep(s, p, dt) {
   if (--p.charges > 0) { p.arm = p.rearm; p.flash = 0.25; } else p.life = 0;
 }
 
-const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 0.5, spread: 0.55 } };
+// Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
+// One that dies burning sets up to `spread` foes within `reach` alight for `spreadT` s, so fire runs through a pack
+const BURN = { every: 0.5, k: 0.6, reach: 16, spread: 3, spreadT: 1.6 };
+function spreadFire(s, e) {
+  let n = 0;
+  forEnemiesNear(s, e.x, e.y, BURN.reach, o => {
+    if (o === e || o.dead || o.prop || o.sleep || o.burnT > BURN.spreadT * 0.5) return;
+    o.burnT = BURN.spreadT; o.burnDmg = e.burnDmg; o.burnSrc = e.burnSrc; o.burnAcc = 0;
+    addFx(s, { type: 'spark', x: o.x, y: o.y - 4, vx: (o.x - e.x) * 2, vy: -40, c: '#ffc54a', t: 0, life: 0.35 });
+    if (++n >= BURN.spread) return false;
+  });
+}
+function burnSystem(s, dt) {
+  for (const e of s.enemies) {
+    if (!(e.burnT > 0) || e.dead) continue;
+    e.burnT -= dt;
+    if (e.under || (e.burnAcc = (e.burnAcc || 0) + dt) < BURN.every) continue;   // a worm under the ash is out of reach
+    e.burnAcc -= BURN.every;
+    s.dmgSrc = e.burnSrc || null;
+    damageEnemy(s, e, e.burnDmg, 0, 0, 0);
+  }
+  s.dmgSrc = null;
+}
+
+// `shock`: the blow's wave rolls on to `r` times the circle and hits whoever it reaches outside it for `dmg` of the blow
+const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 0.5, spread: 0.55 }, shock: { r: 1.9, dmg: 0.45, kb: 55 } };
 function hammerStrike(s, w, ws) {
-  const h = s.hero, st = s.stats, R = ws.radius * st.area, D = ws.reach * st.area, C = HAMMER.crack;
+  const h = s.hero, st = s.stats, R = ws.radius * st.area, D = ws.reach * st.area, C = HAMMER.crack, Sh = HAMMER.shock;
   for (let i = 0; i < ws.count; i++) {
     const a = w.swing.a + i * Math.PI, cx = h.x + Math.cos(a) * D, cy = h.y + Math.sin(a) * D * 0.8;
+    const hit = new Set();
     forEnemiesNear(s, cx, cy, R, e => {
       const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
+      hit.add(e.id);
       damageEnemy(s, e, ws.dmg, dx / d, dy / d, ws.knock);
     });
+    forEnemiesNear(s, cx, cy, R * Sh.r, e => {   // the wave through the ground: lighter, but it reaches further
+      if (hit.has(e.id)) return;
+      const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
+      damageEnemy(s, e, ws.dmg * Sh.dmg, dx / d, dy / d, Sh.kb);
+    });
     addFx(s, { type: 'quake', x: cx, y: cy, r: R, a, t: 0, life: ws.cracks ? 0.7 : 0.5, big: !!ws.cracks });
+    addFx(s, { type: 'shock', x: cx, y: cy, r: R * Sh.r, r0: R, big: !!ws.cracks, t: 0, life: 0.38 });
     for (let c = 0; c < (ws.cracks || 0); c++) {   // Раскол земли: fiery cracks run on through the ground
       const ca = a + (c - (ws.cracks - 1) / 2) * C.spread;
       s.projectiles.push({ kind: 'crack', x: cx, y: cy, ox: cx, oy: cy, vx: Math.cos(ca) * C.speed, vy: Math.sin(ca) * C.speed,

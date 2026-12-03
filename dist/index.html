@@ -468,8 +468,8 @@ const WEAPONS = {
   },
   aura: {
     name: 'Святое пламя', icon: 'iAura', max: 6,
-    desc: 'Огненный круг жжёт врагов вокруг.',
-    base: { dmg: 6, radius: 24, tick: 0.5 },
+    desc: 'Огненный круг жжёт врагов вокруг и поджигает их. Сгоревший враг перекидывает огонь на соседей.',
+    base: { dmg: 9, radius: 28, tick: 0.5, burn: 2 },
     levels: [
       { text: 'Круг шире', mod: { radius: 5 } },
       { text: '+4 урона', mod: { dmg: 4 } },
@@ -543,8 +543,8 @@ const WEAPONS = {
   // them, hurting and knocking back everyone in a circle. Few hits but heavy ones, so rusty plate barely blunts it
   hammer: {
     name: 'Боевой молот', icon: 'iHammer', kind: 'hammer', max: 6,
-    desc: 'Тяжёлый удар оземь перед героем бьёт и отбрасывает всех в круге. Броня его почти не держит.',
-    base: { dmg: 40, cd: 1.8, radius: 20, reach: 16, count: 1, knock: 110 },
+    desc: 'Тяжёлый удар оземь перед героем бьёт и отбрасывает всех в круге, а волна от удара задевает и тех, кто дальше. Броня его почти не держит.',
+    base: { dmg: 44, cd: 1.6, radius: 20, reach: 16, count: 1, knock: 110 },
     levels: [
       { text: '+12 урона', mod: { dmg: 12 } },
       { text: 'Круг удара шире', mod: { radius: 5 } },
@@ -599,8 +599,8 @@ const WEAPONS_EVOLVED = {
   },
   phoenix: {
     name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
-    desc: 'Широкий круг огня жжёт чаще и лечит героя, пока кого-то жжёт.',
-    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6 },
+    desc: 'Широкий круг огня жжёт чаще, поджигает надолго и лечит героя, пока кого-то жжёт.',
+    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6, burn: 3 },
   },
   wrath: {
     name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,
@@ -3545,6 +3545,7 @@ function stepGame(s, dt, input) {
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
+  burnSystem(s, dt);
   hazardSystem(s, dt);
   pickupSystem(s, dt);
   fxSystem(s, dt);
@@ -4548,6 +4549,7 @@ function killEnemy(s, e) {
     }
   }
   if (ENEMIES[e.type].raise) crumbleRaised(s, e);
+  if (e.burnT > 0) spreadFire(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
@@ -4808,7 +4810,9 @@ function weaponSystem(s, dt) {
         forEnemiesNear(s, h.x, h.y, w.radius, e => {
           const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
           damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 25);
-          if (!e.prop) burned++;
+          if (e.prop) return;
+          burned++;
+          if (ws.burn && !e.dead) { e.burnT = ws.burn; e.burnDmg = ws.dmg * BURN.k; e.burnSrc = w.id; }   // set alight
         });
         if (ws.heal && burned) h.hp = Math.min(h.maxHp, h.hp + ws.heal);
         break;
@@ -4869,7 +4873,7 @@ function weaponSystem(s, dt) {
         }
         if (w.cd > 0) break;
         const t = nearestEnemies(s, 1)[0];
-        if (!t || Math.hypot(t.x - h.x, t.y - h.y) > (ws.reach + ws.radius) * st.area + 10) { w.cd = 0.1; break; }
+        if (!t || Math.hypot(t.x - h.x, t.y - h.y) > (ws.reach + ws.radius * HAMMER.shock.r) * st.area) { w.cd = 0.1; break; }   // within the wave's reach
         w.cd = ws.cd * st.cd;
         w.swing = { t: 0, a: Math.atan2(t.y - h.y, t.x - h.x), hit: false };
         s.events.push('hammerup');
@@ -4938,16 +4942,49 @@ function runeStep(s, p, dt) {
   if (--p.charges > 0) { p.arm = p.rearm; p.flash = 0.25; } else p.life = 0;
 }
 
-const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 0.5, spread: 0.55 } };
+// Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
+// One that dies burning sets up to `spread` foes within `reach` alight for `spreadT` s, so fire runs through a pack
+const BURN = { every: 0.5, k: 0.6, reach: 16, spread: 3, spreadT: 1.6 };
+function spreadFire(s, e) {
+  let n = 0;
+  forEnemiesNear(s, e.x, e.y, BURN.reach, o => {
+    if (o === e || o.dead || o.prop || o.sleep || o.burnT > BURN.spreadT * 0.5) return;
+    o.burnT = BURN.spreadT; o.burnDmg = e.burnDmg; o.burnSrc = e.burnSrc; o.burnAcc = 0;
+    addFx(s, { type: 'spark', x: o.x, y: o.y - 4, vx: (o.x - e.x) * 2, vy: -40, c: '#ffc54a', t: 0, life: 0.35 });
+    if (++n >= BURN.spread) return false;
+  });
+}
+function burnSystem(s, dt) {
+  for (const e of s.enemies) {
+    if (!(e.burnT > 0) || e.dead) continue;
+    e.burnT -= dt;
+    if (e.under || (e.burnAcc = (e.burnAcc || 0) + dt) < BURN.every) continue;   // a worm under the ash is out of reach
+    e.burnAcc -= BURN.every;
+    s.dmgSrc = e.burnSrc || null;
+    damageEnemy(s, e, e.burnDmg, 0, 0, 0);
+  }
+  s.dmgSrc = null;
+}
+
+// `shock`: the blow's wave rolls on to `r` times the circle and hits whoever it reaches outside it for `dmg` of the blow
+const HAMMER = { windup: 0.22, hold: 0.2, crack: { speed: 150, life: 0.42, dmg: 0.5, spread: 0.55 }, shock: { r: 1.9, dmg: 0.45, kb: 55 } };
 function hammerStrike(s, w, ws) {
-  const h = s.hero, st = s.stats, R = ws.radius * st.area, D = ws.reach * st.area, C = HAMMER.crack;
+  const h = s.hero, st = s.stats, R = ws.radius * st.area, D = ws.reach * st.area, C = HAMMER.crack, Sh = HAMMER.shock;
   for (let i = 0; i < ws.count; i++) {
     const a = w.swing.a + i * Math.PI, cx = h.x + Math.cos(a) * D, cy = h.y + Math.sin(a) * D * 0.8;
+    const hit = new Set();
     forEnemiesNear(s, cx, cy, R, e => {
       const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
+      hit.add(e.id);
       damageEnemy(s, e, ws.dmg, dx / d, dy / d, ws.knock);
     });
+    forEnemiesNear(s, cx, cy, R * Sh.r, e => {   // the wave through the ground: lighter, but it reaches further
+      if (hit.has(e.id)) return;
+      const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
+      damageEnemy(s, e, ws.dmg * Sh.dmg, dx / d, dy / d, Sh.kb);
+    });
     addFx(s, { type: 'quake', x: cx, y: cy, r: R, a, t: 0, life: ws.cracks ? 0.7 : 0.5, big: !!ws.cracks });
+    addFx(s, { type: 'shock', x: cx, y: cy, r: R * Sh.r, r0: R, big: !!ws.cracks, t: 0, life: 0.38 });
     for (let c = 0; c < (ws.cracks || 0); c++) {   // Раскол земли: fiery cracks run on through the ground
       const ca = a + (c - (ws.cracks - 1) / 2) * C.spread;
       s.projectiles.push({ kind: 'crack', x: cx, y: cy, ox: cx, oy: cy, vx: Math.cos(ca) * C.speed, vy: Math.sin(ca) * C.speed,
@@ -6917,6 +6954,13 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice;
       spr(heave ? 'yetiHeave' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
+        const n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1, fa = Math.min(1, a.burnT / 0.4);
+        for (let i = 0; i < n; i++) {
+          const ox = n === 1 ? 0 : (i / (n - 1) - 0.5) * sz.w * 0.5, oy = -sz.h * (0.15 + 0.12 * ((i + 1) % 2));
+          spr('flame', Math.floor(s.t * 10 + a.phase * 7 + i * 2), sx + jit + ox, sy + bob - lift - raise + oy, i % 2 === 1, false, 0.85 * fa);
+        }
+      }
       if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
       if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU), sy + bob + Math.round(d.hook.lure[1] * PPU), ice ? 0 : a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
@@ -7078,6 +7122,7 @@ function createRenderer(canvas) {
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
+        for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
@@ -7190,6 +7235,19 @@ function createRenderer(canvas) {
         for (let i = 0; i < 7; i++) {   // shards of the glyph thrown up
           const a = hash(i, f.seed) * 6.283, d = R * 0.5 * Math.sqrt(k) * (0.6 + hash(i + 9, f.seed) * 0.6), z = 26 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shock') {   // the hammer's wave rolls through the ground past the blow's circle: a low ridge of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 4, r = (f.r0 + (f.r - f.r0) * Math.sqrt(k)) * PPU;
+        l.globalAlpha = (1 - k) * 0.85;
+        l.strokeStyle = f.big ? '#c8603a' : '#cdb88e'; l.lineWidth = 3;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = f.big ? '#ffb070' : '#f0e2c0'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy - 1, r, r * 0.62, 0, Math.PI * 1.05, Math.PI * 1.95); l.stroke();   // the lit top of the ridge
+        l.fillStyle = f.big ? '#8a3a20' : '#9a8460';
+        for (let i = 0; i < 14; i++) {   // grit kicked up off the ridge
+          const a = i / 14 * 6.283 + hash(i, Math.floor(f.x * 7)) * 0.4, z = 7 * Math.sin(Math.PI * Math.min(1, k * 1.6));
+          l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.62 - z * (0.5 + hash(i, 3))), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn

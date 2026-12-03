@@ -209,6 +209,35 @@ const META = {
   check('Руна-ловушка ложится под ноги и взрывается под врагом, «Рунная печать» трижды и замедляет',
     rune.a.still === 1 && rune.a.bursts === 1 && rune.a.hurt >= 20 && !rune.a.slowed && rune.a.gone && rune.b.still === 1 && rune.b.bursts === 3 && rune.b.slowed && rune.b.gone,
     JSON.stringify(rune));
+  // Святое пламя sets foes alight (they burn on outside the circle) and a burning foe's death sets its neighbours alight;
+  // the war hammer's wave hits beyond the blow's circle, lighter
+  const fire = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    const mk = (dx, dy, hp) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+    g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'aura', level: 1 }); g.weapons[0].tick = 0;
+    const a = mk(12, 0, 1e4);
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const out = { lit: a.burnT > 0 };
+    const hp0 = a.hp;
+    for (let i = 0; i < 60; i++) { a.x = h.x + 150; a.y = h.y; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); }   // carried out of the circle
+    out.smoulder = hp0 - a.hp;
+    const b = mk(-150, 0, 1e4), c = mk(-142, 4, 1e4), far = mk(-110, 0, 1e4);
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    b.burnT = 1; b.burnDmg = 4; b.burnSrc = 'aura'; S.killEnemy(g, b);
+    out.spread = c.burnT > 0; out.farUntouched = !(far.burnT > 0);
+    for (const e of [a, c, far]) e.dead = true;
+    g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'hammer', level: 1 }); g.weapons[0].cd = 0;
+    const near = mk(20, 0, 1e4), wave = mk(50, 0, 1e4);
+    for (let i = 0; i < 30; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    out.blow = 1e4 - near.hp; out.wave = 1e4 - wave.hp;
+    near.dead = wave.dead = true;
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Святое пламя поджигает, огонь перекидывается на соседей; волна молота бьёт дальше круга',
+    fire.lit && fire.smoulder > 0 && fire.spread && fire.farUntouched && fire.blow >= 30 && fire.wave > 5 && fire.wave < fire.blow, JSON.stringify(fire));
   // Кузнец: his blows land 30% harder on elites and guardians
   const smith = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, st = g.stats, keep = { big: st.bigMight, crit: st.crit };

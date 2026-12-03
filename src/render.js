@@ -1166,6 +1166,13 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice;
       spr(heave ? 'yetiHeave' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
+        const n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1, fa = Math.min(1, a.burnT / 0.4);
+        for (let i = 0; i < n; i++) {
+          const ox = n === 1 ? 0 : (i / (n - 1) - 0.5) * sz.w * 0.5, oy = -sz.h * (0.15 + 0.12 * ((i + 1) % 2));
+          spr('flame', Math.floor(s.t * 10 + a.phase * 7 + i * 2), sx + jit + ox, sy + bob - lift - raise + oy, i % 2 === 1, false, 0.85 * fa);
+        }
+      }
       if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
       if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU), sy + bob + Math.round(d.hook.lure[1] * PPU), ice ? 0 : a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
@@ -1327,6 +1334,7 @@ function createRenderer(canvas) {
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
+        for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
@@ -1439,6 +1447,19 @@ function createRenderer(canvas) {
         for (let i = 0; i < 7; i++) {   // shards of the glyph thrown up
           const a = hash(i, f.seed) * 6.283, d = R * 0.5 * Math.sqrt(k) * (0.6 + hash(i + 9, f.seed) * 0.6), z = 26 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shock') {   // the hammer's wave rolls through the ground past the blow's circle: a low ridge of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 4, r = (f.r0 + (f.r - f.r0) * Math.sqrt(k)) * PPU;
+        l.globalAlpha = (1 - k) * 0.85;
+        l.strokeStyle = f.big ? '#c8603a' : '#cdb88e'; l.lineWidth = 3;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = f.big ? '#ffb070' : '#f0e2c0'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy - 1, r, r * 0.62, 0, Math.PI * 1.05, Math.PI * 1.95); l.stroke();   // the lit top of the ridge
+        l.fillStyle = f.big ? '#8a3a20' : '#9a8460';
+        for (let i = 0; i < 14; i++) {   // grit kicked up off the ridge
+          const a = i / 14 * 6.283 + hash(i, Math.floor(f.x * 7)) * 0.4, z = 7 * Math.sin(Math.PI * Math.min(1, k * 1.6));
+          l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.62 - z * (0.5 + hash(i, 3))), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn
