@@ -487,6 +487,8 @@ function enemySystem(s, dt) {
           s.events.push('cast');
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+    } else if (def.raise) {
+      [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lord) {
       const mv = lordAct(s, e, dt, dx / d, dy / d, d);
       if (mv) { vx = mv[0]; vy = mv[1]; }
@@ -767,6 +769,52 @@ function guardianSlam(s, e, S) {
   s.events.push('slam');
 }
 
+// Костяной жрец keeps his distance, strafing like the casters. Every `every` s near the hero he stops and lays runes
+// between himself and the hero; after `windup` s the dead climb out of them (no more than `max` of his at once).
+function necroAct(s, e, dt, dx, dy, d, spd) {
+  const R = ENEMIES[e.type].raise;
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < R.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < R.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  if (e.raiseCd === undefined) e.raiseCd = R.first;
+  if (e.state === 'raise') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = null; e.raiseCd = R.every;
+    for (const r of e.runes) {
+      const m = spawnEnemy(s, R.type, r.x, r.y);
+      m.master = e.id; m.xp = R.xp; m.riseT = m.riseMax = R.rise;
+    }
+    e.runes = null;
+    s.events.push('raise');
+    return [0, 0];
+  }
+  if ((e.raiseCd -= dt) <= 0 && d < R.keep * 1.8) {
+    let have = 0;
+    for (const o of s.enemies) if (o.master === e.id && !o.dead) have++;
+    const n = Math.min(R.n, R.max - have);
+    if (n <= 0) { e.raiseCd = 1.5; return [vx, vy]; }
+    e.state = 'raise'; e.stateT = R.windup; e.runes = [];
+    const a0 = Math.atan2(dy, dx);
+    for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.8; e.runes.push({ x: e.x + Math.cos(a) * R.ring, y: e.y + Math.sin(a) * R.ring }); }
+    s.events.push('raiseup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+
+// the priest is down: everything he raised falls apart
+function crumbleRaised(s, e) {
+  e.runes = null;
+  let n = 0;
+  for (const o of s.enemies) {
+    if (o.master !== e.id || o.dead) continue;
+    o.dead = true; n++;
+    addFx(s, { type: 'die', x: o.x, y: o.y, sprite: ENEMIES[o.type].sprite, flip: s.hero.x < o.x, t: 0, life: 0.3 });
+  }
+  addFx(s, { type: 'ring', x: e.x, y: e.y, r: 40, c: '#9dff6a', t: 0, life: 0.6 });
+  if (n) s.events.push('crumble');
+}
+
 // The Dusk Lord fights in three stages by health (L.phases). Left far behind, he steps through the shadows to the hero. 1: rings of orbs and wraith summons.
 // 2: adds a rush along a lane he shows first, ending in a burst of orbs. 3 (enraged): double rings, a spinning spiral of orbs, quicker
 // summons. A stage change stops him for a roar. Returns the velocity he moves at, or null to walk as usual.
@@ -957,6 +1005,7 @@ function killEnemy(s, e) {
       s.events.push('burst');
     }
   }
+  if (ENEMIES[e.type].raise) crumbleRaised(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
@@ -1035,7 +1084,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4' };
+  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a' };
 
 // ---------- weapons ----------
 

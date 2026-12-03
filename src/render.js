@@ -34,7 +34,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -750,6 +750,26 @@ function createRenderer(canvas) {
       l.restore();
     }
 
+    // Костяной жрец calling up the dead: green runes turn on the ground where they will climb out, then it opens
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'raise' || !e.runes) continue;
+      const k = 1 - e.stateT / ENEMIES[e.type].raise.windup, rr = Math.round(9 - 2 * k);
+      for (const r of e.runes) {
+        const cx = Math.round(X(r.x)), cy = Math.round(Y(r.y)) + 6;
+        if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 10 + k * 6, 'rgba(120,255,110,A)', 0.15 + 0.3 * k); l.globalCompositeOperation = 'source-over';
+        if (k > 0.55) { l.fillStyle = `rgba(24,16,14,${((k - 0.55) * 1.8).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, 6 * k, 3 * k, 0, 0, Math.PI * 2); l.fill(); }
+        const c = `rgba(160,255,130,${(0.35 + 0.55 * k).toFixed(3)})`;
+        l.strokeStyle = c; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.5, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = c;
+        for (let i = 0; i < 4; i++) {   // four glyphs creeping round the ring
+          const a = s.t * 1.6 + i * Math.PI / 2;
+          l.fillRect(Math.round(cx + Math.cos(a) * rr) - 1, Math.round(cy + Math.sin(a) * rr * 0.5) - 1, 2, 2);
+        }
+      }
+    }
+
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'meteor') continue;
@@ -921,6 +941,7 @@ function createRenderer(canvas) {
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = !ice && (d.ghost || d.float) ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      if (a.master && !ice) glow(sx, sy - 3, 13, 'rgba(120,255,110,A)', 0.22 + Math.sin(s.t * 5 + a.phase) * 0.06);   // raised by a priest
       if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
       if (d.lord && a.state === 'rush') {   // afterimages streaming behind a rush
         for (const [o, al] of [[18, 0.16], [11, 0.26], [5, 0.4]]) spr(d.sprite, 0, sx - a.cdx * o * PPU, sy + bob - a.cdy * o * PPU, a.cdx < 0, false, al);
@@ -938,8 +959,8 @@ function createRenderer(canvas) {
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
       const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
       const lift = hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
-      if (a.riseT > 0) {   // a drowned climbing back out of the mire
-        const k = 1 - a.riseT / CONFIG.bog.riseT, gy = sy + Math.round(sz.h / 2);
+      if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
+        const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
         spr(d.sprite, 0, sx, sy + Math.round((1 - k) * sz.h * 0.8), h.x < a.x, a.flash > 0);
         l.restore();
@@ -1000,6 +1021,12 @@ function createRenderer(canvas) {
         for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
       }
       spr(d.sprite, a.state === 'slam' ? 0 : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
+        const k = 1 - a.stateT / d.raise.windup, [ox, oy] = d.raise.hand;
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + (flip ? -ox : ox), sy + bob + oy, 5 + k * 10, 'rgba(120,255,110,A)', 0.4 + k * 0.45);
+        l.globalCompositeOperation = 'source-over';
+      }
       if ((a.state === 'cast' || a.state === 'spin') && !ice) {
         const k = a.state === 'spin' ? 0.8 : 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];

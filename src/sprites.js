@@ -1219,6 +1219,42 @@ function mkRat(f) {
   return PF.outline(p);
 }
 // Мёртвый стрелок: a skeleton in a rotten green hood with a bow held out in front
+// Костяной жрец: a long ragged robe, a skull in the hood with green sparks for eyes, one bony hand raised,
+// a crooked staff topped with a little skull and a green flame
+const GRAVE = ['#120c18', '#241a2e', '#3a2c46', '#56446a', '#7a6890'];
+const NECRO_FIRE = ['#1f7a34', '#3dbb4c', '#8af06c', '#d8ffc0'];
+function mkNecro(f) {
+  const p = PF.create(24, 30);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 0.8, b = f % 2 ? 1 : 0;
+  // the back arm, held up with its fingers spread
+  PF.capsule(p, 7.5, 12 + b, 4, 9 + b, 1.3, 1, GRAVE.slice(0, 4));
+  PF.line(p, 3, 8 + b, 2, 5.5 + b, R.bone[2]); PF.line(p, 3.6, 8 + b, 3.6, 5 + b, R.bone[3]); PF.line(p, 4.2, 8.4 + b, 5.2, 6.2 + b, R.bone[2]);
+  // the robe down to the ground, ragged at the hem and swaying
+  PF.poly(p, [[7, 10 + b], [14.5, 10 + b], [17 + sw, 27.5], [15.2, 26.3], [13.6, 28.6], [11.6, 26.6], [9.6, 28.6], [7.6, 26.4], [4.6 + sw, 27.6]], GRAVE, { vShade: -0.4 });
+  PF.line(p, 10.8, 12 + b, 10.8 + sw * 0.5, 26, GRAVE[1]);
+  PF.line(p, 7.5, 18 + b, 14, 18 + b, GRAVE[0]);
+  for (let x = 8; x <= 13; x++) PF.px(p, x, 12 + b + (x === 10 || x === 11 ? 1 : 0), x % 2 ? R.bone[3] : R.bone[1]);   // a string of finger bones
+  // the hood, peaked, with a skull deep inside it
+  PF.ellipse(p, 11, 6.8 + b, 5.3, 5.4, GRAVE, { bias: 0.3 });
+  PF.poly(p, [[7.5, 3 + b], [10, 0.2 + b], [13.5, 2.5 + b]], GRAVE);
+  PF.ellipse(p, 12.2, 7.6 + b, 3, 3, R.bone.slice(0, 4));
+  PF.box(p, 11.2, 9.4 + b, 3.6, 1.8, R.bone.slice(0, 4), { r: 0.7 });
+  PF.px(p, 11, 7 + b, R.void[0]); PF.px(p, 14, 7 + b, R.void[0]);
+  PF.px(p, 11, 7 + b, '#b6ff8a'); PF.px(p, 14, 7 + b, NECRO_FIRE[1]);
+  // the front arm and the crooked staff
+  PF.capsule(p, 13, 13 + b, 17, 15 + b, 1.3, 1, GRAVE);
+  PF.line(p, 18.6, 28.5, 18.6, 11, R.wood[2]); PF.line(p, 18.6, 11, 19.6, 8, R.wood[3]);
+  PF.ellipse(p, 18.3, 15.2 + b, 1.3, 1.3, R.bone.slice(0, 4));
+  PF.ellipse(p, 19.8, 6.2, 2.3, 2.1, R.bone.slice(0, 4));
+  PF.px(p, 19, 6, R.void[0]); PF.px(p, 21, 6, R.void[0]); PF.px(p, 20, 7.6, R.bone[0]);
+  // the flame on the skull flickers frame to frame
+  const tip = [[20, 0.6], [20.8, 1.2], [19.4, 0.8], [20.4, 0.2]][f % 4];
+  PF.ellipse(p, 20, 3.2, 1.6, 1.6, NECRO_FIRE);
+  PF.line(p, 20, 3, tip[0], tip[1], NECRO_FIRE[2]);
+  PF.px(p, 20, 3, NECRO_FIRE[3]);
+  return PF.outline(p);
+}
+
 function mkArcher(f) {
   const p = PF.create(22, 29);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? -1 : 0;
@@ -1914,6 +1950,7 @@ const SPRITES = {
   stag:     { n: 4, make: mkStag },
   rat:      { n: 4, make: mkRat },
   archer:   { n: 4, make: mkArcher },
+  necro:    { n: 4, make: mkNecro },
   armored:  { n: 4, make: mkArmored },
   irongolem:{ n: 4, make: f => mkGolem(f, { stone: IRON, moss: RUST.slice(1), rune: R.ember, shard: R.stone }) },
   column:   { n: 1, make: mkColumn },

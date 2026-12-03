@@ -149,6 +149,9 @@ function createAudio() {
     charge:  [250, () => { tone(160, 80, 0.22, 'sawtooth', 0.035); }],
     volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
+    raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
+    raise:   [300, () => { [0, 0.04, 0.09, 0.15].forEach((d, i) => tone(950 - i * 140, 420, 0.035, 'square', 0.018, d)); tone(90, 50, 0.25, 'sine', 0.05); }],   // bones rattle up
+    crumble: [400, () => { tone(520, 70, 0.45, 'sawtooth', 0.03); [0, 0.05, 0.11, 0.18].forEach(d => tone(1300, 600, 0.03, 'square', 0.014, d)); }],
     lordrise:[500, () => { tone(130, 65, 0.6, 'sawtooth', 0.055); tone(196, 98, 0.5, 'square', 0.03, 0.06); }],
     lordaim: [300, () => { tone(70, 140, 0.8, 'sawtooth', 0.04); }],   // a growl that rises while he aims
     lordrush:[300, () => { tone(900, 120, 0.35, 'sawtooth', 0.035); tone(80, 40, 0.4, 'square', 0.04, 0.02); }],

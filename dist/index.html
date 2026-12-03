@@ -697,6 +697,10 @@ const ENEMIES = {
   archer:   { name: 'Мёртвый стрелок',  sprite: 'archer',   hp: 18,  speed: 24, dmg: 6,  r: 5,  xp: 3, from: 220, weight: 2,
               ranged: { keep: 74, every: 3.6, windup: 0.6, speed: 85, dmg: 6, r: 2.5, life: 3, hand: [8, -2], arrow: true } },   // arrows fly faster than hexes
   armored:  { name: 'Ржавый латник',    sprite: 'armored',  hp: 60,  speed: 16, dmg: 12, r: 7,  xp: 6, from: 200, weight: 3, armor: 3 },   // each hit loses `armor` damage (at least 1 gets through)
+  // keeps his distance and every `every` s raises `n` of `type` around him (runes glow for `windup` s first, then they
+  // climb out for `rise` s), never more than `max` at once; the raised give `xp` and crumble to dust when he falls
+  necro:    { name: 'Костяной жрец',    sprite: 'necro',    hp: 34,  speed: 22, dmg: 6,  r: 5,  xp: 6, from: 320, weight: 1.4,
+              raise: { keep: 80, every: 8, first: 2.5, windup: 1.1, n: 3, ring: 22, max: 6, type: 'skeleton', xp: 1, rise: 0.8, hand: [8, -14] } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   magpie:   { name: 'Сорока-воровка',   sprite: 'magpie',   hp: 60,  speed: 50, dmg: 0,  r: 5,  xp: 3, float: true, thief: true },
   // guardians: every few seconds near the hero they raise their fists and slam the ground (`slam`):
@@ -749,6 +753,7 @@ const LORE = {
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
   rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
+  necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
   armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
   irongolem: 'Страж заставы, окованный железом. Ударом оземь поднимает из-под плит двух скелетов. Приходит раз в три минуты и роняет сундук.',
   boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
@@ -791,7 +796,7 @@ const MAPS = {
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
   ruins: { name: 'Павшая застава', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Временами бьёт набат.',
     cost: 500, unlockAt: 840, alarm: true,
-    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar'], from: { wraith: 160, troll: 260 },
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'spores', glowLife: 'fireflies', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
@@ -845,6 +850,7 @@ const TIPS = {
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
+  necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
@@ -2289,6 +2295,42 @@ function mkRat(f) {
   return PF.outline(p);
 }
 // Мёртвый стрелок: a skeleton in a rotten green hood with a bow held out in front
+// Костяной жрец: a long ragged robe, a skull in the hood with green sparks for eyes, one bony hand raised,
+// a crooked staff topped with a little skull and a green flame
+const GRAVE = ['#120c18', '#241a2e', '#3a2c46', '#56446a', '#7a6890'];
+const NECRO_FIRE = ['#1f7a34', '#3dbb4c', '#8af06c', '#d8ffc0'];
+function mkNecro(f) {
+  const p = PF.create(24, 30);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 0.8, b = f % 2 ? 1 : 0;
+  // the back arm, held up with its fingers spread
+  PF.capsule(p, 7.5, 12 + b, 4, 9 + b, 1.3, 1, GRAVE.slice(0, 4));
+  PF.line(p, 3, 8 + b, 2, 5.5 + b, R.bone[2]); PF.line(p, 3.6, 8 + b, 3.6, 5 + b, R.bone[3]); PF.line(p, 4.2, 8.4 + b, 5.2, 6.2 + b, R.bone[2]);
+  // the robe down to the ground, ragged at the hem and swaying
+  PF.poly(p, [[7, 10 + b], [14.5, 10 + b], [17 + sw, 27.5], [15.2, 26.3], [13.6, 28.6], [11.6, 26.6], [9.6, 28.6], [7.6, 26.4], [4.6 + sw, 27.6]], GRAVE, { vShade: -0.4 });
+  PF.line(p, 10.8, 12 + b, 10.8 + sw * 0.5, 26, GRAVE[1]);
+  PF.line(p, 7.5, 18 + b, 14, 18 + b, GRAVE[0]);
+  for (let x = 8; x <= 13; x++) PF.px(p, x, 12 + b + (x === 10 || x === 11 ? 1 : 0), x % 2 ? R.bone[3] : R.bone[1]);   // a string of finger bones
+  // the hood, peaked, with a skull deep inside it
+  PF.ellipse(p, 11, 6.8 + b, 5.3, 5.4, GRAVE, { bias: 0.3 });
+  PF.poly(p, [[7.5, 3 + b], [10, 0.2 + b], [13.5, 2.5 + b]], GRAVE);
+  PF.ellipse(p, 12.2, 7.6 + b, 3, 3, R.bone.slice(0, 4));
+  PF.box(p, 11.2, 9.4 + b, 3.6, 1.8, R.bone.slice(0, 4), { r: 0.7 });
+  PF.px(p, 11, 7 + b, R.void[0]); PF.px(p, 14, 7 + b, R.void[0]);
+  PF.px(p, 11, 7 + b, '#b6ff8a'); PF.px(p, 14, 7 + b, NECRO_FIRE[1]);
+  // the front arm and the crooked staff
+  PF.capsule(p, 13, 13 + b, 17, 15 + b, 1.3, 1, GRAVE);
+  PF.line(p, 18.6, 28.5, 18.6, 11, R.wood[2]); PF.line(p, 18.6, 11, 19.6, 8, R.wood[3]);
+  PF.ellipse(p, 18.3, 15.2 + b, 1.3, 1.3, R.bone.slice(0, 4));
+  PF.ellipse(p, 19.8, 6.2, 2.3, 2.1, R.bone.slice(0, 4));
+  PF.px(p, 19, 6, R.void[0]); PF.px(p, 21, 6, R.void[0]); PF.px(p, 20, 7.6, R.bone[0]);
+  // the flame on the skull flickers frame to frame
+  const tip = [[20, 0.6], [20.8, 1.2], [19.4, 0.8], [20.4, 0.2]][f % 4];
+  PF.ellipse(p, 20, 3.2, 1.6, 1.6, NECRO_FIRE);
+  PF.line(p, 20, 3, tip[0], tip[1], NECRO_FIRE[2]);
+  PF.px(p, 20, 3, NECRO_FIRE[3]);
+  return PF.outline(p);
+}
+
 function mkArcher(f) {
   const p = PF.create(22, 29);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? -1 : 0;
@@ -2984,6 +3026,7 @@ const SPRITES = {
   stag:     { n: 4, make: mkStag },
   rat:      { n: 4, make: mkRat },
   archer:   { n: 4, make: mkArcher },
+  necro:    { n: 4, make: mkNecro },
   armored:  { n: 4, make: mkArmored },
   irongolem:{ n: 4, make: f => mkGolem(f, { stone: IRON, moss: RUST.slice(1), rune: R.ember, shard: R.stone }) },
   column:   { n: 1, make: mkColumn },
@@ -3568,6 +3611,8 @@ function enemySystem(s, dt) {
           s.events.push('cast');
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+    } else if (def.raise) {
+      [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lord) {
       const mv = lordAct(s, e, dt, dx / d, dy / d, d);
       if (mv) { vx = mv[0]; vy = mv[1]; }
@@ -3848,6 +3893,52 @@ function guardianSlam(s, e, S) {
   s.events.push('slam');
 }
 
+// Костяной жрец keeps his distance, strafing like the casters. Every `every` s near the hero he stops and lays runes
+// between himself and the hero; after `windup` s the dead climb out of them (no more than `max` of his at once).
+function necroAct(s, e, dt, dx, dy, d, spd) {
+  const R = ENEMIES[e.type].raise;
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < R.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < R.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  if (e.raiseCd === undefined) e.raiseCd = R.first;
+  if (e.state === 'raise') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = null; e.raiseCd = R.every;
+    for (const r of e.runes) {
+      const m = spawnEnemy(s, R.type, r.x, r.y);
+      m.master = e.id; m.xp = R.xp; m.riseT = m.riseMax = R.rise;
+    }
+    e.runes = null;
+    s.events.push('raise');
+    return [0, 0];
+  }
+  if ((e.raiseCd -= dt) <= 0 && d < R.keep * 1.8) {
+    let have = 0;
+    for (const o of s.enemies) if (o.master === e.id && !o.dead) have++;
+    const n = Math.min(R.n, R.max - have);
+    if (n <= 0) { e.raiseCd = 1.5; return [vx, vy]; }
+    e.state = 'raise'; e.stateT = R.windup; e.runes = [];
+    const a0 = Math.atan2(dy, dx);
+    for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.8; e.runes.push({ x: e.x + Math.cos(a) * R.ring, y: e.y + Math.sin(a) * R.ring }); }
+    s.events.push('raiseup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+
+// the priest is down: everything he raised falls apart
+function crumbleRaised(s, e) {
+  e.runes = null;
+  let n = 0;
+  for (const o of s.enemies) {
+    if (o.master !== e.id || o.dead) continue;
+    o.dead = true; n++;
+    addFx(s, { type: 'die', x: o.x, y: o.y, sprite: ENEMIES[o.type].sprite, flip: s.hero.x < o.x, t: 0, life: 0.3 });
+  }
+  addFx(s, { type: 'ring', x: e.x, y: e.y, r: 40, c: '#9dff6a', t: 0, life: 0.6 });
+  if (n) s.events.push('crumble');
+}
+
 // The Dusk Lord fights in three stages by health (L.phases). Left far behind, he steps through the shadows to the hero. 1: rings of orbs and wraith summons.
 // 2: adds a rush along a lane he shows first, ending in a burst of orbs. 3 (enraged): double rings, a spinning spiral of orbs, quicker
 // summons. A stage change stops him for a roar. Returns the velocity he moves at, or null to walk as usual.
@@ -4038,6 +4129,7 @@ function killEnemy(s, e) {
       s.events.push('burst');
     }
   }
+  if (ENEMIES[e.type].raise) crumbleRaised(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
@@ -4116,7 +4208,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4' };
+  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a' };
 
 // ---------- weapons ----------
 
@@ -5193,7 +5285,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -5909,6 +6001,26 @@ function createRenderer(canvas) {
       l.restore();
     }
 
+    // Костяной жрец calling up the dead: green runes turn on the ground where they will climb out, then it opens
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'raise' || !e.runes) continue;
+      const k = 1 - e.stateT / ENEMIES[e.type].raise.windup, rr = Math.round(9 - 2 * k);
+      for (const r of e.runes) {
+        const cx = Math.round(X(r.x)), cy = Math.round(Y(r.y)) + 6;
+        if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 10 + k * 6, 'rgba(120,255,110,A)', 0.15 + 0.3 * k); l.globalCompositeOperation = 'source-over';
+        if (k > 0.55) { l.fillStyle = `rgba(24,16,14,${((k - 0.55) * 1.8).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, 6 * k, 3 * k, 0, 0, Math.PI * 2); l.fill(); }
+        const c = `rgba(160,255,130,${(0.35 + 0.55 * k).toFixed(3)})`;
+        l.strokeStyle = c; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.5, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = c;
+        for (let i = 0; i < 4; i++) {   // four glyphs creeping round the ring
+          const a = s.t * 1.6 + i * Math.PI / 2;
+          l.fillRect(Math.round(cx + Math.cos(a) * rr) - 1, Math.round(cy + Math.sin(a) * rr * 0.5) - 1, 2, 2);
+        }
+      }
+    }
+
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'meteor') continue;
@@ -6080,6 +6192,7 @@ function createRenderer(canvas) {
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = !ice && (d.ghost || d.float) ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      if (a.master && !ice) glow(sx, sy - 3, 13, 'rgba(120,255,110,A)', 0.22 + Math.sin(s.t * 5 + a.phase) * 0.06);   // raised by a priest
       if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
       if (d.lord && a.state === 'rush') {   // afterimages streaming behind a rush
         for (const [o, al] of [[18, 0.16], [11, 0.26], [5, 0.4]]) spr(d.sprite, 0, sx - a.cdx * o * PPU, sy + bob - a.cdy * o * PPU, a.cdx < 0, false, al);
@@ -6097,8 +6210,8 @@ function createRenderer(canvas) {
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
       const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
       const lift = hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
-      if (a.riseT > 0) {   // a drowned climbing back out of the mire
-        const k = 1 - a.riseT / CONFIG.bog.riseT, gy = sy + Math.round(sz.h / 2);
+      if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
+        const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
         spr(d.sprite, 0, sx, sy + Math.round((1 - k) * sz.h * 0.8), h.x < a.x, a.flash > 0);
         l.restore();
@@ -6159,6 +6272,12 @@ function createRenderer(canvas) {
         for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
       }
       spr(d.sprite, a.state === 'slam' ? 0 : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
+        const k = 1 - a.stateT / d.raise.windup, [ox, oy] = d.raise.hand;
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + (flip ? -ox : ox), sy + bob + oy, 5 + k * 10, 'rgba(120,255,110,A)', 0.4 + k * 0.45);
+        l.globalCompositeOperation = 'source-over';
+      }
       if ((a.state === 'cast' || a.state === 'spin') && !ice) {
         const k = a.state === 'spin' ? 0.8 : 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
@@ -6756,6 +6875,9 @@ function createAudio() {
     charge:  [250, () => { tone(160, 80, 0.22, 'sawtooth', 0.035); }],
     volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
+    raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
+    raise:   [300, () => { [0, 0.04, 0.09, 0.15].forEach((d, i) => tone(950 - i * 140, 420, 0.035, 'square', 0.018, d)); tone(90, 50, 0.25, 'sine', 0.05); }],   // bones rattle up
+    crumble: [400, () => { tone(520, 70, 0.45, 'sawtooth', 0.03); [0, 0.05, 0.11, 0.18].forEach(d => tone(1300, 600, 0.03, 'square', 0.014, d)); }],
     lordrise:[500, () => { tone(130, 65, 0.6, 'sawtooth', 0.055); tone(196, 98, 0.5, 'square', 0.03, 0.06); }],
     lordaim: [300, () => { tone(70, 140, 0.8, 'sawtooth', 0.04); }],   // a growl that rises while he aims
     lordrush:[300, () => { tone(900, 120, 0.35, 'sawtooth', 0.035); tone(80, 40, 0.4, 'square', 0.04, 0.02); }],
@@ -8304,6 +8426,7 @@ function handleEvents() {
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
+    else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }

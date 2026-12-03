@@ -289,6 +289,24 @@ const META = {
   await game(() => { const g = window.__sr.game; g.alarmOn = false; g.alarm = 0; g.alarmT = 1e9; });
   check('набат: враги звереют, опыт вдвое, латы гасят слабый удар', bell.on && bell.alarm > 0.5 && bell.soaked >= 1 && bell.soaked < 3 && bell.gem === 2 && /Набат/.test(bell.banner), JSON.stringify(bell));
 
+  // Костяной жрец: runes on the ground, then three of the dead climb out of them; when he falls they crumble
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    const n = S.spawnEnemy(g, 'necro', h.x + 70, h.y); n.speed = 0; n.hp = n.maxHp = 1e4; n.raiseCd = 0; g.smokePriest = n; });
+  let runes = 0;
+  for (let i = 0; i < 40; i++) {   // the risen are made tough at once, so the hero's weapons cannot thin them out
+    const st = await game(() => { const g = window.__sr.game, n = g.smokePriest, r = g.enemies.filter(e => e.master === n.id && !e.dead);
+      r.forEach(e => { e.hp = e.maxHp = 1e4; }); return { runes: n.state === 'raise' && n.runes ? n.runes.length : 0, raised: r.length }; });
+    runes = Math.max(runes, st.runes);
+    if (st.raised >= 3) break;
+    await wait(100);
+  }
+  const priest = await game(() => { const S = window.__sr, g = S.game, n = g.smokePriest;
+    const raised = g.enemies.filter(e => e.master === n.id && !e.dead);
+    S.killEnemy(g, n);
+    return { raised: raised.length, types: raised.map(e => e.type).join(), xp: raised.map(e => e.xp).join(), left: g.enemies.filter(e => e.master === n.id && !e.dead).length }; });
+  check('Костяной жрец поднимает мёртвых, с ним они и рассыпаются', runes === 3 && priest.raised === 3 && priest.types === 'skeleton,skeleton,skeleton' && priest.xp === '1,1,1' && priest.left === 0,
+    JSON.stringify({ runes, ...priest }));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }
