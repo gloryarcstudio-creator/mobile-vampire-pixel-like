@@ -1,0 +1,114 @@
+// Smoke test of the built game in a headless phone-sized browser: node tools/smoke.js [page.html]
+// Needs Playwright (npm i -D playwright, then npx playwright install chromium). Run ./build.sh first.
+// Each check prints «ок» or «ОШИБКА»; the exit code is the number of failed checks.
+const path = require('path');
+const { chromium, devices } = require('playwright');
+
+const PAGE = 'file://' + path.resolve(process.argv[2] || path.join(__dirname, '..', 'dist', 'standalone.html'));
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ок     ' : 'ОШИБКА '} ${name}${!ok && detail ? ' — ' + detail : ''}`);
+};
+
+// every field sr_meta can hold; the loader in main.js must keep each of them across a reload
+const META = {
+  gold: 5000, levels: { might: 1 }, wins: 2, heroes: ['warden'], hero: 'warden', maps: ['pass', 'ash'], map: 'pass',
+  tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
+  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 },
+  daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
+  nightBest: 1234, arms: { bolt: 4, starfall: 1 },
+  runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
+  recs: { n: 3, time: 1500, kills: 3000, maps: { pass: { runs: 3, wins: 1, best: 900 } } },
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const wait = ms => p.waitForTimeout(ms);
+  const game = (fn, arg) => p.evaluate(fn, arg);
+
+  await p.goto(PAGE);
+  await game(meta => { localStorage.clear(); localStorage.setItem('sr_best', '700'); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
+  await p.reload(); await wait(400);
+
+  // 1. the menu, and sr_meta surviving a load and a save
+  check('меню открылось', await game(() => !!document.getElementById('startBtn')));
+  await p.tap('#shrineBtn'); await wait(200);
+  await p.tap('.panel button[data-id="vigor"]'); await wait(200);   // any purchase saves the meta
+  const saved = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
+  const lost = Object.keys(META).filter(k => k !== 'gold' && k !== 'levels' && JSON.stringify(saved[k]) !== JSON.stringify(META[k]));
+  check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
+  check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
+  await p.tap('#shrineBack'); await wait(200);
+  // settings: a screen option is kept in sr_opts
+  await p.tap('#setBtn'); await wait(200);
+  await p.tap('.opt[data-opt="shake"]'); await wait(200);
+  check('настройки сохраняются', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').shake === false));
+  await p.tap('.opt[data-opt="shake"]'); await wait(200);
+  await p.tap('#setBack'); await wait(200);
+
+  // 2. a run: level-up cards, reroll, banish, taking a card
+  await p.tap('#startBtn'); await wait(250);
+  await p.tap('.hrow.sel .pick'); await wait(400);
+  check('забег начался', await game(() => !!window.__sr.game && window.__sr.game.heroId === 'warden'));
+  await game(() => { const g = window.__sr.game; g.god = true; g.propT = 1e9; g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 }); });
+  await wait(1300);
+  check('карточки нового уровня', await game(() => document.querySelectorAll('.card').length === 3));
+  const before = await game(() => window.__sr.game.offer.map(c => c.id).join());
+  await p.tap('#rerollBtn'); await wait(300);
+  check('переброс сдаёт другие карточки', await game(() => window.__sr.game.offer.map(c => c.id).join()) !== before);
+  await p.tap('#banishBtn'); await wait(200); await p.tap('.card[data-i="0"]'); await wait(300);
+  check('изгнание', await game(() => window.__sr.game.banned.length === 1));
+  await p.tap('.card[data-i="1"]'); await wait(300);
+  check('карточка взята', await game(() => !window.__sr.game.offer && window.__sr.game.pendingLevels === 0));
+
+  // 3. pause with both tabs, then a reload in the middle of the run
+  await wait(400);
+  await p.tap('#pauseBtn'); await wait(300);
+  check('пауза: урон по оружию', await game(() => !!document.querySelector('.panel .dmg, .panel .build')));
+  await p.tap('.seg button[data-tab="hero"]'); await wait(200);
+  check('пауза: характеристики героя', await game(() => document.querySelectorAll('.hstats li').length >= 10));
+  await p.reload(); await wait(500);
+  check('сохранённый забег в меню', await game(() => !!document.getElementById('contBtn')));
+  await p.tap('#contBtn'); await wait(400); await p.tap('#resumeBtn'); await wait(400);
+  check('забег продолжился', await game(() => window.__sr.game && window.__sr.game.banned.length === 1 && !window.__sr.game.over));
+  // «Заново» in the pause starts over with the same hero and map (the left-behind run goes to the chronicle as abandoned)
+  await game(() => { window.__sr.game.t = 30; });
+  await p.tap('#pauseBtn'); await wait(300); await p.tap('#quitBtn'); await wait(400);
+  check('«Заново» с тем же героем и картой', await game(() => window.__sr.game.heroId === 'warden' && window.__sr.game.mapId === 'pass' && window.__sr.game.t < 1),
+    await game(() => window.__sr.game.heroId + ' ' + window.__sr.game.mapId));
+
+  // Алтарь обета: stand on the altar, swear the vow, keep it, take the chest
+  await game(() => { const g = window.__sr.game; g.god = true; g.altarT = 0.02; });
+  await wait(200);
+  await game(() => { const g = window.__sr.game, a = g.altar; g.hero.x = a.x; g.hero.y = a.y - 5; });
+  await wait(1500);
+  check('алтарь: обет дан, полоса обета на экране', await game(() => !!window.__sr.game.vow && !document.getElementById('vowbar').hidden));
+  await game(() => { const v = window.__sr.game.vow; v.k0 -= v.need; });
+  await wait(500);
+  check('алтарь: обет исполнен, сундук открыт', await game(() => window.__sr.game.vowsKept === 1 && !window.__sr.game.vow && document.querySelectorAll('.card').length > 0));
+  await p.tap('.card[data-i="0"]'); await wait(300);
+
+  // 4. the end of the run banks gold, the bestiary and the armory
+  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
+  await wait(2600);
+  check('экран итогов', await game(() => !!document.getElementById('againBtn')));
+  const end = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
+  check('золото, бестиарий и оружейная пополнены', end.gold >= saved.gold + 25 && end.beasts.slime === 14 && end.arms.axe === 2,   // the abandoned run and the new one both held the axe
+    JSON.stringify({ gold: end.gold, slime: end.beasts.slime, axe: end.arms.axe }));
+  check('сохранённый забег удалён', await game(() => !localStorage.getItem('sr_run')));
+  check('забег записан в Летопись', end.runs.length === 3 && end.runs[0].r === 'dead' && end.runs[1].r === 'quit' && end.runs[0].h === 'warden' && end.recs.n === 5 && end.recs.maps.pass.runs === 5,
+    JSON.stringify({ runs: end.runs.length, first: end.runs[0], n: end.recs.n }));
+  await p.tap('#menuBtn'); await wait(300); await p.tap('#chronBtn'); await wait(300);
+  check('Летопись открывается', await game(() => document.querySelectorAll('.crow').length === 3 && document.querySelectorAll('.crec').length >= 4));
+
+  check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
+  await browser.close();
+  console.log(failed ? `\nНе прошло проверок: ${failed}` : '\nВсе проверки прошли');
+  process.exit(failed);
+})().catch(e => { console.error(e); process.exit(99); });
