@@ -179,6 +179,7 @@ h2.dead{color:var(--red)}
 .badge{font:8px/1 "Press Start 2P",monospace;padding:4px 5px;background:var(--edge);color:var(--mute);white-space:nowrap}
 .badge.new{background:var(--teal);color:var(--edge)}
 .badge.evo{background:var(--gold);color:#2a1606}
+.badge.boon{background:#5b3fa0;color:#ffe9a8}
 .chint{grid-column:2/4;font-size:13px;color:var(--teal)}
 .badge.price{display:flex;align-items:center;gap:5px;color:var(--gold);font-size:10px}
 .card .badge img{grid-row:auto;width:12px;height:12px;padding:0;background:none}
@@ -287,6 +288,7 @@ h2.dead{color:var(--red)}
 .pas span{position:relative;display:grid;place-items:center;width:30px;height:30px;background:var(--edge);box-shadow:inset 0 0 0 1px var(--violet)}
 .pas img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
 .pas b{position:absolute;right:-3px;bottom:-4px;font:7px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
+.pas span.boon{box-shadow:inset 0 0 0 1px var(--gold)}
 .ptip.new{box-shadow:inset 3px 0 0 var(--gold);color:var(--gold)}
 .hrow.locked .pt{filter:brightness(.45) saturate(.3)}
 .hinfo{display:grid;gap:3px;min-width:0}
@@ -1012,6 +1014,18 @@ const HEROES = {
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
+
+// Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
+// and again up to `max` (gold has no end); `stat` and `per` work as on a passive, `gold` is paid at once.
+// While no item is left at all, the bread stays as the last card.
+const BOONS = {
+  fury:   { name: 'Жар битвы',       icon: 'iBoonMight', stat: 'might',  per: 0.03, max: 20, text: '+3% урона' },
+  stride: { name: 'Попутный ветер',  icon: 'iBoonHaste', stat: 'speed',  per: 0.02, max: 10, text: '+2% скорости бега' },
+  tempo:  { name: 'Ровное дыхание',  icon: 'iBoonTome',  stat: 'cd',     per: -0.02, max: 10, text: 'Оружие перезаряжается на 2% быстрее' },
+  brawn:  { name: 'Закалённое тело', icon: 'iBoonHeart', stat: 'maxHp',  per: 6,    max: 20, text: '+6 к здоровью и лечит 6' },
+  reach:  { name: 'Широкий замах',   icon: 'iBoonArea',  stat: 'area',   per: 0.03, max: 10, text: '+3% к размеру атак' },
+  purse:  { name: 'Горсть монет',    icon: 'iBoonCoin',  gold: 20,       text: '+20 золота' },
+};
 
 // First-run tips, each shown once per device (ids kept in sr_meta.tips).
 // `run` tips pop up over the battlefield; `panel` tips sit inside a menu panel.
@@ -4238,6 +4252,18 @@ const SPRITES = {
   sickleBig:{ n: 1, make: mkSickleBig },
   freeze:   { n: 1, make: mkFreeze },
 };
+// Сверх предела: a boon wears the icon of the item it grows, with a small gold four-point star in the upper right corner
+for (const [k, base] of [['iBoonMight', 'iMight'], ['iBoonHaste', 'iHaste'], ['iBoonTome', 'iTome'], ['iBoonHeart', 'iHeart'], ['iBoonArea', 'iArea'], ['iBoonCoin', 'iCoin']])
+  ICON_MAKERS[k] = p => {
+    ICON_MAKERS[base](p);
+    const star = PF.create(16, 16);
+    PF.poly(star, starPts(12.5, 3.5, 3.8, 1.5, 4, 0), R.arcane, { bias: 0.3, rim: false });
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {   // a one-pixel gap round the star, so the outline sets it apart
+      const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => PF.get(star, x + dx, y + dy));
+      if (near) PF.px(p, x, y, PF.get(star, x, y));
+    }
+    PF.px(p, 12, 3, '#ffffff');
+  };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
 
 // Облик победителя: a hero's second look is his own sprite with the clothes in other colours: every coloured pixel's hue
@@ -4304,7 +4330,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -4394,6 +4420,7 @@ function recalcStats(s) {
     const p = PASSIVES[id];
     st[p.stat] += p.per * s.passives[id];
   }
+  for (const id in s.boons) if (BOONS[id].stat) st[BOONS[id].stat] += BOONS[id].per * s.boons[id];   // Сверх предела
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v));
   st.cd = Math.max(0.4, st.cd);
@@ -6867,9 +6894,10 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
+  const dry = !pool.length;   // no weapon or item can grow any more
   const out = [];
-  const draw = (list) => {
-    while (out.length < n && list.length) {
+  const draw = (list, lim = n) => {
+    while (out.length < lim && list.length) {
       const total = list.reduce((a, c) => a + c.weight, 0);
       let r = s.rng() * total, i = 0;
       for (; i < list.length; i++) if ((r -= list[i].weight) <= 0) break;
@@ -6880,7 +6908,25 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     draw(pool.filter(c => !avoid.has(c.id)));
     if (!strict) draw(pool.filter(c => avoid.has(c.id)));
   } else draw(pool);
+  // Сверх предела: boons fill the cards the items leave empty; with no item left the bread keeps the last place
+  if (out.length < n) {
+    const boons = boonPool(s), lim = n - (dry && !strict ? 1 : 0);
+    if (avoid) {
+      draw(boons.filter(c => !avoid.has(c.id)), lim);
+      if (!strict) draw(boons.filter(c => avoid.has(c.id)), lim);
+    } else draw(boons, lim);
+    if (dry && !strict) out.push({ kind: 'heal' });
+  }
   if (!out.length && !strict) out.push({ kind: 'heal' });
+  return out;
+}
+
+function boonPool(s) {
+  const out = [], banned = new Set(s.banned || []);
+  for (const id in BOONS) {
+    const lv = s.boons[id] || 0;
+    if (!banned.has(id) && lv < (BOONS[id].max || Infinity)) out.push({ kind: 'boon', id, level: lv + 1, weight: 1 });
+  }
   return out;
 }
 
@@ -6912,8 +6958,8 @@ function currentOffer(s) {
 }
 const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);
 const banishesLeft = s => Math.max(0, s.stats.banishes - s.banishesUsed);
-// evolutions and the last-resort heal can't be rerolled or banished
-const offerTweakable = s => !!(s.offer && s.offer.length && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive'));
+// evolutions and the last-resort heal can't be rerolled or banished (the bread beside boons can't be banished either)
+const offerTweakable = s => !!(s.offer && s.offer.some(c => c.kind !== 'heal') && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive' || c.kind === 'boon' || c.kind === 'heal'));
 function takeOffer(s, i) {
   const c = currentOffer(s)[i];
   if (!c) return false;
@@ -6932,7 +6978,7 @@ function rerollOffer(s) {
 // the card's item never comes again this run; a new card takes its place if the pool has one
 function banishOffer(s, i) {
   const c = s.offer && s.offer[i];
-  if (!c || !offerTweakable(s) || banishesLeft(s) <= 0) return false;
+  if (!c || c.kind === 'heal' || !offerTweakable(s) || banishesLeft(s) <= 0) return false;
   s.banishesUsed++;
   s.banned.push(c.id);
   const pick = getUpgradeChoices(s, 1, new Set(s.offer.map(o => o.id)), true)[0];
@@ -6948,6 +6994,10 @@ function evolutionOf(weaponId) {
 
 function describeChoice(c, s) {
   if (c.kind === 'heal') return { name: HEAL_OPTION.name, icon: HEAL_OPTION.icon, badge: '', text: HEAL_OPTION.text };
+  if (c.kind === 'boon') {
+    const b = BOONS[c.id], had = s && s.boons[c.id] || 0;
+    return { name: b.name, icon: b.icon, badge: 'Дар', text: b.text, hint: had ? `Взято: ${had}${b.max ? ' из ' + b.max : ''}` : '' };
+  }
   if (c.kind === 'evolve') {
     const d = WEAPONS[c.id];
     return { name: d.name, icon: d.icon, badge: 'Эволюция', text: d.desc };
@@ -6972,6 +7022,16 @@ function describeChoice(c, s) {
 function applyUpgrade(s, c) {
   const h = s.hero;
   if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
+  if (c.kind === 'boon') {
+    const b = BOONS[c.id];
+    s.boons[c.id] = (s.boons[c.id] || 0) + 1;
+    s.buildVersion++;
+    if (b.gold) addGold(s, b.gold);
+    if (b.stat) recalcStats(s);
+    if (b.stat === 'maxHp') h.hp = Math.min(h.maxHp, h.hp + b.per);
+    s.events.push('boon');
+    return;
+  }
   if (c.kind === 'evolve') {
     const w = s.weapons.find(x => x.id === c.from);
     if (w) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = []; s.buildVersion++; }
@@ -7031,6 +7091,8 @@ function loadRun(json) {
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; }
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
+  s.boons = s.boons || {};
+  for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
   s.killsBy = s.killsBy || {};
@@ -10810,7 +10872,8 @@ function showChoice() {
   persistRun();
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
-  const sub = isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
+  const beyond = choices.some(c => c.kind === 'boon') && !choices.some(c => c.kind === 'weapon' || c.kind === 'passive');   // Сверх предела
+  const sub = isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
   const opening = isChest && fresh;
   mode = 'choice';
   input.reset();
@@ -10836,7 +10899,7 @@ function showChoice() {
       return `<button class="card" data-i="${i}">
         <img src="${icon(d.icon)}" alt="">
         <span class="cname">${d.name}</span>
-        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : ''}">${d.badge}</span>` : ''}
+        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : c.kind === 'boon' ? 'boon' : ''}">${d.badge}</span>` : ''}
         <span class="ctext">${d.text}</span>
         ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
@@ -10872,7 +10935,8 @@ function showChoice() {
 
 function buildList() {
   const items = game.weapons.map(w => [WEAPONS[w.id], w.level])
-    .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]));
+    .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]))
+    .concat(Object.entries(game.boons || {}).map(([id, n]) => [BOONS[id], '×' + n]));
   return `<ul class="build">${items.map(([d, lv]) =>
     `<li><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${lv}</b></li>`).join('')}</ul>`;
 }
@@ -10886,7 +10950,8 @@ function damageList() {
     const d = WEAPONS[x.id];
     return `<li><i style="width:${(x.share * 100).toFixed(1)}%"></i><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${fmtNum(x.dmg)}</b><em>${Math.round(x.share * 100)}%</em></li>`;
   }).join('');
-  const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('');
+  const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
+    Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('');   // Сверх предела
   return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
     <ul class="dmg">${rows}</ul>
     ${pas ? `<div class="pas">${pas}</div>` : ''}`;

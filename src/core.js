@@ -28,7 +28,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -118,6 +118,7 @@ function recalcStats(s) {
     const p = PASSIVES[id];
     st[p.stat] += p.per * s.passives[id];
   }
+  for (const id in s.boons) if (BOONS[id].stat) st[BOONS[id].stat] += BOONS[id].per * s.boons[id];   // Сверх предела
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v));
   st.cd = Math.max(0.4, st.cd);
@@ -2591,9 +2592,10 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
+  const dry = !pool.length;   // no weapon or item can grow any more
   const out = [];
-  const draw = (list) => {
-    while (out.length < n && list.length) {
+  const draw = (list, lim = n) => {
+    while (out.length < lim && list.length) {
       const total = list.reduce((a, c) => a + c.weight, 0);
       let r = s.rng() * total, i = 0;
       for (; i < list.length; i++) if ((r -= list[i].weight) <= 0) break;
@@ -2604,7 +2606,25 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     draw(pool.filter(c => !avoid.has(c.id)));
     if (!strict) draw(pool.filter(c => avoid.has(c.id)));
   } else draw(pool);
+  // Сверх предела: boons fill the cards the items leave empty; with no item left the bread keeps the last place
+  if (out.length < n) {
+    const boons = boonPool(s), lim = n - (dry && !strict ? 1 : 0);
+    if (avoid) {
+      draw(boons.filter(c => !avoid.has(c.id)), lim);
+      if (!strict) draw(boons.filter(c => avoid.has(c.id)), lim);
+    } else draw(boons, lim);
+    if (dry && !strict) out.push({ kind: 'heal' });
+  }
   if (!out.length && !strict) out.push({ kind: 'heal' });
+  return out;
+}
+
+function boonPool(s) {
+  const out = [], banned = new Set(s.banned || []);
+  for (const id in BOONS) {
+    const lv = s.boons[id] || 0;
+    if (!banned.has(id) && lv < (BOONS[id].max || Infinity)) out.push({ kind: 'boon', id, level: lv + 1, weight: 1 });
+  }
   return out;
 }
 
@@ -2636,8 +2656,8 @@ function currentOffer(s) {
 }
 const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);
 const banishesLeft = s => Math.max(0, s.stats.banishes - s.banishesUsed);
-// evolutions and the last-resort heal can't be rerolled or banished
-const offerTweakable = s => !!(s.offer && s.offer.length && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive'));
+// evolutions and the last-resort heal can't be rerolled or banished (the bread beside boons can't be banished either)
+const offerTweakable = s => !!(s.offer && s.offer.some(c => c.kind !== 'heal') && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive' || c.kind === 'boon' || c.kind === 'heal'));
 function takeOffer(s, i) {
   const c = currentOffer(s)[i];
   if (!c) return false;
@@ -2656,7 +2676,7 @@ function rerollOffer(s) {
 // the card's item never comes again this run; a new card takes its place if the pool has one
 function banishOffer(s, i) {
   const c = s.offer && s.offer[i];
-  if (!c || !offerTweakable(s) || banishesLeft(s) <= 0) return false;
+  if (!c || c.kind === 'heal' || !offerTweakable(s) || banishesLeft(s) <= 0) return false;
   s.banishesUsed++;
   s.banned.push(c.id);
   const pick = getUpgradeChoices(s, 1, new Set(s.offer.map(o => o.id)), true)[0];
@@ -2672,6 +2692,10 @@ function evolutionOf(weaponId) {
 
 function describeChoice(c, s) {
   if (c.kind === 'heal') return { name: HEAL_OPTION.name, icon: HEAL_OPTION.icon, badge: '', text: HEAL_OPTION.text };
+  if (c.kind === 'boon') {
+    const b = BOONS[c.id], had = s && s.boons[c.id] || 0;
+    return { name: b.name, icon: b.icon, badge: 'Дар', text: b.text, hint: had ? `Взято: ${had}${b.max ? ' из ' + b.max : ''}` : '' };
+  }
   if (c.kind === 'evolve') {
     const d = WEAPONS[c.id];
     return { name: d.name, icon: d.icon, badge: 'Эволюция', text: d.desc };
@@ -2696,6 +2720,16 @@ function describeChoice(c, s) {
 function applyUpgrade(s, c) {
   const h = s.hero;
   if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
+  if (c.kind === 'boon') {
+    const b = BOONS[c.id];
+    s.boons[c.id] = (s.boons[c.id] || 0) + 1;
+    s.buildVersion++;
+    if (b.gold) addGold(s, b.gold);
+    if (b.stat) recalcStats(s);
+    if (b.stat === 'maxHp') h.hp = Math.min(h.maxHp, h.hp + b.per);
+    s.events.push('boon');
+    return;
+  }
   if (c.kind === 'evolve') {
     const w = s.weapons.find(x => x.id === c.from);
     if (w) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = []; s.buildVersion++; }
@@ -2755,6 +2789,8 @@ function loadRun(json) {
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; }
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
+  s.boons = s.boons || {};
+  for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
   s.killsBy = s.killsBy || {};

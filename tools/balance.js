@@ -12,7 +12,7 @@
 // lets enemies come to it (fair to close-range weapons), and the median survival time of a
 // mortal hero that runs from enemies and grabs gems.
 // mix prints median survival, finales, wins, and per-weapon damage share and damage per
-// second while owned (from s.dmgBy).
+// second while owned (from s.dmgBy); with boons taken, also from when the cards ran out of items (Сверх предела).
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process');
 
@@ -199,6 +199,7 @@ function runJob(job) {
     pick = () => S.getUpgradeChoices(s, 3)[0];
   }
   const got = {}, marks = {};
+  let boonAt = null;   // Сверх предела: when the first boon card was taken
   let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0, mimics = 0, rings = 0, snared = 0, stings = 0, stung = 0, cuts = 0;
   for (const w of s.weapons) got[base(w.id)] = 0;
   while (!s.over && s.t < job.tmax) {
@@ -216,6 +217,7 @@ function runJob(job) {
       if (s.pendingLevels) { S.applyUpgrade(s, pick()); s.pendingLevels--; }
       else { const ev = S.getEvolutions(s); S.applyUpgrade(s, ev.length ? ev[0] : pick()); s.pendingChests--; }
     }
+    if (boonAt === null && Object.keys(s.boons).length) boonAt = s.t;
     for (const w of s.weapons) if (got[base(w.id)] === undefined) got[base(w.id)] = s.t;
     for (const m of [300, 900]) if (marks[m] === undefined && s.t >= m) marks[m] = s.kills;
     s.events.length = 0;
@@ -224,7 +226,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, dashes: s.dashes || 0, feather: s.passives.feather || 0,
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, dashes: s.dashes || 0, feather: s.passives.feather || 0, boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt,
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -289,6 +291,8 @@ async function mix(runs, opts) {
   if (sum('casts')) console.log(`hooks cast ${sum('casts')}  hooked the hero ${sum('hooked')}`);
   if (sum('mimics')) console.log(`false lanterns woke ${sum('mimics')}  beaten ${sum('mimicsDown')}`);
   if (sum('rings')) console.log(`root rings ${sum('rings')}  held the hero ${sum('snared')}`);
+  const bo = res.filter(r => r.boonAt !== null);   // Сверх предела
+  if (bo.length) console.log(`boons: in ${bo.length} runs, first at ${Math.round(median(bo.map(r => r.boonAt)))}s (median), ${(sum('boons') / bo.length).toFixed(1)} per such run`);
   if (sum('dashes')) console.log(`dashes per minute ${(sum('dashes') / (sum('t') / 60)).toFixed(1)}  feather taken in ${res.filter(r => r.feather).length} runs (at 3: ${res.filter(r => r.feather >= 3).length})  foes cut ${sum('cuts')}`);
   if (sum('stings')) console.log(`scorpion stings ${sum('stings')}  hit the hero ${sum('stung')}`);
   if (sum('gulped')) console.log(`gem eaters swallowed ${Math.round(sum('gulped'))} xp, gave back ${Math.round(sum('gemsBack'))} (per run: ${Math.round(sum('gulped') / runs)} in, ${Math.round(sum('gemsBack') / runs)} out)`);

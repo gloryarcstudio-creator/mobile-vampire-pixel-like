@@ -647,6 +647,18 @@ const HEROES = {
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
 
+// Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
+// and again up to `max` (gold has no end); `stat` and `per` work as on a passive, `gold` is paid at once.
+// While no item is left at all, the bread stays as the last card.
+const BOONS = {
+  fury:   { name: 'Жар битвы',       icon: 'iBoonMight', stat: 'might',  per: 0.03, max: 20, text: '+3% урона' },
+  stride: { name: 'Попутный ветер',  icon: 'iBoonHaste', stat: 'speed',  per: 0.02, max: 10, text: '+2% скорости бега' },
+  tempo:  { name: 'Ровное дыхание',  icon: 'iBoonTome',  stat: 'cd',     per: -0.02, max: 10, text: 'Оружие перезаряжается на 2% быстрее' },
+  brawn:  { name: 'Закалённое тело', icon: 'iBoonHeart', stat: 'maxHp',  per: 6,    max: 20, text: '+6 к здоровью и лечит 6' },
+  reach:  { name: 'Широкий замах',   icon: 'iBoonArea',  stat: 'area',   per: 0.03, max: 10, text: '+3% к размеру атак' },
+  purse:  { name: 'Горсть монет',    icon: 'iBoonCoin',  gold: 20,       text: '+20 золота' },
+};
+
 // First-run tips, each shown once per device (ids kept in sr_meta.tips).
 // `run` tips pop up over the battlefield; `panel` tips sit inside a menu panel.
 const TIPS = {

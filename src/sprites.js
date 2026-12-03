@@ -2962,6 +2962,18 @@ const SPRITES = {
   sickleBig:{ n: 1, make: mkSickleBig },
   freeze:   { n: 1, make: mkFreeze },
 };
+// Сверх предела: a boon wears the icon of the item it grows, with a small gold four-point star in the upper right corner
+for (const [k, base] of [['iBoonMight', 'iMight'], ['iBoonHaste', 'iHaste'], ['iBoonTome', 'iTome'], ['iBoonHeart', 'iHeart'], ['iBoonArea', 'iArea'], ['iBoonCoin', 'iCoin']])
+  ICON_MAKERS[k] = p => {
+    ICON_MAKERS[base](p);
+    const star = PF.create(16, 16);
+    PF.poly(star, starPts(12.5, 3.5, 3.8, 1.5, 4, 0), R.arcane, { bias: 0.3, rim: false });
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {   // a one-pixel gap round the star, so the outline sets it apart
+      const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => PF.get(star, x + dx, y + dy));
+      if (near) PF.px(p, x, y, PF.get(star, x, y));
+    }
+    PF.px(p, 12, 3, '#ffffff');
+  };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
 
 // Облик победителя: a hero's second look is his own sprite with the clothes in other colours: every coloured pixel's hue

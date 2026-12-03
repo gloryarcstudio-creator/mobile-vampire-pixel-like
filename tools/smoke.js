@@ -116,17 +116,33 @@ const META = {
   check('изгнание', await game(() => window.__sr.game.banned.length === 1));
   await p.tap('.card[data-i="1"]'); await wait(300);
   check('карточка взята', await game(() => !window.__sr.game.offer && window.__sr.game.pendingLevels === 0));
+  // Сверх предела: with every weapon and item at its top the cards turn to boons, the bread keeps the last place
+  await game(() => {
+    const S = window.__sr, g = S.game, real = c => c.kind === 'weapon' || c.kind === 'passive';
+    for (let i = 0; i < 120; i++) { const c = S.getUpgradeChoices(g, 3).find(real); if (!c) break; S.applyUpgrade(g, c); }
+    g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 });
+  });
+  await wait(1300);
+  const beyond = await game(() => ({ kinds: window.__sr.game.offer.map(c => c.kind).join(), badges: document.querySelectorAll('.card .badge.boon').length,
+    sub: document.getElementById('choiceSub').textContent, might: window.__sr.game.stats.might, gold: window.__sr.game.gold }));
+  await p.tap('.card[data-i="0"]'); await wait(300);
+  const took = await game(() => ({ boons: { ...window.__sr.game.boons }, might: window.__sr.game.stats.might, gold: window.__sr.game.gold }));
+  const tookN = Object.values(took.boons).reduce((a, b) => a + b, 0);
+  check('сверх предела: дары вместо пустых карт, хлеб последним, дар берётся',
+    beyond.kinds === 'boon,boon,heal' && beyond.badges === 2 && /на пределе/.test(beyond.sub) && tookN === 1 && (took.might > beyond.might || took.gold > beyond.gold || !took.boons.fury && !took.boons.purse),
+    JSON.stringify({ beyond, took }));
 
   // 3. pause with both tabs, then a reload in the middle of the run
   await wait(400);
   await p.tap('#pauseBtn'); await wait(300);
   check('пауза: урон по оружию', await game(() => !!document.querySelector('.panel .dmg, .panel .build')));
+  check('пауза: взятый дар виден в сборке', await game(() => !!document.querySelector('.panel .pas .boon') || [...document.querySelectorAll('.panel .build li')].some(li => /×1/.test(li.textContent))));
   await p.tap('.seg button[data-tab="hero"]'); await wait(200);
   check('пауза: характеристики героя', await game(() => document.querySelectorAll('.hstats li').length >= 10));
   await p.reload(); await wait(500);
   check('сохранённый забег в меню', await game(() => !!document.getElementById('contBtn')));
   await p.tap('#contBtn'); await wait(400); await p.tap('#resumeBtn'); await wait(400);
-  check('забег продолжился', await game(() => window.__sr.game && window.__sr.game.banned.length === 1 && !window.__sr.game.over));
+  check('забег продолжился', await game(() => window.__sr.game && window.__sr.game.banned.length === 1 && !window.__sr.game.over && Object.keys(window.__sr.game.boons).length === 1));
   // «Заново» in the pause starts over with the same hero and map (the left-behind run goes to the chronicle as abandoned)
   await game(() => { window.__sr.game.t = 30; });
   await p.tap('#pauseBtn'); await wait(300); await p.tap('#quitBtn'); await wait(400);
