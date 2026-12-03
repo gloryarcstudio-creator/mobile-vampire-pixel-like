@@ -685,6 +685,11 @@ const ENEMIES = {
               burn: { r: 10, life: 3, dmg: 4 } },        // dies into a smouldering patch that burns the hero
   imp:      { name: 'Бес-поджигатель',  sprite: 'imp',      hp: 20,  speed: 30, dmg: 6,  r: 5,  xp: 4, from: 240, weight: 2.5, float: true,
               ranged: { keep: 70, every: 3.6, windup: 0.5, speed: 60, dmg: 6, r: 3, life: 4, hand: [6, -2] } },
+  // burrows under the ash where nothing can reach it (`under`: no hits, no bites), creeping toward the hero; close in,
+  // it marks the spot the hero stands on with a ring of cracks (`warn` s) and bursts out there, hurting whoever is
+  // within `r` (× `hit` of its bite); then it stays up `up` s to be beaten, sinks for `dive` s and burrows again
+  worm:     { name: 'Пепельный червь',  sprite: 'worm',     hp: 46,  speed: 34, dmg: 8,  r: 6,  xp: 5, from: 300, weight: 1.6,
+              burrow: { near: 48, warn: 0.95, r: 15, hit: 1.4, up: 2.4, dive: 0.45, under: [1.6, 3], dig: 1.5 } },   // `dig`: speed × under the ash
   // Misty marsh
   mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
@@ -746,6 +751,7 @@ const LORE = {
   cinder: 'Тлеющий комок угля с огоньком на макушке. Медленный, но в пустоши их всегда много.',
   beetle: 'Шустрый жук с раскалённым панцирем. Умирая, оставляет тлеющее пятно: в нём жжёт.',
   imp: 'Порхает поодаль и швыряет огненные шары. Перед броском шар в лапе вспыхивает.',
+  worm: 'Роется в горячем пепле, и под землёй его ничем не достать. Подкравшись, выжигает под героем кольцо трещин и вырывается оттуда. Наверху он недолго: бей, пока снова не ушёл в пепел.',
   ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
   gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
@@ -780,7 +786,7 @@ const MAPS = {
             sunset: '255,150,170', night: '6,14,42' } },
   ash: { name: 'Пепельная пустошь', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Время от времени с неба падает огненный дождь.',
     cost: 400, unlockAt: 720,
-    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar'], from: { wraith: 160, troll: 230 },
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm'], from: { wraith: 160, troll: 230 },
     swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true,
     look: { ambient: 'embers', glowLife: 'embers', ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
@@ -850,6 +856,7 @@ const TIPS = {
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
+  worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
@@ -2295,6 +2302,33 @@ function mkRat(f) {
   return PF.outline(p);
 }
 // Мёртвый стрелок: a skeleton in a rotten green hood with a bow held out in front
+// Пепельный червь: a thick ringed body reared up out of the ash, molten seams between the rings, a round maw
+// full of teeth glowing from inside; it sways frame to frame
+const WORM = ['#16100e', '#2c211c', '#4a3a30', '#6e5a48', '#9a8068'];
+function mkWorm(f) {
+  const p = PF.create(22, 30);
+  const sw = [0, 1, 0, -1][f % 4];
+  // ash heaped round the base
+  PF.ellipse(p, 11, 27.5, 8.5, 2.4, R.ash);
+  // the body: rings from the ground up, each a little narrower and leaning with the sway
+  const rings = [[11, 24, 5.4], [11.3, 20.4, 5.1], [11.6, 16.8, 4.8], [12, 13.3, 4.5]];
+  rings.forEach(([x, y, r], i) => PF.ellipse(p, x + sw * i * 0.35, y, r, 2.6, WORM, { bias: 0.2 }));
+  rings.slice(0, 3).forEach(([x, y, r], i) => {   // molten seams between the rings
+    const cx = x + sw * i * 0.35, cy = y - 1.8;
+    PF.line(p, cx - r + 1.5, cy, cx + r - 1.5, cy, R.lava[2]);
+    PF.px(p, cx - 1, cy, R.lava[3]); PF.px(p, cx + 2, cy, R.lava[4]);
+  });
+  // the head, tipped toward the hero, with the maw open
+  const hx = 12.6 + sw * 1.4, hy = 8;
+  PF.ellipse(p, hx, hy, 5.2, 4.6, WORM, { bias: 0.3 });
+  PF.ellipse(p, hx + 1.4, hy + 0.4, 3, 2.6, R.lava.slice(0, 4));
+  PF.ellipse(p, hx + 1.6, hy + 0.6, 1.5, 1.2, ['#fff1a0', '#fff6d0']);
+  for (const [tx, ty] of [[-1.2, -2.2], [1.2, -2.6], [3.4, -1.6], [4, 1], [2.6, 2.8], [0, 2.8], [-1.6, 1.4]]) PF.px(p, hx + 1.4 + tx, hy + 0.4 + ty, R.bone[3]);
+  // embers caught on its back
+  PF.px(p, hx - 3, hy - 3, R.lava[3]); PF.px(p, 8 + sw, 18, R.lava[2]);
+  return PF.outline(p);
+}
+
 // Костяной жрец: a long ragged robe, a skull in the hood with green sparks for eyes, one bony hand raised,
 // a crooked staff topped with a little skull and a green flame
 const GRAVE = ['#120c18', '#241a2e', '#3a2c46', '#56446a', '#7a6890'];
@@ -3027,6 +3061,7 @@ const SPRITES = {
   rat:      { n: 4, make: mkRat },
   archer:   { n: 4, make: mkArcher },
   necro:    { n: 4, make: mkNecro },
+  worm:     { n: 4, make: mkWorm },
   armored:  { n: 4, make: mkArmored },
   irongolem:{ n: 4, make: f => mkGolem(f, { stone: IRON, moss: RUST.slice(1), rune: R.ember, shard: R.stone }) },
   column:   { n: 1, make: mkColumn },
@@ -3487,6 +3522,7 @@ function spawnEnemy(s, type, x, y) {
   };
   const shot = d.ranged || d.lord;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
+  if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   s.enemies.push(e);
   return e;
 }
@@ -3530,6 +3566,7 @@ function buildGrid(s) {
   const g = s.grid;
   g.clear();
   for (const e of s.enemies) {
+    if (e.under) continue;   // a worm under the ash: nothing can reach it
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     let a = g.get(k);
     if (!a) { a = []; g.set(k, a); }
@@ -3552,7 +3589,7 @@ function forEnemiesNear(s, x, y, r, cb) {
     const a = s.grid.get(gkey(cx, cy));
     if (!a) continue;
     for (const e of a) {
-      if (e.dead) continue;
+      if (e.dead || e.under) continue;   // a worm that went under since the grid was built
       const rr = r + e.r;
       const dx = e.x - x, dy = e.y - y;
       if (dx * dx + dy * dy <= rr * rr) { if (cb(e) === false) return; }
@@ -3611,6 +3648,8 @@ function enemySystem(s, dt) {
           s.events.push('cast');
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+    } else if (def.burrow) {
+      [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {
       [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lord) {
@@ -3670,6 +3709,7 @@ function enemySystem(s, dt) {
     if (e.flash > 0) e.flash -= dt;
     if (e.orbitCd > 0) e.orbitCd -= dt;
 
+    if (e.under) continue;   // under the ash it neither jostles nor bites
     // separation from neighbours (cheap, same-cell-ish)
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
@@ -3924,6 +3964,44 @@ function necroAct(s, e, dt, dx, dy, d, spd) {
     return [0, 0];
   }
   return [vx, vy];
+}
+
+// Пепельный червь: under the ash it creeps toward the hero; near, it marks where the hero stands (the mound slides
+// there), bursts out after `warn` s, stays up to be beaten, sinks and burrows again. Returns its velocity.
+function wormAct(s, e, dt, dx, dy, d, spd) {
+  const B = ENEMIES[e.type].burrow, h = s.hero;
+  e.stateT -= dt;
+  if (e.state === 'under') {
+    if (e.stateT <= 0 && d < B.near) {
+      e.state = 'warn'; e.stateT = B.warn; e.wx = h.x; e.wy = h.y;
+      s.events.push('wormwarn');
+    }
+    return [dx / d * spd * B.dig, dy / d * spd * B.dig];
+  }
+  if (e.state === 'warn') {   // the mound slides under the mark
+    const mx = e.wx - e.x, my = e.wy - e.y, md = Math.hypot(mx, my);
+    if (e.stateT > 0) return md > 1 ? [mx / md * Math.min(spd * 3, md / Math.max(0.05, e.stateT)), my / md * Math.min(spd * 3, md / Math.max(0.05, e.stateT))] : [0, 0];
+    e.x = e.wx; e.y = e.wy; e.under = false; e.state = 'up'; e.stateT = B.up;
+    if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < B.r + h.r) hurtHero(s, e.dmg * B.hit);
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: B.r + 6, c: '#ff7a24', t: 0, life: 0.5 });
+    addFx(s, { type: 'puff', x: e.x, y: e.y + 3, r: 10, t: 0, life: 0.6 });
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, v = 40 + (i % 3) * 18;
+      addFx(s, { type: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 2 ? '#ffa030' : '#ffe890', t: 0, life: 0.6 });
+    }
+    s.events.push('erupt');
+    return [0, 0];
+  }
+  if (e.state === 'up') {
+    if (e.stateT <= 0) { e.state = 'dive'; e.stateT = B.dive; s.events.push('wormdive'); }
+    return [0, 0];
+  }
+  // dive: sinking back into the ash
+  if (e.stateT <= 0) {
+    e.state = 'under'; e.under = true; e.stateT = B.under[0] + (e.id % 5) / 4 * (B.under[1] - B.under[0]);
+    addFx(s, { type: 'puff', x: e.x, y: e.y + 3, r: 7, t: 0, life: 0.5 });
+  }
+  return [0, 0];
 }
 
 // the priest is down: everything he raised falls apart
@@ -4208,7 +4286,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a' };
+  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24' };
 
 // ---------- weapons ----------
 
@@ -4225,12 +4303,12 @@ function familiarAct(s, w, ws, dt) {
     if (p.cd > 0) p.cd -= dt;
     if (p.bite > 0) p.bite -= dt;
     if (Math.hypot(p.x - h.x, p.y - h.y) > leash * 3) { p.x = h.x - h.facing * 8; p.y = h.y + 4; p.tgt = 0; }   // lost: back at heel
-    let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead) : null;
+    let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead && !e.under) : null;
     if (t && (taken.has(t.id) || Math.hypot(t.x - h.x, t.y - h.y) > leash * 1.3)) t = null;
     if (!t) {
       let bd = 1e9;
       for (const e of s.enemies) {
-        if (e.dead || taken.has(e.id) || e.riseT > 0) continue;
+        if (e.dead || e.under || taken.has(e.id) || e.riseT > 0) continue;
         const dh = Math.hypot(e.x - h.x, e.y - h.y);
         if (dh > leash) continue;
         const d = dh + Math.hypot(e.x - p.x, e.y - p.y) * 0.35;   // guard the hero first, then what is close at paw
@@ -4269,7 +4347,7 @@ function nearestEnemies(s, n) {
   const h = s.hero, maxD = Math.hypot(s.view.w, s.view.h) / 2;
   const list = [];
   for (const e of s.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.under) continue;
     const d = Math.hypot(e.x - h.x, e.y - h.y);
     if (d < maxD) list.push([d, e]);
   }
@@ -4326,7 +4404,7 @@ function weaponSystem(s, dt) {
       case 'lightning': {
         w.cd -= dt;
         if (w.cd > 0) break;
-        const vis = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2);
+        const vis = s.enemies.filter(e => !e.dead && !e.under && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2);
         if (!vis.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
         for (let i = 0; i < ws.count && vis.length; i++) {
@@ -4402,7 +4480,7 @@ function weaponSystem(s, dt) {
       case 'thorns': {
         w.cd -= dt;
         if (w.cd > 0) break;
-        const near = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
+        const near = s.enemies.filter(e => !e.dead && !e.under && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
         if (!near.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
         // the first thicket grows under the closest foe, the rest among the next few
@@ -4794,7 +4872,7 @@ function thunderScroll(s) {
   s.dmgSrc = null;                              // not a weapon: stays out of the damage report
   let zaps = 0;
   for (const e of s.enemies.slice()) {
-    if (e.dead || e.boss || Math.abs(e.x - h.x) > hw || Math.abs(e.y - h.y) > hh) continue;
+    if (e.dead || e.boss || e.under || Math.abs(e.x - h.x) > hw || Math.abs(e.y - h.y) > hh) continue;
     if (zaps++ < 24) addFx(s, { type: 'zap', x: e.x, y: e.y, t: 0, life: 0.3, seed: Math.floor(s.rng() * 1e6) });
     const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
     damageEnemy(s, e, e.maxHp * CONFIG.props.scroll + 10, (e.x - h.x) / d, (e.y - h.y) / d, 60);
@@ -5285,7 +5363,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -6001,6 +6079,25 @@ function createRenderer(canvas) {
       l.restore();
     }
 
+    // Пепельный червь about to burst out: the ash darkens under the mark, cracks run out from it and glow hotter
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'warn' || !ENEMIES[e.type].burrow) continue;
+      const B = ENEMIES[e.type].burrow, k = 1 - e.stateT / B.warn, R = B.r * PPU, cx = Math.round(X(e.wx)), cy = Math.round(Y(e.wy)) + 6;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.fillStyle = `rgba(30,12,6,${(0.2 + 0.35 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R * (0.5 + 0.5 * k), R * (0.5 + 0.5 * k) * 0.55, 0, 0, Math.PI * 2); l.fill();
+      l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 0.8, 'rgba(255,110,30,A)', 0.12 + 0.35 * k * (0.8 + Math.sin(s.t * 30) * 0.2)); l.globalCompositeOperation = 'source-over';
+      l.fillStyle = k > 0.7 ? '#ffe890' : '#ff7a24';
+      for (let i = 0; i < 7; i++) {   // jagged cracks growing outward
+        const a = i / 7 * Math.PI * 2 + e.id, len = R * Math.min(1, 0.3 + k);
+        let px = cx, py = cy;
+        for (let j = 0; j < len; j += 2) {
+          px += Math.cos(a + Math.sin(j * 0.7 + i) * 0.6) * 2; py += Math.sin(a + Math.sin(j * 0.7 + i) * 0.6) * 1.1;
+          l.fillRect(Math.round(px), Math.round(py), 1, 1);
+        }
+      }
+    }
+
     // Костяной жрец calling up the dead: green runes turn on the ground where they will climb out, then it opens
     for (const e of s.enemies) {
       if (e.dead || e.state !== 'raise' || !e.runes) continue;
@@ -6192,6 +6289,25 @@ function createRenderer(canvas) {
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = !ice && (d.ghost || d.float) ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      if (d.burrow && a.under) {   // under the ash: a mound of cinders creeping along, sparks rising off it
+        const gy = sy + Math.round(sz.h / 2) - 2;
+        l.globalCompositeOperation = 'lighter'; glow(sx, gy - 1, 9, 'rgba(255,110,30,A)', 0.14 + Math.sin(s.t * 7 + a.phase) * 0.05); l.globalCompositeOperation = 'source-over';
+        pxEllipse(l, sx, gy, 6, 2.5, '#3a2a24');
+        pxEllipse(l, sx, gy - 1, 4, 1.6, '#4e3a30');
+        l.fillStyle = '#ff7a24';
+        for (let i = 0; i < 3; i++) l.fillRect(Math.round(sx - 4 + i * 3 + Math.sin(s.t * 9 + i + a.phase)), gy - (i % 2), 1, 1);
+        l.fillStyle = '#ffc54a';
+        for (let i = 0; i < 2; i++) { const q = (s.t * 1.4 + i / 2 + a.phase) % 1; l.fillRect(Math.round(sx - 2 + i * 4 + Math.sin(q * 9) * 1.5), Math.round(gy - 2 - q * 9), 1, 1); }
+        continue;
+      }
+      if (d.burrow && !ice && (a.state === 'dive' || (a.state === 'up' && a.stateT > d.burrow.up - 0.25))) {   // bursting out, or sinking back
+        const k = a.state === 'dive' ? a.stateT / d.burrow.dive : (d.burrow.up - a.stateT) / 0.25, gy = sy + Math.round(sz.h / 2);
+        l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
+        spr(d.sprite, fr, sx, sy + Math.round((1 - k) * sz.h * 0.85), h.x < a.x, a.flash > 0);
+        l.restore();
+        pxEllipse(l, sx, gy, 8, 2.5, '#2a1e1c');
+        continue;
+      }
       if (a.master && !ice) glow(sx, sy - 3, 13, 'rgba(120,255,110,A)', 0.22 + Math.sin(s.t * 5 + a.phase) * 0.06);   // raised by a priest
       if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
       if (d.lord && a.state === 'rush') {   // afterimages streaming behind a rush
@@ -6952,6 +7068,9 @@ function createAudio() {
     charge:  [250, () => { tone(160, 80, 0.22, 'sawtooth', 0.035); }],
     volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
+    wormwarn:[400, () => { tone(60, 110, 0.9, 'sawtooth', 0.035); tone(90, 70, 0.9, 'square', 0.015, 0.1); }],   // a rumble under the feet
+    erupt:   [300, () => { tone(140, 40, 0.4, 'square', 0.06); tone(900, 200, 0.18, 'sawtooth', 0.025, 0.02); }],
+    wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
     raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
     raise:   [300, () => { [0, 0.04, 0.09, 0.15].forEach((d, i) => tone(950 - i * 140, 420, 0.035, 'square', 0.018, d)); tone(90, 50, 0.25, 'sine', 0.05); }],   // bones rattle up
     crumble: [400, () => { tone(520, 70, 0.45, 'sawtooth', 0.03); [0, 0.05, 0.11, 0.18].forEach(d => tone(1300, 600, 0.03, 'square', 0.014, d)); }],
@@ -8432,7 +8551,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { erupt: 3, hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -8506,6 +8625,7 @@ function handleEvents() {
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'raiseup') wantTip('necro', 0.6);
+    else if (ev === 'wormwarn') wantTip('worm', 0.3);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }

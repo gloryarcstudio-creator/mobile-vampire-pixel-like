@@ -1219,6 +1219,33 @@ function mkRat(f) {
   return PF.outline(p);
 }
 // Мёртвый стрелок: a skeleton in a rotten green hood with a bow held out in front
+// Пепельный червь: a thick ringed body reared up out of the ash, molten seams between the rings, a round maw
+// full of teeth glowing from inside; it sways frame to frame
+const WORM = ['#16100e', '#2c211c', '#4a3a30', '#6e5a48', '#9a8068'];
+function mkWorm(f) {
+  const p = PF.create(22, 30);
+  const sw = [0, 1, 0, -1][f % 4];
+  // ash heaped round the base
+  PF.ellipse(p, 11, 27.5, 8.5, 2.4, R.ash);
+  // the body: rings from the ground up, each a little narrower and leaning with the sway
+  const rings = [[11, 24, 5.4], [11.3, 20.4, 5.1], [11.6, 16.8, 4.8], [12, 13.3, 4.5]];
+  rings.forEach(([x, y, r], i) => PF.ellipse(p, x + sw * i * 0.35, y, r, 2.6, WORM, { bias: 0.2 }));
+  rings.slice(0, 3).forEach(([x, y, r], i) => {   // molten seams between the rings
+    const cx = x + sw * i * 0.35, cy = y - 1.8;
+    PF.line(p, cx - r + 1.5, cy, cx + r - 1.5, cy, R.lava[2]);
+    PF.px(p, cx - 1, cy, R.lava[3]); PF.px(p, cx + 2, cy, R.lava[4]);
+  });
+  // the head, tipped toward the hero, with the maw open
+  const hx = 12.6 + sw * 1.4, hy = 8;
+  PF.ellipse(p, hx, hy, 5.2, 4.6, WORM, { bias: 0.3 });
+  PF.ellipse(p, hx + 1.4, hy + 0.4, 3, 2.6, R.lava.slice(0, 4));
+  PF.ellipse(p, hx + 1.6, hy + 0.6, 1.5, 1.2, ['#fff1a0', '#fff6d0']);
+  for (const [tx, ty] of [[-1.2, -2.2], [1.2, -2.6], [3.4, -1.6], [4, 1], [2.6, 2.8], [0, 2.8], [-1.6, 1.4]]) PF.px(p, hx + 1.4 + tx, hy + 0.4 + ty, R.bone[3]);
+  // embers caught on its back
+  PF.px(p, hx - 3, hy - 3, R.lava[3]); PF.px(p, 8 + sw, 18, R.lava[2]);
+  return PF.outline(p);
+}
+
 // Костяной жрец: a long ragged robe, a skull in the hood with green sparks for eyes, one bony hand raised,
 // a crooked staff topped with a little skull and a green flame
 const GRAVE = ['#120c18', '#241a2e', '#3a2c46', '#56446a', '#7a6890'];
@@ -1951,6 +1978,7 @@ const SPRITES = {
   rat:      { n: 4, make: mkRat },
   archer:   { n: 4, make: mkArcher },
   necro:    { n: 4, make: mkNecro },
+  worm:     { n: 4, make: mkWorm },
   armored:  { n: 4, make: mkArmored },
   irongolem:{ n: 4, make: f => mkGolem(f, { stone: IRON, moss: RUST.slice(1), rune: R.ember, shard: R.stone }) },
   column:   { n: 1, make: mkColumn },

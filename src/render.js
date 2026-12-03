@@ -34,7 +34,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -750,6 +750,25 @@ function createRenderer(canvas) {
       l.restore();
     }
 
+    // Пепельный червь about to burst out: the ash darkens under the mark, cracks run out from it and glow hotter
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'warn' || !ENEMIES[e.type].burrow) continue;
+      const B = ENEMIES[e.type].burrow, k = 1 - e.stateT / B.warn, R = B.r * PPU, cx = Math.round(X(e.wx)), cy = Math.round(Y(e.wy)) + 6;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.fillStyle = `rgba(30,12,6,${(0.2 + 0.35 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R * (0.5 + 0.5 * k), R * (0.5 + 0.5 * k) * 0.55, 0, 0, Math.PI * 2); l.fill();
+      l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 0.8, 'rgba(255,110,30,A)', 0.12 + 0.35 * k * (0.8 + Math.sin(s.t * 30) * 0.2)); l.globalCompositeOperation = 'source-over';
+      l.fillStyle = k > 0.7 ? '#ffe890' : '#ff7a24';
+      for (let i = 0; i < 7; i++) {   // jagged cracks growing outward
+        const a = i / 7 * Math.PI * 2 + e.id, len = R * Math.min(1, 0.3 + k);
+        let px = cx, py = cy;
+        for (let j = 0; j < len; j += 2) {
+          px += Math.cos(a + Math.sin(j * 0.7 + i) * 0.6) * 2; py += Math.sin(a + Math.sin(j * 0.7 + i) * 0.6) * 1.1;
+          l.fillRect(Math.round(px), Math.round(py), 1, 1);
+        }
+      }
+    }
+
     // Костяной жрец calling up the dead: green runes turn on the ground where they will climb out, then it opens
     for (const e of s.enemies) {
       if (e.dead || e.state !== 'raise' || !e.runes) continue;
@@ -941,6 +960,25 @@ function createRenderer(canvas) {
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = !ice && (d.ghost || d.float) ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      if (d.burrow && a.under) {   // under the ash: a mound of cinders creeping along, sparks rising off it
+        const gy = sy + Math.round(sz.h / 2) - 2;
+        l.globalCompositeOperation = 'lighter'; glow(sx, gy - 1, 9, 'rgba(255,110,30,A)', 0.14 + Math.sin(s.t * 7 + a.phase) * 0.05); l.globalCompositeOperation = 'source-over';
+        pxEllipse(l, sx, gy, 6, 2.5, '#3a2a24');
+        pxEllipse(l, sx, gy - 1, 4, 1.6, '#4e3a30');
+        l.fillStyle = '#ff7a24';
+        for (let i = 0; i < 3; i++) l.fillRect(Math.round(sx - 4 + i * 3 + Math.sin(s.t * 9 + i + a.phase)), gy - (i % 2), 1, 1);
+        l.fillStyle = '#ffc54a';
+        for (let i = 0; i < 2; i++) { const q = (s.t * 1.4 + i / 2 + a.phase) % 1; l.fillRect(Math.round(sx - 2 + i * 4 + Math.sin(q * 9) * 1.5), Math.round(gy - 2 - q * 9), 1, 1); }
+        continue;
+      }
+      if (d.burrow && !ice && (a.state === 'dive' || (a.state === 'up' && a.stateT > d.burrow.up - 0.25))) {   // bursting out, or sinking back
+        const k = a.state === 'dive' ? a.stateT / d.burrow.dive : (d.burrow.up - a.stateT) / 0.25, gy = sy + Math.round(sz.h / 2);
+        l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
+        spr(d.sprite, fr, sx, sy + Math.round((1 - k) * sz.h * 0.85), h.x < a.x, a.flash > 0);
+        l.restore();
+        pxEllipse(l, sx, gy, 8, 2.5, '#2a1e1c');
+        continue;
+      }
       if (a.master && !ice) glow(sx, sy - 3, 13, 'rgba(120,255,110,A)', 0.22 + Math.sin(s.t * 5 + a.phase) * 0.06);   // raised by a priest
       if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? 'rgba(170,110,255,A)' : 'rgba(255,120,40,A)', d.final ? 0.2 : 0.12);
       if (d.lord && a.state === 'rush') {   // afterimages streaming behind a rush

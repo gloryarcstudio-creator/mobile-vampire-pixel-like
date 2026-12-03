@@ -317,6 +317,22 @@ const META = {
   check('Костяной жрец поднимает мёртвых, с ним они и рассыпаются', runes === 3 && priest.raised === 3 && priest.types === 'skeleton,skeleton,skeleton' && priest.xp === '1,1,1' && priest.left === 0,
     JSON.stringify({ runes, ...priest }));
 
+  // Пепельный червь: under the ash nothing reaches it; it marks the hero's spot, bursts out there and can be beaten while up
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    const w = S.spawnEnemy(g, 'worm', h.x + 30, h.y); w.hp = w.maxHp = 1e4; g.smokeWorm = w; });
+  const wormSeen = { under: 0, hitUnder: false, warn: false, up: false, hitUp: false };
+  for (let i = 0; i < 80 && !wormSeen.hitUp; i++) {
+    const st = await game(() => { const g = window.__sr.game, w = g.smokeWorm;
+      return { state: w.state, under: !!w.under, hp: w.hp, max: w.maxHp }; });
+    if (st.under) { wormSeen.under++; if (st.hp < st.max) wormSeen.hitUnder = true; }
+    if (st.state === 'warn') wormSeen.warn = true;
+    if (st.state === 'up') { wormSeen.up = true; if (st.hp < st.max) wormSeen.hitUp = true; }
+    await wait(100);
+  }
+  await game(() => { window.__sr.game.smokeWorm.dead = true; });
+  check('Пепельный червь: под пеплом неуязвим, выныривает по метке, наверху его бьют', wormSeen.under > 3 && !wormSeen.hitUnder && wormSeen.warn && wormSeen.up && wormSeen.hitUp,
+    JSON.stringify(wormSeen));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }

@@ -363,6 +363,7 @@ function spawnEnemy(s, type, x, y) {
   };
   const shot = d.ranged || d.lord;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
+  if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   s.enemies.push(e);
   return e;
 }
@@ -406,6 +407,7 @@ function buildGrid(s) {
   const g = s.grid;
   g.clear();
   for (const e of s.enemies) {
+    if (e.under) continue;   // a worm under the ash: nothing can reach it
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     let a = g.get(k);
     if (!a) { a = []; g.set(k, a); }
@@ -428,7 +430,7 @@ function forEnemiesNear(s, x, y, r, cb) {
     const a = s.grid.get(gkey(cx, cy));
     if (!a) continue;
     for (const e of a) {
-      if (e.dead) continue;
+      if (e.dead || e.under) continue;   // a worm that went under since the grid was built
       const rr = r + e.r;
       const dx = e.x - x, dy = e.y - y;
       if (dx * dx + dy * dy <= rr * rr) { if (cb(e) === false) return; }
@@ -487,6 +489,8 @@ function enemySystem(s, dt) {
           s.events.push('cast');
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+    } else if (def.burrow) {
+      [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {
       [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lord) {
@@ -546,6 +550,7 @@ function enemySystem(s, dt) {
     if (e.flash > 0) e.flash -= dt;
     if (e.orbitCd > 0) e.orbitCd -= dt;
 
+    if (e.under) continue;   // under the ash it neither jostles nor bites
     // separation from neighbours (cheap, same-cell-ish)
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
@@ -800,6 +805,44 @@ function necroAct(s, e, dt, dx, dy, d, spd) {
     return [0, 0];
   }
   return [vx, vy];
+}
+
+// Пепельный червь: under the ash it creeps toward the hero; near, it marks where the hero stands (the mound slides
+// there), bursts out after `warn` s, stays up to be beaten, sinks and burrows again. Returns its velocity.
+function wormAct(s, e, dt, dx, dy, d, spd) {
+  const B = ENEMIES[e.type].burrow, h = s.hero;
+  e.stateT -= dt;
+  if (e.state === 'under') {
+    if (e.stateT <= 0 && d < B.near) {
+      e.state = 'warn'; e.stateT = B.warn; e.wx = h.x; e.wy = h.y;
+      s.events.push('wormwarn');
+    }
+    return [dx / d * spd * B.dig, dy / d * spd * B.dig];
+  }
+  if (e.state === 'warn') {   // the mound slides under the mark
+    const mx = e.wx - e.x, my = e.wy - e.y, md = Math.hypot(mx, my);
+    if (e.stateT > 0) return md > 1 ? [mx / md * Math.min(spd * 3, md / Math.max(0.05, e.stateT)), my / md * Math.min(spd * 3, md / Math.max(0.05, e.stateT))] : [0, 0];
+    e.x = e.wx; e.y = e.wy; e.under = false; e.state = 'up'; e.stateT = B.up;
+    if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < B.r + h.r) hurtHero(s, e.dmg * B.hit);
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: B.r + 6, c: '#ff7a24', t: 0, life: 0.5 });
+    addFx(s, { type: 'puff', x: e.x, y: e.y + 3, r: 10, t: 0, life: 0.6 });
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, v = 40 + (i % 3) * 18;
+      addFx(s, { type: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 2 ? '#ffa030' : '#ffe890', t: 0, life: 0.6 });
+    }
+    s.events.push('erupt');
+    return [0, 0];
+  }
+  if (e.state === 'up') {
+    if (e.stateT <= 0) { e.state = 'dive'; e.stateT = B.dive; s.events.push('wormdive'); }
+    return [0, 0];
+  }
+  // dive: sinking back into the ash
+  if (e.stateT <= 0) {
+    e.state = 'under'; e.under = true; e.stateT = B.under[0] + (e.id % 5) / 4 * (B.under[1] - B.under[0]);
+    addFx(s, { type: 'puff', x: e.x, y: e.y + 3, r: 7, t: 0, life: 0.5 });
+  }
+  return [0, 0];
 }
 
 // the priest is down: everything he raised falls apart
@@ -1084,7 +1127,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a' };
+  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24' };
 
 // ---------- weapons ----------
 
@@ -1101,12 +1144,12 @@ function familiarAct(s, w, ws, dt) {
     if (p.cd > 0) p.cd -= dt;
     if (p.bite > 0) p.bite -= dt;
     if (Math.hypot(p.x - h.x, p.y - h.y) > leash * 3) { p.x = h.x - h.facing * 8; p.y = h.y + 4; p.tgt = 0; }   // lost: back at heel
-    let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead) : null;
+    let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead && !e.under) : null;
     if (t && (taken.has(t.id) || Math.hypot(t.x - h.x, t.y - h.y) > leash * 1.3)) t = null;
     if (!t) {
       let bd = 1e9;
       for (const e of s.enemies) {
-        if (e.dead || taken.has(e.id) || e.riseT > 0) continue;
+        if (e.dead || e.under || taken.has(e.id) || e.riseT > 0) continue;
         const dh = Math.hypot(e.x - h.x, e.y - h.y);
         if (dh > leash) continue;
         const d = dh + Math.hypot(e.x - p.x, e.y - p.y) * 0.35;   // guard the hero first, then what is close at paw
@@ -1145,7 +1188,7 @@ function nearestEnemies(s, n) {
   const h = s.hero, maxD = Math.hypot(s.view.w, s.view.h) / 2;
   const list = [];
   for (const e of s.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.under) continue;
     const d = Math.hypot(e.x - h.x, e.y - h.y);
     if (d < maxD) list.push([d, e]);
   }
@@ -1202,7 +1245,7 @@ function weaponSystem(s, dt) {
       case 'lightning': {
         w.cd -= dt;
         if (w.cd > 0) break;
-        const vis = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2);
+        const vis = s.enemies.filter(e => !e.dead && !e.under && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2);
         if (!vis.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
         for (let i = 0; i < ws.count && vis.length; i++) {
@@ -1278,7 +1321,7 @@ function weaponSystem(s, dt) {
       case 'thorns': {
         w.cd -= dt;
         if (w.cd > 0) break;
-        const near = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
+        const near = s.enemies.filter(e => !e.dead && !e.under && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
         if (!near.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
         // the first thicket grows under the closest foe, the rest among the next few
@@ -1670,7 +1713,7 @@ function thunderScroll(s) {
   s.dmgSrc = null;                              // not a weapon: stays out of the damage report
   let zaps = 0;
   for (const e of s.enemies.slice()) {
-    if (e.dead || e.boss || Math.abs(e.x - h.x) > hw || Math.abs(e.y - h.y) > hh) continue;
+    if (e.dead || e.boss || e.under || Math.abs(e.x - h.x) > hw || Math.abs(e.y - h.y) > hh) continue;
     if (zaps++ < 24) addFx(s, { type: 'zap', x: e.x, y: e.y, t: 0, life: 0.3, seed: Math.floor(s.rng() * 1e6) });
     const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
     damageEnemy(s, e, e.maxHp * CONFIG.props.scroll + 10, (e.x - h.x) / d, (e.y - h.y) / d, 60);
