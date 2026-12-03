@@ -16,7 +16,50 @@ const MUSIC = {
   finale: { bpm: 126, bars: [[45, 'm'], [45, 'm'], [46, 'M'], [40, 'M']],
             bass: [0, 2, 4, 6, 8, 10, 12, 14], arp: [0, 3, 6, 8, 11, 14], arpWave: 'sawtooth', arpOct: 2, arpVol: 0.018,
             kick: [0, 4, 8, 12], snare: [4, 12], hat: [2, 6, 10, 14], hatVol: 0.03 },
+  // Each map has its own day and dusk themes (`run_<map>`, `dusk_<map>`); the forest plays `run` and `dusk`.
+  // Chords may also be 's' (sus2: open, cold). Extra parts: `pad` (a held chord, slow attack), `swing` (odd steps
+  // late by that share of a step), `tom` and `drip` drums, `bassWave`/`leadWave` and their volumes.
+  // Снежный перевал: open sus chords, a high music-box arpeggio, a slow bell tune; little drumming
+  run_pass:   { bpm: 92, bars: [[50, 's'], [46, 'M'], [48, 's'], [45, 'm']],
+                bass: [0, 10], arp: [0, 3, 6, 8, 11, 14], arpWave: 'sine', arpOct: 3, arpVol: 0.034,
+                pad: true, padOct: 0, padWave: 'triangle', padVol: 0.028,
+                lead: [[0, 81, 8], [8, 79, 4], [12, 77, 4], [16, 74, 12], [28, 72, 4], [32, 77, 8], [40, 76, 4], [44, 74, 4], [48, 69, 16]], leadWave: 'sine', leadVol: 0.04,
+                kick: [0], hat: [8], hatVol: 0.018 },
+  dusk_pass:  { bpm: 100, bars: [[50, 'm'], [46, 'M'], [43, 'm'], [45, 'M']],
+                bass: [0, 3, 6, 10], arp: [0, 2, 3, 6, 8, 10, 11, 14], arpWave: 'sine', arpOct: 3, arpVol: 0.03,
+                pad: true, padOct: 0, padWave: 'triangle', padVol: 0.026,
+                kick: [0, 8], hat: [4, 12], hatVol: 0.022 },
+  // Пепельная пустошь: Phrygian E, a growling saw bass, war drums, a biting square riff
+  run_ash:    { bpm: 108, bars: [[40, 'm'], [41, 'M'], [40, 'm'], [43, 'M']],
+                bass: [0, 3, 6, 10, 12], bassWave: 'sawtooth', bassVol: 0.05, arp: [0, 6, 12], arpWave: 'square', arpOct: 2, arpVol: 0.02,
+                lead: [[0, 76, 2], [2, 77, 2], [4, 76, 4], [10, 74, 2], [12, 72, 4], [16, 71, 6], [22, 72, 2], [24, 74, 8],
+                       [32, 76, 2], [34, 77, 2], [36, 79, 4], [42, 77, 2], [44, 76, 4], [48, 74, 4], [52, 72, 4], [56, 71, 8]], leadWave: 'square', leadVol: 0.022,
+                tom: [0, 3, 6, 10, 11], kick: [0, 8], snare: [12], snareVol: 0.04, hat: [] },
+  dusk_ash:   { bpm: 118, bars: [[40, 'm'], [41, 'M'], [43, 'M'], [38, 'M']],
+                bass: [0, 2, 4, 6, 8, 10, 12, 14], bassWave: 'sawtooth', bassVol: 0.045, arp: [0, 3, 6, 9, 12], arpWave: 'square', arpOct: 2, arpVol: 0.018,
+                tom: [0, 3, 6, 7, 10, 11, 14], kick: [0, 4, 8, 12], snare: [4, 12], hat: [2, 10], hatVol: 0.02 },
+  // Туманная топь: slow and swung, a low murky arpeggio over a held chord, drips and croaks instead of drums
+  run_marsh:  { bpm: 86, swing: 0.3, bars: [[48, 'm'], [44, 'M'], [46, 'M'], [43, 'm']],
+                bass: [0, 7, 10], arp: [0, 4, 7, 10, 12], arpWave: 'triangle', arpOct: 1, arpVol: 0.04,
+                pad: true, padOct: 1, padWave: 'sine', padVol: 0.022,
+                lead: [[0, 72, 6], [6, 70, 2], [8, 67, 8], [20, 68, 4], [24, 67, 8], [32, 63, 6], [38, 65, 2], [40, 67, 8], [52, 62, 12]], leadWave: 'triangle', leadVol: 0.035,
+                drip: [3, 11], kick: [], hat: [6, 14], hatVol: 0.016 },
+  dusk_marsh: { bpm: 94, swing: 0.3, bars: [[48, 'm'], [44, 'M'], [43, 'M'], [43, 'M']],
+                bass: [0, 3, 7, 10], arp: [0, 2, 4, 7, 10, 12, 14], arpWave: 'triangle', arpOct: 1, arpVol: 0.038,
+                pad: true, padOct: 1, padWave: 'sine', padVol: 0.02,
+                drip: [3, 9, 11], kick: [0, 10], hat: [2, 6, 10, 14], hatVol: 0.018 },
+  // Павшая застава: a march in G minor, snare rolls at the end of each bar, a bugle call over it
+  run_ruins:  { bpm: 100, bars: [[43, 'm'], [39, 'M'], [46, 'M'], [38, 'M']],
+                bass: [0, 4, 8, 12], arp: [0, 4, 8, 12], arpWave: 'square', arpOct: 2, arpVol: 0.016,
+                lead: [[0, 67, 4], [4, 70, 2], [6, 74, 2], [8, 79, 8], [16, 77, 4], [20, 75, 4], [24, 74, 8],
+                       [32, 74, 4], [36, 75, 2], [38, 77, 2], [40, 79, 6], [46, 77, 2], [48, 74, 8], [56, 78, 8]], leadWave: 'square', leadVol: 0.02,
+                kick: [0, 8], snare: [12, 14, 15], snareVol: 0.04, hat: [2, 6, 10, 14], hatVol: 0.014 },
+  dusk_ruins: { bpm: 112, bars: [[43, 'm'], [44, 'M'], [43, 'm'], [38, 'M']],
+                bass: [0, 2, 4, 6, 8, 10, 12, 14], arp: [0, 2, 4, 6, 8, 10, 12, 14], arpWave: 'square', arpOct: 2, arpVol: 0.016,
+                kick: [0, 6, 8], snare: [4, 12, 14, 15], snareVol: 0.045, hat: [2, 6, 10], hatVol: 0.02 },
 };
+// the theme for a run phase ('run' or 'dusk') on the run's map
+const mapMusic = (s, phase) => MUSIC[phase + '_' + s.mapId] ? phase + '_' + s.mapId : phase;
 
 function createAudio() {
   let ctx = null, on = true, musicOn = true, vibeOn = true, bus = null, musicBus = null, noise = null;
@@ -45,6 +88,33 @@ function createAudio() {
     o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
   }
 
+  // a howling gust: band-passed noise that swells and fades, its pitch wandering, with a low moan under it
+  function bell(v) {   // a struck bell: a hum and a few inharmonic partials ringing out
+    [[1, 1.8, 0.05], [2.01, 1.3, 0.03], [2.76, 0.9, 0.022], [5.4, 0.45, 0.012], [0.5, 2.2, 0.03]]
+      .forEach(([m, d, a]) => tone(277 * m, 277 * m * 0.995, d, 'sine', a * v));
+    tone(1600, 600, 0.03, 'square', 0.02 * v);   // the clapper's strike
+  }
+  function howl(dur, vol) {
+    if (!ctx || !on || !noise) return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; src.loop = true;
+    f.type = 'bandpass'; f.Q.value = 6;
+    f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.4); f.frequency.linearRampToValueAtTime(500, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
+    tone(110, 160, dur * 0.8, 'sine', vol * 0.25, 0.2);
+  }
+
+  // drumming hooves: gallop triplets that swell from v0 to v1 over `dur` seconds
+  function hooves(dur, v0, v1) {
+    if (!ctx || !on) return;
+    for (let t = 0; t < dur; t += 0.3) for (let k = 0; k < 3; k++) {
+      const v = v0 + (v1 - v0) * t / dur;
+      tone(110 - k * 12, 45, 0.08, 'sine', v, t + k * 0.075);
+      tone(420, 180, 0.025, 'triangle', v * 0.25, t + k * 0.075);
+    }
+  }
+
   // ---------- music ----------
   let track = null, step = 0, nextT = 0, paused = false;
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -56,6 +126,14 @@ function createAudio() {
     o.connect(g).connect(musicBus); o.start(t); o.stop(t + dur + 0.02);
   }
   function drum(kind, t, vol) {
+    if (kind === 'tom' || kind === 'drip') {   // a low war drum; a drop falling into still water
+      const o = ctx.createOscillator(), g = ctx.createGain(), tom = kind === 'tom', len = tom ? 0.26 : 0.08;
+      o.type = tom ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(tom ? 190 : 1500, t); o.frequency.exponentialRampToValueAtTime(tom ? 70 : 480, t + len * 0.8);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g).connect(musicBus); o.start(t); o.stop(t + len + 0.02);
+      return;
+    }
     if (kind === 'kick') {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
@@ -72,14 +150,40 @@ function createAudio() {
   }
   function playStep(T, st, t, sd) {
     const bar = Math.floor(st / 16) % T.bars.length, s16 = st % 16;
-    const [root, q] = T.bars[bar], third = q === 'm' ? 3 : 4, tones = [0, third, 7, 12];
-    if (T.bass.includes(s16)) note(root - 12 + (T.bass.length > 4 && s16 % 4 === 2 ? 12 : 0), t, T.bass.length === 1 ? sd * 15 : sd * 1.6, 'triangle', 0.11, 0.02);
+    if (T.swing && s16 % 2) t += sd * T.swing;
+    const [root, q] = T.bars[bar], third = q === 'm' ? 3 : q === 's' ? 2 : 4, tones = [0, third, 7, 12];
+    if (T.pad && s16 === 0) for (const k of [0, third, 7]) note(root + 12 * T.padOct + k, t, sd * 16, T.padWave, T.padVol, sd * 4);
+    if (T.bass.includes(s16)) note(root - 12 + (T.bass.length > 4 && s16 % 4 === 2 ? 12 : 0), t, T.bass.length <= 2 ? sd * (T.bass.length === 1 ? 15 : 9) : sd * 1.6, T.bassWave || 'triangle', T.bassVol || 0.11, 0.02);
     const ai = T.arp.indexOf(s16);
     if (ai >= 0) note(root + 12 * (T.arpOct - 1) + tones[(ai + bar) % 4], t, sd * 1.8, T.arpWave, T.arpVol);
-    if (T.lead) for (const [at, m, len] of T.lead) if (at === st % 64) note(m, t, sd * len, 'triangle', 0.045, 0.03);
+    if (T.lead) for (const [at, m, len] of T.lead) if (at === st % 64) note(m, t, sd * len, T.leadWave || 'triangle', T.leadVol || 0.045, 0.03);
     if (T.kick.includes(s16)) drum('kick', t);
-    if (T.snare && T.snare.includes(s16)) drum('snare', t, 0.05);
+    if (T.tom && T.tom.includes(s16)) drum('tom', t, 0.12);
+    if (T.drip && T.drip.includes(s16)) drum('drip', t, 0.035);
+    if (T.snare && T.snare.includes(s16)) drum('snare', t, T.snareVol || 0.05);
     if (T.hat.includes(s16)) drum('hat', t, T.hatVol);
+  }
+
+  // Plays `seconds` of a theme into an OfflineAudioContext and resolves with its loudness (rms, peak).
+  // Used by the tests to keep the themes level with each other; the live context is put back afterwards.
+  function renderTrack(name, seconds = 8) {
+    const T = MUSIC[name], OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!T || !OAC) return Promise.resolve(null);
+    const off = new OAC(1, Math.round(44100 * seconds), 44100);
+    const keep = [ctx, musicBus, noise];
+    ctx = off; musicBus = off.createGain(); musicBus.gain.value = 0.7; musicBus.connect(off.destination);
+    noise = off.createBuffer(1, 22050, 44100);
+    const nd = noise.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const sd = 60 / T.bpm / 4;
+    for (let st = 0, t = 0.05; t < seconds - 0.3; st++, t += sd) playStep(T, st % (16 * T.bars.length), t, sd);
+    [ctx, musicBus, noise] = keep;
+    return off.startRendering().then(buf => {
+      const d = buf.getChannelData(0);
+      let sum = 0, peak = 0;
+      for (let i = 0; i < d.length; i++) { sum += d[i] * d[i]; peak = Math.max(peak, Math.abs(d[i])); }
+      return { rms: Math.sqrt(sum / d.length), peak };
+    });
   }
   function schedule() {
     if (!ctx || !track || !musicOn) return;
@@ -112,6 +216,9 @@ function createAudio() {
     kill:    [70,  () => tone(180, 60, 0.08, 'square', 0.03)],
     gem:     [45,  () => tone(880 + Math.random() * 200, 1500, 0.06, 'triangle', 0.035)],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
+    leap:    [200, () => { tone(340, 760, 0.12, 'triangle', 0.01); }],   // Дух-волк springs
+    pounce:  [160, () => { tone(150, 60, 0.12, 'square', 0.02); tone(900, 300, 0.08, 'triangle', 0.012, 0.02); }],   // and lands
+    bite:    [120, () => { tone(260, 90, 0.06, 'square', 0.018); tone(1100, 500, 0.04, 'triangle', 0.01, 0.01); }],   // Дух-волк snaps
     throw:   [120, () => tone(300, 500, 0.1, 'triangle', 0.03)],
     zap:     [120, () => { tone(1200, 80, 0.18, 'sawtooth', 0.035); }],
     hurt:    [150, () => tone(200, 60, 0.18, 'sawtooth', 0.06)],
@@ -121,17 +228,99 @@ function createAudio() {
     charge:  [250, () => { tone(160, 80, 0.22, 'sawtooth', 0.035); }],
     volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
+    rootup:  [400, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(70, 60, 0.4, 'square', 0.012, 0.05); }],   // Корнехват creaks, driving its roots in
+    rootwarn:[400, () => { for (let i = 0; i < 4; i++) tone(320 + i * 60, 180, 0.05, 'square', 0.01, i * 0.18); }],   // soil cracking where the tips push up
+    snared:  [300, () => { tone(220, 70, 0.18, 'sawtooth', 0.03); tone(900, 200, 0.08, 'square', 0.014, 0.02); }],   // the roots snap shut
+    rootmiss:[300, () => { tone(260, 120, 0.15, 'triangle', 0.016); }],
+    unroot:  [300, () => { tone(180, 520, 0.12, 'sawtooth', 0.016); }],   // torn free
+    wormwarn:[400, () => { tone(60, 110, 0.9, 'sawtooth', 0.035); tone(90, 70, 0.9, 'square', 0.015, 0.1); }],   // a rumble under the feet
+    erupt:   [300, () => { tone(140, 40, 0.4, 'square', 0.06); tone(900, 200, 0.18, 'sawtooth', 0.025, 0.02); }],
+    wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
+    mimic:   [300, () => { tone(140, 380, 0.22, 'sawtooth', 0.045); [0.05, 0.09, 0.13, 0.17].forEach(d => tone(1400, 900, 0.025, 'square', 0.014, d)); }],   // a snarl and a clatter of legs
+    hookup:  [400, () => { tone(520, 980, 0.8, 'sine', 0.03); tone(780, 1470, 0.7, 'triangle', 0.012, 0.1); }],   // the lure hums brighter
+    hookcast:[200, () => { tone(1500, 300, 0.16, 'sawtooth', 0.025); }],   // the line whips out
+    hooked:  [250, () => { tone(200, 70, 0.2, 'square', 0.05); [0, 0.05, 0.1, 0.15, 0.2].forEach(d => tone(900, 700, 0.025, 'square', 0.012, d)); }],   // caught, the reel clicks
+    unhook:  [200, () => { tone(1800, 600, 0.08, 'triangle', 0.03); }],   // the line snaps
+    heave:   [400, () => { tone(85, 150, 0.7, 'sawtooth', 0.04); tone(64, 110, 0.6, 'square', 0.016, 0.08); }],   // the yeti grunts, lifting the ball
+    roll:    [300, () => { tone(75, 48, 0.9, 'triangle', 0.06); tone(120, 60, 0.45, 'square', 0.014, 0.04); }],
+    crush:   [90,  () => { tone(170, 55, 0.12, 'square', 0.04); }],
+    snowhit: [200, () => { tone(700, 140, 0.2, 'triangle', 0.035); tone(130, 50, 0.22, 'sine', 0.06); }],
+    snowburst:[200, () => { tone(600, 160, 0.16, 'triangle', 0.018); }],
+    raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
+    raise:   [300, () => { [0, 0.04, 0.09, 0.15].forEach((d, i) => tone(950 - i * 140, 420, 0.035, 'square', 0.018, d)); tone(90, 50, 0.25, 'sine', 0.05); }],   // bones rattle up
+    crumble: [400, () => { tone(520, 70, 0.45, 'sawtooth', 0.03); [0, 0.05, 0.11, 0.18].forEach(d => tone(1300, 600, 0.03, 'square', 0.014, d)); }],
+    lordrise:[500, () => { tone(130, 65, 0.6, 'sawtooth', 0.055); tone(196, 98, 0.5, 'square', 0.03, 0.06); }],
+    lordaim: [300, () => { tone(70, 140, 0.8, 'sawtooth', 0.04); }],   // a growl that rises while he aims
+    lordrush:[300, () => { tone(900, 120, 0.35, 'sawtooth', 0.035); tone(80, 40, 0.4, 'square', 0.04, 0.02); }],
+    dash:    [150, () => { tone(320, 1400, 0.12, 'triangle', 0.035); tone(160, 90, 0.1, 'sine', 0.03, 0.02); }],   // Рывок: a quick whoosh
+    lordwave:[600, () => { tone(220, 40, 1.1, 'sawtooth', 0.045); tone(330, 60, 0.9, 'triangle', 0.03, 0.1); }],   // the small fry melt away
+    lordfade:[400, () => { tone(500, 90, 0.55, 'sine', 0.035); }],
+    lordstep:[400, () => { tone(60, 180, 0.3, 'sawtooth', 0.04); tone(700, 300, 0.2, 'triangle', 0.025, 0.05); }],
+    lordspin:[400, () => { [660, 880, 990, 1320].forEach((f, i) => tone(f, f * 0.7, 0.4, 'triangle', 0.025, i * 0.12)); }],
     enrage:  [500, () => { tone(110, 55, 0.7, 'sawtooth', 0.06); tone(165, 80, 0.6, 'square', 0.035, 0.08); }],
     finale:  [500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); }],
     victory: [800, () => { [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, f, i === 6 ? 0.6 : 0.16, 'square', 0.05, i * 0.11)); }],
+    endless: [500, () => { [196, 185, 165, 147].forEach((f, i) => tone(f, f * 0.97, 0.45, 'sawtooth', 0.04, i * 0.16)); tone(73, 55, 1.2, 'sine', 0.06, 0.1); }],
+    lordback:[500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); }],
+    lorddown:[500, () => { tone(400, 40, 0.6, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'square', 0.04, 0.3 + i * 0.1)); }],
     dusk:    [500, () => { [330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.5, 'triangle', 0.04, i * 0.18)); }],
     revive:  [500, () => { [392, 523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.06, i * 0.09)); }],
+    hammerup:[160, () => tone(170, 420, 0.18, 'triangle', 0.018)],   // the hammer goes up
+    hammer:  [150, () => { tone(120, 36, 0.32, 'square', 0.05); tone(70, 30, 0.4, 'sine', 0.08); tone(700, 120, 0.08, 'triangle', 0.02, 0.01); }],   // and comes down
+    sickle:  [160, () => { tone(420, 900, 0.1, 'triangle', 0.025); tone(900, 520, 0.12, 'sine', 0.018, 0.09); }],
+    bladeswing: [300, () => { tone(520, 1240, 0.16, 'triangle', 0.014); tone(1240, 700, 0.2, 'sine', 0.01, 0.16); }],   // the rune blades fling out and back
+    rune:    [500, () => tone(990, 1480, 0.08, 'sine', 0.006)],   // a rune traced on the ground: a faint chime
+    runeburst: [70, () => { tone(240, 55, 0.24, 'square', 0.03); tone(1300, 420, 0.14, 'triangle', 0.016); tone(660, 990, 0.08, 'sine', 0.012, 0.03); }],   // it goes off
+    propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
+    scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
+    freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
+    reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
+    banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
+    slamup:  [600, () => { tone(70, 110, 1.0, 'sawtooth', 0.03); tone(55, 80, 1.0, 'square', 0.015); }],   // a guardian winds up
+    herd:    [1500, () => { tone(170, 105, 0.9, 'sawtooth', 0.025); tone(85, 62, 1.0, 'sine', 0.05, 0.05); }],   // a stag bellows: the herd is coming
+    herdwarn:[600, () => hooves(1.5, 0.02, 0.07)],   // hooves drum closer while the lane is marked
+    herdgo:  [600, () => hooves(1.5, 0.09, 0.04)],   // and thunder past
+    tide:    [1500, () => { howl(2.2, 0.05); [196, 147, 110].forEach((f, i) => tone(f, f * 0.7, 0.7, 'sine', 0.05, i * 0.25)); }],   // the mire rises: a deep, wet swell
+    trader:  [900, () => [1318, 1568, 2093].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.025, i * 0.09))],   // a merchant's little bell
+    shop:    [400, () => { tone(660, 990, 0.12, 'triangle', 0.03); tone(990, 1320, 0.14, 'triangle', 0.025, 0.08); }],
+    buy:     [120, () => { [1320, 1760, 2200].forEach((f, i) => tone(f, f * 1.05, 0.07, 'square', 0.02, i * 0.05)); }],   // coins on the counter
+    traderbye: [400, () => tone(1046, 784, 0.3, 'triangle', 0.02)],
+    alarm:   [1500, () => bell(1)],   // Набат: the outpost bell
+    toll:    [900, () => bell(0.6)],
+    clank:   [90, () => { tone(1900, 1500, 0.04, 'square', 0.01); tone(2600, 2300, 0.05, 'triangle', 0.008, 0.005); }],   // a blow glances off rusty plate
+    alarmend:[800, () => bell(0.35)],
+    tideend: [800, () => { tone(110, 196, 0.8, 'sine', 0.03); }],
+    blizzard: [1500, () => howl(2.6, 0.12)],   // the wind rises on the pass
+    blizzardend: [800, () => howl(1.4, 0.05)],
+    rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain
+    meteor:  [110, () => { tone(160, 40, 0.3, 'square', 0.025); tone(900, 150, 0.12, 'triangle', 0.012); }],
+    meteornear: [110, () => { tone(130, 30, 0.45, 'square', 0.06); tone(70, 25, 0.5, 'sawtooth', 0.04, 0.02); }],
+    slam:    [300, () => { tone(140, 30, 0.45, 'square', 0.07); tone(90, 20, 0.6, 'sawtooth', 0.05, 0.02); tone(1200, 200, 0.15, 'triangle', 0.02); }],
+    sink:    [200, () => { tone(320, 90, 0.22, 'sine', 0.04); tone(180, 60, 0.18, 'triangle', 0.025, 0.06); }],   // a gulp into the mire
+    rise:    [300, () => { tone(70, 160, 0.35, 'sawtooth', 0.025); tone(110, 220, 0.3, 'sine', 0.02, 0.05); }],
+    thief:   [400, () => { [1568, 1976, 1568, 2349].forEach((f, i) => tone(f, f * 1.08, 0.06, 'square', 0.02, i * 0.07)); }],
+    thiefdown:[300, () => { [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.04, i * 0.05)); }],
+    wardbreak:[200, () => { [2093, 1568, 1175, 880].forEach((f, i) => tone(f, f * 0.9, 0.08, 'triangle', 0.035, i * 0.03)); }],   // a ward shatters
+    wardup:  [400, () => { tone(600, 1400, 0.3, 'sine', 0.02); }],
+    burst:   [300, () => { tone(260, 60, 0.3, 'square', 0.05); tone(1800, 400, 0.25, 'sawtooth', 0.02, 0.02); }],
+    flare:   [250, () => { tone(180, 620, 0.12, 'sawtooth', 0.022); tone(900, 300, 0.1, 'triangle', 0.02, 0.03); }],   // a tongue of flame lashing out
+    mendup:  [400, () => { tone(523, 784, 0.5, 'sine', 0.03); tone(659, 988, 0.5, 'sine', 0.018, 0.05); }],   // a healer gathering light
+    mend:    [400, () => { tone(1047, 1047, 0.35, 'triangle', 0.04); tone(1319, 1319, 0.45, 'triangle', 0.03, 0.08); tone(1568, 1568, 0.5, 'sine', 0.02, 0.16); }],   // and the chime as it heals
+    call:    [500, () => { tone(147, 147, 0.22, 'square', 0.035); tone(196, 196, 0.32, 'square', 0.035, 0.2); }],   // a leader's horn
+    altarup: [400, () => { [659, 988, 1319].forEach((f, i) => tone(f, f, 0.3, 'sine', 0.025, i * 0.12)); }],   // a chime: an altar has risen
+    vow:     [500, () => { tone(110, 220, 0.5, 'sawtooth', 0.035); [440, 554, 659].forEach((f, i) => tone(f, f, 0.2, 'square', 0.03, 0.1 + i * 0.08)); }],
+    vowkept: [500, () => { [523, 784, 659, 1046, 1318].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, i * 0.08)); }],
+    vowbroken:[400, () => { tone(330, 110, 0.5, 'triangle', 0.04); tone(220, 70, 0.6, 'sine', 0.035, 0.1); }],
+    thiefgone:[400, () => { tone(1400, 2600, 0.25, 'sine', 0.02); tone(700, 300, 0.3, 'triangle', 0.02, 0.05); }],
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
-    chest:   [200, () => { [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.14, 'triangle', 0.05, i * 0.08)); }],
+    chest:   [200, () => { tone(150, 80, 0.12, 'square', 0.05); tone(600, 900, 0.06, 'triangle', 0.02, 0.05); }],   // picked up: a heavy thunk
+    chestshake: [300, () => { [0, 0.14, 0.26, 0.36, 0.44].forEach((d, i) => { tone(320 + i * 70, 200 + i * 50, 0.05, 'square', 0.025, d); tone(1400 + i * 200, 900, 0.03, 'triangle', 0.012, d + 0.01); }); }],   // the lid rattles
+    chestopen: [300, () => { tone(90, 50, 0.25, 'sawtooth', 0.04); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, 0.04 + i * 0.07)); [1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.02, 0.3, 'sine', 0.02, 0.4 + i * 0.05)); }],
+    evoopen: [300, () => { tone(70, 40, 0.4, 'sawtooth', 0.05); [262, 392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.22, 'square', 0.04, 0.05 + i * 0.08)); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f * 1.03, 0.4, 'sine', 0.025, 0.6 + i * 0.06)); }],
     boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
     bossdown:[500, () => { tone(400, 40, 0.6, 'square', 0.06); }],
     swarm:   [500, () => { tone(600, 200, 0.4, 'triangle', 0.04); }],
@@ -176,6 +365,6 @@ function createAudio() {
     try { navigator.vibrate(ms); } catch (_) {}
   }
 
-  return { unlock, play, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe,
+  return { unlock, play, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; },
     get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; } };
 }
