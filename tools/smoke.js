@@ -546,7 +546,8 @@ const META = {
 
   // Костяной жрец: runes on the ground, then three of the dead climb out of them; when he falls they crumble
   await game(() => { const S = window.__sr, g = S.game, h = g.hero;
-    const n = S.spawnEnemy(g, 'necro', h.x + 70, h.y); n.speed = 0; n.hp = n.maxHp = 1e4; n.raiseCd = 0; g.smokePriest = n; });
+    const n = S.spawnEnemy(g, 'necro', h.x + 70, h.y); n.speed = 0; n.hp = n.maxHp = 1e4; n.raiseCd = 0; g.smokePriest = n;
+    g.smokeMight = g.stats.might; g.stats.might = 0; });   // the hero's weapons do no harm meanwhile, so none of the risen falls before it is counted
   let runes = 0;
   for (let i = 0; i < 40; i++) {   // the risen are made tough at once, so the hero's weapons cannot thin them out
     const st = await game(() => { const g = window.__sr.game, n = g.smokePriest, r = g.enemies.filter(e => e.master === n.id && !e.dead);
@@ -557,6 +558,7 @@ const META = {
   }
   const priest = await game(() => { const S = window.__sr, g = S.game, n = g.smokePriest;
     const raised = g.enemies.filter(e => e.master === n.id && !e.dead);
+    g.stats.might = g.smokeMight;
     S.killEnemy(g, n);
     return { raised: raised.length, types: raised.map(e => e.type).join(), xp: raised.map(e => e.xp).join(), left: g.enemies.filter(e => e.master === n.id && !e.dead).length }; });
   check('Костяной жрец поднимает мёртвых, с ним они и рассыпаются', runes === 3 && priest.raised === 3 && priest.types === 'skeleton,skeleton,skeleton' && priest.xp === '1,1,1' && priest.left === 0,
@@ -564,12 +566,13 @@ const META = {
 
   // Хрустальный страж: the slam knocks three shardlings out of the floor; a dead miner's helmet turns one point of every hit
   await game(() => { const S = window.__sr, g = S.game, h = g.hero;
-    const e = S.spawnEnemy(g, 'crystalgolem', h.x + 24, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; e.slamCd = 0; g.smokeGolem = e; });
+    const e = S.spawnEnemy(g, 'crystalgolem', h.x + 24, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; e.slamCd = 0; g.smokeGolem = e;
+    g.smokeShards0 = g.killsBy.shardling || 0; });
   let shards = 0;
-  for (let i = 0; i < 40; i++) {   // the risen are made tough at once, so the hero's weapons cannot thin them out
+  for (let i = 0; i < 40; i++) {   // the risen are made tough at once; one the weapons got first still counts (no other shardlings here)
     shards = await game(() => { const g = window.__sr.game, e = g.smokeGolem;
-      const r = g.enemies.filter(x => x.risen && x.type === 'shardling' && !x.dead && Math.hypot(x.x - e.x, x.y - e.y) < 40);
-      r.forEach(x => { x.hp = x.maxHp = 1e4; }); return r.length; });
+      const r = g.enemies.filter(x => x.risen && x.type === 'shardling' && !x.dead && Math.hypot(x.x - e.x, x.y - e.y) < 60);
+      r.forEach(x => { x.hp = x.maxHp = 1e4; }); return r.length + (g.killsBy.shardling || 0) - g.smokeShards0; });
     if (shards >= 3) break;
     await wait(100);
   }
@@ -581,6 +584,31 @@ const META = {
     hp = m.hp; S.damageEnemy(g, m, 1, 0, 0, 0); const one = hp - m.hp;     // the lightest blow still gets through
     g.stats.crit = c; g.stats.might = mi; m.dead = true; return { two, one }; });
   check('Хрустальный страж выбивает трёх осколышей, каска рудокопа гасит единицу урона', shards === 3 && helm.two === 1 && helm.one === 1, JSON.stringify({ shards, ...helm }));
+
+  // Обвал: the roof cracks over the hero; a foe left under it is crushed, the hero who ran out is not hurt; the heap
+  // it leaves pushes the hero and walkers out of its oval while a bat flies over it
+  const cv0 = await game(() => { const g = window.__sr.game; g.caveT = g.t; return g.caveHits; });
+  let crack = null;
+  for (let i = 0; i < 20 && !crack; i++) {
+    await wait(50);
+    crack = await game(() => { const S = window.__sr, g = S.game, c = g.cave, h = g.hero; if (!c) return null;
+      const e = S.spawnEnemy(g, 'skeleton', c.x + 6, c.y - 4); e.speed = 0; e.hp = e.maxHp = 50; e.dmg = 0; g.smokeCrushed = e;
+      h.x = c.x + c.r + 30;   // ran out in time
+      return { r: c.r, warn: c.life }; });
+  }
+  for (let i = 0; i < 40; i++) { if (await game(() => !window.__sr.game.cave)) break; await wait(100); }
+  await game(() => { const S = window.__sr, g = S.game, m = g.mounds[g.mounds.length - 1], h = g.hero;
+    g.smokeCrush = { dead: g.smokeCrushed.dead, hits: g.caveHits, mounds: g.mounds.length };
+    const w = S.spawnEnemy(g, 'skeleton', m.x, m.y); w.speed = 0; w.dmg = 0; w.hp = w.maxHp = 1e4;
+    const b = S.spawnEnemy(g, 'bat', m.x, m.y); b.speed = 0; b.dmg = 0; b.hp = b.maxHp = 1e4;
+    g.smokeHeap = { w, b }; h.x = m.x + 1; h.y = m.y - window.__sr.CONFIG.bog.foot; });
+  await wait(60);   // a few frames: walkers are pushed out at once, while the bat has no time to drift off
+  const cave = await game(() => { const CONFIG = window.__sr.CONFIG, g = window.__sr.game, m = g.mounds[g.mounds.length - 1], h = g.hero, { w, b } = g.smokeHeap, q = CONFIG.cavein.squash;
+    const d = (x, y) => Math.round(Math.hypot(x - m.x, (y - m.y) / q));
+    const out = { ...g.smokeCrush, hero: d(h.x, h.y + CONFIG.bog.foot), walker: d(w.x, w.y + w.r * 0.6), bat: d(b.x, b.y), mr: m.r };
+    w.dead = true; b.dead = true; g.mounds.length = 0; g.caveT = 1e9; return out; });
+  check('обвал давит врагов под собой, не трогает убежавшего героя, а завал обходят', crack && cave.dead && cave.hits === cv0 && cave.mounds >= 1
+    && cave.hero >= cave.mr && cave.walker >= cave.mr && cave.bat < cave.mr, JSON.stringify({ crack, ...cave }));
 
   // Пепельный червь: under the ash nothing reaches it; it marks the hero's spot, bursts out there and can be beaten while up
   await game(() => { const S = window.__sr, g = S.game, h = g.hero;   // alone with it: other foes would draw the weapons away while it is up

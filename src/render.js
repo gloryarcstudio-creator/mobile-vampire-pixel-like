@@ -944,6 +944,35 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    // Обвал: the floor darkens under the cracking roof, cracks run out from the middle, the shadow of the heap-to-be
+    // spreads and the rim blinks faster and faster until the rock comes down
+    if (s.cave) {
+      const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, ry = R * C.squash, cx = X(c.x), cy = Y(c.y);
+      if (cx > -R && cy > -ry && cx < W + R && cy < H + ry) {
+        l.fillStyle = `rgba(8,4,16,${(0.22 + 0.36 * k).toFixed(3)})`;
+        l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.fill();
+        const mr = C.mound.r * PPU * (0.3 + 0.7 * k);
+        l.fillStyle = `rgba(0,0,0,${(0.3 * k).toFixed(3)})`;
+        l.beginPath(); l.ellipse(cx, cy, mr, mr * C.squash, 0, 0, Math.PI * 2); l.fill();
+        l.fillStyle = '#05030a';
+        for (let i = 0; i < 8; i++) {   // jagged cracks, longer as the roof gives way
+          let a = i / 8 * 6.283 + c.seed * 9, x = cx, y = cy;
+          const len = R * (0.3 + 0.6 * k) * (0.75 + 0.25 * ((i * 5) % 3) / 2);
+          for (let d = 0; d < len; d++) {
+            a += Math.sin(c.seed * 40 + i * 3 + d * 0.35) * 0.18;
+            x += Math.cos(a); y += Math.sin(a) * C.squash;
+            l.fillRect(Math.round(x), Math.round(y), 1, 1);
+            if (d > 6 && d % 11 === 0) l.fillRect(Math.round(x + Math.sin(a) * 2), Math.round(y - Math.cos(a)), 1, 1);   // a hair crack off it
+          }
+        }
+        const blink = 0.55 + 0.45 * Math.sin(c.t * (6 + k * 22));
+        l.strokeStyle = `rgba(222,204,255,${((0.45 + 0.45 * k) * blink).toFixed(3)})`; l.lineWidth = 2;
+        l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 20;
+        l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+        l.setLineDash([]);
+      }
+    }
+
     // Сумеречное стадо: the lane the stags will take. While they gather, dust lines march along its edges,
     // arrows point the way and a dust cloud swells at the edge they come from; once they run, a dusty trail
     if (s.herd) {
@@ -1009,6 +1038,7 @@ function createRenderer(canvas) {
     // actors sorted by y
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
+    for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
@@ -1063,6 +1093,15 @@ function createRenderer(canvas) {
         l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
         l.fillStyle = '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
         l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+        continue;
+      }
+      if (a.mound) {   // Обвал: the heap drops into place, lies there, and at the end sinks into the dust
+        const m = a.mound, sp = SP.rubble[Math.floor(m.seed * 2) % 2], sx = X(m.x), sy = Y(m.y);
+        if (sx < -40 || sy < -20 || sx > W + 40 || sy > H + 50) continue;
+        const drop = Math.max(0, 1 - m.t / 0.16), fade = Math.max(0, Math.min(1, (m.life - m.t) / 1.5));
+        l.globalAlpha = fade;
+        l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - 30 - drop * 26 + (1 - fade) * 8));
+        l.globalAlpha = 1;
         continue;
       }
       if (a.pet) {   // Дух-волк: a see-through wolf with a soft glow, lunging when it bites
@@ -1471,6 +1510,7 @@ function createRenderer(canvas) {
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
+        for (const m of s.mounds) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
         for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
@@ -1543,6 +1583,19 @@ function createRenderer(canvas) {
       glow(mx, my, 16, 'rgba(255,120,40,A)', 0.5);
       l.globalCompositeOperation = 'source-over';
       spr('meteor', Math.floor(s.t * 12) % 2, mx - 4, my - 4);
+    }
+
+    // Обвал: grit and pebbles trickle from the roof into the oval, thicker as it gives way
+    if (s.cave) {
+      const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y), sd = Math.floor(c.seed * 1000);
+      for (let i = 0, n = 6 + Math.round(k * 18); i < n; i++) {
+        const ph = (c.t / 0.5 + hash(i, sd)) % 1, a = hash(i + 50, sd + 7) * 6.283, d = Math.sqrt(hash(i + 90, sd + 3)) * 0.9;
+        const gx = Math.round(cx + Math.cos(a) * R * d), gy = Math.round(cy + Math.sin(a) * R * d * C.squash), y = Math.round(gy - (1 - ph) * 90);
+        if (gx < -4 || gx > W + 4 || gy < -4 || y > H + 4) continue;
+        l.fillStyle = i % 5 ? '#6a6480' : '#c8a8ff';
+        l.fillRect(gx, y, i % 3 ? 1 : 2, i % 3 ? 2 : 3);
+        if (ph > 0.88) { l.fillStyle = 'rgba(170,160,200,0.55)'; l.fillRect(gx - 2, gy, 5, 1); l.fillRect(gx - 1, gy - 1, 3, 1); }   // a puff where it lands
+      }
     }
 
     // effects

@@ -68,6 +68,11 @@ const CONFIG = {
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
   meteor: { first: 210, every: 150, dur: 12, rate: 1.4, fall: 1.1, r: 13, hurt: 14, foe: 45, aim: 0.45, lead: 0.9, spread: 85, near: 45,
             ember: { r: 8, life: 2.5, dmg: 3 } },
+  // Хрустальные копи: Обвал. Every `every` s (from `first`) the roof cracks over the hero: an oval `r` across marks where it
+  // comes down `warn` s later, centred where the hero is heading (`lead` s of running) give or take `off`. The rock hurts
+  // the hero (`hurt`) and every foe (`foe`) caught under it, then lies as a heap (`mound`: r, life) that walkers have to go
+  // round and fliers and spirits pass over; `squash` flattens circles into the ovals of the floor
+  cavein: { first: 120, every: 75, warn: 1.7, r: 40, hurt: 22, foe: 90, lead: 0.5, off: 14, squash: 0.7, near: 70, mound: { r: 15, life: 30 } },
   // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
   // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
   trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
@@ -507,7 +512,7 @@ const MAPS = {
   mines: { name: 'Хрустальные копи', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Страж копей выбивает из пола осколышей.',
     cost: 550, unlockAt: 900,
     roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 160, troll: 250 },
-    swarm: ['shardling', 'bat'], boss: 'crystalgolem',
+    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -576,6 +581,7 @@ const TIPS = {
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
@@ -632,6 +638,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
+  caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
   rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };

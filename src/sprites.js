@@ -1955,6 +1955,26 @@ function mkPick() {   // a pick left driven into the rock
   return PF.outline(p, { color: '#08060c' });
 }
 // the floor of the mines: dark rock with crystal shards poking through (ground patch); it glows at night
+// Обвал: the heap a cave-in leaves behind: broken rock piled high, a snapped prop across it and crystals shaken out of
+// the roof. Its foot is an oval 52 px across centred 30 px down (the heap's footprint in the world, see CONFIG.cavein).
+function mkRubble(v) {
+  const p = PF.create(58, 46), X = x => v ? 58 - x : x;
+  const rock = (x, y, rx, ry, seam) => {
+    PF.ellipse(p, X(x), y, rx, ry, CAVE.slice(1), { bias: 0.35 });
+    PF.line(p, X(x - rx * 0.4), y - ry * 0.1, X(x + rx * 0.1), y + ry * 0.35, CAVE[0]);   // a crack across the face
+    if (seam) { PF.line(p, X(x - rx * 0.3), y + ry * 0.1, X(x + rx * 0.4), y - ry * 0.2, R.gold[2]); PF.px(p, X(x + rx * 0.4), y - ry * 0.2, R.gold[4]); }
+  };
+  rock(17, 22, 9, 7); rock(31, 17, 11, 9, true); rock(44, 22, 9, 7);   // the back of the heap, piled highest
+  rock(11, 30, 8, 6); rock(25, 28, 10, 7); rock(40, 29, 9, 6, true); rock(51, 32, 6, 4);
+  PF.capsule(p, X(7), 24, X(29), 14, 1.7, 1.5, R.wood.slice(1));   // the snapped prop, its broken end splintered
+  for (const [x, y] of [[29, 12], [31, 13], [30, 15]]) PF.px(p, X(x), y, R.wood[3]);
+  crystalTuft(p, X(37), 15, 12, 3, v * 3 + 1);   // crystals shaken out of the roof
+  crystalTuft(p, X(47), 27, 8, 2, v * 2 + 4);
+  rock(9, 36, 5, 3.5); rock(20, 36, 7, 5); rock(33, 36, 8, 5); rock(46, 37, 6, 4);   // the front, small stuff that rolled down
+  crystalTuft(p, X(16), 33, 6, 2, v + 2);
+  for (const [x, y] of [[4, 39], [14, 41], [26, 42], [38, 42], [52, 40], [56, 37]]) { PF.px(p, X(x), y, CAVE[3]); PF.px(p, X(x + 1), y, CAVE[2]); }
+  return PF.outline(p, { color: '#08060c' });
+}
 function mkCrystalBed(v) {
   const p = PF.create(44, 22);
   const n = (x, y) => (Math.sin(x * 1.3 + y * 2.7 + v) + Math.sin(x * 0.5 - y * 1.1)) * 0.06;
@@ -2452,6 +2472,7 @@ const SPRITES = {
   oreRock:   { n: 2, make: mkOreRock },
   pick:      { n: 1, make: mkPick },
   crystalBed:{ n: 2, make: mkCrystalBed },
+  rubble:    { n: 2, make: mkRubble },
   crystalgolem: { n: 4, make: f => mkGolem(f, { stone: CAVE, moss: CRYST.slice(1), rune: CRYST, shard: CRYST }) },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },

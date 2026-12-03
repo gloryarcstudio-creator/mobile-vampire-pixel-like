@@ -428,6 +428,11 @@ const CONFIG = {
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
   meteor: { first: 210, every: 150, dur: 12, rate: 1.4, fall: 1.1, r: 13, hurt: 14, foe: 45, aim: 0.45, lead: 0.9, spread: 85, near: 45,
             ember: { r: 8, life: 2.5, dmg: 3 } },
+  // Хрустальные копи: Обвал. Every `every` s (from `first`) the roof cracks over the hero: an oval `r` across marks where it
+  // comes down `warn` s later, centred where the hero is heading (`lead` s of running) give or take `off`. The rock hurts
+  // the hero (`hurt`) and every foe (`foe`) caught under it, then lies as a heap (`mound`: r, life) that walkers have to go
+  // round and fliers and spirits pass over; `squash` flattens circles into the ovals of the floor
+  cavein: { first: 120, every: 75, warn: 1.7, r: 40, hurt: 22, foe: 90, lead: 0.5, off: 14, squash: 0.7, near: 70, mound: { r: 15, life: 30 } },
   // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
   // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
   trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
@@ -867,7 +872,7 @@ const MAPS = {
   mines: { name: 'Хрустальные копи', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Страж копей выбивает из пола осколышей.',
     cost: 550, unlockAt: 900,
     roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 160, troll: 250 },
-    swarm: ['shardling', 'bat'], boss: 'crystalgolem',
+    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -936,6 +941,7 @@ const TIPS = {
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
@@ -992,6 +998,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
+  caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
   rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
@@ -3116,6 +3123,26 @@ function mkPick() {   // a pick left driven into the rock
   return PF.outline(p, { color: '#08060c' });
 }
 // the floor of the mines: dark rock with crystal shards poking through (ground patch); it glows at night
+// Обвал: the heap a cave-in leaves behind: broken rock piled high, a snapped prop across it and crystals shaken out of
+// the roof. Its foot is an oval 52 px across centred 30 px down (the heap's footprint in the world, see CONFIG.cavein).
+function mkRubble(v) {
+  const p = PF.create(58, 46), X = x => v ? 58 - x : x;
+  const rock = (x, y, rx, ry, seam) => {
+    PF.ellipse(p, X(x), y, rx, ry, CAVE.slice(1), { bias: 0.35 });
+    PF.line(p, X(x - rx * 0.4), y - ry * 0.1, X(x + rx * 0.1), y + ry * 0.35, CAVE[0]);   // a crack across the face
+    if (seam) { PF.line(p, X(x - rx * 0.3), y + ry * 0.1, X(x + rx * 0.4), y - ry * 0.2, R.gold[2]); PF.px(p, X(x + rx * 0.4), y - ry * 0.2, R.gold[4]); }
+  };
+  rock(17, 22, 9, 7); rock(31, 17, 11, 9, true); rock(44, 22, 9, 7);   // the back of the heap, piled highest
+  rock(11, 30, 8, 6); rock(25, 28, 10, 7); rock(40, 29, 9, 6, true); rock(51, 32, 6, 4);
+  PF.capsule(p, X(7), 24, X(29), 14, 1.7, 1.5, R.wood.slice(1));   // the snapped prop, its broken end splintered
+  for (const [x, y] of [[29, 12], [31, 13], [30, 15]]) PF.px(p, X(x), y, R.wood[3]);
+  crystalTuft(p, X(37), 15, 12, 3, v * 3 + 1);   // crystals shaken out of the roof
+  crystalTuft(p, X(47), 27, 8, 2, v * 2 + 4);
+  rock(9, 36, 5, 3.5); rock(20, 36, 7, 5); rock(33, 36, 8, 5); rock(46, 37, 6, 4);   // the front, small stuff that rolled down
+  crystalTuft(p, X(16), 33, 6, 2, v + 2);
+  for (const [x, y] of [[4, 39], [14, 41], [26, 42], [38, 42], [52, 40], [56, 37]]) { PF.px(p, X(x), y, CAVE[3]); PF.px(p, X(x + 1), y, CAVE[2]); }
+  return PF.outline(p, { color: '#08060c' });
+}
 function mkCrystalBed(v) {
   const p = PF.create(44, 22);
   const n = (x, y) => (Math.sin(x * 1.3 + y * 2.7 + v) + Math.sin(x * 0.5 - y * 1.1)) * 0.06;
@@ -3613,6 +3640,7 @@ const SPRITES = {
   oreRock:   { n: 2, make: mkOreRock },
   pick:      { n: 1, make: mkPick },
   crystalBed:{ n: 2, make: mkCrystalBed },
+  rubble:    { n: 2, make: mkRubble },
   crystalgolem: { n: 4, make: f => mkGolem(f, { stone: CAVE, moss: CRYST.slice(1), rune: CRYST, shard: CRYST }) },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
@@ -3753,6 +3781,7 @@ function createGame(seed, opts = {}) {
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
+    caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
@@ -3772,6 +3801,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
+  if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   addWeapon(s, HEROES[s.heroId].weapon);
   s.hero.hp = s.hero.maxHp;
@@ -3891,6 +3921,7 @@ function stepGame(s, dt, input) {
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
     if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
   } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
+  if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
@@ -3909,6 +3940,7 @@ function stepGame(s, dt, input) {
   alarmSystem(s, dt);
   buildGrid(s);
   herdSystem(s, dt);
+  caveSystem(s, dt);
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
@@ -4342,6 +4374,7 @@ function enemySystem(s, dt) {
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
+    if (s.mounds.length && !def.float && !def.wobble && !def.ghost) moundPush(s, e, e.r * 0.6, e.r * 0.6);   // walkers go round a heap of fallen rock; bats, gnats and spirits pass over
 
     // contact damage
     if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
@@ -4525,6 +4558,66 @@ function meteorLand(s, z) {
     addFx(s, { type: 'spark', x: z.x, y: z.y - 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 35, c: i % 2 ? '#ffa030' : '#ffe890', t: 0, life: 0.45 + s.rng() * 0.3 });
   }
   s.events.push(Math.hypot(h.x - z.x, h.y - z.y) < M.near ? 'meteornear' : 'meteor');
+}
+
+// Обвал (maps with `cavein`): the roof cracks over where the hero is heading, then comes down on whoever is still there
+// and leaves a heap of rock to go round. Not during the Dusk Lord's finale.
+function caveSystem(s, dt) {
+  const C = CONFIG.cavein, h = s.hero;
+  if (s.mounds.length) {
+    for (const m of s.mounds) m.t += dt;
+    if (s.mounds.some(m => m.t >= m.life)) s.mounds = s.mounds.filter(m => m.t < m.life);
+  }
+  if (!s.cave && s.t >= s.caveT) {
+    s.caveT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const go = h.moving ? CONFIG.hero.speed * s.stats.speed * C.lead : 0, a = s.rng() * Math.PI * 2, o = s.rng() * C.off;
+    s.cave = { x: h.x + h.dirX * go + Math.cos(a) * o, y: h.y + CONFIG.bog.foot + h.dirY * go + Math.sin(a) * o * C.squash, r: C.r, t: 0, life: C.warn, seed: s.rng() };
+    s.events.push('caveup');
+  }
+  const c = s.cave;
+  if (!c) return;
+  c.t += dt;
+  if (c.t >= c.life) { s.cave = null; caveLand(s, c); }
+}
+
+// the roof comes down: hurts the hero and crushes the foes inside the oval, then the heap settles there
+function caveLand(s, c) {
+  const C = CONFIG.cavein, h = s.hero;
+  const inside = (x, y, pad) => { const dx = (x - c.x) / (c.r + pad), dy = (y - c.y) / ((c.r + pad) * C.squash); return dx * dx + dy * dy < 1; };
+  if (inside(h.x, h.y + CONFIG.bog.foot, h.r * 0.5) && h.iframes <= 0) { hurtHero(s, C.hurt); s.caveHits++; }
+  const k0 = s.kills, src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  forEnemiesNear(s, c.x, c.y, c.r, e => {
+    if (!inside(e.x, e.y, e.r * 0.5)) return;
+    const q = Math.hypot(e.x - c.x, e.y - c.y) || 1;
+    damageEnemy(s, e, C.foe, (e.x - c.x) / q, (e.y - c.y) / q, 90);
+  });
+  s.dmgSrc = src;
+  s.caves++; s.caveEv = s.kills - k0; s.caveKills += s.caveEv; s.caveBest = Math.max(s.caveBest, s.caveEv);
+  s.mounds.push({ x: c.x, y: c.y, r: C.mound.r, t: 0, life: C.mound.life, seed: c.seed });
+  addFx(s, { type: 'ring', x: c.x, y: c.y, r: c.r * 1.05, c: '#c8b8e8', t: 0, life: 0.5 });
+  for (let i = 0; i < 10; i++) {   // a cloud of dust over the whole oval
+    const a = i / 10 * Math.PI * 2 + c.seed * 6, d = c.r * (0.25 + 0.6 * ((i * 7) % 10) / 10);
+    addFx(s, { type: 'puff', x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * C.squash, r: 7 + (i % 3) * 2, t: 0, life: 0.6 + (i % 4) * 0.1 });
+  }
+  for (let i = 0; i < 10; i++) {   // and chips of rock and crystal flying off the heap
+    const a = i / 10 * Math.PI * 2 + c.seed * 3, v = 40 + s.rng() * 50;
+    addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 3 ? '#6a6480' : '#c8a8ff', t: 0, life: 0.5 + s.rng() * 0.3 });
+  }
+  s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
+}
+
+// keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands
+function moundPush(s, o, foot, pad) {
+  const q = CONFIG.cavein.squash;
+  for (const m of s.mounds) {
+    const R = m.r + pad, dx = o.x - m.x, dy = (o.y + foot - m.y) / q, d2 = dx * dx + dy * dy;
+    if (d2 >= R * R) continue;
+    if (d2 < 1e-6) { o.x = m.x + R; continue; }
+    const k = R / Math.sqrt(d2);
+    o.x = m.x + dx * k; o.y = m.y - foot + dy * k * q;
+  }
 }
 
 // A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
@@ -6113,6 +6206,7 @@ function loadRun(json) {
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
   s.herdN = s.herdN || 0; s.herds = s.herds || 0; s.herdEv = s.herdEv || 0; s.herdBest = s.herdBest || 0; s.trampled = s.trampled || 0;
@@ -6135,7 +6229,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
@@ -7264,6 +7358,35 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    // Обвал: the floor darkens under the cracking roof, cracks run out from the middle, the shadow of the heap-to-be
+    // spreads and the rim blinks faster and faster until the rock comes down
+    if (s.cave) {
+      const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, ry = R * C.squash, cx = X(c.x), cy = Y(c.y);
+      if (cx > -R && cy > -ry && cx < W + R && cy < H + ry) {
+        l.fillStyle = `rgba(8,4,16,${(0.22 + 0.36 * k).toFixed(3)})`;
+        l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.fill();
+        const mr = C.mound.r * PPU * (0.3 + 0.7 * k);
+        l.fillStyle = `rgba(0,0,0,${(0.3 * k).toFixed(3)})`;
+        l.beginPath(); l.ellipse(cx, cy, mr, mr * C.squash, 0, 0, Math.PI * 2); l.fill();
+        l.fillStyle = '#05030a';
+        for (let i = 0; i < 8; i++) {   // jagged cracks, longer as the roof gives way
+          let a = i / 8 * 6.283 + c.seed * 9, x = cx, y = cy;
+          const len = R * (0.3 + 0.6 * k) * (0.75 + 0.25 * ((i * 5) % 3) / 2);
+          for (let d = 0; d < len; d++) {
+            a += Math.sin(c.seed * 40 + i * 3 + d * 0.35) * 0.18;
+            x += Math.cos(a); y += Math.sin(a) * C.squash;
+            l.fillRect(Math.round(x), Math.round(y), 1, 1);
+            if (d > 6 && d % 11 === 0) l.fillRect(Math.round(x + Math.sin(a) * 2), Math.round(y - Math.cos(a)), 1, 1);   // a hair crack off it
+          }
+        }
+        const blink = 0.55 + 0.45 * Math.sin(c.t * (6 + k * 22));
+        l.strokeStyle = `rgba(222,204,255,${((0.45 + 0.45 * k) * blink).toFixed(3)})`; l.lineWidth = 2;
+        l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 20;
+        l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+        l.setLineDash([]);
+      }
+    }
+
     // Сумеречное стадо: the lane the stags will take. While they gather, dust lines march along its edges,
     // arrows point the way and a dust cloud swells at the edge they come from; once they run, a dusty trail
     if (s.herd) {
@@ -7329,6 +7452,7 @@ function createRenderer(canvas) {
     // actors sorted by y
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
+    for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
@@ -7383,6 +7507,15 @@ function createRenderer(canvas) {
         l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
         l.fillStyle = '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
         l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+        continue;
+      }
+      if (a.mound) {   // Обвал: the heap drops into place, lies there, and at the end sinks into the dust
+        const m = a.mound, sp = SP.rubble[Math.floor(m.seed * 2) % 2], sx = X(m.x), sy = Y(m.y);
+        if (sx < -40 || sy < -20 || sx > W + 40 || sy > H + 50) continue;
+        const drop = Math.max(0, 1 - m.t / 0.16), fade = Math.max(0, Math.min(1, (m.life - m.t) / 1.5));
+        l.globalAlpha = fade;
+        l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - 30 - drop * 26 + (1 - fade) * 8));
+        l.globalAlpha = 1;
         continue;
       }
       if (a.pet) {   // Дух-волк: a see-through wolf with a soft glow, lunging when it bites
@@ -7791,6 +7924,7 @@ function createRenderer(canvas) {
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
+        for (const m of s.mounds) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
         for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
@@ -7863,6 +7997,19 @@ function createRenderer(canvas) {
       glow(mx, my, 16, 'rgba(255,120,40,A)', 0.5);
       l.globalCompositeOperation = 'source-over';
       spr('meteor', Math.floor(s.t * 12) % 2, mx - 4, my - 4);
+    }
+
+    // Обвал: grit and pebbles trickle from the roof into the oval, thicker as it gives way
+    if (s.cave) {
+      const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y), sd = Math.floor(c.seed * 1000);
+      for (let i = 0, n = 6 + Math.round(k * 18); i < n; i++) {
+        const ph = (c.t / 0.5 + hash(i, sd)) % 1, a = hash(i + 50, sd + 7) * 6.283, d = Math.sqrt(hash(i + 90, sd + 3)) * 0.9;
+        const gx = Math.round(cx + Math.cos(a) * R * d), gy = Math.round(cy + Math.sin(a) * R * d * C.squash), y = Math.round(gy - (1 - ph) * 90);
+        if (gx < -4 || gx > W + 4 || gy < -4 || y > H + 4) continue;
+        l.fillStyle = i % 5 ? '#6a6480' : '#c8a8ff';
+        l.fillRect(gx, y, i % 3 ? 1 : 2, i % 3 ? 2 : 3);
+        if (ph > 0.88) { l.fillStyle = 'rgba(170,160,200,0.55)'; l.fillRect(gx - 2, gy, 5, 1); l.fillRect(gx - 1, gy - 1, 3, 1); }   // a puff where it lands
+      }
     }
 
     // effects
@@ -8518,6 +8665,11 @@ function createAudio() {
     blizzardend: [800, () => howl(1.4, 0.05)],
     rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain
     meteor:  [110, () => { tone(160, 40, 0.3, 'square', 0.025); tone(900, 150, 0.12, 'triangle', 0.012); }],
+    caveup:  [900, () => { tone(48, 38, 1.6, 'sawtooth', 0.045); tone(62, 44, 1.5, 'square', 0.02, 0.1);   // the roof groans, grit trickles down
+                           for (let i = 0; i < 6; i++) tone(1700 - i * 130, 900, 0.03, 'triangle', 0.008, 0.2 + i * 0.22); }],
+    cavein:  [400, () => { tone(110, 28, 0.8, 'square', 0.08); tone(70, 22, 1.0, 'sawtooth', 0.06, 0.03);   // the roof comes down: a crash, then rocks settling
+                           for (let i = 0; i < 5; i++) tone(520 - i * 60, 140, 0.07, 'square', 0.02, 0.12 + i * 0.09); }],
+    caveinfar: [400, () => { tone(90, 26, 0.7, 'square', 0.04); tone(60, 22, 0.8, 'sawtooth', 0.03, 0.03); }],
     meteornear: [110, () => { tone(130, 30, 0.45, 'square', 0.06); tone(70, 25, 0.5, 'sawtooth', 0.04, 0.02); }],
     slam:    [300, () => { tone(140, 30, 0.45, 'square', 0.07); tone(90, 20, 0.6, 'sawtooth', 0.05, 0.02); tone(1200, 200, 0.15, 'triangle', 0.02); }],
     sink:    [200, () => { tone(320, 90, 0.22, 'sine', 0.04); tone(180, 60, 0.18, 'triangle', 0.025, 0.06); }],   // a gulp into the mire
@@ -9962,7 +10114,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, caveinfar: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -9983,6 +10135,7 @@ const BANNERS = {
   thiefgone: ['Сорока улетела с кладом', ''],
   rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
   rainend: ['Огненный дождь стих', ''],
+  caveup: ['Обвал! Беги из-под трещин', 'boss'],
   blizzardend: ['Метель утихла', ''],
   herd: ['Сумеречное стадо! Уйди с полосы', 'boss'],
   tide: ['Прилив! Трясина разливается', 'boss'],
@@ -10027,11 +10180,13 @@ function handleEvents() {
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
     else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');
     else if (ev === 'herdend') showBanner(game.herdEv ? `Стадо умчалось. Растоптано врагов: ${game.herdEv}` : 'Стадо умчалось', game.herdEv ? 'good' : '');
+    else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
     else if (ev === 'hurt') wantTip('dash', 0.8);
     else if (ev === 'rain') wantTip('meteor', 1.2);
+    else if (ev === 'caveup') wantTip('cavein', 0.1);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
@@ -10121,6 +10276,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
+window.__sr = { get game() { return game; }, CONFIG, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
 }</script>
 </body></html>

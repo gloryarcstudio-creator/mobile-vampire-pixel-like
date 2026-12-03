@@ -74,6 +74,10 @@ function fleeInput(S, s, altars) {
     const dx = h.x - z.x, dy = h.y + S.CONFIG.bog.foot - z.y, d = Math.hypot(dx, dy) || 1;
     if (d < z.r + 8) { fx += dx / d * 4; fy += dy / d * 4; }
   }
+  if (s.cave) {                                            // run out from under a cracking roof
+    const c = s.cave, q = S.CONFIG.cavein.squash, dx = h.x - c.x, dy = (h.y + S.CONFIG.bog.foot - c.y) / q, d = Math.hypot(dx, dy) || 1;
+    if (d < c.r + 10) { fx += dx / d * 8; fy += dy / d * q * 8; }
+  }
   for (const z of s.hazards) {                             // step out of a falling stone's mark
     if (z.kind !== 'meteor') continue;
     const dx = h.x - z.x, dy = h.y + S.CONFIG.bog.foot - z.y, d = Math.hypot(dx, dy) || 1;
@@ -151,7 +155,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared,
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared,
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -216,6 +220,7 @@ async function mix(runs, opts) {
   if (sum('casts')) console.log(`hooks cast ${sum('casts')}  hooked the hero ${sum('hooked')}`);
   if (sum('mimics')) console.log(`false lanterns woke ${sum('mimics')}  beaten ${sum('mimicsDown')}`);
   if (sum('rings')) console.log(`root rings ${sum('rings')}  held the hero ${sum('snared')}`);
+  if (sum('caves')) console.log(`cave-ins ${sum('caves')}  hit the hero ${sum('caveHits')}  foes crushed ${sum('caveKills')}  (best per run: ${(() => { const b = res.map(r => r.caveBest).sort((x, y) => x - y); return `median ${b[b.length >> 1]}, max ${b[b.length - 1]}`; })()})`);
   const agg = {};
   for (const r of res) for (const w of r.weapons) (agg[w.id] = agg[w.id] || []).push(w);
   console.log('weapon     owned  share  dmg/s while owned');

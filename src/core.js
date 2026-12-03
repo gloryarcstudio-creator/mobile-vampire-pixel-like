@@ -36,6 +36,7 @@ function createGame(seed, opts = {}) {
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
+    caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
@@ -55,6 +56,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
+  if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   addWeapon(s, HEROES[s.heroId].weapon);
   s.hero.hp = s.hero.maxHp;
@@ -174,6 +176,7 @@ function stepGame(s, dt, input) {
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
     if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
   } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
+  if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
@@ -192,6 +195,7 @@ function stepGame(s, dt, input) {
   alarmSystem(s, dt);
   buildGrid(s);
   herdSystem(s, dt);
+  caveSystem(s, dt);
   enemySystem(s, dt);
   weaponSystem(s, dt);
   projectileSystem(s, dt);
@@ -625,6 +629,7 @@ function enemySystem(s, dt) {
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
+    if (s.mounds.length && !def.float && !def.wobble && !def.ghost) moundPush(s, e, e.r * 0.6, e.r * 0.6);   // walkers go round a heap of fallen rock; bats, gnats and spirits pass over
 
     // contact damage
     if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
@@ -808,6 +813,66 @@ function meteorLand(s, z) {
     addFx(s, { type: 'spark', x: z.x, y: z.y - 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 35, c: i % 2 ? '#ffa030' : '#ffe890', t: 0, life: 0.45 + s.rng() * 0.3 });
   }
   s.events.push(Math.hypot(h.x - z.x, h.y - z.y) < M.near ? 'meteornear' : 'meteor');
+}
+
+// Обвал (maps with `cavein`): the roof cracks over where the hero is heading, then comes down on whoever is still there
+// and leaves a heap of rock to go round. Not during the Dusk Lord's finale.
+function caveSystem(s, dt) {
+  const C = CONFIG.cavein, h = s.hero;
+  if (s.mounds.length) {
+    for (const m of s.mounds) m.t += dt;
+    if (s.mounds.some(m => m.t >= m.life)) s.mounds = s.mounds.filter(m => m.t < m.life);
+  }
+  if (!s.cave && s.t >= s.caveT) {
+    s.caveT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const go = h.moving ? CONFIG.hero.speed * s.stats.speed * C.lead : 0, a = s.rng() * Math.PI * 2, o = s.rng() * C.off;
+    s.cave = { x: h.x + h.dirX * go + Math.cos(a) * o, y: h.y + CONFIG.bog.foot + h.dirY * go + Math.sin(a) * o * C.squash, r: C.r, t: 0, life: C.warn, seed: s.rng() };
+    s.events.push('caveup');
+  }
+  const c = s.cave;
+  if (!c) return;
+  c.t += dt;
+  if (c.t >= c.life) { s.cave = null; caveLand(s, c); }
+}
+
+// the roof comes down: hurts the hero and crushes the foes inside the oval, then the heap settles there
+function caveLand(s, c) {
+  const C = CONFIG.cavein, h = s.hero;
+  const inside = (x, y, pad) => { const dx = (x - c.x) / (c.r + pad), dy = (y - c.y) / ((c.r + pad) * C.squash); return dx * dx + dy * dy < 1; };
+  if (inside(h.x, h.y + CONFIG.bog.foot, h.r * 0.5) && h.iframes <= 0) { hurtHero(s, C.hurt); s.caveHits++; }
+  const k0 = s.kills, src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  forEnemiesNear(s, c.x, c.y, c.r, e => {
+    if (!inside(e.x, e.y, e.r * 0.5)) return;
+    const q = Math.hypot(e.x - c.x, e.y - c.y) || 1;
+    damageEnemy(s, e, C.foe, (e.x - c.x) / q, (e.y - c.y) / q, 90);
+  });
+  s.dmgSrc = src;
+  s.caves++; s.caveEv = s.kills - k0; s.caveKills += s.caveEv; s.caveBest = Math.max(s.caveBest, s.caveEv);
+  s.mounds.push({ x: c.x, y: c.y, r: C.mound.r, t: 0, life: C.mound.life, seed: c.seed });
+  addFx(s, { type: 'ring', x: c.x, y: c.y, r: c.r * 1.05, c: '#c8b8e8', t: 0, life: 0.5 });
+  for (let i = 0; i < 10; i++) {   // a cloud of dust over the whole oval
+    const a = i / 10 * Math.PI * 2 + c.seed * 6, d = c.r * (0.25 + 0.6 * ((i * 7) % 10) / 10);
+    addFx(s, { type: 'puff', x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * C.squash, r: 7 + (i % 3) * 2, t: 0, life: 0.6 + (i % 4) * 0.1 });
+  }
+  for (let i = 0; i < 10; i++) {   // and chips of rock and crystal flying off the heap
+    const a = i / 10 * Math.PI * 2 + c.seed * 3, v = 40 + s.rng() * 50;
+    addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 3 ? '#6a6480' : '#c8a8ff', t: 0, life: 0.5 + s.rng() * 0.3 });
+  }
+  s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
+}
+
+// keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands
+function moundPush(s, o, foot, pad) {
+  const q = CONFIG.cavein.squash;
+  for (const m of s.mounds) {
+    const R = m.r + pad, dx = o.x - m.x, dy = (o.y + foot - m.y) / q, d2 = dx * dx + dy * dy;
+    if (d2 >= R * R) continue;
+    if (d2 < 1e-6) { o.x = m.x + R; continue; }
+    const k = R / Math.sqrt(d2);
+    o.x = m.x + dx * k; o.y = m.y - foot + dy * k * q;
+  }
 }
 
 // A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
@@ -2396,6 +2461,7 @@ function loadRun(json) {
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
+  s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
   s.herdN = s.herdN || 0; s.herds = s.herds || 0; s.herdEv = s.herdEv || 0; s.herdBest = s.herdBest || 0; s.trampled = s.trampled || 0;
@@ -2418,7 +2484,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
