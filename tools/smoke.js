@@ -228,6 +228,36 @@ const META = {
   check('Руна-ловушка ложится под ноги и взрывается под врагом, «Рунная печать» трижды и замедляет',
     rune.a.still === 1 && rune.a.bursts === 1 && rune.a.hurt >= 20 && !rune.a.slowed && rune.a.gone && rune.b.still === 1 && rune.b.bursts === 3 && rune.b.slowed && rune.b.gone,
     JSON.stringify(rune));
+  // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
+  // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
+  const prism = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    const run = id => {
+      g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      const w = g.weapons[0]; w.cd = 0;
+      const foe = (dx, dy) => { const e = S.spawnEnemy(g, 'troll', h.x + dx, h.y - 12 + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; };
+      const row = [30, 50, 70, 90].map(dx => foe(dx, 0)), back = foe(-40, 0), far = foe(200, 0);
+      let shots = 0, hits = 0;
+      for (let i = 0; i < 50; i++) {
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        shots += g.events.filter(v => v === 'prism' || v === 'rainbow').length; g.events.length = 0;
+        hits = Math.max(hits, (w.beams || []).reduce((a, b) => a + b.hits, 0));
+      }
+      const out = { shots, hits, row: row.map(e => 1e4 - e.hp), back: 1e4 - back.hp, far: 1e4 - far.hp, slowed: row.every(e => e.slowT > 0) };
+      for (const e of g.enemies) e.dead = true;
+      return out;
+    };
+    const a = run('prism'), b = run('rainbow');
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; [g.nextSwarm, g.nextElite, g.nextBoss] = nx;
+    return { a, b };
+  });
+  check('Кристальная призма бьёт лучом по ряду врагов по разу, «Радужная призма» обходит весь круг и замедляет',
+    prism.a.shots === 1 && prism.a.hits === 4 && prism.a.row.every(v => v > 0 && v < 100) && prism.a.back === 0 && prism.a.far === 0 && !prism.a.slowed
+      && prism.b.shots === 1 && prism.b.hits >= 5 && prism.b.row.every(v => v > 0 && v < 150) && prism.b.back > 0 && prism.b.far === 0 && prism.b.slowed,
+    JSON.stringify(prism));
   // Манящая руна: a foe walking past an armed rune turns off its way onto it (its straight way to the hero misses the rune)
   const lure = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;

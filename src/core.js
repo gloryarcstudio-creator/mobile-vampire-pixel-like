@@ -1684,6 +1684,7 @@ function weaponSystem(s, dt) {
         break;
       }
       case 'familiar': familiarAct(s, w, ws, dt); break;
+      case 'prism': prismAct(s, w, ws, dt); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
         if (ws.flares > 0 && (w.flareT = (w.flareT ?? FLARE.first) - dt) <= 0) flareLash(s, w, ws);
@@ -1796,6 +1797,74 @@ function weaponSystem(s, dt) {
     // shots remember which weapon fired them
     for (let i = n0; i < s.projectiles.length; i++) if (!s.projectiles[i].src) s.projectiles[i].src = w.id;
   }
+}
+
+// Кристальная призма: the crystal hangs `lift` above the hero and loops round his head `r` wide; a beam fades out over
+// `fade` s after its sweep; `kb`: how hard it pushes. Arcs narrower than `min` are widened so a lone foe is still swept
+const PRISM = { r: 9, lift: 12, spin: 1.7, fade: 0.14, min: 0.3, kb: 25 };
+const angWrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// the best arcs for `n` beams from (o.x, o.y): the window `W` wide with the most foes, then the next best among the rest;
+// with `ring` they start evenly round the circle from the best one
+function prismArcs(s, o, L, W, n, ring) {
+  const ang = [];
+  forEnemiesNear(s, o.x, o.y, L, e => { if (!e.sleep && !e.prop) ang.push(Math.atan2(e.y - o.y, e.x - o.x)); });
+  if (!ang.length) return null;
+  const best = list => {   // a sliding window over the sorted angles, wrapping round
+    const a = [...list].sort((x, y) => x - y), m = a.length, b = a.concat(a.map(x => x + Math.PI * 2));
+    let bi = 0, bn = 0, bj = 0;
+    for (let i = 0, j = 0; i < m; i++) {
+      if (j < i) j = i;
+      while (j + 1 < i + m && b[j + 1] - b[i] <= W) j++;
+      if (j - i + 1 > bn) { bn = j - i + 1; bi = i; bj = j; }
+    }
+    return { mid: (b[bi] + b[bj]) / 2, lo: b[bi], hi: b[bj] };
+  };
+  const out = [], first = best(ang);
+  out.push(first.mid);
+  if (ring) { for (let k = 1; k < n; k++) out.push(first.mid + k * Math.PI * 2 / n); return out; }
+  let left = ang;
+  for (let k = 1; k < n; k++) {
+    const prev = out[out.length - 1];
+    left = left.filter(a => Math.abs(angWrap(a - prev)) > W / 2);
+    out.push(left.length ? best(left).mid : first.mid + k * Math.PI * 2 / n);
+  }
+  return out;
+}
+function prismAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, a0 = s.t * PRISM.spin;
+  w.px = h.x + Math.cos(a0) * PRISM.r; w.py = h.y - PRISM.lift + Math.sin(a0) * PRISM.r * 0.35;
+  const L = ws.len * st.area, half = ws.width * st.area / 2, W = Math.max(PRISM.min, ws.sweep);
+  if (!w.beams) w.beams = [];
+  for (const b of w.beams) {   // sweep: everyone between where the beam was and where it is now is hit, once a sweep
+    b.t += dt;
+    if (b.done) continue;
+    const prev = b.a, q = Math.min(1, b.t / ws.dur);
+    b.a = b.a0 + (b.a1 - b.a0) * q * q * (3 - 2 * q);   // eases in and out
+    if (q >= 1) b.done = true;
+    const lo = Math.min(prev, b.a), hi = Math.max(prev, b.a), mid = (lo + hi) / 2;
+    forEnemiesNear(s, w.px, w.py, L, e => {
+      if (b.hit.has(e.id)) return;
+      const dx = e.x - w.px, dy = e.y - w.py, d = Math.hypot(dx, dy) || 1;
+      const tol = Math.asin(Math.min(1, (half + e.r) / d)), a = mid + angWrap(Math.atan2(dy, dx) - mid);
+      if (a < lo - tol || a > hi + tol) return;
+      b.hit.add(e.id); b.hits++;
+      damageEnemy(s, e, ws.dmg, dx / d, dy / d, PRISM.kb);
+      if (ws.slow && !e.dead && !e.prop) e.slowT = Math.max(e.slowT || 0, ws.slow);
+      addFx(s, { type: 'spark', x: e.x, y: e.y - 4, vx: dy / d * 40 * (s.rng() - 0.5), vy: -30 - s.rng() * 30, c: ws.ring ? `hsl(${Math.floor(s.rng() * 360)},90%,75%)` : '#d8fbff', t: 0, life: 0.35 });
+    });
+  }
+  w.beams = w.beams.filter(b => b.t < ws.dur + PRISM.fade);
+  w.cd -= dt;
+  if (w.cd > 0 || w.beams.some(b => !b.done)) return;
+  const arcs = prismArcs(s, { x: w.px, y: w.py }, L, W, ws.count, ws.ring);
+  if (!arcs) { w.cd = 0.15; return; }
+  w.cd = ws.cd * st.cd;
+  w.flip = !w.flip;
+  for (const m of arcs) {
+    const dir = w.flip ? 1 : -1;
+    w.beams.push({ a0: m - dir * W / 2, a1: m + dir * W / 2, a: m - dir * W / 2, t: 0, done: false, hit: new Set(), hits: 0 });
+  }
+  s.events.push(ws.ring ? 'rainbow' : 'prism');
 }
 
 // Рунные клинки: `swing` — every other blade flies out to (1 + reach) times their ring over `out` s and back over `back` s,
@@ -2504,7 +2573,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; }
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};

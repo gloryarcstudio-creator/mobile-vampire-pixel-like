@@ -231,6 +231,21 @@ const WEAPONS = {
       { text: '+14 урона, взрыв шире', mod: { dmg: 14, radius: 2 } },
     ],
   },
+  // a crystal hovering at the hero's head: every `cd` s it finds the arc `sweep` wide with the most foes within `len`
+  // and draws a beam of light `width` wide across it over `dur` s. Everyone the beam passes over is hurt once a sweep.
+  // `count` beams take the next best arcs
+  prism: {
+    name: 'Кристальная призма', icon: 'iPrism', kind: 'prism', max: 6,
+    desc: 'Кристалл над головой героя бьёт лучом света туда, где врагов больше всего, и проводит им по толпе. Луч прошивает всех на пути.',
+    base: { dmg: 20, cd: 1.9, count: 1, len: 110, width: 6, sweep: 0.5, dur: 0.3 },
+    levels: [
+      { text: '+7 урона', mod: { dmg: 7 } },
+      { text: 'Луч длиннее и шире', mod: { len: 20, width: 2 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.3 } },
+      { text: '+1 луч', mod: { count: 1 } },
+      { text: '+11 урона, луч шире', mod: { dmg: 11, width: 2, sweep: 0.15 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -295,6 +310,12 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Золотые печати взрываются трижды, а задетые враги еле плетутся.',
     base: { dmg: 58, cd: 0.5, count: 7, radius: 30, life: 14, arm: 0.3, charges: 3, rearm: 0.5, slow: 1.6 },
   },
+  // `ring`: the beams start evenly round the hero and together sweep the whole circle
+  rainbow: {
+    name: 'Радужная призма', icon: 'iRainbow', kind: 'prism', from: 'prism', needs: 'twin', evolved: true, max: 1,
+    desc: 'Три радужных луча за один взмах обходят весь круг вокруг героя. Задетые враги ослеплены и бредут медленнее.',
+    base: { dmg: 26, cd: 2.0, count: 3, len: 120, width: 8, sweep: 2.1, dur: 0.6, ring: 1, slow: 0.6 },
+  },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
@@ -311,7 +332,7 @@ const PASSIVES = {
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
   // every weapon that throws, swings or summons several of something gets one more: an arrow, a blade, a wolf, a rune
   // (the stat `amount` is added to the weapon's `count`; Святое пламя has no count and gains nothing)
-  twin:   { name: 'Зеркало-двойник',   icon: 'iMirror', max: 2, stat: 'amount', per: 1,    text: '+1 снаряд к каждому оружию: лишняя стрела, клинок, волк или руна' },
+  twin:   { name: 'Зеркало-двойник',   icon: 'iMirror', max: 2, stat: 'amount', per: 1,    text: '+1 снаряд к каждому оружию: лишняя стрела, клинок, волк, руна или луч' },
   crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
 };
 

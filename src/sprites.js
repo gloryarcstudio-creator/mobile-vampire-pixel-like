@@ -1048,6 +1048,32 @@ function mkRuneMark(f, gold) {
   return p;
 }
 
+// Кристальная призма: a six-sided crystal pointed at both ends, turning slowly in the air (four frames make a sixth of a
+// turn, which loops). Each face is shaded by where it faces, light from the upper left; on the rainbow one the colours
+// run round the faces and down the length
+const hexOf = (h, s, l) => {   // hsl (degrees, 0–1, 0–1) to #rrggbb for PF
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const c = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0');
+  return '#' + c(0) + c(8) + c(4);
+};
+const RAINBOW = [0, 32, 55, 130, 205, 275].map(h => [0.3, 0.5, 0.66, 0.8, 0.93].map(l => hexOf(h, 0.8, l)));
+function mkPrism(f, rainbow) {
+  const p = PF.create(9, 15), cx = 4.5, my = 5.5, top = 0, bot = 15, R0 = 4.3, th = f * Math.PI / 12, F = Math.PI / 3;
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 9; x++) {
+    const yc = y + 0.5, hw = yc < my ? R0 * (yc - top) / (my - top) : R0 * (bot - yc) / (bot - my);
+    const u = (x + 0.5 - cx) / Math.max(0.01, hw);
+    if (hw < 0.5 || Math.abs(u) > 1.08) continue;
+    const al = Math.asin(Math.max(-1, Math.min(1, u))), k = Math.round((al + th) / F), n = k * F - th;   // the face here and its normal
+    const edge = Math.abs((al + th) / F - k) > 0.42;   // close to the ridge between two faces
+    let b = Math.cos(n + 0.7) * 0.55 + (yc < my ? 0.45 : -0.15) + 0.35;
+    if (edge && yc < my) b += 0.35;
+    const i = Math.max(0, Math.min(4, Math.round(b * 2.4)));
+    PF.px(p, x, y, rainbow ? RAINBOW[(((k + Math.floor(y / 2.5)) % 6) + 6) % 6][Math.max(2, i)] : R.ice[i]);
+  }
+  PF.px(p, 3, 2, '#ffffff'); PF.px(p, 4, 1, '#ffffff');   // a glint at the tip
+  return PF.outline(p, { ink: rainbow ? '#2a1650' : '#0b2340', amount: 0.6 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -1208,6 +1234,14 @@ const ICON_MAKERS = {
     for (const a of [0.4, 2, 3.5, 5.1]) PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(8 + Math.sin(a) * 4.6), g[1]);
     PF.line(p, 8, 4, 8, 12, g[3]); PF.line(p, 7, 7, 5, 5, g[3]); PF.line(p, 9, 8, 11, 6, g[3]); PF.line(p, 7, 11, 5, 11, g[2]);
     PF.px(p, 8, 4, g[4]); PF.px(p, 5, 5, g[4]); PF.px(p, 11, 6, g[4]); },
+  iPrism: p => {   // the crystal at the upper left, a beam of light out to the lower right
+    PF.line(p, 7, 9, 15, 13, R.ice[2]); PF.line(p, 7, 8, 15, 12, R.ice[3]); PF.line(p, 8, 9, 15, 12, '#ffffff');
+    PF.poly(p, [[4.5, 0.5], [8.5, 5.5], [4.5, 13.5], [0.5, 5.5]], R.ice, { sideShade: -0.8, vShade: 0.6 });
+    PF.line(p, 4, 2, 4, 11, R.ice[4]); PF.px(p, 3, 3, '#ffffff'); },
+  iRainbow: p => {   // a fan of three coloured beams out of a violet crystal
+    for (const [dy, c] of [[-4, RAINBOW[0]], [0, RAINBOW[3]], [4, RAINBOW[4]]]) { PF.line(p, 7, 8, 15, 8 + dy * 1.3, c[2]); PF.line(p, 8, 8, 15, 8 + dy * 1.3 + (dy < 0 ? 1 : -1), c[3]); }
+    PF.poly(p, [[4.5, 0.5], [8.5, 5.5], [4.5, 13.5], [0.5, 5.5]], CRYST, { sideShade: -0.8, vShade: 0.6 });
+    PF.line(p, 4, 2, 4, 11, RAINBOW[2][3]); PF.px(p, 2, 5, RAINBOW[0][3]); PF.px(p, 6, 6, RAINBOW[4][3]); PF.px(p, 3, 3, '#ffffff'); },
   iSickle: p => { crescent(p, 8, 8, 7, MOON); PF.px(p, 2, 8, '#ffffff'); PF.px(p, 3, 11, MOON[3]); for (const [x, y] of [[13, 13], [14, 11], [11, 14]]) PF.px(p, x, y, MOON[2]); },
   iEclipse: p => { crescent(p, 8, 8, 7.4, MOON); crescent(p, 7.8, 8.3, 6.1, DUSK, 0.66); PF.px(p, 1, 8, '#ffffff'); PF.px(p, 3, 3, MOON[3]);
     PF.px(p, 13, 13, '#93d2ff'); PF.px(p, 14, 10, '#8af06c'); },
@@ -1983,7 +2017,8 @@ function mkGemeater(f, k, n) {
 }
 // Обвал: the heap a cave-in leaves behind: broken rock piled high, a snapped prop across it and crystals shaken out of
 // the roof. Its foot is an oval 52 px across centred 30 px down (the heap's footprint in the world, see CONFIG.cavein).
-function mkRubble(v) {
+// (Not `mkRubble`: that is the ruins' scatter of stones, and a second function of the same name replaced it.)
+function mkCaveHeap(v) {
   const p = PF.create(58, 46), X = x => v ? 58 - x : x;
   const rock = (x, y, rx, ry, seam) => {
     PF.ellipse(p, X(x), y, rx, ry, CAVE.slice(1), { bias: 0.35 });
@@ -2498,7 +2533,7 @@ const SPRITES = {
   oreRock:   { n: 2, make: mkOreRock },
   pick:      { n: 1, make: mkPick },
   crystalBed:{ n: 2, make: mkCrystalBed },
-  rubble:    { n: 2, make: mkRubble },
+  caveheap:  { n: 2, make: mkCaveHeap },
   gemeater:  { n: 4, make: f => mkGemeater(f, 1, 2) },
   gemeater2: { n: 4, make: f => mkGemeater(f, 1.3, 5) },
   gemeater3: { n: 4, make: f => mkGemeater(f, 1.65, 9) },
@@ -2521,6 +2556,8 @@ const SPRITES = {
   thorns:   { n: 3, make: mkThorns },
   runeMark: { n: 4, make: f => mkRuneMark(f, false) },
   sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
+  prism: { n: 4, make: f => mkPrism(f, false) },
+  prismRainbow: { n: 4, make: f => mkPrism(f, true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
