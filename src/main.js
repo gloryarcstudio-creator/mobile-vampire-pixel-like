@@ -17,14 +17,23 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
-    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff };
+    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
+    ach: Array.isArray(m.ach) ? m.ach : null };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
+// achievements arrived later: credit what the record and the win counter already prove
+if (!meta.ach) {
+  meta.ach = [];
+  const old = { t: best, won: meta.wins > 0 ? 1 : 0 };
+  for (const id in ACHIEVEMENTS) { const a = ACHIEVEMENTS[id]; if (old[a.stat] >= a.goal) { meta.ach.push(id); meta.gold += a.gold; } }
+  if (meta.ach.length) saveMeta();
+}
+if (mapsEarned(meta, best).length) saveMeta();   // a long-enough record also opens maps
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
 
 const ICONS = {};
@@ -67,15 +76,55 @@ function bindToggles() {
   $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); };
 }
 
+// ---------- saved run: a phone may kill the tab while the game is in the background ----------
+const RUN_KEY = 'sr_run';
+function persistRun() {
+  if (!game || game.over || game.banked || !['play', 'choice', 'pause'].includes(mode)) return;
+  try { localStorage.setItem(RUN_KEY, JSON.stringify({ run: saveRun(game), ach: game.achRun || [] })); } catch (_) {}
+}
+function dropSavedRun() { try { localStorage.removeItem(RUN_KEY); } catch (_) {} }
+function savedRun() {
+  try {
+    const d = JSON.parse(localStorage.getItem(RUN_KEY) || 'null');
+    const s = d && loadRun(d.run);
+    return s ? { s, ach: d.ach || [] } : null;
+  } catch (_) { return null; }
+}
+// starting over keeps the gold the left-behind run had collected
+function abandonSavedRun() {
+  const d = savedRun();
+  if (d) { meta.gold += d.s.gold; saveMeta(); }
+  dropSavedRun();
+}
+function continueRun() {
+  const d = savedRun();
+  if (!d) { showMenu(); return; }
+  sfx.unlock();
+  game = d.s; game.achRun = d.ach;
+  input.reset();
+  acc = 0; shownBuild = -1; burstT = -1;
+  $('banner').hidden = true;
+  resetTips();
+  $('hud').hidden = false;
+  updateHud();
+  sfx.music(game.finale ? 'finale' : game.dusk ? 'dusk' : 'run');
+  mode = 'play';
+  showPause();   // a moment to get ready before the swarm moves again
+}
+
 function showMenu() {
   mode = 'menu';
   sfx.music('menu'); sfx.pauseMusic(false);
   $('hud').hidden = true;
+  const saved = savedRun();
   openPanel(`
     <h1>Сумеречный<br>рубеж</h1>
     <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
-    <button class="btn" id="startBtn">В бой</button>
+    ${saved ? `<button class="btn" id="contBtn">Продолжить · ${fmt(saved.s.t)}</button>
+    <p class="cont">${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
+    <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
+    <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения · ${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</button>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
       <button class="btn ghost" id="setBtn">Настройки</button>
@@ -84,8 +133,10 @@ function showMenu() {
     ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
   `, 'menu');
   $('startBtn').onclick = showHeroes;
+  if (saved) $('contBtn').onclick = continueRun;
   $('shrineBtn').onclick = () => showShrine(showMenu);
   $('helpBtn').onclick = () => showHelp(showMenu);
+  $('achBtn').onclick = () => showAchievements(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -110,6 +161,46 @@ function showHelp(back) {
     <button class="btn" id="helpBack">Понятно</button>
   `, 'shrine');
   $('helpBack').onclick = back;
+}
+
+function showAchievements(back) {
+  const rows = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
+    const done = meta.ach.includes(id);
+    return `<div class="srow arow${done ? ' done' : ''}">
+      <img src="${icon('iTrophy')}" alt="">
+      <div class="sinfo"><b>${a.name}</b><span>${a.text}</span></div>
+      <span class="reward">${done ? 'Есть' : '+' + a.gold}</span>
+    </div>`;
+  }).join('');
+  openPanel(`
+    <h2>Достижения</h2>
+    <p class="sub">Каждое приносит золото один раз</p>
+    <div class="slist">${rows}</div>
+    <button class="btn" id="achBack">Готово</button>
+  `, 'shrine');
+  $('achBack').onclick = back;
+}
+
+// achievement pop-ups queue up and show one at a time
+const toasts = [];
+let toastBusy = false;
+function nextToast() {
+  const el = $('toast'), html = toasts.shift();
+  if (!html) { toastBusy = false; el.hidden = true; return; }
+  toastBusy = true; el.innerHTML = html; el.hidden = true; void el.offsetWidth; el.hidden = false;
+  setTimeout(nextToast, 3000);
+}
+function achToast(id) {
+  const a = ACHIEVEMENTS[id];
+  toasts.push(`<img src="${icon('iTrophy')}" alt=""><span><b>${a.name}</b><i>Достижение · +${a.gold} золота</i></span>`);
+  if (!toastBusy) nextToast();
+}
+let achT = 0, saveT = 15;
+function checkAch(popup) {
+  const fresh = checkAchievements(game, meta);
+  if (!fresh.length) return;
+  saveMeta(); game.achRun.push(...fresh);
+  if (popup) fresh.forEach(achToast);
 }
 
 function showSettings(back) {
@@ -204,7 +295,9 @@ function showHeroes() {
 
 function startGame() {
   sfx.unlock();
+  abandonSavedRun();
   game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map });
+  game.achRun = [];
   sfx.music('run'); sfx.pauseMusic(false);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
@@ -220,6 +313,7 @@ function showChoice() {
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
   const choices = isChest ? getChestChoices(game) : getUpgradeChoices(game, 3);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
+  persistRun();
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
   mode = 'choice';
@@ -260,6 +354,7 @@ function buildList() {
 }
 
 function showPause() {
+  persistRun();
   mode = 'pause';
   input.reset();
   sfx.pauseMusic(true);
@@ -287,8 +382,10 @@ function showGameOver() {
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
   if (!game.banked) {
+    dropSavedRun();
     meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1;
     game.newMaps = mapsEarned(meta, game.t);
+    checkAch(false);
     game.banked = true; saveMeta();
   }
   openPanel(`
@@ -302,6 +399,7 @@ function showGameOver() {
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${buildList()}
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
+    ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
@@ -317,6 +415,7 @@ function showGameOver() {
 $('pauseBtn').onclick = () => { if (mode === 'play') showPause(); };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') showPause();
+  else if (document.hidden) persistRun();
   sfx.pauseMusic(document.hidden || mode === 'pause');
 });
 
@@ -435,6 +534,8 @@ function frame(now) {
     acc += dt;
     const mv = input.get();
     updateTips(dt, mv);
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); }
+    if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
     while (acc >= STEP) {
       stepGame(game, STEP, input.get());
       acc -= STEP;
@@ -442,7 +543,7 @@ function frame(now) {
     }
     handleEvents();
     updateHud();
-    if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); }
+    if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); dropSavedRun(); }
     else if (game.pendingLevels || game.pendingChests) {
       // let the level-up shockwave play out briefly before the cards appear
       if (burstT < 0) burstT = 0.35;
@@ -473,6 +574,7 @@ window.addEventListener('keydown', firstGesture);
 $('skull').src = icon('iSkull');
 $('coinIcon').src = icon('iCoin');
 window.addEventListener('resize', () => renderer.resize());
+window.addEventListener('pagehide', persistRun);
 showMenu();
 requestAnimationFrame(frame);
 
