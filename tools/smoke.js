@@ -1,0 +1,987 @@
+// Smoke test of the built game in a headless phone-sized browser: node tools/smoke.js [page.html]
+// Needs Playwright (npm i -D playwright, then npx playwright install chromium). Run ./build.sh first.
+// Each check prints «ок» or «ОШИБКА»; the exit code is the number of failed checks.
+const path = require('path');
+const { chromium, devices } = require('playwright');
+
+const PAGE = 'file://' + path.resolve(process.argv[2] || path.join(__dirname, '..', 'dist', 'standalone.html'));
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ок     ' : 'ОШИБКА '} ${name}${!ok && detail ? ' — ' + detail : ''}`);
+};
+
+// every field sr_meta can hold; the loader in main.js must keep each of them across a reload
+const TODAY = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
+const META = {
+  gold: 5000, levels: { might: 1 }, wins: 2, heroes: ['warden'], hero: 'warden', maps: ['pass', 'ash'], map: 'pass',
+  tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
+  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 },
+  daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
+  nightBest: 1234, arms: { bolt: 4, starfall: 1 },
+  runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
+  recs: { n: 3, time: 1500, kills: 3000, maps: { pass: { runs: 3, wins: 1, best: 900 } } },
+  quests: { day: TODAY, bonus: false, list: [   // today's Поручения дня: an easy one the run will reach, two it will not
+    { k: 'kills', goal: 3, tier: 0, text: 'Победи 3 врагов за забег', best: 0, done: false },
+    { k: 'level', goal: 999, tier: 1, text: 'Дойди до 999 уровня', best: 0, done: false },
+    { k: 'gold', goal: 1e6, tier: 2, text: 'Собери миллион золота', best: 0, done: false }] },
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const wait = ms => p.waitForTimeout(ms);
+  const game = (fn, arg) => p.evaluate(fn, arg);
+
+  await p.goto(PAGE);
+  await game(meta => { localStorage.clear(); localStorage.setItem('sr_best', '700'); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
+  await p.reload(); await wait(400);
+
+  // 1. the menu, and sr_meta surviving a load and a save
+  check('меню открылось', await game(() => !!document.getElementById('startBtn')));
+  // the title scene: the last picked hero on the wall, moving while the menu is open; the app icon is set
+  const titleScene = () => game(() => {
+    const c = document.getElementById('titleArt'); if (!c) return null;
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, cols = new Set();
+    let h = 0;
+    for (let i = 0; i < d.length; i += 4) { cols.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); h = (h * 31 + d[i] + 3 * d[i + 1] + 7 * d[i + 2]) | 0; }
+    return { cols: cols.size, h, run: window.__sr.titleRunning() };
+  });
+  const sc1 = await titleScene(); await wait(300); const sc2 = await titleScene();
+  check('заставка в меню рисуется и движется', sc1 && sc2 && sc1.cols > 30 && sc1.h !== sc2.h && sc2.run, JSON.stringify([sc1, sc2]));
+  // every map's day and dusk themes play without errors and sit level with the forest's (rendered offline)
+  const loud = await game(async () => {
+    const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins', 'mines', 'dunes'];
+    for (const n of ['run', 'dusk', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
+    return out;
+  });
+  const base = loud.run && loud.run.rms, off = Object.entries(loud).filter(([, r]) => !r || r.rms < base * 0.6 || r.rms > base * 1.6 || r.peak > 0.6);
+  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 14 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
+  check('у игры свой значок', await game(() => /^data:image\/png/.test((document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '')));
+  await p.tap('#shrineBtn'); await wait(200);
+  await p.tap('.panel button[data-id="vigor"]'); await wait(200);   // any purchase saves the meta
+  const saved = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
+  const lost = Object.keys(META).filter(k => k !== 'gold' && k !== 'levels' && JSON.stringify(saved[k]) !== JSON.stringify(META[k]));
+  check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
+  check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
+  await p.tap('#shrineBack'); await wait(200);
+  // Поручения дня: the menu shows how many are done, the panel lists the three with their progress
+  const qbtn = await game(() => (document.getElementById('questBtn') || {}).textContent || '');
+  await p.tap('#questBtn'); await wait(200);
+  check('поручения дня: кнопка в меню и панель', /0 из 3/.test(qbtn) && await game(() => document.querySelectorAll('.qrow').length === 3 && document.querySelectorAll('.qrow .afar').length === 3), qbtn);
+  await p.tap('#questBack'); await wait(200);
+  // settings: a screen option is kept in sr_opts
+  await p.tap('#setBtn'); await wait(200);
+  await p.tap('.opt[data-opt="shake"]'); await wait(200);
+  check('настройки сохраняются', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').shake === false));
+  await p.tap('.opt[data-opt="shake"]'); await wait(200);
+  await p.tap('.opt[data-opt="life"]'); await wait(200);
+  check('погоду и живность можно выключить', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').life === false));
+  await p.tap('.opt[data-opt="life"]'); await wait(200);
+  await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
+  check('кнопку рывка можно перенести влево', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').dashLeft === true && document.getElementById('dashBtn').classList.contains('left')));
+  await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
+  await p.tap('#setBack'); await wait(200);
+
+  // 2. a run: level-up cards, reroll, banish, taking a card
+  await p.tap('#startBtn'); await wait(250);
+  const pickTheme = await game(() => window.__sr.musicTrack());
+  await p.tap('.hrow.sel .pick'); await wait(400);
+  check('заставка останавливается, когда меню закрыто', await game(() => !window.__sr.titleRunning() && !document.getElementById('titleArt')));
+  check('забег начался', await game(() => !!window.__sr.game && window.__sr.game.heroId === 'warden'));
+  check('у карты своя музыка, слышна уже при выборе', pickTheme === 'run_pass' && await game(() => window.__sr.musicTrack() === 'run_pass'), pickTheme + ' / ' + await game(() => window.__sr.musicTrack()));
+  // Рывок: the button throws the hero a short way and starts the cooldown sweep
+  const dx0 = await game(() => ({ x: window.__sr.game.hero.x, y: window.__sr.game.hero.y }));
+  await p.tap('#dashBtn'); await wait(300);
+  const dash = await game(p0 => { const g = window.__sr.game; return { d: Math.round(Math.hypot(g.hero.x - p0.x, g.hero.y - p0.y)), cd: g.dashCd, sweep: document.getElementById('dashBtn').style.getPropertyValue('--cd') }; }, dx0);
+  check('рывок: бросок героя и перезарядка на кнопке', dash.d >= 35 && dash.cd > 0 && parseInt(dash.sweep) > 0, JSON.stringify(dash));
+  await game(() => { const g = window.__sr.game; g.god = true; g.propT = 1e9; g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 }); });
+  await wait(1300);
+  check('карточки нового уровня', await game(() => document.querySelectorAll('.card').length === 3));
+  const before = await game(() => window.__sr.game.offer.map(c => c.id).join());
+  await p.tap('#rerollBtn'); await wait(300);
+  check('переброс сдаёт другие карточки', await game(() => window.__sr.game.offer.map(c => c.id).join()) !== before);
+  await p.tap('#banishBtn'); await wait(200); await p.tap('.card[data-i="0"]'); await wait(300);
+  check('изгнание', await game(() => window.__sr.game.banned.length === 1));
+  await p.tap('.card[data-i="1"]'); await wait(300);
+  check('карточка взята', await game(() => !window.__sr.game.offer && window.__sr.game.pendingLevels === 0));
+
+  // 3. pause with both tabs, then a reload in the middle of the run
+  await wait(400);
+  await p.tap('#pauseBtn'); await wait(300);
+  check('пауза: урон по оружию', await game(() => !!document.querySelector('.panel .dmg, .panel .build')));
+  await p.tap('.seg button[data-tab="hero"]'); await wait(200);
+  check('пауза: характеристики героя', await game(() => document.querySelectorAll('.hstats li').length >= 10));
+  await p.reload(); await wait(500);
+  check('сохранённый забег в меню', await game(() => !!document.getElementById('contBtn')));
+  await p.tap('#contBtn'); await wait(400); await p.tap('#resumeBtn'); await wait(400);
+  check('забег продолжился', await game(() => window.__sr.game && window.__sr.game.banned.length === 1 && !window.__sr.game.over));
+  // «Заново» in the pause starts over with the same hero and map (the left-behind run goes to the chronicle as abandoned)
+  await game(() => { window.__sr.game.t = 30; });
+  await p.tap('#pauseBtn'); await wait(300); await p.tap('#quitBtn'); await wait(400);
+  check('«Заново» с тем же героем и картой', await game(() => window.__sr.game.heroId === 'warden' && window.__sr.game.mapId === 'pass' && window.__sr.game.t < 1),
+    await game(() => window.__sr.game.heroId + ' ' + window.__sr.game.mapId));
+
+  // Алтарь обета: stand on the altar, swear the vow, keep it, take the chest
+  await game(() => { const g = window.__sr.game; g.god = true; g.altarT = 0.02; });
+  await wait(200);
+  await game(() => { const g = window.__sr.game, a = g.altar; g.hero.x = a.x; g.hero.y = a.y - 5; });
+  await wait(1500);
+  check('алтарь: обет дан, полоса обета на экране', await game(() => !!window.__sr.game.vow && !document.getElementById('vowbar').hidden));
+  await game(() => { const v = window.__sr.game.vow; v.k0 -= v.need; });
+  // the chest opens with a short scene first (Открытие сундука), then the cards come
+  const scene = await p.waitForSelector('#chestFx', { timeout: 3000 }).then(() => true, () => false);
+  const early = await game(() => document.querySelectorAll('.card').length);
+  await p.waitForSelector('.card', { timeout: 4000 }).catch(() => {});
+  check('алтарь: обет исполнен, сундук открылся сценой, потом карточки', await game(() => window.__sr.game.vowsKept === 1 && !window.__sr.game.vow && document.querySelectorAll('.card').length > 0) && scene && !early,
+    JSON.stringify({ scene, early }));
+  await p.tap('.card[data-i="0"]'); await wait(300);
+
+  // an elite comes with a gift, and the banner names it
+  await game(() => { const g = window.__sr.game; g.nextElite = g.t; });
+  await wait(300);
+  check('элита с даром и баннером', await game(() => { const e = window.__sr.game.enemies.find(x => x.elite);
+    return !!e && !!e.trait && /элит/i.test(document.getElementById('banner').textContent); }), await game(() => document.getElementById('banner').textContent));
+  // Целящая элита: gathers light, then heals the hurt around it — not itself, not a guardian, not those out of reach
+  const mend = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, bossKeep = g.boss;
+    for (const e of g.enemies) e.dead = true;
+    const herdKeep = [g.herdT, g.herd]; g.spawnAcc = -1e9; g.weapons.length = 0; g.projectiles.length = 0; g.herdT = 1e9; g.herd = null;   // nothing else may touch the pack
+    const put = (type, dx, dy) => { const e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; return e; };
+    const el = S.makeElite(g, put('troll', 60, 0));
+    el.trait = 'mend'; el.mendCd = 0.05; el.mendT = 0; el.hp = el.maxHp * 0.5;
+    const near = put('skeleton', 75, 12), guard = put('golem', 40, -30), far = put('skeleton', 60, 120);
+    for (const e of [near, guard, far]) e.hp = e.maxHp * 0.3;
+    const seen = { up: false, mend: false };
+    for (let i = 0; i < 70; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); seen.up ||= g.events.includes('mendup'); seen.mend ||= g.events.includes('mend'); g.events.length = 0; }
+    const f = e => Math.round(e.hp / e.maxHp * 100);
+    const out = { ...seen, near: f(near), guard: f(guard), far: f(far), self: f(el), fx: g.fx.some(x => x.type === 'mend') };
+    for (const e of [el, near, guard, far]) e.dead = true;
+    g.boss = bossKeep; [g.herdT, g.herd] = herdKeep; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Целящая элита лечит раненых рядом, но не себя, не стража и не дальних', mend.up && mend.mend && mend.near === 60 && mend.guard === 30 && mend.far === 30 && mend.self === 50 && mend.fx, JSON.stringify(mend));
+
+  // the spirit wolf hunts on its own; the owl's eye is offered only while a wolf is held
+  const wolf = await game(() => {
+    const S = window.__sr, g = S.game, owl = () => S.getUpgradeChoices(g, 99).some(c => c.id === 'crit');
+    const keep = { w: g.weapons.slice(), p: g.passives, b: g.banned };   // put the run back afterwards
+    const restore = () => { g.weapons.length = 0; g.weapons.push(...keep.w); g.passives = keep.p; g.banned = keep.b; };
+    g.passives = {}; g.banned = [];
+    const others = keep.w.filter(x => x.id !== 'spirit' && x.id !== 'moonpack').slice(0, 3);   // the run itself may have picked the wolf
+    g.weapons.length = 0; g.weapons.push(...others);
+    const before = owl();
+    S.applyUpgrade(g, { kind: 'weapon', id: 'spirit', level: 1 });
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const w = g.weapons.find(x => x.id === 'spirit'), out = { before, after: owl(), pets: w ? (w.pets || []).length : -1, want: 1 + (g.stats.amount || 0), ids: g.weapons.map(x => x.id).join() };
+    restore();
+    return out;
+  });
+  check('Дух-волк охотится, Совиный глаз только рядом с ним', !wolf.before && wolf.after && wolf.pets === wolf.want, JSON.stringify(wolf));   // a Зеркало-двойник picked earlier adds a wolf
+
+  // Боевой молот: raised when a foe comes near, brought down on it, the foe takes heavy damage and is thrown back;
+  // evolved, the blow sends fiery cracks along the ground
+  const hammer = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice();
+    const run = (id, lvl) => {
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: lvl });
+      const w = g.weapons[0]; w.cd = 0;
+      const e = S.spawnEnemy(g, 'troll', h.x + 22, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
+      const x0 = e.x; let up = false, cracks = 0;
+      for (let i = 0; i < 40; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); up = up || !!w.swing; cracks = Math.max(cracks, g.projectiles.filter(p => p.kind === 'crack').length); }
+      const out = { up, hurt: 1e4 - e.hp, pushed: Math.round((e.x - x0) * 10) / 10, cracks };
+      e.dead = true; return out;
+    };
+    const a = run('hammer', 1), b = run('quake', 1);
+    g.weapons.length = 0; g.weapons.push(...keep);
+    return { a, b };
+  });
+  // Руна-ловушка: drawn at the hero's feet (one only while he stands still), it bursts under a foe;
+  // evolved, a seal goes off three times and slows whoever it catches
+  const rune = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    const run = id => {
+      g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      g.weapons[0].cd = 0;
+      for (let i = 0; i < 150; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const still = g.projectiles.filter(p => p.kind === 'rune').length, r = g.projectiles.find(p => p.kind === 'rune');
+      h.x += 60;   // step away, and a troll walks onto the rune
+      const e = S.spawnEnemy(g, 'troll', r.x, r.y - 1); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
+      let bursts = 0, slowed = false;
+      for (let i = 0; i < 150; i++) {   // the blast throws it back; it keeps coming onto the rune
+        e.x = r.x; e.y = r.y - 1; e.kbx = e.kby = 0;
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 }); bursts += g.events.filter(v => v === 'runeburst').length; g.events.length = 0; slowed = slowed || e.slowT > 0;
+      }
+      const out = { still, bursts, hurt: 1e4 - e.hp, slowed, gone: !g.projectiles.includes(r) };
+      e.dead = true; g.projectiles.length = 0; h.x -= 60; return out;
+    };
+    const a = run('rune'), b = run('sigil');
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return { a, b };
+  });
+  check('Руна-ловушка ложится под ноги и взрывается под врагом, «Рунная печать» трижды и замедляет',
+    rune.a.still === 1 && rune.a.bursts === 1 && rune.a.hurt >= 20 && !rune.a.slowed && rune.a.gone && rune.b.still === 1 && rune.b.bursts === 3 && rune.b.slowed && rune.b.gone,
+    JSON.stringify(rune));
+  // Сторожевой идол: nothing goes down while no foe is near; then an idol rises by the hero, throws darts at the foe
+  // and crumbles when its time is up. Каменный круг: three idols at once, each throwing a fan of three
+  const idol = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    const run = id => {
+      g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      g.weapons[0].cd = 0;
+      const idols = () => g.projectiles.filter(p => p.kind === 'idol');
+      for (let i = 0; i < 30; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const quiet = idols().length;
+      const e = S.spawnEnemy(g, 'troll', h.x + 50, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
+      let shots = 0, fan = 0;
+      for (let i = 0; i < 90; i++) {
+        e.x = h.x + 50; e.y = h.y; e.kbx = e.kby = 0;
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 }); shots += g.events.filter(v => v === 'idolshot').length; g.events.length = 0;
+        fan = Math.max(fan, g.projectiles.filter(p => p.kind === 'dart').length);
+      }
+      const up = idols().length, life = up ? idols()[0].maxLife : 0;
+      e.dead = true;
+      let falls = 0;
+      for (let i = 0; i < (life + 0.5) * 60; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); falls += g.events.filter(v => v === 'idolfall').length; g.events.length = 0; }
+      const out = { quiet, up, shots, fan, hurt: 1e4 - e.hp, falls, left: idols().length };
+      g.projectiles.length = 0; return out;
+    };
+    const a = run('idol'), b = run('circle');
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return { a, b };
+  });
+  const extra = await game(() => window.__sr.game.stats.amount || 0);   // a Зеркало-двойник picked earlier adds an idol
+  check('Сторожевой идол встаёт, только когда враг рядом, мечет в него дротики и рассыпается; «Каменный круг» ставит трёх и мечет веером',
+    idol.a.quiet === 0 && idol.a.up === 1 + extra && idol.a.shots >= 2 && idol.a.hurt >= 15 && idol.a.falls === idol.a.up && idol.a.left === 0
+      && idol.b.quiet === 0 && idol.b.up === 3 + extra && idol.b.fan >= 9 && idol.b.hurt > idol.a.hurt && idol.b.falls === idol.b.up && idol.b.left === 0,
+    JSON.stringify({ idol, extra }));
+  // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
+  // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
+  const prism = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, amount = g.stats.amount;
+    g.stats.amount = 0;   // a mirror taken earlier in this run would add a beam
+    const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    const run = id => {
+      g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      const w = g.weapons[0]; w.cd = 0;
+      const foe = (dx, dy) => { const e = S.spawnEnemy(g, 'troll', h.x + dx, h.y - 12 + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; };
+      const row = [30, 50, 70, 90].map(dx => foe(dx, 0)), back = foe(-40, 0), far = foe(200, 0);
+      let shots = 0, hits = 0;
+      const slow = new Set();   // whoever was slowed at any moment: a slow taken early in the sweep may wear off before its end
+      for (let i = 0; i < 50; i++) {
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        shots += g.events.filter(v => v === 'prism' || v === 'rainbow').length; g.events.length = 0;
+        hits = Math.max(hits, (w.beams || []).reduce((a, b) => a + b.hits, 0));
+        for (const e of row) if (e.slowT > 0) slow.add(e);
+      }
+      const out = { shots, hits, row: row.map(e => 1e4 - e.hp), back: 1e4 - back.hp, far: 1e4 - far.hp, slowed: row.every(e => slow.has(e)) };
+      for (const e of g.enemies) e.dead = true;
+      return out;
+    };
+    const a = run('prism'), b = run('rainbow');
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; [g.nextSwarm, g.nextElite, g.nextBoss] = nx; g.stats.amount = amount;
+    return { a, b };
+  });
+  check('Кристальная призма бьёт лучом по ряду врагов по разу, «Радужная призма» обходит весь круг и замедляет',
+    prism.a.shots === 1 && prism.a.hits === 4 && prism.a.row.every(v => v > 0 && v < 100) && prism.a.back === 0 && prism.a.far === 0 && !prism.a.slowed
+      && prism.b.shots === 1 && prism.b.hits >= 5 && prism.b.row.every(v => v > 0 && v < 150) && prism.b.back > 0 && prism.b.far === 0 && prism.b.slowed,
+    JSON.stringify(prism));
+  // Манящая руна: a foe walking past an armed rune turns off its way onto it (its straight way to the hero misses the rune)
+  const lure = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'rune', level: 1 });
+    g.weapons[0].cd = 0;
+    for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const r = g.projectiles.find(p => p.kind === 'rune');
+    g.weapons.length = 0;   // no more runes from here on
+    h.x += 100;
+    const e = S.spawnEnemy(g, 'skeleton', r.x, r.y - 35); e.dmg = 0; e.hp = e.maxHp = 1e4;
+    let burst = false, lured = 0, closest = 1e9;
+    for (let i = 0; i < 240 && !burst; i++) {
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      burst = g.events.includes('runeburst'); g.events.length = 0;
+      lured = Math.max(lured, r.lured || 0); closest = Math.min(closest, Math.hypot(e.x - r.x, e.y - r.y));
+    }
+    const out = { burst, lured, closest: Math.round(closest), hurt: Math.round(1e4 - e.hp) };
+    e.dead = true; g.projectiles.length = 0; h.x -= 100; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Руна манит прохожего врага и взрывается под ним', lure.burst && lure.lured > 0 && lure.closest <= 10 && lure.hurt > 0, JSON.stringify(lure));
+  // Рунописец: his runes beckon from twice as far — a foe 80 off the rune is drawn in only with his gift
+  const scribe = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, lureKeep = g.stats.runeLure;
+    const run = gift => {
+      for (const e of g.enemies) e.dead = true;
+      g.spawnAcc = -1e9; g.stats.runeLure = gift;
+      g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'rune', level: 1 });
+      g.weapons[0].cd = 0;
+      for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const r = g.projectiles.find(p => p.kind === 'rune');
+      g.weapons.length = 0; h.x += 140;
+      const e = S.spawnEnemy(g, 'skeleton', r.x, r.y - 80); e.dmg = 0; e.hp = e.maxHp = 1e4;
+      let burst = false;
+      for (let i = 0; i < 300 && !burst; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); burst = g.events.includes('runeburst'); g.events.length = 0; }
+      e.dead = true; g.projectiles.length = 0; h.x -= 140;
+      return burst;
+    };
+    const out = { plain: run(0), gift: run(1) };
+    g.stats.runeLure = lureKeep; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Рунописец: руны манят вдвое дальше', !scribe.plain && scribe.gift, JSON.stringify(scribe));
+  // Танцовщица клинков: one more rune blade, and the blades fling out twice as often
+  const dancer = await game(() => {
+    const S = window.__sr, g = S.game, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.stats.amount = 0;
+    const run = gift => {
+      g.stats.bladeCount = gift; g.stats.bladeSwing = gift;
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'orbit', level: 1 });
+      const w = g.weapons[0]; let swings = 0, was = false;
+      for (let i = 0; i < 60 * 9.45; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); const on = w.swing != null; if (on && !was) swings++; was = on; }
+      return { blades: w.st.count, swings };
+    };
+    const out = { plain: run(0), gift: run(1) };
+    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Танцовщица клинков: +1 клинок, взмах вдвое чаще', dancer.gift.blades === dancer.plain.blades + 1 && dancer.gift.swings === dancer.plain.swings * 2, JSON.stringify(dancer));
+  // Заклинатель бурь: his bolt jumps on to two more foes, and the jumps strike as hard as the bolt
+  const storm = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    const run = gift => {
+      for (const e of g.enemies) e.dead = true;
+      g.spawnAcc = -1e9; g.projectiles.length = 0; g.stats.zapChain = gift ? 2 : 0; g.stats.zapArc = gift ? 0.3 : 0; g.stats.crit = -1; g.stats.might = 1; g.stats.area = 1; g.stats.amount = 0;   // no crit (the base chance included), no second bolt from a Mirror
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'lightning', level: 1 });
+      const w = g.weapons[0]; w.st.count = 1; w.cd = 0;
+      const foes = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2, e = S.spawnEnemy(g, 'skeleton', h.x + 60 + Math.cos(a) * 15, h.y - 20 + Math.sin(a) * 15);   // a tight knot, 26 apart: out of the splash, in jumping reach
+         e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; });
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const lost = foes.map(e => Math.round(1e4 - e.hp)).sort((a, b) => b - a);
+      for (const e of foes) e.dead = true;
+      return { hurt: lost.filter(x => x > 0).length, ratio: lost[2] ? +(lost[2] / lost[0]).toFixed(2) : 0 };   // weakest hit to strongest
+    };
+    const out = { plain: run(false), gift: run(true) };
+    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Заклинатель бурь: молния перескакивает на двоих в полную силу', storm.plain.hurt === 1 && storm.gift.hurt === 3 && storm.gift.ratio >= 0.8, JSON.stringify(storm));   // hits vary ±10%; a plain jump is 70%
+  // Языки пламени: the holy flame at its last level lashes a tongue past the circle; the mirror adds a tongue
+  const tongue = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    const run = extra => {
+      for (const e of g.enemies) e.dead = true;
+      g.spawnAcc = -1e9; g.projectiles.length = 0; g.stats.amount = extra; g.stats.area = 1; g.stats.cd = 1;
+      g.weapons.length = 0; for (let L = 1; L <= 6; L++) S.applyUpgrade(g, { kind: 'weapon', id: 'aura', level: L });
+      const w = g.weapons[0];
+      const foes = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + 0.3, e = S.spawnEnemy(g, 'skeleton', h.x + Math.cos(a) * 62, h.y + Math.sin(a) * 62); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; });
+      let lashes = 0;
+      for (let i = 0; i < 60 * 0.75; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); lashes += g.events.filter(x => x === 'flare').length; g.events.length = 0; }
+      const out = { flares: w.st.flares, lashes, hurt: foes.filter(e => e.hp < e.maxHp).length, lit: foes.filter(e => e.burnT > 0).length, fx: g.fx.some(f => f.type === 'tongue') };
+      for (const e of foes) e.dead = true;
+      return out;
+    };
+    const out = { plain: run(0), mirror: run(1) };
+    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Святое пламя: язык хлещет за круг и поджигает, зеркало даёт второй', tongue.plain.flares === 1 && tongue.plain.lashes === 1 && tongue.plain.hurt === 1 && tongue.plain.lit === 1 && tongue.plain.fx
+    && tongue.mirror.flares === 2 && tongue.mirror.hurt === 2, JSON.stringify(tongue));
+  // Огранщица: her beams reach a quarter further, and half way out each splits in three, so a sweep reaches wider:
+  // a knot below the crystal draws the beam; of a fan of foes round it 108 off (still in a plain beam's reach), she hits more
+  const cutter = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;
+    const run = gift => {
+      for (const e of g.enemies) e.dead = true;
+      g.spawnAcc = -1e9; g.stats.beamLen = gift ? 0.25 : 0; g.stats.beamFork = gift ? 1 : 0; g.stats.area = 1; g.stats.amount = 0;
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'prism', level: 1 });
+      const w = g.weapons[0]; w.cd = 1;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const foe = (a, d) => { const e = S.spawnEnemy(g, 'skeleton', w.px + Math.cos(a) * d, w.py + Math.sin(a) * d); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; };
+      const down = Math.PI / 2;
+      [30, 45, 60].forEach(d => foe(down, d));
+      const fan = []; for (let k = -10; k <= 10; k++) fan.push(foe(down + k * 0.09, 108));
+      w.cd = 0;
+      let forked = 0;
+      for (let i = 0; i < 40; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); forked = Math.max(forked, (w.beams || []).reduce((a, b) => a + (b.forked || 0), 0)); }
+      const out = { L: Math.round(w.L), fan: fan.filter(e => e.hp < 1e4).length, forked };
+      for (const e of g.enemies) e.dead = true;
+      return out;
+    };
+    const out = { plain: run(false), gift: run(true) };
+    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; [g.nextSwarm, g.nextElite, g.nextBoss] = nx;
+    return out;
+  });
+  check('Огранщица: луч на четверть длиннее и на полпути раскалывается на три', cutter.plain.L === 110 && cutter.gift.L === 138 && cutter.plain.fan >= 4 && cutter.plain.forked === 0
+    && cutter.gift.forked >= 2 && cutter.gift.fan >= cutter.plain.fan + 2,
+    JSON.stringify(cutter));
+  // Безлунье: night over the field from the first minute; Аскет: no second weapon on the cards, and a fifth item slot
+  const trials = await game(async () => {
+    const S = window.__sr, g = S.game, c = document.getElementById('screen');
+    const keep = { ch: g.challenges.slice(), w: g.weapons.slice(), p: { ...g.passives }, t: g.t, god: g.god };
+    const lum = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let v = 0, n = 0; for (let i = 0; i < d.length; i += 64) { v += d[i] + d[i + 1] + d[i + 2]; n++; } return Math.round(v / n); };
+    const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // a minute in, before dusk; every clock and counter goes back afterwards, so nothing timed from minute one fires late
+    const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number'));
+    g.god = true; g.t = 60;
+    g.challenges = []; await frames(); const day = lum();
+    g.challenges = ['dark']; await frames(); const dark = lum();
+    Object.assign(g, nums);
+    const setPas = o => { for (const k of Object.keys(g.passives)) delete g.passives[k]; Object.assign(g.passives, o); };
+    const offers = (ch, nw, np) => {
+      g.challenges = ch; g.weapons.length = 0; g.weapons.push(...keep.w.slice(0, nw)); setPas({});
+      for (const id of ['might', 'haste', 'tome', 'heart'].slice(0, np)) g.passives[id] = 1;
+      let newW = 0, newP = 0;
+      for (let i = 0; i < 40; i++) for (const o of S.getUpgradeChoices(g, 3)) {
+        if (o.kind === 'weapon' && o.level === 1) newW++;
+        if (o.kind === 'passive' && o.level === 1) newP++;
+      }
+      return { newW, newP };
+    };
+    const plain = offers([], 1, 4), lone = offers(['lone'], 1, 4);
+    g.challenges = keep.ch; g.weapons.length = 0; g.weapons.push(...keep.w); setPas(keep.p); g.god = keep.god;
+    return { day, dark, plain, lone };
+  });
+  check('Безлунье: ночь с первой минуты; Аскет: второго оружия нет, есть пятый предмет', trials.dark < trials.day * 0.75
+    && trials.plain.newW > 0 && trials.plain.newP === 0 && trials.lone.newW === 0 && trials.lone.newP > 0, JSON.stringify(trials));
+  // Зеркало-двойник: one more arrow in a volley (and one more wolf) per level; the weapons already held get it too
+  const twin = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, pas = { ...g.passives }, st = { ...g.stats };
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; delete g.passives.twin; g.stats.amount = 0;
+    g.weapons.length = 0; g.projectiles.length = 0;
+    S.applyUpgrade(g, { kind: 'weapon', id: 'bolt', level: 1 }); S.applyUpgrade(g, { kind: 'weapon', id: 'spirit', level: 1 });
+    const foe = S.spawnEnemy(g, 'skeleton', h.x + 40, h.y); foe.dmg = 0; foe.hp = foe.maxHp = 1e4;
+    const volley = () => { g.projectiles.length = 0; g.weapons[0].cd = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); return g.projectiles.filter(p => p.kind === 'bolt').length; };
+    const out = { bolts: [volley()], wolves: [] };
+    out.wolves.push((g.weapons[1].pets || []).length);
+    for (const L of [1, 2]) {
+      S.applyUpgrade(g, { kind: 'passive', id: 'twin', level: L });
+      out.bolts.push(volley()); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); out.wolves.push(g.weapons[1].pets.length);
+    }
+    out.card = S.getUpgradeChoices(g, 40).some(c => c.id === 'twin');   // maxed: no more cards for it
+    foe.dead = true; g.projectiles.length = 0;
+    g.passives = pas; g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Зеркало-двойник: +1 стрела и +1 волк за уровень', twin.bolts.join() === '1,2,3' && twin.wolves.join() === '1,2,3' && !twin.card, JSON.stringify(twin));
+  // Святое пламя sets foes alight (they burn on outside the circle) and a burning foe's death sets its neighbours alight;
+  // the war hammer's wave hits beyond the blow's circle, lighter
+  const fire = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    const mk = (dx, dy, hp) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+    g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'aura', level: 1 }); g.weapons[0].tick = 0;
+    const a = mk(12, 0, 1e4);
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const out = { lit: a.burnT > 0 };
+    const hp0 = a.hp;
+    for (let i = 0; i < 60; i++) { a.x = h.x + 150; a.y = h.y; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); }   // carried out of the circle
+    out.smoulder = hp0 - a.hp;
+    const b = mk(-150, 0, 1e4), c = mk(-142, 4, 1e4), far = mk(-110, 0, 1e4);
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    b.burnT = 1; b.burnDmg = 4; b.burnSrc = 'aura'; S.killEnemy(g, b);
+    out.spread = c.burnT > 0; out.farUntouched = !(far.burnT > 0);
+    for (const e of [a, c, far]) e.dead = true;
+    const crit = g.stats.crit; g.stats.crit = -1;   // a crit on the wave alone (base chance 8%) would make it outhit the blow
+    g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'hammer', level: 1 }); g.weapons[0].cd = 0;
+    const near = mk(20, 0, 1e4), wave = mk(50, 0, 1e4);
+    for (let i = 0; i < 30; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    out.blow = 1e4 - near.hp; out.wave = 1e4 - wave.hp;
+    near.dead = wave.dead = true; g.stats.crit = crit;
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Святое пламя поджигает, огонь перекидывается на соседей; волна молота бьёт дальше круга',
+    fire.lit && fire.smoulder > 0 && fire.spread && fire.farUntouched && fire.blow >= 30 && fire.wave > 5 && fire.wave < fire.blow, JSON.stringify(fire));
+  // Рунные клинки: every couple of seconds the blades fling out to a wide ring and come back
+  const blades = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'orbit', level: 1 });
+    const w = g.weapons[0];
+    const ring = [];   // a ring of foes beyond the blades' circle, wherever the flung blade passes
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, e = S.spawnEnemy(g, 'skeleton', h.x + Math.cos(a) * 46, h.y + Math.sin(a) * 46); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; e.home = a; ring.push(e); }
+    const hurt = () => ring.reduce((n, e) => n + 1e4 - e.hp, 0);
+    let swung = false, maxR = 0, hurtBefore = 0;
+    for (let i = 0; i < 240; i++) {
+      for (const e of ring) { e.x = h.x + Math.cos(e.home) * 46; e.y = h.y + Math.sin(e.home) * 46; e.kbx = e.kby = 0; }
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      if (g.events.includes('bladeswing')) swung = true;
+      if (!swung) hurtBefore = hurt();
+      g.events.length = 0;
+      maxR = Math.max(maxR, ...w.blades.map(b => Math.hypot(b.x - h.x, b.y - h.y)));
+    }
+    const out = { swung, hurtBefore, hurt: hurt(), maxR: Math.round(maxR) };
+    for (const e of ring) e.dead = true; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Рунные клинки разлетаются взмахом и режут дальше своего круга', blades.swung && blades.hurtBefore === 0 && blades.hurt > 0 && blades.maxR >= 45, JSON.stringify(blades));
+  // Дух-волк: a wolf springs onto prey a good way off, and the landing hits the one beside it too
+  const leap = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'spirit', level: 1 });
+    const w = g.weapons[0];
+    const pair = [[50, 0], [50, 8]].map(([dx, dy]) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; });
+    let leapt = -1, landed = -1, hop = 0;
+    for (let i = 0; i < 90; i++) {
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      if (leapt < 0 && g.events.includes('leap')) leapt = i;
+      if (landed < 0 && g.events.includes('pounce')) landed = i;
+      g.events.length = 0;
+      hop = Math.max(hop, ...(w.pets || []).map(p => p.hop || 0));
+    }
+    const out = { leapt, landed, hop: Math.round(hop), hurt: pair.map(e => Math.round(1e4 - e.hp)) };
+    for (const e of pair) e.dead = true; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Дух-волк прыгает на добычу, приземление бьёт и соседа', leap.leapt >= 0 && leap.landed > leap.leapt && leap.landed - leap.leapt <= 20 && leap.hop >= 5 && leap.hurt.every(d => d > 0), JSON.stringify(leap));
+  // Кузнец: his blows land 30% harder on elites and guardians
+  const smith = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, st = g.stats, keep = { big: st.bigMight, crit: st.crit };
+    st.bigMight = 0.3; st.crit = -1;
+    const hit = elite => { const e = S.spawnEnemy(g, 'troll', h.x + 200, h.y); e.hp = e.maxHp = 1e4; if (elite) e.elite = true; /* no trait, so no ward soaks the blow */ const hp = e.hp; S.damageEnemy(g, e, 100, 0, 0, 0); const d = hp - e.hp; e.dead = true; return d; };
+    const out = { plain: hit(false), elite: hit(true), might: Math.round(st.might * 100) / 100 };
+    st.bigMight = keep.big; st.crit = keep.crit; return out;
+  });
+  check('Кузнец бьёт элиту сильнее', smith.elite >= Math.ceil(90 * smith.might * 1.3) && smith.plain <= Math.floor(110 * smith.might) + 1, JSON.stringify(smith));
+  check('Боевой молот бьёт и отбрасывает, «Раскол земли» пускает трещины', hammer.a.up && hammer.a.hurt >= 30 && hammer.a.pushed > 1 && hammer.b.cracks >= 3, JSON.stringify(hammer));
+
+  // Огненный дождь: a shower begins on cue, marks fall around the hero, the banner names it, stones land
+  // (no elites from here on: an elite falling mid-check would put its own banner over the one checked)
+  await game(() => { const g = window.__sr.game; g.nextElite = 1e9; for (const e of g.enemies) if (e.elite) e.dead = true; g.rainT = g.t; });
+  await wait(700);
+  const rain = await game(() => { const g = window.__sr.game;
+    return { on: g.raining, marks: g.hazards.filter(z => z.kind === 'meteor').length, banner: document.getElementById('banner').textContent }; });
+  await wait(1200);
+  const landed = await game(() => window.__sr.game.hazards.some(z => z.kind === 'ember'));
+  await game(() => { const g = window.__sr.game; g.raining = false; g.rainT = 1e9; g.hazards.length = 0; });
+  check('огненный дождь: метки, камни, баннер', rain.on && rain.marks > 0 && landed && /дождь/i.test(rain.banner), JSON.stringify({ ...rain, landed }));
+
+  // Метель: the wind rises on cue, the banner says which way it blows
+  await game(() => { const g = window.__sr.game; g.windT = g.t; });
+  await wait(1900);
+  const gust = await game(() => { const g = window.__sr.game; return { on: g.windOn, wind: g.wind, banner: document.getElementById('banner').textContent }; });
+  await game(() => { const g = window.__sr.game; g.windOn = false; g.wind = 0; g.windT = 1e9; });
+  check('метель: ветер поднялся, баннер с направлением', gust.on && Math.abs(gust.wind) > 0.5 && /Метель.*(вправо|влево)/.test(gust.banner), JSON.stringify(gust));
+
+  // Прилив: the mire swells (bogAt reaches further) and the banner names it
+  await game(() => { const g = window.__sr.game; g.tideT = g.t; });
+  await wait(1600);
+  const tide = await game(() => { const g = window.__sr.game; return { on: g.tideOn, tide: g.tide, banner: document.getElementById('banner').textContent }; });
+  await game(() => { const g = window.__sr.game; g.tideOn = false; g.tide = 0; g.tideT = 1e9; });
+  check('прилив: трясина поднимается, баннер', tide.on && tide.tide > 0.2 && /Прилив/.test(tide.banner), JSON.stringify(tide));
+
+  // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
+    window.__herdArms = g.weapons.splice(0);   // no blow knocks the slimes off the lane before the stags come
+    for (let i = 0; i < 4; i++) { const e = S.spawnEnemy(g, 'slime', h.x - 30 + i * 20, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; } });
+  await wait(600);
+  const lane = await game(() => { const g = window.__sr.game; return { marked: !!g.herd && !g.herd.deer, banner: document.getElementById('banner').textContent }; });
+  let trampled = 0;
+  for (let i = 0; i < 40 && !trampled; i++) { await wait(200); trampled = await game(() => window.__sr.game.trampled); }
+  await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; g.weapons.push(...window.__herdArms); });
+  check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled }));
+
+  // Владыка сумерек: below 70% of his health he roars and starts to rush along a lane he marks first,
+  // below 40% he is enraged and spins a spiral of orbs
+  const lord = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    const L = S.spawnEnemy(g, 'dusklord', h.x + 60, h.y); L.dmg = 0; L.summonCd = 1e9; L.actCd = 0; L.maxHp = 1e6; L.hp = 6e5;
+    const states = new Set(), ev = new Set();
+    for (let i = 0; i < 60 * 12; i++) {
+      if (i === 60 * 6) L.hp = 3.5e5;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); states.add(L.state); g.events.forEach(e => ev.add(e));
+    }
+    const out = { stage: L.stage, states: [...states].filter(Boolean), ev: [...ev].filter(e => /^lord|enrage/.test(e)) };
+    L.dead = true; g.hazards.length = 0;
+    return out;
+  });
+  // his arrival melts the small fry away (elites stay); left far behind, he steps through the shadows to the hero
+  const step = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    for (let i = 0; i < 5; i++) S.spawnEnemy(g, 'slime', h.x + 30 + i * 6, h.y - 20);
+    const el = S.spawnEnemy(g, 'skeleton', h.x - 30, h.y); S.makeElite(g, el);
+    S.lordArrival(g);
+    const wave = { left: g.enemies.filter(e => !e.dead && e.type === 'slime').length, elite: !el.dead, ev: g.events.includes('lordwave') };
+    el.dead = true;
+    const L = S.spawnEnemy(g, 'dusklord', h.x + 200, h.y); L.dmg = 0; L.summonCd = 1e9; L.actCd = 1e9; L.speed = 0; L.maxHp = L.hp = 1e6;
+    const states = new Set(), ev = new Set();
+    for (let i = 0; i < 60 * 4; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); states.add(L.state); g.events.forEach(e => ev.add(e)); }
+    const out = { wave, states: [...states].filter(Boolean), ev: [...ev].filter(e => /^lord/.test(e)), d: Math.round(Math.hypot(L.x - h.x, L.y - h.y)) };
+    L.dead = true; g.hazards.length = 0;
+    return out;
+  });
+  check('Владыка: явление разгоняет мелочь, шаг тени к герою', step.wave.left === 0 && step.wave.elite && step.wave.ev &&
+    step.states.includes('fade') && step.states.includes('emerge') && step.ev.includes('lordstep') && step.d < 80, JSON.stringify(step));
+  check('Владыка: три стадии, рывок по полосе, спираль', lord.stage === 3 && ['roar', 'aim', 'rush', 'spin'].every(x => lord.states.includes(x)) &&
+    ['lordrise', 'lordaim', 'lordrush', 'enrage', 'lordspin'].every(x => lord.ev.includes(x)), JSON.stringify(lord));
+
+  // Странствующий торговец: he comes, the hero stands by him, the wares open over a paused run, a potion is bought
+  // with run gold, leaving sends him off. Level-up cards would pause the run first, so take any that are open
+  // and stop new levels for the rest of these checks
+  const clearCards = async () => {
+    for (let i = 0; i < 4 && await game(() => !!document.querySelector('.card[data-i="0"]')); i++) { await p.tap('.card[data-i="0"]'); await wait(300); }
+    await game(() => { const g = window.__sr.game; g.pendingLevels = 0; g.pendingChests = 0; g.xp = 0; g.xpNext = 1e9; });
+  };
+  await clearCards();
+  await game(() => { const g = window.__sr.game; g.gold = 200; g.hero.hp = Math.min(g.hero.hp, 30); g.traderT = g.t; });
+  await wait(400);
+  await game(() => { const g = window.__sr.game, tr = g.trader, h = g.hero; if (tr) { h.x = tr.x; h.y = tr.y - 3; } });
+  let shopOpen = false;
+  for (let i = 0; i < 20 && !shopOpen; i++) { await wait(150); shopOpen = await game(() => !!document.querySelector('.ware')); }
+  const t0 = await game(() => window.__sr.game.t);
+  await wait(300);
+  const paused = await game(t0 => window.__sr.game.t === t0, t0);
+  const price = await game(() => window.__sr.warePrice(window.__sr.game, 'potion')), gold0 = await game(() => window.__sr.game.gold);   // coins picked up on the way count too
+  if (shopOpen) { await p.tap('.ware[data-id="potion"]'); await wait(250); }
+  const bought = await game(() => { const g = window.__sr.game; return { gold: g.gold, sold: g.shop ? g.shop.sold.join() : '', buys: g.traderBuys }; });
+  if (shopOpen) { await p.tap('#leaveBtn'); await wait(300); }
+  const gone = await game(() => { const g = window.__sr.game; return !g.shop && !g.trader && !document.querySelector('.ware'); });
+  await game(() => { window.__sr.game.traderT = 1e9; });
+  await clearCards();   // a bought Свиток знаний leaves level-up cards behind
+  check('торговец: лавка на паузе, покупка за золото забега, уходит', shopOpen && paused && bought.gold === gold0 - price && bought.sold === 'potion' && gone,
+    JSON.stringify({ shopOpen, paused, price, gold0, ...bought, gone }));
+
+  // Набат: the bell tolls, foes rush, an armored knight's plate soaks small hits, a kill drops double experience
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.alarmT = g.t;
+    const b = document.getElementById('banner'); window.__banners = [];   // every banner shown: a pickup's own banner may take its place
+    new MutationObserver(() => window.__banners.push(b.textContent)).observe(b, { childList: true, characterData: true, subtree: true });
+    const e = S.spawnEnemy(g, 'armored', h.x + 200, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; g.smokeKnight = e; });
+  await wait(1200);
+  const bell = await game(() => { const S = window.__sr, g = S.game, k = g.smokeKnight, hp = k.hp;
+    const c = g.stats.crit; g.stats.crit = -1; S.damageEnemy(g, k, 3, 0, 0, 0); g.stats.crit = c; const soaked = hp - k.hp;   // without plate it would be 3 or more
+    const n = g.gems.length, r = S.spawnEnemy(g, 'rat', g.hero.x + 220, g.hero.y); S.killEnemy(g, r);
+    const gem = g.gems.length > n ? g.gems[g.gems.length - 1].v : -1;
+    k.dead = true; return { on: g.alarmOn, alarm: g.alarm, soaked, gem, banner: window.__banners.find(t => /Набат/.test(t)) || document.getElementById('banner').textContent }; });
+  await game(() => { const g = window.__sr.game; g.alarmOn = false; g.alarm = 0; g.alarmT = 1e9; });
+  check('набат: враги звереют, опыт вдвое, латы гасят слабый удар', bell.on && bell.alarm > 0.5 && bell.soaked >= 1 && bell.soaked < 3 && bell.gem === 2 && /Набат/.test(bell.banner), JSON.stringify(bell));
+
+  // Костяной жрец: runes on the ground, then three of the dead climb out of them; when he falls they crumble
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    const n = S.spawnEnemy(g, 'necro', h.x + 70, h.y); n.speed = 0; n.hp = n.maxHp = 1e4; n.raiseCd = 0; g.smokePriest = n;
+    g.smokeMight = g.stats.might; g.stats.might = 0; });   // the hero's weapons do no harm meanwhile, so none of the risen falls before it is counted
+  let runes = 0;
+  for (let i = 0; i < 40; i++) {   // the risen are made tough at once, so the hero's weapons cannot thin them out
+    const st = await game(() => { const g = window.__sr.game, n = g.smokePriest, r = g.enemies.filter(e => e.master === n.id && !e.dead);
+      r.forEach(e => { e.hp = e.maxHp = 1e4; }); return { runes: n.state === 'raise' && n.runes ? n.runes.length : 0, raised: r.length }; });
+    runes = Math.max(runes, st.runes);
+    if (st.raised >= 3) break;
+    await wait(100);
+  }
+  const priest = await game(() => { const S = window.__sr, g = S.game, n = g.smokePriest;
+    const raised = g.enemies.filter(e => e.master === n.id && !e.dead);
+    g.stats.might = g.smokeMight;
+    S.killEnemy(g, n);
+    return { raised: raised.length, types: raised.map(e => e.type).join(), xp: raised.map(e => e.xp).join(), left: g.enemies.filter(e => e.master === n.id && !e.dead).length }; });
+  check('Костяной жрец поднимает мёртвых, с ним они и рассыпаются', runes === 3 && priest.raised === 3 && priest.types === 'skeleton,skeleton,skeleton' && priest.xp === '1,1,1' && priest.left === 0,
+    JSON.stringify({ runes, ...priest }));
+
+  // Хрустальный страж: the slam knocks three shardlings out of the floor; a dead miner's helmet turns one point of every hit
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    const e = S.spawnEnemy(g, 'crystalgolem', h.x + 24, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; e.slamCd = 0; g.smokeGolem = e;
+    g.smokeShards0 = g.killsBy.shardling || 0; });
+  let shards = 0;
+  for (let i = 0; i < 40; i++) {   // the risen are made tough at once; one the weapons got first still counts (no other shardlings here)
+    shards = await game(() => { const g = window.__sr.game, e = g.smokeGolem;
+      const r = g.enemies.filter(x => x.risen && x.type === 'shardling' && !x.dead && Math.hypot(x.x - e.x, x.y - e.y) < 60);
+      r.forEach(x => { x.hp = x.maxHp = 1e4; }); return r.length + (g.killsBy.shardling || 0) - g.smokeShards0; });
+    if (shards >= 3) break;
+    await wait(100);
+  }
+  const helm = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    g.smokeGolem.dead = true; for (const x of g.enemies) if (x.risen && x.type === 'shardling') x.dead = true;
+    const m = S.spawnEnemy(g, 'miner', h.x + 200, h.y); m.speed = 0; m.hp = m.maxHp = 1e4;
+    const c = g.stats.crit, mi = g.stats.might; g.stats.crit = -1; g.stats.might = 1;
+    let hp = m.hp; S.damageEnemy(g, m, 2, 0, 0, 0); const two = hp - m.hp;   // without the helmet a 2 stays a 2
+    hp = m.hp; S.damageEnemy(g, m, 1, 0, 0, 0); const one = hp - m.hp;     // the lightest blow still gets through
+    g.stats.crit = c; g.stats.might = mi; m.dead = true; return { two, one }; });
+  check('Хрустальный страж выбивает трёх осколышей, каска рудокопа гасит единицу урона', shards === 3 && helm.two === 1 && helm.one === 1, JSON.stringify({ shards, ...helm }));
+  // Барханный скорпион: close up he rears his tail and marks the sand where the hero will be if he keeps going (under
+  // him if he stands); the sting falls there after the windup and hurts harder than his bite. A hero who stepped off
+  // the mark is not touched; one who walks on into it is.
+  const sting = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, xn = g.xpNext, god = g.god;
+    for (const e of g.enemies) e.dead = true;
+    g.weapons.length = 0; g.spawnAcc = -1e9; g.xpNext = 1e9; g.hazards.length = 0; g.god = false;
+    const run = (stepOff, walk) => {
+      h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; h.moving = false;
+      const e = S.spawnEnemy(g, 'scorpion', h.x + 14, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; e.stingCd = 0;
+      const ex = e.x, ey = e.y, out = { up: false, mark: -1, ahead: 0, hit: false, lost: 0, sting: false };
+      for (let i = 0; i < 90; i++) {
+        const hp = h.hp; S.stepGame(g, 1 / 60, { x: 0, y: walk ? 1 : 0 }); e.x = ex; e.y = ey;   // he holds his ground; no bite while we look
+        const ev = g.events.slice(); g.events.length = 0;
+        if (ev.includes('stingup')) { out.up = true; out.mark = Math.round(Math.hypot(e.stx - h.x, e.sty - h.y)); out.ahead = Math.round(e.sty - h.y); if (stepOff) h.x -= 20; h.iframes = 0; }
+        if (ev.includes('stung')) { out.hit = true; out.lost = Math.round(hp - h.hp); }
+        if (ev.includes('sting')) { out.sting = true; break; }
+        if (!out.up) h.iframes = 1;   // the bite before he rears does not count
+      }
+      e.dead = true; return out;
+    };
+    const out = { stay: run(false), step: run(true), walk: run(false, true) };
+    g.weapons.push(...keep); g.spawnAcc = acc; g.xpNext = xn; g.god = god; h.hp = h.maxHp; h.iframes = 1;
+    return out;
+  });
+  check('Барханный скорпион бьёт жалом на упреждение: стоящего и идущего прямо задевает, отошедшего нет', sting.stay.up && sting.stay.mark <= 2 && sting.stay.hit && sting.stay.lost >= 12
+    && sting.step.up && sting.step.sting && !sting.step.hit && sting.walk.up && sting.walk.ahead >= 15 && sting.walk.hit, JSON.stringify(sting));
+
+  // Воронка: the sand sings, then the funnel drags the hero and walkers to its middle. A common foe there goes under whole,
+  // a bat flies on untouched; a hero who walks away gets out, one standing in the middle burns; filled in, it counts its catch
+  const funnel = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, C = S.CONFIG.funnel, foot = S.CONFIG.bog.foot;
+    const keep = g.weapons.slice(), acc = g.spawnAcc, xn = g.xpNext, god = g.god, fin = g.finale, k0 = g.kills;
+    for (const e of g.enemies) e.dead = true;
+    g.weapons.length = 0; g.spawnAcc = -1e9; g.xpNext = 1e9; g.hazards.length = 0; g.finale = false; g.god = true;
+    const seen = new Set(), step = (n, inp) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const ev of g.events) seen.add(ev); g.events.length = 0; } };
+    g.funnelT = g.t; step(1);
+    const f = g.funnel, out = { up: seen.has('funnelup') && !!f };
+    if (!f) return out;
+    f.x = h.x - 36; f.y = h.y + foot;   // its middle 36 to the left of the hero's feet
+    const dist = () => Math.round(Math.hypot(f.x - h.x, f.y - h.y - foot));
+    const sk = S.spawnEnemy(g, 'skeleton', f.x, f.y - 28); sk.speed = 0; sk.dmg = 0; sk.hp = sk.maxHp = 1e4;
+    const bat = S.spawnEnemy(g, 'bat', f.x + 4, f.y + 26); bat.speed = 0; bat.dmg = 0; bat.hp = bat.maxHp = 1e4;
+    const bx = bat.x, by = bat.y;
+    step(Math.ceil(C.warn * 60) + 2);
+    out.open = seen.has('funnel'); out.d0 = dist();
+    step(90); out.d1 = dist();                       // standing still: dragged in
+    out.sk = sk.dead; out.bat = !bat.dead && Math.round(Math.hypot(bat.x - bx, bat.y - by)) < 4;
+    step(90, { x: 1, y: 0 }); out.d2 = dist();       // walking away: out again
+    g.god = false; h.iframes = 0; h.dashT = 0; h.x = f.x; h.y = f.y - foot; h.hp = h.maxHp;
+    step(12); out.burnt = Math.round(h.maxHp - h.hp); out.burn = seen.has('funnelburn');
+    g.god = true; h.x = f.x + 80; bat.dead = true;
+    step(Math.ceil(C.dur * 60));
+    out.shut = seen.has('funnelshut') && !g.funnel; out.ev = g.funnelEv; out.kills = g.kills - k0;
+    g.weapons.push(...keep); g.spawnAcc = acc; g.xpNext = xn; g.god = god; g.finale = fin; g.funnelT = 1e9; h.hp = h.maxHp; h.iframes = 1;
+    return out;
+  });
+  check('Воронка тянет героя и пеших врагов к середине и глотает их, мышь не трогает, ушедшего отпускает, в середине жжёт', funnel.up && funnel.open
+    && funnel.d0 >= 34 && funnel.d0 - funnel.d1 >= 10 && funnel.d2 > funnel.d1 + 20 && funnel.sk && funnel.bat && funnel.burn && funnel.burnt >= 5
+    && funnel.shut && funnel.ev === 1 && funnel.kills >= 1, JSON.stringify(funnel));
+
+  // Перо буревестника: offered only after three dashes; with three of it the dash is back 45% sooner and cuts each foe on
+  // its way once, throwing it aside. A foe off its line is not touched, and without the feather the dash cuts no one
+  const feather = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, D = S.CONFIG.dash;
+    const keep = g.weapons.slice(), acc = g.spawnAcc, god = g.god, crit = g.stats.crit;
+    for (const e of g.enemies) e.dead = true;
+    g.weapons.length = 0; g.spawnAcc = -1e9; g.god = true; g.hazards.length = 0; g.funnel = null; g.funnelT = 1e9;
+    const run = () => {
+      g.dashCd = 0; h.dashT = 0; g.stats.crit = -1;
+      const foe = (dx, dy) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.dmg = 0; return e; };
+      const on = foe(20, 0), on2 = foe(34, 3), off = foe(22, 30), y0 = on.y;
+      S.stepGame(g, 1 / 60, { x: 1, y: 0, dash: true });
+      for (let i = 0; i < 20; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const out = { cd: Math.round(g.dashMax * 100) / 100, on: 1e4 - on.hp, on2: 1e4 - on2.hp, off: 1e4 - off.hp, aside: Math.round(Math.abs(on.y - y0)) };
+      on.dead = on2.dead = off.dead = true; g.events.length = 0; return out;
+    };
+    const plain = run();
+    const pas = g.passives, d0 = g.dashes, offered = n => { g.dashes = n; return S.getUpgradeChoices(g, 99).some(c => c.id === 'feather'); };
+    g.passives = {}; const early = offered(2), later = offered(3);   // only for one who dashes
+    g.passives = { might: 1, haste: 1, tome: 1, heart: 1 }; const full = offered(3);   // and it takes no item slot:
+    g.passives = { feather: 1, might: 1, haste: 1, tome: 1 }; const room = S.getUpgradeChoices(g, 99).some(c => c.id === 'heart');   // four others fit beside it
+    g.passives = pas; g.dashes = d0;
+    S.applyUpgrade(g, { kind: 'passive', id: 'feather', level: 3 });
+    const three = run();
+    S.applyUpgrade(g, { kind: 'passive', id: 'feather', level: 0 }); delete g.passives.feather;   // back as it was
+    g.weapons.push(...keep); g.spawnAcc = acc; g.god = god; g.stats.crit = crit; g.dashCd = 0; g.dashMax = 0;
+    return { plain, three, early, later, full, room, gone: !g.passives.feather };
+  });
+  check('Перо буревестника выпадает после трёх рывков и не занимает места, рывок с ним быстрее перезаряжается и рассекает врагов на пути, кроме стоящих в стороне', !feather.early && feather.later && feather.full && feather.room && feather.plain.cd === 6 && feather.plain.on === 0
+    && feather.three.cd === 3.3 && feather.three.on >= 40 && feather.three.on2 >= 40 && feather.three.off === 0 && feather.three.aside >= 3 && feather.gone, JSON.stringify(feather));
+
+  // Рудоед: goes for a gem lying about rather than the hero, swallows it, gets tougher and bigger; killed, he gives back
+  // half as much again, and no other glutton touches those gems
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    g.gems.length = 0;   // nothing else lying about for him to go for first
+    const e = S.spawnEnemy(g, 'gemeater', h.x + 95, h.y - 10); e.hp = e.maxHp = 1e4; e.dmg = 0; g.smokeEater = e;
+    g.gems.push({ x: h.x + 118, y: h.y - 10, v: 10, vx: 0, vy: 0, mag: false }); g.smokeGem = g.gems[g.gems.length - 1]; });
+  for (let i = 0; i < 30; i++) { if (await game(() => !!window.__sr.game.smokeEater.belly)) break; await wait(100); }
+  const eater = await game(() => { const S = window.__sr, g = S.game, e = g.smokeEater, h = g.hero;
+    const out = { belly: e.belly, hp: e.maxHp - 1e4, spr: e.spr, gone: !g.gems.includes(g.smokeGem) };
+    S.killEnemy(g, e);
+    const spat = g.gems.filter(x => x.spat);
+    out.back = Math.round(spat.reduce((a, x) => a + x.v, 0) * 1000) / 1000; out.n = spat.length;
+    const e2 = S.spawnEnemy(g, 'gemeater', e.x + 4, e.y); e2.hp = e2.maxHp = 1e4; e2.dmg = 0; e2.speed = 0; g.smokeEater2 = e2; g.smokeSpat = spat;
+    return out; });
+  await wait(500);
+  const left = await game(() => { const g = window.__sr.game, e2 = g.smokeEater2, n = g.smokeSpat.filter(x => g.gems.includes(x)).length;
+    e2.dead = true; g.gems = g.gems.filter(x => !x.spat); return { belly2: e2.belly || 0, spatLeft: n }; });
+  check('Рудоед глотает кристалл, растёт и крепнет, а убитый отдаёт в полтора раза больше', eater.gone && eater.belly === 10 && eater.hp === 30 && eater.spr === 'gemeater2'
+    && Math.abs(eater.back - 15) < 0.01 && eater.n >= 2 && left.spatLeft === eater.n, JSON.stringify({ ...eater, ...left }));
+
+  // Обвал: the roof cracks over the hero; a foe left under it is crushed, the hero who ran out is not hurt; the heap
+  // it leaves pushes the hero and walkers out of its oval while a bat flies over it
+  const cv0 = await game(() => { const g = window.__sr.game; g.caveT = g.t; return g.caveHits; });
+  let crack = null;
+  for (let i = 0; i < 20 && !crack; i++) {
+    await wait(50);
+    crack = await game(() => { const S = window.__sr, g = S.game, c = g.cave, h = g.hero; if (!c) return null;
+      const e = S.spawnEnemy(g, 'skeleton', c.x + 6, c.y - 4); e.speed = 0; e.hp = e.maxHp = 50; e.dmg = 0; g.smokeCrushed = e;
+      h.x = c.x + c.r + 30;   // ran out in time
+      return { r: c.r, warn: c.life }; });
+  }
+  for (let i = 0; i < 40; i++) { if (await game(() => !window.__sr.game.cave)) break; await wait(100); }
+  await game(() => { const S = window.__sr, g = S.game, m = g.mounds[g.mounds.length - 1], h = g.hero;
+    g.smokeCrush = { dead: g.smokeCrushed.dead, hits: g.caveHits, mounds: g.mounds.length };
+    const w = S.spawnEnemy(g, 'skeleton', m.x, m.y); w.speed = 0; w.dmg = 0; w.hp = w.maxHp = 1e4;
+    const b = S.spawnEnemy(g, 'bat', m.x, m.y); b.speed = 0; b.dmg = 0; b.hp = b.maxHp = 1e4;
+    g.smokeHeap = { w, b }; h.x = m.x + 1; h.y = m.y - window.__sr.CONFIG.bog.foot; });
+  await wait(60);   // a few frames: walkers are pushed out at once, while the bat has no time to drift off
+  const cave = await game(() => { const CONFIG = window.__sr.CONFIG, g = window.__sr.game, m = g.mounds[g.mounds.length - 1], h = g.hero, { w, b } = g.smokeHeap, q = CONFIG.cavein.squash;
+    const d = (x, y) => Math.round(Math.hypot(x - m.x, (y - m.y) / q));
+    const out = { ...g.smokeCrush, hero: d(h.x, h.y + CONFIG.bog.foot), walker: d(w.x, w.y + w.r * 0.6), bat: d(b.x, b.y), mr: m.r };
+    w.dead = true; b.dead = true; g.mounds.length = 0; g.caveT = 1e9; return out; });
+  check('обвал давит врагов под собой, не трогает убежавшего героя, а завал обходят', crack && cave.dead && cave.hits === cv0 && cave.mounds >= 1
+    && cave.hero >= cave.mr && cave.walker >= cave.mr && cave.bat < cave.mr, JSON.stringify({ crack, ...cave }));
+
+  // Пепельный червь: under the ash nothing reaches it; it marks the hero's spot, bursts out there and can be beaten while up
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;   // alone with it: other foes would draw the weapons away while it is up
+    for (const e of g.enemies) e.dead = true;
+    g.smokeAcc = g.spawnAcc; g.spawnAcc = -1e9;
+    const w = S.spawnEnemy(g, 'worm', h.x + 30, h.y); w.hp = w.maxHp = 1e4; g.smokeWorm = w; });
+  const wormSeen = { under: 0, hitUnder: false, warn: false, up: false, hitUp: false };
+  for (let i = 0; i < 80 && !wormSeen.hitUp; i++) {
+    const st = await game(() => { const g = window.__sr.game, w = g.smokeWorm;
+      return { state: w.state, under: !!w.under, hp: w.hp, max: w.maxHp }; });
+    if (st.under) { wormSeen.under++; if (st.hp < st.max) wormSeen.hitUnder = true; }
+    if (st.state === 'warn') wormSeen.warn = true;
+    if (st.state === 'up') { wormSeen.up = true; if (st.hp < st.max) wormSeen.hitUp = true; }
+    await wait(100);
+  }
+  await game(() => { const g = window.__sr.game; g.smokeWorm.dead = true; g.spawnAcc = g.smokeAcc; });
+  check('Пепельный червь: под пеплом неуязвим, выныривает по метке, наверху его бьют', wormSeen.under > 3 && !wormSeen.hitUnder && wormSeen.warn && wormSeen.up && wormSeen.hitUp,
+    JSON.stringify(wormSeen));
+
+  // Снежный йети: shows the lane, heaves, the ball grows as it rolls, flattens a foe in the way (not him) and bursts on the hero
+  const yeti = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    for (const e of g.enemies) e.dead = true;
+    g.hazards.length = 0; h.iframes = 0;
+    const y = S.spawnEnemy(g, 'yeti', h.x + 60, h.y); y.speed = 0; y.hp = y.maxHp = 1e4; y.rollCd = 0;
+    const t = S.spawnEnemy(g, 'troll', h.x + 30, h.y); t.speed = 0; t.hp = t.maxHp = 1e4;
+    const seen = { heave: false, aimLeft: false, roll: false, r0: 0, r1: 0, crushed: false, self: false, hit: false };
+    for (let i = 0; i < 400 && !seen.hit; i++) {
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      if (y.state === 'heave') { seen.heave = true; seen.aimLeft = y.cdx < -0.9; }
+      const z = g.hazards.find(z => z.kind === 'snowball' && !z.dead);
+      if (z) { seen.roll = true; seen.r0 = seen.r0 || z.r; seen.r1 = z.r; seen.crushed = z.hit.includes(t.id); seen.self = z.hit.includes(y.id); }
+      if (g.events.includes('snowhit')) seen.hit = true;
+      g.events.length = 0; t.x = h.x + 30; t.y = h.y;   // the troll stays put in the lane
+    }
+    y.dead = true; t.dead = true;
+    return seen; });
+  check('Снежный йети катит ком: тот растёт, давит врагов на пути и сбивает героя', yeti.heave && yeti.aimLeft && yeti.roll && yeti.r1 > yeti.r0 + 1 && yeti.crushed && !yeti.self && yeti.hit,
+    JSON.stringify(yeti));
+
+  // Болотный удильщик: shows the line, casts, the hook drags the hero to his maw; a dash tears free
+  const angler = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    for (const e of g.enemies) e.dead = true;
+    g.hazards.length = 0; h.iframes = 0; h.pullT = 0; g.dashCd = 0;
+    const acc = g.spawnAcc, xn = g.xpNext; g.spawnAcc = -1e9;   // no newcomer's bite (and its iframes) to let the hook pass through
+    const arms = g.weapons.slice(); g.weapons.length = 0;   // nor a blow knocking him off his line mid-cast, so the hook flies wide
+    const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;   // nor a ring, an elite or a guardian turning up
+    g.xpNext = 1e9; g.gems.length = 0;   // and no level-up, whose wave would clear the hook away
+    const a = S.spawnEnemy(g, 'angler', h.x + 60, h.y); a.speed = 0; a.hp = a.maxHp = 1e4; a.hookCd = 0;
+    const seen = { lure: false, hooked: false, landed: -1, freed: false, after: -1 };
+    const ax = a.x, ay = a.y;   // pinned: a nudge from a neighbour or a heap mid-windup would send the hook wide of a still hero
+    const run = (n, inp, stop) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp(i)); a.x = ax; a.y = ay; const ev = g.events.slice(); g.events.length = 0; if (a.state === 'lure') seen.lure = true; if (stop(ev)) return true; } return false; };
+    const still = () => ({ x: 0, y: 0 });
+    run(300, still, ev => { if (ev.includes('hooked')) seen.hooked = true; return seen.hooked && !(h.pullT > 0); });
+    seen.landed = Math.round(Math.hypot(a.x - h.x, a.y - h.y));
+    h.x -= 50; a.state = null; a.hookCd = 0; g.lastHook = -1e9; g.hazards.length = 0; h.iframes = 0; g.dashCd = 0;   // step back and let him cast again
+    let caught = false;
+    run(300, i => ({ x: 0, y: 0, dash: caught }), ev => { if (ev.includes('hooked')) { caught = true; return false; } if (ev.includes('unhook')) { seen.freed = true; return true; } return false; });
+    seen.after = Math.round(Math.hypot(a.x - h.x, a.y - h.y));
+    a.dead = true; g.hazards.length = 0; h.pullT = 0; g.spawnAcc = acc; g.xpNext = xn; [g.nextSwarm, g.nextElite, g.nextBoss] = nx; g.weapons.push(...arms);
+    return seen; });
+  check('Болотный удильщик подтягивает крючком, рывок срывает с крючка', angler.lure && angler.hooked && angler.landed <= 20 && angler.freed && angler.after > 30,
+    JSON.stringify(angler));
+  // Корнехват: a ring of root tips under the hero; standing in it, the roots hold him fast until a dash tears him free;
+  // stepping out of the ring before they shoot up, nothing happens
+  const roots = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    for (const e of g.enemies) e.dead = true;
+    g.hazards.length = 0; h.iframes = 0; h.snareT = 0; g.dashCd = 0; g.lastRoot = -99;
+    const acc = g.spawnAcc, xn = g.xpNext, keep = g.weapons.slice(); g.spawnAcc = -1e9; g.xpNext = 1e9; g.gems.length = 0; g.weapons.length = 0;
+    const r = S.spawnEnemy(g, 'rootling', h.x + 40, h.y); r.speed = 0; r.dmg = 7; r.hp = r.maxHp = 1e4; r.rootCd = 0;
+    const seen = { up: false, ring: false, snared: false, hurt: 0, held: -1, freed: false, moved: 0, missed: false, snared2: false };
+    const run = (n, inp, stop) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp(i)); const ev = g.events.slice(); g.events.length = 0;
+      if (r.state === 'root') seen.up = true; if (g.hazards.some(z => z.kind === 'roots' && !z.sprung)) seen.ring = true; if (stop(ev)) return true; } return false; };
+    run(240, () => ({ x: 0, y: 0 }), ev => { if (ev.includes('hurt')) seen.hurt++; if (ev.includes('snared')) { seen.snared = true; return true; } return false; });   // a god-mode hero only shows the blow by its event
+    const x0 = h.x; run(20, () => ({ x: 1, y: 0 }), () => false); seen.held = Math.round((h.x - x0) * 10) / 10;   // straining against the roots
+    const x1 = h.x; run(30, i => ({ x: 1, y: 0, dash: i === 0 }), ev => { if (ev.includes('unroot')) seen.freed = true; return false; }); seen.moved = Math.round(h.x - x1);
+    g.hazards.length = 0; r.state = null; r.rootCd = 0; g.lastRoot = -99; h.snareT = 0; h.x = r.x - 40;
+    let warned = false;   // next ring: walk off it as soon as the tips break the soil
+    run(240, () => ({ x: warned ? -1 : 0, y: 0 }), ev => { if (ev.includes('rootwarn')) warned = true; if (ev.includes('snared')) seen.snared2 = true; if (ev.includes('rootmiss')) { seen.missed = true; return true; } return false; });
+    r.dead = true; g.hazards.length = 0; h.snareT = 0; g.spawnAcc = acc; g.xpNext = xn; g.weapons.push(...keep);
+    return seen; });
+  check('Корнехват опутывает корнями, рывок вырывает, а сошедшего с круга не хватает', roots.up && roots.ring && roots.snared && roots.hurt > 0 && roots.held === 0 && roots.freed && roots.moved > 20 && roots.missed && !roots.snared2,
+    JSON.stringify(roots));
+
+  // Фонарь-обманка: asleep no weapon seeks it out; it wakes when the hero comes close or a hit lands; it spills gold
+  const mimic = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    for (const e of g.enemies) e.dead = true;
+    g.hazards.length = 0; g.projectiles.length = 0;
+    const m = S.spawnEnemy(g, 'mimic', h.x + 70, h.y - 45); m.sleep = true; m.state = 'sleep'; m.hp = m.maxHp = 1e4;
+    const seen = { asleep: false, woke: false, hitWakes: false, coins: 0 };
+    let targeted = false;
+    for (let i = 0; i < 90; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; if (g.projectiles.some(p => p.tgt === m.id)) targeted = true; }
+    seen.asleep = !targeted && (m.sleep ? m.hp === m.maxHp : m.hp < m.maxHp);   // nothing seeks it out; only a stray blow that lands (an axe, thorns) wakes it
+    if (!seen.asleep) seen.why = { targeted, sleep: m.sleep, hp: m.hp, weapons: g.weapons.map(w => w.id).join() };
+    const m3 = S.spawnEnemy(g, 'mimic', h.x - 50, h.y + 60); m3.sleep = true; m3.state = 'sleep'; m3.hp = m3.maxHp = 1e4;
+    h.x = m3.x - 12; h.y = m3.y;   // walk right up to a fresh one
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 }); seen.woke = !m3.sleep && m3.state === 'wake' && g.events.includes('mimic');
+    m3.dead = true; g.events.length = 0;
+    const m2 = S.spawnEnemy(g, 'mimic', h.x - 60, h.y + 40); m2.sleep = true; m2.state = 'sleep';
+    S.damageEnemy(g, m2, 1, 0, 0, 0); seen.hitWakes = !m2.sleep;
+    const before = g.pickups.filter(p => p.kind === 'coin').length;
+    S.killEnemy(g, m); seen.coins = g.pickups.filter(p => p.kind === 'coin').length - before;
+    m2.dead = true; g.events.length = 0;
+    return seen; });
+  check('Фонарь-обманка спит, пока не подойдёшь или не ударишь, и рассыпает золото', mimic.asleep && mimic.woke && mimic.hitWakes && mimic.coins >= 6,
+    JSON.stringify(mimic));
+
+  // 4. the end of the run banks gold, the bestiary and the armory
+  // (a level-up card left open would pause the run, so take it and keep new ones from coming)
+  if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }
+  await game(() => { const g = window.__sr.game; g.pendingLevels = 0; g.pendingChests = 0; g.gems.length = 0; g.pickups.length = 0; });
+  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
+  // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll
+  for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
+  check('экран итогов', await game(() => !!document.getElementById('againBtn')),
+    await game(() => JSON.stringify({ over: window.__sr.game && window.__sr.game.over, hp: window.__sr.game && window.__sr.game.hero.hp, cards: document.querySelectorAll('.card').length })));
+  const end = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
+  check('золото, бестиарий и оружейная пополнены', end.gold >= saved.gold + 25 && end.beasts.slime === 14 && end.arms.axe === 2,   // the abandoned run and the new one both held the axe
+    JSON.stringify({ gold: end.gold, slime: end.beasts.slime, axe: end.arms.axe }));
+  check('поручение дня выполнено, прогресс других записан', end.quests.list[0].done && !end.quests.list[1].done && end.quests.list[1].best > 1,
+    JSON.stringify(end.quests.list.map(q => [q.best, q.done])));
+  check('сохранённый забег удалён', await game(() => !localStorage.getItem('sr_run')));
+  check('забег записан в Летопись', end.runs.length === 3 && end.runs[0].r === 'dead' && end.runs[1].r === 'quit' && end.runs[0].h === 'warden' && end.recs.n === 5 && end.recs.maps.pass.runs === 5,
+    JSON.stringify({ runs: end.runs.length, first: end.runs[0], n: end.recs.n }));
+  await p.tap('#menuBtn'); await wait(300); await p.tap('#chronBtn'); await wait(300);
+  check('Летопись открывается', await game(() => document.querySelectorAll('.crow').length === 3 && document.querySelectorAll('.crec').length >= 4));
+  const hw = end.recs.heroes && end.recs.heroes.warden;   // the old save had no hero records: they are rebuilt from the kept runs
+  check('у героя свой счёт забегов и побед', hw && hw.runs === 3 && hw.wins === 1 && hw.best === 900 &&
+    await game(() => document.querySelectorAll('.crec.hero').length >= 8 && /победили Владыку 1 из \d/.test(document.body.textContent) && document.querySelectorAll('.crec.hero.won').length === 1),
+    JSON.stringify({ hw, cards: await game(() => document.querySelectorAll('.crec.hero').length) }));
+
+  check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
+  await browser.close();
+  console.log(failed ? `\nНе прошло проверок: ${failed}` : '\nВсе проверки прошли');
+  process.exit(failed);
+})().catch(e => { console.error(e); process.exit(99); });
