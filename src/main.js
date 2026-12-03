@@ -892,11 +892,23 @@ function showPause() {
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
       <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
     </div>
-    <button class="btn ghost" id="quitBtn">Заново</button>
+    <div class="row2">
+      <button class="btn ghost" id="endBtn">${game.endless ? 'Завершить ночь' : 'Завершить забег'}</button>
+      <button class="btn ghost" id="quitBtn">Заново</button>
+    </div>
   `, 'pause');
   $('resumeBtn').onclick = resume;
   bindToggles();
   $('quitBtn').onclick = () => game.daily ? startDaily() : startGame();   // the same hero, map and challenges (or the same daily)
+  // Завершить: the run ends here as if the hero had fallen (gold, records, the chronicle), but on the player's word.
+  // A first tap only asks again, so a stray finger cannot throw a long night away
+  let sure = 0;
+  $('endBtn').onclick = () => {
+    if (performance.now() - sure < 3000) { endRunNow(); return; }
+    sure = performance.now(); sfx.play('gem');
+    $('endBtn').textContent = 'Точно?'; $('endBtn').classList.add('warn');
+    setTimeout(() => { const b = $('endBtn'); if (b && performance.now() - sure >= 2900) { b.textContent = game.endless ? 'Завершить ночь' : 'Завершить забег'; b.classList.remove('warn'); } }, 3000);
+  };
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
     pauseTab = b.dataset.tab; sfx.play('gem');
     document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
@@ -993,6 +1005,13 @@ function startDaily() {
   startGame({ seed: d.seed, hero: d.hero, map: d.map, challenges: [d.chal], daily: key, dailyBonus: first });
 }
 
+function endRunNow() {
+  if (!game || game.over) return;
+  game.over = true; game.ended = true;
+  input.reset();
+  showGameOver();
+}
+
 function showGameOver() {
   mode = 'over';
   sfx.music('menu');
@@ -1015,13 +1034,14 @@ function showGameOver() {
     bankBeasts(game, meta); game.killsBy = {};
     bankArms(game, meta);
     const lookBefore = lookOpen(game.heroId);
-    bankChronicle(game, meta, chronicleEntry(game, won ? 'win' : night ? 'night' : 'dead', dayKey(), game.earned));
+    bankChronicle(game, meta, chronicleEntry(game, won ? 'win' : night ? 'night' : game.ended ? 'quit' : 'dead', dayKey(), game.earned));
     game.newLook = !lookBefore && lookOpen(game.heroId);   // the first win with this hero opens his second look
     game.banked = true; saveMeta();
   }
   openPanel(`
     ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>`
-      : night ? `<h2 class="dead">Ночь взяла своё</h2><p class="sub">Вечная ночь: ${fmt(game.t - game.endlessFrom)} после победы${game.lordsDown ? ` · Владыка пал ещё ${game.lordsDown} ${timesWord(game.lordsDown)}` : ''}</p>`
+      : night ? `${game.ended ? '<h2>Ночь позади</h2>' : '<h2 class="dead">Ночь взяла своё</h2>'}<p class="sub">Вечная ночь: ${fmt(game.t - game.endlessFrom)} после победы${game.lordsDown ? ` · Владыка пал ещё ${game.lordsDown} ${timesWord(game.lordsDown)}` : ''}</p>`
+      : game.ended ? `<h2>Забег окончен</h2><p class="sub">Золото и находки забега засчитаны</p>`
       : `<h2 class="dead">Ты пал</h2>`}
     <div class="stats">
       <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>

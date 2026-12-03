@@ -121,9 +121,10 @@ const META = {
   // Четырёхлистник: at its third level every choice deals four cards, and the hero tab shows the chance
   const cloverGate = await game(() => {   // offered only after a reroll or a banish
     const S = window.__sr, g = S.game, ru = g.rerollsUsed, bu = g.banishesUsed, seen = () => { let n = 0; for (let i = 0; i < 300; i++) n += S.getUpgradeChoices(g, 4).some(c => c.id === 'clover'); return n; };
+    const owned = g.passives.clover; delete g.passives.clover;   // the gate is for a clover not yet owned: the card taken above may have been it
     g.rerollsUsed = g.banishesUsed = 0; const before = seen();
     g.rerollsUsed = 1; const after = seen();
-    g.rerollsUsed = ru; g.banishesUsed = bu;
+    g.rerollsUsed = ru; g.banishesUsed = bu; if (owned) g.passives.clover = owned;
     return { before, after };
   });
   check('Четырёхлистник выпадает только после переброса или изгнания', cloverGate.before === 0 && cloverGate.after > 0, JSON.stringify(cloverGate));
@@ -1090,6 +1091,24 @@ const META = {
   check('у героя свой счёт забегов и побед', hw && hw.runs === 3 && hw.wins === 1 && hw.best === 900 &&
     await game(() => document.querySelectorAll('.crec.hero').length >= 8 && /победили Владыку 1 из \d/.test(document.body.textContent) && document.querySelectorAll('.crec.hero.won').length === 1),
     JSON.stringify({ hw, cards: await game(() => document.querySelectorAll('.crec.hero').length) }));
+
+  // Завершить ночь: after the win the night goes on; from the pause the player ends it on a second tap (the first only
+  // asks again), and it is banked like a fall: the results screen, the night's gold, the chronicle
+  await p.reload(); await wait(500); await noOmens();
+  await p.tap('#startBtn'); await wait(250); await p.tap('.hrow.sel .pick'); await wait(400);
+  await game(() => { const g = window.__sr.game; g.god = true; g.xpNext = 1e9; g.pendingLevels = 0; g.t = 900; g.won = true; });
+  for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('nightBtn'))); i++) await wait(250);
+  await p.tap('#nightBtn'); await wait(300);
+  const nightGold = await game(() => { const g = window.__sr.game; g.t += 120; g.gold = g.goldBanked + 40; return JSON.parse(localStorage.getItem('sr_meta')).gold; });
+  await p.tap('#pauseBtn'); await wait(300);
+  const endLabel = await game(() => document.getElementById('endBtn').textContent);
+  await p.tap('#endBtn'); await wait(200);
+  const endAsk = await game(() => ({ over: window.__sr.game.over, txt: document.getElementById('endBtn').textContent }));
+  await p.tap('#endBtn'); await wait(400);
+  const ended = await game(() => ({ h2: (document.querySelector('#panel h2') || {}).textContent, again: !!document.getElementById('againBtn'), run: !!localStorage.getItem('sr_run'), meta: JSON.parse(localStorage.getItem('sr_meta')) }));
+  check('«Завершить ночь»: второе нажатие кончает ночь экраном итогов, золото ночи и Летопись засчитаны',
+    endLabel === 'Завершить ночь' && !endAsk.over && /Точно/.test(endAsk.txt) && ended.h2 === 'Ночь позади' && ended.again && !ended.run && ended.meta.gold >= nightGold + 40 && ended.meta.runs[0].r === 'night',
+    JSON.stringify({ endLabel, endAsk, h2: ended.h2, again: ended.again, run: ended.run, nightGold, gold: ended.meta.gold, r: ended.meta.runs[0] && ended.meta.runs[0].r }));
 
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();
