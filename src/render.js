@@ -1611,7 +1611,30 @@ function createRenderer(canvas) {
       }
     }
     for (const f of s.fx) {
-      if (f.type === 'mend') {   // a healed foe: pink crosses float up off it
+      if (f.type === 'tongue') {   // a tongue of the holy flame lashing out past the circle: shoots out, then falls back
+        const k = f.t / f.life, out = Math.min(1, k / 0.35), fade = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+        const x0 = X(f.x), y0 = Y(f.y) + 2, x1 = X(f.tx), y1 = Y(f.ty) - 2, len = Math.hypot(x1 - x0, y1 - y0) || 1;
+        const nx = -(y1 - y0) / len, ny = (x1 - x0) / len, col = f.phx ? ['#7a1236', '#d2304a', '#ff7a5a', '#ffd27a'] : ['#6e180c', '#ff7a24', '#ffc54a', '#fff3b8'];
+        const steps = Math.ceil(len), reach = out * (k < 0.6 ? 1 : 1 - (k - 0.6) * 1.2), lit = Math.floor(f.t * 30);
+        l.globalAlpha = fade;
+        l.globalCompositeOperation = 'lighter';   // a warm glow along the tongue
+        for (let i = 0; i <= steps * reach; i += 6) { const q = i / steps; glow(Math.round(x0 + (x1 - x0) * q), Math.round(y0 + (y1 - y0) * q), 7 - q * 3, f.phx ? 'rgba(255,80,110,A)' : 'rgba(255,150,50,A)', 0.35 * fade); }
+        l.globalCompositeOperation = 'source-over';
+        const pts = [];
+        for (let i = 0; i <= steps * reach; i++) {
+          const q = i / steps, wob = Math.sin(q * 8 + f.t * 40 + (f.seed || 0)) * 3 * q * (1 - q) * 2;
+          pts.push([Math.round(x0 + (x1 - x0) * q + nx * wob), Math.round(y0 + (y1 - y0) * q + ny * wob), q < 0.3 ? 4 : q < 0.6 ? 3 : 2]);
+        }
+        l.fillStyle = col[0]; for (const [px, py, w] of pts) l.fillRect(px - (w >> 1) - 1, py - (w >> 1) - 1, w + 2, w + 2);   // dark rim first
+        for (const [px, py, w] of pts) { l.fillStyle = col[1]; l.fillRect(px - (w >> 1), py - (w >> 1), w, w); }
+        pts.forEach(([px, py, w], i) => { if (w > 2) { l.fillStyle = col[(i + lit) % 5 < 2 ? 3 : 2]; l.fillRect(px - (w >> 1) + 1, py - (w >> 1) + 1, w - 2, w - 2); } else if ((i + lit) % 3 === 0) { l.fillStyle = col[2]; l.fillRect(px, py, 1, 1); } });
+        if (out >= 1 && k < 0.6) {   // it bites: a burst at the tip
+          l.globalCompositeOperation = 'lighter'; glow(x1, y1, 9, f.phx ? 'rgba(255,90,110,A)' : 'rgba(255,170,60,A)', 0.55 * (1 - k / 0.6)); l.globalCompositeOperation = 'source-over';
+          l.fillStyle = col[3];
+          for (let i = 0; i < 4; i++) { const a = i * 1.57 + f.t * 9; l.fillRect(Math.round(x1 + Math.cos(a) * (2 + k * 8)), Math.round(y1 + Math.sin(a) * (2 + k * 8) * 0.7), 1, 1); }
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'mend') {   // a healed foe: pink crosses float up off it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - f.r * PPU;
         l.globalAlpha = 1 - k * k;
         for (let i = 0; i < 3; i++) {

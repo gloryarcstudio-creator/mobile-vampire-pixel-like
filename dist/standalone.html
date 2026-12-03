@@ -473,13 +473,13 @@ const WEAPONS = {
   aura: {
     name: 'Святое пламя', icon: 'iAura', max: 6,
     desc: 'Огненный круг жжёт врагов вокруг и поджигает их. Сгоревший враг перекидывает огонь на соседей.',
-    base: { dmg: 9, radius: 28, tick: 0.5, burn: 2 },
+    base: { dmg: 9, radius: 28, tick: 0.5, burn: 2, flares: 0 },   // `flares`: tongues of flame that lash out past the circle
     levels: [
       { text: 'Круг шире', mod: { radius: 5 } },
       { text: '+4 урона', mod: { dmg: 4 } },
       { text: 'Жжёт чаще', mod: { tick: -0.1 } },
       { text: 'Круг шире', mod: { radius: 6 } },
-      { text: '+5 урона и шире', mod: { dmg: 5, radius: 5 } },
+      { text: '+5 урона, круг шире, и раз в секунду пламя хлещет языком за круг', mod: { dmg: 5, radius: 5, flares: 1 } },
     ],
   },
   lightning: {
@@ -603,8 +603,8 @@ const WEAPONS_EVOLVED = {
   },
   phoenix: {
     name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
-    desc: 'Широкий круг огня жжёт чаще, поджигает надолго и лечит героя, пока кого-то жжёт.',
-    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6, burn: 3 },
+    desc: 'Широкий круг огня жжёт чаще, поджигает надолго, хлещет двумя языками за круг и лечит героя, пока кого-то жжёт.',
+    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6, burn: 3, flares: 2 },
   },
   wrath: {
     name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,
@@ -3658,6 +3658,7 @@ function weaponStats(id, level, extra = 0) {
     for (const k in m) st[k] += m[k];
   }
   if (extra && st.count !== undefined) st.count += extra;
+  else if (extra && st.flares !== undefined) st.flares += extra;   // the holy flame has no count: the mirror gives it tongues
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution
@@ -5132,6 +5133,7 @@ function weaponSystem(s, dt) {
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
+        if (ws.flares > 0 && (w.flareT = (w.flareT ?? FLARE.first) - dt) <= 0) flareLash(s, w, ws);
         w.tick -= dt;
         if (w.tick > 0) break;
         w.tick = Math.max(0.15, ws.tick);
@@ -5320,6 +5322,28 @@ function burnSystem(s, dt) {
     damageEnemy(s, e, e.burnDmg, 0, 0, 0);
   }
   s.dmgSrc = null;
+}
+
+// Языки пламени: every `every` s (Песочные часы shorten it) the holy flame lashes `flares` tongues at the foes nearest
+// to it just outside the circle, out to `reach` times its radius: `dmg` of a tick, and they catch fire
+const FLARE = { first: 0.6, every: 1.0, reach: 1.9, dmg: 1.5, kb: 45 };
+function flareLash(s, w, ws) {
+  const h = s.hero, st = s.stats, R0 = w.radius, R1 = R0 * FLARE.reach, list = [];
+  w.flareT = FLARE.every * st.cd;
+  forEnemiesNear(s, h.x, h.y, R1, e => {
+    if (e.prop || e.sleep) return;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (d > R0 * 0.85 && d <= R1 + e.r) list.push([d, e]);
+  });
+  if (!list.length) { w.flareT = 0.15; return; }
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [d, e] of list.slice(0, ws.flares)) {
+    const ux = (e.x - h.x) / (d || 1), uy = (e.y - h.y) / (d || 1);
+    addFx(s, { type: 'tongue', x: h.x + ux * R0, y: h.y + uy * R0, tx: e.x, ty: e.y, phx: w.id === 'phoenix', t: 0, life: 0.32, seed: e.id });
+    damageEnemy(s, e, ws.dmg * FLARE.dmg, ux, uy, FLARE.kb);
+    if (ws.burn && !e.dead) { e.burnT = ws.burn; e.burnDmg = ws.dmg * BURN.k; e.burnSrc = w.id; }
+  }
+  s.events.push('flare');
 }
 
 // `shock`: the blow's wave rolls on to `r` times the circle and hits whoever it reaches outside it for `dmg` of the blow
@@ -7756,7 +7780,30 @@ function createRenderer(canvas) {
       }
     }
     for (const f of s.fx) {
-      if (f.type === 'mend') {   // a healed foe: pink crosses float up off it
+      if (f.type === 'tongue') {   // a tongue of the holy flame lashing out past the circle: shoots out, then falls back
+        const k = f.t / f.life, out = Math.min(1, k / 0.35), fade = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+        const x0 = X(f.x), y0 = Y(f.y) + 2, x1 = X(f.tx), y1 = Y(f.ty) - 2, len = Math.hypot(x1 - x0, y1 - y0) || 1;
+        const nx = -(y1 - y0) / len, ny = (x1 - x0) / len, col = f.phx ? ['#7a1236', '#d2304a', '#ff7a5a', '#ffd27a'] : ['#6e180c', '#ff7a24', '#ffc54a', '#fff3b8'];
+        const steps = Math.ceil(len), reach = out * (k < 0.6 ? 1 : 1 - (k - 0.6) * 1.2), lit = Math.floor(f.t * 30);
+        l.globalAlpha = fade;
+        l.globalCompositeOperation = 'lighter';   // a warm glow along the tongue
+        for (let i = 0; i <= steps * reach; i += 6) { const q = i / steps; glow(Math.round(x0 + (x1 - x0) * q), Math.round(y0 + (y1 - y0) * q), 7 - q * 3, f.phx ? 'rgba(255,80,110,A)' : 'rgba(255,150,50,A)', 0.35 * fade); }
+        l.globalCompositeOperation = 'source-over';
+        const pts = [];
+        for (let i = 0; i <= steps * reach; i++) {
+          const q = i / steps, wob = Math.sin(q * 8 + f.t * 40 + (f.seed || 0)) * 3 * q * (1 - q) * 2;
+          pts.push([Math.round(x0 + (x1 - x0) * q + nx * wob), Math.round(y0 + (y1 - y0) * q + ny * wob), q < 0.3 ? 4 : q < 0.6 ? 3 : 2]);
+        }
+        l.fillStyle = col[0]; for (const [px, py, w] of pts) l.fillRect(px - (w >> 1) - 1, py - (w >> 1) - 1, w + 2, w + 2);   // dark rim first
+        for (const [px, py, w] of pts) { l.fillStyle = col[1]; l.fillRect(px - (w >> 1), py - (w >> 1), w, w); }
+        pts.forEach(([px, py, w], i) => { if (w > 2) { l.fillStyle = col[(i + lit) % 5 < 2 ? 3 : 2]; l.fillRect(px - (w >> 1) + 1, py - (w >> 1) + 1, w - 2, w - 2); } else if ((i + lit) % 3 === 0) { l.fillStyle = col[2]; l.fillRect(px, py, 1, 1); } });
+        if (out >= 1 && k < 0.6) {   // it bites: a burst at the tip
+          l.globalCompositeOperation = 'lighter'; glow(x1, y1, 9, f.phx ? 'rgba(255,90,110,A)' : 'rgba(255,170,60,A)', 0.55 * (1 - k / 0.6)); l.globalCompositeOperation = 'source-over';
+          l.fillStyle = col[3];
+          for (let i = 0; i < 4; i++) { const a = i * 1.57 + f.t * 9; l.fillRect(Math.round(x1 + Math.cos(a) * (2 + k * 8)), Math.round(y1 + Math.sin(a) * (2 + k * 8) * 0.7), 1, 1); }
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'mend') {   // a healed foe: pink crosses float up off it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - f.r * PPU;
         l.globalAlpha = 1 - k * k;
         for (let i = 0; i < 3; i++) {
@@ -8291,6 +8338,7 @@ function createAudio() {
     wardbreak:[200, () => { [2093, 1568, 1175, 880].forEach((f, i) => tone(f, f * 0.9, 0.08, 'triangle', 0.035, i * 0.03)); }],   // a ward shatters
     wardup:  [400, () => { tone(600, 1400, 0.3, 'sine', 0.02); }],
     burst:   [300, () => { tone(260, 60, 0.3, 'square', 0.05); tone(1800, 400, 0.25, 'sawtooth', 0.02, 0.02); }],
+    flare:   [250, () => { tone(180, 620, 0.12, 'sawtooth', 0.022); tone(900, 300, 0.1, 'triangle', 0.02, 0.03); }],   // a tongue of flame lashing out
     mendup:  [400, () => { tone(523, 784, 0.5, 'sine', 0.03); tone(659, 988, 0.5, 'sine', 0.018, 0.05); }],   // a healer gathering light
     mend:    [400, () => { tone(1047, 1047, 0.35, 'triangle', 0.04); tone(1319, 1319, 0.45, 'triangle', 0.03, 0.08); tone(1568, 1568, 0.5, 'sine', 0.02, 0.16); }],   // and the chime as it heals
     call:    [500, () => { tone(147, 147, 0.22, 'square', 0.035); tone(196, 196, 0.32, 'square', 0.035, 0.2); }],   // a leader's horn

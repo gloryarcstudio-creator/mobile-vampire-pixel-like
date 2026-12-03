@@ -92,6 +92,7 @@ function weaponStats(id, level, extra = 0) {
     for (const k in m) st[k] += m[k];
   }
   if (extra && st.count !== undefined) st.count += extra;
+  else if (extra && st.flares !== undefined) st.flares += extra;   // the holy flame has no count: the mirror gives it tongues
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution
@@ -1566,6 +1567,7 @@ function weaponSystem(s, dt) {
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
+        if (ws.flares > 0 && (w.flareT = (w.flareT ?? FLARE.first) - dt) <= 0) flareLash(s, w, ws);
         w.tick -= dt;
         if (w.tick > 0) break;
         w.tick = Math.max(0.15, ws.tick);
@@ -1754,6 +1756,28 @@ function burnSystem(s, dt) {
     damageEnemy(s, e, e.burnDmg, 0, 0, 0);
   }
   s.dmgSrc = null;
+}
+
+// Языки пламени: every `every` s (Песочные часы shorten it) the holy flame lashes `flares` tongues at the foes nearest
+// to it just outside the circle, out to `reach` times its radius: `dmg` of a tick, and they catch fire
+const FLARE = { first: 0.6, every: 1.0, reach: 1.9, dmg: 1.5, kb: 45 };
+function flareLash(s, w, ws) {
+  const h = s.hero, st = s.stats, R0 = w.radius, R1 = R0 * FLARE.reach, list = [];
+  w.flareT = FLARE.every * st.cd;
+  forEnemiesNear(s, h.x, h.y, R1, e => {
+    if (e.prop || e.sleep) return;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (d > R0 * 0.85 && d <= R1 + e.r) list.push([d, e]);
+  });
+  if (!list.length) { w.flareT = 0.15; return; }
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [d, e] of list.slice(0, ws.flares)) {
+    const ux = (e.x - h.x) / (d || 1), uy = (e.y - h.y) / (d || 1);
+    addFx(s, { type: 'tongue', x: h.x + ux * R0, y: h.y + uy * R0, tx: e.x, ty: e.y, phx: w.id === 'phoenix', t: 0, life: 0.32, seed: e.id });
+    damageEnemy(s, e, ws.dmg * FLARE.dmg, ux, uy, FLARE.kb);
+    if (ws.burn && !e.dead) { e.burnT = ws.burn; e.burnDmg = ws.dmg * BURN.k; e.burnSrc = w.id; }
+  }
+  s.events.push('flare');
 }
 
 // `shock`: the blow's wave rolls on to `r` times the circle and hits whoever it reaches outside it for `dmg` of the blow

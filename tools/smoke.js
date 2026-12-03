@@ -310,6 +310,27 @@ const META = {
     return out;
   });
   check('Заклинатель бурь: молния перескакивает на двоих в полную силу', storm.plain.hurt === 1 && storm.gift.hurt === 3 && storm.gift.ratio >= 0.8, JSON.stringify(storm));   // hits vary ±10%; a plain jump is 70%
+  // Языки пламени: the holy flame at its last level lashes a tongue past the circle; the mirror adds a tongue
+  const tongue = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    const run = extra => {
+      for (const e of g.enemies) e.dead = true;
+      g.spawnAcc = -1e9; g.projectiles.length = 0; g.stats.amount = extra; g.stats.area = 1; g.stats.cd = 1;
+      g.weapons.length = 0; for (let L = 1; L <= 6; L++) S.applyUpgrade(g, { kind: 'weapon', id: 'aura', level: L });
+      const w = g.weapons[0];
+      const foes = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + 0.3, e = S.spawnEnemy(g, 'skeleton', h.x + Math.cos(a) * 62, h.y + Math.sin(a) * 62); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; });
+      let lashes = 0;
+      for (let i = 0; i < 60 * 0.75; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); lashes += g.events.filter(x => x === 'flare').length; g.events.length = 0; }
+      const out = { flares: w.st.flares, lashes, hurt: foes.filter(e => e.hp < e.maxHp).length, lit: foes.filter(e => e.burnT > 0).length, fx: g.fx.some(f => f.type === 'tongue') };
+      for (const e of foes) e.dead = true;
+      return out;
+    };
+    const out = { plain: run(0), mirror: run(1) };
+    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Святое пламя: язык хлещет за круг и поджигает, зеркало даёт второй', tongue.plain.flares === 1 && tongue.plain.lashes === 1 && tongue.plain.hurt === 1 && tongue.plain.lit === 1 && tongue.plain.fx
+    && tongue.mirror.flares === 2 && tongue.mirror.hurt === 2, JSON.stringify(tongue));
   // Зеркало-двойник: one more arrow in a volley (and one more wolf) per level; the weapons already held get it too
   const twin = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, pas = { ...g.passives }, st = { ...g.stats };

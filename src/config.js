@@ -113,13 +113,13 @@ const WEAPONS = {
   aura: {
     name: 'Святое пламя', icon: 'iAura', max: 6,
     desc: 'Огненный круг жжёт врагов вокруг и поджигает их. Сгоревший враг перекидывает огонь на соседей.',
-    base: { dmg: 9, radius: 28, tick: 0.5, burn: 2 },
+    base: { dmg: 9, radius: 28, tick: 0.5, burn: 2, flares: 0 },   // `flares`: tongues of flame that lash out past the circle
     levels: [
       { text: 'Круг шире', mod: { radius: 5 } },
       { text: '+4 урона', mod: { dmg: 4 } },
       { text: 'Жжёт чаще', mod: { tick: -0.1 } },
       { text: 'Круг шире', mod: { radius: 6 } },
-      { text: '+5 урона и шире', mod: { dmg: 5, radius: 5 } },
+      { text: '+5 урона, круг шире, и раз в секунду пламя хлещет языком за круг', mod: { dmg: 5, radius: 5, flares: 1 } },
     ],
   },
   lightning: {
@@ -243,8 +243,8 @@ const WEAPONS_EVOLVED = {
   },
   phoenix: {
     name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
-    desc: 'Широкий круг огня жжёт чаще, поджигает надолго и лечит героя, пока кого-то жжёт.',
-    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6, burn: 3 },
+    desc: 'Широкий круг огня жжёт чаще, поджигает надолго, хлещет двумя языками за круг и лечит героя, пока кого-то жжёт.',
+    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6, burn: 3, flares: 2 },
   },
   wrath: {
     name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,
