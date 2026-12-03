@@ -64,6 +64,7 @@ function createRenderer(canvas) {
     W = Math.ceil(dw / scale); H = Math.ceil(dh / scale);
     canvas.width = W; canvas.height = H;
     canvas.style.width = (W * scale / dpr) + 'px'; canvas.style.height = (H * scale / dpr) + 'px';
+    dark = document.createElement('canvas'); dark.width = W; dark.height = H; dctx = dark.getContext('2d');
     vignette = document.createElement('canvas'); vignette.width = W; vignette.height = H;
     const v = vignette.getContext('2d');
     const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.62);
@@ -107,6 +108,30 @@ function createRenderer(canvas) {
     l.globalAlpha = ga;
   }
 
+  // Night lighting. After dusk a darkness layer covers the field and light pools are cut out of
+  // it: the hero's torch, fire, magic, gems, chests, glowing foes. Pools are banded with an
+  // ordered dither so they read as pixel art, and cached per radius.
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const lightCache = new Map();
+  function lightSprite(r) {
+    let c = lightCache.get(r);
+    if (c) return c;
+    if (lightCache.size > 96) lightCache.clear();
+    const n = r * 2;
+    c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'), img = g.createImageData(n, n), D = img.data;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x + 0.5 - r, (y + 0.5 - r) / 0.8) / r;    // a little flattened, lying on the ground
+      if (d >= 1) continue;
+      const band = Math.min(3, Math.floor(3 * Math.pow(1 - d, 0.75) + BAYER[(y & 3) * 4 + (x & 3)] / 16));
+      D[(y * n + x) * 4 + 3] = band * 85;
+    }
+    g.putImageData(img, 0, 0);
+    lightCache.set(r, c);
+    return c;
+  }
+  let dark = null, dctx = null, dawnAt = null;
+
   // outlined 3x5 digit glyphs, cached per colour and size
   const glyphCache = new Map();
   function glyph(ch, color, k) {
@@ -147,11 +172,14 @@ function createRenderer(canvas) {
     // ground
     const G = ground(s.mapId || 'forest'), DECOR = G.look.decor;
     l.save(); l.translate(-camX, -camY); l.fillStyle = G.pat; l.fillRect(camX, camY, W, H); l.restore();
-    const PC = 120;
+    const PC = 120, glowSpots = [];
     for (let cx = Math.floor(camX / PC) - 1; cx <= Math.floor((camX + W) / PC) + 1; cx++)
       for (let cy = Math.floor(camY / PC) - 1; cy <= Math.floor((camY + H) / PC) + 1; cy++) {
         const r = hash(cx * 3 + 1, cy * 5 + 2);
-        if (r < 0.55) spr(G.look.patch, r < 0.3 ? 0 : 1, cx * PC + hash(cx, cy + 7) * PC - camX, cy * PC + hash(cx + 3, cy) * PC - camY);
+        if (r >= 0.55) continue;
+        const px = cx * PC + hash(cx, cy + 7) * PC - camX, py = cy * PC + hash(cx + 3, cy) * PC - camY;
+        spr(G.look.patch, r < 0.3 ? 0 : 1, px, py);
+        if (G.look.patchGlow) glowSpots.push(px, py, r < 0.3 ? 0 : 1);   // magma pools light up the night
       }
     const C = 44;
     for (let cx = Math.floor(camX / C) - 1; cx <= Math.floor((camX + W) / C) + 1; cx++)
@@ -207,6 +235,27 @@ function createRenderer(canvas) {
       l.fillStyle = 'rgba(235,248,255,0.9)'; l.beginPath(); l.ellipse(cx - R * 0.3, cy - R * 0.2, R * 0.35, R * 0.12, -0.3, 0, Math.PI * 2); l.fill();
       const gl = (Math.floor(s.t * 3 + z.x) % 4);
       l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx + R * 0.35 - gl), Math.round(cy - 2), 1, 1); l.fillRect(Math.round(cx - R * 0.5 + gl), Math.round(cy + 3), 1, 1);
+      l.globalAlpha = 1;
+    }
+
+    // smouldering patches left by fire beetles: scorched ground, flickering embers, small flames
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'ember') continue;
+      const cx = X(z.x), cy = Y(z.y), R = z.r * PPU;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.globalAlpha = Math.max(0, Math.min(1, z.t / 0.2, (z.life - z.t) / 0.6));
+      l.fillStyle = 'rgba(28,10,8,0.55)'; l.beginPath(); l.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = 'rgba(232,80,26,0.32)'; l.beginPath(); l.ellipse(cx, cy, R * 0.72, R * 0.42, 0, 0, Math.PI * 2); l.fill();
+      const rng = makeRng(Math.floor(z.seed * 1e6) + Math.floor(s.t * 10));
+      for (let k = 0; k < 7; k++) {
+        const a = rng() * 6.283, d = Math.sqrt(rng()) * R * 0.85;
+        l.fillStyle = k % 3 ? '#ffa030' : '#ffe890';
+        l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6), 1, 1);
+      }
+      for (let k = 0; k < 3; k++) {
+        const a = z.seed * 6.283 + k * 2.1;
+        spr('flame', Math.floor(s.t * 10 + k), cx + Math.cos(a) * R * 0.45, cy + Math.sin(a) * R * 0.25 - 3);
+      }
       l.globalAlpha = 1;
     }
 
@@ -304,7 +353,7 @@ function createRenderer(canvas) {
       spr(d.sprite, afr, sx + jit, sy + bob, flip, a.flash > 0, d.ghost ? 0.85 : undefined);
       if (a.state === 'cast') {
         const k = 1 - a.stateT / (d.ranged || d.lord).windup;
-        const ox = d.lord ? 14 : 6, oy = d.lord ? -21 : -10;
+        const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), 'rgba(255,60,110,A)', 0.5 + k * 0.4);
         l.globalCompositeOperation = 'source-over';
@@ -350,9 +399,65 @@ function createRenderer(canvas) {
       }
     }
 
-    // dusk: the world darkens as the late game sets in; enemy orbs stay bright on top
-    const duskK = s.won ? 0 : Math.max(0, Math.min(1, (s.t / 60 - CONFIG.late.from) / 4));
-    if (duskK > 0) { l.fillStyle = `rgba(24,12,64,${(duskK * 0.24).toFixed(3)})`; l.fillRect(0, 0, W, H); }
+    // time of day: golden hour for two minutes before dusk, then night falls over four minutes
+    // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
+    {
+      const m = s.t / 60, L = CONFIG.late.from, look = G.look;
+      if (s.won) { if (dawnAt === null) dawnAt = now; } else dawnAt = null;
+      const dawn = dawnAt === null ? 1 : Math.max(0, 1 - (now - dawnAt) / 1.5);
+      const nightK = Math.max(0, Math.min(1, (m - L) / 4)) * dawn;
+      const goldK = Math.max(0, Math.min(1, (m - L + 2) / 2)) * (1 - nightK) * dawn;
+      if (goldK > 0) {
+        l.globalCompositeOperation = 'soft-light';
+        l.fillStyle = `rgba(${look.sunset},${(goldK * 0.75).toFixed(3)})`; l.fillRect(0, 0, W, H);
+        l.globalCompositeOperation = 'source-over';
+      }
+      const darkA = nightK * (s.finale ? 0.54 : 0.46);
+      if (darkA > 0.01) {
+        const d = dctx;
+        d.globalCompositeOperation = 'copy'; d.globalAlpha = 1;
+        d.fillStyle = `rgba(${look.night},${darkA.toFixed(3)})`; d.fillRect(0, 0, W, H);
+        d.globalCompositeOperation = 'destination-out';
+        let budget = 90;                                                     // caps the cost in a crowded late game
+        const light = (x, y, r, a) => {
+          r = Math.max(4, Math.round(r / 2) * 2);
+          if (budget <= 0 || a <= 0 || x < -r || y < -r || x > W + r || y > H + r) return;
+          budget--; d.globalAlpha = Math.min(1, a);
+          d.drawImage(lightSprite(r), Math.round(x) - r, Math.round(y) - r);
+        };
+        const hx = X(h.x), hy = Y(h.y) + 4;
+        light(hx, hy, 80 + (Math.floor(now * 7) % 3) * 2, 1);                    // the hero's own torch
+        for (const w of s.weapons) {
+          const k = WEAPONS[w.id].kind || w.id;
+          if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
+          if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
+        }
+        for (const z of s.hazards) if (!z.dead && z.kind) light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
+        for (const e of s.enemies) {
+          const ed = ENEMIES[e.type];
+          if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
+          else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
+          else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
+        }
+        for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'magnet' ? 18 : 10, p.kind === 'chest' ? 0.85 : 0.5);
+        for (const p of s.projectiles) {
+          if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
+          else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
+          else if (p.kind === 'thorn') light(X(p.x), Y(p.y), p.r * PPU, 0.15);
+          else light(X(p.x), Y(p.y), 10, 0.35);
+        }
+        for (const f of s.fx) {
+          if (f.type === 'zap') light(X(f.x), Y(f.y), 40, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
+        }
+        d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
+        l.drawImage(dark, 0, 0);
+        l.globalCompositeOperation = 'lighter';                               // warm flicker around the torch
+        glow(hx, hy - 2, 44, 'rgba(255,160,80,A)', nightK * (0.1 + 0.03 * Math.sin(now * 9)));
+        l.globalCompositeOperation = 'source-over';
+      }
+    }
 
     // enemy orbs
     l.globalCompositeOperation = 'lighter';
@@ -469,13 +574,16 @@ function createRenderer(canvas) {
   (canvas.parentElement || document.body).appendChild(joyEl);
   let joyOn = false, joyT1 = '', joyT2 = '';
 
-  function iconURL(name, px = 3, frame = 0) {
+  // `dark` draws a flat silhouette (unknown bestiary entries)
+  function iconURL(name, px = 3, frame = 0, dark = false) {
     const s = SP[name][frame];
     const c = document.createElement('canvas'); c.width = s.w * px; c.height = s.h * px;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.drawImage(s.n, 0, 0, c.width, c.height);
+    if (dark) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#4a3a72'; x.fillRect(0, 0, c.width, c.height); }
     return c.toDataURL();
   }
+  const spriteSize = name => ({ w: SP[name][0].w, h: SP[name][0].h });
 
   // little postcard of a map for the picker: its ground, a drift, decor and three locals
   function mapPreviewURL(id, px = 2) {
@@ -491,5 +599,5 @@ function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize, iconURL, mapPreviewURL, shake };
+  return { draw, resize, iconURL, spriteSize, mapPreviewURL, shake };
 }
