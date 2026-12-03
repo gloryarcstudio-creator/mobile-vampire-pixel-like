@@ -1779,6 +1779,7 @@ function weaponSystem(s, dt) {
       }
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
+      case 'idol': idolPlant(s, w, ws, dt); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
         if (ws.flares > 0 && (w.flareT = (w.flareT ?? FLARE.first) - dt) <= 0) flareLash(s, w, ws);
@@ -2115,11 +2116,55 @@ function hammerStrike(s, w, ws) {
   s.events.push('hammer');
 }
 
+// Сторожевой идол: `count` idols go down round the hero (only once a foe is near enough to be worth guarding against),
+// a little apart so they do not stand on each other; one alone goes down behind the hero, where the chase comes from
+const IDOL = { gap: 16, ring: 22, rise: 0.35, head: 9, spread: 0.2, dartLife: 1.1 };
+function idolPlant(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  w.cd -= dt;
+  if (w.cd > 0) return;
+  if (!nearestTo(s, h.x, h.y, ws.range * st.area * 1.3)) { w.cd = 0.2; return; }
+  w.cd = ws.cd * st.cd;
+  const n = ws.count, ring = ws.fan > 1, R = ring ? IDOL.ring : IDOL.gap;
+  const back = h.moving ? Math.atan2(-h.dirY, -h.dirX) : h.facing > 0 ? Math.PI : 0;
+  const a0 = ring ? s.rng() * Math.PI * 2 : back + (n > 1 ? -Math.PI / 2 : 0);
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i * (ring ? Math.PI * 2 / n : Math.PI / Math.max(1, n - 1));
+    s.projectiles.push({ kind: 'idol', x: h.x + Math.cos(a) * R, y: h.y + Math.sin(a) * R * 0.7, vx: 0, vy: 0, pierce: 1e9, r: 0,
+      dmg: ws.dmg, fan: ws.fan || 1, dartPierce: ws.pierce || 1, rate: ws.rate, range: ws.range * st.area, speed: ws.speed,
+      life: ws.life, maxLife: ws.life, age: 0, shot: IDOL.rise + i * 0.1, flash: 0, gold: !!WEAPONS[w.id].evolved, seed: s.rng() });
+    const q = s.projectiles[s.projectiles.length - 1];
+    addFx(s, { type: 'quake', x: q.x, y: q.y + 2.5, r: 8, a: q.seed * 6.283, t: 0, life: 0.45, big: false });   // it thuds down in a puff of dust
+  }
+  s.events.push('idol');
+}
+// an idol rises out of the ground, then throws a dart (a fan of them, evolved) at the nearest foe whenever it is ready;
+// at the end of its time it cracks and crumbles
+function idolStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt; p.age += dt;
+  if (p.flash > 0) p.flash -= dt;
+  if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0;   // left far behind
+  if (p.life <= 0) { addFx(s, { type: 'idolfall', x: p.x, y: p.y, gold: p.gold, t: 0, life: 0.45, seed: Math.floor(p.seed * 1e6) }); s.events.push('idolfall'); return; }
+  if ((p.shot -= dt) > 0) return;
+  const hy = p.y - IDOL.head, t = nearestTo(s, p.x, hy, p.range);
+  if (!t) { p.shot = 0.1; return; }
+  p.shot = p.rate * s.stats.cd; p.flash = 0.14;
+  const a = Math.atan2(t.y - hy, t.x - p.x);
+  for (let i = 0; i < p.fan; i++) {
+    const da = (i - (p.fan - 1) / 2) * IDOL.spread;
+    s.projectiles.push({ kind: 'dart', x: p.x, y: hy, vx: Math.cos(a + da) * p.speed, vy: Math.sin(a + da) * p.speed,
+      dmg: p.dmg, pierce: p.dartPierce, r: 3 * s.stats.area, life: IDOL.dartLife, hit: new Set(), kb: 25, gold: p.gold, src: p.src });
+  }
+  s.events.push('idolshot');
+}
+
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
     s.dmgSrc = p.src || null;
     if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
+    if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;

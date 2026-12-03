@@ -616,6 +616,21 @@ const WEAPONS = {
       { text: '+11 урона, луч шире', mod: { dmg: 11, width: 2, sweep: 0.15 } },
     ],
   },
+  // a stone idol set down beside the hero: it stands `life` s and every `rate` s throws a stone dart at the foe nearest
+  // to it within `range`. It stays where it was put, so it guards a spot: the hero who circles back past his idols
+  // gets the most out of them. `count` idols go down each time, every `cd` s
+  idol: {
+    name: 'Сторожевой идол', icon: 'iIdol', kind: 'idol', max: 6,
+    desc: 'Герой ставит на землю каменного идола. Пока идол стоит, он сам мечет каменные дротики в ближайших врагов.',
+    base: { dmg: 9, cd: 4, count: 1, life: 6, rate: 0.6, range: 90, speed: 200, fan: 1 },
+    levels: [
+      { text: '+1 идол', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Мечет чаще', mod: { rate: -0.15 } },
+      { text: 'Стоит дольше', mod: { life: 3 } },
+      { text: '+1 идол и +6 урона', mod: { count: 1, dmg: 6 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -685,6 +700,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Радужная призма', icon: 'iRainbow', kind: 'prism', from: 'prism', needs: 'twin', evolved: true, max: 1,
     desc: 'Три радужных луча за один взмах обходят весь круг вокруг героя. Задетые враги ослеплены и бредут медленнее.',
     base: { dmg: 26, cd: 2.0, count: 3, len: 120, width: 8, sweep: 2.1, dur: 0.6, ring: 1, slow: 0.6 },
+  },
+  // `fan`: each throw is a spread of that many darts; `pierce`: a dart goes through that many foes
+  circle: {
+    name: 'Каменный круг', icon: 'iCircle', kind: 'idol', from: 'idol', needs: 'armor', evolved: true, max: 1,
+    desc: 'Три идола встают кругом около героя и стоят дольше. Каждый мечет веер из трёх дротиков, и те пробивают врагов насквозь.',
+    base: { dmg: 20, cd: 6, count: 3, life: 11, rate: 0.55, range: 110, speed: 230, fan: 3, pierce: 2 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -2365,6 +2386,42 @@ function mkPrism(f, rainbow) {
   return PF.outline(p, { ink: rainbow ? '#2a1650' : '#0b2340', amount: 0.6 });
 }
 
+// Сторожевой идол: a squat grey stone pillar on a mossy slab, a heavy brow over two deep sockets with embers in them,
+// a long nose and a grim carved mouth, chevrons cut down its front. Каменный круг: dark basalt, the cuts run with gold.
+// `ox`, `oy`: where its 13x17 box starts (the icon reuses it); `lit`: the eyes flare as it throws
+const BASALT = ['#120e1a', '#262036', '#3e3652', '#625879', '#9488ac'];
+function drawIdol(p, ox, oy, evo, lit) {
+  const st = evo ? BASALT : R.stone, cut = evo ? R.starG : R.ember, ink = '#0c0a12';
+  PF.box(p, ox + 0.5, oy + 13.5, 12, 3.5, st, { r: 0.6, flat: 0.4 });   // the slab
+  PF.poly(p, [[ox + 2.5, oy + 1.2], [ox + 10.5, oy + 1.2], [ox + 11.3, oy + 14.5], [ox + 1.7, oy + 14.5]], st, { sideShade: -0.7, vShade: 0.25, bias: 0.5 });   // the pillar, a little wider at the foot
+  PF.ellipse(p, ox + 6.5, oy + 1.8, 3.6, 1.6, st, { bias: 0.55, rim: false });   // its rounded crown
+  PF.line(p, ox + 3, oy + 3, ox + 10, oy + 3, st[3]);   // the heavy brow catches the light...
+  for (const [ex, ix] of [[3.5, 4.5], [7.5, 7.5]]) {   // ...over two deep sockets, embers in them (towards the nose)
+    PF.box(p, ox + ex, oy + 4.5, 2, 2, [ink, ink], { rim: false, flat: 1 });
+    PF.px(p, ox + ix, oy + 5, lit ? cut[4] : cut[2]);
+    if (lit) PF.px(p, ox + ix, oy + 6, cut[3]);
+  }
+  PF.line(p, ox + 6, oy + 5, ox + 6, oy + 8, st[4]); PF.line(p, ox + 7, oy + 6, ox + 7, oy + 8, st[1]);   // the long nose
+  PF.line(p, ox + 4, oy + 10, ox + 9, oy + 10, ink);   // a grim straight mouth
+  PF.px(p, ox + 4, oy + 9, st[1]); PF.px(p, ox + 9, oy + 9, st[1]); PF.px(p, ox + 6, oy + 11, st[3]);
+  for (const y of [13, 15]) { PF.px(p, ox + 4, oy + y - 1, evo ? cut[1] : st[1]); PF.px(p, ox + 5, oy + y, evo ? cut[2] : st[1]); PF.px(p, ox + 8, oy + y, evo ? cut[2] : st[1]); PF.px(p, ox + 9, oy + y - 1, evo ? cut[1] : st[1]);
+    PF.px(p, ox + 6, oy + y + 0.5, evo ? cut[3] : st[0]); PF.px(p, ox + 7, oy + y + 0.5, evo ? cut[3] : st[0]); }   // chevrons cut down its front
+  if (!evo) { PF.ellipse(p, ox + 2.5, oy + 15, 2.2, 1, R.moss, { rim: false }); PF.ellipse(p, ox + 9, oy + 1.2, 1.8, 0.8, R.moss, { rim: false }); PF.px(p, ox + 10, oy + 3, R.moss[1]); PF.px(p, ox + 11, oy + 16, R.moss[2]); }
+  else { for (const [x, y] of [[1, 15], [11, 14], [6, 1], [7, 1], [3, 8], [10, 8]]) PF.px(p, ox + x, oy + y, cut[x === 6 ? 3 : 2]); }
+}
+function mkIdol(f, evo) {
+  const p = PF.create(15, 19);
+  drawIdol(p, 1, 1, evo, f === 1);
+  return PF.outline(p, { ink: evo ? '#0a0610' : '#141424', amount: 0.6 });
+}
+// a stone dart, point to the right, flying flat; the evolved one has a gold point
+function mkDart(evo) {
+  const p = PF.create(10, 5), st = evo ? BASALT.slice(2) : R.stone.slice(2), tip = evo ? R.starG : R.ember;
+  PF.poly(p, [[0.5, 1.5], [6, 1], [9.5, 2.5], [6, 4], [0.5, 3.5]], st, { sideShade: -0.6, flat: 0.3, bias: 0.55 });
+  PF.px(p, 8, 2, tip[4]); PF.px(p, 7, 2, tip[3]); PF.px(p, 6, 2, tip[2]); PF.px(p, 1, 2, st[3]);
+  return PF.outline(p, { ink: '#141424', amount: 0.55 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -2532,6 +2589,11 @@ const ICON_MAKERS = {
     for (const a of [0.4, 2, 3.5, 5.1]) PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(8 + Math.sin(a) * 4.6), g[1]);
     PF.line(p, 8, 4, 8, 12, g[3]); PF.line(p, 7, 7, 5, 5, g[3]); PF.line(p, 9, 8, 11, 6, g[3]); PF.line(p, 7, 11, 5, 11, g[2]);
     PF.px(p, 8, 4, g[4]); PF.px(p, 5, 5, g[4]); PF.px(p, 11, 6, g[4]); },
+  iIdol: p => drawIdol(p, 1.5, -0.5, false, true),
+  iCircle: p => {   // a basalt idol, gold in its cuts, two more standing behind it and a ring of gold on the ground
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 7.2), Math.round(12.5 + Math.sin(a) * 2.6), i % 8 < 2 ? R.starG[3] : R.starG[1]); }
+    for (const x of [1.5, 13.5]) { PF.box(p, x - 1.5, 4.5, 3, 7, BASALT, { r: 0.6, flat: 0.5 }); PF.ellipse(p, x, 4.6, 1.5, 1.2, BASALT, { rim: false }); PF.px(p, x - 0.5, 6, R.starG[3]); }
+    drawIdol(p, 1.5, -1, true, true); },
   iPrism: p => {   // the crystal at the upper left, a beam of light out to the lower right
     PF.line(p, 7, 9, 15, 13, R.ice[2]); PF.line(p, 7, 8, 15, 12, R.ice[3]); PF.line(p, 8, 9, 15, 12, '#ffffff');
     PF.poly(p, [[4.5, 0.5], [8.5, 5.5], [4.5, 13.5], [0.5, 5.5]], R.ice, { sideShade: -0.8, vShade: 0.6 });
@@ -4023,6 +4085,10 @@ const SPRITES = {
   sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
   prism: { n: 4, make: f => mkPrism(f, false) },
   prismRainbow: { n: 4, make: f => mkPrism(f, true) },
+  idol:     { n: 2, make: f => mkIdol(f, false) },
+  idolGold: { n: 2, make: f => mkIdol(f, true) },
+  dart:     { n: 1, make: () => mkDart(false) },
+  dartGold: { n: 1, make: () => mkDart(true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
@@ -5901,6 +5967,7 @@ function weaponSystem(s, dt) {
       }
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
+      case 'idol': idolPlant(s, w, ws, dt); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
         if (ws.flares > 0 && (w.flareT = (w.flareT ?? FLARE.first) - dt) <= 0) flareLash(s, w, ws);
@@ -6237,11 +6304,55 @@ function hammerStrike(s, w, ws) {
   s.events.push('hammer');
 }
 
+// Сторожевой идол: `count` idols go down round the hero (only once a foe is near enough to be worth guarding against),
+// a little apart so they do not stand on each other; one alone goes down behind the hero, where the chase comes from
+const IDOL = { gap: 16, ring: 22, rise: 0.35, head: 9, spread: 0.2, dartLife: 1.1 };
+function idolPlant(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  w.cd -= dt;
+  if (w.cd > 0) return;
+  if (!nearestTo(s, h.x, h.y, ws.range * st.area * 1.3)) { w.cd = 0.2; return; }
+  w.cd = ws.cd * st.cd;
+  const n = ws.count, ring = ws.fan > 1, R = ring ? IDOL.ring : IDOL.gap;
+  const back = h.moving ? Math.atan2(-h.dirY, -h.dirX) : h.facing > 0 ? Math.PI : 0;
+  const a0 = ring ? s.rng() * Math.PI * 2 : back + (n > 1 ? -Math.PI / 2 : 0);
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i * (ring ? Math.PI * 2 / n : Math.PI / Math.max(1, n - 1));
+    s.projectiles.push({ kind: 'idol', x: h.x + Math.cos(a) * R, y: h.y + Math.sin(a) * R * 0.7, vx: 0, vy: 0, pierce: 1e9, r: 0,
+      dmg: ws.dmg, fan: ws.fan || 1, dartPierce: ws.pierce || 1, rate: ws.rate, range: ws.range * st.area, speed: ws.speed,
+      life: ws.life, maxLife: ws.life, age: 0, shot: IDOL.rise + i * 0.1, flash: 0, gold: !!WEAPONS[w.id].evolved, seed: s.rng() });
+    const q = s.projectiles[s.projectiles.length - 1];
+    addFx(s, { type: 'quake', x: q.x, y: q.y + 2.5, r: 8, a: q.seed * 6.283, t: 0, life: 0.45, big: false });   // it thuds down in a puff of dust
+  }
+  s.events.push('idol');
+}
+// an idol rises out of the ground, then throws a dart (a fan of them, evolved) at the nearest foe whenever it is ready;
+// at the end of its time it cracks and crumbles
+function idolStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt; p.age += dt;
+  if (p.flash > 0) p.flash -= dt;
+  if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0;   // left far behind
+  if (p.life <= 0) { addFx(s, { type: 'idolfall', x: p.x, y: p.y, gold: p.gold, t: 0, life: 0.45, seed: Math.floor(p.seed * 1e6) }); s.events.push('idolfall'); return; }
+  if ((p.shot -= dt) > 0) return;
+  const hy = p.y - IDOL.head, t = nearestTo(s, p.x, hy, p.range);
+  if (!t) { p.shot = 0.1; return; }
+  p.shot = p.rate * s.stats.cd; p.flash = 0.14;
+  const a = Math.atan2(t.y - hy, t.x - p.x);
+  for (let i = 0; i < p.fan; i++) {
+    const da = (i - (p.fan - 1) / 2) * IDOL.spread;
+    s.projectiles.push({ kind: 'dart', x: p.x, y: hy, vx: Math.cos(a + da) * p.speed, vy: Math.sin(a + da) * p.speed,
+      dmg: p.dmg, pierce: p.dartPierce, r: 3 * s.stats.area, life: IDOL.dartLife, hit: new Set(), kb: 25, gold: p.gold, src: p.src });
+  }
+  s.events.push('idolshot');
+}
+
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
     s.dmgSrc = p.src || null;
     if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
+    if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -8153,6 +8264,7 @@ function createRenderer(canvas) {
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
+    for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
     actors.sort((a, b) => a.y - b.y);
@@ -8212,6 +8324,17 @@ function createRenderer(canvas) {
         l.globalAlpha = fade;
         l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - 30 - drop * 26 + (1 - fade) * 8));
         l.globalAlpha = 1;
+        continue;
+      }
+      if (a.idol) {   // Сторожевой идол: grinds up out of the ground, its eyes flare as it throws, it flickers before it falls
+        const p = a.idol, sp = SP[p.gold ? 'idolGold' : 'idol'][p.flash > 0 ? 1 : 0], sx = X(p.x), foot = Y(p.y) + 8;
+        if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 30) continue;
+        const up = Math.min(1, p.age / IDOL.rise), hgt = Math.max(1, Math.round(sp.h * up));
+        shadow(sx, foot, 7);
+        l.globalAlpha = p.life < 1 ? 0.6 + 0.4 * Math.cos(p.life * 22) : 1;
+        l.drawImage(sp.n, 0, 0, sp.w, hgt, Math.round(sx - sp.w / 2), foot - hgt + 1, sp.w, hgt);   // the top comes up first
+        l.globalAlpha = 1;
+        if (p.flash > 0) { l.globalCompositeOperation = 'lighter'; glow(sx, foot - 13, 7, p.gold ? 'rgba(255,210,90,A)' : 'rgba(255,140,60,A)', 0.5 * p.flash / 0.14); l.globalCompositeOperation = 'source-over'; }
         continue;
       }
       if (a.pet) {   // Дух-волк: a see-through wolf with a soft glow, lunging when it bites
@@ -8573,6 +8696,13 @@ function createRenderer(canvas) {
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
     for (const p of s.projectiles) if (p.kind === 'spear') glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
+    for (const p of s.projectiles) if (p.kind === 'dart') {   // a stone dart: a warm glint and a short streak of sparks behind it
+      glow(X(p.x), Y(p.y), 6, p.gold ? 'rgba(255,200,80,A)' : 'rgba(255,130,60,A)', 0.4);
+      for (let k = 1; k <= 3; k++) {
+        l.fillStyle = p.gold ? `rgba(255,214,110,${0.5 - k * 0.13})` : `rgba(255,150,80,${0.45 - k * 0.12})`;
+        l.fillRect(Math.round(X(p.x - p.vx * 0.014 * k)) - 1, Math.round(Y(p.y - p.vy * 0.014 * k)) - 1, 2, 2);
+      }
+    }
     for (const p of s.projectiles) if (p.kind === 'crack') glow(X(p.x), Y(p.y) + 4, 12, 'rgba(255,120,40,A)', 0.6 * Math.min(1, p.life / 0.15));
     for (const p of s.projectiles) if (p.kind === 'bolt') {
       glow(X(p.x), Y(p.y), p.star ? 11 : 9, p.star ? 'rgba(255,200,80,A)' : 'rgba(160,100,255,A)', 0.5);
@@ -8584,6 +8714,10 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
       if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'dart') {   // a stone dart, turned to where it flies (in sixteenth turns)
+        const sp = SP[p.gold ? 'dartGold' : 'dart'][0], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
+        l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
+      }
       else if (p.kind === 'spear') {
         const sp = SP[p.size > 1.2 ? 'spearBig' : 'spear'][0], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
         l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
@@ -8695,6 +8829,8 @@ function createRenderer(canvas) {
           else if (p.kind === 'sickle') light(X(p.x), Y(p.y), p.big ? 22 : 14, 0.6);
           else if (p.kind === 'crack') light(X(p.x), Y(p.y) + 4, 18, 0.7);
           else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
+          else if (p.kind === 'idol') light(X(p.x), Y(p.y) - 5, p.gold ? 16 : 13, p.flash > 0 ? 0.6 : 0.3);   // the embers in its eyes
+          else if (p.kind === 'dart') light(X(p.x), Y(p.y), 8, 0.3);
           else light(X(p.x), Y(p.y), 10, 0.35);
         }
         for (const f of s.fx) {
@@ -8849,6 +8985,16 @@ function createRenderer(canvas) {
         for (let i = 0; i < 10; i++) {
           const a = i / 10 * 6.283 + hash(i, Math.floor(f.x * 5)) * 0.5, d = r * (0.7 + 0.5 * k), z = 9 * k * (1 - k) * 4 * hash(i + 5, 2);
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.55 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'idolfall') {   // an idol's time is up: it sinks back into the ground as chips of stone fly off it
+        const k = f.t / f.life, sp = SP[f.gold ? 'idolGold' : 'idol'][0], sx = X(f.x), foot = Y(f.y) + 8, hgt = Math.max(1, Math.round(sp.h * (1 - k)));
+        l.globalAlpha = 1 - k * 0.5;
+        l.drawImage(sp.n, 0, 0, sp.w, hgt, Math.round(sx - sp.w / 2), foot - hgt + 1, sp.w, hgt);
+        for (let i = 0; i < 7; i++) {
+          const a = hash(i, f.seed) * Math.PI * 2, v = 10 + hash(i + 9, f.seed) * 14, z = 26 * k - 40 * k * k + 4;
+          l.fillStyle = i % 3 === 0 ? (f.gold ? '#ffd54a' : '#868ca8') : (f.gold ? '#3e3652' : '#595d7c');
+          l.fillRect(Math.round(sx + Math.cos(a) * v * k * 1.6), Math.round(foot - 8 + Math.sin(a) * v * k * 0.6 - z), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn
@@ -9414,6 +9560,9 @@ function createAudio() {
     prism:   [300, () => { tone(1760, 2640, 0.05, 'sine', 0.012); tone(880, 1320, 0.3, 'triangle', 0.01, 0.03); tone(2640, 2600, 0.22, 'sine', 0.005, 0.05); }],   // the crystal rings and its beam hums across
     rainbow: [400, () => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.008, i * 0.05)); tone(660, 990, 0.55, 'triangle', 0.009, 0.04); }],   // a glassy arpeggio round the circle
     rune:    [500, () => tone(990, 1480, 0.08, 'sine', 0.006)],   // a rune traced on the ground: a faint chime
+    idol:    [400, () => { tone(90, 150, 0.22, 'triangle', 0.04); tone(55, 70, 0.3, 'sine', 0.05, 0.04); }],   // a stone idol thuds down and grinds up out of the ground
+    idolshot:[140, () => { tone(1100, 500, 0.05, 'square', 0.006); tone(260, 180, 0.04, 'triangle', 0.01); }],   // a dart flicks off the stone
+    idolfall:[200, () => { tone(200, 60, 0.18, 'square', 0.02); for (let i = 0; i < 3; i++) tone(900 - i * 200, 400, 0.04, 'triangle', 0.008, 0.05 + i * 0.05); }],   // it cracks and crumbles
     runeburst: [70, () => { tone(240, 55, 0.24, 'square', 0.03); tone(1300, 420, 0.14, 'triangle', 0.016); tone(660, 990, 0.08, 'sine', 0.012, 0.03); }],   // it goes off
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],

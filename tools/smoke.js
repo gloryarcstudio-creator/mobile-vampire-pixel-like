@@ -228,6 +228,41 @@ const META = {
   check('Руна-ловушка ложится под ноги и взрывается под врагом, «Рунная печать» трижды и замедляет',
     rune.a.still === 1 && rune.a.bursts === 1 && rune.a.hurt >= 20 && !rune.a.slowed && rune.a.gone && rune.b.still === 1 && rune.b.bursts === 3 && rune.b.slowed && rune.b.gone,
     JSON.stringify(rune));
+  // Сторожевой идол: nothing goes down while no foe is near; then an idol rises by the hero, throws darts at the foe
+  // and crumbles when its time is up. Каменный круг: three idols at once, each throwing a fan of three
+  const idol = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    const run = id => {
+      g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      g.weapons[0].cd = 0;
+      const idols = () => g.projectiles.filter(p => p.kind === 'idol');
+      for (let i = 0; i < 30; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const quiet = idols().length;
+      const e = S.spawnEnemy(g, 'troll', h.x + 50, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
+      let shots = 0, fan = 0;
+      for (let i = 0; i < 90; i++) {
+        e.x = h.x + 50; e.y = h.y; e.kbx = e.kby = 0;
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 }); shots += g.events.filter(v => v === 'idolshot').length; g.events.length = 0;
+        fan = Math.max(fan, g.projectiles.filter(p => p.kind === 'dart').length);
+      }
+      const up = idols().length, life = up ? idols()[0].maxLife : 0;
+      e.dead = true;
+      let falls = 0;
+      for (let i = 0; i < (life + 0.5) * 60; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); falls += g.events.filter(v => v === 'idolfall').length; g.events.length = 0; }
+      const out = { quiet, up, shots, fan, hurt: 1e4 - e.hp, falls, left: idols().length };
+      g.projectiles.length = 0; return out;
+    };
+    const a = run('idol'), b = run('circle');
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return { a, b };
+  });
+  const extra = await game(() => window.__sr.game.stats.amount || 0);   // a Зеркало-двойник picked earlier adds an idol
+  check('Сторожевой идол встаёт, только когда враг рядом, мечет в него дротики и рассыпается; «Каменный круг» ставит трёх и мечет веером',
+    idol.a.quiet === 0 && idol.a.up === 1 + extra && idol.a.shots >= 2 && idol.a.hurt >= 15 && idol.a.falls === idol.a.up && idol.a.left === 0
+      && idol.b.quiet === 0 && idol.b.up === 3 + extra && idol.b.fan >= 9 && idol.b.hurt > idol.a.hurt && idol.b.falls === idol.b.up && idol.b.left === 0,
+    JSON.stringify({ idol, extra }));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
   const prism = await game(() => {
@@ -242,12 +277,14 @@ const META = {
       const foe = (dx, dy) => { const e = S.spawnEnemy(g, 'troll', h.x + dx, h.y - 12 + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; };
       const row = [30, 50, 70, 90].map(dx => foe(dx, 0)), back = foe(-40, 0), far = foe(200, 0);
       let shots = 0, hits = 0;
+      const slow = new Set();   // whoever was slowed at any moment: a slow taken early in the sweep may wear off before its end
       for (let i = 0; i < 50; i++) {
         S.stepGame(g, 1 / 60, { x: 0, y: 0 });
         shots += g.events.filter(v => v === 'prism' || v === 'rainbow').length; g.events.length = 0;
         hits = Math.max(hits, (w.beams || []).reduce((a, b) => a + b.hits, 0));
+        for (const e of row) if (e.slowT > 0) slow.add(e);
       }
-      const out = { shots, hits, row: row.map(e => 1e4 - e.hp), back: 1e4 - back.hp, far: 1e4 - far.hp, slowed: row.every(e => e.slowT > 0) };
+      const out = { shots, hits, row: row.map(e => 1e4 - e.hp), back: 1e4 - back.hp, far: 1e4 - far.hp, slowed: row.every(e => slow.has(e)) };
       for (const e of g.enemies) e.dead = true;
       return out;
     };

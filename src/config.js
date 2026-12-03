@@ -256,6 +256,21 @@ const WEAPONS = {
       { text: '+11 урона, луч шире', mod: { dmg: 11, width: 2, sweep: 0.15 } },
     ],
   },
+  // a stone idol set down beside the hero: it stands `life` s and every `rate` s throws a stone dart at the foe nearest
+  // to it within `range`. It stays where it was put, so it guards a spot: the hero who circles back past his idols
+  // gets the most out of them. `count` idols go down each time, every `cd` s
+  idol: {
+    name: 'Сторожевой идол', icon: 'iIdol', kind: 'idol', max: 6,
+    desc: 'Герой ставит на землю каменного идола. Пока идол стоит, он сам мечет каменные дротики в ближайших врагов.',
+    base: { dmg: 9, cd: 4, count: 1, life: 6, rate: 0.6, range: 90, speed: 200, fan: 1 },
+    levels: [
+      { text: '+1 идол', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Мечет чаще', mod: { rate: -0.15 } },
+      { text: 'Стоит дольше', mod: { life: 3 } },
+      { text: '+1 идол и +6 урона', mod: { count: 1, dmg: 6 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -325,6 +340,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Радужная призма', icon: 'iRainbow', kind: 'prism', from: 'prism', needs: 'twin', evolved: true, max: 1,
     desc: 'Три радужных луча за один взмах обходят весь круг вокруг героя. Задетые враги ослеплены и бредут медленнее.',
     base: { dmg: 26, cd: 2.0, count: 3, len: 120, width: 8, sweep: 2.1, dur: 0.6, ring: 1, slow: 0.6 },
+  },
+  // `fan`: each throw is a spread of that many darts; `pierce`: a dart goes through that many foes
+  circle: {
+    name: 'Каменный круг', icon: 'iCircle', kind: 'idol', from: 'idol', needs: 'armor', evolved: true, max: 1,
+    desc: 'Три идола встают кругом около героя и стоят дольше. Каждый мечет веер из трёх дротиков, и те пробивают врагов насквозь.',
+    base: { dmg: 20, cd: 6, count: 3, life: 11, rate: 0.55, range: 110, speed: 230, fan: 3, pierce: 2 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

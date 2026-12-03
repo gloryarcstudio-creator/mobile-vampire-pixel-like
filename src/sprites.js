@@ -1121,6 +1121,42 @@ function mkPrism(f, rainbow) {
   return PF.outline(p, { ink: rainbow ? '#2a1650' : '#0b2340', amount: 0.6 });
 }
 
+// Сторожевой идол: a squat grey stone pillar on a mossy slab, a heavy brow over two deep sockets with embers in them,
+// a long nose and a grim carved mouth, chevrons cut down its front. Каменный круг: dark basalt, the cuts run with gold.
+// `ox`, `oy`: where its 13x17 box starts (the icon reuses it); `lit`: the eyes flare as it throws
+const BASALT = ['#120e1a', '#262036', '#3e3652', '#625879', '#9488ac'];
+function drawIdol(p, ox, oy, evo, lit) {
+  const st = evo ? BASALT : R.stone, cut = evo ? R.starG : R.ember, ink = '#0c0a12';
+  PF.box(p, ox + 0.5, oy + 13.5, 12, 3.5, st, { r: 0.6, flat: 0.4 });   // the slab
+  PF.poly(p, [[ox + 2.5, oy + 1.2], [ox + 10.5, oy + 1.2], [ox + 11.3, oy + 14.5], [ox + 1.7, oy + 14.5]], st, { sideShade: -0.7, vShade: 0.25, bias: 0.5 });   // the pillar, a little wider at the foot
+  PF.ellipse(p, ox + 6.5, oy + 1.8, 3.6, 1.6, st, { bias: 0.55, rim: false });   // its rounded crown
+  PF.line(p, ox + 3, oy + 3, ox + 10, oy + 3, st[3]);   // the heavy brow catches the light...
+  for (const [ex, ix] of [[3.5, 4.5], [7.5, 7.5]]) {   // ...over two deep sockets, embers in them (towards the nose)
+    PF.box(p, ox + ex, oy + 4.5, 2, 2, [ink, ink], { rim: false, flat: 1 });
+    PF.px(p, ox + ix, oy + 5, lit ? cut[4] : cut[2]);
+    if (lit) PF.px(p, ox + ix, oy + 6, cut[3]);
+  }
+  PF.line(p, ox + 6, oy + 5, ox + 6, oy + 8, st[4]); PF.line(p, ox + 7, oy + 6, ox + 7, oy + 8, st[1]);   // the long nose
+  PF.line(p, ox + 4, oy + 10, ox + 9, oy + 10, ink);   // a grim straight mouth
+  PF.px(p, ox + 4, oy + 9, st[1]); PF.px(p, ox + 9, oy + 9, st[1]); PF.px(p, ox + 6, oy + 11, st[3]);
+  for (const y of [13, 15]) { PF.px(p, ox + 4, oy + y - 1, evo ? cut[1] : st[1]); PF.px(p, ox + 5, oy + y, evo ? cut[2] : st[1]); PF.px(p, ox + 8, oy + y, evo ? cut[2] : st[1]); PF.px(p, ox + 9, oy + y - 1, evo ? cut[1] : st[1]);
+    PF.px(p, ox + 6, oy + y + 0.5, evo ? cut[3] : st[0]); PF.px(p, ox + 7, oy + y + 0.5, evo ? cut[3] : st[0]); }   // chevrons cut down its front
+  if (!evo) { PF.ellipse(p, ox + 2.5, oy + 15, 2.2, 1, R.moss, { rim: false }); PF.ellipse(p, ox + 9, oy + 1.2, 1.8, 0.8, R.moss, { rim: false }); PF.px(p, ox + 10, oy + 3, R.moss[1]); PF.px(p, ox + 11, oy + 16, R.moss[2]); }
+  else { for (const [x, y] of [[1, 15], [11, 14], [6, 1], [7, 1], [3, 8], [10, 8]]) PF.px(p, ox + x, oy + y, cut[x === 6 ? 3 : 2]); }
+}
+function mkIdol(f, evo) {
+  const p = PF.create(15, 19);
+  drawIdol(p, 1, 1, evo, f === 1);
+  return PF.outline(p, { ink: evo ? '#0a0610' : '#141424', amount: 0.6 });
+}
+// a stone dart, point to the right, flying flat; the evolved one has a gold point
+function mkDart(evo) {
+  const p = PF.create(10, 5), st = evo ? BASALT.slice(2) : R.stone.slice(2), tip = evo ? R.starG : R.ember;
+  PF.poly(p, [[0.5, 1.5], [6, 1], [9.5, 2.5], [6, 4], [0.5, 3.5]], st, { sideShade: -0.6, flat: 0.3, bias: 0.55 });
+  PF.px(p, 8, 2, tip[4]); PF.px(p, 7, 2, tip[3]); PF.px(p, 6, 2, tip[2]); PF.px(p, 1, 2, st[3]);
+  return PF.outline(p, { ink: '#141424', amount: 0.55 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -1288,6 +1324,11 @@ const ICON_MAKERS = {
     for (const a of [0.4, 2, 3.5, 5.1]) PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(8 + Math.sin(a) * 4.6), g[1]);
     PF.line(p, 8, 4, 8, 12, g[3]); PF.line(p, 7, 7, 5, 5, g[3]); PF.line(p, 9, 8, 11, 6, g[3]); PF.line(p, 7, 11, 5, 11, g[2]);
     PF.px(p, 8, 4, g[4]); PF.px(p, 5, 5, g[4]); PF.px(p, 11, 6, g[4]); },
+  iIdol: p => drawIdol(p, 1.5, -0.5, false, true),
+  iCircle: p => {   // a basalt idol, gold in its cuts, two more standing behind it and a ring of gold on the ground
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 7.2), Math.round(12.5 + Math.sin(a) * 2.6), i % 8 < 2 ? R.starG[3] : R.starG[1]); }
+    for (const x of [1.5, 13.5]) { PF.box(p, x - 1.5, 4.5, 3, 7, BASALT, { r: 0.6, flat: 0.5 }); PF.ellipse(p, x, 4.6, 1.5, 1.2, BASALT, { rim: false }); PF.px(p, x - 0.5, 6, R.starG[3]); }
+    drawIdol(p, 1.5, -1, true, true); },
   iPrism: p => {   // the crystal at the upper left, a beam of light out to the lower right
     PF.line(p, 7, 9, 15, 13, R.ice[2]); PF.line(p, 7, 8, 15, 12, R.ice[3]); PF.line(p, 8, 9, 15, 12, '#ffffff');
     PF.poly(p, [[4.5, 0.5], [8.5, 5.5], [4.5, 13.5], [0.5, 5.5]], R.ice, { sideShade: -0.8, vShade: 0.6 });
@@ -2779,6 +2820,10 @@ const SPRITES = {
   sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
   prism: { n: 4, make: f => mkPrism(f, false) },
   prismRainbow: { n: 4, make: f => mkPrism(f, true) },
+  idol:     { n: 2, make: f => mkIdol(f, false) },
+  idolGold: { n: 2, make: f => mkIdol(f, true) },
+  dart:     { n: 1, make: () => mkDart(false) },
+  dartGold: { n: 1, make: () => mkDart(true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },

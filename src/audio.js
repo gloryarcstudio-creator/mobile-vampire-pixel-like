@@ -298,6 +298,9 @@ function createAudio() {
     prism:   [300, () => { tone(1760, 2640, 0.05, 'sine', 0.012); tone(880, 1320, 0.3, 'triangle', 0.01, 0.03); tone(2640, 2600, 0.22, 'sine', 0.005, 0.05); }],   // the crystal rings and its beam hums across
     rainbow: [400, () => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.008, i * 0.05)); tone(660, 990, 0.55, 'triangle', 0.009, 0.04); }],   // a glassy arpeggio round the circle
     rune:    [500, () => tone(990, 1480, 0.08, 'sine', 0.006)],   // a rune traced on the ground: a faint chime
+    idol:    [400, () => { tone(90, 150, 0.22, 'triangle', 0.04); tone(55, 70, 0.3, 'sine', 0.05, 0.04); }],   // a stone idol thuds down and grinds up out of the ground
+    idolshot:[140, () => { tone(1100, 500, 0.05, 'square', 0.006); tone(260, 180, 0.04, 'triangle', 0.01); }],   // a dart flicks off the stone
+    idolfall:[200, () => { tone(200, 60, 0.18, 'square', 0.02); for (let i = 0; i < 3; i++) tone(900 - i * 200, 400, 0.04, 'triangle', 0.008, 0.05 + i * 0.05); }],   // it cracks and crumbles
     runeburst: [70, () => { tone(240, 55, 0.24, 'square', 0.03); tone(1300, 420, 0.14, 'triangle', 0.016); tone(660, 990, 0.08, 'sine', 0.012, 0.03); }],   // it goes off
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],

@@ -6,7 +6,7 @@
 //                                                         normal runs, first offered upgrade; --cfg overrides CONFIG;
 //                                                         --smart picks like a player: evolution key, weapon levels, damage items
 //                                                         --dash dashes on when a blow is about to land (else it never dashes)
-//                                                         --give feather:3,might:2 starts every run with these items
+//                                                         --give feather:3,might:2 starts every run with these items (idol:6 a weapon at level 6)
 //
 // solo prints, per weapon: kills by 5 and 15 minutes with an immortal hero that circles and
 // lets enemies come to it (fair to close-range weapons), and the median survival time of a
@@ -164,7 +164,10 @@ function runJob(job) {
   const s = S.createGame(job.seed, { hero: job.hero || 'wanderer', map: job.map || 'forest', god: !!job.god, challenges: job.chal || [] });
   s.view = { w: 234, h: 480 };
   if (job.ban) s.banned = job.ban.slice();   // --ban: leave these weapons / items out of the cards
-  for (const g of job.give || []) { const [id, lv] = g.split(':'); S.applyUpgrade(s, { kind: 'passive', id, level: +lv || 1 }); }   // --give: start with these items
+  for (const g of job.give || []) {   // --give: start with these items (a weapon is raised to that level as well)
+    const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
+    for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
+  }
   let pick;
   if (job.weapon) {
     const W = job.weapon, evo = S.evolutionOf(W);

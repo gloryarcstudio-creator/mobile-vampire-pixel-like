@@ -1116,6 +1116,7 @@ function createRenderer(canvas) {
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
+    for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
     actors.sort((a, b) => a.y - b.y);
@@ -1175,6 +1176,17 @@ function createRenderer(canvas) {
         l.globalAlpha = fade;
         l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - 30 - drop * 26 + (1 - fade) * 8));
         l.globalAlpha = 1;
+        continue;
+      }
+      if (a.idol) {   // Сторожевой идол: grinds up out of the ground, its eyes flare as it throws, it flickers before it falls
+        const p = a.idol, sp = SP[p.gold ? 'idolGold' : 'idol'][p.flash > 0 ? 1 : 0], sx = X(p.x), foot = Y(p.y) + 8;
+        if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 30) continue;
+        const up = Math.min(1, p.age / IDOL.rise), hgt = Math.max(1, Math.round(sp.h * up));
+        shadow(sx, foot, 7);
+        l.globalAlpha = p.life < 1 ? 0.6 + 0.4 * Math.cos(p.life * 22) : 1;
+        l.drawImage(sp.n, 0, 0, sp.w, hgt, Math.round(sx - sp.w / 2), foot - hgt + 1, sp.w, hgt);   // the top comes up first
+        l.globalAlpha = 1;
+        if (p.flash > 0) { l.globalCompositeOperation = 'lighter'; glow(sx, foot - 13, 7, p.gold ? 'rgba(255,210,90,A)' : 'rgba(255,140,60,A)', 0.5 * p.flash / 0.14); l.globalCompositeOperation = 'source-over'; }
         continue;
       }
       if (a.pet) {   // Дух-волк: a see-through wolf with a soft glow, lunging when it bites
@@ -1536,6 +1548,13 @@ function createRenderer(canvas) {
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
     for (const p of s.projectiles) if (p.kind === 'spear') glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
+    for (const p of s.projectiles) if (p.kind === 'dart') {   // a stone dart: a warm glint and a short streak of sparks behind it
+      glow(X(p.x), Y(p.y), 6, p.gold ? 'rgba(255,200,80,A)' : 'rgba(255,130,60,A)', 0.4);
+      for (let k = 1; k <= 3; k++) {
+        l.fillStyle = p.gold ? `rgba(255,214,110,${0.5 - k * 0.13})` : `rgba(255,150,80,${0.45 - k * 0.12})`;
+        l.fillRect(Math.round(X(p.x - p.vx * 0.014 * k)) - 1, Math.round(Y(p.y - p.vy * 0.014 * k)) - 1, 2, 2);
+      }
+    }
     for (const p of s.projectiles) if (p.kind === 'crack') glow(X(p.x), Y(p.y) + 4, 12, 'rgba(255,120,40,A)', 0.6 * Math.min(1, p.life / 0.15));
     for (const p of s.projectiles) if (p.kind === 'bolt') {
       glow(X(p.x), Y(p.y), p.star ? 11 : 9, p.star ? 'rgba(255,200,80,A)' : 'rgba(160,100,255,A)', 0.5);
@@ -1547,6 +1566,10 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
       if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'dart') {   // a stone dart, turned to where it flies (in sixteenth turns)
+        const sp = SP[p.gold ? 'dartGold' : 'dart'][0], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
+        l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
+      }
       else if (p.kind === 'spear') {
         const sp = SP[p.size > 1.2 ? 'spearBig' : 'spear'][0], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
         l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
@@ -1658,6 +1681,8 @@ function createRenderer(canvas) {
           else if (p.kind === 'sickle') light(X(p.x), Y(p.y), p.big ? 22 : 14, 0.6);
           else if (p.kind === 'crack') light(X(p.x), Y(p.y) + 4, 18, 0.7);
           else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
+          else if (p.kind === 'idol') light(X(p.x), Y(p.y) - 5, p.gold ? 16 : 13, p.flash > 0 ? 0.6 : 0.3);   // the embers in its eyes
+          else if (p.kind === 'dart') light(X(p.x), Y(p.y), 8, 0.3);
           else light(X(p.x), Y(p.y), 10, 0.35);
         }
         for (const f of s.fx) {
@@ -1812,6 +1837,16 @@ function createRenderer(canvas) {
         for (let i = 0; i < 10; i++) {
           const a = i / 10 * 6.283 + hash(i, Math.floor(f.x * 5)) * 0.5, d = r * (0.7 + 0.5 * k), z = 9 * k * (1 - k) * 4 * hash(i + 5, 2);
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.55 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'idolfall') {   // an idol's time is up: it sinks back into the ground as chips of stone fly off it
+        const k = f.t / f.life, sp = SP[f.gold ? 'idolGold' : 'idol'][0], sx = X(f.x), foot = Y(f.y) + 8, hgt = Math.max(1, Math.round(sp.h * (1 - k)));
+        l.globalAlpha = 1 - k * 0.5;
+        l.drawImage(sp.n, 0, 0, sp.w, hgt, Math.round(sx - sp.w / 2), foot - hgt + 1, sp.w, hgt);
+        for (let i = 0; i < 7; i++) {
+          const a = hash(i, f.seed) * Math.PI * 2, v = 10 + hash(i + 9, f.seed) * 14, z = 26 * k - 40 * k * k + 4;
+          l.fillStyle = i % 3 === 0 ? (f.gold ? '#ffd54a' : '#868ca8') : (f.gold ? '#3e3652' : '#595d7c');
+          l.fillRect(Math.round(sx + Math.cos(a) * v * k * 1.6), Math.round(foot - 8 + Math.sin(a) * v * k * 0.6 - z), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn
