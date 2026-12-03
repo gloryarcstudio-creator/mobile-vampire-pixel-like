@@ -16,6 +16,7 @@ function createGame(seed, opts = {}) {
     rng: makeRng(sd),
     bogSeed: sd % 1000003,             // lays out the mire pools of Туманная топь
     god: !!opts.god,
+    look: opts.look === 'alt' ? 'alt' : null,   // Облик победителя: only how the hero is drawn
     meta: opts.meta || {},             // shrine levels bought between runs
     gold: 0, revivesUsed: 0,
     rerollsUsed: 0, banishesUsed: 0, banned: [], offer: null,   // Переброс / Изгнание on the level-up cards

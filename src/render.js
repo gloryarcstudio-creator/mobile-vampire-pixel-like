@@ -27,6 +27,8 @@ function createRenderer(canvas) {
     SP[k] = [];
     for (let f = 0; f < d.n; f++) SP[k].push(buildSprite(d.make(f)));
   }
+  // the hero as he is dressed this run: Облик победителя if it was picked (and there is one)
+  const heroSprite = s => { const b = HEROES[s.heroId].sprite; return s.look === 'alt' && SP[b + 'Alt'] ? b + 'Alt' : b; };
 
   // ---------- deaths (drawn only, the simulation never sees them) ----------
   // A beaten foe bursts into chunks of its own sprite: they fly out, bounce and settle, then fade. Each kind leaves
@@ -1125,17 +1127,17 @@ function createRenderer(canvas) {
         const sx = X(h.x), sy = Y(h.y);
         shadow(sx, sy + 12, 12);
         if (s.over && (!s.won || s.endless)) {   // fallen hero
-          const hs = SP[HEROES[s.heroId].sprite][4];
+          const hs = SP[heroSprite(s)][4];
           l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * Math.PI / 2);
           l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
           continue;
         }
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
-          spr(HEROES[s.heroId].sprite, 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
+          spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
-        if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
         if (h.snareT > 0) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains
           const tw = Math.floor(s.t * 8) % 4 === 0 ? 1 : 0;
           for (let i = 0; i < 4; i++) {

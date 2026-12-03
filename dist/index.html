@@ -213,6 +213,13 @@ h2.dead{color:var(--red)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}
 .hinfo b .won{width:18px;height:18px;margin:-5px 0 -4px 6px;vertical-align:middle;image-rendering:pixelated}
 .hinfo .hrec{display:block;color:var(--mute);font-size:12px;white-space:nowrap}
+.hinfo .look{justify-self:start;display:flex;align-items:center;gap:6px;margin-top:2px;padding:3px 8px 3px 3px;background:var(--stone2);color:var(--ink);border:0;box-shadow:inset 0 0 0 2px var(--gold2);font:12px/1.2 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.hinfo .look img{width:20px;height:27px;image-rendering:pixelated;object-fit:contain}
+.hinfo .look i{color:var(--gold);font-style:normal;font-size:14px}
+.newlook{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px;background:var(--edge);box-shadow:inset 0 0 0 2px var(--gold2);text-align:left}
+.newlook img{width:40px;height:54px;image-rendering:pixelated;object-fit:contain}
+.newlook b{display:block;font:10px/1.4 "Press Start 2P",monospace;color:var(--gold)}
+.newlook span{font-size:13px;line-height:1.3}
 .hlist{max-height:min(38vh,400px)}
 .lbl{font:8px/1 "Press Start 2P",monospace;color:var(--mute);text-align:left;margin:6px 0 6px}
 .maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -961,43 +968,45 @@ const MAPS = {
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
+// `alt`: Облик победителя, the hero's second look once he has beaten the Lord: his sprite with the colours of the clothes
+// turned this many degrees round the colour wheel (sprites.js, hueTurn)
 const HEROES = {
-  wanderer:  { name: 'Странник',      sprite: 'hero',      weapon: 'bolt', cost: 0,
+  wanderer:  { name: 'Странник',      sprite: 'hero',      weapon: 'bolt', cost: 0, alt: 90,
                perks: [['+', 'Без слабых мест']], mods: {} },
-  warden:    { name: 'Латница',       sprite: 'knight',    weapon: 'axe',  cost: 250,
+  warden:    { name: 'Латница',       sprite: 'knight',    weapon: 'axe',  cost: 250, alt: 270,
                perks: [['+', '+20 к здоровью'], ['+', 'Броня +1: удары слабее'], ['-', 'Скорость −12%']],
                mods: { maxHp: 20, armor: 1, speed: -0.12 } },
-  pyre:      { name: 'Жрица пламени', sprite: 'priestess', weapon: 'aura', cost: 400,
+  pyre:      { name: 'Жрица пламени', sprite: 'priestess', weapon: 'aura', cost: 400, alt: 180,
                perks: [['+', 'Зона оружия +15%'], ['+', '+0.4 здоровья в секунду'], ['-', 'Здоровья на 20 меньше']],
                mods: { area: 0.15, regen: 0.4, maxHp: -20 } },
-  ranger:    { name: 'Следопытка',    sprite: 'ranger',    weapon: 'spear', cost: 300,
+  ranger:    { name: 'Следопытка',    sprite: 'ranger',    weapon: 'spear', cost: 300, alt: 90,
                perks: [['+', 'Скорость +10%'], ['+', 'Кристаллы летят издалека'], ['-', 'Здоровья на 20 меньше']],
                mods: { speed: 0.1, magnet: 0.4, maxHp: -20 } },
-  druid:     { name: 'Друид',         sprite: 'druid',     weapon: 'thorns', cost: 350,
+  druid:     { name: 'Друид',         sprite: 'druid',     weapon: 'thorns', cost: 350, alt: 180,
                perks: [['+', '+10 к здоровью'], ['+', 'Опыта на 10% больше'], ['-', 'Скорость −10%']],
                mods: { maxHp: 10, growth: 0.1, speed: -0.1 } },
-  witch:     { name: 'Лунная ведьма', sprite: 'witch',     weapon: 'sickle', cost: 450,
+  witch:     { name: 'Лунная ведьма', sprite: 'witch',     weapon: 'sickle', cost: 450, alt: 90,
                perks: [['+', 'Шанс крита +8%'], ['+', 'В сумерках (с 8:00) урон +15%'], ['-', 'Здоровья на 15 меньше']],
                mods: { crit: 0.08, duskMight: 0.15, maxHp: -15 } },
-  tamer:     { name: 'Хозяйка стаи',  sprite: 'tamer',     weapon: 'spirit', cost: 400,
+  tamer:     { name: 'Хозяйка стаи',  sprite: 'tamer',     weapon: 'spirit', cost: 400, alt: 180,
                perks: [['+', 'Волки кусают на 25% сильнее'], ['+', 'Скорость +5%'], ['-', 'Здоровья на 10 меньше']],
                mods: { petMight: 0.25, speed: 0.05, maxHp: -10 } },
-  smith:     { name: 'Кузнец',        sprite: 'smith',     weapon: 'hammer', cost: 350,
+  smith:     { name: 'Кузнец',        sprite: 'smith',     weapon: 'hammer', cost: 350, alt: 180,
                perks: [['+', 'Урон по элите и стражам +30%'], ['+', '+25 к здоровью'], ['-', 'Скорость −6%']],
                mods: { bigMight: 0.3, maxHp: 25, speed: -0.06 } },
-  scribe:    { name: 'Рунописец',     sprite: 'scribe',    weapon: 'rune', cost: 400,
+  scribe:    { name: 'Рунописец',     sprite: 'scribe',    weapon: 'rune', cost: 400, alt: 90,
                perks: [['+', 'Руны манят врагов вдвое дальше'], ['+', 'Руны бьют на 30% сильнее'], ['-', 'Здоровья на 10 меньше']],
                mods: { runeLure: 1, runeMight: 0.3, maxHp: -10 } },
-  dancer:    { name: 'Танцовщица клинков', sprite: 'dancer', weapon: 'orbit', cost: 400,
+  dancer:    { name: 'Танцовщица клинков', sprite: 'dancer', weapon: 'orbit', cost: 400, alt: 180,
                perks: [['+', 'На 1 рунный клинок больше'], ['+', 'Клинки разлетаются вдвое чаще'], ['-', 'Здоровья на 10 меньше']],
                mods: { bladeCount: 1, bladeSwing: 1, maxHp: -10 } },
-  storm:     { name: 'Заклинатель бурь', sprite: 'storm', weapon: 'lightning', cost: 450,
+  storm:     { name: 'Заклинатель бурь', sprite: 'storm', weapon: 'lightning', cost: 450, alt: 270,
                perks: [['+', 'Молния перескакивает ещё на двух врагов'], ['+', 'Перескок бьёт в полную силу'], ['-', 'Здоровья на 15 меньше']],
                mods: { zapChain: 2, zapArc: 0.3, maxHp: -15 } },
-  cutter:    { name: 'Огранщица',     sprite: 'cutter',    weapon: 'prism', cost: 450,
+  cutter:    { name: 'Огранщица',     sprite: 'cutter',    weapon: 'prism', cost: 450, alt: 90,
                perks: [['+', 'Лучи призмы на 25% длиннее'], ['+', 'На полпути луч раскалывается на три'], ['-', 'Здоровья на 15 меньше']],
                mods: { beamLen: 0.25, beamFork: 1, maxHp: -15 } },
-  sculptor:  { name: 'Ваятель',       sprite: 'sculptor',  weapon: 'idol', cost: 450,
+  sculptor:  { name: 'Ваятель',       sprite: 'sculptor',  weapon: 'idol', cost: 450, alt: 270,
                perks: [['+', 'Идолы манят к себе врагов'], ['+', 'Идолы стоят на 30% дольше'], ['-', 'Скорость −8%']],
                mods: { idolLure: 1, idolLife: 0.3, speed: -0.08 } },
 };
@@ -4231,6 +4240,34 @@ const SPRITES = {
 };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
 
+// Облик победителя: a hero's second look is his own sprite with the clothes in other colours: every coloured pixel's hue
+// is turned `rot` degrees; skin and greyish colours stay as they are, so faces, steel, stone and bone do not change
+function hueTurn(p, rot) {
+  const skin = new Set(R.skin), memo = new Map(), q = { w: p.w, h: p.h, px: p.px.slice() };
+  const turn = c => {
+    const n = parseInt(c.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2, d = mx - mn;
+    if (d === 0) return c;
+    const S = L > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (S < 0.3) return c;   // steel, stone and other greyish colours keep their tint
+    let H = (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    H = (H + rot) % 360;
+    const a = S * Math.min(L, 1 - L), f = k => { const t = (k + H / 30) % 12; return Math.round((L - a * Math.max(-1, Math.min(t - 3, 9 - t, 1))) * 255); };
+    return '#' + ((1 << 24) | (f(0) << 16) | (f(8) << 8) | f(4)).toString(16).slice(1);
+  };
+  for (let i = 0; i < q.px.length; i++) {
+    const c = q.px[i];
+    if (!c || skin.has(c)) continue;
+    if (!memo.has(c)) memo.set(c, turn(c));
+    q.px[i] = memo.get(c);
+  }
+  return q;
+}
+for (const id in HEROES) {
+  const h = HEROES[id], base = SPRITES[h.sprite];
+  if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt) };
+}
+
 // 3x5 pixel digits for damage numbers
 const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
@@ -4255,6 +4292,7 @@ function createGame(seed, opts = {}) {
     rng: makeRng(sd),
     bogSeed: sd % 1000003,             // lays out the mire pools of Туманная топь
     god: !!opts.god,
+    look: opts.look === 'alt' ? 'alt' : null,   // Облик победителя: only how the hero is drawn
     meta: opts.meta || {},             // shrine levels bought between runs
     gold: 0, revivesUsed: 0,
     rerollsUsed: 0, banishesUsed: 0, banned: [], offer: null,   // Переброс / Изгнание on the level-up cards
@@ -7240,6 +7278,8 @@ function createRenderer(canvas) {
     SP[k] = [];
     for (let f = 0; f < d.n; f++) SP[k].push(buildSprite(d.make(f)));
   }
+  // the hero as he is dressed this run: Облик победителя if it was picked (and there is one)
+  const heroSprite = s => { const b = HEROES[s.heroId].sprite; return s.look === 'alt' && SP[b + 'Alt'] ? b + 'Alt' : b; };
 
   // ---------- deaths (drawn only, the simulation never sees them) ----------
   // A beaten foe bursts into chunks of its own sprite: they fly out, bounce and settle, then fade. Each kind leaves
@@ -8338,17 +8378,17 @@ function createRenderer(canvas) {
         const sx = X(h.x), sy = Y(h.y);
         shadow(sx, sy + 12, 12);
         if (s.over && (!s.won || s.endless)) {   // fallen hero
-          const hs = SP[HEROES[s.heroId].sprite][4];
+          const hs = SP[heroSprite(s)][4];
           l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * Math.PI / 2);
           l.drawImage(h.facing < 0 ? hs.f : hs.n, -Math.floor(hs.w / 2), -hs.h + 4); l.restore();
           continue;
         }
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
-          spr(HEROES[s.heroId].sprite, 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
+          spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
-        if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
         if (h.snareT > 0) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains
           const tw = Math.floor(s.t * 8) % 4 === 0 ? 1 : 0;
           for (let i = 0; i < 4; i++) {
@@ -10052,7 +10092,7 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 } };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
@@ -10063,7 +10103,8 @@ try {
     arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
     runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
     daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) },
-    quests: m.quests && Array.isArray(m.quests.list) && m.quests.list.every(q => QUESTS[q.k]) ? m.quests : null };
+    quests: m.quests && Array.isArray(m.quests.list) && m.quests.list.every(q => QUESTS[q.k]) ? m.quests : null,
+    looks: m.looks && typeof m.looks === 'object' ? m.looks : {} };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
@@ -10084,7 +10125,10 @@ function ensureQuests() {
 
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
-const portrait = id => (ICONS['@' + id] ||= renderer.iconURL(HEROES[id].sprite, 3, 4));
+const portrait = (id, alt) => (ICONS['@' + id + (alt ? '+' : '')] ||= renderer.iconURL(HEROES[id].sprite + (alt ? 'Alt' : ''), 3, 4));
+// Облик победителя: open once the hero has beaten the Lord; picked per hero in the list of heroes (meta.looks)
+const lookOpen = id => HEROES[id].alt !== undefined && (heroRecs(meta)[id] || {}).wins > 0;
+const lookOn = id => lookOpen(id) && !!(meta.looks || {})[id];
 const mapPic = id => (ICONS['#' + id] ||= renderer.mapPreviewURL(id));
 // bestiary pictures: scaled by a whole number to about `box` pixels, or a dark silhouette
 function beastPic(id, dark = false, box = 44) {
@@ -10552,8 +10596,9 @@ function showHeroes() {
     const perks = h.perks.map(([sign, t]) => `<span class="${sign === '-' ? 'minus' : 'plus'}">${t}</span>`).join('');
     const rec = r && r.runs ? `<span class="hrec">${r.wins ? `Побед ${r.wins} · ` : ''}лучшее ${fmt(r.best)}</span>` : '';
     return `<div class="hrow${id === meta.hero ? ' sel' : ''}${open ? '' : ' locked'}">
-      <img class="pt" src="${portrait(id)}" alt="">
-      <div class="hinfo"><b>${h.name}${r && r.wins ? `<img class="won" src="${icon('iLaurel')}" alt="Побеждал Владыку">` : ''}</b><span class="hw"><img src="${icon(w.icon)}" alt="">${w.name}</span>${perks}${rec}</div>
+      <img class="pt" src="${portrait(id, lookOn(id))}" alt="">
+      <div class="hinfo"><b>${h.name}${r && r.wins ? `<img class="won" src="${icon('iLaurel')}" alt="Побеждал Владыку">` : ''}</b><span class="hw"><img src="${icon(w.icon)}" alt="">${w.name}</span>${perks}
+      ${open && lookOpen(id) ? `<button class="look" data-id="${id}" aria-pressed="${lookOn(id)}"><img src="${portrait(id, !lookOn(id))}" alt="">${lookOn(id) ? 'Облик победителя' : 'Обычный облик'}<i aria-hidden="true">⇄</i></button>` : ''}${rec}</div>
       ${open ? `<button class="pick" data-id="${id}">Играть</button>`
              : `<button class="buy" data-id="${id}" ${meta.gold < h.cost ? 'disabled' : ''}><img src="${icon('iCoin')}" alt="">${h.cost}</button>`}
     </div>`;
@@ -10593,6 +10638,10 @@ function showHeroes() {
     } else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
   });
   document.querySelectorAll('.pick').forEach(b => b.onclick = () => { meta.hero = b.dataset.id; saveMeta(); startGame(); });
+  document.querySelectorAll('.look').forEach(b => b.onclick = () => {
+    const id = b.dataset.id; meta.looks = meta.looks || {}; meta.looks[id] = !meta.looks[id]; meta.hero = id;
+    saveMeta(); sfx.play('gem'); showHeroes();
+  });
   document.querySelectorAll('.hrow .buy').forEach(b => b.onclick = () => {
     if (heroBuy(meta, b.dataset.id)) { meta.hero = b.dataset.id; saveMeta(); sfx.play('levelup'); showHeroes(); }
   });
@@ -10603,8 +10652,8 @@ function showHeroes() {
 function startGame(o) {
   sfx.unlock();
   abandonSavedRun();
-  game = o ? createGame(o.seed, { meta: meta.levels, hero: o.hero, map: o.map, challenges: o.challenges, daily: o.daily, dailyBonus: o.dailyBonus })
-           : createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [] });
+  game = o ? createGame(o.seed, { meta: meta.levels, hero: o.hero, map: o.map, challenges: o.challenges, daily: o.daily, dailyBonus: o.dailyBonus, look: lookOn(o.hero) ? 'alt' : null })
+           : createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [], look: lookOn(meta.hero) ? 'alt' : null });
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
@@ -10982,7 +11031,9 @@ function showGameOver() {
     checkAch(false);
     bankBeasts(game, meta); game.killsBy = {};
     bankArms(game, meta);
+    const lookBefore = lookOpen(game.heroId);
     bankChronicle(game, meta, chronicleEntry(game, won ? 'win' : night ? 'night' : 'dead', dayKey(), game.earned));
+    game.newLook = !lookBefore && lookOpen(game.heroId);   // the first win with this hero opens his second look
     game.banked = true; saveMeta();
   }
   openPanel(`
@@ -10997,6 +11048,7 @@ function showGameOver() {
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
     ${game.daily ? `<p class="dline"><img src="${icon('iDaily')}" alt="">Вызов дня: ${game.dailyRec ? 'рекорд дня' : `лучшее сегодня ${fmt(meta.daily.best)}`} · серия ${meta.daily.streak} ${dayWord(meta.daily.streak)}</p>` : ''}
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
+    ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
     ${damageList()}
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
     ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}

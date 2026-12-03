@@ -2964,6 +2964,34 @@ const SPRITES = {
 };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
 
+// Облик победителя: a hero's second look is his own sprite with the clothes in other colours: every coloured pixel's hue
+// is turned `rot` degrees; skin and greyish colours stay as they are, so faces, steel, stone and bone do not change
+function hueTurn(p, rot) {
+  const skin = new Set(R.skin), memo = new Map(), q = { w: p.w, h: p.h, px: p.px.slice() };
+  const turn = c => {
+    const n = parseInt(c.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2, d = mx - mn;
+    if (d === 0) return c;
+    const S = L > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (S < 0.3) return c;   // steel, stone and other greyish colours keep their tint
+    let H = (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    H = (H + rot) % 360;
+    const a = S * Math.min(L, 1 - L), f = k => { const t = (k + H / 30) % 12; return Math.round((L - a * Math.max(-1, Math.min(t - 3, 9 - t, 1))) * 255); };
+    return '#' + ((1 << 24) | (f(0) << 16) | (f(8) << 8) | f(4)).toString(16).slice(1);
+  };
+  for (let i = 0; i < q.px.length; i++) {
+    const c = q.px[i];
+    if (!c || skin.has(c)) continue;
+    if (!memo.has(c)) memo.set(c, turn(c));
+    q.px[i] = memo.get(c);
+  }
+  return q;
+}
+for (const id in HEROES) {
+  const h = HEROES[id], base = SPRITES[h.sprite];
+  if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt) };
+}
+
 // 3x5 pixel digits for damage numbers
 const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',

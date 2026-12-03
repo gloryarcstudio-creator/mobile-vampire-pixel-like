@@ -18,7 +18,7 @@ const META = {
   tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
   ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 },
   daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
-  nightBest: 1234, arms: { bolt: 4, starfall: 1 },
+  nightBest: 1234, arms: { bolt: 4, starfall: 1 }, looks: { witch: true },
   runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
   recs: { n: 3, time: 1500, kills: 3000, maps: { pass: { runs: 3, wins: 1, best: 900 } } },
   quests: { day: TODAY, bonus: false, list: [   // today's Поручения дня: an easy one the run will reach, two it will not
@@ -90,7 +90,14 @@ const META = {
   // 2. a run: level-up cards, reroll, banish, taking a card
   await p.tap('#startBtn'); await wait(250);
   const pickTheme = await game(() => window.__sr.musicTrack());
+  // Облик победителя: only a hero who has beaten the Lord (the warden, in the saved chronicle) has a second look to pick
+  const look0 = await game(() => ({ btns: [...document.querySelectorAll('.look')].map(b => b.dataset.id), src: document.querySelector('.hrow.sel .pt').src }));
+  await p.tap('.look[data-id="warden"]'); await wait(250);
+  const look1 = await game(() => ({ on: JSON.parse(localStorage.getItem('sr_meta')).looks.warden === true, src: document.querySelector('.hrow.sel .pt').src, sel: document.querySelector('.hrow.sel .pick').dataset.id }));
   await p.tap('.hrow.sel .pick'); await wait(400);
+  check('облик победителя: только у героя с победой, меняет портрет и героя в забеге',
+    look0.btns.join() === 'warden' && look1.on && look1.sel === 'warden' && look1.src !== look0.src && await game(() => window.__sr.game.look === 'alt'),
+    JSON.stringify({ btns: look0.btns, on: look1.on, sel: look1.sel, same: look1.src === look0.src }));
   check('заставка останавливается, когда меню закрыто', await game(() => !window.__sr.titleRunning() && !document.getElementById('titleArt')));
   check('забег начался', await game(() => !!window.__sr.game && window.__sr.game.heroId === 'warden'));
   check('у карты своя музыка, слышна уже при выборе', pickTheme === 'run_pass' && await game(() => window.__sr.musicTrack() === 'run_pass'), pickTheme + ' / ' + await game(() => window.__sr.musicTrack()));
