@@ -55,12 +55,12 @@ const META = {
   check('заставка в меню рисуется и движется', sc1 && sc2 && sc1.cols > 30 && sc1.h !== sc2.h && sc2.run, JSON.stringify([sc1, sc2]));
   // every map's day and dusk themes play without errors and sit level with the forest's (rendered offline)
   const loud = await game(async () => {
-    const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins'];
+    const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins', 'mines'];
     for (const n of ['run', 'dusk', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
     return out;
   });
   const base = loud.run && loud.run.rms, off = Object.entries(loud).filter(([, r]) => !r || r.rms < base * 0.6 || r.rms > base * 1.6 || r.peak > 0.6);
-  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 10 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
+  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 12 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
   check('у игры свой значок', await game(() => /^data:image\/png/.test((document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '')));
   await p.tap('#shrineBtn'); await wait(200);
   await p.tap('.panel button[data-id="vigor"]'); await wait(200);   // any purchase saves the meta
@@ -561,6 +561,26 @@ const META = {
     return { raised: raised.length, types: raised.map(e => e.type).join(), xp: raised.map(e => e.xp).join(), left: g.enemies.filter(e => e.master === n.id && !e.dead).length }; });
   check('Костяной жрец поднимает мёртвых, с ним они и рассыпаются', runes === 3 && priest.raised === 3 && priest.types === 'skeleton,skeleton,skeleton' && priest.xp === '1,1,1' && priest.left === 0,
     JSON.stringify({ runes, ...priest }));
+
+  // Хрустальный страж: the slam knocks three shardlings out of the floor; a dead miner's helmet turns one point of every hit
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    const e = S.spawnEnemy(g, 'crystalgolem', h.x + 24, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; e.slamCd = 0; g.smokeGolem = e; });
+  let shards = 0;
+  for (let i = 0; i < 40; i++) {   // the risen are made tough at once, so the hero's weapons cannot thin them out
+    shards = await game(() => { const g = window.__sr.game, e = g.smokeGolem;
+      const r = g.enemies.filter(x => x.risen && x.type === 'shardling' && !x.dead && Math.hypot(x.x - e.x, x.y - e.y) < 40);
+      r.forEach(x => { x.hp = x.maxHp = 1e4; }); return r.length; });
+    if (shards >= 3) break;
+    await wait(100);
+  }
+  const helm = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    g.smokeGolem.dead = true; for (const x of g.enemies) if (x.risen && x.type === 'shardling') x.dead = true;
+    const m = S.spawnEnemy(g, 'miner', h.x + 200, h.y); m.speed = 0; m.hp = m.maxHp = 1e4;
+    const c = g.stats.crit, mi = g.stats.might; g.stats.crit = -1; g.stats.might = 1;
+    let hp = m.hp; S.damageEnemy(g, m, 2, 0, 0, 0); const two = hp - m.hp;   // without the helmet a 2 stays a 2
+    hp = m.hp; S.damageEnemy(g, m, 1, 0, 0, 0); const one = hp - m.hp;     // the lightest blow still gets through
+    g.stats.crit = c; g.stats.might = mi; m.dead = true; return { two, one }; });
+  check('Хрустальный страж выбивает трёх осколышей, каска рудокопа гасит единицу урона', shards === 3 && helm.two === 1 && helm.one === 1, JSON.stringify({ shards, ...helm }));
 
   // Пепельный червь: under the ash nothing reaches it; it marks the hero's spot, bursts out there and can be beaten while up
   await game(() => { const S = window.__sr, g = S.game, h = g.hero;   // alone with it: other foes would draw the weapons away while it is up

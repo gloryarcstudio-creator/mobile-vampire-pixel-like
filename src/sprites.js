@@ -1840,6 +1840,130 @@ function mkLavaPool(v) {
   return p;
 }
 
+// ---------- Хрустальные копи (mines) ----------
+const CRYST = ['#2a1650', '#5a34a8', '#9a72e8', '#d4c0ff', '#ffffff'];
+const CAVE = ['#14121c', '#24212f', '#363244', '#4c475e', '#6a6480'];
+// a few violet crystals growing out of a point, pointing up and outwards
+function crystalTuft(p, x, y, size, n = 3, seed = 0) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5 + Math.sin(seed + i * 2.3) * 0.12, L = size * (i === (n >> 1) ? 1 : 0.62 + 0.1 * (i % 2)), w = Math.max(1.6, size * 0.24);
+    const ux = Math.cos(a), uy = Math.sin(a), nx = -uy * w, ny = ux * w, sh = L * 0.62;
+    PF.poly(p, [[x - nx, y - ny], [x + ux * sh - nx, y + uy * sh - ny], [x + ux * L, y + uy * L], [x + ux * sh + nx, y + uy * sh + ny], [x + nx, y + ny]], CRYST.slice(0, 4), { sideShade: -1, bias: 0.25 });
+    PF.line(p, Math.round(x + ux * L * 0.15 - nx * 0.4), Math.round(y + uy * L * 0.15 - ny * 0.4), Math.round(x + ux * sh - nx * 0.4), Math.round(y + uy * sh - ny * 0.4), CRYST[3]);   // the lit face
+    PF.px(p, Math.round(x + ux * (L - 1)), Math.round(y + uy * (L - 1)), CRYST[4]);   // a glint at the tip
+  }
+}
+// Осколыш: a little stone crawler with violet crystals growing out of its back; it scuttles on six thin legs
+function mkShardling(f) {
+  const p = PF.create(18, 14);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 0.5 : 0;
+  for (const [x, s2] of [[5, 1], [8.5, -1], [12, 1]]) PF.line(p, x, 10 + b, x - 1.5 + s2 * sw, 13, CAVE[1]);   // far legs
+  PF.ellipse(p, 9, 9.6 + b, 6.2, 3.2, CAVE, { bias: 0.3 });
+  crystalTuft(p, 8.4, 8.4 + b, 7.5, 3, f * 0.3);
+  PF.ellipse(p, 14.2, 9.8 + b, 2.4, 2, CAVE, { bias: 0.35 });   // the head
+  PF.px(p, 15.4, 9.4 + b, CRYST[3]); PF.px(p, 14.2, 9.2 + b, CRYST[2]);   // eyes catch the crystal light
+  for (const [x, s2] of [[6, -1], [9.5, 1], [13, -1]]) PF.line(p, x, 11.5 + b, x + 1.5 + s2 * sw, 13.5, CAVE[3]);   // near legs
+  return PF.outline(p, { color: '#08060c' });
+}
+// Мёртвый рудокоп: a skeleton miner in a dented helmet with its lamp still lit, a torn leather apron, a pick over his shoulder
+function mkMiner(f) {
+  const p = PF.create(22, 29);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[8.4, -1, R.bone.slice(0, 4)], [11, 1, R.bone]]) {   // legs
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 27.3, 1.7, 1, R.leather);   // old boots
+  }
+  // ribs under a torn leather apron
+  PF.box(p, 7, 10.5 + b, 6.5, 9, R.bone.slice(0, 4), { r: 1.5 });
+  for (const y of [12, 14, 16]) PF.line(p, 7.6, y + b, 12.8, y + b, R.bone[1]);
+  PF.poly(p, [[7.2, 13.5 + b], [13.6, 13.5 + b], [14, 21 + b], [12.4, 19.6 + b], [10.6, 21.4 + b], [8.6, 19.8 + b], [6.8, 21 + b]], R.leather, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.2, 13.5 + b, 13.6, 13.5 + b, R.leather[3]);
+  // the near arm carrying the pick, its head forward and down
+  const pk = -sw * 0.3;
+  PF.line(p, 13 + pk, 19.5 + b, 18 + pk, 9 + b, R.wood[2]); PF.line(p, 13.8 + pk, 19.8 + b, 18.8 + pk, 9.4 + b, R.wood[1]);
+  PF.poly(p, [[14.4 + pk, 8.4 + b], [18.4 + pk, 7.4 + b], [21.4 + pk, 11.6 + b], [18.6 + pk, 9.2 + b]], R.steel.slice(0, 4), { bias: 0.4 });
+  PF.capsule(p, 12.5, 11.5 + b, 15.2 + pk, 15.4 + b, 0.8, 0.7, R.bone);
+  PF.ellipse(p, 15.6 + pk, 15.6 + b, 1.2, 1.1, R.bone);
+  // the skull under the helmet, a lamp on its brim still burning
+  PF.ellipse(p, 10.8, 7.2 + b, 3.4, 3.2, R.bone.slice(0, 4));
+  PF.box(p, 9.6, 9 + b, 4.4, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.px(p, 11.2, 6.8 + b, R.void[0]); PF.px(p, 13.2, 6.8 + b, R.void[0]); PF.px(p, 13.2, 6.8 + b, CRYST[2]);
+  const HELM = ['#2a2416', '#4e4226', '#7a6838', '#a8904e', '#d0b46a'];
+  PF.ellipse(p, 10.4, 5 + b, 4.4, 3.6, HELM, { bias: 0.4, clip: (x, y) => y < 5.6 + b });
+  PF.line(p, 5.4, 5.4 + b, 15.8, 5.4 + b, HELM[1]); PF.line(p, 6, 4.4 + b, 9, 2.4 + b, HELM[4]);
+  PF.box(p, 13.6, 2.6 + b, 2.6, 2.6, HELM.slice(0, 3), { r: 0.6 });   // the lamp on the brim, still lit
+  PF.px(p, 15.6, 3.6 + b, '#fff3b8'); PF.px(p, 16.4, 3.6 + b, '#ffd27a'); PF.px(p, 15.6, 2.8 + b, '#ffd27a');
+  return PF.outline(p);
+}
+function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
+  const p = PF.create(v ? 18 : 13, v ? 20 : 14);
+  const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
+  PF.ellipse(p, cx, cy, v ? 7.5 : 5.2, v ? 2.6 : 2, CAVE.slice(0, 4), { bias: 0.35 });
+  crystalTuft(p, cx - (v ? 3 : 2), cy - 0.5, v ? 8 : 5, 2, 1.7);
+  crystalTuft(p, cx + (v ? 1 : 0.5), cy, v ? 14 : 9, 3, 0.4);
+  if (v) crystalTuft(p, cx + 5, cy - 0.5, 6, 2, 2.9);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkRails(v) {   // a length of the old mine track: two rails on wooden sleepers; one piece is buckled with a sleeper gone
+  const p = PF.create(34, 10);
+  for (let x = 2, i = 0; x < 32; x += 6, i++) {
+    if (v && i === 3) continue;
+    PF.box(p, x, 1, 3, 8, R.wood.slice(0, 4), { r: 0.5, flat: 0.5 });
+  }
+  for (const y of [2.5, 6.5]) {
+    const bend = (x) => v && y > 5 ? Math.max(0, 1.6 - Math.abs(x - 21) * 0.35) : 0;
+    for (let x = 0; x < 34; x++) { PF.px(p, x, Math.round(y - bend(x)), R.steel[2]); PF.px(p, x, Math.round(y + 1 - bend(x)), R.steel[1]); }
+  }
+  PF.px(p, 8, 2, R.steel[3]); PF.px(p, 20, 6, R.steel[3]);
+  return p;
+}
+function mkCart() {   // an abandoned ore cart, half full of rock and a few crystals
+  const p = PF.create(22, 17);
+  PF.ellipse(p, 6, 14.5, 2.4, 2.4, R.steel.slice(0, 3)); PF.ellipse(p, 16, 14.5, 2.4, 2.4, R.steel.slice(0, 3));
+  PF.poly(p, [[1.5, 5], [20.5, 5], [18.5, 13], [3.5, 13]], RUST, { vShade: 0.6, bias: 0.4 });
+  PF.line(p, 1.5, 5, 20.5, 5, RUST[4]); PF.line(p, 3, 9, 19, 9, RUST[1]);
+  for (const [x, y] of [[4, 4], [8, 3], [12, 3.5], [16, 4]]) PF.ellipse(p, x, y, 2.4, 1.6, CAVE.slice(1), { bias: 0.4 });
+  crystalTuft(p, 11, 4, 4.5, 2, 0.8);
+  PF.px(p, 6, 3, R.gold[3]);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkBeam() {   // a timber frame shoring up the gallery: two posts and a lintel
+  const p = PF.create(20, 25);
+  PF.box(p, 2, 3, 3.5, 21, R.wood.slice(0, 4), { r: 0.6 });
+  PF.box(p, 14.5, 3, 3.5, 21, R.wood.slice(0, 4), { r: 0.6 });
+  PF.box(p, 0.5, 1, 19, 3.6, R.wood, { r: 0.6 });
+  PF.line(p, 5.5, 4.5, 8.5, 7.5, R.wood[1]); PF.line(p, 14.5, 4.5, 11.5, 7.5, R.wood[1]);   // the braces
+  PF.px(p, 3, 2, R.steel[3]); PF.px(p, 16, 2, R.steel[3]);
+  return PF.outline(p, { color: '#120a06' });
+}
+function mkOreRock(v) {   // a rock seamed with gold or copper ore
+  const p = PF.create(16, 11);
+  PF.ellipse(p, 8, 6.5, 7, 4.2, CAVE.slice(1), { bias: 0.35 });
+  if (v) PF.ellipse(p, 12.5, 8, 3, 2.2, CAVE.slice(1), { bias: 0.35 });
+  const vein = v ? R.rust.slice(2) : R.gold.slice(1);
+  for (const [x0, y0, x1, y1] of [[4, 5, 7, 7], [7, 7, 10, 5], [9, 8, 12, 7]]) PF.line(p, x0, y0, x1, y1, vein[0]);
+  for (const [x, y] of [[5, 5], [10, 5], [11, 7]]) PF.px(p, x, y, vein[vein.length - 1]);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkPick() {   // a pick left driven into the rock
+  const p = PF.create(13, 15);
+  PF.ellipse(p, 6, 12.5, 5, 2, CAVE.slice(1, 4), { bias: 0.4 });
+  PF.line(p, 4, 12, 9, 2, R.wood[2]); PF.line(p, 4.8, 12, 9.8, 2.4, R.wood[1]);
+  PF.poly(p, [[5, 3.5], [9.4, 1.4], [12.5, 4], [9.6, 2.8]], R.steel.slice(0, 4), { bias: 0.4 });
+  return PF.outline(p, { color: '#08060c' });
+}
+// the floor of the mines: dark rock with crystal shards poking through (ground patch); it glows at night
+function mkCrystalBed(v) {
+  const p = PF.create(44, 22);
+  const n = (x, y) => (Math.sin(x * 1.3 + y * 2.7 + v) + Math.sin(x * 0.5 - y * 1.1)) * 0.06;
+  PF.ellipse(p, 22, 13, 20, 8, ['#1e1b28', '#232030'], { rim: false, dither: 0, flat: 0, clip: (x, y) => Math.hypot((x - 22) / 20, (y - 13) / 8) < 0.9 + n(x, y) });
+  const tufts = v ? [[12, 15, 7], [22, 13, 10], [32, 16, 6], [17, 19, 5]] : [[15, 14, 6], [27, 15, 8], [21, 19, 5]];
+  for (const [x, y, sz] of tufts) crystalTuft(p, x, y, sz, sz > 4 ? 3 : 2, x * 0.3);
+  return p;
+}
+
 // ---------- lanterns (break them for a find) ----------
 
 const WARM = ['#a8691a', '#eaa92e', '#ffd27a', '#fff3b8'];
@@ -2319,6 +2443,16 @@ const SPRITES = {
   rubble:   { n: 2, make: mkRubble },
   banner:   { n: 1, make: mkBanner },
   flagstones: { n: 2, make: mkFlagstones },
+  shardling: { n: 4, make: mkShardling },
+  miner:     { n: 4, make: mkMiner },
+  crystal:   { n: 2, make: mkCrystal },
+  rails:     { n: 2, make: mkRails },
+  cart:      { n: 1, make: mkCart },
+  beam:      { n: 1, make: mkBeam },
+  oreRock:   { n: 2, make: mkOreRock },
+  pick:      { n: 1, make: mkPick },
+  crystalBed:{ n: 2, make: mkCrystalBed },
+  crystalgolem: { n: 4, make: f => mkGolem(f, { stone: CAVE, moss: CRYST.slice(1), rune: CRYST, shard: CRYST }) },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },

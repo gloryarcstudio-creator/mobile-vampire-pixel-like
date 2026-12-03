@@ -748,6 +748,9 @@ const ENEMIES = {
   // climb out for `rise` s), never more than `max` at once; the raised give `xp` and crumble to dust when he falls
   necro:    { name: 'Костяной жрец',    sprite: 'necro',    hp: 34,  speed: 22, dmg: 6,  r: 5,  xp: 6, from: 320, weight: 1.4,
               raise: { keep: 80, every: 8, first: 2.5, windup: 1.1, n: 3, ring: 22, max: 6, type: 'skeleton', xp: 1, rise: 0.8, hand: [8, -14] } },
+  // Crystal mines
+  shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
+  miner:    { name: 'Мёртвый рудокоп',  sprite: 'miner',    hp: 46,  speed: 18, dmg: 10, r: 6,  xp: 5, from: 190, weight: 3, armor: 1, lamp: [5, -11] },   // the helmet turns the lightest blows; its lamp (offset from the sprite centre) still burns
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   mimic:    { name: 'Фонарь-обманка',   sprite: 'mimic',    hp: 40,  speed: 44, dmg: 9,  r: 5,  xp: 4,
               mimic: { wake: 16, rise: 0.45, pounce: 170, coins: 6, coin: [2, 4] } },   // stands among the lanterns; wakes when the hero comes near or a weapon touches it
@@ -764,6 +767,8 @@ const ENEMIES = {
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#bede40', raise: { type: 'drowned', n: 2 } } },
   irongolem:{ name: 'Железный страж',   sprite: 'irongolem', hp: 1050, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8d0e4', raise: { type: 'skeleton', n: 2 } } },
+  crystalgolem: { name: 'Хрустальный страж', sprite: 'crystalgolem', hp: 1100, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8a8ff', raise: { type: 'shardling', n: 3 } } },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
                       summonEvery: 12, summonN: 5, summon: 'wraith', summonMax: 12,
@@ -806,6 +811,9 @@ const LORE = {
   angler: 'Сидит в тине, над пастью качается светящаяся приманка. Закидывает крючок по прямой: зацепит героя, подтянет к самой пасти. Перед броском приманка разгорается, а красная линия показывает, куда полетит крючок. Рывок срывает с крючка.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
   rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
+  shardling: 'Каменная мелочь из Хрустальных копей: на спине у неё растут кристаллы. Быстрая, хрупкая, бегает стаями.',
+  miner: 'Рудокоп, которого копи так и не отпустили. Лампа на каске до сих пор горит, а каска гасит самые лёгкие удары.',
+  crystalgolem: 'Страж Хрустальных копей, обросший кристаллами. Ударом оземь выбивает из пола трёх осколышей. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
   necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
   armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
@@ -856,6 +864,14 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
+  mines: { name: 'Хрустальные копи', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Страж копей выбивает из пола осколышей.',
+    cost: 550, unlockAt: 900,
+    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 160, troll: 250 },
+    swarm: ['shardling', 'bat'], boss: 'crystalgolem',
+    look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
+            patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
+              ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
+            sunset: '200,150,255', night: '10,6,28' } },
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
@@ -969,6 +985,7 @@ const ACHIEVEMENTS = {
   allHeroes: { name: 'Мастер на все руки', text: 'Победи Владыку каждым героем',          stat: 'heroesWon',  goal: Object.keys(HEROES).length, gold: 400 },
   trader:    { name: 'Щедрый гость',     text: 'Купи у торговца 3 товара за один забег',  stat: 'traderBuys', goal: 3,    gold: 100 },
   winRuins:  { name: 'Хозяин заставы',   text: 'Победи Владыку на Павшей заставе',       stat: 'wonRuins',   goal: 1,    gold: 350 },
+  winMines:  { name: 'Хозяин копей',     text: 'Победи Владыку в Хрустальных копях',     stat: 'wonMines',   goal: 1,    gold: 400 },
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
@@ -2984,6 +3001,130 @@ function mkLavaPool(v) {
   return p;
 }
 
+// ---------- Хрустальные копи (mines) ----------
+const CRYST = ['#2a1650', '#5a34a8', '#9a72e8', '#d4c0ff', '#ffffff'];
+const CAVE = ['#14121c', '#24212f', '#363244', '#4c475e', '#6a6480'];
+// a few violet crystals growing out of a point, pointing up and outwards
+function crystalTuft(p, x, y, size, n = 3, seed = 0) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5 + Math.sin(seed + i * 2.3) * 0.12, L = size * (i === (n >> 1) ? 1 : 0.62 + 0.1 * (i % 2)), w = Math.max(1.6, size * 0.24);
+    const ux = Math.cos(a), uy = Math.sin(a), nx = -uy * w, ny = ux * w, sh = L * 0.62;
+    PF.poly(p, [[x - nx, y - ny], [x + ux * sh - nx, y + uy * sh - ny], [x + ux * L, y + uy * L], [x + ux * sh + nx, y + uy * sh + ny], [x + nx, y + ny]], CRYST.slice(0, 4), { sideShade: -1, bias: 0.25 });
+    PF.line(p, Math.round(x + ux * L * 0.15 - nx * 0.4), Math.round(y + uy * L * 0.15 - ny * 0.4), Math.round(x + ux * sh - nx * 0.4), Math.round(y + uy * sh - ny * 0.4), CRYST[3]);   // the lit face
+    PF.px(p, Math.round(x + ux * (L - 1)), Math.round(y + uy * (L - 1)), CRYST[4]);   // a glint at the tip
+  }
+}
+// Осколыш: a little stone crawler with violet crystals growing out of its back; it scuttles on six thin legs
+function mkShardling(f) {
+  const p = PF.create(18, 14);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 0.5 : 0;
+  for (const [x, s2] of [[5, 1], [8.5, -1], [12, 1]]) PF.line(p, x, 10 + b, x - 1.5 + s2 * sw, 13, CAVE[1]);   // far legs
+  PF.ellipse(p, 9, 9.6 + b, 6.2, 3.2, CAVE, { bias: 0.3 });
+  crystalTuft(p, 8.4, 8.4 + b, 7.5, 3, f * 0.3);
+  PF.ellipse(p, 14.2, 9.8 + b, 2.4, 2, CAVE, { bias: 0.35 });   // the head
+  PF.px(p, 15.4, 9.4 + b, CRYST[3]); PF.px(p, 14.2, 9.2 + b, CRYST[2]);   // eyes catch the crystal light
+  for (const [x, s2] of [[6, -1], [9.5, 1], [13, -1]]) PF.line(p, x, 11.5 + b, x + 1.5 + s2 * sw, 13.5, CAVE[3]);   // near legs
+  return PF.outline(p, { color: '#08060c' });
+}
+// Мёртвый рудокоп: a skeleton miner in a dented helmet with its lamp still lit, a torn leather apron, a pick over his shoulder
+function mkMiner(f) {
+  const p = PF.create(22, 29);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[8.4, -1, R.bone.slice(0, 4)], [11, 1, R.bone]]) {   // legs
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 27.3, 1.7, 1, R.leather);   // old boots
+  }
+  // ribs under a torn leather apron
+  PF.box(p, 7, 10.5 + b, 6.5, 9, R.bone.slice(0, 4), { r: 1.5 });
+  for (const y of [12, 14, 16]) PF.line(p, 7.6, y + b, 12.8, y + b, R.bone[1]);
+  PF.poly(p, [[7.2, 13.5 + b], [13.6, 13.5 + b], [14, 21 + b], [12.4, 19.6 + b], [10.6, 21.4 + b], [8.6, 19.8 + b], [6.8, 21 + b]], R.leather, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.2, 13.5 + b, 13.6, 13.5 + b, R.leather[3]);
+  // the near arm carrying the pick, its head forward and down
+  const pk = -sw * 0.3;
+  PF.line(p, 13 + pk, 19.5 + b, 18 + pk, 9 + b, R.wood[2]); PF.line(p, 13.8 + pk, 19.8 + b, 18.8 + pk, 9.4 + b, R.wood[1]);
+  PF.poly(p, [[14.4 + pk, 8.4 + b], [18.4 + pk, 7.4 + b], [21.4 + pk, 11.6 + b], [18.6 + pk, 9.2 + b]], R.steel.slice(0, 4), { bias: 0.4 });
+  PF.capsule(p, 12.5, 11.5 + b, 15.2 + pk, 15.4 + b, 0.8, 0.7, R.bone);
+  PF.ellipse(p, 15.6 + pk, 15.6 + b, 1.2, 1.1, R.bone);
+  // the skull under the helmet, a lamp on its brim still burning
+  PF.ellipse(p, 10.8, 7.2 + b, 3.4, 3.2, R.bone.slice(0, 4));
+  PF.box(p, 9.6, 9 + b, 4.4, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.px(p, 11.2, 6.8 + b, R.void[0]); PF.px(p, 13.2, 6.8 + b, R.void[0]); PF.px(p, 13.2, 6.8 + b, CRYST[2]);
+  const HELM = ['#2a2416', '#4e4226', '#7a6838', '#a8904e', '#d0b46a'];
+  PF.ellipse(p, 10.4, 5 + b, 4.4, 3.6, HELM, { bias: 0.4, clip: (x, y) => y < 5.6 + b });
+  PF.line(p, 5.4, 5.4 + b, 15.8, 5.4 + b, HELM[1]); PF.line(p, 6, 4.4 + b, 9, 2.4 + b, HELM[4]);
+  PF.box(p, 13.6, 2.6 + b, 2.6, 2.6, HELM.slice(0, 3), { r: 0.6 });   // the lamp on the brim, still lit
+  PF.px(p, 15.6, 3.6 + b, '#fff3b8'); PF.px(p, 16.4, 3.6 + b, '#ffd27a'); PF.px(p, 15.6, 2.8 + b, '#ffd27a');
+  return PF.outline(p);
+}
+function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
+  const p = PF.create(v ? 18 : 13, v ? 20 : 14);
+  const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
+  PF.ellipse(p, cx, cy, v ? 7.5 : 5.2, v ? 2.6 : 2, CAVE.slice(0, 4), { bias: 0.35 });
+  crystalTuft(p, cx - (v ? 3 : 2), cy - 0.5, v ? 8 : 5, 2, 1.7);
+  crystalTuft(p, cx + (v ? 1 : 0.5), cy, v ? 14 : 9, 3, 0.4);
+  if (v) crystalTuft(p, cx + 5, cy - 0.5, 6, 2, 2.9);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkRails(v) {   // a length of the old mine track: two rails on wooden sleepers; one piece is buckled with a sleeper gone
+  const p = PF.create(34, 10);
+  for (let x = 2, i = 0; x < 32; x += 6, i++) {
+    if (v && i === 3) continue;
+    PF.box(p, x, 1, 3, 8, R.wood.slice(0, 4), { r: 0.5, flat: 0.5 });
+  }
+  for (const y of [2.5, 6.5]) {
+    const bend = (x) => v && y > 5 ? Math.max(0, 1.6 - Math.abs(x - 21) * 0.35) : 0;
+    for (let x = 0; x < 34; x++) { PF.px(p, x, Math.round(y - bend(x)), R.steel[2]); PF.px(p, x, Math.round(y + 1 - bend(x)), R.steel[1]); }
+  }
+  PF.px(p, 8, 2, R.steel[3]); PF.px(p, 20, 6, R.steel[3]);
+  return p;
+}
+function mkCart() {   // an abandoned ore cart, half full of rock and a few crystals
+  const p = PF.create(22, 17);
+  PF.ellipse(p, 6, 14.5, 2.4, 2.4, R.steel.slice(0, 3)); PF.ellipse(p, 16, 14.5, 2.4, 2.4, R.steel.slice(0, 3));
+  PF.poly(p, [[1.5, 5], [20.5, 5], [18.5, 13], [3.5, 13]], RUST, { vShade: 0.6, bias: 0.4 });
+  PF.line(p, 1.5, 5, 20.5, 5, RUST[4]); PF.line(p, 3, 9, 19, 9, RUST[1]);
+  for (const [x, y] of [[4, 4], [8, 3], [12, 3.5], [16, 4]]) PF.ellipse(p, x, y, 2.4, 1.6, CAVE.slice(1), { bias: 0.4 });
+  crystalTuft(p, 11, 4, 4.5, 2, 0.8);
+  PF.px(p, 6, 3, R.gold[3]);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkBeam() {   // a timber frame shoring up the gallery: two posts and a lintel
+  const p = PF.create(20, 25);
+  PF.box(p, 2, 3, 3.5, 21, R.wood.slice(0, 4), { r: 0.6 });
+  PF.box(p, 14.5, 3, 3.5, 21, R.wood.slice(0, 4), { r: 0.6 });
+  PF.box(p, 0.5, 1, 19, 3.6, R.wood, { r: 0.6 });
+  PF.line(p, 5.5, 4.5, 8.5, 7.5, R.wood[1]); PF.line(p, 14.5, 4.5, 11.5, 7.5, R.wood[1]);   // the braces
+  PF.px(p, 3, 2, R.steel[3]); PF.px(p, 16, 2, R.steel[3]);
+  return PF.outline(p, { color: '#120a06' });
+}
+function mkOreRock(v) {   // a rock seamed with gold or copper ore
+  const p = PF.create(16, 11);
+  PF.ellipse(p, 8, 6.5, 7, 4.2, CAVE.slice(1), { bias: 0.35 });
+  if (v) PF.ellipse(p, 12.5, 8, 3, 2.2, CAVE.slice(1), { bias: 0.35 });
+  const vein = v ? R.rust.slice(2) : R.gold.slice(1);
+  for (const [x0, y0, x1, y1] of [[4, 5, 7, 7], [7, 7, 10, 5], [9, 8, 12, 7]]) PF.line(p, x0, y0, x1, y1, vein[0]);
+  for (const [x, y] of [[5, 5], [10, 5], [11, 7]]) PF.px(p, x, y, vein[vein.length - 1]);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkPick() {   // a pick left driven into the rock
+  const p = PF.create(13, 15);
+  PF.ellipse(p, 6, 12.5, 5, 2, CAVE.slice(1, 4), { bias: 0.4 });
+  PF.line(p, 4, 12, 9, 2, R.wood[2]); PF.line(p, 4.8, 12, 9.8, 2.4, R.wood[1]);
+  PF.poly(p, [[5, 3.5], [9.4, 1.4], [12.5, 4], [9.6, 2.8]], R.steel.slice(0, 4), { bias: 0.4 });
+  return PF.outline(p, { color: '#08060c' });
+}
+// the floor of the mines: dark rock with crystal shards poking through (ground patch); it glows at night
+function mkCrystalBed(v) {
+  const p = PF.create(44, 22);
+  const n = (x, y) => (Math.sin(x * 1.3 + y * 2.7 + v) + Math.sin(x * 0.5 - y * 1.1)) * 0.06;
+  PF.ellipse(p, 22, 13, 20, 8, ['#1e1b28', '#232030'], { rim: false, dither: 0, flat: 0, clip: (x, y) => Math.hypot((x - 22) / 20, (y - 13) / 8) < 0.9 + n(x, y) });
+  const tufts = v ? [[12, 15, 7], [22, 13, 10], [32, 16, 6], [17, 19, 5]] : [[15, 14, 6], [27, 15, 8], [21, 19, 5]];
+  for (const [x, y, sz] of tufts) crystalTuft(p, x, y, sz, sz > 4 ? 3 : 2, x * 0.3);
+  return p;
+}
+
 // ---------- lanterns (break them for a find) ----------
 
 const WARM = ['#a8691a', '#eaa92e', '#ffd27a', '#fff3b8'];
@@ -3463,6 +3604,16 @@ const SPRITES = {
   rubble:   { n: 2, make: mkRubble },
   banner:   { n: 1, make: mkBanner },
   flagstones: { n: 2, make: mkFlagstones },
+  shardling: { n: 4, make: mkShardling },
+  miner:     { n: 4, make: mkMiner },
+  crystal:   { n: 2, make: mkCrystal },
+  rails:     { n: 2, make: mkRails },
+  cart:      { n: 1, make: mkCart },
+  beam:      { n: 1, make: mkBeam },
+  oreRock:   { n: 2, make: mkOreRock },
+  pick:      { n: 1, make: mkPick },
+  crystalBed:{ n: 2, make: mkCrystalBed },
+  crystalgolem: { n: 4, make: f => mkGolem(f, { stone: CAVE, moss: CRYST.slice(1), rune: CRYST, shard: CRYST }) },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
@@ -4918,7 +5069,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rootling: '#b88a5c', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', shardling: '#c8a8ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -5982,7 +6133,7 @@ function loadRun(json) {
 
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
-    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0 };
@@ -6203,7 +6354,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', crystalgolem: 'frost' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -6544,6 +6695,13 @@ function createRenderer(canvas) {
         const y = wrap(hash(i, 19) * 887 + t * 9 - camY * 0.9, H + 8) - 4;
         l.fillStyle = 'rgba(160,145,140,0.6)'; l.fillRect(Math.round(x), Math.round(y), 1 + (i % 2), 1);
       }
+    } else if (kind === 'dust') {   // rock dust sifting down from the roof of the mines, drifting slowly
+      for (let i = 0; i < 30; i++) {
+        const x = wrap(hash(i, 47) * 1153 + Math.sin(t * 0.5 + i) * 6 + t * 2 - camX, W + 10) - 5;
+        const y = wrap(hash(i, 53) * 1061 + t * (4 + (i % 3) * 2) - camY, H + 10) - 5;
+        l.fillStyle = i % 5 ? 'rgba(190,180,210,0.45)' : 'rgba(225,215,245,0.7)';
+        l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 5 === 0));
+      }
     } else if (kind === 'spores') {   // pale spores drifting low over the marsh
       for (let i = 0; i < 34; i++) {
         const x = wrap(hash(i, 23) * 1187 + t * 6 + Math.sin(t * 0.6 + i) * 9 - camX, W + 10) - 5;
@@ -6558,6 +6716,20 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'lighter';
     if (kind === 'embers') {
       for (let i = 0; i < 36; i++) { const [x, y, a] = emberAt(i, t, camX, camY); glow(x, y, 5, 'rgba(255,140,40,A)', 0.7 * a * k); }
+    } else if (kind === 'glints') {   // the crystals in the walls catch the dark: violet glints that flare and fade
+      const P = 70;
+      for (let cx = Math.floor(camX / P) - 1; cx <= Math.floor((camX + W) / P) + 1; cx++)
+        for (let cy = Math.floor(camY / P) - 1; cy <= Math.floor((camY + H) / P) + 1; cy++) {
+          const r = hash(cx * 5 + 1, cy * 3 + 7);
+          if (r > 0.6) continue;
+          const x = cx * P + hash(cx, cy + 13) * P - camX, y = cy * P + hash(cx + 29, cy) * P - camY;
+          if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue;
+          const b = Math.max(0, Math.sin(t * (0.9 + r) + r * 50)), a = b * b * b * k;
+          if (a < 0.02) continue;
+          glow(x, y, 10, 'rgba(170,120,255,A)', 0.9 * a);
+          const rx = Math.round(x), ry = Math.round(y), arm = a > 0.5 ? 2 : 1;   // a bright glint throws a longer star
+          l.fillStyle = `rgba(240,230,255,${a.toFixed(3)})`; l.fillRect(rx, ry - arm, 1, arm * 2 + 1); l.fillRect(rx - arm, ry, arm * 2 + 1, 1);
+        }
     } else {
       const wisp = kind === 'marshlights', P = wisp ? 170 : 95;
       for (let cx = Math.floor(camX / P) - 1; cx <= Math.floor((camX + W) / P) + 1; cx++)
@@ -7434,6 +7606,11 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice;
       spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (d.lamp && !ice) {   // the dead miner's lamp still burns on his helmet
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + jit + (flip ? -d.lamp[0] : d.lamp[0]), sy + bob - lift + d.lamp[1], 7, 'rgba(255,214,120,A)', 0.4 + Math.sin(s.t * 9 + a.phase * 6) * 0.08);
+        l.globalCompositeOperation = 'source-over';
+      }
       if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
         const n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1, fa = Math.min(1, a.burnT / 0.4);
         for (let i = 0; i < n; i++) {
@@ -7610,6 +7787,7 @@ function createRenderer(canvas) {
           if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
           else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
           else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
+          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
@@ -8091,6 +8269,17 @@ const MUSIC = {
   dusk_ruins: { bpm: 112, bars: [[43, 'm'], [44, 'M'], [43, 'm'], [38, 'M']],
                 bass: [0, 2, 4, 6, 8, 10, 12, 14], arp: [0, 2, 4, 6, 8, 10, 12, 14], arpWave: 'square', arpOct: 2, arpVol: 0.016,
                 kick: [0, 6, 8], snare: [4, 12, 14, 15], snareVol: 0.045, hat: [2, 6, 10], hatVol: 0.02 },
+  // Хрустальные копи: D Dorian, a glassy bell-like arpeggio ringing over a deep drone, a hammer-on-anvil tick for a hat,
+  // a slow lead that echoes down the galleries
+  run_mines:  { bpm: 96, bars: [[38, 'm'], [43, 'M'], [41, 'M'], [36, 'M']],
+                bass: [0, 6, 10], arp: [0, 3, 7, 10, 14], arpWave: 'sine', arpOct: 3, arpVol: 0.034,
+                pad: true, padOct: 0, padWave: 'triangle', padVol: 0.024,
+                lead: [[0, 74, 6], [6, 76, 2], [8, 77, 8], [16, 81, 4], [20, 79, 4], [24, 77, 8], [32, 76, 6], [38, 74, 2], [40, 72, 8], [48, 69, 16]], leadWave: 'triangle', leadVol: 0.036,
+                drip: [5, 13], kick: [0, 8], hat: [4, 12], hatVol: 0.016 },
+  dusk_mines: { bpm: 108, bars: [[38, 'm'], [41, 'M'], [43, 'M'], [45, 'M']],
+                bass: [0, 3, 6, 10, 12], arp: [0, 2, 3, 7, 10, 12, 14], arpWave: 'sine', arpOct: 3, arpVol: 0.03,
+                pad: true, padOct: 0, padWave: 'triangle', padVol: 0.022,
+                drip: [3, 11], tom: [0, 6, 10], kick: [0, 8], hat: [2, 6, 10, 14], hatVol: 0.018 },
 };
 // the theme for a run phase ('run' or 'dusk') on the run's map
 const mapMusic = (s, phase) => MUSIC[phase + '_' + s.mapId] ? phase + '_' + s.mapId : phase;

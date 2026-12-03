@@ -57,6 +57,17 @@ const MUSIC = {
   dusk_ruins: { bpm: 112, bars: [[43, 'm'], [44, 'M'], [43, 'm'], [38, 'M']],
                 bass: [0, 2, 4, 6, 8, 10, 12, 14], arp: [0, 2, 4, 6, 8, 10, 12, 14], arpWave: 'square', arpOct: 2, arpVol: 0.016,
                 kick: [0, 6, 8], snare: [4, 12, 14, 15], snareVol: 0.045, hat: [2, 6, 10], hatVol: 0.02 },
+  // Хрустальные копи: D Dorian, a glassy bell-like arpeggio ringing over a deep drone, a hammer-on-anvil tick for a hat,
+  // a slow lead that echoes down the galleries
+  run_mines:  { bpm: 96, bars: [[38, 'm'], [43, 'M'], [41, 'M'], [36, 'M']],
+                bass: [0, 6, 10], arp: [0, 3, 7, 10, 14], arpWave: 'sine', arpOct: 3, arpVol: 0.034,
+                pad: true, padOct: 0, padWave: 'triangle', padVol: 0.024,
+                lead: [[0, 74, 6], [6, 76, 2], [8, 77, 8], [16, 81, 4], [20, 79, 4], [24, 77, 8], [32, 76, 6], [38, 74, 2], [40, 72, 8], [48, 69, 16]], leadWave: 'triangle', leadVol: 0.036,
+                drip: [5, 13], kick: [0, 8], hat: [4, 12], hatVol: 0.016 },
+  dusk_mines: { bpm: 108, bars: [[38, 'm'], [41, 'M'], [43, 'M'], [45, 'M']],
+                bass: [0, 3, 6, 10, 12], arp: [0, 2, 3, 7, 10, 12, 14], arpWave: 'sine', arpOct: 3, arpVol: 0.03,
+                pad: true, padOct: 0, padWave: 'triangle', padVol: 0.022,
+                drip: [3, 11], tom: [0, 6, 10], kick: [0, 8], hat: [2, 6, 10, 14], hatVol: 0.018 },
 };
 // the theme for a run phase ('run' or 'dusk') on the run's map
 const mapMusic = (s, phase) => MUSIC[phase + '_' + s.mapId] ? phase + '_' + s.mapId : phase;

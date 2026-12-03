@@ -34,7 +34,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', crystalgolem: 'frost' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -375,6 +375,13 @@ function createRenderer(canvas) {
         const y = wrap(hash(i, 19) * 887 + t * 9 - camY * 0.9, H + 8) - 4;
         l.fillStyle = 'rgba(160,145,140,0.6)'; l.fillRect(Math.round(x), Math.round(y), 1 + (i % 2), 1);
       }
+    } else if (kind === 'dust') {   // rock dust sifting down from the roof of the mines, drifting slowly
+      for (let i = 0; i < 30; i++) {
+        const x = wrap(hash(i, 47) * 1153 + Math.sin(t * 0.5 + i) * 6 + t * 2 - camX, W + 10) - 5;
+        const y = wrap(hash(i, 53) * 1061 + t * (4 + (i % 3) * 2) - camY, H + 10) - 5;
+        l.fillStyle = i % 5 ? 'rgba(190,180,210,0.45)' : 'rgba(225,215,245,0.7)';
+        l.fillRect(Math.round(x), Math.round(y), 1, 1 + (i % 5 === 0));
+      }
     } else if (kind === 'spores') {   // pale spores drifting low over the marsh
       for (let i = 0; i < 34; i++) {
         const x = wrap(hash(i, 23) * 1187 + t * 6 + Math.sin(t * 0.6 + i) * 9 - camX, W + 10) - 5;
@@ -389,6 +396,20 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'lighter';
     if (kind === 'embers') {
       for (let i = 0; i < 36; i++) { const [x, y, a] = emberAt(i, t, camX, camY); glow(x, y, 5, 'rgba(255,140,40,A)', 0.7 * a * k); }
+    } else if (kind === 'glints') {   // the crystals in the walls catch the dark: violet glints that flare and fade
+      const P = 70;
+      for (let cx = Math.floor(camX / P) - 1; cx <= Math.floor((camX + W) / P) + 1; cx++)
+        for (let cy = Math.floor(camY / P) - 1; cy <= Math.floor((camY + H) / P) + 1; cy++) {
+          const r = hash(cx * 5 + 1, cy * 3 + 7);
+          if (r > 0.6) continue;
+          const x = cx * P + hash(cx, cy + 13) * P - camX, y = cy * P + hash(cx + 29, cy) * P - camY;
+          if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue;
+          const b = Math.max(0, Math.sin(t * (0.9 + r) + r * 50)), a = b * b * b * k;
+          if (a < 0.02) continue;
+          glow(x, y, 10, 'rgba(170,120,255,A)', 0.9 * a);
+          const rx = Math.round(x), ry = Math.round(y), arm = a > 0.5 ? 2 : 1;   // a bright glint throws a longer star
+          l.fillStyle = `rgba(240,230,255,${a.toFixed(3)})`; l.fillRect(rx, ry - arm, 1, arm * 2 + 1); l.fillRect(rx - arm, ry, arm * 2 + 1, 1);
+        }
     } else {
       const wisp = kind === 'marshlights', P = wisp ? 170 : 95;
       for (let cx = Math.floor(camX / P) - 1; cx <= Math.floor((camX + W) / P) + 1; cx++)
@@ -1265,6 +1286,11 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice;
       spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (d.lamp && !ice) {   // the dead miner's lamp still burns on his helmet
+        l.globalCompositeOperation = 'lighter';
+        glow(sx + jit + (flip ? -d.lamp[0] : d.lamp[0]), sy + bob - lift + d.lamp[1], 7, 'rgba(255,214,120,A)', 0.4 + Math.sin(s.t * 9 + a.phase * 6) * 0.08);
+        l.globalCompositeOperation = 'source-over';
+      }
       if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
         const n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1, fa = Math.min(1, a.burnT / 0.4);
         for (let i = 0; i < n; i++) {
@@ -1441,6 +1467,7 @@ function createRenderer(canvas) {
           if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
           else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
           else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
+          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
