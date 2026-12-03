@@ -345,8 +345,9 @@ const PASSIVES = {
   twin:   { name: 'Зеркало-двойник',   icon: 'iMirror', max: 2, stat: 'amount', per: 1,    text: '+1 снаряд к каждому оружию: лишняя стрела, клинок, волк, руна или луч' },
   crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
   // the dash (CONFIG.dash.feather): back 15% sooner per level, and it cuts through the foes on its way. `dashes`: offered
-  // only once the hero has dashed that many times this run, so one who never dashes is not offered a card he cannot use
-  feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути' },
+  // only once the hero has dashed that many times this run, so one who never dashes is not offered a card he cannot use.
+  // `free`: takes none of the four item slots (in one it cost a dashing bot 22 wins of 96: a slot is worth more than it)
+  feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
 const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1 };

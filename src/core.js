@@ -2522,11 +2522,11 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
   for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
   if (s.weapons.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
     for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved && !banned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
-  const pCount = Object.keys(s.passives).length;
+  const pCount = Object.keys(s.passives).filter(id => !PASSIVES[id].free).length;   // `free` items take no slot
   for (const id in PASSIVES) {
     const lvl = s.passives[id] || 0;
     if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
-    if (lvl === 0 && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
+    if (lvl === 0 && !PASSIVES[id].free && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
     if (lvl === 0 && PASSIVES[id].with && !owned.has(PASSIVES[id].with)) continue;   // companion item: only beside its weapon
     if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });

@@ -383,6 +383,7 @@ function showArm(id, back) {
     traits = [['Уровней', P.max]];
     if (P.with) traits.push(['Выпадает', `только вместе с «${WEAPONS[P.with].name}»`]);
     if (P.dashes) traits.push(['Выпадает', `после ${P.dashes} рывков за забег`]);
+    if (P.free) traits.push(['Место', 'не занимает место под предмет']);
     const known = evolutionsKnown(meta);
     for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
   } else if (W.evolved) {

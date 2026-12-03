@@ -756,14 +756,17 @@ const META = {
     };
     const plain = run();
     const pas = g.passives, d0 = g.dashes, offered = n => { g.dashes = n; return S.getUpgradeChoices(g, 99).some(c => c.id === 'feather'); };
-    g.passives = {}; const early = offered(2), later = offered(3); g.passives = pas; g.dashes = d0;   // only for one who dashes
+    g.passives = {}; const early = offered(2), later = offered(3);   // only for one who dashes
+    g.passives = { might: 1, haste: 1, tome: 1, heart: 1 }; const full = offered(3);   // and it takes no item slot:
+    g.passives = { feather: 1, might: 1, haste: 1, tome: 1 }; const room = S.getUpgradeChoices(g, 99).some(c => c.id === 'heart');   // four others fit beside it
+    g.passives = pas; g.dashes = d0;
     S.applyUpgrade(g, { kind: 'passive', id: 'feather', level: 3 });
     const three = run();
     S.applyUpgrade(g, { kind: 'passive', id: 'feather', level: 0 }); delete g.passives.feather;   // back as it was
     g.weapons.push(...keep); g.spawnAcc = acc; g.god = god; g.stats.crit = crit; g.dashCd = 0; g.dashMax = 0;
-    return { plain, three, early, later, gone: !g.passives.feather };
+    return { plain, three, early, later, full, room, gone: !g.passives.feather };
   });
-  check('Перо буревестника выпадает после трёх рывков, рывок с ним быстрее перезаряжается и рассекает врагов на пути, кроме стоящих в стороне', !feather.early && feather.later && feather.plain.cd === 6 && feather.plain.on === 0
+  check('Перо буревестника выпадает после трёх рывков и не занимает места, рывок с ним быстрее перезаряжается и рассекает врагов на пути, кроме стоящих в стороне', !feather.early && feather.later && feather.full && feather.room && feather.plain.cd === 6 && feather.plain.on === 0
     && feather.three.cd === 3.3 && feather.three.on >= 40 && feather.three.on2 >= 40 && feather.three.off === 0 && feather.three.aside >= 3 && feather.gone, JSON.stringify(feather));
 
   // Рудоед: goes for a gem lying about rather than the hero, swallows it, gets tougher and bigger; killed, he gives back
