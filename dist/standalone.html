@@ -457,8 +457,8 @@ const WEAPONS = {
   },
   orbit: {
     name: 'Рунные клинки', icon: 'iOrbit', max: 6,
-    desc: 'Клинки кружат вокруг героя и режут всех рядом.',
-    base: { dmg: 12, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
+    desc: 'Клинки кружат вокруг героя и режут всех рядом, а раз в пару секунд разлетаются широким кругом и возвращаются.',
+    base: { dmg: 14, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
     levels: [
       { text: '+1 клинок', mod: { count: 1 } },
       { text: '+6 урона', mod: { dmg: 6 } },
@@ -595,8 +595,8 @@ const WEAPONS_EVOLVED = {
   },
   maelstrom: {
     name: 'Ледяной вихрь', icon: 'iMaelstrom', kind: 'orbit', from: 'orbit', needs: 'area', evolved: true, max: 1,
-    desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются.',
-    base: { dmg: 34, count: 6, radius: 40, spin: 4.2, hitCd: 0.35, slow: 1.2 },
+    desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются. Взмах уносит их ещё дальше.',
+    base: { dmg: 34, count: 6, radius: 40, spin: 4.2, hitCd: 0.35, slow: 1.2, reach: 0.6 },
   },
   phoenix: {
     name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
@@ -4785,12 +4785,23 @@ function weaponSystem(s, dt) {
         break;
       }
       case 'orbit': {
-        const R = ws.radius * st.area;
+        // Взмах: every so often the blades fling out to a wide ring and come back, cutting all the way
+        const P = ORBIT.swing;
+        if (w.swingT === undefined) w.swingT = P.first;
+        let ext = 0;
+        if (w.swing !== undefined && w.swing !== null) {
+          w.swing += dt;
+          const t = w.swing;
+          ext = t < P.out ? Math.sin(t / P.out * Math.PI / 2) : Math.max(0, Math.cos((t - P.out) / P.back * Math.PI / 2));
+          if (t >= P.out + P.back) { w.swing = null; w.swingT = P.every * st.cd; ext = 0; }
+        } else if ((w.swingT -= dt) <= 0) { w.swing = 0; s.events.push('bladeswing'); }
+        w.ext = ext;
+        const R0 = ws.radius * st.area, R1 = R0 * (1 + (ws.reach || P.reach) * ext);
         w.blades.length = 0;
-        for (let i = 0; i < ws.count; i++) {
-          const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2;
+        for (let i = 0; i < ws.count; i++) {   // every other blade flies out; the rest keep guarding the hero
+          const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2, R = i % 2 ? R1 : R0;
           const bx = h.x + Math.cos(a) * R, by = h.y + Math.sin(a) * R;
-          w.blades.push({ x: bx, y: by, a });
+          w.blades.push({ x: bx, y: by, a, r: R });
           forEnemiesNear(s, bx, by, (ws.slow ? 8 : 6) * st.area, e => {
             if (e.orbitCd > 0) return;
             e.orbitCd = ws.hitCd;
@@ -4913,6 +4924,10 @@ function weaponSystem(s, dt) {
     for (let i = n0; i < s.projectiles.length; i++) if (!s.projectiles[i].src) s.projectiles[i].src = w.id;
   }
 }
+
+// Рунные клинки: `swing` — every other blade flies out to (1 + reach) times their ring over `out` s and back over `back` s,
+// every `every` s (Песочные часы shorten the wait)
+const ORBIT = { swing: { first: 1.5, every: 2.4, out: 0.3, back: 0.45, reach: 1.0 } };
 
 // runes lie a little below the hero's middle (at the feet); `trigger`: how close a foe must step; `fuse`: the rune
 // flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer
@@ -7011,12 +7026,24 @@ function createRenderer(canvas) {
     // orbit blades with a faint trail
     for (const w of s.weapons) if ((WEAPONS[w.id].kind === 'orbit' || w.id === 'orbit') && !s.over) {
       const big = w.id === 'maelstrom';
-      const R = w.st.radius * s.stats.area * PPU;
       for (const b of w.blades) {
+        const R = (b.r || w.st.radius * s.stats.area) * PPU;
         for (let k = 1; k <= 3; k++) {
           const ta = b.a - k * 0.18;
           l.fillStyle = `rgba(185,239,255,${0.35 - k * 0.1})`;
           l.fillRect(Math.round(X(h.x) + Math.cos(ta) * R) - 1, Math.round(Y(h.y) + Math.sin(ta) * R) - 1, 3, 3);
+        }
+        if (w.ext > 0.05 && b.r > w.st.radius * s.stats.area * 1.02) {   // flung out: a slash of light sweeps behind it, a streak runs back toward the hero
+          l.strokeStyle = big ? `rgba(170,230,255,${(0.6 * w.ext).toFixed(3)})` : `rgba(225,210,255,${(0.6 * w.ext).toFixed(3)})`;
+          l.lineWidth = 2;
+          l.beginPath(); l.arc(X(h.x), Y(h.y), R, b.a - 0.9 * w.ext, b.a); l.stroke();
+          l.strokeStyle = `rgba(255,255,255,${(0.5 * w.ext).toFixed(3)})`; l.lineWidth = 1;
+          l.beginPath(); l.arc(X(h.x), Y(h.y), R, b.a - 0.35 * w.ext, b.a); l.stroke();
+          for (let k = 1; k <= 5; k++) {
+            const rr = R * (1 - k * 0.09 * w.ext), ta = b.a - k * 0.06;
+            l.fillStyle = big ? `rgba(160,225,255,${(0.5 - k * 0.08) * w.ext})` : `rgba(215,200,255,${(0.5 - k * 0.08) * w.ext})`;
+            l.fillRect(Math.round(X(h.x) + Math.cos(ta) * rr) - 1, Math.round(Y(h.y) + Math.sin(ta) * rr) - 1, 2, 2);
+          }
         }
         spr(big ? 'bladeBig' : 'blade', 0, X(b.x), Y(b.y));
       }
@@ -7745,6 +7772,7 @@ function createAudio() {
     hammerup:[160, () => tone(170, 420, 0.18, 'triangle', 0.018)],   // the hammer goes up
     hammer:  [150, () => { tone(120, 36, 0.32, 'square', 0.05); tone(70, 30, 0.4, 'sine', 0.08); tone(700, 120, 0.08, 'triangle', 0.02, 0.01); }],   // and comes down
     sickle:  [160, () => { tone(420, 900, 0.1, 'triangle', 0.025); tone(900, 520, 0.12, 'sine', 0.018, 0.09); }],
+    bladeswing: [300, () => { tone(520, 1240, 0.16, 'triangle', 0.014); tone(1240, 700, 0.2, 'sine', 0.01, 0.16); }],   // the rune blades fling out and back
     rune:    [500, () => tone(990, 1480, 0.08, 'sine', 0.006)],   // a rune traced on the ground: a faint chime
     runeburst: [70, () => { tone(240, 55, 0.24, 'square', 0.03); tone(1300, 420, 0.14, 'triangle', 0.016); tone(660, 990, 0.08, 'sine', 0.012, 0.03); }],   // it goes off
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],

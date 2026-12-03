@@ -261,6 +261,7 @@ function createAudio() {
     hammerup:[160, () => tone(170, 420, 0.18, 'triangle', 0.018)],   // the hammer goes up
     hammer:  [150, () => { tone(120, 36, 0.32, 'square', 0.05); tone(70, 30, 0.4, 'sine', 0.08); tone(700, 120, 0.08, 'triangle', 0.02, 0.01); }],   // and comes down
     sickle:  [160, () => { tone(420, 900, 0.1, 'triangle', 0.025); tone(900, 520, 0.12, 'sine', 0.018, 0.09); }],
+    bladeswing: [300, () => { tone(520, 1240, 0.16, 'triangle', 0.014); tone(1240, 700, 0.2, 'sine', 0.01, 0.16); }],   // the rune blades fling out and back
     rune:    [500, () => tone(990, 1480, 0.08, 'sine', 0.006)],   // a rune traced on the ground: a faint chime
     runeburst: [70, () => { tone(240, 55, 0.24, 'square', 0.03); tone(1300, 420, 0.14, 'triangle', 0.016); tone(660, 990, 0.08, 'sine', 0.012, 0.03); }],   // it goes off
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],

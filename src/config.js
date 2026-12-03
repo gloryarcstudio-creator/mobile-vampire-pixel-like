@@ -97,8 +97,8 @@ const WEAPONS = {
   },
   orbit: {
     name: 'Рунные клинки', icon: 'iOrbit', max: 6,
-    desc: 'Клинки кружат вокруг героя и режут всех рядом.',
-    base: { dmg: 12, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
+    desc: 'Клинки кружат вокруг героя и режут всех рядом, а раз в пару секунд разлетаются широким кругом и возвращаются.',
+    base: { dmg: 14, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
     levels: [
       { text: '+1 клинок', mod: { count: 1 } },
       { text: '+6 урона', mod: { dmg: 6 } },
@@ -235,8 +235,8 @@ const WEAPONS_EVOLVED = {
   },
   maelstrom: {
     name: 'Ледяной вихрь', icon: 'iMaelstrom', kind: 'orbit', from: 'orbit', needs: 'area', evolved: true, max: 1,
-    desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются.',
-    base: { dmg: 34, count: 6, radius: 40, spin: 4.2, hitCd: 0.35, slow: 1.2 },
+    desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются. Взмах уносит их ещё дальше.',
+    base: { dmg: 34, count: 6, radius: 40, spin: 4.2, hitCd: 0.35, slow: 1.2, reach: 0.6 },
   },
   phoenix: {
     name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,

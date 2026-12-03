@@ -1222,12 +1222,24 @@ function createRenderer(canvas) {
     // orbit blades with a faint trail
     for (const w of s.weapons) if ((WEAPONS[w.id].kind === 'orbit' || w.id === 'orbit') && !s.over) {
       const big = w.id === 'maelstrom';
-      const R = w.st.radius * s.stats.area * PPU;
       for (const b of w.blades) {
+        const R = (b.r || w.st.radius * s.stats.area) * PPU;
         for (let k = 1; k <= 3; k++) {
           const ta = b.a - k * 0.18;
           l.fillStyle = `rgba(185,239,255,${0.35 - k * 0.1})`;
           l.fillRect(Math.round(X(h.x) + Math.cos(ta) * R) - 1, Math.round(Y(h.y) + Math.sin(ta) * R) - 1, 3, 3);
+        }
+        if (w.ext > 0.05 && b.r > w.st.radius * s.stats.area * 1.02) {   // flung out: a slash of light sweeps behind it, a streak runs back toward the hero
+          l.strokeStyle = big ? `rgba(170,230,255,${(0.6 * w.ext).toFixed(3)})` : `rgba(225,210,255,${(0.6 * w.ext).toFixed(3)})`;
+          l.lineWidth = 2;
+          l.beginPath(); l.arc(X(h.x), Y(h.y), R, b.a - 0.9 * w.ext, b.a); l.stroke();
+          l.strokeStyle = `rgba(255,255,255,${(0.5 * w.ext).toFixed(3)})`; l.lineWidth = 1;
+          l.beginPath(); l.arc(X(h.x), Y(h.y), R, b.a - 0.35 * w.ext, b.a); l.stroke();
+          for (let k = 1; k <= 5; k++) {
+            const rr = R * (1 - k * 0.09 * w.ext), ta = b.a - k * 0.06;
+            l.fillStyle = big ? `rgba(160,225,255,${(0.5 - k * 0.08) * w.ext})` : `rgba(215,200,255,${(0.5 - k * 0.08) * w.ext})`;
+            l.fillRect(Math.round(X(h.x) + Math.cos(ta) * rr) - 1, Math.round(Y(h.y) + Math.sin(ta) * rr) - 1, 2, 2);
+          }
         }
         spr(big ? 'bladeBig' : 'blade', 0, X(b.x), Y(b.y));
       }

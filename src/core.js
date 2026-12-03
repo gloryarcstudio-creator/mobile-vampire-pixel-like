@@ -1424,12 +1424,23 @@ function weaponSystem(s, dt) {
         break;
       }
       case 'orbit': {
-        const R = ws.radius * st.area;
+        // Взмах: every so often the blades fling out to a wide ring and come back, cutting all the way
+        const P = ORBIT.swing;
+        if (w.swingT === undefined) w.swingT = P.first;
+        let ext = 0;
+        if (w.swing !== undefined && w.swing !== null) {
+          w.swing += dt;
+          const t = w.swing;
+          ext = t < P.out ? Math.sin(t / P.out * Math.PI / 2) : Math.max(0, Math.cos((t - P.out) / P.back * Math.PI / 2));
+          if (t >= P.out + P.back) { w.swing = null; w.swingT = P.every * st.cd; ext = 0; }
+        } else if ((w.swingT -= dt) <= 0) { w.swing = 0; s.events.push('bladeswing'); }
+        w.ext = ext;
+        const R0 = ws.radius * st.area, R1 = R0 * (1 + (ws.reach || P.reach) * ext);
         w.blades.length = 0;
-        for (let i = 0; i < ws.count; i++) {
-          const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2;
+        for (let i = 0; i < ws.count; i++) {   // every other blade flies out; the rest keep guarding the hero
+          const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2, R = i % 2 ? R1 : R0;
           const bx = h.x + Math.cos(a) * R, by = h.y + Math.sin(a) * R;
-          w.blades.push({ x: bx, y: by, a });
+          w.blades.push({ x: bx, y: by, a, r: R });
           forEnemiesNear(s, bx, by, (ws.slow ? 8 : 6) * st.area, e => {
             if (e.orbitCd > 0) return;
             e.orbitCd = ws.hitCd;
@@ -1552,6 +1563,10 @@ function weaponSystem(s, dt) {
     for (let i = n0; i < s.projectiles.length; i++) if (!s.projectiles[i].src) s.projectiles[i].src = w.id;
   }
 }
+
+// Рунные клинки: `swing` — every other blade flies out to (1 + reach) times their ring over `out` s and back over `back` s,
+// every `every` s (Песочные часы shorten the wait)
+const ORBIT = { swing: { first: 1.5, every: 2.4, out: 0.3, back: 0.45, reach: 1.0 } };
 
 // runes lie a little below the hero's middle (at the feet); `trigger`: how close a foe must step; `fuse`: the rune
 // flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer

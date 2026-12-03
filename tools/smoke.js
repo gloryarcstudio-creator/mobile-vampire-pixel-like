@@ -238,6 +238,30 @@ const META = {
   });
   check('Святое пламя поджигает, огонь перекидывается на соседей; волна молота бьёт дальше круга',
     fire.lit && fire.smoulder > 0 && fire.spread && fire.farUntouched && fire.blow >= 30 && fire.wave > 5 && fire.wave < fire.blow, JSON.stringify(fire));
+  // Рунные клинки: every couple of seconds the blades fling out to a wide ring and come back
+  const blades = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'orbit', level: 1 });
+    const w = g.weapons[0];
+    const ring = [];   // a ring of foes beyond the blades' circle, wherever the flung blade passes
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, e = S.spawnEnemy(g, 'skeleton', h.x + Math.cos(a) * 46, h.y + Math.sin(a) * 46); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; e.home = a; ring.push(e); }
+    const hurt = () => ring.reduce((n, e) => n + 1e4 - e.hp, 0);
+    let swung = false, maxR = 0, hurtBefore = 0;
+    for (let i = 0; i < 240; i++) {
+      for (const e of ring) { e.x = h.x + Math.cos(e.home) * 46; e.y = h.y + Math.sin(e.home) * 46; e.kbx = e.kby = 0; }
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      if (g.events.includes('bladeswing')) swung = true;
+      if (!swung) hurtBefore = hurt();
+      g.events.length = 0;
+      maxR = Math.max(maxR, ...w.blades.map(b => Math.hypot(b.x - h.x, b.y - h.y)));
+    }
+    const out = { swung, hurtBefore, hurt: hurt(), maxR: Math.round(maxR) };
+    for (const e of ring) e.dead = true; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Рунные клинки разлетаются взмахом и режут дальше своего круга', blades.swung && blades.hurtBefore === 0 && blades.hurt > 0 && blades.maxR >= 45, JSON.stringify(blades));
   // Кузнец: his blows land 30% harder on elites and guardians
   const smith = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, st = g.stats, keep = { big: st.bigMight, crit: st.crit };
