@@ -382,6 +382,7 @@ function showArm(id, back) {
     const keys = Object.values(WEAPONS_EVOLVED).filter(e => e.needs === id);
     traits = [['Уровней', P.max]];
     if (P.with) traits.push(['Выпадает', `только вместе с «${WEAPONS[P.with].name}»`]);
+    if (P.dashes) traits.push(['Выпадает', `после ${P.dashes} рывков за забег`]);
     const known = evolutionsKnown(meta);
     for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
   } else if (W.evolved) {
@@ -1031,7 +1032,7 @@ function updateHud() {
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
       Object.entries(g.passives).map(([id, lv]) => `<span class="slot p"><img src="${icon(PASSIVES[id].icon)}" alt=""><i>${lv}</i></span>`).join('');
   }
-  const dk = Math.max(0, g.dashCd || 0) / CONFIG.dash.cd;   // Рывок: the dark sweep shrinks as the dash comes back
+  const dk = Math.max(0, g.dashCd || 0) / (g.dashMax || CONFIG.dash.cd);   // Рывок: the dark sweep shrinks as the dash comes back
   if (dk !== dashShown) { dashShown = dk; $('dashBtn').style.setProperty('--cd', (dk * 360).toFixed(0) + 'deg'); $('dashBtn').classList.toggle('ready', dk === 0); }
   const b = g.boss, lord = b && ENEMIES[b.type].final;
   $('bossbar').hidden = !b;

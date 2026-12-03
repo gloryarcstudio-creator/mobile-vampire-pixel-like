@@ -1254,6 +1254,13 @@ const ICON_MAKERS = {
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
+  iFeather: p => {   // a storm petrel's slate feather, slanting up and right, with a gust curling past it
+    const SL = ['#1c2030', '#343a52', '#5a6482', '#8e9abb', '#d8e2f4'];
+    PF.poly(p, [[13.5, 0.5], [15, 3.5], [13.5, 7.5], [10.5, 10.5], [7, 12.8], [4.5, 13.5], [3, 11], [4, 7.5], [6.5, 4.5], [9.5, 2]], SL.slice(0, 4), { bias: 0.42 });
+    for (const [x, y] of [[11, 5], [9, 7], [7, 9], [5, 11]]) PF.line(p, x, y, x + 2, y + 2, SL[1]);   // the barbs part along the right side
+    for (const [x, y] of [[9, 3], [7, 5], [5, 7]]) PF.line(p, x, y, x - 1, y + 1, SL[1]);
+    PF.line(p, 3, 14, 13, 2, SL[4]); PF.px(p, 2, 15, R.bone[3]); PF.px(p, 1, 15, R.bone[2]);   // the shaft and the quill
+    for (const [x, y] of [[0, 4], [1, 3], [2, 2], [3, 2]]) PF.px(p, x, y, R.ice[3]); PF.px(p, 0, 7, R.ice[2]); PF.px(p, 1, 6, R.ice[2]); PF.px(p, 2, 6, R.ice[3]); },
   iLaurel: p => {   // a golden laurel wreath, open at the top, tied with a red ribbon
     for (const side of [-1, 1]) {
       for (let i = 0; i <= 10; i++) { const a = Math.PI * (0.5 + i * 0.075); PF.px(p, 8 + side * Math.cos(a) * -5.2, 8.4 + Math.sin(a) * 5.2, R.gold[1]); }   // the stem

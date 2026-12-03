@@ -126,6 +126,21 @@ function recalcStats(s) {
   h.hp = Math.min(h.hp, h.maxHp);
 }
 
+// Перо буревестника: a dash cuts each foe it passes once, and throws it aside, away from its line
+function dashCut(s, h) {
+  const F = CONFIG.dash.feather, cut = h.cut || (h.cut = []), src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, h.x, h.y, F.r, e => {
+    if (e.prop || cut.includes(e.id)) return;
+    cut.push(e.id);
+    const side = (e.x - h.x) * -h.dashY + (e.y - h.y) * h.dashX >= 0 ? 1 : -1;
+    damageEnemy(s, e, F.cut * s.stats.feather, -h.dashY * side, h.dashX * side, F.kb);
+    for (let i = 0; i < 3; i++) addFx(s, { type: 'spark', x: e.x, y: e.y - 2, vx: (h.dashX * 60 + (s.rng() - 0.5) * 40), vy: (h.dashY * 60 - 20 + (s.rng() - 0.5) * 30), c: i ? '#d6deef' : '#ffffff', t: 0, life: 0.3 });
+    s.events.push('cut');
+  });
+  s.dmgSrc = src;
+}
+
 // Рывок: a short dash along the stick, or where the hero faces when it is let go; the hero cannot be hurt meanwhile
 function dashHero(s, ix, iy) {
   const h = s.hero, D = CONFIG.dash;
@@ -134,7 +149,8 @@ function dashHero(s, ix, iy) {
   if (l < 0.2) { ix = h.moving ? h.dirX : h.facing || 1; iy = h.moving ? h.dirY : 0; l = Math.hypot(ix, iy) || 1; }
   h.dashX = ix / l; h.dashY = iy / l; h.dashT = D.dur;
   h.iframes = Math.max(h.iframes, D.iframes);
-  s.dashCd = D.cd; s.dashes = (s.dashes || 0) + 1;
+  s.dashCd = s.dashMax = D.cd * (1 - D.feather.cd * s.stats.feather); s.dashes = (s.dashes || 0) + 1;
+  h.cut = [];   // Перо буревестника: who this dash has cut already
   if (Math.abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
   addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 4, t: 0, life: 0.35 });
   s.events.push('dash');
@@ -176,6 +192,7 @@ function stepGame(s, dt, input) {
   } else if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
     const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
+    if (s.stats.feather > 0) dashCut(s, h);
     if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
   } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
   if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
@@ -2511,6 +2528,7 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
     if (lvl === 0 && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
     if (lvl === 0 && PASSIVES[id].with && !owned.has(PASSIVES[id].with)) continue;   // companion item: only beside its weapon
+    if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
   const out = [];

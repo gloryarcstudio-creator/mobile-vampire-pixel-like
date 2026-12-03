@@ -364,7 +364,10 @@ const CONFIG = {
   targetViewWidth: 300,        // render pixels across the short side of the screen
   pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
   hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
-  dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3 },   // Рывок: a short dash the player triggers, untouchable for a moment
+  dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
+          // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
+          // `r` for `cut` (times might), throwing it aside at `kb`
+          feather: { cd: 0.15, cut: 18, r: 9, kb: 110 } },
   maxEnemies: 320,
   maxGems: 220,
   maxWeapons: 4,
@@ -700,9 +703,12 @@ const PASSIVES = {
   // (the stat `amount` is added to the weapon's `count`; Святое пламя has no count and gains nothing)
   twin:   { name: 'Зеркало-двойник',   icon: 'iMirror', max: 2, stat: 'amount', per: 1,    text: '+1 снаряд к каждому оружию: лишняя стрела, клинок, волк, руна или луч' },
   crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
+  // the dash (CONFIG.dash.feather): back 15% sooner per level, and it cuts through the foes on its way. `dashes`: offered
+  // only once the hero has dashed that many times this run, so one who never dashes is not offered a card he cannot use
+  feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2490,6 +2496,13 @@ const ICON_MAKERS = {
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
+  iFeather: p => {   // a storm petrel's slate feather, slanting up and right, with a gust curling past it
+    const SL = ['#1c2030', '#343a52', '#5a6482', '#8e9abb', '#d8e2f4'];
+    PF.poly(p, [[13.5, 0.5], [15, 3.5], [13.5, 7.5], [10.5, 10.5], [7, 12.8], [4.5, 13.5], [3, 11], [4, 7.5], [6.5, 4.5], [9.5, 2]], SL.slice(0, 4), { bias: 0.42 });
+    for (const [x, y] of [[11, 5], [9, 7], [7, 9], [5, 11]]) PF.line(p, x, y, x + 2, y + 2, SL[1]);   // the barbs part along the right side
+    for (const [x, y] of [[9, 3], [7, 5], [5, 7]]) PF.line(p, x, y, x - 1, y + 1, SL[1]);
+    PF.line(p, 3, 14, 13, 2, SL[4]); PF.px(p, 2, 15, R.bone[3]); PF.px(p, 1, 15, R.bone[2]);   // the shaft and the quill
+    for (const [x, y] of [[0, 4], [1, 3], [2, 2], [3, 2]]) PF.px(p, x, y, R.ice[3]); PF.px(p, 0, 7, R.ice[2]); PF.px(p, 1, 6, R.ice[2]); PF.px(p, 2, 6, R.ice[3]); },
   iLaurel: p => {   // a golden laurel wreath, open at the top, tied with a red ribbon
     for (const side of [-1, 1]) {
       for (let i = 0; i <= 10; i++) { const a = Math.PI * (0.5 + i * 0.075); PF.px(p, 8 + side * Math.cos(a) * -5.2, 8.4 + Math.sin(a) * 5.2, R.gold[1]); }   // the stem
@@ -4233,6 +4246,21 @@ function recalcStats(s) {
   h.hp = Math.min(h.hp, h.maxHp);
 }
 
+// Перо буревестника: a dash cuts each foe it passes once, and throws it aside, away from its line
+function dashCut(s, h) {
+  const F = CONFIG.dash.feather, cut = h.cut || (h.cut = []), src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, h.x, h.y, F.r, e => {
+    if (e.prop || cut.includes(e.id)) return;
+    cut.push(e.id);
+    const side = (e.x - h.x) * -h.dashY + (e.y - h.y) * h.dashX >= 0 ? 1 : -1;
+    damageEnemy(s, e, F.cut * s.stats.feather, -h.dashY * side, h.dashX * side, F.kb);
+    for (let i = 0; i < 3; i++) addFx(s, { type: 'spark', x: e.x, y: e.y - 2, vx: (h.dashX * 60 + (s.rng() - 0.5) * 40), vy: (h.dashY * 60 - 20 + (s.rng() - 0.5) * 30), c: i ? '#d6deef' : '#ffffff', t: 0, life: 0.3 });
+    s.events.push('cut');
+  });
+  s.dmgSrc = src;
+}
+
 // Рывок: a short dash along the stick, or where the hero faces when it is let go; the hero cannot be hurt meanwhile
 function dashHero(s, ix, iy) {
   const h = s.hero, D = CONFIG.dash;
@@ -4241,7 +4269,8 @@ function dashHero(s, ix, iy) {
   if (l < 0.2) { ix = h.moving ? h.dirX : h.facing || 1; iy = h.moving ? h.dirY : 0; l = Math.hypot(ix, iy) || 1; }
   h.dashX = ix / l; h.dashY = iy / l; h.dashT = D.dur;
   h.iframes = Math.max(h.iframes, D.iframes);
-  s.dashCd = D.cd; s.dashes = (s.dashes || 0) + 1;
+  s.dashCd = s.dashMax = D.cd * (1 - D.feather.cd * s.stats.feather); s.dashes = (s.dashes || 0) + 1;
+  h.cut = [];   // Перо буревестника: who this dash has cut already
   if (Math.abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
   addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 4, t: 0, life: 0.35 });
   s.events.push('dash');
@@ -4283,6 +4312,7 @@ function stepGame(s, dt, input) {
   } else if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
     const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
+    if (s.stats.feather > 0) dashCut(s, h);
     if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
   } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
   if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
@@ -6618,6 +6648,7 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
     if (lvl === 0 && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
     if (lvl === 0 && PASSIVES[id].with && !owned.has(PASSIVES[id].with)) continue;   // companion item: only beside its weapon
+    if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
   const out = [];
@@ -9414,6 +9445,7 @@ function createAudio() {
     cavein:  [400, () => { tone(110, 28, 0.8, 'square', 0.08); tone(70, 22, 1.0, 'sawtooth', 0.06, 0.03);   // the roof comes down: a crash, then rocks settling
                            for (let i = 0; i < 5; i++) tone(520 - i * 60, 140, 0.07, 'square', 0.02, 0.12 + i * 0.09); }],
     caveinfar: [400, () => { tone(90, 26, 0.7, 'square', 0.04); tone(60, 22, 0.8, 'sawtooth', 0.03, 0.03); }],
+    cut:     [70, () => { tone(2200, 700, 0.07, 'sawtooth', 0.016); tone(900, 300, 0.05, 'triangle', 0.012, 0.02); }],   // the feather's edge through a foe
     funnelup: [900, () => { tone(98, 104, 1.6, 'triangle', 0.06); tone(147, 139, 1.5, 'sine', 0.045, 0.15); tone(196, 208, 1.2, 'sine', 0.03, 0.4);   // the sands sing: a low wavering hum
                             tone(294, 277, 0.9, 'sine', 0.015, 0.7); }],
     funnel:  [600, () => { tone(160, 50, 0.9, 'sawtooth', 0.035); for (let i = 0; i < 8; i++) tone(1500 - i * 110, 700, 0.04, 'triangle', 0.007, i * 0.1); }],   // the sand gives way and starts to run
@@ -10144,6 +10176,7 @@ function showArm(id, back) {
     const keys = Object.values(WEAPONS_EVOLVED).filter(e => e.needs === id);
     traits = [['Уровней', P.max]];
     if (P.with) traits.push(['Выпадает', `только вместе с «${WEAPONS[P.with].name}»`]);
+    if (P.dashes) traits.push(['Выпадает', `после ${P.dashes} рывков за забег`]);
     const known = evolutionsKnown(meta);
     for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
   } else if (W.evolved) {
@@ -10793,7 +10826,7 @@ function updateHud() {
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
       Object.entries(g.passives).map(([id, lv]) => `<span class="slot p"><img src="${icon(PASSIVES[id].icon)}" alt=""><i>${lv}</i></span>`).join('');
   }
-  const dk = Math.max(0, g.dashCd || 0) / CONFIG.dash.cd;   // Рывок: the dark sweep shrinks as the dash comes back
+  const dk = Math.max(0, g.dashCd || 0) / (g.dashMax || CONFIG.dash.cd);   // Рывок: the dark sweep shrinks as the dash comes back
   if (dk !== dashShown) { dashShown = dk; $('dashBtn').style.setProperty('--cd', (dk * 360).toFixed(0) + 'deg'); $('dashBtn').classList.toggle('ready', dk === 0); }
   const b = g.boss, lord = b && ENEMIES[b.type].final;
   $('bossbar').hidden = !b;

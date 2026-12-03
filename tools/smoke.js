@@ -738,6 +738,34 @@ const META = {
     && funnel.d0 >= 34 && funnel.d0 - funnel.d1 >= 10 && funnel.d2 > funnel.d1 + 20 && funnel.sk && funnel.bat && funnel.burn && funnel.burnt >= 5
     && funnel.shut && funnel.ev === 1 && funnel.kills >= 1, JSON.stringify(funnel));
 
+  // Перо буревестника: offered only after three dashes; with three of it the dash is back 45% sooner and cuts each foe on
+  // its way once, throwing it aside. A foe off its line is not touched, and without the feather the dash cuts no one
+  const feather = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, D = S.CONFIG.dash;
+    const keep = g.weapons.slice(), acc = g.spawnAcc, god = g.god, crit = g.stats.crit;
+    for (const e of g.enemies) e.dead = true;
+    g.weapons.length = 0; g.spawnAcc = -1e9; g.god = true; g.hazards.length = 0; g.funnel = null; g.funnelT = 1e9;
+    const run = () => {
+      g.dashCd = 0; h.dashT = 0; g.stats.crit = -1;
+      const foe = (dx, dy) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.dmg = 0; return e; };
+      const on = foe(20, 0), on2 = foe(34, 3), off = foe(22, 30), y0 = on.y;
+      S.stepGame(g, 1 / 60, { x: 1, y: 0, dash: true });
+      for (let i = 0; i < 20; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const out = { cd: Math.round(g.dashMax * 100) / 100, on: 1e4 - on.hp, on2: 1e4 - on2.hp, off: 1e4 - off.hp, aside: Math.round(Math.abs(on.y - y0)) };
+      on.dead = on2.dead = off.dead = true; g.events.length = 0; return out;
+    };
+    const plain = run();
+    const pas = g.passives, d0 = g.dashes, offered = n => { g.dashes = n; return S.getUpgradeChoices(g, 99).some(c => c.id === 'feather'); };
+    g.passives = {}; const early = offered(2), later = offered(3); g.passives = pas; g.dashes = d0;   // only for one who dashes
+    S.applyUpgrade(g, { kind: 'passive', id: 'feather', level: 3 });
+    const three = run();
+    S.applyUpgrade(g, { kind: 'passive', id: 'feather', level: 0 }); delete g.passives.feather;   // back as it was
+    g.weapons.push(...keep); g.spawnAcc = acc; g.god = god; g.stats.crit = crit; g.dashCd = 0; g.dashMax = 0;
+    return { plain, three, early, later, gone: !g.passives.feather };
+  });
+  check('Перо буревестника выпадает после трёх рывков, рывок с ним быстрее перезаряжается и рассекает врагов на пути, кроме стоящих в стороне', !feather.early && feather.later && feather.plain.cd === 6 && feather.plain.on === 0
+    && feather.three.cd === 3.3 && feather.three.on >= 40 && feather.three.on2 >= 40 && feather.three.off === 0 && feather.three.aside >= 3 && feather.gone, JSON.stringify(feather));
+
   // Рудоед: goes for a gem lying about rather than the hero, swallows it, gets tougher and bigger; killed, he gives back
   // half as much again, and no other glutton touches those gems
   await game(() => { const S = window.__sr, g = S.game, h = g.hero;
