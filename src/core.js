@@ -55,8 +55,8 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
+  recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   addWeapon(s, HEROES[s.heroId].weapon);
-  recalcStats(s);
   s.hero.hp = s.hero.maxHp;
   return s;
 }
@@ -94,10 +94,12 @@ function weaponStats(id, level, extra = 0) {
   if (extra && st.count !== undefined) st.count += extra;
   return st;
 }
-const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), (s.stats && s.stats.amount) || 0); };
+// …plus Танцовщица клинков's own extra blade for the rune blades and their evolution
+const extraCount = (s, id) => { const st = s.stats || {}; return (st.amount || 0) + ((WEAPONS[id].kind || id) === 'orbit' ? st.bladeCount || 0 : 0); };
+const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
-  s.weapons.push({ id, level: 1, cd: 0.3, tick: 0, st: weaponStats(id, 1, (s.stats && s.stats.amount) || 0), blades: [], radius: 0 });
+  s.weapons.push({ id, level: 1, cd: 0.3, tick: 0, st: weaponStats(id, 1, extraCount(s, id)), blades: [], radius: 0 });
   s.buildVersion++;
 }
 
@@ -1534,13 +1536,14 @@ function weaponSystem(s, dt) {
       case 'orbit': {
         // Взмах: every so often the blades fling out to a wide ring and come back, cutting all the way
         const P = ORBIT.swing;
-        if (w.swingT === undefined) w.swingT = P.first;
+        const often = 1 + (st.bladeSwing || 0);   // Танцовщица клинков: the swing comes round twice as often
+        if (w.swingT === undefined) w.swingT = P.first / often;
         let ext = 0;
         if (w.swing !== undefined && w.swing !== null) {
           w.swing += dt;
           const t = w.swing;
           ext = t < P.out ? Math.sin(t / P.out * Math.PI / 2) : Math.max(0, Math.cos((t - P.out) / P.back * Math.PI / 2));
-          if (t >= P.out + P.back) { w.swing = null; w.swingT = P.every * st.cd; ext = 0; }
+          if (t >= P.out + P.back) { w.swing = null; w.swingT = Math.max(0.1, (P.every * st.cd + P.out + P.back) / often - P.out - P.back); ext = 0; }
         } else if ((w.swingT -= dt) <= 0) { w.swing = 0; s.events.push('bladeswing'); }
         w.ext = ext;
         const R0 = ws.radius * st.area, R1 = R0 * (1 + (ws.reach || P.reach) * ext);

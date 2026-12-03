@@ -270,6 +270,55 @@ function mkScribe(f) {
   return PF.outline(p);
 }
 
+// Танцовщица клинков: a lithe blade-dancer in a sleeveless slate tunic trimmed with gold, a long crimson sash at the waist whose tails
+// stream behind her, silver hair in a high tail bound with a crimson band; a curved rune-blade in each hand, one held low and
+// forward, the other raised behind her head, violet runes glowing along both
+const DANCER = ['#0e0f1a', '#1d2032', '#30354e', '#4a516e', '#6e7896'];
+const SASH = ['#3a0a16', '#741a2c', '#b02c3e', '#e2525a'];
+function mkDancer(f) {
+  const p = PF.create(22, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  const rune = fl ? '#e2ccff' : '#a979ff';
+  // the far blade raised behind her head, curving back
+  PF.capsule(p, 7.4, 12.4 + b, 5.6, 9 + b, 1.2, 1.1, R.skin);   // far arm
+  PF.line(p, 5.4, 8.6 + b, 3, 3.4 + b, R.steel[3]); PF.line(p, 4.4, 8.8 + b, 2.2, 4.2 + b, R.steel[2]); PF.px(p, 2.4, 2.8 + b, R.steel[4]);
+  PF.px(p, 3.8, 6 + b, rune); PF.px(p, 3.2, 4.8 + b, rune);
+  PF.px(p, 5.8, 9.4 + b, R.gold[2]);   // its guard
+  // sash tails streaming behind
+  PF.poly(p, [[8, 16.5 + b], [9, 17.6 + b], [5.6 - flow, 21.6 + b], [3.2 - flow * 1.3, 22.4 + b], [4.4 - flow, 20.4 + b]], SASH, { bias: 0.4 });
+  PF.poly(p, [[8.4, 17 + b], [9.2, 17.4 + b], [6.8 - flow * 0.6, 23.4 + b], [5.6 - flow * 0.8, 23.6 + b]], SASH.slice(0, 3), { bias: 0.4 });
+  // legs: dark fitted trousers, soft wrapped boots
+  PF.capsule(p, 9.2, 18.5 + b, 9 - sw, 23.2, 1.3, 1.1, R.pants);
+  PF.ellipse(p, 9.6 - sw, 24.5, 2, 1.2, R.leather);
+  PF.capsule(p, 11.4, 18.5 + b, 11.6 + sw, 23.2, 1.4, 1.2, R.pants);
+  PF.ellipse(p, 12.2 + sw, 24.5 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  PF.line(p, 8.2 - sw, 22.6, 10.4 - sw, 22.6, R.leather[3]); PF.line(p, 10.8 + sw, 22.6, 13 + sw, 22.6, R.leather[3]);   // boot wraps
+  // the tunic, slit at the hip
+  PF.poly(p, [[8, 11 + b], [13.4, 11 + b], [14.2, 19.6 + b], [11.2, 19 + b], [10.4, 20 + b], [7.4, 19.6 + b]], DANCER, { vShade: 0.6, bias: 0.4 });
+  PF.line(p, 10.6, 11.6 + b, 10.6, 15.6 + b, DANCER[4]); PF.line(p, 8.2, 11.2 + b, 13.2, 11.2 + b, R.gold[2]); PF.line(p, 7.6, 19.4 + b, 10.2, 19.8 + b, R.gold[1]);
+  // the crimson sash wound at the waist, a knot at the side
+  PF.box(p, 7.6, 16 + b, 6.8, 1.8, SASH, { flat: 0.5, rim: false });
+  PF.ellipse(p, 8.4, 17 + b, 1.2, 1.1, SASH.slice(1));
+  // near arm thrust forward and low, the near blade curving out ahead of her
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 12.8, 12.2 + b, 15.2 + ax, 15.2 + b, 1.3, 1.2, R.skin);
+  PF.ellipse(p, 15.8 + ax, 15.6 + b, 1.2, 1.1, R.skin);
+  PF.px(p, 15.6 + ax, 14.6 + b, R.gold[2]); PF.px(p, 16.2 + ax, 14.4 + b, R.gold[3]);   // the guard
+  PF.line(p, 16.4 + ax, 14 + b, 19.4 + ax, 11.6 + b, R.steel[3]); PF.line(p, 19.4 + ax, 11.6 + b, 20.6 + ax, 9.6 + b, R.steel[3]);
+  PF.line(p, 16.6 + ax, 14.8 + b, 19.8 + ax, 12.4 + b, R.steel[2]); PF.px(p, 20.8 + ax, 9 + b, R.steel[4]);
+  PF.px(p, 18 + ax, 12.8 + b, rune); PF.px(p, 19.6 + ax, 11 + b, rune);
+  // shoulders bare, a leather bracer on the near forearm
+  PF.line(p, 14 + ax * 0.6, 13.8 + b, 14.8 + ax * 0.8, 14.6 + b, R.leather[2]);
+  // head: short silver hair, a crimson band whose ends flutter behind
+  PF.ellipse(p, 11, 7 + b, 3.8, 4, R.skin, { bias: 0.4 });
+  PF.poly(p, [[8.4, 4.2 + b], [5.6 - flow, 4.2 + b], [3.6 - flow * 1.3, 6.4 + b + fl * 0.6], [5 - flow, 7.4 + b], [8, 6.6 + b]], R.steel.slice(1, 4), { bias: 0.4 });   // the high tail, streaming back
+  PF.poly(p, [[7.2, 7 + b], [7.6, 4 + b], [9.6, 2.4 + b], [12.4, 2.4 + b], [14.6, 4 + b], [15, 6.2 + b], [13.8, 5.4 + b], [12.6, 6.2 + b], [11.8, 5 + b], [10.6, 6 + b], [10.4, 9.6 + b], [9, 10 + b], [7.6, 9.4 + b]], R.steel.slice(1, 4), { bias: 0.45 });
+  PF.px(p, 10.4, 3.2 + b, R.steel[4]); PF.px(p, 12.4, 3.4 + b, R.steel[4]);
+  PF.line(p, 7.6, 4.6 + b, 14.6, 4.2 + b, SASH[2]); PF.px(p, 7.4, 4.8 + b, SASH[3]);   // the crimson band
+  PF.px(p, 13.2, 7.4 + b, INK); PF.px(p, 13.6, 9.2 + b, SASH[1]);   // eye and mouth
+  return PF.outline(p);
+}
+
 // Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
 // an auburn braid, a fang necklace, a little spirit flame over the open palm
 function mkTamer(f) {
@@ -2204,6 +2253,7 @@ const SPRITES = {
   tamer:    { n: 6, make: mkTamer },
   smith:    { n: 6, make: mkSmith },
   scribe:   { n: 6, make: mkScribe },
+  dancer:   { n: 6, make: mkDancer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },

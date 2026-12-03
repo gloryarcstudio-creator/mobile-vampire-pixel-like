@@ -150,7 +150,7 @@ const META = {
   const mend = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, bossKeep = g.boss;
     for (const e of g.enemies) e.dead = true;
-    g.spawnAcc = -1e9; g.weapons.length = 0;
+    const herdKeep = [g.herdT, g.herd]; g.spawnAcc = -1e9; g.weapons.length = 0; g.projectiles.length = 0; g.herdT = 1e9; g.herd = null;   // nothing else may touch the pack
     const put = (type, dx, dy) => { const e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; return e; };
     const el = S.makeElite(g, put('troll', 60, 0));
     el.trait = 'mend'; el.mendCd = 0.05; el.mendT = 0; el.hp = el.maxHp * 0.5;
@@ -161,7 +161,7 @@ const META = {
     const f = e => Math.round(e.hp / e.maxHp * 100);
     const out = { ...seen, near: f(near), guard: f(guard), far: f(far), self: f(el), fx: g.fx.some(x => x.type === 'mend') };
     for (const e of [el, near, guard, far]) e.dead = true;
-    g.boss = bossKeep; g.weapons.push(...keep); g.spawnAcc = acc;
+    g.boss = bossKeep; [g.herdT, g.herd] = herdKeep; g.weapons.push(...keep); g.spawnAcc = acc;
     return out;
   });
   check('Целящая элита лечит раненых рядом, но не себя, не стража и не дальних', mend.up && mend.mend && mend.near === 60 && mend.guard === 30 && mend.far === 30 && mend.self === 50 && mend.fx, JSON.stringify(mend));
@@ -177,11 +177,11 @@ const META = {
     const before = owl();
     S.applyUpgrade(g, { kind: 'weapon', id: 'spirit', level: 1 });
     S.stepGame(g, 1 / 60, { x: 0, y: 0 });
-    const w = g.weapons.find(x => x.id === 'spirit'), out = { before, after: owl(), pets: w ? (w.pets || []).length : -1, ids: g.weapons.map(x => x.id).join() };
+    const w = g.weapons.find(x => x.id === 'spirit'), out = { before, after: owl(), pets: w ? (w.pets || []).length : -1, want: 1 + (g.stats.amount || 0), ids: g.weapons.map(x => x.id).join() };
     restore();
     return out;
   });
-  check('Дух-волк охотится, Совиный глаз только рядом с ним', !wolf.before && wolf.after && wolf.pets === 1, JSON.stringify(wolf));
+  check('Дух-волк охотится, Совиный глаз только рядом с ним', !wolf.before && wolf.after && wolf.pets === wolf.want, JSON.stringify(wolf));   // a Зеркало-двойник picked earlier adds a wolf
 
   // Боевой молот: raised when a foe comes near, brought down on it, the foe takes heavy damage and is thrown back;
   // evolved, the blow sends fiery cracks along the ground
@@ -273,6 +273,23 @@ const META = {
     return out;
   });
   check('Рунописец: руны манят вдвое дальше', !scribe.plain && scribe.gift, JSON.stringify(scribe));
+  // Танцовщица клинков: one more rune blade, and the blades fling out twice as often
+  const dancer = await game(() => {
+    const S = window.__sr, g = S.game, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.stats.amount = 0;
+    const run = gift => {
+      g.stats.bladeCount = gift; g.stats.bladeSwing = gift;
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'orbit', level: 1 });
+      const w = g.weapons[0]; let swings = 0, was = false;
+      for (let i = 0; i < 60 * 9.45; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); const on = w.swing != null; if (on && !was) swings++; was = on; }
+      return { blades: w.st.count, swings };
+    };
+    const out = { plain: run(0), gift: run(1) };
+    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Танцовщица клинков: +1 клинок, взмах вдвое чаще', dancer.gift.blades === dancer.plain.blades + 1 && dancer.gift.swings === dancer.plain.swings * 2, JSON.stringify(dancer));
   // Зеркало-двойник: one more arrow in a volley (and one more wolf) per level; the weapons already held get it too
   const twin = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, pas = { ...g.passives }, st = { ...g.stats };

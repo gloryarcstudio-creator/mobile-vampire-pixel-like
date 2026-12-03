@@ -877,6 +877,8 @@ function heroStats() {
     ...(st.bigMight ? [['iHammer', 'По крупным', pct(st.bigMight), st.bigMight]] : []),
     ...(st.runeLure ? [['iRune', 'Зов рун', pct(st.runeLure), st.runeLure]] : []),
     ...(st.runeMight ? [['iSigil', 'Сила рун', pct(st.runeMight), st.runeMight]] : []),
+    ...(st.bladeCount ? [['iOrbit', 'Клинки', '+' + st.bladeCount, st.bladeCount]] : []),
+    ...(st.bladeSwing ? [['iMaelstrom', 'Взмах', '×' + (1 + st.bladeSwing), st.bladeSwing]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
     ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],
     ['iAnkh', 'Воскрешение', st.revives - g.revivesUsed > 0 ? '×' + (st.revives - g.revivesUsed) : '—', st.revives - g.revivesUsed],
