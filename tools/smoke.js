@@ -1,0 +1,364 @@
+// Smoke test of the built game in a headless phone-sized browser: node tools/smoke.js [page.html]
+// Needs Playwright (npm i -D playwright, then npx playwright install chromium). Run ./build.sh first.
+// Each check prints «ок» or «ОШИБКА»; the exit code is the number of failed checks.
+const path = require('path');
+const { chromium, devices } = require('playwright');
+
+const PAGE = 'file://' + path.resolve(process.argv[2] || path.join(__dirname, '..', 'dist', 'standalone.html'));
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ок     ' : 'ОШИБКА '} ${name}${!ok && detail ? ' — ' + detail : ''}`);
+};
+
+// every field sr_meta can hold; the loader in main.js must keep each of them across a reload
+const TODAY = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
+const META = {
+  gold: 5000, levels: { might: 1 }, wins: 2, heroes: ['warden'], hero: 'warden', maps: ['pass', 'ash'], map: 'pass',
+  tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
+  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 },
+  daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
+  nightBest: 1234, arms: { bolt: 4, starfall: 1 },
+  runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
+  recs: { n: 3, time: 1500, kills: 3000, maps: { pass: { runs: 3, wins: 1, best: 900 } } },
+  quests: { day: TODAY, bonus: false, list: [   // today's Поручения дня: an easy one the run will reach, two it will not
+    { k: 'kills', goal: 3, tier: 0, text: 'Победи 3 врагов за забег', best: 0, done: false },
+    { k: 'level', goal: 999, tier: 1, text: 'Дойди до 999 уровня', best: 0, done: false },
+    { k: 'gold', goal: 1e6, tier: 2, text: 'Собери миллион золота', best: 0, done: false }] },
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const wait = ms => p.waitForTimeout(ms);
+  const game = (fn, arg) => p.evaluate(fn, arg);
+
+  await p.goto(PAGE);
+  await game(meta => { localStorage.clear(); localStorage.setItem('sr_best', '700'); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
+  await p.reload(); await wait(400);
+
+  // 1. the menu, and sr_meta surviving a load and a save
+  check('меню открылось', await game(() => !!document.getElementById('startBtn')));
+  // the title scene: the last picked hero on the wall, moving while the menu is open; the app icon is set
+  const titleScene = () => game(() => {
+    const c = document.getElementById('titleArt'); if (!c) return null;
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, cols = new Set();
+    let h = 0;
+    for (let i = 0; i < d.length; i += 4) { cols.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); h = (h * 31 + d[i] + 3 * d[i + 1] + 7 * d[i + 2]) | 0; }
+    return { cols: cols.size, h, run: window.__sr.titleRunning() };
+  });
+  const sc1 = await titleScene(); await wait(300); const sc2 = await titleScene();
+  check('заставка в меню рисуется и движется', sc1 && sc2 && sc1.cols > 30 && sc1.h !== sc2.h && sc2.run, JSON.stringify([sc1, sc2]));
+  // every map's day and dusk themes play without errors and sit level with the forest's (rendered offline)
+  const loud = await game(async () => {
+    const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins'];
+    for (const n of ['run', 'dusk', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
+    return out;
+  });
+  const base = loud.run && loud.run.rms, off = Object.entries(loud).filter(([, r]) => !r || r.rms < base * 0.6 || r.rms > base * 1.6 || r.peak > 0.6);
+  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 10 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
+  check('у игры свой значок', await game(() => /^data:image\/png/.test((document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '')));
+  await p.tap('#shrineBtn'); await wait(200);
+  await p.tap('.panel button[data-id="vigor"]'); await wait(200);   // any purchase saves the meta
+  const saved = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
+  const lost = Object.keys(META).filter(k => k !== 'gold' && k !== 'levels' && JSON.stringify(saved[k]) !== JSON.stringify(META[k]));
+  check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
+  check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
+  await p.tap('#shrineBack'); await wait(200);
+  // Поручения дня: the menu shows how many are done, the panel lists the three with their progress
+  const qbtn = await game(() => (document.getElementById('questBtn') || {}).textContent || '');
+  await p.tap('#questBtn'); await wait(200);
+  check('поручения дня: кнопка в меню и панель', /0 из 3/.test(qbtn) && await game(() => document.querySelectorAll('.qrow').length === 3 && document.querySelectorAll('.qrow .afar').length === 3), qbtn);
+  await p.tap('#questBack'); await wait(200);
+  // settings: a screen option is kept in sr_opts
+  await p.tap('#setBtn'); await wait(200);
+  await p.tap('.opt[data-opt="shake"]'); await wait(200);
+  check('настройки сохраняются', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').shake === false));
+  await p.tap('.opt[data-opt="shake"]'); await wait(200);
+  await p.tap('.opt[data-opt="life"]'); await wait(200);
+  check('погоду и живность можно выключить', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').life === false));
+  await p.tap('.opt[data-opt="life"]'); await wait(200);
+  await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
+  check('кнопку рывка можно перенести влево', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').dashLeft === true && document.getElementById('dashBtn').classList.contains('left')));
+  await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
+  await p.tap('#setBack'); await wait(200);
+
+  // 2. a run: level-up cards, reroll, banish, taking a card
+  await p.tap('#startBtn'); await wait(250);
+  const pickTheme = await game(() => window.__sr.musicTrack());
+  await p.tap('.hrow.sel .pick'); await wait(400);
+  check('заставка останавливается, когда меню закрыто', await game(() => !window.__sr.titleRunning() && !document.getElementById('titleArt')));
+  check('забег начался', await game(() => !!window.__sr.game && window.__sr.game.heroId === 'warden'));
+  check('у карты своя музыка, слышна уже при выборе', pickTheme === 'run_pass' && await game(() => window.__sr.musicTrack() === 'run_pass'), pickTheme + ' / ' + await game(() => window.__sr.musicTrack()));
+  // Рывок: the button throws the hero a short way and starts the cooldown sweep
+  const dx0 = await game(() => ({ x: window.__sr.game.hero.x, y: window.__sr.game.hero.y }));
+  await p.tap('#dashBtn'); await wait(300);
+  const dash = await game(p0 => { const g = window.__sr.game; return { d: Math.round(Math.hypot(g.hero.x - p0.x, g.hero.y - p0.y)), cd: g.dashCd, sweep: document.getElementById('dashBtn').style.getPropertyValue('--cd') }; }, dx0);
+  check('рывок: бросок героя и перезарядка на кнопке', dash.d >= 35 && dash.cd > 0 && parseInt(dash.sweep) > 0, JSON.stringify(dash));
+  await game(() => { const g = window.__sr.game; g.god = true; g.propT = 1e9; g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 }); });
+  await wait(1300);
+  check('карточки нового уровня', await game(() => document.querySelectorAll('.card').length === 3));
+  const before = await game(() => window.__sr.game.offer.map(c => c.id).join());
+  await p.tap('#rerollBtn'); await wait(300);
+  check('переброс сдаёт другие карточки', await game(() => window.__sr.game.offer.map(c => c.id).join()) !== before);
+  await p.tap('#banishBtn'); await wait(200); await p.tap('.card[data-i="0"]'); await wait(300);
+  check('изгнание', await game(() => window.__sr.game.banned.length === 1));
+  await p.tap('.card[data-i="1"]'); await wait(300);
+  check('карточка взята', await game(() => !window.__sr.game.offer && window.__sr.game.pendingLevels === 0));
+
+  // 3. pause with both tabs, then a reload in the middle of the run
+  await wait(400);
+  await p.tap('#pauseBtn'); await wait(300);
+  check('пауза: урон по оружию', await game(() => !!document.querySelector('.panel .dmg, .panel .build')));
+  await p.tap('.seg button[data-tab="hero"]'); await wait(200);
+  check('пауза: характеристики героя', await game(() => document.querySelectorAll('.hstats li').length >= 10));
+  await p.reload(); await wait(500);
+  check('сохранённый забег в меню', await game(() => !!document.getElementById('contBtn')));
+  await p.tap('#contBtn'); await wait(400); await p.tap('#resumeBtn'); await wait(400);
+  check('забег продолжился', await game(() => window.__sr.game && window.__sr.game.banned.length === 1 && !window.__sr.game.over));
+  // «Заново» in the pause starts over with the same hero and map (the left-behind run goes to the chronicle as abandoned)
+  await game(() => { window.__sr.game.t = 30; });
+  await p.tap('#pauseBtn'); await wait(300); await p.tap('#quitBtn'); await wait(400);
+  check('«Заново» с тем же героем и картой', await game(() => window.__sr.game.heroId === 'warden' && window.__sr.game.mapId === 'pass' && window.__sr.game.t < 1),
+    await game(() => window.__sr.game.heroId + ' ' + window.__sr.game.mapId));
+
+  // Алтарь обета: stand on the altar, swear the vow, keep it, take the chest
+  await game(() => { const g = window.__sr.game; g.god = true; g.altarT = 0.02; });
+  await wait(200);
+  await game(() => { const g = window.__sr.game, a = g.altar; g.hero.x = a.x; g.hero.y = a.y - 5; });
+  await wait(1500);
+  check('алтарь: обет дан, полоса обета на экране', await game(() => !!window.__sr.game.vow && !document.getElementById('vowbar').hidden));
+  await game(() => { const v = window.__sr.game.vow; v.k0 -= v.need; });
+  // the chest opens with a short scene first (Открытие сундука), then the cards come
+  const scene = await p.waitForSelector('#chestFx', { timeout: 3000 }).then(() => true, () => false);
+  const early = await game(() => document.querySelectorAll('.card').length);
+  await p.waitForSelector('.card', { timeout: 4000 }).catch(() => {});
+  check('алтарь: обет исполнен, сундук открылся сценой, потом карточки', await game(() => window.__sr.game.vowsKept === 1 && !window.__sr.game.vow && document.querySelectorAll('.card').length > 0) && scene && !early,
+    JSON.stringify({ scene, early }));
+  await p.tap('.card[data-i="0"]'); await wait(300);
+
+  // an elite comes with a gift, and the banner names it
+  await game(() => { const g = window.__sr.game; g.nextElite = g.t; });
+  await wait(300);
+  check('элита с даром и баннером', await game(() => { const e = window.__sr.game.enemies.find(x => x.elite);
+    return !!e && !!e.trait && /элит/i.test(document.getElementById('banner').textContent); }), await game(() => document.getElementById('banner').textContent));
+
+  // the spirit wolf hunts on its own; the owl's eye is offered only while a wolf is held
+  const wolf = await game(() => {
+    const S = window.__sr, g = S.game, owl = () => S.getUpgradeChoices(g, 99).some(c => c.id === 'crit');
+    const keep = { w: g.weapons.slice(), p: g.passives, b: g.banned };   // put the run back afterwards
+    const restore = () => { g.weapons.length = 0; g.weapons.push(...keep.w); g.passives = keep.p; g.banned = keep.b; };
+    g.passives = {}; g.banned = [];
+    const others = keep.w.filter(x => x.id !== 'spirit' && x.id !== 'moonpack').slice(0, 3);   // the run itself may have picked the wolf
+    g.weapons.length = 0; g.weapons.push(...others);
+    const before = owl();
+    S.applyUpgrade(g, { kind: 'weapon', id: 'spirit', level: 1 });
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const w = g.weapons.find(x => x.id === 'spirit'), out = { before, after: owl(), pets: w ? (w.pets || []).length : -1, ids: g.weapons.map(x => x.id).join() };
+    restore();
+    return out;
+  });
+  check('Дух-волк охотится, Совиный глаз только рядом с ним', !wolf.before && wolf.after && wolf.pets === 1, JSON.stringify(wolf));
+
+  // Боевой молот: raised when a foe comes near, brought down on it, the foe takes heavy damage and is thrown back;
+  // evolved, the blow sends fiery cracks along the ground
+  const hammer = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice();
+    const run = (id, lvl) => {
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: lvl });
+      const w = g.weapons[0]; w.cd = 0;
+      const e = S.spawnEnemy(g, 'troll', h.x + 22, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
+      const x0 = e.x; let up = false, cracks = 0;
+      for (let i = 0; i < 40; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); up = up || !!w.swing; cracks = Math.max(cracks, g.projectiles.filter(p => p.kind === 'crack').length); }
+      const out = { up, hurt: 1e4 - e.hp, pushed: Math.round((e.x - x0) * 10) / 10, cracks };
+      e.dead = true; return out;
+    };
+    const a = run('hammer', 1), b = run('quake', 1);
+    g.weapons.length = 0; g.weapons.push(...keep);
+    return { a, b };
+  });
+  // Кузнец: his blows land 30% harder on elites and guardians
+  const smith = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, st = g.stats, keep = { big: st.bigMight, crit: st.crit };
+    st.bigMight = 0.3; st.crit = -1;
+    const hit = elite => { const e = S.spawnEnemy(g, 'troll', h.x + 200, h.y); e.hp = e.maxHp = 1e4; if (elite) e.elite = true; /* no trait, so no ward soaks the blow */ const hp = e.hp; S.damageEnemy(g, e, 100, 0, 0, 0); const d = hp - e.hp; e.dead = true; return d; };
+    const out = { plain: hit(false), elite: hit(true), might: Math.round(st.might * 100) / 100 };
+    st.bigMight = keep.big; st.crit = keep.crit; return out;
+  });
+  check('Кузнец бьёт элиту сильнее', smith.elite >= Math.ceil(90 * smith.might * 1.3) && smith.plain <= Math.floor(110 * smith.might) + 1, JSON.stringify(smith));
+  check('Боевой молот бьёт и отбрасывает, «Раскол земли» пускает трещины', hammer.a.up && hammer.a.hurt >= 30 && hammer.a.pushed > 1 && hammer.b.cracks >= 3, JSON.stringify(hammer));
+
+  // Огненный дождь: a shower begins on cue, marks fall around the hero, the banner names it, stones land
+  // (no elites from here on: an elite falling mid-check would put its own banner over the one checked)
+  await game(() => { const g = window.__sr.game; g.nextElite = 1e9; for (const e of g.enemies) if (e.elite) e.dead = true; g.rainT = g.t; });
+  await wait(700);
+  const rain = await game(() => { const g = window.__sr.game;
+    return { on: g.raining, marks: g.hazards.filter(z => z.kind === 'meteor').length, banner: document.getElementById('banner').textContent }; });
+  await wait(1200);
+  const landed = await game(() => window.__sr.game.hazards.some(z => z.kind === 'ember'));
+  await game(() => { const g = window.__sr.game; g.raining = false; g.rainT = 1e9; g.hazards.length = 0; });
+  check('огненный дождь: метки, камни, баннер', rain.on && rain.marks > 0 && landed && /дождь/i.test(rain.banner), JSON.stringify({ ...rain, landed }));
+
+  // Метель: the wind rises on cue, the banner says which way it blows
+  await game(() => { const g = window.__sr.game; g.windT = g.t; });
+  await wait(1900);
+  const gust = await game(() => { const g = window.__sr.game; return { on: g.windOn, wind: g.wind, banner: document.getElementById('banner').textContent }; });
+  await game(() => { const g = window.__sr.game; g.windOn = false; g.wind = 0; g.windT = 1e9; });
+  check('метель: ветер поднялся, баннер с направлением', gust.on && Math.abs(gust.wind) > 0.5 && /Метель.*(вправо|влево)/.test(gust.banner), JSON.stringify(gust));
+
+  // Прилив: the mire swells (bogAt reaches further) and the banner names it
+  await game(() => { const g = window.__sr.game; g.tideT = g.t; });
+  await wait(1600);
+  const tide = await game(() => { const g = window.__sr.game; return { on: g.tideOn, tide: g.tide, banner: document.getElementById('banner').textContent }; });
+  await game(() => { const g = window.__sr.game; g.tideOn = false; g.tide = 0; g.tideT = 1e9; });
+  check('прилив: трясина поднимается, баннер', tide.on && tide.tide > 0.2 && /Прилив/.test(tide.banner), JSON.stringify(tide));
+
+  // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
+    for (let i = 0; i < 4; i++) { const e = S.spawnEnemy(g, 'slime', h.x - 30 + i * 20, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; } });
+  await wait(600);
+  const lane = await game(() => { const g = window.__sr.game; return { marked: !!g.herd && !g.herd.deer, banner: document.getElementById('banner').textContent }; });
+  let trampled = 0;
+  for (let i = 0; i < 40 && !trampled; i++) { await wait(200); trampled = await game(() => window.__sr.game.trampled); }
+  await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; });
+  check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled }));
+
+  // Владыка сумерек: below 70% of his health he roars and starts to rush along a lane he marks first,
+  // below 40% he is enraged and spins a spiral of orbs
+  const lord = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    const L = S.spawnEnemy(g, 'dusklord', h.x + 60, h.y); L.dmg = 0; L.summonCd = 1e9; L.actCd = 0; L.maxHp = 1e6; L.hp = 6e5;
+    const states = new Set(), ev = new Set();
+    for (let i = 0; i < 60 * 12; i++) {
+      if (i === 60 * 6) L.hp = 3.5e5;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); states.add(L.state); g.events.forEach(e => ev.add(e));
+    }
+    const out = { stage: L.stage, states: [...states].filter(Boolean), ev: [...ev].filter(e => /^lord|enrage/.test(e)) };
+    L.dead = true; g.hazards.length = 0;
+    return out;
+  });
+  // his arrival melts the small fry away (elites stay); left far behind, he steps through the shadows to the hero
+  const step = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    for (let i = 0; i < 5; i++) S.spawnEnemy(g, 'slime', h.x + 30 + i * 6, h.y - 20);
+    const el = S.spawnEnemy(g, 'skeleton', h.x - 30, h.y); S.makeElite(g, el);
+    S.lordArrival(g);
+    const wave = { left: g.enemies.filter(e => !e.dead && e.type === 'slime').length, elite: !el.dead, ev: g.events.includes('lordwave') };
+    el.dead = true;
+    const L = S.spawnEnemy(g, 'dusklord', h.x + 200, h.y); L.dmg = 0; L.summonCd = 1e9; L.actCd = 1e9; L.speed = 0; L.maxHp = L.hp = 1e6;
+    const states = new Set(), ev = new Set();
+    for (let i = 0; i < 60 * 4; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); states.add(L.state); g.events.forEach(e => ev.add(e)); }
+    const out = { wave, states: [...states].filter(Boolean), ev: [...ev].filter(e => /^lord/.test(e)), d: Math.round(Math.hypot(L.x - h.x, L.y - h.y)) };
+    L.dead = true; g.hazards.length = 0;
+    return out;
+  });
+  check('Владыка: явление разгоняет мелочь, шаг тени к герою', step.wave.left === 0 && step.wave.elite && step.wave.ev &&
+    step.states.includes('fade') && step.states.includes('emerge') && step.ev.includes('lordstep') && step.d < 80, JSON.stringify(step));
+  check('Владыка: три стадии, рывок по полосе, спираль', lord.stage === 3 && ['roar', 'aim', 'rush', 'spin'].every(x => lord.states.includes(x)) &&
+    ['lordrise', 'lordaim', 'lordrush', 'enrage', 'lordspin'].every(x => lord.ev.includes(x)), JSON.stringify(lord));
+
+  // Странствующий торговец: he comes, the hero stands by him, the wares open over a paused run, a potion is bought
+  // with run gold, leaving sends him off. Level-up cards would pause the run first, so take any that are open
+  // and stop new levels for the rest of these checks
+  const clearCards = async () => {
+    for (let i = 0; i < 4 && await game(() => !!document.querySelector('.card[data-i="0"]')); i++) { await p.tap('.card[data-i="0"]'); await wait(300); }
+    await game(() => { const g = window.__sr.game; g.pendingLevels = 0; g.pendingChests = 0; g.xp = 0; g.xpNext = 1e9; });
+  };
+  await clearCards();
+  await game(() => { const g = window.__sr.game; g.gold = 200; g.hero.hp = Math.min(g.hero.hp, 30); g.traderT = g.t; });
+  await wait(400);
+  await game(() => { const g = window.__sr.game, tr = g.trader, h = g.hero; if (tr) { h.x = tr.x; h.y = tr.y - 3; } });
+  let shopOpen = false;
+  for (let i = 0; i < 20 && !shopOpen; i++) { await wait(150); shopOpen = await game(() => !!document.querySelector('.ware')); }
+  const t0 = await game(() => window.__sr.game.t);
+  await wait(300);
+  const paused = await game(t0 => window.__sr.game.t === t0, t0);
+  const price = await game(() => window.__sr.warePrice(window.__sr.game, 'potion')), gold0 = await game(() => window.__sr.game.gold);   // coins picked up on the way count too
+  if (shopOpen) { await p.tap('.ware[data-id="potion"]'); await wait(250); }
+  const bought = await game(() => { const g = window.__sr.game; return { gold: g.gold, sold: g.shop ? g.shop.sold.join() : '', buys: g.traderBuys }; });
+  if (shopOpen) { await p.tap('#leaveBtn'); await wait(300); }
+  const gone = await game(() => { const g = window.__sr.game; return !g.shop && !g.trader && !document.querySelector('.ware'); });
+  await game(() => { window.__sr.game.traderT = 1e9; });
+  await clearCards();   // a bought Свиток знаний leaves level-up cards behind
+  check('торговец: лавка на паузе, покупка за золото забега, уходит', shopOpen && paused && bought.gold === gold0 - price && bought.sold === 'potion' && gone,
+    JSON.stringify({ shopOpen, paused, price, gold0, ...bought, gone }));
+
+  // Набат: the bell tolls, foes rush, an armored knight's plate soaks small hits, a kill drops double experience
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.alarmT = g.t;
+    const e = S.spawnEnemy(g, 'armored', h.x + 200, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; g.smokeKnight = e; });
+  await wait(1200);
+  const bell = await game(() => { const S = window.__sr, g = S.game, k = g.smokeKnight, hp = k.hp;
+    const c = g.stats.crit; g.stats.crit = -1; S.damageEnemy(g, k, 3, 0, 0, 0); g.stats.crit = c; const soaked = hp - k.hp;   // without plate it would be 3 or more
+    const n = g.gems.length, r = S.spawnEnemy(g, 'rat', g.hero.x + 220, g.hero.y); S.killEnemy(g, r);
+    const gem = g.gems.length > n ? g.gems[g.gems.length - 1].v : -1;
+    k.dead = true; return { on: g.alarmOn, alarm: g.alarm, soaked, gem, banner: document.getElementById('banner').textContent }; });
+  await game(() => { const g = window.__sr.game; g.alarmOn = false; g.alarm = 0; g.alarmT = 1e9; });
+  check('набат: враги звереют, опыт вдвое, латы гасят слабый удар', bell.on && bell.alarm > 0.5 && bell.soaked >= 1 && bell.soaked < 3 && bell.gem === 2 && /Набат/.test(bell.banner), JSON.stringify(bell));
+
+  // Костяной жрец: runes on the ground, then three of the dead climb out of them; when he falls they crumble
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    const n = S.spawnEnemy(g, 'necro', h.x + 70, h.y); n.speed = 0; n.hp = n.maxHp = 1e4; n.raiseCd = 0; g.smokePriest = n; });
+  let runes = 0;
+  for (let i = 0; i < 40; i++) {   // the risen are made tough at once, so the hero's weapons cannot thin them out
+    const st = await game(() => { const g = window.__sr.game, n = g.smokePriest, r = g.enemies.filter(e => e.master === n.id && !e.dead);
+      r.forEach(e => { e.hp = e.maxHp = 1e4; }); return { runes: n.state === 'raise' && n.runes ? n.runes.length : 0, raised: r.length }; });
+    runes = Math.max(runes, st.runes);
+    if (st.raised >= 3) break;
+    await wait(100);
+  }
+  const priest = await game(() => { const S = window.__sr, g = S.game, n = g.smokePriest;
+    const raised = g.enemies.filter(e => e.master === n.id && !e.dead);
+    S.killEnemy(g, n);
+    return { raised: raised.length, types: raised.map(e => e.type).join(), xp: raised.map(e => e.xp).join(), left: g.enemies.filter(e => e.master === n.id && !e.dead).length }; });
+  check('Костяной жрец поднимает мёртвых, с ним они и рассыпаются', runes === 3 && priest.raised === 3 && priest.types === 'skeleton,skeleton,skeleton' && priest.xp === '1,1,1' && priest.left === 0,
+    JSON.stringify({ runes, ...priest }));
+
+  // Пепельный червь: under the ash nothing reaches it; it marks the hero's spot, bursts out there and can be beaten while up
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    const w = S.spawnEnemy(g, 'worm', h.x + 30, h.y); w.hp = w.maxHp = 1e4; g.smokeWorm = w; });
+  const wormSeen = { under: 0, hitUnder: false, warn: false, up: false, hitUp: false };
+  for (let i = 0; i < 80 && !wormSeen.hitUp; i++) {
+    const st = await game(() => { const g = window.__sr.game, w = g.smokeWorm;
+      return { state: w.state, under: !!w.under, hp: w.hp, max: w.maxHp }; });
+    if (st.under) { wormSeen.under++; if (st.hp < st.max) wormSeen.hitUnder = true; }
+    if (st.state === 'warn') wormSeen.warn = true;
+    if (st.state === 'up') { wormSeen.up = true; if (st.hp < st.max) wormSeen.hitUp = true; }
+    await wait(100);
+  }
+  await game(() => { window.__sr.game.smokeWorm.dead = true; });
+  check('Пепельный червь: под пеплом неуязвим, выныривает по метке, наверху его бьют', wormSeen.under > 3 && !wormSeen.hitUnder && wormSeen.warn && wormSeen.up && wormSeen.hitUp,
+    JSON.stringify(wormSeen));
+
+  // 4. the end of the run banks gold, the bestiary and the armory
+  // (a level-up card left open would pause the run, so take it and keep new ones from coming)
+  if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }
+  await game(() => { const g = window.__sr.game; g.pendingLevels = 0; g.pendingChests = 0; g.gems.length = 0; g.pickups.length = 0; });
+  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
+  // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll
+  for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
+  check('экран итогов', await game(() => !!document.getElementById('againBtn')),
+    await game(() => JSON.stringify({ over: window.__sr.game && window.__sr.game.over, hp: window.__sr.game && window.__sr.game.hero.hp, cards: document.querySelectorAll('.card').length })));
+  const end = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
+  check('золото, бестиарий и оружейная пополнены', end.gold >= saved.gold + 25 && end.beasts.slime === 14 && end.arms.axe === 2,   // the abandoned run and the new one both held the axe
+    JSON.stringify({ gold: end.gold, slime: end.beasts.slime, axe: end.arms.axe }));
+  check('поручение дня выполнено, прогресс других записан', end.quests.list[0].done && !end.quests.list[1].done && end.quests.list[1].best > 1,
+    JSON.stringify(end.quests.list.map(q => [q.best, q.done])));
+  check('сохранённый забег удалён', await game(() => !localStorage.getItem('sr_run')));
+  check('забег записан в Летопись', end.runs.length === 3 && end.runs[0].r === 'dead' && end.runs[1].r === 'quit' && end.runs[0].h === 'warden' && end.recs.n === 5 && end.recs.maps.pass.runs === 5,
+    JSON.stringify({ runs: end.runs.length, first: end.runs[0], n: end.recs.n }));
+  await p.tap('#menuBtn'); await wait(300); await p.tap('#chronBtn'); await wait(300);
+  check('Летопись открывается', await game(() => document.querySelectorAll('.crow').length === 3 && document.querySelectorAll('.crec').length >= 4));
+  const hw = end.recs.heroes && end.recs.heroes.warden;   // the old save had no hero records: they are rebuilt from the kept runs
+  check('у героя свой счёт забегов и побед', hw && hw.runs === 3 && hw.wins === 1 && hw.best === 900 &&
+    await game(() => document.querySelectorAll('.crec.hero').length >= 8 && /победили Владыку 1 из \d/.test(document.body.textContent) && document.querySelectorAll('.crec.hero.won').length === 1),
+    JSON.stringify({ hw, cards: await game(() => document.querySelectorAll('.crec.hero').length) }));
+
+  check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
+  await browser.close();
+  console.log(failed ? `\nНе прошло проверок: ${failed}` : '\nВсе проверки прошли');
+  process.exit(failed);
+})().catch(e => { console.error(e); process.exit(99); });
