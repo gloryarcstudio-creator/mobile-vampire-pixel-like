@@ -43,25 +43,25 @@ const WEAPONS = {
   orbit: {
     name: 'Рунные клинки', icon: 'iOrbit', max: 6,
     desc: 'Клинки кружат вокруг героя и режут всех рядом.',
-    base: { dmg: 9, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
+    base: { dmg: 12, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
     levels: [
       { text: '+1 клинок', mod: { count: 1 } },
-      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: '+6 урона', mod: { dmg: 6 } },
       { text: 'Радиус больше на 25%', mod: { radius: 6 } },
       { text: '+1 клинок', mod: { count: 1 } },
-      { text: '+1 клинок и +6 урона', mod: { count: 1, dmg: 6 } },
+      { text: '+1 клинок и +8 урона', mod: { count: 1, dmg: 8 } },
     ],
   },
   aura: {
     name: 'Святое пламя', icon: 'iAura', max: 6,
     desc: 'Огненный круг жжёт врагов вокруг.',
-    base: { dmg: 4, radius: 22, tick: 0.5 },
+    base: { dmg: 6, radius: 24, tick: 0.5 },
     levels: [
       { text: 'Круг шире', mod: { radius: 5 } },
-      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: '+4 урона', mod: { dmg: 4 } },
       { text: 'Жжёт чаще', mod: { tick: -0.1 } },
       { text: 'Круг шире', mod: { radius: 6 } },
-      { text: '+4 урона и шире', mod: { dmg: 4, radius: 5 } },
+      { text: '+5 урона и шире', mod: { dmg: 5, radius: 5 } },
     ],
   },
   lightning: {
@@ -126,12 +126,12 @@ const WEAPONS_EVOLVED = {
   maelstrom: {
     name: 'Ледяной вихрь', icon: 'iMaelstrom', kind: 'orbit', from: 'orbit', needs: 'area', evolved: true, max: 1,
     desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются.',
-    base: { dmg: 20, count: 6, radius: 34, spin: 3.8, hitCd: 0.35, slow: 1.2 },
+    base: { dmg: 34, count: 6, radius: 40, spin: 4.2, hitCd: 0.35, slow: 1.2 },
   },
   phoenix: {
     name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
     desc: 'Широкий круг огня жжёт чаще и лечит героя, пока кого-то жжёт.',
-    base: { dmg: 11, radius: 42, tick: 0.3, heal: 0.6 },
+    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6 },
   },
   wrath: {
     name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,
@@ -212,21 +212,42 @@ const ENEMIES = {
                       summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
 };
 
+// Bestiary: one line per enemy, shown once the player has beaten one.
+const LORE = {
+  slime: 'Медленный и липкий. Поодиночке не страшен, но приходит толпой с первых секунд.',
+  bat: 'Летит зигзагом и быстро догоняет. Хрупкая: хватает одного удара.',
+  skeleton: 'Старый страж рубежа, которого подняли сумерки. Крепче слизней и бьёт больнее.',
+  wraith: 'Быстрый дух, скользит сквозь толпу. Налетает стаями, а Владыка зовёт духов на подмогу.',
+  troll: 'Медленный здоровяк с толстой шкурой. Бьёт так, что подпускать его не стоит.',
+  ooze: 'Если его разрубить, разваливается на трёх слизней.',
+  shaman: 'Держится поодаль и бросает колдовские сгустки. Перед броском в руке разгорается огонёк.',
+  boar: 'Замирает, дрожит и бросается рывком по прямой. Красная дорожка показывает, куда.',
+  frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
+  wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
+  wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Роняет сундук.',
+  icegolem: 'Страж перевала, обросший льдом. Приходит раз в три минуты и тоже роняет сундук.',
+  dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов, а раненый впадает в ярость.',
+};
+
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.
+// `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 const MAPS = {
   forest: { name: 'Сумеречный лес', desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж.', cost: 0,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar'], swarm: ['bat', 'wraith'], boss: 'golem',
     look: { ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
-              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'] } },
+              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'],
+            sunset: '255,140,60', night: '12,6,38' } },
   pass: { name: 'Снежный перевал', desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 220, troll: 250 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem',
     look: { ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
-              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'] } },
+              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'],
+            sunset: '255,150,170', night: '6,14,42' } },
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
@@ -239,6 +260,12 @@ const HEROES = {
   pyre:      { name: 'Жрица пламени', sprite: 'priestess', weapon: 'aura', cost: 400,
                perks: [['+', 'Зона оружия +15%'], ['+', '+0.4 здоровья в секунду'], ['-', 'Здоровья на 20 меньше']],
                mods: { area: 0.15, regen: 0.4, maxHp: -20 } },
+  ranger:    { name: 'Следопытка',    sprite: 'ranger',    weapon: 'spear', cost: 300,
+               perks: [['+', 'Скорость +10%'], ['+', 'Кристаллы летят издалека'], ['-', 'Здоровья на 20 меньше']],
+               mods: { speed: 0.1, magnet: 0.4, maxHp: -20 } },
+  druid:     { name: 'Друид',         sprite: 'druid',     weapon: 'thorns', cost: 350,
+               perks: [['+', '+10 к здоровью'], ['+', 'Опыта на 10% больше'], ['-', 'Скорость −10%']],
+               mods: { maxHp: 10, growth: 0.1, speed: -0.1 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -256,3 +283,32 @@ const TIPS = {
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
 };
 const TIP_LOWHP = 0.35;  // share of max HP that triggers the low-health tip
+
+// Achievements: each pays its gold once (ids kept in sr_meta.ach). Done when the run value
+// `stat` (see runStats in core.js) reaches `goal`; checked during the run and when it ends.
+const ACHIEVEMENTS = {
+  survive5:  { name: 'Пять минут',       text: 'Продержись 5 минут',                     stat: 't',          goal: 300,  gold: 40 },
+  boss:      { name: 'Страж пал',        text: 'Победи стража',                          stat: 'bossKills',  goal: 1,    gold: 40 },
+  evolve:    { name: 'Перерождение',     text: 'Эволюционируй оружие',                   stat: 'evolutions', goal: 1,    gold: 50 },
+  rich:      { name: 'Тугой кошель',     text: 'Собери 100 золота за забег',             stat: 'gold',       goal: 100,  gold: 50 },
+  nohit:     { name: 'Неуловимый',       text: 'Первые 3 минуты без единой раны',        stat: 'cleanT',     goal: 180,  gold: 60 },
+  kills1000: { name: 'Тысяча',           text: 'Победи 1000 врагов за забег',            stat: 'kills',      goal: 1000, gold: 60 },
+  level30:   { name: 'Закалённый',       text: 'Достигни 30 уровня',                     stat: 'level',      goal: 30,   gold: 60 },
+  survive10: { name: 'Полночь',          text: 'Продержись 10 минут',                    stat: 't',          goal: 600,  gold: 80 },
+  evolve2:   { name: 'Две легенды',      text: 'Две эволюции за один забег',             stat: 'evolutions', goal: 2,    gold: 120 },
+  kills5000: { name: 'Жнец',             text: 'Победи 5000 врагов за забег',            stat: 'kills',      goal: 5000, gold: 120 },
+  win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
+  winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
+  trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
+  bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
+};
+
+// Challenges: optional run modifiers for experienced players. Each adds `gold` to the run's gold
+// multiplier. They open after a win or a run of `CHALLENGE_UNLOCK` seconds.
+const CHALLENGES = {
+  horde:  { name: 'Орда',             text: 'Врагов в полтора раза больше',      gold: 0.3, mods: { spawnMul: 1.5 } },
+  swift:  { name: 'Быстрые тени',     text: 'Враги на 20% быстрее',              gold: 0.5, mods: { enemySpeed: 1.2 } },
+  glass:  { name: 'Стеклянная пушка', text: 'Здоровья вдвое меньше, урон +25%',  gold: 0.4, mods: { hpMul: 0.5, might: 0.25 } },
+  famine: { name: 'Без зелий',        text: 'С врагов не падают зелья',          gold: 0.2, mods: { potions: 0 } },
+};
+const CHALLENGE_UNLOCK = 600;

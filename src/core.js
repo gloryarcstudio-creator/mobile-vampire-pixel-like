@@ -18,13 +18,16 @@ function createGame(seed, opts = {}) {
     gold: 0, revivesUsed: 0,
     heroId: HEROES[opts.hero] ? opts.hero : 'wanderer',
     mapId: MAPS[opts.map] ? opts.map : 'forest',
+    challenges: (opts.challenges || []).filter(id => CHALLENGES[id]),
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
-    kills: 0, pendingLevels: 0, pendingChests: 0,
+    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
+    dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
+    killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
     finale: false, won: false,         // the Dusk Lord has come / has been beaten
@@ -38,6 +41,14 @@ function createGame(seed, opts = {}) {
 }
 
 // ---------- stats & build ----------
+
+// combined value of one challenge modifier over the run's active challenges
+function chMod(s, key, base, fold) {
+  let v = base;
+  for (const id of s.challenges || []) { const m = CHALLENGES[id].mods; if (m[key] !== undefined) v = fold(v, m[key]); }
+  return v;
+}
+function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
 
 function weaponStats(id, level) {
   const def = WEAPONS[id];
@@ -63,6 +74,8 @@ function recalcStats(s) {
     const p = PASSIVES[id];
     st[p.stat] += p.per * s.passives[id];
   }
+  st.might += chMod(s, 'might', 0, (a, v) => a + v);
+  st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v));
   st.cd = Math.max(0.4, st.cd);
   s.stats = st;
   const h = s.hero;
@@ -139,7 +152,8 @@ function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CON
 function spawnSystem(s, dt) {
   const minutes = s.t / 60;
   const cap = Math.min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
-  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale ? CONFIG.finale.spawnMul : 1);
+  const rate = Math.min(cap, CONFIG.spawn.base + CONFIG.spawn.perMin * minutes) * (s.finale ? CONFIG.finale.spawnMul : 1)
+    * chMod(s, 'spawnMul', 1, (a, v) => a * v);
   if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
   if (!s.finale && s.t >= CONFIG.finale.at) {
     s.finale = true;
@@ -206,7 +220,7 @@ function spawnEnemy(s, type, x, y) {
   const e = {
     id: s.nextId++, type, x, y, r: d.r,
     hp: d.hp * hpMul, maxHp: d.hp * hpMul,
-    speed: d.speed * (0.9 + s.rng() * 0.2),
+    speed: d.speed * (0.9 + s.rng() * 0.2) * chMod(s, 'enemySpeed', 1, (a, v) => a * v),
     dmg: d.dmg * dmgMul,
     xp: d.xp, boss: !!d.boss, kbx: 0, kby: 0, flash: 0, orbitCd: 0, dead: false,
     phase: s.rng() * 10,
@@ -375,6 +389,7 @@ function lordAct(s, e, dt) {
 function hurtHero(s, dmg) {
   const h = s.hero;
   h.hp -= Math.max(1, dmg - s.stats.armor); h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+  if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
 }
 
@@ -410,6 +425,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
+  if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg; e.flash = 0.1;
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
   addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: dmg, crit, t: 0, life: crit ? 0.8 : 0.6 });
@@ -418,7 +434,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
 }
 
 function killEnemy(s, e) {
-  e.dead = true; s.kills++;
+  e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, e.xp);
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost;
@@ -433,7 +449,8 @@ function killEnemy(s, e) {
   if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
-  } else if (s.rng() < CONFIG.potionChance) {
+    if (e.boss) s.bossKills++;
+  } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
   } else if (s.rng() < CONFIG.magnetChance) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
@@ -498,7 +515,8 @@ function nearestTo(s, x, y, r, skip) {
 function weaponSystem(s, dt) {
   const h = s.hero, st = s.stats;
   for (const w of s.weapons) {
-    const ws = w.st;
+    const ws = w.st, n0 = s.projectiles.length;
+    s.dmgSrc = w.id;
     switch (WEAPONS[w.id].kind || w.id) {
       case 'bolt': {
         w.cd -= dt;
@@ -568,7 +586,7 @@ function weaponSystem(s, dt) {
           const a = s.t * ws.spin + (i / ws.count) * Math.PI * 2;
           const bx = h.x + Math.cos(a) * R, by = h.y + Math.sin(a) * R;
           w.blades.push({ x: bx, y: by, a });
-          forEnemiesNear(s, bx, by, (ws.slow ? 5 : 4) * st.area, e => {
+          forEnemiesNear(s, bx, by, (ws.slow ? 8 : 6) * st.area, e => {
             if (e.orbitCd > 0) return;
             e.orbitCd = ws.hitCd;
             if (ws.slow) e.slowT = ws.slow;
@@ -611,8 +629,11 @@ function weaponSystem(s, dt) {
         const near = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
         if (!near.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
+        // the first thicket grows under the closest foe, the rest among the next few
+        const d2 = e => (e.x - h.x) * (e.x - h.x) + (e.y - h.y) * (e.y - h.y);
+        near.sort((a, b) => d2(a) - d2(b));
         for (let i = 0; i < ws.count && near.length; i++) {
-          const t = near.splice(Math.floor(s.rng() * near.length), 1)[0];
+          const t = near.splice(i === 0 ? 0 : Math.floor(s.rng() * Math.min(near.length, 10)), 1)[0];
           s.projectiles.push({ kind: 'thorn', x: t.x, y: t.y, vx: 0, vy: 0, dmg: ws.dmg, pierce: 1e9, r: ws.radius * st.area,
             life: ws.life, maxLife: ws.life, hitT: new Map(), kb: 0, root: 0.35, leech: ws.leech || 0, seed: s.rng() });
         }
@@ -632,12 +653,15 @@ function weaponSystem(s, dt) {
         break;
       }
     }
+    // shots remember which weapon fired them
+    for (let i = n0; i < s.projectiles.length; i++) if (!s.projectiles[i].src) s.projectiles[i].src = w.id;
   }
 }
 
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
+    s.dmgSrc = p.src || null;
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -871,6 +895,7 @@ function applyUpgrade(s, c) {
   if (c.kind === 'evolve') {
     const w = s.weapons.find(x => x.id === c.from);
     if (w) { w.id = c.id; w.level = 1; w.st = weaponStats(c.id, 1); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    s.evolutions++;
     s.events.push('evolve');
     return;
   }
@@ -890,6 +915,84 @@ function applyUpgrade(s, c) {
 // meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
 
 // heroes: meta.heroes lists the unlocked ids (the wanderer is always free)
+// Damage per weapon the hero holds now; an evolved weapon also counts what its base form dealt.
+function damageReport(s) {
+  const rows = s.weapons.map(w => {
+    const from = WEAPONS[w.id].from;
+    return { id: w.id, level: w.level, dmg: Math.round((s.dmgBy[w.id] || 0) + (from ? s.dmgBy[from] || 0 : 0)) };
+  });
+  const total = rows.reduce((n, r) => n + r.dmg, 0);
+  for (const r of rows) r.share = total ? r.dmg / total : 0;
+  rows.sort((a, b) => b.dmg - a.dmg);
+  return { rows, total, dps: s.t > 0 ? total / s.t : 0 };
+}
+
+// ---------- save & resume ----------
+// A run in progress is saved as plain JSON so a phone that kills the tab does not lose it.
+// Projectiles and effects live a second or two and are dropped; the RNG restarts from a fresh seed.
+const SAVE_VERSION = 1;
+const SAVE_SKIP = new Set(['rng', 'grid', 'projectiles', 'fx', 'events', 'boss']);
+function saveRun(s) {
+  const out = {};
+  for (const k in s) if (!SAVE_SKIP.has(k)) out[k] = s[k];
+  return JSON.stringify({ v: SAVE_VERSION, s: out, boss: s.boss ? s.boss.id : 0 });
+}
+function loadRun(json) {
+  let d;
+  try { d = JSON.parse(json); } catch (_) { return null; }
+  if (!d || d.v !== SAVE_VERSION || !d.s) return null;
+  const s = d.s;
+  if (s.over || !HEROES[s.heroId] || !MAPS[s.mapId] || !s.hero || !Array.isArray(s.enemies)) return null;
+  s.rng = makeRng((Date.now() ^ Math.floor(s.t * 977)) & 0x7fffffff);
+  s.grid = new Map(); s.projectiles = []; s.fx = []; s.events = [];
+  // content can change between versions: drop what no longer exists, rebuild weapon stats
+  s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
+  s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  for (const w of s.weapons) { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level)); w.blades = []; }
+  for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
+  s.boss = s.enemies.find(e => e.id === d.boss) || null;
+  s.dmgBy = s.dmgBy || {};
+  s.killsBy = s.killsBy || {};
+  s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
+  recalcStats(s);
+  s.buildVersion++;
+  return s;
+}
+
+// ---------- achievements ----------
+
+function runStats(s, meta) {
+  return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0,
+    wonTrials: s.won ? (s.challenges || []).length : 0, beasts: beastsKnown(meta, s).length };
+}
+// marks newly reached achievements in meta, pays their gold, returns their ids
+function checkAchievements(s, meta) {
+  const st = runStats(s, meta), fresh = [];
+  meta.ach = meta.ach || [];
+  for (const id in ACHIEVEMENTS) {
+    const a = ACHIEVEMENTS[id];
+    if (meta.ach.includes(id) || !(st[a.stat] >= a.goal)) continue;
+    meta.ach.push(id); meta.gold += a.gold; fresh.push(id);
+  }
+  return fresh;
+}
+
+// ---------- bestiary ----------
+// Kills per enemy type across runs live in meta.beasts; a type is known after the first kill.
+function beastsKnown(meta, s) {
+  const b = (meta && meta.beasts) || {}, run = (s && s.killsBy) || {};
+  return Object.keys(ENEMIES).filter(id => b[id] || run[id]);
+}
+function bankBeasts(s, meta) {
+  meta.beasts = meta.beasts || {};
+  for (const [id, n] of Object.entries(s.killsBy || {})) if (ENEMIES[id]) meta.beasts[id] = (meta.beasts[id] || 0) + n;
+}
+// maps where a type turns up: in the roster, as a swarm or as the guardian; the final boss comes everywhere
+function beastMaps(id) {
+  return Object.keys(MAPS).filter(m => ENEMIES[id].final || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
+}
+
 function mapUnlocked(meta, id) { return MAPS[id].cost === 0 || (meta.maps || []).includes(id); }
 function mapBuy(meta, id) {
   if (mapUnlocked(meta, id) || meta.gold < MAPS[id].cost) return false;
