@@ -194,7 +194,7 @@ function runJob(job) {
       if (c.kind === 'weapon') return 3;
       return c.kind === 'passive' ? 4 : 5;
     };
-    pick = () => S.getUpgradeChoices(s, 3).map((c, i) => [rank(c) + i * 0.001, c]).sort((a, b) => a[0] - b[0])[0][1];
+    pick = () => S.getUpgradeChoices(s, s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3).map((c, i) => [rank(c) + i * 0.001, c]).sort((a, b) => a[0] - b[0])[0][1];
   } else {
     pick = () => S.getUpgradeChoices(s, 3)[0];
   }

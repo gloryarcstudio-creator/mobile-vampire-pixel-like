@@ -387,6 +387,7 @@ function showArm(id, back) {
     traits = [['Уровней', P.max]];
     if (P.with) traits.push(['Выпадает', `только вместе с «${WEAPONS[P.with].name}»`]);
     if (P.dashes) traits.push(['Выпадает', `после ${P.dashes} рывков за забег`]);
+    if (P.tweaks) traits.push(['Выпадает', 'после переброса или изгнания карточек за забег']);
     if (P.free) traits.push(['Место', 'не занимает место под предмет']);
     const known = evolutionsKnown(meta);
     for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
@@ -788,6 +789,7 @@ function showChoice() {
       </button>`;
     }).join('');
     $('cards').classList.toggle('banishing', banishing);
+    $('cards').classList.toggle('four', offer.length > 3);   // Четырёхлистник: four cards sit closer to fit a phone
     $('choiceSub').textContent = banishing ? 'Какую карточку изгнать? Она не выпадет до конца забега' : sub;
     const rl = rerollsLeft(game), bl = banishesLeft(game);
     $('tweak').hidden = !offerTweakable(game) || (!rl && !bl && !game.stats.rerolls && !game.stats.banishes);
@@ -899,6 +901,7 @@ function heroStats() {
     ...(st.beamFork ? [['iRainbow', 'Раскол луча', '×3', st.beamFork]] : []),
     ...(st.idolLure ? [['iIdol', 'Зов идолов', 'да', st.idolLure]] : []),
     ...(st.idolLife ? [['iCircle', 'Идолы стоят', pct(st.idolLife), st.idolLife]] : []),
+    ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
     ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],
     ['iAnkh', 'Воскрешение', st.revives - g.revivesUsed > 0 ? '×' + (st.revives - g.revivesUsed) : '—', st.revives - g.revivesUsed],

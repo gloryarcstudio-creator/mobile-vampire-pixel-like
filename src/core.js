@@ -2590,6 +2590,7 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     if (lvl === 0 && !PASSIVES[id].free && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
     if (lvl === 0 && PASSIVES[id].with && !owned.has(PASSIVES[id].with)) continue;   // companion item: only beside its weapon
     if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
+    if (lvl === 0 && s.rerollsUsed + s.banishesUsed < (PASSIVES[id].tweaks || 0)) continue;   // the clover only for one who weighs his cards
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
   const dry = !pool.length;   // no weapon or item can grow any more
@@ -2642,16 +2643,18 @@ function getEvolutions(s) {
 }
 
 // A chest evolves a weapon when it can, otherwise it offers normal upgrades
-function getChestChoices(s) {
+function getChestChoices(s, n = 3) {
   const ev = getEvolutions(s);
-  return ev.length ? ev : getUpgradeChoices(s, 3);
+  return ev.length ? ev : getUpgradeChoices(s, n);
 }
+// Четырёхлистник: how many cards this choice deals (the rng is only asked when the hero has the clover)
+const offerSize = s => s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3;
 
 // ---------- the cards on screen: Переброс and Изгнание ----------
 // The cards of a level-up or chest stay in s.offer until one is taken, so a reload shows the same ones.
 const isChestTurn = s => s.pendingChests > 0 && s.pendingLevels === 0;
 function currentOffer(s) {
-  if (!s.offer) s.offer = isChestTurn(s) ? getChestChoices(s) : getUpgradeChoices(s, 3);
+  if (!s.offer) { const n = offerSize(s); s.offer = isChestTurn(s) ? getChestChoices(s, n) : getUpgradeChoices(s, n); }
   return s.offer;
 }
 const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);

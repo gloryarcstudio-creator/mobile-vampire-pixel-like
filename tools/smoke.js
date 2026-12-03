@@ -116,6 +116,28 @@ const META = {
   check('изгнание', await game(() => window.__sr.game.banned.length === 1));
   await p.tap('.card[data-i="1"]'); await wait(300);
   check('карточка взята', await game(() => !window.__sr.game.offer && window.__sr.game.pendingLevels === 0));
+  // Четырёхлистник: at its third level every choice deals four cards, and the hero tab shows the chance
+  const cloverGate = await game(() => {   // offered only after a reroll or a banish
+    const S = window.__sr, g = S.game, ru = g.rerollsUsed, bu = g.banishesUsed, seen = () => { let n = 0; for (let i = 0; i < 300; i++) n += S.getUpgradeChoices(g, 4).some(c => c.id === 'clover'); return n; };
+    g.rerollsUsed = g.banishesUsed = 0; const before = seen();
+    g.rerollsUsed = 1; const after = seen();
+    g.rerollsUsed = ru; g.banishesUsed = bu;
+    return { before, after };
+  });
+  check('Четырёхлистник выпадает только после переброса или изгнания', cloverGate.before === 0 && cloverGate.after > 0, JSON.stringify(cloverGate));
+  await game(() => {
+    const S = window.__sr, g = S.game;
+    for (let l = 1; l <= 3; l++) S.applyUpgrade(g, { kind: 'passive', id: 'clover', level: l });
+    g.rerollsUsed = 0;
+    g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 });
+  });
+  await wait(1300);
+  const four = await game(() => ({ cards: document.querySelectorAll('.card').length, offer: window.__sr.game.offer.length, luck: window.__sr.game.stats.luck }));
+  await p.tap('#rerollBtn'); await wait(300);
+  const four2 = await game(() => document.querySelectorAll('.card').length);
+  await p.tap('.card[data-i="3"]'); await wait(300);
+  check('Четырёхлистник: четыре карточки на выборе, и после переброса тоже', four.cards === 4 && four.offer === 4 && four2 === 4 && await game(() => !window.__sr.game.offer),
+    JSON.stringify({ four, four2 }));
   // Сверх предела: with every weapon and item at its top the cards turn to boons, the bread keeps the last place
   await game(() => {
     const S = window.__sr, g = S.game, real = c => c.kind === 'weapon' || c.kind === 'passive';
@@ -128,8 +150,8 @@ const META = {
   await p.tap('.card[data-i="0"]'); await wait(300);
   const took = await game(() => ({ boons: { ...window.__sr.game.boons }, might: window.__sr.game.stats.might, gold: window.__sr.game.gold }));
   const tookN = Object.values(took.boons).reduce((a, b) => a + b, 0);
-  check('сверх предела: дары вместо пустых карт, хлеб последним, дар берётся',
-    beyond.kinds === 'boon,boon,heal' && beyond.badges === 2 && /на пределе/.test(beyond.sub) && tookN === 1 && (took.might > beyond.might || took.gold > beyond.gold || !took.boons.fury && !took.boons.purse),
+  check('сверх предела: дары вместо пустых карт (с четырёхлистником их три), хлеб последним, дар берётся',
+    beyond.kinds === 'boon,boon,boon,heal' && beyond.badges === 3 && /на пределе/.test(beyond.sub) && tookN === 1 && (took.might > beyond.might || took.gold > beyond.gold || !took.boons.fury && !took.boons.purse),
     JSON.stringify({ beyond, took }));
 
   // 3. pause with both tabs, then a reload in the middle of the run
@@ -139,6 +161,7 @@ const META = {
   check('пауза: взятый дар виден в сборке', await game(() => !!document.querySelector('.panel .pas .boon') || [...document.querySelectorAll('.panel .build li')].some(li => /×1/.test(li.textContent))));
   await p.tap('.seg button[data-tab="hero"]'); await wait(200);
   check('пауза: характеристики героя', await game(() => document.querySelectorAll('.hstats li').length >= 10));
+  check('пауза: шанс четвёртой карточки в характеристиках', await game(() => [...document.querySelectorAll('.hstats li')].some(li => /Удача/.test(li.textContent) && /100%/.test(li.textContent))));
   await p.reload(); await wait(500);
   check('сохранённый забег в меню', await game(() => !!document.getElementById('contBtn')));
   await p.tap('#contBtn'); await wait(400); await p.tap('#resumeBtn'); await wait(400);

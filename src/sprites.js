@@ -1338,6 +1338,18 @@ const ICON_MAKERS = {
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
+  iClover: p => {   // a four-leaf clover: four heart leaves on the diagonals, parted by seams, the stem down between the lower two
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {   // each leaf drawn in place, so all four take the light from the same side
+      const X = v => 8 + sx * v, Y = v => 8 + sy * v;
+      PF.poly(p, [[X(5.8), Y(2.2)], [X(2.2), Y(5.8)], [X(1), Y(1)]], R.green, { flat: 0.6, rim: false });
+      PF.ellipse(p, X(3.4), Y(5.4), 2.3, 2.3, R.green, { bias: 0.42 });
+      PF.ellipse(p, X(5.4), Y(3.4), 2.3, 2.3, R.green, { bias: 0.42 });
+      PF.line(p, X(4.4), Y(4.4), X(1.5), Y(1.5), R.green[1]);   // the vein
+    }
+    for (let k = 0; k < 16; k++) for (const v of [7, 8]) if (k < 6 || k > 9) { PF.px(p, k, v, null); PF.px(p, v, k, null); }   // the seams
+    for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) PF.px(p, x, y, R.green[1]);   // the heart where the leaves meet
+    for (let y = 9; y <= 14; y++) PF.px(p, y < 13 ? 8 : 9, y, R.leaf[2]);   // the stem down the lower seam
+  },
   iFeather: p => {   // a storm petrel's slate feather, slanting up and right, with a gust curling past it
     const SL = ['#1c2030', '#343a52', '#5a6482', '#8e9abb', '#d8e2f4'];
     PF.poly(p, [[13.5, 0.5], [15, 3.5], [13.5, 7.5], [10.5, 10.5], [7, 12.8], [4.5, 13.5], [3, 11], [4, 7.5], [6.5, 4.5], [9.5, 2]], SL.slice(0, 4), { bias: 0.42 });

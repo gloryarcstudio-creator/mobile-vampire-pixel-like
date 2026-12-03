@@ -63,10 +63,11 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #vowfill{display:block;height:100%;background:#a979ff}
 #vowtime{position:absolute;left:0;bottom:-4px;height:2px;background:var(--gold)}
 #vowbar.late span{color:#ffb0a8}
-#overlay{position:absolute;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
-.panel{width:min(420px,100%);background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
+#overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
+.panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
-#overlay.low{place-items:end center;background:linear-gradient(transparent 35%,rgba(12,7,24,.7))}
+#overlay.low>.panel{margin:auto auto 0}
+#overlay.low{background:linear-gradient(transparent 35%,rgba(12,7,24,.7))}
 h1{font:24px/1.35 "Press Start 2P",monospace;color:var(--gold);text-shadow:3px 3px 0 var(--edge),-1px -1px 0 #7a4f1a;margin:4px 0 16px;letter-spacing:-.02em}
 h2{font:16px/1.4 "Press Start 2P",monospace;color:var(--gold);text-shadow:2px 2px 0 var(--edge);margin:0 0 8px}
 h2.dead{color:var(--red)}
@@ -160,6 +161,12 @@ h2.dead{color:var(--red)}
 .btraits dd{margin:0}
 .cards{display:grid;gap:10px}
 .cards.wait{display:none}
+.cards.four{gap:8px}
+.cards.four .card{grid-template-columns:40px minmax(0,1fr) auto;padding:9px 12px;row-gap:2px}
+.cards.four .card img{width:40px;height:40px;padding:4px}
+.cards.four .cname{font-size:16px}
+.cards.four .ctext{font-size:14px}
+.cards.four .chint{font-size:12px}
 .cards.reveal .card{animation:cardin .3s ease-out backwards}
 .cards.reveal .card:nth-child(2){animation-delay:.06s}
 .cards.reveal .card:nth-child(3){animation-delay:.12s}
@@ -736,10 +743,14 @@ const PASSIVES = {
   // the dash (CONFIG.dash.feather): back 15% sooner per level, and it cuts through the foes on its way. `dashes`: offered
   // only once the hero has dashed that many times this run, so one who never dashes is not offered a card he cannot use.
   // `free`: takes none of the four item slots (in one it cost a dashing bot 22 wins of 96: a slot is worth more than it)
+  // Четырёхлистник: a level-up or a chest without an evolution deals a fourth card with this chance (sure at the third level).
+  // `tweaks`: offered only once the cards were rerolled or banished this run, so it goes to one who weighs his cards
+  // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
+  clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2628,6 +2639,18 @@ const ICON_MAKERS = {
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
+  iClover: p => {   // a four-leaf clover: four heart leaves on the diagonals, parted by seams, the stem down between the lower two
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {   // each leaf drawn in place, so all four take the light from the same side
+      const X = v => 8 + sx * v, Y = v => 8 + sy * v;
+      PF.poly(p, [[X(5.8), Y(2.2)], [X(2.2), Y(5.8)], [X(1), Y(1)]], R.green, { flat: 0.6, rim: false });
+      PF.ellipse(p, X(3.4), Y(5.4), 2.3, 2.3, R.green, { bias: 0.42 });
+      PF.ellipse(p, X(5.4), Y(3.4), 2.3, 2.3, R.green, { bias: 0.42 });
+      PF.line(p, X(4.4), Y(4.4), X(1.5), Y(1.5), R.green[1]);   // the vein
+    }
+    for (let k = 0; k < 16; k++) for (const v of [7, 8]) if (k < 6 || k > 9) { PF.px(p, k, v, null); PF.px(p, v, k, null); }   // the seams
+    for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) PF.px(p, x, y, R.green[1]);   // the heart where the leaves meet
+    for (let y = 9; y <= 14; y++) PF.px(p, y < 13 ? 8 : 9, y, R.leaf[2]);   // the stem down the lower seam
+  },
   iFeather: p => {   // a storm petrel's slate feather, slanting up and right, with a gust curling past it
     const SL = ['#1c2030', '#343a52', '#5a6482', '#8e9abb', '#d8e2f4'];
     PF.poly(p, [[13.5, 0.5], [15, 3.5], [13.5, 7.5], [10.5, 10.5], [7, 12.8], [4.5, 13.5], [3, 11], [4, 7.5], [6.5, 4.5], [9.5, 2]], SL.slice(0, 4), { bias: 0.42 });
@@ -6892,6 +6915,7 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     if (lvl === 0 && !PASSIVES[id].free && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
     if (lvl === 0 && PASSIVES[id].with && !owned.has(PASSIVES[id].with)) continue;   // companion item: only beside its weapon
     if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
+    if (lvl === 0 && s.rerollsUsed + s.banishesUsed < (PASSIVES[id].tweaks || 0)) continue;   // the clover only for one who weighs his cards
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });
   }
   const dry = !pool.length;   // no weapon or item can grow any more
@@ -6944,16 +6968,18 @@ function getEvolutions(s) {
 }
 
 // A chest evolves a weapon when it can, otherwise it offers normal upgrades
-function getChestChoices(s) {
+function getChestChoices(s, n = 3) {
   const ev = getEvolutions(s);
-  return ev.length ? ev : getUpgradeChoices(s, 3);
+  return ev.length ? ev : getUpgradeChoices(s, n);
 }
+// Четырёхлистник: how many cards this choice deals (the rng is only asked when the hero has the clover)
+const offerSize = s => s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3;
 
 // ---------- the cards on screen: Переброс and Изгнание ----------
 // The cards of a level-up or chest stay in s.offer until one is taken, so a reload shows the same ones.
 const isChestTurn = s => s.pendingChests > 0 && s.pendingLevels === 0;
 function currentOffer(s) {
-  if (!s.offer) s.offer = isChestTurn(s) ? getChestChoices(s) : getUpgradeChoices(s, 3);
+  if (!s.offer) { const n = offerSize(s); s.offer = isChestTurn(s) ? getChestChoices(s, n) : getUpgradeChoices(s, n); }
   return s.offer;
 }
 const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);
@@ -10504,6 +10530,7 @@ function showArm(id, back) {
     traits = [['Уровней', P.max]];
     if (P.with) traits.push(['Выпадает', `только вместе с «${WEAPONS[P.with].name}»`]);
     if (P.dashes) traits.push(['Выпадает', `после ${P.dashes} рывков за забег`]);
+    if (P.tweaks) traits.push(['Выпадает', 'после переброса или изгнания карточек за забег']);
     if (P.free) traits.push(['Место', 'не занимает место под предмет']);
     const known = evolutionsKnown(meta);
     for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
@@ -10905,6 +10932,7 @@ function showChoice() {
       </button>`;
     }).join('');
     $('cards').classList.toggle('banishing', banishing);
+    $('cards').classList.toggle('four', offer.length > 3);   // Четырёхлистник: four cards sit closer to fit a phone
     $('choiceSub').textContent = banishing ? 'Какую карточку изгнать? Она не выпадет до конца забега' : sub;
     const rl = rerollsLeft(game), bl = banishesLeft(game);
     $('tweak').hidden = !offerTweakable(game) || (!rl && !bl && !game.stats.rerolls && !game.stats.banishes);
@@ -11016,6 +11044,7 @@ function heroStats() {
     ...(st.beamFork ? [['iRainbow', 'Раскол луча', '×3', st.beamFork]] : []),
     ...(st.idolLure ? [['iIdol', 'Зов идолов', 'да', st.idolLure]] : []),
     ...(st.idolLife ? [['iCircle', 'Идолы стоят', pct(st.idolLife), st.idolLife]] : []),
+    ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
     ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],
     ['iAnkh', 'Воскрешение', st.revives - g.revivesUsed > 0 ? '×' + (st.revives - g.revivesUsed) : '—', st.revives - g.revivesUsed],

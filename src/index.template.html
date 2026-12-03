@@ -63,10 +63,11 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #vowfill{display:block;height:100%;background:#a979ff}
 #vowtime{position:absolute;left:0;bottom:-4px;height:2px;background:var(--gold)}
 #vowbar.late span{color:#ffb0a8}
-#overlay{position:absolute;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
-.panel{width:min(420px,100%);background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
+#overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
+.panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
-#overlay.low{place-items:end center;background:linear-gradient(transparent 35%,rgba(12,7,24,.7))}
+#overlay.low>.panel{margin:auto auto 0}
+#overlay.low{background:linear-gradient(transparent 35%,rgba(12,7,24,.7))}
 h1{font:24px/1.35 "Press Start 2P",monospace;color:var(--gold);text-shadow:3px 3px 0 var(--edge),-1px -1px 0 #7a4f1a;margin:4px 0 16px;letter-spacing:-.02em}
 h2{font:16px/1.4 "Press Start 2P",monospace;color:var(--gold);text-shadow:2px 2px 0 var(--edge);margin:0 0 8px}
 h2.dead{color:var(--red)}
@@ -160,6 +161,12 @@ h2.dead{color:var(--red)}
 .btraits dd{margin:0}
 .cards{display:grid;gap:10px}
 .cards.wait{display:none}
+.cards.four{gap:8px}
+.cards.four .card{grid-template-columns:40px minmax(0,1fr) auto;padding:9px 12px;row-gap:2px}
+.cards.four .card img{width:40px;height:40px;padding:4px}
+.cards.four .cname{font-size:16px}
+.cards.four .ctext{font-size:14px}
+.cards.four .chint{font-size:12px}
 .cards.reveal .card{animation:cardin .3s ease-out backwards}
 .cards.reveal .card:nth-child(2){animation-delay:.06s}
 .cards.reveal .card:nth-child(3){animation-delay:.12s}
