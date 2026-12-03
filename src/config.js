@@ -5,6 +5,7 @@ const CONFIG = {
   targetViewWidth: 300,        // render pixels across the short side of the screen
   pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
   hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
+  dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3 },   // Рывок: a short dash the player triggers, untouchable for a moment
   maxEnemies: 320,
   maxGems: 220,
   maxWeapons: 4,
@@ -13,7 +14,13 @@ const CONFIG = {
   spawn: { base: 1.0, perMin: 1.3, max: 14 },   // enemies per second
   hpScalePerMin: 0.25,                           // enemy HP multiplier growth
   late: { from: 8, hp: 0.06, dmg: 0.012, spawnMax: 24, spawnPerMin: 2 },   // after minute 8 growth turns quadratic
-  finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
+  finale: { at: 900, gold: 150, spawnMul: 0.35, cap: 140 },  // minute 15: the Dusk Lord comes; beating him wins the run.
+                                                  // His arrival scatters the small fry, and the crowd stays under `cap` while he fights
+  bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
+  chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
+  quests: { gold: [40, 60, 90], bonus: 60, map: 300, hero: 300 },   // Поручения дня: gold by tier, for all three; 5 minutes on a map / with a hero
+  thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
+  endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100 },   // Вечная ночь after the win: when things come back
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
   bossEvery: 180,                                // seconds
   swarmEvery: 70,                                // seconds, ring of bats
@@ -21,8 +28,55 @@ const CONFIG = {
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
   critChance: 0.08, critMult: 2,
   levelUpWave: { radius: 48, push: 260 },
-  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
+  // elite enemies carry a chest; each one is born with a gift (`traits`, picked at random):
+  //   swift    — fast (capped just under the hero's base speed), but frailer
+  //   ward     — a shield of `ward` × its health soaks hits first and grows back `after` seconds after the last hit
+  //   volatile — bursts into a ring of slow orbs when it falls
+  //   leader   — every `every` seconds calls `n` of its kind to its side
+  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
+           traits: {
+             swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
+             ward:     { name: 'Элита под оберегом', ward: 0.5, regen: 0.3, after: 3 },
+             volatile: { name: 'Взрывная элита', orbs: 10, speed: 38, r: 4, dmg: 0.6, life: 3.2 },
+             leader:   { name: 'Элита-вожак', every: 6, first: 2, n: 3 },
+           } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
+  // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
+  props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
+           drops: [['coin', 38], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9]],
+           scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
+           freeze: 4 },      // Ледяная печать: seconds every non-boss enemy stands frozen
+  // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
+  // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
+  // usual number of them (kills per second, smoothed) in time drops a chest and coins. A missed vow costs nothing.
+  // Туманная топь: Прилив. Every `every` s for `dur` s the mire swells to (1 + `grow`) of its size over `ramp` s and sinks
+  // back at the end; as it rises, `rise` drowned climb out of the pools nearest the hero (but not right beside him)
+  // Сумеречное стадо (forest): a few times a run a herd of twilight stags gallops across the field along a marked lane, in `waves`
+  // passes; foes caught on it are trampled (elites and guardians only lose a share of their health), the hero is hurt once per pass
+  alarm: { first: 200, every: 150, dur: 12, ramp: 0.6, speed: 1.35, xp: 2, toll: 3 },   // Набат (ruins): foes rush, gems are worth double
+  herd: { first: 230, every: 150, waves: 3, warn: 1.7, gap: 0.9, n: 7, speed: 140, half: 16, aim: 8, spread: 90, r: 7, edge: 40, hurt: 12, elite: 0.3, boss: 0.06, kb: 120 },
+  tide: { first: 240, every: 150, dur: 16, ramp: 3, grow: 0.5, rise: 3, near: 30, far: 150 },
+  // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
+  // the hero at `push` (quicker downwind, slower against it), carries crystals at `gems` and blows floating enemies along
+  blizzard: { first: 270, every: 150, dur: 14, ramp: 1.5, push: 14, gems: 6, floaters: 0.6 },
+  // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
+  // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
+  // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
+  meteor: { first: 210, every: 150, dur: 12, rate: 1.4, fall: 1.1, r: 13, hurt: 14, foe: 45, aim: 0.45, lead: 0.9, spread: 85, near: 45,
+            ember: { r: 8, life: 2.5, dmg: 3 } },
+  // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
+  // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
+  trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
+    wares: {
+      potion: { name: 'Целебный отвар', icon: 'potion', text: 'Лечит половину здоровья', base: 20, perMin: 2 },
+      tome:   { name: 'Свиток знаний',  icon: 'iBook',   text: 'Сразу новый уровень', base: 40, perMin: 6 },
+      dice:   { name: 'Кость удачи',    icon: 'iDice',   text: '+1 переброс и +1 изгнание карточек', base: 30, perMin: 0 },
+      dust:   { name: 'Звёздная пыль',  icon: 'iMagnet', text: 'Все кристаллы и монеты летят к тебе', base: 15, perMin: 1 },
+    } },
+  altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
+  // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
+  // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
+  daily: { bonus: 1.5, unlock: 60 },
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -43,25 +97,25 @@ const WEAPONS = {
   orbit: {
     name: 'Рунные клинки', icon: 'iOrbit', max: 6,
     desc: 'Клинки кружат вокруг героя и режут всех рядом.',
-    base: { dmg: 9, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
+    base: { dmg: 12, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
     levels: [
       { text: '+1 клинок', mod: { count: 1 } },
-      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: '+6 урона', mod: { dmg: 6 } },
       { text: 'Радиус больше на 25%', mod: { radius: 6 } },
       { text: '+1 клинок', mod: { count: 1 } },
-      { text: '+1 клинок и +6 урона', mod: { count: 1, dmg: 6 } },
+      { text: '+1 клинок и +8 урона', mod: { count: 1, dmg: 8 } },
     ],
   },
   aura: {
     name: 'Святое пламя', icon: 'iAura', max: 6,
     desc: 'Огненный круг жжёт врагов вокруг.',
-    base: { dmg: 4, radius: 22, tick: 0.5 },
+    base: { dmg: 6, radius: 24, tick: 0.5 },
     levels: [
       { text: 'Круг шире', mod: { radius: 5 } },
-      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: '+4 урона', mod: { dmg: 4 } },
       { text: 'Жжёт чаще', mod: { tick: -0.1 } },
       { text: 'Круг шире', mod: { radius: 6 } },
-      { text: '+4 урона и шире', mod: { dmg: 4, radius: 5 } },
+      { text: '+5 урона и шире', mod: { dmg: 5, radius: 5 } },
     ],
   },
   lightning: {
@@ -113,6 +167,46 @@ const WEAPONS = {
       { text: '+4 урона', mod: { dmg: 4 } },
     ],
   },
+  sickle: {
+    name: 'Лунный серп', icon: 'iSickle', max: 6,
+    desc: 'Летит к врагу, разворачивается и возвращается: режет всех и туда, и обратно.',
+    base: { dmg: 14, cd: 1.6, count: 1, range: 70, speed: 150, size: 1 },
+    levels: [
+      { text: '+1 серп', mod: { count: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: 'Летит дальше', mod: { range: 20 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.3 } },
+      { text: '+1 серп и +10 урона', mod: { count: 1, dmg: 10 } },
+    ],
+  },
+  // a war hammer: when a foe comes within reach, the hero raises it and brings it down on the ground in front of
+  // them, hurting and knocking back everyone in a circle. Few hits but heavy ones, so rusty plate barely blunts it
+  hammer: {
+    name: 'Боевой молот', icon: 'iHammer', kind: 'hammer', max: 6,
+    desc: 'Тяжёлый удар оземь перед героем бьёт и отбрасывает всех в круге. Броня его почти не держит.',
+    base: { dmg: 40, cd: 1.8, radius: 20, reach: 16, count: 1, knock: 110 },
+    levels: [
+      { text: '+12 урона', mod: { dmg: 12 } },
+      { text: 'Круг удара шире', mod: { radius: 5 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.4 } },
+      { text: 'Бьёт ещё и за спину', mod: { count: 1 } },
+      { text: '+20 урона, круг шире', mod: { dmg: 20, radius: 4 } },
+    ],
+  },
+  // a spirit wolf runs down enemies within `range` of the hero and bites, one bite per `cd` seconds;
+  // with no prey about it trots at the hero's side
+  spirit: {
+    name: 'Дух-волк', icon: 'iSpirit', kind: 'familiar', max: 6,
+    desc: 'Призрачный волк сам бегает за врагами рядом с тобой и кусает их.',
+    base: { dmg: 20, cd: 0.7, count: 1, range: 80, speed: 110 },
+    levels: [
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: '+1 волк', mod: { count: 1 } },
+      { text: 'Кусает чаще', mod: { cd: -0.15 } },
+      { text: '+12 урона, бегает дальше', mod: { dmg: 12, range: 20 } },
+      { text: '+1 волк', mod: { count: 1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -126,12 +220,12 @@ const WEAPONS_EVOLVED = {
   maelstrom: {
     name: 'Ледяной вихрь', icon: 'iMaelstrom', kind: 'orbit', from: 'orbit', needs: 'area', evolved: true, max: 1,
     desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются.',
-    base: { dmg: 20, count: 6, radius: 34, spin: 3.8, hitCd: 0.35, slow: 1.2 },
+    base: { dmg: 34, count: 6, radius: 40, spin: 4.2, hitCd: 0.35, slow: 1.2 },
   },
   phoenix: {
     name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
     desc: 'Широкий круг огня жжёт чаще и лечит героя, пока кого-то жжёт.',
-    base: { dmg: 11, radius: 42, tick: 0.3, heal: 0.6 },
+    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6 },
   },
   wrath: {
     name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,
@@ -156,9 +250,27 @@ Object.assign(WEAPONS_EVOLVED, {
     base: { dmg: 10, cd: 1.6, count: 4, radius: 20, life: 3, leech: 0.35 },
   },
 });
+Object.assign(WEAPONS_EVOLVED, {
+  moonpack: {
+    name: 'Лунная стая', icon: 'iMoonpack', kind: 'familiar', from: 'spirit', needs: 'crit', evolved: true, max: 1,
+    desc: 'Четыре лунных волка, каждый укус рвёт и тех, кто рядом.',
+    base: { dmg: 52, cd: 0.45, count: 4, range: 105, speed: 130, cleave: 11 },
+  },
+  quake: {
+    name: 'Раскол земли', icon: 'iQuake', kind: 'hammer', from: 'hammer', needs: 'might', evolved: true, max: 1,
+    desc: 'Молот бьёт с обеих сторон, и от каждого удара по земле бегут три огненные трещины.',
+    base: { dmg: 64, cd: 1.4, radius: 26, reach: 18, count: 2, knock: 130, cracks: 3 },
+  },
+  eclipse: {
+    name: 'Затмение', icon: 'iEclipse', kind: 'sickle', from: 'sickle', needs: 'magnet', evolved: true, max: 1,
+    desc: 'Три тёмных серпа веером, по пути притягивают к герою кристаллы и монеты.',
+    base: { dmg: 40, cd: 1.1, count: 3, range: 95, speed: 175, size: 1.5, vacuum: 26 },
+  },
+});
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
 // Passives: each level adds `per` to hero stat `stat`.
+// `with`: a companion item, offered only while that weapon (or its evolution) is held
 const PASSIVES = {
   might:  { name: 'Кулак великана',    icon: 'iMight',  max: 5, stat: 'might',  per: 0.10, text: '+10% урона' },
   haste:  { name: 'Сапоги странника',  icon: 'iHaste',  max: 5, stat: 'speed',  per: 0.10, text: '+10% скорости бега' },
@@ -168,9 +280,10 @@ const PASSIVES = {
   regen:  { name: 'Росток жизни',      icon: 'iRegen',  max: 5, stat: 'regen',  per: 0.30, text: '+0.3 здоровья в секунду' },
   armor:  { name: 'Зачарованный щит',  icon: 'iArmor',  max: 5, stat: 'armor',  per: 1,    text: 'Каждый удар по тебе слабее на 1' },
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
+  crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, rerolls: 1, banishes: 1 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -184,6 +297,8 @@ const SHRINE = {
   wisdom:  { name: 'Мудрость',          icon: 'iBook',   max: 5, stat: 'growth',  per: 0.08, text: '+8% опыта',             base: 30 },
   greed:   { name: 'Жадность',          icon: 'iCoin',   max: 5, stat: 'greed',   per: 0.10, text: '+10% золота',           base: 20 },
   luck:    { name: 'Удача',             icon: 'iStarfall', max: 3, stat: 'crit',  per: 0.02, text: '+2% шанса крита',       base: 45 },
+  dice:    { name: 'Кости судьбы',      icon: 'iDice',   max: 3, stat: 'rerolls', per: 1,    text: '+1 переброс карточек за забег', base: 40 },
+  oblivion: { name: 'Печать забвения',  icon: 'iSeal',   max: 3, stat: 'banishes', per: 1,   text: '+1 изгнание за забег',  base: 50 },
   revive:  { name: 'Второе дыхание',    icon: 'iAnkh',   max: 1, stat: 'revives', per: 1,    text: 'Один раз за забег встаёшь с половиной здоровья', base: 150 },
 };
 const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));
@@ -202,31 +317,143 @@ const ENEMIES = {
               charge: { range: 70, windup: 0.7, dash: 0.55, speed: 165, rest: 0.5, cd: 2.6 } },
   // Snow pass
   frostling:{ name: 'Ледяной комок',    sprite: 'frostling', hp: 9,  speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
-  wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 2, from: 35,  weight: 2.5, pack: 3 },
-  wisp:     { name: 'Ледяной огонёк',   sprite: 'wisp',     hp: 18,  speed: 30, dmg: 7,  r: 5,  xp: 3, from: 150, weight: 4, float: true,
+  wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 1, from: 35,  weight: 2.5, pack: 3 },
+  wisp:     { name: 'Ледяной огонёк',   sprite: 'wisp',     hp: 22,  speed: 30, dmg: 8,  r: 5,  xp: 3, from: 150, weight: 4, float: true,
               frost: { r: 13, life: 4, slow: 0.55 } },   // leaves a slick of ice that slows the hero
-  golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
-  icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
+  yeti:     { name: 'Снежный йети',     sprite: 'yeti',     hp: 70,  speed: 19, dmg: 11, r: 7,  xp: 6, from: 330, weight: 0.8,
+              roll: { range: 125, near: 20, first: 1.2, every: 9, gap: 3, windup: 1.05, rest: 0.45, speed: 76, r: [4, 9], grow: 1.6, life: 3.6,
+                      hit: 0.9, crush: 26, lane: 125 } },   // heaves a snowball down the lane he shows; it grows as it rolls and flattens foes in its way too.
+                                                          // `gap`: seconds between any two yetis starting a heave, so one lane shows at a time
+  // Ash wastes
+  cinder:   { name: 'Тлеющий уголёк',   sprite: 'cinder',   hp: 9,   speed: 21, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
+  beetle:   { name: 'Огнежук',          sprite: 'beetle',   hp: 16,  speed: 28, dmg: 7,  r: 5,  xp: 2, from: 60,  weight: 5,
+              burn: { r: 10, life: 3, dmg: 4 } },        // dies into a smouldering patch that burns the hero
+  imp:      { name: 'Бес-поджигатель',  sprite: 'imp',      hp: 20,  speed: 30, dmg: 6,  r: 5,  xp: 4, from: 240, weight: 2.5, float: true,
+              ranged: { keep: 70, every: 3.6, windup: 0.5, speed: 60, dmg: 6, r: 3, life: 4, hand: [6, -2] } },
+  // burrows under the ash where nothing can reach it (`under`: no hits, no bites), creeping toward the hero; close in,
+  // it marks the spot the hero stands on with a ring of cracks (`warn` s) and bursts out there, hurting whoever is
+  // within `r` (× `hit` of its bite); then it stays up `up` s to be beaten, sinks for `dive` s and burrows again
+  worm:     { name: 'Пепельный червь',  sprite: 'worm',     hp: 46,  speed: 34, dmg: 8,  r: 6,  xp: 5, from: 300, weight: 1.6,
+              burrow: { near: 48, warn: 0.95, r: 15, hit: 1.4, up: 2.4, dive: 0.45, under: [1.6, 3], dig: 1.5 } },   // `dig`: speed × under the ash
+  // Misty marsh
+  mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
+  gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
+  toad:     { name: 'Жаба-прыгунья',    sprite: 'toad',     hp: 15,  speed: 10, dmg: 6,  r: 5,  xp: 2, from: 55,  weight: 5,
+              charge: { range: 999, windup: 0.32, dash: 0.3, speed: 150, rest: 0.2, cd: 0.8, hop: true } },   // moves in leaps
+  drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
+              rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
+  // Fallen outpost (ruins)
+  rat:      { name: 'Крыса',            sprite: 'rat',      hp: 7,   speed: 30, dmg: 4,  r: 4,  xp: 1, from: 0,   weight: 10 },
+  archer:   { name: 'Мёртвый стрелок',  sprite: 'archer',   hp: 18,  speed: 24, dmg: 6,  r: 5,  xp: 3, from: 220, weight: 2,
+              ranged: { keep: 74, every: 3.6, windup: 0.6, speed: 85, dmg: 6, r: 2.5, life: 3, hand: [8, -2], arrow: true } },   // arrows fly faster than hexes
+  armored:  { name: 'Ржавый латник',    sprite: 'armored',  hp: 60,  speed: 16, dmg: 12, r: 7,  xp: 6, from: 200, weight: 3, armor: 3 },   // each hit loses `armor` damage (at least 1 gets through)
+  // keeps his distance and every `every` s raises `n` of `type` around him (runes glow for `windup` s first, then they
+  // climb out for `rise` s), never more than `max` at once; the raised give `xp` and crumble to dust when he falls
+  necro:    { name: 'Костяной жрец',    sprite: 'necro',    hp: 34,  speed: 22, dmg: 6,  r: 5,  xp: 6, from: 320, weight: 1.4,
+              raise: { keep: 80, every: 8, first: 2.5, windup: 1.1, n: 3, ring: 22, max: 6, type: 'skeleton', xp: 1, rise: 0.8, hand: [8, -14] } },
+  // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
+  magpie:   { name: 'Сорока-воровка',   sprite: 'magpie',   hp: 60,  speed: 50, dmg: 0,  r: 5,  xp: 3, float: true, thief: true },
+  // guardians: every few seconds near the hero they raise their fists and slam the ground (`slam`):
+  // a telegraphed ring that hurts whoever stays inside; each guardian leaves something of its land behind
+  golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffd27a' } },
+  icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#b9efff', leave: { kind: 'frost', n: 4, r: 13, life: 5, slow: 0.55 } } },
+  ashgolem: { name: 'Пепельный исполин', sprite: 'ashgolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffa030', leave: { kind: 'ember', n: 4, r: 10, life: 4, dmg: 4 } } },
+  boggolem: { name: 'Трясинный страж',  sprite: 'boggolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#bede40', raise: { type: 'drowned', n: 2 } } },
+  irongolem:{ name: 'Железный страж',   sprite: 'irongolem', hp: 1050, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8d0e4', raise: { type: 'skeleton', n: 2 } } },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
-                      summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
+                      summonEvery: 12, summonN: 5, summon: 'wraith', summonMax: 12,
+                      // the hero farther than `far` for `wait` s: he melts into the dark and steps out `dist` from the hero
+                      step: { far: 150, wait: 2, fade: 0.6, emerge: 0.5, dist: 60 },
+                      // three stages by health: below phases[0] he starts to rush, below phases[1] he is enraged
+                      phases: [0.7, 0.4], roar: 0.8, pace: [1, 0.8, 0.65],
+                      plans: [['ring'], ['ring', 'rush'], ['ring', 'rush', 'spin']],
+                      rush: { windup: 0.85, speed: 150, len: 130, range: 140, rest: 0.5, burst: 8 },   // burst: a ring of orbs where he stops
+                      spin: { lead: 0.5, dur: 2.4, rate: 0.12, arms: 3, turn: 2.2, speed: 50 } } },
+};
+
+// Bestiary: one line per enemy, shown once the player has beaten one.
+const LORE = {
+  magpie: 'Утаскивает блестящее и улетает. Летит рывками и присаживается передохнуть — тут её и лови. Не кусается, но и клад не отдаст, если упустить.',
+  slime: 'Медленный и липкий. Поодиночке не страшен, но приходит толпой с первых секунд.',
+  bat: 'Летит зигзагом и быстро догоняет. Хрупкая: хватает одного удара.',
+  skeleton: 'Старый страж рубежа, которого подняли сумерки. Крепче слизней и бьёт больнее.',
+  wraith: 'Быстрый дух, скользит сквозь толпу. Налетает стаями, а Владыка зовёт духов на подмогу.',
+  troll: 'Медленный здоровяк с толстой шкурой. Бьёт так, что подпускать его не стоит.',
+  ooze: 'Если его разрубить, разваливается на трёх слизней.',
+  shaman: 'Держится поодаль и бросает колдовские сгустки. Перед броском в руке разгорается огонёк.',
+  boar: 'Замирает, дрожит и бросается рывком по прямой. Красная дорожка показывает, куда.',
+  frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
+  wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
+  wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
+  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. Роняет сундук.',
+  icegolem: 'Страж перевала, обросший льдом. Его удар оземь оставляет вокруг наледь. Приходит раз в три минуты и тоже роняет сундук.',
+  cinder: 'Тлеющий комок угля с огоньком на макушке. Медленный, но в пустоши их всегда много.',
+  beetle: 'Шустрый жук с раскалённым панцирем. Умирая, оставляет тлеющее пятно: в нём жжёт.',
+  imp: 'Порхает поодаль и швыряет огненные шары. Перед броском шар в лапе вспыхивает.',
+  worm: 'Роется в горячем пепле, и под землёй его ничем не достать. Подкравшись, выжигает под героем кольцо трещин и вырывается оттуда. Наверху он недолго: бей, пока снова не ушёл в пепел.',
+  ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
+  mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
+  gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
+  toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
+  drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
+  rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
+  archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
+  necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
+  armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
+  irongolem: 'Страж заставы, окованный железом. Ударом оземь поднимает из-под плит двух скелетов. Приходит раз в три минуты и роняет сундук.',
+  boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
+  dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов. Раненый бросается напролом по прямой, а на последней трети сил впадает в ярость и крутит спираль из сгустков.',
 };
 
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.
+// `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 const MAPS = {
-  forest: { name: 'Сумеречный лес', desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж.', cost: 0,
+  forest: { name: 'Сумеречный лес', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar'], swarm: ['bat', 'wraith'], boss: 'golem',
-    look: { ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
+    look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
-              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'] } },
-  pass: { name: 'Снежный перевал', desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее.',
+              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
+            sunset: '255,140,60', night: '12,6,38' } },
+  pass: { name: 'Снежный перевал', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Временами налетает метель.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 220, troll: 250 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem',
-    look: { ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti'], from: { wraith: 150, troll: 210 },
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true,
+    look: { ambient: 'snow', ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
-              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'] } },
+              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
+            sunset: '255,150,170', night: '6,14,42' } },
+  ash: { name: 'Пепельная пустошь', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Время от времени с неба падает огненный дождь.',
+    cost: 400, unlockAt: 720,
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm'], from: { wraith: 160, troll: 230 },
+    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true,
+    look: { ambient: 'embers', glowLife: 'embers', ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
+            patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
+              ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
+            sunset: '255,100,40', night: '26,6,10' } },
+  marsh: { name: 'Туманная топь', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. В прилив трясина разливается.',
+    cost: 450, unlockAt: 780, bog: true, tide: true,
+    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman'], from: { wraith: 170, troll: 240 },
+    swarm: ['gnat', 'wraith'], boss: 'boggolem',
+    look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
+            patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
+              ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
+            mist: true, sunset: '230,170,90', night: '4,18,16' } },
+  ruins: { name: 'Павшая застава', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Временами бьёт набат.',
+    cost: 500, unlockAt: 840, alarm: true,
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro'], from: { wraith: 160, troll: 260 },
+    swarm: ['rat', 'wraith'], boss: 'irongolem',
+    look: { ambient: 'spores', glowLife: 'fireflies', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
+            patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
+              ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
+            sunset: '255,150,90', night: '14,10,26' } },
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
@@ -239,6 +466,21 @@ const HEROES = {
   pyre:      { name: 'Жрица пламени', sprite: 'priestess', weapon: 'aura', cost: 400,
                perks: [['+', 'Зона оружия +15%'], ['+', '+0.4 здоровья в секунду'], ['-', 'Здоровья на 20 меньше']],
                mods: { area: 0.15, regen: 0.4, maxHp: -20 } },
+  ranger:    { name: 'Следопытка',    sprite: 'ranger',    weapon: 'spear', cost: 300,
+               perks: [['+', 'Скорость +10%'], ['+', 'Кристаллы летят издалека'], ['-', 'Здоровья на 20 меньше']],
+               mods: { speed: 0.1, magnet: 0.4, maxHp: -20 } },
+  druid:     { name: 'Друид',         sprite: 'druid',     weapon: 'thorns', cost: 350,
+               perks: [['+', '+10 к здоровью'], ['+', 'Опыта на 10% больше'], ['-', 'Скорость −10%']],
+               mods: { maxHp: 10, growth: 0.1, speed: -0.1 } },
+  witch:     { name: 'Лунная ведьма', sprite: 'witch',     weapon: 'sickle', cost: 450,
+               perks: [['+', 'Шанс крита +8%'], ['+', 'В сумерках (с 8:00) урон +15%'], ['-', 'Здоровья на 15 меньше']],
+               mods: { crit: 0.08, duskMight: 0.15, maxHp: -15 } },
+  tamer:     { name: 'Хозяйка стаи',  sprite: 'tamer',     weapon: 'spirit', cost: 400,
+               perks: [['+', 'Волки кусают на 25% сильнее'], ['+', 'Скорость +5%'], ['-', 'Здоровья на 10 меньше']],
+               mods: { petMight: 0.25, speed: 0.05, maxHp: -10 } },
+  smith:     { name: 'Кузнец',        sprite: 'smith',     weapon: 'hammer', cost: 350,
+               perks: [['+', 'Урон по элите и стражам +30%'], ['+', '+25 к здоровью'], ['-', 'Скорость −6%']],
+               mods: { bigMight: 0.3, maxHp: 25, speed: -0.06 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -249,10 +491,86 @@ const TIPS = {
   move:   { run: true, text: 'Веди пальцем в любом месте экрана, чтобы идти', desk: 'Ходи на WASD или стрелках' },
   auto:   { run: true, text: 'Оружие бьёт само. Твоё дело не попасться толпе' },
   gems:   { run: true, text: 'Собирай кристаллы: они дают новый уровень' },
+  dash:   { run: true, text: 'Кнопка справа внизу — рывок: короткий бросок, во время которого тебя не задеть', desk: 'Пробел — рывок: короткий бросок, во время которого тебя не задеть' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
-  choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится' },
+  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
+  prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
+  bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  trader: { run: true, text: 'За краем экрана ждёт торговец. Подойди к нему: зелье, свиток и другое за золото этого забега' },
+  alarm:  { run: true, text: 'Набат: враги бегут быстрее, зато опыта с них вдвое. Самое время собирать кристаллы' },
+  herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
+  tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
+  blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
+  yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
+  worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
+  necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
+  meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
+  choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
 };
 const TIP_LOWHP = 0.35;  // share of max HP that triggers the low-health tip
+
+// Achievements: each pays its gold once (ids kept in sr_meta.ach). Done when the run value
+// `stat` (see runStats in core.js) reaches `goal`; checked during the run and when it ends.
+// Поручения дня: three goals a day, one of each tier (0 easy, 1 middling, 2 hard), each to be reached in a single run.
+// `by` is the run value it is measured in (questValue in core.js); goals are [goal, tier, text].
+// Two more kinds come from what the player has: 5 minutes on a map other than the forest, or with a hero other than the Wanderer.
+const QUESTS = {
+  kills:    { icon: 'iSkull', by: 'kills', goals: [[1500, 0, 'Победи 1\u00a0500 врагов за забег'], [3000, 1, 'Победи 3\u00a0000 врагов за забег'], [5000, 2, 'Победи 5\u00a0000 врагов за забег']] },
+  survive:  { icon: 'iTome', by: 't', goals: [[300, 0, 'Продержись 5 минут'], [480, 1, 'Продержись 8 минут'], [600, 2, 'Продержись 10 минут']] },
+  level:    { icon: 'iBook', by: 'level', goals: [[20, 0, 'Дойди до 20 уровня'], [30, 1, 'Дойди до 30 уровня'], [40, 2, 'Дойди до 40 уровня']] },
+  guardian: { icon: 'iMight', by: 'bossKills', goals: [[1, 0, 'Победи стража'], [2, 1, 'Победи двух стражей за забег'], [3, 2, 'Победи трёх стражей за забег']] },
+  evolve:   { icon: 'iEclipse', by: 'evolutions', goals: [[1, 1, 'Создай эволюцию оружия'], [2, 2, 'Создай две эволюции за забег']] },
+  skeleton: { icon: 'iSkull', by: 'beast', type: 'skeleton', goals: [[200, 0, 'Победи 200 скелетов за забег'], [400, 1, 'Победи 400 скелетов за забег']] },
+  wraith:   { icon: 'iSkull', by: 'beast', type: 'wraith', goals: [[200, 0, 'Победи 200 духов за забег'], [400, 1, 'Победи 400 духов за забег']] },
+  troll:    { icon: 'iSkull', by: 'beast', type: 'troll', goals: [[40, 1, 'Победи 40 троллей за забег'], [100, 2, 'Победи 100 троллей за забег']] },
+  gold:     { icon: 'iCoin', by: 'gold', goals: [[100, 0, 'Собери 100 золота за забег'], [200, 1, 'Собери 200 золота за забег'], [400, 2, 'Собери 400 золота за забег']] },
+  clean:    { icon: 'iArmor', by: 'clean', goals: [[90, 1, 'Полторы минуты без единой раны'], [150, 2, 'Две с половиной минуты без единой раны']] },
+  trader:   { icon: 'iDice', by: 'traderBuys', goals: [[1, 0, 'Купи что-нибудь у торговца']] },
+  vow:      { icon: 'iSeal', by: 'vows', goals: [[1, 1, 'Исполни обет алтаря']] },
+  map:      { icon: 'iDaily', by: 'map', goals: [] },
+  hero:     { icon: 'iLaurel', by: 'hero', goals: [] },
+};
+
+const ACHIEVEMENTS = {
+  survive5:  { name: 'Пять минут',       text: 'Продержись 5 минут',                     stat: 't',          goal: 300,  gold: 40 },
+  boss:      { name: 'Страж пал',        text: 'Победи стража',                          stat: 'bossKills',  goal: 1,    gold: 40 },
+  evolve:    { name: 'Перерождение',     text: 'Эволюционируй оружие',                   stat: 'evolutions', goal: 1,    gold: 50 },
+  rich:      { name: 'Тугой кошель',     text: 'Собери 100 золота за забег',             stat: 'gold',       goal: 100,  gold: 50 },
+  nohit:     { name: 'Неуловимый',       text: 'Первые 3 минуты без единой раны',        stat: 'cleanT',     goal: 180,  gold: 60 },
+  kills1000: { name: 'Тысяча',           text: 'Победи 1000 врагов за забег',            stat: 'kills',      goal: 1000, gold: 60 },
+  level30:   { name: 'Закалённый',       text: 'Достигни 30 уровня',                     stat: 'level',      goal: 30,   gold: 60 },
+  survive10: { name: 'Полночь',          text: 'Продержись 10 минут',                    stat: 't',          goal: 600,  gold: 80 },
+  night20:   { name: 'Неспящий',         text: 'В Вечной ночи продержись до 20:00',      stat: 'night',      goal: 1200, gold: 150 },
+  evolve2:   { name: 'Две легенды',      text: 'Две эволюции за один забег',             stat: 'evolutions', goal: 2,    gold: 120 },
+  armory4:   { name: 'Оружейник',        text: 'Открой в Оружейной 4 эволюции',          stat: 'evoKinds',   goal: 4,    gold: 200 },
+  kills5000: { name: 'Жнец',             text: 'Победи 5000 врагов за забег',            stat: 'kills',      goal: 5000, gold: 120 },
+  win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
+  winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
+  winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
+  winMarsh:  { name: 'Хозяин топи',      text: 'Победи Владыку в Туманной топи',         stat: 'wonMarsh',   goal: 1,    gold: 300 },
+  allHeroes: { name: 'Мастер на все руки', text: 'Победи Владыку каждым героем',          stat: 'heroesWon',  goal: Object.keys(HEROES).length, gold: 400 },
+  trader:    { name: 'Щедрый гость',     text: 'Купи у торговца 3 товара за один забег',  stat: 'traderBuys', goal: 3,    gold: 100 },
+  winRuins:  { name: 'Хозяин заставы',   text: 'Победи Владыку на Павшей заставе',       stat: 'wonRuins',   goal: 1,    gold: 350 },
+  daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
+  trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
+  magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
+  elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с каждым из четырёх даров за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
+  vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
+  trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
+  rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
+  bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
+};
+
+// Challenges: optional run modifiers for experienced players. Each adds `gold` to the run's gold
+// multiplier. They open after a win or a run of `CHALLENGE_UNLOCK` seconds.
+const CHALLENGES = {
+  horde:  { name: 'Орда',             text: 'Врагов в полтора раза больше',      gold: 0.3, mods: { spawnMul: 1.5 } },
+  swift:  { name: 'Быстрые тени',     text: 'Враги на 20% быстрее',              gold: 0.5, mods: { enemySpeed: 1.2 } },
+  glass:  { name: 'Стеклянная пушка', text: 'Здоровья вдвое меньше, урон +25%',  gold: 0.4, mods: { hpMul: 0.5, might: 0.25 } },
+  famine: { name: 'Без зелий',        text: 'С врагов не падают зелья',          gold: 0.2, mods: { potions: 0 } },
+};
+const CHALLENGE_UNLOCK = 600;
