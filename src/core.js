@@ -200,7 +200,7 @@ function stepGame(s, dt, input) {
     s.revivesUsed++;
     h.hp = h.maxHp * 0.5; h.iframes = 2.5;
     for (const e of s.enemies) {
-      if (e.boss) continue;
+      if (e.boss || e.sleep) continue;
       const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
       if (d < 90) { e.kbx += dx / d * 420; e.kby += dy / d * 420; }
     }
@@ -230,7 +230,7 @@ function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CON
 function lordArrival(s) {
   const h = s.hero, vw = s.view.w * 0.6, vh = s.view.h * 0.6;
   for (const e of s.enemies) {
-    if (e.dead || e.boss || e.elite || e.prop || ENEMIES[e.type].thief) continue;
+    if (e.dead || e.boss || e.elite || e.prop || e.sleep || ENEMIES[e.type].thief) continue;   // a sleeping false lantern stays a lantern
     e.dead = true;
     if (Math.abs(e.x - h.x) < vw && Math.abs(e.y - h.y) < vh) {   // the ones in sight sink into a violet wisp
       addFx(s, { type: 'die', how: 'fade', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: h.x < e.x, t: 0, life: 0.7 });
@@ -457,6 +457,7 @@ function enemySystem(s, dt) {
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
   for (const e of s.enemies) {
     if (e.dead) continue;
+    if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
       if (e.flash > 0) e.flash -= dt;
@@ -509,6 +510,9 @@ function enemySystem(s, dt) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.mimic && e.state === 'wake') {   // springing up on its legs, then a pounce
+      vx = vy = 0;
+      if ((e.stateT -= dt) <= 0) { e.state = null; e.kbx += e.cdx * def.mimic.pounce; e.kby += e.cdy * def.mimic.pounce; }
     } else if (def.lord) {
       const mv = lordAct(s, e, dt, dx / d, dy / d, d);
       if (mv) { vx = mv[0]; vy = mv[1]; }
@@ -571,7 +575,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop) continue;
+      if (o === e || o.prop || o.sleep) continue;
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -897,6 +901,7 @@ function rollSnowball(s, z) {
     if (o.prop) { breakProp(s, o); return; }
     if (o.id === z.from || z.hit.includes(o.id)) return;
     z.hit.push(o.id);
+    if (o.sleep) wakeMimic(s, o);
     o.hp -= z.crush; o.flash = 0.12;
     if (!o.boss) { const sg = (o.y - z.y) * z.vx - (o.x - z.x) * z.vy >= 0 ? 1 : -1; o.kbx += -z.vy / vl * sg * 110; o.kby += z.vx / vl * sg * 110; }   // shoved aside, out of the lane
     addFx(s, { type: 'num', x: o.x, y: o.y - o.r - 3, v: Math.round(z.crush), snow: true, t: 0, life: 0.6 });
@@ -1136,6 +1141,7 @@ function clearHazards(s, x, y, r) {
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead) return;
   if (e.prop) { breakProp(s, e); return; }
+  if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
@@ -1191,6 +1197,15 @@ function killEnemy(s, e) {
     const a = (i / sp.n) * Math.PI * 2 + s.rng(), c = spawnEnemy(s, sp.into, e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3);
     c.kbx = Math.cos(a) * 140; c.kby = Math.sin(a) * 140; c.flash = 0.15;
   }
+  const mi = ENEMIES[e.type].mimic;
+  if (mi) {   // the false lantern spills its gold
+    for (let i = 0; i < mi.coins; i++) {
+      const a = (i / mi.coins) * Math.PI * 2 + s.rng();
+      s.pickups.push({ kind: 'coin', x: e.x + Math.cos(a) * 7, y: e.y + Math.sin(a) * 7, v: mi.coin[0] + Math.floor(s.rng() * (mi.coin[1] - mi.coin[0] + 1)) });
+    }
+    propFind(s, e.x, e.y - 4);   // and whatever the lantern it pretended to be would have held
+    s.mimicsDown = (s.mimicsDown || 0) + 1;
+  }
   if (ENEMIES[e.type].thief) {   // the hoard spills out
     const T = CONFIG.thief;
     for (let i = 0; i < T.coins; i++) {
@@ -1212,7 +1227,7 @@ function killEnemy(s, e) {
   } else if (s.rng() < CONFIG.magnetChance) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
-  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
+  addFx(s, { type: 'die', x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : 0.3 });
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   const col = ENEMY_BLOOD[e.type] || '#fff';
   for (let i = 0; i < (e.boss ? 24 : 5); i++) {
@@ -1234,7 +1249,7 @@ function winRun(s, lord) {
     if (e === lord || e.dead) continue;
     e.dead = true;
     if (Math.abs(e.x - s.hero.x) < s.view.w && Math.abs(e.y - s.hero.y) < s.view.h)
-      addFx(s, { type: 'die', how: 'fade', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
+      addFx(s, { type: 'die', how: 'fade', x: e.x, y: e.y, sprite: ENEMIES[e.type].mimic ? mimicSprite(s) : ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
   }
   addFx(s, { type: 'die', x: lord.x, y: lord.y, sprite: ENEMIES[lord.type].sprite, flip: s.hero.x < lord.x, t: 0, life: 1.2 });
   addFx(s, { type: 'ring', x: lord.x, y: lord.y, r: 120, c: '#ffe48a', t: 0, life: 1.2 });
@@ -1260,7 +1275,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462' };
+  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -1277,12 +1292,12 @@ function familiarAct(s, w, ws, dt) {
     if (p.cd > 0) p.cd -= dt;
     if (p.bite > 0) p.bite -= dt;
     if (Math.hypot(p.x - h.x, p.y - h.y) > leash * 3) { p.x = h.x - h.facing * 8; p.y = h.y + 4; p.tgt = 0; }   // lost: back at heel
-    let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead && !e.under) : null;
+    let t = p.tgt ? s.enemies.find(e => e.id === p.tgt && !e.dead && !e.under && !e.sleep) : null;
     if (t && (taken.has(t.id) || Math.hypot(t.x - h.x, t.y - h.y) > leash * 1.3)) t = null;
     if (!t) {
       let bd = 1e9;
       for (const e of s.enemies) {
-        if (e.dead || e.under || taken.has(e.id) || e.riseT > 0) continue;
+        if (e.dead || e.under || e.sleep || taken.has(e.id) || e.riseT > 0) continue;
         const dh = Math.hypot(e.x - h.x, e.y - h.y);
         if (dh > leash) continue;
         const d = dh + Math.hypot(e.x - p.x, e.y - p.y) * 0.35;   // guard the hero first, then what is close at paw
@@ -1321,7 +1336,7 @@ function nearestEnemies(s, n) {
   const h = s.hero, maxD = Math.hypot(s.view.w, s.view.h) / 2;
   const list = [];
   for (const e of s.enemies) {
-    if (e.dead || e.under) continue;
+    if (e.dead || e.under || e.sleep) continue;   // a worm under the ash, a false lantern asleep
     const d = Math.hypot(e.x - h.x, e.y - h.y);
     if (d < maxD) list.push([d, e]);
   }
@@ -1332,7 +1347,7 @@ function nearestEnemies(s, n) {
 function nearestTo(s, x, y, r, skip) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
-    if (e.prop || (skip && skip.has(e.id))) return;
+    if (e.prop || e.sleep || (skip && skip.has(e.id))) return;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < bd) { bd = d; best = e; }
   });
@@ -1378,7 +1393,7 @@ function weaponSystem(s, dt) {
       case 'lightning': {
         w.cd -= dt;
         if (w.cd > 0) break;
-        const vis = s.enemies.filter(e => !e.dead && !e.under && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2);
+        const vis = s.enemies.filter(e => !e.dead && !e.under && !e.sleep && Math.abs(e.x - h.x) < s.view.w / 2 && Math.abs(e.y - h.y) < s.view.h / 2);
         if (!vis.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
         for (let i = 0; i < ws.count && vis.length; i++) {
@@ -1454,7 +1469,7 @@ function weaponSystem(s, dt) {
       case 'thorns': {
         w.cd -= dt;
         if (w.cd > 0) break;
-        const near = s.enemies.filter(e => !e.dead && !e.under && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
+        const near = s.enemies.filter(e => !e.dead && !e.under && !e.sleep && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
         if (!near.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
         // the first thicket grows under the closest foe, the rest among the next few
@@ -1817,19 +1832,46 @@ function propSystem(s, dt) {
   const a = h.moving && s.rng() < 0.7 ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.4 : s.rng() * Math.PI * 2;
   const c = Math.cos(a), sn = Math.sin(a);
   const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 14;
-  s.props.push({ id: s.nextId++, prop: true, x: h.x + c * R, y: h.y + sn * R, r: P.r, dead: false, seed: s.rng() });
+  const x = h.x + c * R, y = h.y + sn * R;
+  if (s.t >= P.mimic.from && s.rng() < P.mimic.chance) {   // Фонарь-обманка: looks like any other lantern until it wakes
+    const m = spawnEnemy(s, 'mimic', x, y);
+    m.sleep = true; m.state = 'sleep';
+    return;
+  }
+  s.props.push({ id: s.nextId++, prop: true, x, y, r: P.r, dead: false, seed: s.rng() });
+}
+
+const mimicSprite = s => 'mimic_' + ((MAPS[s.mapId] || MAPS.forest).look.prop || 'lantern');   // dressed as this map's lantern
+
+// a sleeping Фонарь-обманка: wakes when the hero comes close (or a weapon touches it, see damageEnemy); left far behind, gone
+function mimicSleep(s, e) {
+  const M = ENEMIES[e.type].mimic, h = s.hero, d = Math.hypot(e.x - h.x, e.y - h.y);
+  if (d > Math.hypot(s.view.w, s.view.h) * 0.9) { e.dead = true; return; }
+  if (d < M.wake + h.r) wakeMimic(s, e);
+}
+function wakeMimic(s, e) {
+  const M = ENEMIES[e.type].mimic, h = s.hero, dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+  e.sleep = false; e.state = 'wake'; e.stateT = M.rise; e.cdx = dx / d; e.cdy = dy / d;
+  addFx(s, { type: 'puff', x: e.x, y: e.y + 3, r: 7, t: 0, life: 0.45 });
+  addFx(s, { type: 'ring', x: e.x, y: e.y, r: 18, c: '#ffd27a', t: 0, life: 0.4 });
+  s.events.push('mimic');
+}
+
+// what a lantern holds: one roll on CONFIG.props.drops (a beaten Фонарь-обманка gives it too)
+function propFind(s, x, y) {
+  const P = CONFIG.props;
+  let r = s.rng() * P.drops.reduce((n, d) => n + d[1], 0), kind = P.drops[0][0];
+  for (const [k, w] of P.drops) if ((r -= w) <= 0) { kind = k; break; }
+  if (kind === 'potion' && chMod(s, 'potions', 1, (a, v) => a * v) <= 0) kind = 'coin';   // «Без зелий» holds here too
+  if (kind === 'coin') s.pickups.push({ kind, x, y, v: P.coin[0] + Math.floor(s.rng() * (P.coin[1] - P.coin[0] + 1)) });
+  else if (kind === 'gem') dropGem(s, x, y, P.gem);
+  else s.pickups.push({ kind, x, y });
 }
 
 function breakProp(s, p) {
   if (p.dead) return;
   p.dead = true; s.propsBroken++;
-  const P = CONFIG.props;
-  let r = s.rng() * P.drops.reduce((n, d) => n + d[1], 0), kind = P.drops[0][0];
-  for (const [k, w] of P.drops) if ((r -= w) <= 0) { kind = k; break; }
-  if (kind === 'potion' && chMod(s, 'potions', 1, (a, v) => a * v) <= 0) kind = 'coin';   // «Без зелий» holds here too
-  if (kind === 'coin') s.pickups.push({ kind, x: p.x, y: p.y, v: P.coin[0] + Math.floor(s.rng() * (P.coin[1] - P.coin[0] + 1)) });
-  else if (kind === 'gem') dropGem(s, p.x, p.y, P.gem);
-  else s.pickups.push({ kind, x: p.x, y: p.y });
+  propFind(s, p.x, p.y);
   const chips = MAPS[s.mapId].look.propChips || ['#ffb347', '#6b4a2e'];
   addFx(s, { type: 'die', x: p.x, y: p.y - 4, sprite: MAPS[s.mapId].look.prop || 'lantern', flip: false, t: 0, life: 0.3 });
   addFx(s, { type: 'puff', x: p.x, y: p.y + 2, r: 5, t: 0, life: 0.4 });
@@ -1846,7 +1888,7 @@ function thunderScroll(s) {
   s.dmgSrc = null;                              // not a weapon: stays out of the damage report
   let zaps = 0;
   for (const e of s.enemies.slice()) {
-    if (e.dead || e.boss || e.under || Math.abs(e.x - h.x) > hw || Math.abs(e.y - h.y) > hh) continue;
+    if (e.dead || e.boss || e.under || e.sleep || Math.abs(e.x - h.x) > hw || Math.abs(e.y - h.y) > hh) continue;
     if (zaps++ < 24) addFx(s, { type: 'zap', x: e.x, y: e.y, t: 0, life: 0.3, seed: Math.floor(s.rng() * 1e6) });
     const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
     damageEnemy(s, e, e.maxHp * CONFIG.props.scroll + 10, (e.x - h.x) / d, (e.y - h.y) / d, 60);
@@ -1878,7 +1920,7 @@ function gainXp(s, v) {
 function levelUpWave(s) {
   const h = s.hero, R = CONFIG.levelUpWave.radius;
   for (const e of s.enemies) {
-    if (e.dead || e.boss) continue;
+    if (e.dead || e.boss || e.sleep) continue;
     const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
     if (d > R) continue;
     const k = CONFIG.levelUpWave.push * (1 - d / R * 0.5);
@@ -2213,7 +2255,7 @@ function bankBeasts(s, meta) {
 }
 // maps where a type turns up: in the roster, as a swarm or as the guardian; the final boss comes everywhere
 function beastMaps(id) {
-  return Object.keys(MAPS).filter(m => ENEMIES[id].final || ENEMIES[id].thief || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
+  return Object.keys(MAPS).filter(m => ENEMIES[id].final || ENEMIES[id].thief || ENEMIES[id].mimic || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
 }
 
 // ---------- Поручения дня ----------

@@ -1095,7 +1095,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { erupt: 3, snowhit: 3, hooked: 2, hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -1172,6 +1172,7 @@ function handleEvents() {
     else if (ev === 'wormwarn') wantTip('worm', 0.3);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
+    else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }

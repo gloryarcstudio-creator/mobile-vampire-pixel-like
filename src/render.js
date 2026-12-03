@@ -1011,6 +1011,37 @@ function createRenderer(canvas) {
       const d = ENEMIES[a.type];
       const sx = X(a.x), sy = Y(a.y);
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
+      if (d.mimic) {   // Фонарь-обманка: asleep, drawn exactly as this map's lantern (only it blinks now and then); awake, up on its legs
+        const pglow = `rgba(${PROP_GLOW[propSpr] || PROP_GLOW.lantern},A)`;
+        if (a.sleep) {
+          const ps = SP[propSpr][0];
+          shadow(sx, sy + 2, 14);
+          spr(propSpr, Math.floor(s.t * 8 + a.phase * 4), sx, sy + 3 - ps.h / 2);
+          l.globalCompositeOperation = 'lighter';
+          glow(sx, sy - 13, 12, pglow, 0.22 + Math.sin(s.t * 9 + a.phase * 7) * 0.05);
+          l.globalCompositeOperation = 'source-over';
+          if ((s.t + a.phase * 3) % 4.2 < 0.24) {   // the tell: two eyes open for a blink
+            const F = MIMIC_FACE[propSpr] || MIMIC_FACE.lantern, x0 = Math.round(sx - ps.w / 2), y0 = Math.round(sy + 3 - ps.h);
+            for (const [ex, ey] of F.eyes) {
+              const x = x0 + Math.round(ex), y = y0 + Math.round(ey);
+              l.fillStyle = '#1a0608'; l.fillRect(x - 1, y, 3, 1);
+              l.fillStyle = '#fff6d0'; l.fillRect(x, y, 1, 1);
+            }
+          }
+          continue;
+        }
+        const ice = frozen, name = mimicSprite(s), ms = SP[name][0], gy = sy + 3;
+        const k = a.state === 'wake' ? Math.min(1, 1 - a.stateT / d.mimic.rise) : 1;
+        shadow(sx, sy + 2, 18);
+        const jit = a.state === 'wake' && !ice ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+        l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();   // the legs unfold out of the ground
+        spr(name, ice ? 0 : Math.floor(s.t * 12 + a.phase), sx + jit, gy - ms.h / 2 + Math.round((1 - k) * 6), h.x < a.x, a.flash > 0 ? true : ice ? 'ice' : false);
+        l.restore();
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, gy - ms.h + 9, 12, pglow, 0.3 + Math.sin(s.t * 13 + a.phase) * 0.08);
+        l.globalCompositeOperation = 'source-over';
+        continue;
+      }
       const sz = SP[d.sprite][0];
       const ice = frozen && !a.boss;
       if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
@@ -1280,6 +1311,7 @@ function createRenderer(canvas) {
         }
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
+        for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
@@ -1303,6 +1335,7 @@ function createRenderer(canvas) {
         glow(hx, hy - 2, 44, 'rgba(255,160,80,A)', nightK * (0.1 + 0.03 * Math.sin(now * 9)));
         const pg = `rgba(${PROP_GLOW[G.look.prop] || PROP_GLOW.lantern},A)`;
         for (const p of s.props) if (!p.dead) glow(X(p.x), Y(p.y) - 13, 26, pg, nightK * (0.22 + 0.05 * Math.sin(now * 8 + p.seed * 9)));
+        for (const e of s.enemies) if (!e.dead && e.sleep) glow(X(e.x), Y(e.y) - 13, 26, pg, nightK * (0.22 + 0.05 * Math.sin(now * 8 + e.phase * 9)));
         l.globalCompositeOperation = 'source-over';
       }
       const lifeK = Math.max(nightK, goldK * 0.5);

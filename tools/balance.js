@@ -24,6 +24,7 @@ function fleeInput(S, s, altars) {
   const h = s.hero;
   let fx = 0, fy = 0;
   for (const e of s.enemies) {
+    if (e.sleep) continue;                                 // a false lantern looks like any other lantern
     const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) + 1;
     if (d < 80) { fx += dx / d / d; fy += dy / d / d; }
   }
@@ -125,12 +126,12 @@ function runJob(job) {
     pick = () => S.getUpgradeChoices(s, 3)[0];
   }
   const got = {}, marks = {};
-  let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0;
+  let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0, mimics = 0;
   for (const w of s.weapons) got[base(w.id)] = 0;
   while (!s.over && s.t < job.tmax) {
     S.stepGame(s, 1 / 60, job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars));
     if (s.events.includes('vow')) sworn++;
-    for (const ev of s.events) { if (ev === 'roll') rolls++; else if (ev === 'snowhit') snowhits++; else if (ev === 'crush') crushed++; else if (ev === 'hookcast') casts++; else if (ev === 'hooked') hooked++; }
+    for (const ev of s.events) { if (ev === 'roll') rolls++; else if (ev === 'snowhit') snowhits++; else if (ev === 'crush') crushed++; else if (ev === 'hookcast') casts++; else if (ev === 'hooked') hooked++; else if (ev === 'mimic') mimics++; }
     if (s.shop) S.closeShop(s);   // the bot never buys: if it wanders onto the merchant he just moves on
     if (job.endless && s.won && !s.endless) S.enterEndless(s);   // stay for Вечная ночь
     while (s.pendingLevels || s.pendingChests) {
@@ -145,7 +146,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, rolls, snowhits, crushed, casts, hooked,
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0,
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -208,6 +209,7 @@ async function mix(runs, opts) {
   console.log(`runs ${runs}  median survival ${median(res.map(r => r.t))}s  finale (15:00) ${res.filter(r => r.t >= 900).length}  wins ${res.filter(r => r.won).length}  lanterns/min ${(mean(res.map(r => r.props / Math.max(1, r.t / 60)))).toFixed(1)}  vows ${sum('kept')}/${sum('sworn')}  dry rains ${sum('dry')}/${sum('rains')}  trampled ${sum('trampled')} in ${sum('herds')} herds (best herd per run: ${(() => { const b = res.map(r => r.herdBest || 0).sort((x, y) => x - y); return b.length ? `median ${b[b.length >> 1]}, max ${b[b.length - 1]}, 100+ in ${b.filter(x => x >= 100).length}` : '-'; })()})`);
   if (sum('rolls')) console.log(`snowballs ${sum('rolls')}  hit the hero ${sum('snowhits')}  foes crushed ${sum('crushed')}`);
   if (sum('casts')) console.log(`hooks cast ${sum('casts')}  hooked the hero ${sum('hooked')}`);
+  if (sum('mimics')) console.log(`false lanterns woke ${sum('mimics')}  beaten ${sum('mimicsDown')}`);
   const agg = {};
   for (const r of res) for (const w of r.weapons) (agg[w.id] = agg[w.id] || []).push(w);
   console.log('weapon     owned  share  dmg/s while owned');

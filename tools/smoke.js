@@ -318,7 +318,9 @@ const META = {
     JSON.stringify({ runes, ...priest }));
 
   // Пепельный червь: under the ash nothing reaches it; it marks the hero's spot, bursts out there and can be beaten while up
-  await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+  await game(() => { const S = window.__sr, g = S.game, h = g.hero;   // alone with it: other foes would draw the weapons away while it is up
+    for (const e of g.enemies) e.dead = true;
+    g.smokeAcc = g.spawnAcc; g.spawnAcc = -1e9;
     const w = S.spawnEnemy(g, 'worm', h.x + 30, h.y); w.hp = w.maxHp = 1e4; g.smokeWorm = w; });
   const wormSeen = { under: 0, hitUnder: false, warn: false, up: false, hitUp: false };
   for (let i = 0; i < 80 && !wormSeen.hitUp; i++) {
@@ -329,7 +331,7 @@ const META = {
     if (st.state === 'up') { wormSeen.up = true; if (st.hp < st.max) wormSeen.hitUp = true; }
     await wait(100);
   }
-  await game(() => { window.__sr.game.smokeWorm.dead = true; });
+  await game(() => { const g = window.__sr.game; g.smokeWorm.dead = true; g.spawnAcc = g.smokeAcc; });
   check('Пепельный червь: под пеплом неуязвим, выныривает по метке, наверху его бьют', wormSeen.under > 3 && !wormSeen.hitUnder && wormSeen.warn && wormSeen.up && wormSeen.hitUp,
     JSON.stringify(wormSeen));
 
@@ -357,6 +359,7 @@ const META = {
   const angler = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
     for (const e of g.enemies) e.dead = true;
     g.hazards.length = 0; h.iframes = 0; h.pullT = 0; g.dashCd = 0;
+    const acc = g.spawnAcc; g.spawnAcc = -1e9;   // no newcomer's bite (and its iframes) to let the hook pass through
     const a = S.spawnEnemy(g, 'angler', h.x + 60, h.y); a.speed = 0; a.hp = a.maxHp = 1e4; a.hookCd = 0;
     const seen = { lure: false, hooked: false, landed: -1, freed: false, after: -1 };
     const run = (n, inp, stop) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp(i)); const ev = g.events.slice(); g.events.length = 0; if (a.state === 'lure') seen.lure = true; if (stop(ev)) return true; } return false; };
@@ -367,10 +370,33 @@ const META = {
     let caught = false;
     run(300, i => ({ x: 0, y: 0, dash: caught }), ev => { if (ev.includes('hooked')) { caught = true; return false; } if (ev.includes('unhook')) { seen.freed = true; return true; } return false; });
     seen.after = Math.round(Math.hypot(a.x - h.x, a.y - h.y));
-    a.dead = true; g.hazards.length = 0; h.pullT = 0;
+    a.dead = true; g.hazards.length = 0; h.pullT = 0; g.spawnAcc = acc;
     return seen; });
   check('Болотный удильщик подтягивает крючком, рывок срывает с крючка', angler.lure && angler.hooked && angler.landed <= 20 && angler.freed && angler.after > 30,
     JSON.stringify(angler));
+
+  // Фонарь-обманка: asleep no weapon seeks it out; it wakes when the hero comes close or a hit lands; it spills gold
+  const mimic = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    for (const e of g.enemies) e.dead = true;
+    g.hazards.length = 0; g.projectiles.length = 0;
+    const m = S.spawnEnemy(g, 'mimic', h.x + 70, h.y - 45); m.sleep = true; m.state = 'sleep'; m.hp = m.maxHp = 1e4;
+    const seen = { asleep: false, woke: false, hitWakes: false, coins: 0 };
+    let targeted = false;
+    for (let i = 0; i < 90; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; if (g.projectiles.some(p => p.tgt === m.id)) targeted = true; }
+    seen.asleep = !targeted && (m.sleep ? m.hp === m.maxHp : m.hp < m.maxHp);   // nothing seeks it out; only a stray blow that lands (an axe, thorns) wakes it
+    if (!seen.asleep) seen.why = { targeted, sleep: m.sleep, hp: m.hp, weapons: g.weapons.map(w => w.id).join() };
+    const m3 = S.spawnEnemy(g, 'mimic', h.x - 50, h.y + 60); m3.sleep = true; m3.state = 'sleep'; m3.hp = m3.maxHp = 1e4;
+    h.x = m3.x - 12; h.y = m3.y;   // walk right up to a fresh one
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 }); seen.woke = !m3.sleep && m3.state === 'wake' && g.events.includes('mimic');
+    m3.dead = true; g.events.length = 0;
+    const m2 = S.spawnEnemy(g, 'mimic', h.x - 60, h.y + 40); m2.sleep = true; m2.state = 'sleep';
+    S.damageEnemy(g, m2, 1, 0, 0, 0); seen.hitWakes = !m2.sleep;
+    const before = g.pickups.filter(p => p.kind === 'coin').length;
+    S.killEnemy(g, m); seen.coins = g.pickups.filter(p => p.kind === 'coin').length - before;
+    m2.dead = true; g.events.length = 0;
+    return seen; });
+  check('Фонарь-обманка спит, пока не подойдёшь или не ударишь, и рассыпает золото', mimic.asleep && mimic.woke && mimic.hitWakes && mimic.coins >= 6,
+    JSON.stringify(mimic));
 
   // 4. the end of the run banks gold, the bestiary and the armory
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)

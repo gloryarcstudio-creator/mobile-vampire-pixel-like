@@ -1678,6 +1678,44 @@ function flick(p, cx, cy, f, ramp, big = 1) {      // a small flame that sways o
   PF.poly(p, [[cx - 1.8 * big, cy], [cx + sway, cy - (3.6 + tall) * big], [cx + 1.8 * big, cy]], ramp, { rim: false, flat: 0.8 });
   PF.px(p, Math.round(cx), Math.round(cy), ramp[ramp.length - 1]);
 }
+// Фонарь-обманка: the map's own lantern, lifted on six spindly jointed legs, a jagged maw split across it and two eyes
+// lit inside. MIMIC_FACE says where on each lantern the maw [x0, x1, y], the eyes and the legs [x, y] go.
+const MIMIC_FACE = {
+  lantern: { m: [2.5, 10.5, 9], eyes: [[4.5, 6], [8.5, 6]], legs: [6.5, 15] },
+  icelamp: { m: [2.5, 10.5, 13], eyes: [[5, 9.5], [8, 9.5]], legs: [6.5, 16] },
+  brazier: { m: [1.5, 12.5, 13], eyes: [[5, 10.5], [9, 10.5]], legs: [7, 14] },
+  bogLamp: { m: [8, 14, 11.5], eyes: [[9.5, 9], [12.5, 9]], legs: [5, 17] },
+};
+const MIMIC_LEG = ['#5a4a44', '#8a7466', '#b8a290'];
+function mkMimic(make, face, f) {
+  const base = make(f % 4), lift = 5, ox = 9, W = base.w + 18, H = base.h + lift, p = PF.create(W, H);
+  const F = MIMIC_FACE[face], [lx, ly] = F.legs, gy = H - 1;
+  for (let y = 0; y < base.h; y++) for (let x = 0; x < base.w; x++) { const c = base.px[y * base.w + x]; if (c) PF.px(p, ox + x, y, c); }
+  // the maw: a dark gash with needle teeth, gaping wider on alternate frames
+  const [m0, m1, my] = F.m, open = f % 2;
+  for (let x = Math.round(m0); x <= Math.round(m1); x++) {
+    PF.px(p, ox + x, my, '#1a0608'); PF.px(p, ox + x, my + 1 + open, '#1a0608');
+    if (open) PF.px(p, ox + x, my + 1, '#4a0c10');
+    if (x % 2 === 0) PF.px(p, ox + x, my - 1, R.bone[4]);
+    else PF.px(p, ox + x, my + 2 + open, R.bone[3]);
+  }
+  for (const [ex, ey] of F.eyes) {   // eyes in dark sockets
+    const x = ox + Math.round(ex), y = Math.round(ey);
+    PF.px(p, x - 1, y, '#1a0608'); PF.px(p, x + 1, y, '#1a0608'); PF.px(p, x, y, '#fff6d0');
+  }
+  PF.outline(p, { ink: '#140a10', amount: 0.8 });
+  // legs, drawn thin over the outline: two a side, scuttling in turn, a pale joint at each knee
+  for (let i = 0; i < 2; i++) for (const sd of [-1, 1]) {
+    const step = Math.sin((f + i * 2 + (sd > 0 ? 1 : 0)) * Math.PI / 2) * 1.6;
+    const ax = ox + lx + sd * (1.5 + i), ay = ly + i * 2;
+    const kx = ox + lx + sd * (7 + i * 1.5), ky = ly - 3 + i * 2.5 - Math.abs(step) * 0.7;
+    const fx = ox + lx + sd * (6 + i * 2.5) + step, c = i ? MIMIC_LEG[1] : MIMIC_LEG[0];
+    PF.line(p, ax, ay, kx, ky, c); PF.line(p, kx, ky, fx, gy, c);
+    PF.px(p, Math.round(kx), Math.round(ky), MIMIC_LEG[2]); PF.px(p, Math.round(fx), gy, MIMIC_LEG[2]);
+  }
+  return p;
+}
+
 // forest: an iron lantern on a wooden post
 function mkLantern(f) {
   const p = PF.create(13, 24);
@@ -2144,6 +2182,11 @@ const SPRITES = {
   mire:     { n: 2, make: mkMire },
   lily:     { n: 2, make: mkLily },
   bogLamp:  { n: 4, make: mkBogLamp },
+  mimic:    { n: 4, make: f => mkMimic(mkLantern, 'lantern', f) },
+  mimic_lantern: { n: 4, make: f => mkMimic(mkLantern, 'lantern', f) },
+  mimic_icelamp: { n: 4, make: f => mkMimic(mkIceLamp, 'icelamp', f) },
+  mimic_brazier: { n: 4, make: f => mkMimic(mkBrazier, 'brazier', f) },
+  mimic_bogLamp: { n: 4, make: f => mkMimic(mkBogLamp, 'bogLamp', f) },
   altarDais:  { n: 2, make: mkAltarDais },
   altarStone: { n: 2, make: mkAltarStone },
   trader:   { n: 2, make: mkTrader },

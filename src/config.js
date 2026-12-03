@@ -45,7 +45,8 @@ const CONFIG = {
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
            drops: [['coin', 38], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
-           freeze: 4 },      // Ледяная печать: seconds every non-boss enemy stands frozen
+           freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
+           mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
   // usual number of them (kills per second, smoothed) in time drops a chest and coins. A missed vow costs nothing.
@@ -356,6 +357,8 @@ const ENEMIES = {
   necro:    { name: 'Костяной жрец',    sprite: 'necro',    hp: 34,  speed: 22, dmg: 6,  r: 5,  xp: 6, from: 320, weight: 1.4,
               raise: { keep: 80, every: 8, first: 2.5, windup: 1.1, n: 3, ring: 22, max: 6, type: 'skeleton', xp: 1, rise: 0.8, hand: [8, -14] } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
+  mimic:    { name: 'Фонарь-обманка',   sprite: 'mimic',    hp: 40,  speed: 44, dmg: 9,  r: 5,  xp: 4,
+              mimic: { wake: 16, rise: 0.45, pounce: 170, coins: 6, coin: [2, 4] } },   // stands among the lanterns; wakes when the hero comes near or a weapon touches it
   magpie:   { name: 'Сорока-воровка',   sprite: 'magpie',   hp: 60,  speed: 50, dmg: 0,  r: 5,  xp: 3, float: true, thief: true },
   // guardians: every few seconds near the hero they raise their fists and slam the ground (`slam`):
   // a telegraphed ring that hurts whoever stays inside; each guardian leaves something of its land behind
@@ -383,6 +386,7 @@ const ENEMIES = {
 
 // Bestiary: one line per enemy, shown once the player has beaten one.
 const LORE = {
+  mimic: 'Притворяется фонарём, каких много у края дороги. Подойдёшь или заденешь оружием, и он вскочит на тонких лапах и бросится кусаться. Самонаводящееся оружие спящего не замечает. Внимательный заметит, как фонарь иногда моргает. Зато внутри у него горсть золота и всё, что нашлось бы в настоящем фонаре.',
   magpie: 'Утаскивает блестящее и улетает. Летит рывками и присаживается передохнуть — тут её и лови. Не кусается, но и клад не отдаст, если упустить.',
   slime: 'Медленный и липкий. Поодиночке не страшен, но приходит толпой с первых секунд.',
   bat: 'Летит зигзагом и быстро догоняет. Хрупкая: хватает одного удара.',
@@ -500,6 +504,7 @@ const TIPS = {
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих' },
+  mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
   trader: { run: true, text: 'За краем экрана ждёт торговец. Подойди к нему: зелье, свиток и другое за золото этого забега' },
