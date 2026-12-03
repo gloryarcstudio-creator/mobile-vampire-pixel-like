@@ -213,7 +213,7 @@ const WEAPONS = {
   // runes lie on the ground at once (a new one wipes out the oldest), never two on the same spot
   rune: {
     name: 'Руна-ловушка', icon: 'iRune', kind: 'rune', max: 6,
-    desc: 'Под ногами героя остаётся руна. Наступит враг, и она взорвётся, раня всех вокруг. Беги, и за тобой потянется цепочка рун.',
+    desc: 'Под ногами героя остаётся руна и манит к себе врагов поблизости. Наступит враг, и она взорвётся, раня всех вокруг.',
     base: { dmg: 36, cd: 0.8, count: 5, radius: 22, life: 10, arm: 0.4, charges: 1 },
     levels: [
       { text: '+10 урона', mod: { dmg: 10 } },

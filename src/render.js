@@ -751,6 +751,33 @@ function createRenderer(canvas) {
         a * (lit ? 0.6 + 0.3 * Math.sin(s.t * 60) : armed ? 0.22 + 0.12 * pulse + (p.flash > 0 ? 0.4 : 0) : 0.08));
       l.globalCompositeOperation = 'source-over';
       spr(p.gold ? 'sigilMark' : 'runeMark', armed ? 1 + Math.floor(s.t * 8 + p.seed * 3) % 3 : 0, cx, cy, false, false, a);
+      if (armed && p.lured > 0 && !lit) {   // Манящая руна: rings drawing in towards the glyph while it beckons someone
+        const R = RUNE.lure.r * s.stats.area * PPU;
+        l.strokeStyle = p.gold ? '#ffd27a' : '#b48cff'; l.lineWidth = 1;
+        const q = (s.t * 0.9 + p.seed) % 1, r = R * (1 - q) * 0.7 + 6;
+        l.globalAlpha = a * 0.4 * Math.sin(Math.PI * q);
+        l.beginPath(); l.ellipse(cx, cy + 1, r, r * 0.5, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      }
+    }
+    // ...and a beckoned foe trails motes of rune light that drift ahead of it, towards the rune
+    {
+      const lures = s.projectiles.filter(p => p.kind === 'rune' && p.life > 0 && p.arm <= 0 && p.charges > 0 && p.lured > 0 && !(p.fuse > 0));
+      if (lures.length) for (const e of s.enemies) {
+        if (e.dead || e.sleep) continue;
+        const p = lureOf(s, e, ENEMIES[e.type], lures);
+        if (!p) continue;
+        const ex = X(e.x), ey = Y(e.y);
+        if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
+        const px = X(p.x), py = Y(p.y), ph = e.phase || 0;
+        l.fillStyle = p.gold ? '#ffd27a' : '#c9a8ff';
+        for (let k = 0; k < 3; k++) {
+          const q = (s.t * 1.4 + k / 3 + ph) % 1;
+          l.globalAlpha = 0.8 * Math.sin(Math.PI * q);
+          l.fillRect(Math.round(ex + (px - ex) * q * 0.8), Math.round(ey + (py - ey) * q * 0.8 - 2), 2, 2);
+        }
+      }
+      l.globalAlpha = 1;
     }
 
     // a guardian winding up a slam: the ring it will strike fills from the middle

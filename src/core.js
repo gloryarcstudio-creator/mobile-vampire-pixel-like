@@ -456,6 +456,7 @@ function forEnemiesNear(s, x, y, r, cb) {
 function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
+  const lures = runeLures(s);   // Руна-ловушка: armed runes draw walkers off their way
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
@@ -483,6 +484,13 @@ function enemySystem(s, dt) {
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);   // Набат: they rush
     if (e.slowT > 0) e.slowT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
+    const lure = lureOf(s, e, def, lures);
+    if (lure) {   // turned aside towards the glowing rune
+      const lx = lure.x - e.x, ly = lure.y - e.y, ld = Math.hypot(lx, ly) || 1, P = RUNE.lure.pull;
+      const ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Math.hypot(ux, uy) || 1;
+      vx = ux / ul * spd; vy = uy / ul * spd;
+      lure.lured++;
+    }
     if (def.wobble) {
       const w = Math.sin(s.t * 6 + e.phase) * 18;
       vx += -dy / d * w; vy += dx / d * w;
@@ -1605,8 +1613,30 @@ function weaponSystem(s, dt) {
 const ORBIT = { swing: { first: 1.5, every: 2.4, out: 0.3, back: 0.45, reach: 1.0 } };
 
 // runes lie a little below the hero's middle (at the feet); `trigger`: how close a foe must step; `fuse`: the rune
-// flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer
-const RUNE = { dy: 4, trigger: 8, fuse: 0.3, gap: 12, kb: 40 };
+// flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer.
+// `lure`: an armed rune beckons — walkers within `r` (× area) turn off their way towards it, `pull` of their step
+const RUNE = { dy: 4, trigger: 8, fuse: 0.3, gap: 12, kb: 40, lure: { r: 50, pull: 0.8 } };
+// the armed runes on the ground, for enemySystem: whoever walks near one is drawn to it
+function runeLures(s) {
+  let out = null;
+  for (const p of s.projectiles) {
+    if (p.kind !== 'rune' || p.life <= 0 || p.arm > 0 || !(p.charges > 0)) continue;
+    p.lured = 0;
+    (out || (out = [])).push(p);
+  }
+  return out;
+}
+// the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
+function lureOf(s, e, def, lures) {
+  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.lord || def.thief) return null;
+  const r = RUNE.lure.r * s.stats.area;
+  let best = null, bd = r * r;
+  for (const p of lures) {
+    const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
+    if (d2 < bd) { bd = d2; best = p; }
+  }
+  return best;
+}
 // a rune on the ground: arms, flares under the first foe to step on it, bursts (Рунная печать: again after `rearm`)
 function runeStep(s, p, dt) {
   const h = s.hero;

@@ -209,6 +209,29 @@ const META = {
   check('Руна-ловушка ложится под ноги и взрывается под врагом, «Рунная печать» трижды и замедляет',
     rune.a.still === 1 && rune.a.bursts === 1 && rune.a.hurt >= 20 && !rune.a.slowed && rune.a.gone && rune.b.still === 1 && rune.b.bursts === 3 && rune.b.slowed && rune.b.gone,
     JSON.stringify(rune));
+  // Манящая руна: a foe walking past an armed rune turns off its way onto it (its straight way to the hero misses the rune)
+  const lure = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9;
+    g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'rune', level: 1 });
+    g.weapons[0].cd = 0;
+    for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const r = g.projectiles.find(p => p.kind === 'rune');
+    g.weapons.length = 0;   // no more runes from here on
+    h.x += 100;
+    const e = S.spawnEnemy(g, 'skeleton', r.x, r.y - 35); e.dmg = 0; e.hp = e.maxHp = 1e4;
+    let burst = false, lured = 0, closest = 1e9;
+    for (let i = 0; i < 240 && !burst; i++) {
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      burst = g.events.includes('runeburst'); g.events.length = 0;
+      lured = Math.max(lured, r.lured || 0); closest = Math.min(closest, Math.hypot(e.x - r.x, e.y - r.y));
+    }
+    const out = { burst, lured, closest: Math.round(closest), hurt: Math.round(1e4 - e.hp) };
+    e.dead = true; g.projectiles.length = 0; h.x -= 100; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Руна манит прохожего врага и взрывается под ним', lure.burst && lure.lured > 0 && lure.closest <= 10 && lure.hurt > 0, JSON.stringify(lure));
   // Святое пламя sets foes alight (they burn on outside the circle) and a burning foe's death sets its neighbours alight;
   // the war hammer's wave hits beyond the blow's circle, lighter
   const fire = await game(() => {

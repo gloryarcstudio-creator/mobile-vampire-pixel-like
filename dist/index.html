@@ -572,7 +572,7 @@ const WEAPONS = {
   // runes lie on the ground at once (a new one wipes out the oldest), never two on the same spot
   rune: {
     name: 'Руна-ловушка', icon: 'iRune', kind: 'rune', max: 6,
-    desc: 'Под ногами героя остаётся руна. Наступит враг, и она взорвётся, раня всех вокруг. Беги, и за тобой потянется цепочка рун.',
+    desc: 'Под ногами героя остаётся руна и манит к себе врагов поблизости. Наступит враг, и она взорвётся, раня всех вокруг.',
     base: { dmg: 36, cd: 0.8, count: 5, radius: 22, life: 10, arm: 0.4, charges: 1 },
     levels: [
       { text: '+10 урона', mod: { dmg: 10 } },
@@ -3816,6 +3816,7 @@ function forEnemiesNear(s, x, y, r, cb) {
 function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
+  const lures = runeLures(s);   // Руна-ловушка: armed runes draw walkers off their way
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
@@ -3843,6 +3844,13 @@ function enemySystem(s, dt) {
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);   // Набат: they rush
     if (e.slowT > 0) e.slowT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
+    const lure = lureOf(s, e, def, lures);
+    if (lure) {   // turned aside towards the glowing rune
+      const lx = lure.x - e.x, ly = lure.y - e.y, ld = Math.hypot(lx, ly) || 1, P = RUNE.lure.pull;
+      const ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Math.hypot(ux, uy) || 1;
+      vx = ux / ul * spd; vy = uy / ul * spd;
+      lure.lured++;
+    }
     if (def.wobble) {
       const w = Math.sin(s.t * 6 + e.phase) * 18;
       vx += -dy / d * w; vy += dx / d * w;
@@ -4965,8 +4973,30 @@ function weaponSystem(s, dt) {
 const ORBIT = { swing: { first: 1.5, every: 2.4, out: 0.3, back: 0.45, reach: 1.0 } };
 
 // runes lie a little below the hero's middle (at the feet); `trigger`: how close a foe must step; `fuse`: the rune
-// flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer
-const RUNE = { dy: 4, trigger: 8, fuse: 0.3, gap: 12, kb: 40 };
+// flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer.
+// `lure`: an armed rune beckons — walkers within `r` (× area) turn off their way towards it, `pull` of their step
+const RUNE = { dy: 4, trigger: 8, fuse: 0.3, gap: 12, kb: 40, lure: { r: 50, pull: 0.8 } };
+// the armed runes on the ground, for enemySystem: whoever walks near one is drawn to it
+function runeLures(s) {
+  let out = null;
+  for (const p of s.projectiles) {
+    if (p.kind !== 'rune' || p.life <= 0 || p.arm > 0 || !(p.charges > 0)) continue;
+    p.lured = 0;
+    (out || (out = [])).push(p);
+  }
+  return out;
+}
+// the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
+function lureOf(s, e, def, lures) {
+  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.lord || def.thief) return null;
+  const r = RUNE.lure.r * s.stats.area;
+  let best = null, bd = r * r;
+  for (const p of lures) {
+    const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
+    if (d2 < bd) { bd = d2; best = p; }
+  }
+  return best;
+}
 // a rune on the ground: arms, flares under the first foe to step on it, bursts (Рунная печать: again after `rearm`)
 function runeStep(s, p, dt) {
   const h = s.hero;
@@ -6590,6 +6620,33 @@ function createRenderer(canvas) {
         a * (lit ? 0.6 + 0.3 * Math.sin(s.t * 60) : armed ? 0.22 + 0.12 * pulse + (p.flash > 0 ? 0.4 : 0) : 0.08));
       l.globalCompositeOperation = 'source-over';
       spr(p.gold ? 'sigilMark' : 'runeMark', armed ? 1 + Math.floor(s.t * 8 + p.seed * 3) % 3 : 0, cx, cy, false, false, a);
+      if (armed && p.lured > 0 && !lit) {   // Манящая руна: rings drawing in towards the glyph while it beckons someone
+        const R = RUNE.lure.r * s.stats.area * PPU;
+        l.strokeStyle = p.gold ? '#ffd27a' : '#b48cff'; l.lineWidth = 1;
+        const q = (s.t * 0.9 + p.seed) % 1, r = R * (1 - q) * 0.7 + 6;
+        l.globalAlpha = a * 0.4 * Math.sin(Math.PI * q);
+        l.beginPath(); l.ellipse(cx, cy + 1, r, r * 0.5, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      }
+    }
+    // ...and a beckoned foe trails motes of rune light that drift ahead of it, towards the rune
+    {
+      const lures = s.projectiles.filter(p => p.kind === 'rune' && p.life > 0 && p.arm <= 0 && p.charges > 0 && p.lured > 0 && !(p.fuse > 0));
+      if (lures.length) for (const e of s.enemies) {
+        if (e.dead || e.sleep) continue;
+        const p = lureOf(s, e, ENEMIES[e.type], lures);
+        if (!p) continue;
+        const ex = X(e.x), ey = Y(e.y);
+        if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
+        const px = X(p.x), py = Y(p.y), ph = e.phase || 0;
+        l.fillStyle = p.gold ? '#ffd27a' : '#c9a8ff';
+        for (let k = 0; k < 3; k++) {
+          const q = (s.t * 1.4 + k / 3 + ph) % 1;
+          l.globalAlpha = 0.8 * Math.sin(Math.PI * q);
+          l.fillRect(Math.round(ex + (px - ex) * q * 0.8), Math.round(ey + (py - ey) * q * 0.8 - 2), 2, 2);
+        }
+      }
+      l.globalAlpha = 1;
     }
 
     // a guardian winding up a slam: the ring it will strike fills from the middle
