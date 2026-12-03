@@ -519,6 +519,24 @@ const META = {
     sculptor.plain.max === 6 && sculptor.gift.max === 7.8 && sculptor.plain.near >= 14 && sculptor.gift.near <= 6
       && Math.abs(sculptor.plain.worn - 2.5) < 0.05 && sculptor.gift.worn > 2.8,
     JSON.stringify(sculptor));
+  // Звездочёт: the first omen comes at 1:30 already, and of four; a hero without the gift waits for 5:00 and three
+  const star = await game(() => {
+    const S = window.__sr, g = S.game, st = { ...g.stats }, t0 = g.t, n0 = g.omenN, om = g.omens.slice();
+    S.CONFIG.omen.at = [300, 600];
+    const run = gift => {
+      Object.assign(g.stats, { omenEarly: gift ? 1 : 0, omenPick: gift ? 1 : 0 });
+      g.omenN = 0; g.omenOffer = null; g.omens = []; g.t = 89.9;
+      for (let i = 0; i < 20 && !g.omenOffer; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const out = { at: g.omenOffer ? Math.round(g.t) : null, n: g.omenOffer ? g.omenOffer.length : 0 };
+      g.omenOffer = null;
+      return out;
+    };
+    const out = { plain: run(false), gift: run(true) };
+    S.CONFIG.omen.at = []; g.stats = st; g.t = t0; g.omenN = n0; g.omens = om; g.events.length = 0;
+    g.fx = g.fx.filter(f => f.type !== 'flash');   // the sky's flash would light the next check's dark field
+    return out;
+  });
+  check('Звездочёт: первое знамение уже на 1:30 и на выбор из четырёх', star.plain.at === null && star.gift.at === 90 && star.gift.n === 4, JSON.stringify(star));
   // Безлунье: night over the field from the first minute; Аскет: no second weapon on the cards, and a fifth item slot
   const trials = await game(async () => {
     const S = window.__sr, g = S.game, c = document.getElementById('screen');
@@ -854,9 +872,11 @@ const META = {
     step(90); out.d1 = dist();                       // standing still: dragged in
     out.sk = sk.dead; out.bat = !bat.dead && Math.round(Math.hypot(bat.x - bx, bat.y - by)) < 4;
     step(90, { x: 1, y: 0 }); out.d2 = dist();       // walking away: out again
+    // armor would soften the burn: the run may have picked up a shield card or Сталь by now, so it is off while we look
+    const arm = g.stats.armor; g.stats.armor = 0;
     g.god = false; h.iframes = 0; h.dashT = 0; h.x = f.x; h.y = f.y - foot; h.hp = h.maxHp;
     step(12); out.burnt = Math.round(h.maxHp - h.hp); out.burn = seen.has('funnelburn');
-    g.god = true; h.x = f.x + 80; bat.dead = true;
+    g.stats.armor = arm; g.god = true; h.x = f.x + 80; bat.dead = true;
     step(Math.ceil(C.dur * 60));
     out.shut = seen.has('funnelshut') && !g.funnel; out.ev = g.funnelEv; out.kills = g.kills - k0;
     g.weapons.push(...keep); g.spawnAcc = acc; g.xpNext = xn; g.god = god; g.finale = fin; g.funnelT = 1e9; h.hp = h.maxHp; h.iframes = 1;

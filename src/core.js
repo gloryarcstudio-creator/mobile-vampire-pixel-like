@@ -2583,12 +2583,13 @@ function fxSystem(s, dt) {
 const hasOmen = (s, id) => s.omens.includes(id);
 function omenSystem(s, dt) {
   const O = CONFIG.omen;
-  if (!s.omenOffer && s.omenN < O.at.length && s.t >= O.at[s.omenN]) {
+  const at = O.at.length && s.stats.omenEarly ? [O.early, ...O.at] : O.at;   // Звездочёт reads the first sign at 1:30
+  if (!s.omenOffer && s.omenN < at.length && s.t >= at[s.omenN]) {
     s.omenN++;
     const pool = Object.keys(OMENS).filter(id => !s.omens.includes(id));
     if (!s.finale && pool.length) {
       s.omenOffer = [];
-      while (s.omenOffer.length < O.offer && pool.length) s.omenOffer.push(pool.splice(Math.floor(s.rng() * pool.length), 1)[0]);
+      while (s.omenOffer.length < O.offer + s.stats.omenPick && pool.length) s.omenOffer.push(pool.splice(Math.floor(s.rng() * pool.length), 1)[0]);
       s.events.push('omen');
       addFx(s, { type: 'flash', c: '170,130,255', t: 0, life: 0.7 });
     }

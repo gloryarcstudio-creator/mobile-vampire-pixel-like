@@ -93,7 +93,7 @@ const CONFIG = {
       dust:   { name: 'Звёздная пыль',  icon: 'iMagnet', text: 'Все кристаллы и монеты летят к тебе', base: 15, perMin: 1 },
     } },
   // Знамения (OMENS): at these times the sky gives a sign, and of `offer` omens the hero keeps one to the end of the run
-  omen: { at: [300, 600], offer: 3,
+  omen: { at: [300, 600], offer: 3, early: 90,          // Звездочёт: one more at `early`, and one more omen to pick from
           reap: { every: 20, dmg: 30, r: 28 },          // Жатва: every 20th foe down bursts and hurts all round it
           dew: { heal: 0.25 },                         // Роса: health back for each crystal picked up
           storm: { every: 5, dmg: 60, r: 14 },          // Гроза: a bolt at the toughest foe on the screen
@@ -381,7 +381,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, omenEarly: 0, omenPick: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -653,6 +653,9 @@ const HEROES = {
   sculptor:  { name: 'Ваятель',       sprite: 'sculptor',  weapon: 'idol', cost: 450, alt: 270,
                perks: [['+', 'Идолы манят к себе врагов'], ['+', 'Идолы стоят на 30% дольше'], ['-', 'Скорость −8%']],
                mods: { idolLure: 1, idolLife: 0.3, speed: -0.08 } },
+  stargazer: { name: 'Звездочёт',     sprite: 'stargazer', weapon: 'bolt', cost: 450, alt: 50,
+               perks: [['+', 'Первое знамение уже на 1:30'], ['+', 'Знамение на выбор из четырёх'], ['-', 'Здоровья на 10 меньше']],
+               mods: { omenEarly: 1, omenPick: 1, maxHp: -10 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

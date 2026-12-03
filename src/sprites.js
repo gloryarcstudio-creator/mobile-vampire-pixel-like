@@ -457,6 +457,48 @@ function mkSculptor(f) {
   return PF.outline(p);
 }
 
+// Звездочёт: a young star-reader in a deep-blue hooded robe sewn with silver stars, a silver crescent clasp at the throat,
+// a brass spyglass raised to the eye, a satchel of star charts at the hip and a small star that circles the head
+const STARROBE = ['#0e1030', '#1c2260', '#2f3a92', '#4b5cc4', '#7f92ea'];
+function mkStargazer(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2, ink = '#0c0a12';
+  // the satchel of rolled charts behind the far hip
+  PF.box(p, 4.4, 15 + b, 4, 4.4, R.leather, { r: 0.8, flat: 0.4 });
+  PF.line(p, 5, 14.2 + b, 5.6, 12.6 + b, R.bone[1]); PF.line(p, 6.6, 14.2 + b, 7.4, 12.2 + b, R.bone[2]);
+  // boots under the robe
+  PF.ellipse(p, 9.4 - sw, 24.6, 2.1, 1.2, R.leather.slice(0, 3));
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.2, 1.3, R.leather.slice(0, 3));
+  // the long robe, flaring at the hem, stars sewn on it
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], STARROBE, { vShade: 0.5, bias: 0.4 });
+  for (const [x, y, c] of [[9, 21.4, 3], [13.4, 20.4, 4], [11, 18.2 + b, 3], [8.4, 17.4 + b, 4], [13.2, 15.2 + b, 3], [10.4, 22.6, 4]]) PF.px(p, x, y, c === 4 ? '#e8ecff' : '#aab4e8');
+  PF.line(p, 7.8, 15.8 + b, 14.3, 15.8 + b, R.gold[1]); PF.px(p, 11, 15.8 + b, R.gold[3]);   // a thin gilt cord at the waist
+  // the far arm hangs, the hand at the satchel
+  PF.capsule(p, 8.4, 12.4 + b, 7.4 - flow * 0.3, 16 + b, 1.2, 1.1, STARROBE.slice(1, 4));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.6 + b, 1.1, 1.1, R.skin);
+  // head: the hood up, a young face under it, the eye at the spyglass
+  PF.ellipse(p, 10.4, 6.8 + b, 4.4, 4.5, STARROBE.slice(0, 4), { bias: 0.5 });
+  PF.poly(p, [[8, 4 + b], [10.6, 0.6 + b], [12.6, 3.4 + b]], STARROBE.slice(0, 4), { bias: 0.5, rim: false });   // the hood's soft point
+  PF.ellipse(p, 12.4, 7.6 + b, 2.5, 2.9, R.skin, { bias: 0.5, rim: false });
+  PF.line(p, 9.8, 4.4 + b, 9.4, 10 + b, STARROBE[0]); PF.line(p, 8.4, 3 + b, 11.8, 2.2 + b, STARROBE[4]);
+  PF.px(p, 14.6, 8.2 + b, R.skin[2]);   // the nose
+  PF.line(p, 12.4, 10 + b, 13.6, 10 + b, R.skin[1]);   // the mouth
+  // the hood falls round the shoulders, a silver crescent at the throat
+  PF.poly(p, [[7.4, 9.6 + b], [14, 9.8 + b], [14.6, 12.6 + b], [11, 13.4 + b], [7.2, 12.6 + b]], STARROBE.slice(0, 4), { bias: 0.5 });
+  PF.px(p, 11.2, 11.4 + b, '#e8ecff'); PF.px(p, 10.6, 11.8 + b, '#aab4e8'); PF.px(p, 11.4, 12.2 + b, '#aab4e8');
+  // near arm up, the brass spyglass held to the eye and pointed at the sky ahead
+  const ax = walk ? -sw * 0.2 : 0;
+  PF.capsule(p, 13.2, 12.2 + b, 15.4 + ax, 9.4 + b, 1.4, 1.2, STARROBE.slice(1, 4));
+  PF.ellipse(p, 15.6 + ax, 8.8 + b, 1.2, 1.2, R.skin);
+  PF.capsule(p, 13.6 + ax, 7.4 + b, 19 + ax, 3.6 + b, 1.1, 1.5, R.gold);
+  PF.line(p, 15.6 + ax, 6.2 + b, 16.4 + ax, 5.6 + b, R.gold[0]); PF.px(p, 19.4 + ax, 3.2 + b, '#ffffff');
+  PF.px(p, 13.6, 7 + b, ink);   // the near eye shut behind the glass
+  // a small star that circles the head
+  const a = f / 6 * Math.PI * 2, sx = 10.4 + Math.cos(a) * 6.2, sy = 3 + b + Math.sin(a) * 1.6;
+  PF.px(p, sx, sy, fl ? '#ffffff' : '#ffe48a'); PF.px(p, sx - 1, sy, '#ffe48a'); PF.px(p, sx + 1, sy, '#ffe48a'); PF.px(p, sx, sy - 1, '#ffe48a'); PF.px(p, sx, sy + 1, '#ffe48a');
+  return PF.outline(p);
+}
+
 // Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
 // an auburn braid, a fang necklace, a little spirit flame over the open palm
 function mkTamer(f) {
@@ -2826,6 +2868,7 @@ const SPRITES = {
   storm:    { n: 6, make: mkStormcaller },
   cutter:   { n: 6, make: mkCutter },
   sculptor: { n: 6, make: mkSculptor },
+  stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },
@@ -3007,6 +3050,10 @@ Object.assign(ICON_MAKERS, {
     PF.ellipse(p, 8, 10.6, 1.9, 2.1, R.red.slice(3), { rim: false }); PF.px(p, 8, 8, R.red[3]); },
   iOmenMoons: p => { omenSky(p);   // two crescent moons, a pale one and a violet one
     crescent(p, 6.6, 7, 4.4, MOON, 0.62); crescent(p, 10.6, 10.2, 2.9, R.arcane.slice(2), 0.6); },
+  iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
+    PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
+    PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
+    PF.ellipse(p, 8, 8, 1.5, 1.5, [R.gold[3], '#ffffff'], { rim: false }); },
 });
 
 // Сверх предела: a boon wears the icon of the item it grows, with a small gold four-point star in the upper right corner
@@ -3025,8 +3072,8 @@ for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS
 
 // Облик победителя: a hero's second look is his own sprite with the clothes in other colours: every coloured pixel's hue
 // is turned `rot` degrees; skin and greyish colours stay as they are, so faces, steel, stone and bone do not change
-function hueTurn(p, rot) {
-  const skin = new Set(R.skin), memo = new Map(), q = { w: p.w, h: p.h, px: p.px.slice() };
+function hueTurn(p, rot, keep = []) {
+  const skin = new Set([...R.skin, ...keep]), memo = new Map(), q = { w: p.w, h: p.h, px: p.px.slice() };
   const turn = c => {
     const n = parseInt(c.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2, d = mx - mn;
@@ -3046,9 +3093,11 @@ function hueTurn(p, rot) {
   }
   return q;
 }
+// colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
+const ALT_KEEP = { stargazer: [...R.gold, ...R.leather] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
-  if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt) };
+  if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };
 }
 
 // 3x5 pixel digits for damage numbers
