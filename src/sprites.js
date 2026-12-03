@@ -409,6 +409,54 @@ function mkCutter(f) {
   return PF.outline(p);
 }
 
+// Ваятель: an old sculptor in a sand-coloured hooded mantle powdered with stone dust, a long white beard spilling out
+// of the hood; a little stone idol of his own making rides on his back and peers over his
+// shoulder with ember eyes; the near hand raises a wooden mallet, the far one holds a chisel
+const SCULPT = ['#24160c', '#4a301a', '#76522c', '#a67c46', '#d2aa6c'];
+const WBEARD = ['#4e4a56', '#8e8a98', '#cfcbd6', '#f4f2f6'];
+function mkSculptor(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2, ink = '#0c0a12';
+  // the idol on his back, peering over the far shoulder
+  PF.box(p, 2.5, 5.5 + b, 5.5, 8.5, R.stone, { r: 0.8, flat: 0.4, bias: 0.5 });
+  PF.ellipse(p, 5.2, 5.6 + b, 2.7, 1.5, R.stone, { rim: false, bias: 0.55 });
+  PF.line(p, 3, 7 + b, 7.5, 7 + b, R.stone[3]);
+  PF.px(p, 3.6, 8 + b, ink); PF.px(p, 6.4, 8 + b, ink);
+  PF.px(p, 4.2, 8 + b, fl ? R.ember[4] : R.ember[2]); PF.px(p, 5.8, 8 + b, fl ? R.ember[4] : R.ember[2]);
+  PF.line(p, 5, 8.4 + b, 5, 9.6 + b, R.stone[4]); PF.line(p, 3.8, 11 + b, 6.4, 11 + b, ink);
+  // the far hand low behind, a chisel in it
+  PF.capsule(p, 8, 12.6 + b, 6.6 - flow * 0.4, 16 + b, 1.2, 1.1, SCULPT.slice(0, 4));
+  PF.ellipse(p, 6.2 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  PF.line(p, 5.8 - flow * 0.4, 17.4 + b, 5.2 - flow * 0.4, 20.2 + b, R.steel[3]); PF.px(p, 5.1 - flow * 0.4, 20.6 + b, R.steel[4]);
+  // sandals
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long mantle, stone dust on the hem, a rope belt with a hanging end
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.2 + flow * 0.5, 23.6], [11, 23.2], [6.6 - flow * 0.5, 23.6], [7, 17 + b]], SCULPT, { vShade: 0.5, bias: 0.4 });
+  for (const [x, y] of [[8, 22.6], [10, 22.9], [12.6, 22.5], [14, 21.8], [9, 20.6], [13, 19.8]]) PF.px(p, x, y, R.stone[3]);
+  PF.line(p, 7.8, 15.6 + b, 14.3, 15.6 + b, R.rust[2]); PF.px(p, 9.2, 16.6 + b, R.rust[2]); PF.px(p, 9.4, 17.6 + b, R.rust[1]);
+  PF.line(p, 8.6, 11.2 + b, 13.4, 15 + b, R.leather[2]);   // the strap the idol hangs from
+  // the hood thrown back round the shoulders
+  PF.poly(p, [[7.2, 9.4 + b], [14.2, 9.6 + b], [14.8, 12.6 + b], [11, 13.6 + b], [7, 12.6 + b]], SCULPT.slice(1), { bias: 0.5 });
+  // near arm raised, the mallet up
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 13, 12 + b, 15.6 + ax, 10.4 + b, 1.4, 1.2, SCULPT.slice(0, 4));
+  PF.ellipse(p, 16.2 + ax, 9.8 + b, 1.2, 1.2, R.skin);
+  PF.line(p, 16.4 + ax, 9 + b, 17.4 + ax, 5.6 + b, R.wood[3]);
+  PF.box(p, 15.6 + ax, 1.6 + b, 4.6, 3.8, R.wood.slice(0, 4), { r: 0.7, flat: 0.4 });
+  PF.line(p, 16.2 + ax, 2 + b, 19.2 + ax, 2 + b, R.wood[3]);
+  if (fl) { PF.px(p, 19.8 + ax, 6.2 + b, R.stone[4]); PF.px(p, 20 + ax, 4.4 + b, R.stone[3]); }   // chips fly off the last blow
+  // head: the hood up, a long white beard spilling out of it down the chest, bushy white brows
+  PF.ellipse(p, 10.2, 6.6 + b, 4.4, 4.5, SCULPT, { bias: 0.5 });
+  PF.ellipse(p, 12.2, 7.6 + b, 2.6, 3, R.skin, { bias: 0.5, rim: false });
+  PF.line(p, 9.8, 4.4 + b, 9.4, 9.8 + b, SCULPT[1]); PF.line(p, 8.2, 3 + b, 12, 2.4 + b, SCULPT[4]);   // the hood's edge, light on its top
+  PF.poly(p, [[10, 8.8 + b], [14.6, 8.6 + b], [14.2, 11.6 + b], [12.6, 14.6 + b], [11.2, 12.6 + b], [10.2, 10.8 + b]], WBEARD, { bias: 0.5, rim: false });
+  PF.line(p, 12.6, 9.8 + b, 12.4, 13.4 + b, WBEARD[1]);
+  PF.line(p, 12.4, 6.4 + b, 14.2, 6.4 + b, WBEARD[3]); PF.px(p, 13.4, 7.2 + b, ink);   // brow and eye
+  PF.px(p, 14.8, 8 + b, R.skin[2]);   // the nose
+  return PF.outline(p);
+}
+
 // Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
 // an auburn braid, a fang necklace, a little spirit flame over the open palm
 function mkTamer(f) {
@@ -2765,6 +2813,7 @@ const SPRITES = {
   dancer:   { n: 6, make: mkDancer },
   storm:    { n: 6, make: mkStormcaller },
   cutter:   { n: 6, make: mkCutter },
+  sculptor: { n: 6, make: mkSculptor },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },

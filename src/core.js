@@ -1995,11 +1995,15 @@ const ORBIT = { swing: { first: 1.5, every: 2.4, out: 0.3, back: 0.45, reach: 1.
 // flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer.
 // `lure`: an armed rune beckons — walkers within `r` (× area) turn off their way towards it, `pull` of their step
 const RUNE = { dy: 4, trigger: 8, fuse: 0.3, gap: 12, kb: 40, lure: { r: 50, pull: 0.8 } };
-// the armed runes on the ground, for enemySystem: whoever walks near one is drawn to it
+// the armed runes on the ground (and Ваятель's risen idols), for enemySystem: whoever walks near one is drawn to it.
+// `lureR`: how far each one beckons from
 function runeLures(s) {
   let out = null;
+  const st = s.stats, runeR = RUNE.lure.r * st.area * (1 + (st.runeLure || 0)), idolR = IDOL.lure * st.area;   // Рунописец: his runes beckon from further off
   for (const p of s.projectiles) {
-    if (p.kind !== 'rune' || p.life <= 0 || p.arm > 0 || !(p.charges > 0)) continue;
+    if (p.kind === 'idol') { if (!p.lure || p.life <= 0 || p.age < IDOL.rise) continue; p.lureR = idolR; }
+    else if (p.kind !== 'rune' || p.life <= 0 || p.arm > 0 || !(p.charges > 0)) continue;
+    else p.lureR = runeR;
     p.lured = 0;
     (out || (out = [])).push(p);
   }
@@ -2008,11 +2012,10 @@ function runeLures(s) {
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
 function lureOf(s, e, def, lures) {
   if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.lord || def.thief) return null;
-  const r = RUNE.lure.r * s.stats.area * (1 + (s.stats.runeLure || 0));   // Рунописец: his runes beckon from further off
-  let best = null, bd = r * r;
+  let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
-    if (d2 < bd) { bd = d2; best = p; }
+    if (d2 < bd && d2 < p.lureR * p.lureR) { bd = d2; best = p; }
   }
   return best;
 }
@@ -2118,7 +2121,9 @@ function hammerStrike(s, w, ws) {
 
 // Сторожевой идол: `count` idols go down round the hero (only once a foe is near enough to be worth guarding against),
 // a little apart so they do not stand on each other; one alone goes down behind the hero, where the chase comes from
-const IDOL = { gap: 16, ring: 22, rise: 0.35, head: 9, spread: 0.2, dartLife: 1.1 };
+// Ваятель (`idolLure`): his idols beckon walkers within `lure` (× area) like a rune does; every foe pressing on one
+// wears `chip` s off its time each second, so a crowded idol crumbles sooner
+const IDOL = { gap: 16, ring: 22, rise: 0.35, head: 4, spread: 0.2, dartLife: 1.1, lure: 45, chip: 0.35, chipR: 9 };
 function idolPlant(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
   w.cd -= dt;
@@ -2132,7 +2137,8 @@ function idolPlant(s, w, ws, dt) {
     const a = a0 + i * (ring ? Math.PI * 2 / n : Math.PI / Math.max(1, n - 1));
     s.projectiles.push({ kind: 'idol', x: h.x + Math.cos(a) * R, y: h.y + Math.sin(a) * R * 0.7, vx: 0, vy: 0, pierce: 1e9, r: 0,
       dmg: ws.dmg, fan: ws.fan || 1, dartPierce: ws.pierce || 1, rate: ws.rate, range: ws.range * st.area, speed: ws.speed,
-      life: ws.life, maxLife: ws.life, age: 0, shot: IDOL.rise + i * 0.1, flash: 0, gold: !!WEAPONS[w.id].evolved, seed: s.rng() });
+      life: ws.life * (1 + (st.idolLife || 0)), maxLife: ws.life * (1 + (st.idolLife || 0)), age: 0, shot: IDOL.rise + i * 0.1, flash: 0,   // Ваятель: his stand longer
+      gold: !!WEAPONS[w.id].evolved, lure: !!st.idolLure, lured: 0, seed: s.rng() });
     const q = s.projectiles[s.projectiles.length - 1];
     addFx(s, { type: 'quake', x: q.x, y: q.y + 2.5, r: 8, a: q.seed * 6.283, t: 0, life: 0.45, big: false });   // it thuds down in a puff of dust
   }
@@ -2145,6 +2151,14 @@ function idolStep(s, p, dt) {
   p.life -= dt; p.age += dt;
   if (p.flash > 0) p.flash -= dt;
   if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0;   // left far behind
+  if (p.lure && p.age >= IDOL.rise) {   // foes crowding a beckoning idol chip at it
+    let n = 0;
+    forEnemiesNear(s, p.x, p.y, IDOL.chipR, e => { if (!e.prop && !e.sleep && !e.under) n++; });
+    if (n) {
+      p.life -= dt * n * IDOL.chip;
+      if ((p.chipT = (p.chipT || 0) - dt) <= 0) { p.chipT = 0.3; addFx(s, { type: 'spark', x: p.x, y: p.y - 3, vx: (p.seed - 0.5) * 60, vy: -45, c: p.gold ? '#ffd54a' : '#9aa0b8', t: 0, life: 0.3 }); }
+    }
+  }
   if (p.life <= 0) { addFx(s, { type: 'idolfall', x: p.x, y: p.y, gold: p.gold, t: 0, life: 0.45, seed: Math.floor(p.seed * 1e6) }); s.events.push('idolfall'); return; }
   if ((p.shot -= dt) > 0) return;
   const hy = p.y - IDOL.head, t = nearestTo(s, p.x, hy, p.range);

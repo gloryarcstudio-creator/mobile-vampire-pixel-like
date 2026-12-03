@@ -834,7 +834,7 @@ function createRenderer(canvas) {
     }
     // ...and a beckoned foe trails motes of rune light that drift ahead of it, towards the rune
     {
-      const lures = s.projectiles.filter(p => p.kind === 'rune' && p.life > 0 && p.arm <= 0 && p.charges > 0 && p.lured > 0 && !(p.fuse > 0));
+      const lures = s.projectiles.filter(p => p.lured > 0 && p.life > 0 && (p.kind === 'idol' || (p.kind === 'rune' && p.arm <= 0 && p.charges > 0 && !(p.fuse > 0))));
       if (lures.length) for (const e of s.enemies) {
         if (e.dead || e.sleep) continue;
         const p = lureOf(s, e, ENEMIES[e.type], lures);
@@ -842,7 +842,7 @@ function createRenderer(canvas) {
         const ex = X(e.x), ey = Y(e.y);
         if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
         const px = X(p.x), py = Y(p.y), ph = e.phase || 0;
-        l.fillStyle = p.gold ? '#ffd27a' : '#c9a8ff';
+        l.fillStyle = p.kind === 'idol' ? (p.gold ? '#ffd54a' : '#ff9a4a') : p.gold ? '#ffd27a' : '#c9a8ff';   // a beckoning idol: embers
         for (let k = 0; k < 3; k++) {
           const q = (s.t * 1.4 + k / 3 + ph) % 1;
           l.globalAlpha = 0.8 * Math.sin(Math.PI * q);
@@ -1183,6 +1183,11 @@ function createRenderer(canvas) {
         if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 30) continue;
         const up = Math.min(1, p.age / IDOL.rise), hgt = Math.max(1, Math.round(sp.h * up));
         shadow(sx, foot, 7);
+        if (p.lured > 0 && up >= 1) {   // Ваятель: rings of ember light drawing in towards a beckoning idol
+          const R = IDOL.lure * s.stats.area * PPU, q = (s.t * 0.9 + p.seed) % 1, r = R * (1 - q) * 0.7 + 6;
+          l.strokeStyle = p.gold ? '#ffd27a' : '#ff9a4a'; l.lineWidth = 1; l.globalAlpha = 0.35 * Math.sin(Math.PI * q);
+          l.beginPath(); l.ellipse(sx, foot - 1, r, r * 0.5, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+        }
         l.globalAlpha = p.life < 1 ? 0.6 + 0.4 * Math.cos(p.life * 22) : 1;
         l.drawImage(sp.n, 0, 0, sp.w, hgt, Math.round(sx - sp.w / 2), foot - hgt + 1, sp.w, hgt);   // the top comes up first
         l.globalAlpha = 1;

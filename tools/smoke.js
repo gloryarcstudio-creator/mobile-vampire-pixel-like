@@ -428,6 +428,39 @@ const META = {
   check('Огранщица: луч на четверть длиннее и на полпути раскалывается на три', cutter.plain.L === 110 && cutter.gift.L === 138 && cutter.plain.fan >= 4 && cutter.plain.forked === 0
     && cutter.gift.forked >= 2 && cutter.gift.fan >= cutter.plain.fan + 2,
     JSON.stringify(cutter));
+  // Ваятель: his idols stand 30% longer and beckon a passing walker, who comes to stand at the idol and chips at it
+  // (a plain idol it walks past, 18 off at its nearest). The idol is kept from throwing, so no dart knocks the foe away
+  const sculptor = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;
+    const run = gift => {
+      for (const e of g.enemies) e.dead = true;
+      g.projectiles.length = 0; g.spawnAcc = -1e9;
+      Object.assign(g.stats, { idolLure: gift ? 1 : 0, idolLife: gift ? 0.3 : 0, area: 1, amount: 0, cd: 1 });
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'idol', level: 1 });
+      const w = g.weapons[0]; w.cd = 0;
+      const bait = S.spawnEnemy(g, 'troll', h.x + 60, h.y); bait.speed = 0; bait.dmg = 0;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      bait.dead = true; w.cd = 1e9;
+      const idol = g.projectiles.find(p => p.kind === 'idol');
+      idol.x = h.x - 40; idol.y = h.y - 40; idol.age = 1; idol.shot = 1e9;
+      const e = S.spawnEnemy(g, 'skeleton', h.x - 40, h.y - 80); e.speed = 26; e.dmg = 0; e.hp = e.maxHp = 1e4;
+      const life0 = idol.life;
+      let near = 1e9;
+      for (let i = 0; i < 150; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); near = Math.min(near, Math.hypot(e.x - idol.x, e.y - idol.y)); }
+      const out = { max: Math.round(idol.maxLife * 10) / 10, near: Math.round(near), worn: Math.round((life0 - idol.life) * 100) / 100 };
+      for (const x of g.enemies) x.dead = true;
+      g.projectiles.length = 0;
+      return out;
+    };
+    const out = { plain: run(false), gift: run(true) };
+    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; [g.nextSwarm, g.nextElite, g.nextBoss] = nx;
+    return out;
+  });
+  check('Ваятель: идолы стоят дольше, манят прохожего врага, и тот, стоя у идола, крошит его',
+    sculptor.plain.max === 6 && sculptor.gift.max === 7.8 && sculptor.plain.near >= 14 && sculptor.gift.near <= 6
+      && Math.abs(sculptor.plain.worn - 2.5) < 0.05 && sculptor.gift.worn > 2.8,
+    JSON.stringify(sculptor));
   // Безлунье: night over the field from the first minute; Аскет: no second weapon on the cards, and a fifth item slot
   const trials = await game(async () => {
     const S = window.__sr, g = S.game, c = document.getElementById('screen');
