@@ -696,7 +696,7 @@ const PASSIVES = {
   crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, rerolls: 1, banishes: 1 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -940,6 +940,9 @@ const HEROES = {
   storm:     { name: 'Заклинатель бурь', sprite: 'storm', weapon: 'lightning', cost: 450,
                perks: [['+', 'Молния перескакивает ещё на двух врагов'], ['+', 'Перескок бьёт в полную силу'], ['-', 'Здоровья на 15 меньше']],
                mods: { zapChain: 2, zapArc: 0.3, maxHp: -15 } },
+  cutter:    { name: 'Огранщица',     sprite: 'cutter',    weapon: 'prism', cost: 450,
+               perks: [['+', 'Лучи призмы на 25% длиннее'], ['+', 'На полпути луч раскалывается на три'], ['-', 'Здоровья на 15 меньше']],
+               mods: { beamLen: 0.25, beamFork: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -1555,6 +1558,53 @@ function mkStormcaller(f) {
   PF.poly(p, [[7.6, 7.4 + b], [7.2, 3.8 + b], [8.4, 1.2 + b], [9.4, 3.4 + b], [10.2, 0.2 + b], [11.4, 2.8 + b], [12.6, 0.4 + b], [13.4, 3.2 + b], [14.8, 1.8 + b], [14.8, 5.6 + b], [12.6, 5 + b], [10.4, 5.6 + b], [9.4, 8.6 + b], [8, 9.2 + b]], hair, { bias: 0.4 });
   PF.px(p, 13.4, 7.8 + b, BOLT[2]); PF.px(p, 13.8, 7.8 + b, fl ? '#ffffff' : BOLT[3]);
   PF.line(p, 12.4, 10 + b, 14.2, 9.8 + b, R.skin[1]);
+  return PF.outline(p);
+}
+
+// Огранщица: a gem-cutter in a long teal robe under a leather work apron with a tool belt, a short mantle studded with
+// little crystals, dark plum hair in a bun with a stray lock; a brass loupe over the near eye; the near hand holds up a
+// cut crystal that catches the light, the far hand a small cutting hammer
+const CUTTER = ['#0c2228', '#163c44', '#235e66', '#3a8784', '#6fbcae'];
+const PLUM = ['#24102a', '#40204a', '#62346a', '#8c5486'];
+function mkCutter(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  // the far hand low behind, a little hammer
+  PF.capsule(p, 8, 12.6 + b, 6.2 - flow * 0.4, 16 + b, 1.2, 1.1, CUTTER.slice(0, 4));
+  PF.ellipse(p, 5.8 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  PF.line(p, 5.4 - flow * 0.4, 17.2 + b, 4.2 - flow * 0.4, 19.8 + b, R.wood[2]);
+  PF.box(p, 2.8 - flow * 0.4, 19.4 + b, 3, 1.6, R.steel.slice(1), { r: 0.3, rim: false, flat: 0.5 });
+  // legs: soft boots peeping out under the robe
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long robe, flaring at the hem as she walks
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], CUTTER, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 6.8 - flow * 0.5, 23.4, 15 + flow * 0.5, 23.4, CUTTER[1]);
+  // the leather apron over it, a pocket, a belt hung with a chisel and a file
+  PF.poly(p, [[9.2, 15 + b], [13.6, 15 + b], [14.2, 22.4 + b * 0.5], [9, 22.4 + b * 0.5]], R.leather, { vShade: 0.4, bias: 0.45 });
+  PF.box(p, 10.2, 18.6 + b, 2.6, 1.8, R.leather.slice(0, 3), { r: 0.3, rim: false, flat: 0.6 });
+  PF.line(p, 8, 14.8 + b, 14.4, 14.8 + b, R.leather[1]); PF.px(p, 11.2, 14.8 + b, R.gold[3]);
+  PF.line(p, 8.4, 15.4 + b, 8.2, 17.4 + b, R.steel[3]); PF.line(p, 13.8, 15.4 + b, 14, 17 + b, R.steel[2]);
+  // a short mantle over the shoulders, little crystals sewn on
+  PF.poly(p, [[7.6, 10.6 + b], [14, 10.6 + b], [14.6, 13.4 + b], [11, 14.2 + b], [7.2, 13.4 + b]], CUTTER.slice(1), { bias: 0.5 });
+  for (const [x, y] of [[8.4, 12.6], [10.4, 13.2], [12.4, 13], [13.8, 12.2]]) PF.px(p, x, y + b, (x * 3 + f) % 4 < 2 ? R.ice[4] : R.ice[2]);
+  // near arm raised, holding up a cut crystal that flashes
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 13, 12 + b, 15.4 + ax, 10.2 + b, 1.4, 1.2, CUTTER.slice(0, 4));
+  PF.ellipse(p, 16.2 + ax, 9.6 + b, 1.2, 1.2, R.skin);
+  PF.poly(p, [[16.6 + ax, 5.2 + b], [18.2 + ax, 7 + b], [16.8 + ax, 9 + b], [15.2 + ax, 7 + b]], R.ice, { sideShade: -0.8, rim: false });
+  PF.px(p, 16.2 + ax, 6.4 + b, '#ffffff');
+  if (fl) { PF.px(p, 18.8 + ax, 5.2 + b, R.ice[4]); PF.px(p, 19.4 + ax, 4.6 + b, '#ffffff'); PF.px(p, 14.6 + ax, 4.8 + b, R.ice[3]); }
+  // head: plum hair in a bun with a stray lock, a brass loupe over the near eye
+  PF.ellipse(p, 11, 7 + b, 3.7, 3.9, R.skin, { bias: 0.4 });
+  PF.ellipse(p, 6.8, 3.6 + b, 1.9, 1.8, PLUM, { bias: 0.4 });   // the bun, tied with a gold cord
+  PF.poly(p, [[7.2, 7.6 + b], [7.4, 4.8 + b], [9.4, 3.2 + b], [12.6, 3.2 + b], [14.6, 4.8 + b], [14.4, 5.4 + b], [12, 4.8 + b], [10.4, 5.4 + b], [9.8, 9 + b], [8.4, 10 + b]], PLUM, { bias: 0.45 });
+  PF.px(p, 8.2, 4.6 + b, R.gold[2]); PF.px(p, 8.6, 4 + b, R.gold[3]);
+  PF.line(p, 13.8, 5.6 + b, 14.4, 8.2 + b, PLUM[2]);   // the stray lock
+  PF.px(p, 9.8, 3.2 + b, PLUM[3]); PF.px(p, 7, 3 + b, PLUM[3]);
+  PF.ellipse(p, 13.2, 7.4 + b, 1.4, 1.4, R.gold, { rim: false });   // the loupe
+  PF.px(p, 13.2, 7.4 + b, fl ? '#ffffff' : R.ice[3]); PF.line(p, 12, 7 + b, 10.4, 6.4 + b, R.gold[1]);
+  PF.px(p, 13.4, 9.6 + b, R.skin[1]);   // mouth
   return PF.outline(p);
 }
 
@@ -3699,6 +3749,7 @@ const SPRITES = {
   scribe:   { n: 6, make: mkScribe },
   dancer:   { n: 6, make: mkDancer },
   storm:    { n: 6, make: mkStormcaller },
+  cutter:   { n: 6, make: mkCutter },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },
@@ -5639,14 +5690,26 @@ function weaponSystem(s, dt) {
 }
 
 // Кристальная призма: the crystal hangs `lift` above the hero and loops round his head `r` wide; a beam fades out over
-// `fade` s after its sweep; `kb`: how hard it pushes. Arcs narrower than `min` are widened so a lone foe is still swept
-const PRISM = { r: 9, lift: 12, spin: 1.7, fade: 0.14, min: 0.3, kb: 25 };
+// `fade` s after its sweep; `kb`: how hard it pushes. Arcs narrower than `min` are widened so a lone foe is still swept.
+// `fork` (Огранщица): `at` of the way out the beam splits, and two more rays run on to its full reach, `a` off either side
+// (half way, so the split is on screen: a phone shows only about 77 to either side of the hero and 130 up and down)
+const PRISM = { r: 9, lift: 12, spin: 1.7, fade: 0.14, min: 0.3, kb: 25, fork: { at: 0.45, a: 0.4 } };
+// distance from (px, py) to the segment (ax, ay)–(bx, by)
+function segDist(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, q = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1)));
+  return Math.hypot(px - ax - vx * q, py - ay - vy * q);
+}
+// where a split beam breaks and the ends of its two side rays: [x, y, [[endX, endY], [endX, endY]]]
+function prismFork(w, a) {
+  const F = PRISM.fork, sx = w.px + Math.cos(a) * w.L * F.at, sy = w.py + Math.sin(a) * w.L * F.at, fl = w.L * (1 - F.at);
+  return [sx, sy, [-1, 1].map(sg => [sx + Math.cos(a + sg * F.a) * fl, sy + Math.sin(a + sg * F.a) * fl])];
+}
 const angWrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // the best arcs for `n` beams from (o.x, o.y): the window `W` wide with the most foes, then the next best among the rest;
 // with `ring` they start evenly round the circle from the best one
 function prismArcs(s, o, L, W, n, ring) {
-  const ang = [];
-  forEnemiesNear(s, o.x, o.y, L, e => { if (!e.sleep && !e.prop) ang.push(Math.atan2(e.y - o.y, e.x - o.x)); });
+  const ang = [], h = s.hero, vw = s.view.w / 2, vh = s.view.h / 2;   // it aims at foes on screen only (the beam hurts any it crosses)
+  forEnemiesNear(s, o.x, o.y, L, e => { if (!e.sleep && !e.prop && Math.abs(e.x - h.x) < vw && Math.abs(e.y - h.y) < vh) ang.push(Math.atan2(e.y - o.y, e.x - o.x)); });
   if (!ang.length) return null;
   const best = list => {   // a sliding window over the sorted angles, wrapping round
     const a = [...list].sort((x, y) => x - y), m = a.length, b = a.concat(a.map(x => x + Math.PI * 2));
@@ -5672,8 +5735,16 @@ function prismArcs(s, o, L, W, n, ring) {
 function prismAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats, a0 = s.t * PRISM.spin;
   w.px = h.x + Math.cos(a0) * PRISM.r; w.py = h.y - PRISM.lift + Math.sin(a0) * PRISM.r * 0.35;
-  const L = ws.len * st.area, half = ws.width * st.area / 2, W = Math.max(PRISM.min, ws.sweep);
+  const L = ws.len * st.area * (1 + (st.beamLen || 0)), half = ws.width * st.area / 2, W = Math.max(PRISM.min, ws.sweep);   // Огранщица: longer beams
+  w.L = L; w.fork = !!st.beamFork;
   if (!w.beams) w.beams = [];
+  const strike = (b, e) => {
+    const dx = e.x - w.px, dy = e.y - w.py, d = Math.hypot(dx, dy) || 1;
+    b.hit.add(e.id); b.hits++;
+    damageEnemy(s, e, ws.dmg, dx / d, dy / d, PRISM.kb);
+    if (ws.slow && !e.dead && !e.prop) e.slowT = Math.max(e.slowT || 0, ws.slow);
+    addFx(s, { type: 'spark', x: e.x, y: e.y - 4, vx: dy / d * 40 * (s.rng() - 0.5), vy: -30 - s.rng() * 30, c: ws.ring ? `hsl(${Math.floor(s.rng() * 360)},90%,75%)` : '#d8fbff', t: 0, life: 0.35 });
+  };
   for (const b of w.beams) {   // sweep: everyone between where the beam was and where it is now is hit, once a sweep
     b.t += dt;
     if (b.done) continue;
@@ -5686,11 +5757,16 @@ function prismAct(s, w, ws, dt) {
       const dx = e.x - w.px, dy = e.y - w.py, d = Math.hypot(dx, dy) || 1;
       const tol = Math.asin(Math.min(1, (half + e.r) / d)), a = mid + angWrap(Math.atan2(dy, dx) - mid);
       if (a < lo - tol || a > hi + tol) return;
-      b.hit.add(e.id); b.hits++;
-      damageEnemy(s, e, ws.dmg, dx / d, dy / d, PRISM.kb);
-      if (ws.slow && !e.dead && !e.prop) e.slowT = Math.max(e.slowT || 0, ws.slow);
-      addFx(s, { type: 'spark', x: e.x, y: e.y - 4, vx: dy / d * 40 * (s.rng() - 0.5), vy: -30 - s.rng() * 30, c: ws.ring ? `hsl(${Math.floor(s.rng() * 360)},90%,75%)` : '#d8fbff', t: 0, life: 0.35 });
+      strike(b, e);
     });
+    if (w.fork) {   // the side rays sweep along with the beam
+      const [sx, sy, ends] = prismFork(w, b.a);
+      forEnemiesNear(s, sx, sy, L * (1 - PRISM.fork.at), e => {
+        if (b.hit.has(e.id) || !ends.some(([ex, ey]) => segDist(e.x, e.y, sx, sy, ex, ey) <= half + e.r)) return;
+        b.forked = (b.forked || 0) + 1;
+        strike(b, e);
+      });
+    }
   }
   w.beams = w.beams.filter(b => b.t < ws.dur + PRISM.fade);
   w.cd -= dt;
@@ -8050,24 +8126,35 @@ function createRenderer(canvas) {
     // Кристальная призма: the crystal turns over the hero's head; a beam is a soft glow down its length with a crisp
     // body and a white core, a flare at the crystal and a spark at the tip. The rainbow one shifts hue along the beam
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'prism' && w.px !== undefined && !s.over) {
-      const rb = !!w.st.ring, ox = X(w.px), oy = Y(w.py), dur = w.st.dur, L = w.st.len * s.stats.area * PPU;
+      const rb = !!w.st.ring, ox = X(w.px), oy = Y(w.py), dur = w.st.dur, L = (w.L || w.st.len * s.stats.area) * PPU;
       const bw = Math.max(2, Math.min(5, Math.round(w.st.width * s.stats.area * PPU * 0.3)));
       const hue = i => Math.floor((i * 3 + s.t * 500) / 30) % 12 * 30;   // twelve bands, so the glows stay cached
-      for (const b of w.beams || []) {
-        const k = b.t <= dur ? 1 : Math.max(0, 1 - (b.t - dur) / 0.14), c = Math.cos(b.a), sn = Math.sin(b.a), n = Math.round(L);
+      // one ray from (x0, y0) along angle a, from i0 to n px out (hues counted on from `h0`, so a split ray carries on the colours)
+      const ray = (x0, y0, a, i0, n, k, wd0, h0) => {
+        const c = Math.cos(a), sn = Math.sin(a);
         l.globalCompositeOperation = 'lighter';
-        for (let i = 6; i < n; i += 9) glow(ox + c * i, oy + sn * i, w.st.width * PPU * 0.9 + 4, rb ? `hsla(${hue(i)},90%,60%,A)` : 'rgba(120,220,255,A)', 0.32 * k);
-        glow(ox + c * n, oy + sn * n, 9, 'rgba(255,255,255,A)', 0.5 * k);
+        for (let i = i0 + 3; i < n; i += 9) glow(x0 + c * i, y0 + sn * i, w.st.width * PPU * 0.9 + 4, rb ? `hsla(${hue(i + h0)},90%,60%,A)` : 'rgba(120,220,255,A)', 0.32 * k);
+        glow(x0 + c * n, y0 + sn * n, 9, 'rgba(255,255,255,A)', 0.5 * k);
         l.globalCompositeOperation = 'source-over';
         l.globalAlpha = k;
-        for (let i = 3; i <= n; i++) {   // the body, pixel by pixel, a touch thinner towards the tip
-          const x = Math.round(ox + c * i), y = Math.round(oy + sn * i), wd = i > n * 0.8 ? bw - 1 : bw;
-          l.fillStyle = rb ? `hsl(${hue(i)},95%,70%)` : '#7fe0ff';
+        for (let i = i0; i <= n; i++) {   // the body, pixel by pixel, a touch thinner towards the tip
+          const x = Math.round(x0 + c * i), y = Math.round(y0 + sn * i), wd = i > n * 0.8 ? wd0 - 1 : wd0;
+          l.fillStyle = rb ? `hsl(${hue(i + h0)},95%,70%)` : '#7fe0ff';
           l.fillRect(x - (wd >> 1), y - (wd >> 1), wd, wd);
         }
         l.fillStyle = '#ffffff';
-        for (let i = 3; i <= n; i++) l.fillRect(Math.round(ox + c * i), Math.round(oy + sn * i), 1, 1);
+        for (let i = i0; i <= n; i++) l.fillRect(Math.round(x0 + c * i), Math.round(y0 + sn * i), 1, 1);
         l.globalAlpha = 1;
+      };
+      for (const b of w.beams || []) {
+        const k = b.t <= dur ? 1 : Math.max(0, 1 - (b.t - dur) / 0.14), n = Math.round(L);
+        ray(ox, oy, b.a, 3, n, k, bw, 0);
+        if (w.fork) {   // Огранщица: half way out the beam splits in three, a bright knot where it breaks
+          const at = Math.round(n * PRISM.fork.at), tx = ox + Math.cos(b.a) * at, ty = oy + Math.sin(b.a) * at, m = n - at;
+          for (const sg of [-1, 1]) ray(tx, ty, b.a + sg * PRISM.fork.a, 1, m, k, Math.max(2, bw - 1), at);
+          l.globalCompositeOperation = 'lighter'; glow(tx, ty, 12, rb ? 'rgba(255,230,255,A)' : 'rgba(200,250,255,A)', 0.7 * k); l.globalCompositeOperation = 'source-over';
+          l.fillStyle = '#ffffff'; l.globalAlpha = k; l.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 3, 3); l.globalAlpha = 1;
+        }
       }
       const fl = Math.max(0, ...(w.beams || []).map(b => b.t <= dur ? 1 : 1 - (b.t - dur) / 0.14));   // one flare at the crystal, however many beams
       if (fl > 0) { l.globalCompositeOperation = 'lighter'; glow(ox, oy, 16, rb ? 'rgba(255,230,255,A)' : 'rgba(190,245,255,A)', 0.6 * fl); l.globalCompositeOperation = 'source-over'; }
@@ -8165,8 +8252,9 @@ function createRenderer(canvas) {
           if (k === 'prism' && w.px !== undefined) {   // the crystal glimmers; a beam lights the ground along its length
             light(X(w.px), Y(w.py), 14, 0.5);
             for (const b of w.beams || []) {
-              const L = w.st.len * s.stats.area * PPU, q = b.done ? 0.5 : 0.9;
+              const L = (w.L || w.st.len * s.stats.area) * PPU, q = b.done ? 0.5 : 0.9;
               for (let i = 18; i < L; i += 26) light(X(w.px) + Math.cos(b.a) * i, Y(w.py) + Math.sin(b.a) * i, 16, q);
+              if (w.fork) light(X(w.px) + Math.cos(b.a) * L * PRISM.fork.at, Y(w.py) + Math.sin(b.a) * L * PRISM.fork.at, 26, q);   // and where it splits
             }
           }
         }
@@ -10157,6 +10245,8 @@ function heroStats() {
     ...(st.bladeSwing ? [['iMaelstrom', 'Взмах', '×' + (1 + st.bladeSwing), st.bladeSwing]] : []),
     ...(st.zapChain ? [['iZap', 'Цепь молний', '+' + st.zapChain, st.zapChain]] : []),
     ...(st.zapArc ? [['iWrath', 'Сила цепи', Math.round(Math.min(1, 0.7 + st.zapArc) * 100) + '%', st.zapArc]] : []),
+    ...(st.beamLen ? [['iPrism', 'Длина луча', pct(st.beamLen), st.beamLen]] : []),
+    ...(st.beamFork ? [['iRainbow', 'Раскол луча', '×3', st.beamFork]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
     ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],
     ['iAnkh', 'Воскрешение', st.revives - g.revivesUsed > 0 ? '×' + (st.revives - g.revivesUsed) : '—', st.revives - g.revivesUsed],

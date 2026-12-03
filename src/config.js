@@ -336,7 +336,7 @@ const PASSIVES = {
   crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, rerolls: 1, banishes: 1 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -580,6 +580,9 @@ const HEROES = {
   storm:     { name: 'Заклинатель бурь', sprite: 'storm', weapon: 'lightning', cost: 450,
                perks: [['+', 'Молния перескакивает ещё на двух врагов'], ['+', 'Перескок бьёт в полную силу'], ['-', 'Здоровья на 15 меньше']],
                mods: { zapChain: 2, zapArc: 0.3, maxHp: -15 } },
+  cutter:    { name: 'Огранщица',     sprite: 'cutter',    weapon: 'prism', cost: 450,
+               perks: [['+', 'Лучи призмы на 25% длиннее'], ['+', 'На полпути луч раскалывается на три'], ['-', 'Здоровья на 15 меньше']],
+               mods: { beamLen: 0.25, beamFork: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

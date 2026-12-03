@@ -1417,24 +1417,35 @@ function createRenderer(canvas) {
     // Кристальная призма: the crystal turns over the hero's head; a beam is a soft glow down its length with a crisp
     // body and a white core, a flare at the crystal and a spark at the tip. The rainbow one shifts hue along the beam
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'prism' && w.px !== undefined && !s.over) {
-      const rb = !!w.st.ring, ox = X(w.px), oy = Y(w.py), dur = w.st.dur, L = w.st.len * s.stats.area * PPU;
+      const rb = !!w.st.ring, ox = X(w.px), oy = Y(w.py), dur = w.st.dur, L = (w.L || w.st.len * s.stats.area) * PPU;
       const bw = Math.max(2, Math.min(5, Math.round(w.st.width * s.stats.area * PPU * 0.3)));
       const hue = i => Math.floor((i * 3 + s.t * 500) / 30) % 12 * 30;   // twelve bands, so the glows stay cached
-      for (const b of w.beams || []) {
-        const k = b.t <= dur ? 1 : Math.max(0, 1 - (b.t - dur) / 0.14), c = Math.cos(b.a), sn = Math.sin(b.a), n = Math.round(L);
+      // one ray from (x0, y0) along angle a, from i0 to n px out (hues counted on from `h0`, so a split ray carries on the colours)
+      const ray = (x0, y0, a, i0, n, k, wd0, h0) => {
+        const c = Math.cos(a), sn = Math.sin(a);
         l.globalCompositeOperation = 'lighter';
-        for (let i = 6; i < n; i += 9) glow(ox + c * i, oy + sn * i, w.st.width * PPU * 0.9 + 4, rb ? `hsla(${hue(i)},90%,60%,A)` : 'rgba(120,220,255,A)', 0.32 * k);
-        glow(ox + c * n, oy + sn * n, 9, 'rgba(255,255,255,A)', 0.5 * k);
+        for (let i = i0 + 3; i < n; i += 9) glow(x0 + c * i, y0 + sn * i, w.st.width * PPU * 0.9 + 4, rb ? `hsla(${hue(i + h0)},90%,60%,A)` : 'rgba(120,220,255,A)', 0.32 * k);
+        glow(x0 + c * n, y0 + sn * n, 9, 'rgba(255,255,255,A)', 0.5 * k);
         l.globalCompositeOperation = 'source-over';
         l.globalAlpha = k;
-        for (let i = 3; i <= n; i++) {   // the body, pixel by pixel, a touch thinner towards the tip
-          const x = Math.round(ox + c * i), y = Math.round(oy + sn * i), wd = i > n * 0.8 ? bw - 1 : bw;
-          l.fillStyle = rb ? `hsl(${hue(i)},95%,70%)` : '#7fe0ff';
+        for (let i = i0; i <= n; i++) {   // the body, pixel by pixel, a touch thinner towards the tip
+          const x = Math.round(x0 + c * i), y = Math.round(y0 + sn * i), wd = i > n * 0.8 ? wd0 - 1 : wd0;
+          l.fillStyle = rb ? `hsl(${hue(i + h0)},95%,70%)` : '#7fe0ff';
           l.fillRect(x - (wd >> 1), y - (wd >> 1), wd, wd);
         }
         l.fillStyle = '#ffffff';
-        for (let i = 3; i <= n; i++) l.fillRect(Math.round(ox + c * i), Math.round(oy + sn * i), 1, 1);
+        for (let i = i0; i <= n; i++) l.fillRect(Math.round(x0 + c * i), Math.round(y0 + sn * i), 1, 1);
         l.globalAlpha = 1;
+      };
+      for (const b of w.beams || []) {
+        const k = b.t <= dur ? 1 : Math.max(0, 1 - (b.t - dur) / 0.14), n = Math.round(L);
+        ray(ox, oy, b.a, 3, n, k, bw, 0);
+        if (w.fork) {   // Огранщица: half way out the beam splits in three, a bright knot where it breaks
+          const at = Math.round(n * PRISM.fork.at), tx = ox + Math.cos(b.a) * at, ty = oy + Math.sin(b.a) * at, m = n - at;
+          for (const sg of [-1, 1]) ray(tx, ty, b.a + sg * PRISM.fork.a, 1, m, k, Math.max(2, bw - 1), at);
+          l.globalCompositeOperation = 'lighter'; glow(tx, ty, 12, rb ? 'rgba(255,230,255,A)' : 'rgba(200,250,255,A)', 0.7 * k); l.globalCompositeOperation = 'source-over';
+          l.fillStyle = '#ffffff'; l.globalAlpha = k; l.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 3, 3); l.globalAlpha = 1;
+        }
       }
       const fl = Math.max(0, ...(w.beams || []).map(b => b.t <= dur ? 1 : 1 - (b.t - dur) / 0.14));   // one flare at the crystal, however many beams
       if (fl > 0) { l.globalCompositeOperation = 'lighter'; glow(ox, oy, 16, rb ? 'rgba(255,230,255,A)' : 'rgba(190,245,255,A)', 0.6 * fl); l.globalCompositeOperation = 'source-over'; }
@@ -1532,8 +1543,9 @@ function createRenderer(canvas) {
           if (k === 'prism' && w.px !== undefined) {   // the crystal glimmers; a beam lights the ground along its length
             light(X(w.px), Y(w.py), 14, 0.5);
             for (const b of w.beams || []) {
-              const L = w.st.len * s.stats.area * PPU, q = b.done ? 0.5 : 0.9;
+              const L = (w.L || w.st.len * s.stats.area) * PPU, q = b.done ? 0.5 : 0.9;
               for (let i = 18; i < L; i += 26) light(X(w.px) + Math.cos(b.a) * i, Y(w.py) + Math.sin(b.a) * i, 16, q);
+              if (w.fork) light(X(w.px) + Math.cos(b.a) * L * PRISM.fork.at, Y(w.py) + Math.sin(b.a) * L * PRISM.fork.at, 26, q);   // and where it splits
             }
           }
         }

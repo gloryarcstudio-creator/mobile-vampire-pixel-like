@@ -362,6 +362,53 @@ function mkStormcaller(f) {
   return PF.outline(p);
 }
 
+// Огранщица: a gem-cutter in a long teal robe under a leather work apron with a tool belt, a short mantle studded with
+// little crystals, dark plum hair in a bun with a stray lock; a brass loupe over the near eye; the near hand holds up a
+// cut crystal that catches the light, the far hand a small cutting hammer
+const CUTTER = ['#0c2228', '#163c44', '#235e66', '#3a8784', '#6fbcae'];
+const PLUM = ['#24102a', '#40204a', '#62346a', '#8c5486'];
+function mkCutter(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  // the far hand low behind, a little hammer
+  PF.capsule(p, 8, 12.6 + b, 6.2 - flow * 0.4, 16 + b, 1.2, 1.1, CUTTER.slice(0, 4));
+  PF.ellipse(p, 5.8 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  PF.line(p, 5.4 - flow * 0.4, 17.2 + b, 4.2 - flow * 0.4, 19.8 + b, R.wood[2]);
+  PF.box(p, 2.8 - flow * 0.4, 19.4 + b, 3, 1.6, R.steel.slice(1), { r: 0.3, rim: false, flat: 0.5 });
+  // legs: soft boots peeping out under the robe
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long robe, flaring at the hem as she walks
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], CUTTER, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 6.8 - flow * 0.5, 23.4, 15 + flow * 0.5, 23.4, CUTTER[1]);
+  // the leather apron over it, a pocket, a belt hung with a chisel and a file
+  PF.poly(p, [[9.2, 15 + b], [13.6, 15 + b], [14.2, 22.4 + b * 0.5], [9, 22.4 + b * 0.5]], R.leather, { vShade: 0.4, bias: 0.45 });
+  PF.box(p, 10.2, 18.6 + b, 2.6, 1.8, R.leather.slice(0, 3), { r: 0.3, rim: false, flat: 0.6 });
+  PF.line(p, 8, 14.8 + b, 14.4, 14.8 + b, R.leather[1]); PF.px(p, 11.2, 14.8 + b, R.gold[3]);
+  PF.line(p, 8.4, 15.4 + b, 8.2, 17.4 + b, R.steel[3]); PF.line(p, 13.8, 15.4 + b, 14, 17 + b, R.steel[2]);
+  // a short mantle over the shoulders, little crystals sewn on
+  PF.poly(p, [[7.6, 10.6 + b], [14, 10.6 + b], [14.6, 13.4 + b], [11, 14.2 + b], [7.2, 13.4 + b]], CUTTER.slice(1), { bias: 0.5 });
+  for (const [x, y] of [[8.4, 12.6], [10.4, 13.2], [12.4, 13], [13.8, 12.2]]) PF.px(p, x, y + b, (x * 3 + f) % 4 < 2 ? R.ice[4] : R.ice[2]);
+  // near arm raised, holding up a cut crystal that flashes
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 13, 12 + b, 15.4 + ax, 10.2 + b, 1.4, 1.2, CUTTER.slice(0, 4));
+  PF.ellipse(p, 16.2 + ax, 9.6 + b, 1.2, 1.2, R.skin);
+  PF.poly(p, [[16.6 + ax, 5.2 + b], [18.2 + ax, 7 + b], [16.8 + ax, 9 + b], [15.2 + ax, 7 + b]], R.ice, { sideShade: -0.8, rim: false });
+  PF.px(p, 16.2 + ax, 6.4 + b, '#ffffff');
+  if (fl) { PF.px(p, 18.8 + ax, 5.2 + b, R.ice[4]); PF.px(p, 19.4 + ax, 4.6 + b, '#ffffff'); PF.px(p, 14.6 + ax, 4.8 + b, R.ice[3]); }
+  // head: plum hair in a bun with a stray lock, a brass loupe over the near eye
+  PF.ellipse(p, 11, 7 + b, 3.7, 3.9, R.skin, { bias: 0.4 });
+  PF.ellipse(p, 6.8, 3.6 + b, 1.9, 1.8, PLUM, { bias: 0.4 });   // the bun, tied with a gold cord
+  PF.poly(p, [[7.2, 7.6 + b], [7.4, 4.8 + b], [9.4, 3.2 + b], [12.6, 3.2 + b], [14.6, 4.8 + b], [14.4, 5.4 + b], [12, 4.8 + b], [10.4, 5.4 + b], [9.8, 9 + b], [8.4, 10 + b]], PLUM, { bias: 0.45 });
+  PF.px(p, 8.2, 4.6 + b, R.gold[2]); PF.px(p, 8.6, 4 + b, R.gold[3]);
+  PF.line(p, 13.8, 5.6 + b, 14.4, 8.2 + b, PLUM[2]);   // the stray lock
+  PF.px(p, 9.8, 3.2 + b, PLUM[3]); PF.px(p, 7, 3 + b, PLUM[3]);
+  PF.ellipse(p, 13.2, 7.4 + b, 1.4, 1.4, R.gold, { rim: false });   // the loupe
+  PF.px(p, 13.2, 7.4 + b, fl ? '#ffffff' : R.ice[3]); PF.line(p, 12, 7 + b, 10.4, 6.4 + b, R.gold[1]);
+  PF.px(p, 13.4, 9.6 + b, R.skin[1]);   // mouth
+  return PF.outline(p);
+}
+
 // Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
 // an auburn braid, a fang necklace, a little spirit flame over the open palm
 function mkTamer(f) {
@@ -2503,6 +2550,7 @@ const SPRITES = {
   scribe:   { n: 6, make: mkScribe },
   dancer:   { n: 6, make: mkDancer },
   storm:    { n: 6, make: mkStormcaller },
+  cutter:   { n: 6, make: mkCutter },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },

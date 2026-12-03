@@ -1800,14 +1800,26 @@ function weaponSystem(s, dt) {
 }
 
 // Кристальная призма: the crystal hangs `lift` above the hero and loops round his head `r` wide; a beam fades out over
-// `fade` s after its sweep; `kb`: how hard it pushes. Arcs narrower than `min` are widened so a lone foe is still swept
-const PRISM = { r: 9, lift: 12, spin: 1.7, fade: 0.14, min: 0.3, kb: 25 };
+// `fade` s after its sweep; `kb`: how hard it pushes. Arcs narrower than `min` are widened so a lone foe is still swept.
+// `fork` (Огранщица): `at` of the way out the beam splits, and two more rays run on to its full reach, `a` off either side
+// (half way, so the split is on screen: a phone shows only about 77 to either side of the hero and 130 up and down)
+const PRISM = { r: 9, lift: 12, spin: 1.7, fade: 0.14, min: 0.3, kb: 25, fork: { at: 0.45, a: 0.4 } };
+// distance from (px, py) to the segment (ax, ay)–(bx, by)
+function segDist(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, q = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1)));
+  return Math.hypot(px - ax - vx * q, py - ay - vy * q);
+}
+// where a split beam breaks and the ends of its two side rays: [x, y, [[endX, endY], [endX, endY]]]
+function prismFork(w, a) {
+  const F = PRISM.fork, sx = w.px + Math.cos(a) * w.L * F.at, sy = w.py + Math.sin(a) * w.L * F.at, fl = w.L * (1 - F.at);
+  return [sx, sy, [-1, 1].map(sg => [sx + Math.cos(a + sg * F.a) * fl, sy + Math.sin(a + sg * F.a) * fl])];
+}
 const angWrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // the best arcs for `n` beams from (o.x, o.y): the window `W` wide with the most foes, then the next best among the rest;
 // with `ring` they start evenly round the circle from the best one
 function prismArcs(s, o, L, W, n, ring) {
-  const ang = [];
-  forEnemiesNear(s, o.x, o.y, L, e => { if (!e.sleep && !e.prop) ang.push(Math.atan2(e.y - o.y, e.x - o.x)); });
+  const ang = [], h = s.hero, vw = s.view.w / 2, vh = s.view.h / 2;   // it aims at foes on screen only (the beam hurts any it crosses)
+  forEnemiesNear(s, o.x, o.y, L, e => { if (!e.sleep && !e.prop && Math.abs(e.x - h.x) < vw && Math.abs(e.y - h.y) < vh) ang.push(Math.atan2(e.y - o.y, e.x - o.x)); });
   if (!ang.length) return null;
   const best = list => {   // a sliding window over the sorted angles, wrapping round
     const a = [...list].sort((x, y) => x - y), m = a.length, b = a.concat(a.map(x => x + Math.PI * 2));
@@ -1833,8 +1845,16 @@ function prismArcs(s, o, L, W, n, ring) {
 function prismAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats, a0 = s.t * PRISM.spin;
   w.px = h.x + Math.cos(a0) * PRISM.r; w.py = h.y - PRISM.lift + Math.sin(a0) * PRISM.r * 0.35;
-  const L = ws.len * st.area, half = ws.width * st.area / 2, W = Math.max(PRISM.min, ws.sweep);
+  const L = ws.len * st.area * (1 + (st.beamLen || 0)), half = ws.width * st.area / 2, W = Math.max(PRISM.min, ws.sweep);   // Огранщица: longer beams
+  w.L = L; w.fork = !!st.beamFork;
   if (!w.beams) w.beams = [];
+  const strike = (b, e) => {
+    const dx = e.x - w.px, dy = e.y - w.py, d = Math.hypot(dx, dy) || 1;
+    b.hit.add(e.id); b.hits++;
+    damageEnemy(s, e, ws.dmg, dx / d, dy / d, PRISM.kb);
+    if (ws.slow && !e.dead && !e.prop) e.slowT = Math.max(e.slowT || 0, ws.slow);
+    addFx(s, { type: 'spark', x: e.x, y: e.y - 4, vx: dy / d * 40 * (s.rng() - 0.5), vy: -30 - s.rng() * 30, c: ws.ring ? `hsl(${Math.floor(s.rng() * 360)},90%,75%)` : '#d8fbff', t: 0, life: 0.35 });
+  };
   for (const b of w.beams) {   // sweep: everyone between where the beam was and where it is now is hit, once a sweep
     b.t += dt;
     if (b.done) continue;
@@ -1847,11 +1867,16 @@ function prismAct(s, w, ws, dt) {
       const dx = e.x - w.px, dy = e.y - w.py, d = Math.hypot(dx, dy) || 1;
       const tol = Math.asin(Math.min(1, (half + e.r) / d)), a = mid + angWrap(Math.atan2(dy, dx) - mid);
       if (a < lo - tol || a > hi + tol) return;
-      b.hit.add(e.id); b.hits++;
-      damageEnemy(s, e, ws.dmg, dx / d, dy / d, PRISM.kb);
-      if (ws.slow && !e.dead && !e.prop) e.slowT = Math.max(e.slowT || 0, ws.slow);
-      addFx(s, { type: 'spark', x: e.x, y: e.y - 4, vx: dy / d * 40 * (s.rng() - 0.5), vy: -30 - s.rng() * 30, c: ws.ring ? `hsl(${Math.floor(s.rng() * 360)},90%,75%)` : '#d8fbff', t: 0, life: 0.35 });
+      strike(b, e);
     });
+    if (w.fork) {   // the side rays sweep along with the beam
+      const [sx, sy, ends] = prismFork(w, b.a);
+      forEnemiesNear(s, sx, sy, L * (1 - PRISM.fork.at), e => {
+        if (b.hit.has(e.id) || !ends.some(([ex, ey]) => segDist(e.x, e.y, sx, sy, ex, ey) <= half + e.r)) return;
+        b.forked = (b.forked || 0) + 1;
+        strike(b, e);
+      });
+    }
   }
   w.beams = w.beams.filter(b => b.t < ws.dur + PRISM.fade);
   w.cd -= dt;

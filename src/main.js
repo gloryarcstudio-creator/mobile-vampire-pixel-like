@@ -881,6 +881,8 @@ function heroStats() {
     ...(st.bladeSwing ? [['iMaelstrom', 'Взмах', '×' + (1 + st.bladeSwing), st.bladeSwing]] : []),
     ...(st.zapChain ? [['iZap', 'Цепь молний', '+' + st.zapChain, st.zapChain]] : []),
     ...(st.zapArc ? [['iWrath', 'Сила цепи', Math.round(Math.min(1, 0.7 + st.zapArc) * 100) + '%', st.zapArc]] : []),
+    ...(st.beamLen ? [['iPrism', 'Длина луча', pct(st.beamLen), st.beamLen]] : []),
+    ...(st.beamFork ? [['iRainbow', 'Раскол луча', '×3', st.beamFork]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
     ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],
     ['iAnkh', 'Воскрешение', st.revives - g.revivesUsed > 0 ? '×' + (st.revives - g.revivesUsed) : '—', st.revives - g.revivesUsed],

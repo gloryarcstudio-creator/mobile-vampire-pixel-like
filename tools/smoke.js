@@ -231,7 +231,8 @@ const META = {
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
   const prism = await game(() => {
-    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, amount = g.stats.amount;
+    g.stats.amount = 0;   // a mirror taken earlier in this run would add a beam
     const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;
     for (const e of g.enemies) e.dead = true;
     g.spawnAcc = -1e9;
@@ -251,7 +252,7 @@ const META = {
       return out;
     };
     const a = run('prism'), b = run('rainbow');
-    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; [g.nextSwarm, g.nextElite, g.nextBoss] = nx;
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; [g.nextSwarm, g.nextElite, g.nextBoss] = nx; g.stats.amount = amount;
     return { a, b };
   });
   check('Кристальная призма бьёт лучом по ряду врагов по разу, «Радужная призма» обходит весь круг и замедляет',
@@ -361,6 +362,35 @@ const META = {
   });
   check('Святое пламя: язык хлещет за круг и поджигает, зеркало даёт второй', tongue.plain.flares === 1 && tongue.plain.lashes === 1 && tongue.plain.hurt === 1 && tongue.plain.lit === 1 && tongue.plain.fx
     && tongue.mirror.flares === 2 && tongue.mirror.hurt === 2, JSON.stringify(tongue));
+  // Огранщица: her beams reach a quarter further, and half way out each splits in three, so a sweep reaches wider:
+  // a knot below the crystal draws the beam; of a fan of foes round it 108 off (still in a plain beam's reach), she hits more
+  const cutter = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;
+    const run = gift => {
+      for (const e of g.enemies) e.dead = true;
+      g.spawnAcc = -1e9; g.stats.beamLen = gift ? 0.25 : 0; g.stats.beamFork = gift ? 1 : 0; g.stats.area = 1; g.stats.amount = 0;
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'prism', level: 1 });
+      const w = g.weapons[0]; w.cd = 1;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const foe = (a, d) => { const e = S.spawnEnemy(g, 'skeleton', w.px + Math.cos(a) * d, w.py + Math.sin(a) * d); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; };
+      const down = Math.PI / 2;
+      [30, 45, 60].forEach(d => foe(down, d));
+      const fan = []; for (let k = -10; k <= 10; k++) fan.push(foe(down + k * 0.09, 108));
+      w.cd = 0;
+      let forked = 0;
+      for (let i = 0; i < 40; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); forked = Math.max(forked, (w.beams || []).reduce((a, b) => a + (b.forked || 0), 0)); }
+      const out = { L: Math.round(w.L), fan: fan.filter(e => e.hp < 1e4).length, forked };
+      for (const e of g.enemies) e.dead = true;
+      return out;
+    };
+    const out = { plain: run(false), gift: run(true) };
+    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; [g.nextSwarm, g.nextElite, g.nextBoss] = nx;
+    return out;
+  });
+  check('Огранщица: луч на четверть длиннее и на полпути раскалывается на три', cutter.plain.L === 110 && cutter.gift.L === 138 && cutter.plain.fan >= 4 && cutter.plain.forked === 0
+    && cutter.gift.forked >= 2 && cutter.gift.fan >= cutter.plain.fan + 2,
+    JSON.stringify(cutter));
   // Зеркало-двойник: one more arrow in a volley (and one more wolf) per level; the weapons already held get it too
   const twin = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, pas = { ...g.passives }, st = { ...g.stats };
