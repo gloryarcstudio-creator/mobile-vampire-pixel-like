@@ -103,6 +103,16 @@ h2.dead{color:var(--red)}
 .mlock{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1.2;color:var(--mute)}
 .mlock img{width:14px;height:14px;image-rendering:pixelated}
 .mdesc{font-size:13px;line-height:1.35;color:var(--mute);margin:6px 0 4px;text-align:left}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 140px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);padding:8px 14px 8px 10px;background:rgba(18,10,28,.92);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--gold);pointer-events:none;animation:toastIn 3s steps(12) forwards}
+#toast img{width:32px;height:32px;image-rendering:pixelated}
+#toast span{display:grid;gap:3px;text-align:left}
+#toast b{font:9px/1.4 "Press Start 2P",monospace;color:var(--gold)}
+#toast i{font-style:normal;font-size:13px;color:var(--ink)}
+@keyframes toastIn{0%{opacity:0;transform:translate(-50%,-8px)}8%{opacity:1;transform:translateX(-50%)}85%{opacity:1}100%{opacity:0}}
+.arow:not(.done) img{filter:grayscale(1) brightness(.55)}
+.arow:not(.done) .sinfo b{color:var(--ink)}
+.reward{font:9px/1 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap;padding:0 4px}
+.arow.done .reward{color:var(--teal)}
 .ptip.new{box-shadow:inset 3px 0 0 var(--gold);color:var(--gold)}
 .hrow.locked .pt{filter:brightness(.45) saturate(.3)}
 .hinfo{display:grid;gap:3px;min-width:0}
@@ -140,7 +150,7 @@ h2.dead{color:var(--red)}
 .howto li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;background:var(--edge);padding:8px;font-size:14px;line-height:1.35}
 .howto img{width:36px;height:36px;image-rendering:pixelated;object-fit:contain}
 .btn:disabled{opacity:.6;cursor:default}
-@media (prefers-reduced-motion:reduce){#tip,.gjoy i,.dot{animation:none}}
+@media (prefers-reduced-motion:reduce){#tip,.gjoy i,.dot,#toast{animation:none}}
 @media (max-width:360px){h1{font-size:20px}.build{grid-template-columns:1fr}}
 </style>
 
@@ -162,6 +172,7 @@ h2.dead{color:var(--red)}
   </div>
   <div id="tip" hidden></div>
   <div id="overlay" hidden><div class="panel" id="panel"></div></div>
+  <div id="toast" hidden></div>
 </div>
 
 <script>{
@@ -407,6 +418,12 @@ const HEROES = {
   pyre:      { name: 'Жрица пламени', sprite: 'priestess', weapon: 'aura', cost: 400,
                perks: [['+', 'Зона оружия +15%'], ['+', '+0.4 здоровья в секунду'], ['-', 'Здоровья на 20 меньше']],
                mods: { area: 0.15, regen: 0.4, maxHp: -20 } },
+  ranger:    { name: 'Следопытка',    sprite: 'ranger',    weapon: 'spear', cost: 300,
+               perks: [['+', 'Скорость +10%'], ['+', 'Кристаллы летят издалека'], ['-', 'Здоровья на 20 меньше']],
+               mods: { speed: 0.1, magnet: 0.4, maxHp: -20 } },
+  druid:     { name: 'Друид',         sprite: 'druid',     weapon: 'thorns', cost: 350,
+               perks: [['+', '+10 к здоровью'], ['+', 'Опыта на 10% больше'], ['-', 'Скорость −10%']],
+               mods: { maxHp: 10, growth: 0.1, speed: -0.1 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -424,6 +441,23 @@ const TIPS = {
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
 };
 const TIP_LOWHP = 0.35;  // share of max HP that triggers the low-health tip
+
+// Achievements: each pays its gold once (ids kept in sr_meta.ach). Done when the run value
+// `stat` (see runStats in core.js) reaches `goal`; checked during the run and when it ends.
+const ACHIEVEMENTS = {
+  survive5:  { name: 'Пять минут',       text: 'Продержись 5 минут',                     stat: 't',          goal: 300,  gold: 40 },
+  boss:      { name: 'Страж пал',        text: 'Победи стража',                          stat: 'bossKills',  goal: 1,    gold: 40 },
+  evolve:    { name: 'Перерождение',     text: 'Эволюционируй оружие',                   stat: 'evolutions', goal: 1,    gold: 50 },
+  rich:      { name: 'Тугой кошель',     text: 'Собери 100 золота за забег',             stat: 'gold',       goal: 100,  gold: 50 },
+  nohit:     { name: 'Неуловимый',       text: 'Первые 3 минуты без единой раны',        stat: 'cleanT',     goal: 180,  gold: 60 },
+  kills1000: { name: 'Тысяча',           text: 'Победи 1000 врагов за забег',            stat: 'kills',      goal: 1000, gold: 60 },
+  level30:   { name: 'Закалённый',       text: 'Достигни 30 уровня',                     stat: 'level',      goal: 30,   gold: 60 },
+  survive10: { name: 'Полночь',          text: 'Продержись 10 минут',                    stat: 't',          goal: 600,  gold: 80 },
+  evolve2:   { name: 'Две легенды',      text: 'Две эволюции за один забег',             stat: 'evolutions', goal: 2,    gold: 120 },
+  kills5000: { name: 'Жнец',             text: 'Победи 5000 врагов за забег',            stat: 'kills',      goal: 5000, gold: 120 },
+  win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
+  winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
+};
 // ---- pixelforge.js ----
 // pixelforge.js — a tiny procedural pixel-art kit.
 // Shapes are filled per pixel with a lit normal (light from the top-left), quantized into a
@@ -630,6 +664,10 @@ const R = {
   wolf:    ['#15182a', '#2c3250', '#4f5878', '#7c86a8', '#c0c8de'],
   pine:    ['#0f2630', '#1a3d45', '#285a5a', '#3a7a6c'],
   straw:   ['#4e4a6a', '#8a87a6', '#c9cbe0'],
+  scout:   ['#0f2a26', '#1b4c42', '#2a7461', '#45a083', '#86d4b0'],
+  bark:    ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'],
+  sage:    ['#1a2a14', '#304a22', '#4c6e32', '#729650', '#a6c47a'],
+  ochre:   ['#2e1a10', '#5a361c', '#8a5a2c', '#b8843e', '#dcb060'],
 };
 const INK = '#120a1c';
 
@@ -723,6 +761,73 @@ function mkKnight(f) {
   PF.line(p, 10.5, 6 + b, 10.5, 11 + b, R.steel[1]);
   PF.px(p, 13, 8 + b, INK); PF.px(p, 15, 9.5 + b, R.skin[1]); PF.px(p, 14, 10.5 + b, R.skin[1]);
   PF.px(p, 8, 4 + b, R.steel[4]);
+  return PF.outline(p);
+}
+
+// Ranger: pale-green hooded cloak, fur collar, an ice spear held forward
+function mkRanger(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  // cloak streaming behind
+  PF.poly(p, [[7, 8 + b], [10, 9 + b], [8.5, 20 + b], [4 - flow, 22 + b], [3 - flow, 16 + b], [5, 10 + b]], R.scout, { vShade: -0.6, bias: 0.3 });
+  // legs in leather boots
+  PF.capsule(p, 9, 18.5 + b, 9 - sw, 23.3, 1.4, 1.2, R.pants);
+  PF.ellipse(p, 9.6 - sw, 24.5, 2.2, 1.3, R.leather);
+  PF.capsule(p, 11.2, 18.5 + b, 11.2 + sw, 23.3, 1.5, 1.3, R.pants);
+  PF.ellipse(p, 11.8 + sw, 24.5 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  // tunic with a belt and quiver strap
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [14.5, 19.5 + b], [6.8, 19.5 + b]], R.scout, { vShade: 0.6, bias: 0.4 });
+  PF.line(p, 7, 17.5 + b, 14.4, 17.5 + b, R.leather[2]); PF.px(p, 11, 17.5 + b, R.gold[3]);
+  PF.line(p, 8, 11.5 + b, 13, 16.5 + b, R.leather[1]);
+  // fur collar
+  PF.ellipse(p, 10.5, 11 + b, 3.6, 1.6, R.wolf.slice(2), { rim: false });
+  // spear held forward, tip up and out
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.line(p, 9 + ax, 19 + b, 17.5 + ax, 6 + b, R.wood[2]);
+  PF.poly(p, [[16.6 + ax, 6.6 + b], [19 + ax, 2 + b], [18.4 + ax, 7.4 + b]], R.ice);
+  PF.px(p, 18.6 + ax, 3 + b, R.ice[4]);
+  PF.capsule(p, 12.6, 12.6 + b, 14.2 + ax, 15.4 + b, 1.4, 1.2, R.scout);
+  PF.ellipse(p, 14.6 + ax, 15.2 + b, 1.3, 1.3, R.skin);
+  // hood over a face with a dark fringe
+  PF.ellipse(p, 10.2, 7 + b, 4.8, 4.8, R.scout, { bias: 0.35 });
+  PF.poly(p, [[6, 6 + b], [8, 1.5 + b], [11, 2.5 + b]], R.scout);
+  PF.ellipse(p, 12.6, 8.8 + b, 2.5, 2.9, R.skin);
+  PF.poly(p, [[10.8, 5.8 + b], [14.8, 6 + b], [14.6, 7.4 + b], [12, 7 + b]], R.leather.slice(0, 3));
+  PF.px(p, 13.2, 8.4 + b, INK); PF.px(p, 15, 9.6 + b, R.skin[1]); PF.px(p, 13.8, 10.8 + b, R.skin[1]);
+  return PF.outline(p);
+}
+
+// Druid: antlered hood, moss-green robe, a crooked staff that sprouts leaves
+function mkDruid(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  // staff behind, held in the far hand
+  const st = walk ? sw * 0.3 : 0;
+  PF.line(p, 4 + st, 25, 5.5 + st, 6 + b, R.bark[2]);
+  PF.line(p, 5.5 + st, 6 + b, 4 + st, 3.5 + b, R.bark[3]);
+  PF.ellipse(p, 3.4 + st, 3.4 + b, 1.6, 1.2, R.leaf); PF.ellipse(p, 6.6 + st, 4.6 + b, 1.4, 1, R.leaf);
+  PF.px(p, 5 + st, 2 + b, R.red[3]);
+  // feet under the hem
+  PF.ellipse(p, 9 - sw * 0.6, 25, 1.8, 1.1, R.bark);
+  PF.ellipse(p, 12.5 + sw * 0.6, 25, 1.9, 1.1, R.bark);
+  // robe with a leafy trim
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [15.2, 18], [16, 24.5], [12, 24 - flow * 0.3], [8.5, 24.5], [5, 24], [6.2, 18]], R.ochre, { vShade: 0.5, bias: 0.35 });
+  for (const x of [6, 8, 10, 12, 14]) PF.px(p, x, 24 - (x % 4 ? 0 : 1), R.leaf[3]);
+  PF.line(p, 7, 17 + b, 14.6, 17 + b, R.bark[2]); PF.px(p, 10.5, 17 + b, R.green[3]);
+  // bark mantle
+  PF.poly(p, [[7.2, 10.5 + b], [13.8, 10.5 + b], [13, 14 + b], [10.5, 15.5 + b], [7.6, 14 + b]], R.sage, { bias: 0.4 });
+  // near arm, open palm with a sprout
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 12.6, 12.5 + b, 14.8 + ax, 15.6 + b, 1.5, 1.3, R.ochre);
+  PF.ellipse(p, 15.5 + ax, 16.2 + b, 1.3, 1.2, R.skin);
+  PF.line(p, 16 + ax, 15 + b, 16 + ax, 13 + b, R.leaf[2]); PF.px(p, 15 + ax, 13 + b, R.leaf[3]); PF.px(p, 17 + ax, 12.6 + b, R.leaf[3]);
+  // hood with antlers, beard
+  PF.line(p, 8, 4 + b, 6, 0.5 + b, R.bone[2]); PF.px(p, 5, 1.5 + b, R.bone[3]); PF.px(p, 7.5, 1 + b, R.bone[2]);
+  PF.line(p, 11, 3.5 + b, 13, 0 + b, R.bone[3]); PF.px(p, 14, 1 + b, R.bone[3]); PF.px(p, 11.5, 0.5 + b, R.bone[2]);
+  PF.ellipse(p, 10, 7 + b, 4.6, 4.6, R.sage, { bias: 0.3 });
+  PF.ellipse(p, 12.4, 8.8 + b, 2.5, 2.9, R.skin);
+  PF.poly(p, [[11, 10 + b], [15, 10.2 + b], [14, 13.5 + b], [12, 12.6 + b]], R.straw, { bias: 0.5 });
+  PF.px(p, 13, 8.2 + b, INK); PF.line(p, 12.3, 7.2 + b, 14, 7.2 + b, R.straw[1]);
   return PF.outline(p);
 }
 
@@ -1355,6 +1460,11 @@ const ICON_MAKERS = {
     PF.line(p, 4, 2.5, 4, 12, R.red[0]); PF.poly(p, [[7, 5], [11, 5], [11, 9], [7, 9]], R.gold, { flat: 0.6 }); PF.px(p, 9, 7, R.gold[3]); },
   iAnkh: p => { PF.ellipse(p, 8, 4.5, 3.4, 3.6, R.gold); PF.ellipse(p, 8, 4.5, 1.5, 1.9, R.cape, { flat: 0.2, rim: false });
     PF.box(p, 6.8, 7.5, 2.6, 8, R.gold, { r: 0.8 }); PF.box(p, 2.5, 8, 11, 2.6, R.gold, { r: 0.8 }); PF.px(p, 7, 2, '#ffffff'); },
+  iTrophy: p => { PF.line(p, 3, 3, 1.5, 5.5, R.gold[1]); PF.line(p, 1.5, 5.5, 4.5, 8.5, R.gold[1]);
+    PF.line(p, 13, 3, 14.5, 5.5, R.gold[1]); PF.line(p, 14.5, 5.5, 11.5, 8.5, R.gold[1]);
+    PF.poly(p, [[3, 2], [13, 2], [11.5, 8], [8, 10.5], [4.5, 8]], R.gold, { sideShade: -0.6, bias: 0.5 });
+    PF.line(p, 3, 2, 13, 2, R.gold[3]); PF.box(p, 7, 10, 2, 2.5, R.gold); PF.box(p, 4.5, 12.5, 7, 2.5, R.gold, { r: 0.5 });
+    PF.px(p, 8, 5, R.gold[4]); PF.px(p, 7, 5, R.gold[3]); PF.px(p, 9, 5, R.gold[3]); PF.px(p, 8, 4, R.gold[3]); PF.px(p, 8, 6, R.gold[3]); PF.px(p, 5, 3, '#ffffff'); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -1495,6 +1605,8 @@ const SPRITES = {
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
   priestess:{ n: 6, make: mkPriestess },
+  ranger:   { n: 6, make: mkRanger },
+  druid:    { n: 6, make: mkDruid },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   skeleton: { n: 4, make: mkSkeleton },
@@ -1578,7 +1690,7 @@ function createGame(seed, opts = {}) {
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
-    kills: 0, pendingLevels: 0, pendingChests: 0,
+    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null,
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
     finale: false, won: false,         // the Dusk Lord has come / has been beaten
@@ -1929,6 +2041,7 @@ function lordAct(s, e, dt) {
 function hurtHero(s, dmg) {
   const h = s.hero;
   h.hp -= Math.max(1, dmg - s.stats.armor); h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+  if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
 }
 
@@ -1987,6 +2100,7 @@ function killEnemy(s, e) {
   if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
+    if (e.boss) s.bossKills++;
   } else if (s.rng() < CONFIG.potionChance) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
   } else if (s.rng() < CONFIG.magnetChance) {
@@ -2165,8 +2279,11 @@ function weaponSystem(s, dt) {
         const near = s.enemies.filter(e => !e.dead && Math.abs(e.x - h.x) < s.view.w * 0.45 && Math.abs(e.y - h.y) < s.view.h * 0.4);
         if (!near.length) { w.cd = 0.2; break; }
         w.cd = ws.cd * st.cd;
+        // the first thicket grows under the closest foe, the rest among the next few
+        const d2 = e => (e.x - h.x) * (e.x - h.x) + (e.y - h.y) * (e.y - h.y);
+        near.sort((a, b) => d2(a) - d2(b));
         for (let i = 0; i < ws.count && near.length; i++) {
-          const t = near.splice(Math.floor(s.rng() * near.length), 1)[0];
+          const t = near.splice(i === 0 ? 0 : Math.floor(s.rng() * Math.min(near.length, 10)), 1)[0];
           s.projectiles.push({ kind: 'thorn', x: t.x, y: t.y, vx: 0, vy: 0, dmg: ws.dmg, pierce: 1e9, r: ws.radius * st.area,
             life: ws.life, maxLife: ws.life, hitT: new Map(), kb: 0, root: 0.35, leech: ws.leech || 0, seed: s.rng() });
         }
@@ -2425,6 +2542,7 @@ function applyUpgrade(s, c) {
   if (c.kind === 'evolve') {
     const w = s.weapons.find(x => x.id === c.from);
     if (w) { w.id = c.id; w.level = 1; w.st = weaponStats(c.id, 1); w.cd = 0.2; w.blades = []; s.buildVersion++; }
+    s.evolutions++;
     s.events.push('evolve');
     return;
   }
@@ -2444,6 +2562,24 @@ function applyUpgrade(s, c) {
 // meta = { gold, levels: { id: level } } — persisted by the platform layer, not here.
 
 // heroes: meta.heroes lists the unlocked ids (the wanderer is always free)
+// ---------- achievements ----------
+
+function runStats(s) {
+  return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
+    cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0 };
+}
+// marks newly reached achievements in meta, pays their gold, returns their ids
+function checkAchievements(s, meta) {
+  const st = runStats(s), fresh = [];
+  meta.ach = meta.ach || [];
+  for (const id in ACHIEVEMENTS) {
+    const a = ACHIEVEMENTS[id];
+    if (meta.ach.includes(id) || !(st[a.stat] >= a.goal)) continue;
+    meta.ach.push(id); meta.gold += a.gold; fresh.push(id);
+  }
+  return fresh;
+}
+
 function mapUnlocked(meta, id) { return MAPS[id].cost === 0 || (meta.maps || []).includes(id); }
 function mapBuy(meta, id) {
   if (mapUnlocked(meta, id) || meta.gold < MAPS[id].cost) return false;
@@ -3230,14 +3366,23 @@ let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
-    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff };
+    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
+    ach: Array.isArray(m.ach) ? m.ach : null };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
+// achievements arrived later: credit what the record and the win counter already prove
+if (!meta.ach) {
+  meta.ach = [];
+  const old = { t: best, won: meta.wins > 0 ? 1 : 0 };
+  for (const id in ACHIEVEMENTS) { const a = ACHIEVEMENTS[id]; if (old[a.stat] >= a.goal) { meta.ach.push(id); meta.gold += a.gold; } }
+  if (meta.ach.length) saveMeta();
+}
+if (mapsEarned(meta, best).length) saveMeta();   // a long-enough record also opens maps
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
 
 const ICONS = {};
@@ -3289,6 +3434,7 @@ function showMenu() {
     <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
     <button class="btn" id="startBtn">В бой</button>
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
+    <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt="">Достижения · ${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</button>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
       <button class="btn ghost" id="setBtn">Настройки</button>
@@ -3299,6 +3445,7 @@ function showMenu() {
   $('startBtn').onclick = showHeroes;
   $('shrineBtn').onclick = () => showShrine(showMenu);
   $('helpBtn').onclick = () => showHelp(showMenu);
+  $('achBtn').onclick = () => showAchievements(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -3323,6 +3470,46 @@ function showHelp(back) {
     <button class="btn" id="helpBack">Понятно</button>
   `, 'shrine');
   $('helpBack').onclick = back;
+}
+
+function showAchievements(back) {
+  const rows = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
+    const done = meta.ach.includes(id);
+    return `<div class="srow arow${done ? ' done' : ''}">
+      <img src="${icon('iTrophy')}" alt="">
+      <div class="sinfo"><b>${a.name}</b><span>${a.text}</span></div>
+      <span class="reward">${done ? 'Есть' : '+' + a.gold}</span>
+    </div>`;
+  }).join('');
+  openPanel(`
+    <h2>Достижения</h2>
+    <p class="sub">Каждое приносит золото один раз</p>
+    <div class="slist">${rows}</div>
+    <button class="btn" id="achBack">Готово</button>
+  `, 'shrine');
+  $('achBack').onclick = back;
+}
+
+// achievement pop-ups queue up and show one at a time
+const toasts = [];
+let toastBusy = false;
+function nextToast() {
+  const el = $('toast'), html = toasts.shift();
+  if (!html) { toastBusy = false; el.hidden = true; return; }
+  toastBusy = true; el.innerHTML = html; el.hidden = true; void el.offsetWidth; el.hidden = false;
+  setTimeout(nextToast, 3000);
+}
+function achToast(id) {
+  const a = ACHIEVEMENTS[id];
+  toasts.push(`<img src="${icon('iTrophy')}" alt=""><span><b>${a.name}</b><i>Достижение · +${a.gold} золота</i></span>`);
+  if (!toastBusy) nextToast();
+}
+let achT = 0;
+function checkAch(popup) {
+  const fresh = checkAchievements(game, meta);
+  if (!fresh.length) return;
+  saveMeta(); game.achRun.push(...fresh);
+  if (popup) fresh.forEach(achToast);
 }
 
 function showSettings(back) {
@@ -3418,6 +3605,7 @@ function showHeroes() {
 function startGame() {
   sfx.unlock();
   game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map });
+  game.achRun = [];
   sfx.music('run'); sfx.pauseMusic(false);
   input.reset();
   acc = 0; shownBuild = -1; burstT = -1;
@@ -3502,6 +3690,7 @@ function showGameOver() {
   if (!game.banked) {
     meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1;
     game.newMaps = mapsEarned(meta, game.t);
+    checkAch(false);
     game.banked = true; saveMeta();
   }
   openPanel(`
@@ -3515,6 +3704,7 @@ function showGameOver() {
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${buildList()}
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
+    ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
@@ -3648,6 +3838,7 @@ function frame(now) {
     acc += dt;
     const mv = input.get();
     updateTips(dt, mv);
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); }
     while (acc >= STEP) {
       stepGame(game, STEP, input.get());
       acc -= STEP;

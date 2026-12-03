@@ -102,6 +102,16 @@ h2.dead{color:var(--red)}
 .mlock{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1.2;color:var(--mute)}
 .mlock img{width:14px;height:14px;image-rendering:pixelated}
 .mdesc{font-size:13px;line-height:1.35;color:var(--mute);margin:6px 0 4px;text-align:left}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 140px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);padding:8px 14px 8px 10px;background:rgba(18,10,28,.92);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--gold);pointer-events:none;animation:toastIn 3s steps(12) forwards}
+#toast img{width:32px;height:32px;image-rendering:pixelated}
+#toast span{display:grid;gap:3px;text-align:left}
+#toast b{font:9px/1.4 "Press Start 2P",monospace;color:var(--gold)}
+#toast i{font-style:normal;font-size:13px;color:var(--ink)}
+@keyframes toastIn{0%{opacity:0;transform:translate(-50%,-8px)}8%{opacity:1;transform:translateX(-50%)}85%{opacity:1}100%{opacity:0}}
+.arow:not(.done) img{filter:grayscale(1) brightness(.55)}
+.arow:not(.done) .sinfo b{color:var(--ink)}
+.reward{font:9px/1 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap;padding:0 4px}
+.arow.done .reward{color:var(--teal)}
 .ptip.new{box-shadow:inset 3px 0 0 var(--gold);color:var(--gold)}
 .hrow.locked .pt{filter:brightness(.45) saturate(.3)}
 .hinfo{display:grid;gap:3px;min-width:0}
@@ -139,7 +149,7 @@ h2.dead{color:var(--red)}
 .howto li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;background:var(--edge);padding:8px;font-size:14px;line-height:1.35}
 .howto img{width:36px;height:36px;image-rendering:pixelated;object-fit:contain}
 .btn:disabled{opacity:.6;cursor:default}
-@media (prefers-reduced-motion:reduce){#tip,.gjoy i,.dot{animation:none}}
+@media (prefers-reduced-motion:reduce){#tip,.gjoy i,.dot,#toast{animation:none}}
 @media (max-width:360px){h1{font-size:20px}.build{grid-template-columns:1fr}}
 </style>
 
@@ -161,6 +171,7 @@ h2.dead{color:var(--red)}
   </div>
   <div id="tip" hidden></div>
   <div id="overlay" hidden><div class="panel" id="panel"></div></div>
+  <div id="toast" hidden></div>
 </div>
 
 <!-- SCRIPTS -->
