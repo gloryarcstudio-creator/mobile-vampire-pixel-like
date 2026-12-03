@@ -695,6 +695,12 @@ const ENEMIES = {
               ranged: { keep: 62, every: 3.2, windup: 0.55, speed: 58, dmg: 7, r: 3, life: 4 } },
   boar:     { name: 'Клыкастый вепрь',  sprite: 'boar',     hp: 42,  speed: 30, dmg: 12, r: 6,  xp: 5, from: 360, weight: 3,
               charge: { range: 70, windup: 0.7, dash: 0.55, speed: 165, rest: 0.5, cd: 2.6 } },
+  // Корнехват (forest): walks up slowly; near and on screen it stops and drives its roots into the ground for `windup` s,
+  // and a ring of root tips breaks the soil where the hero stands (`r`). After `warn` s the roots shoot up: a hero
+  // still in the ring takes `hit` × its bite and is held fast for `hold` s. A dash tears free (and slips the ring).
+  // `gap`: seconds between any two root rings, so two of them cannot keep the hero tied down
+  rootling: { name: 'Корнехват',        sprite: 'rootling', hp: 34,  speed: 15, dmg: 7,  r: 6,  xp: 5, from: 240, weight: 1.2,
+              snare: { near: 70, windup: 0.4, warn: 0.95, r: 13, hold: 1.2, hit: 0.5, first: 2, every: 6.5, gap: 2.5 } },
   // Snow pass
   frostling:{ name: 'Ледяной комок',    sprite: 'frostling', hp: 9,  speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 1, from: 35,  weight: 2.5, pack: 3 },
@@ -776,6 +782,7 @@ const LORE = {
   shaman: 'Держится поодаль и бросает колдовские сгустки. Перед броском в руке разгорается огонёк.',
   boar: 'Замирает, дрожит и бросается рывком по прямой. Красная дорожка показывает, куда.',
   frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
+  rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
   yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
@@ -804,8 +811,8 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 const MAPS = {
-  forest: { name: 'Сумеречный лес', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
-    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar'], swarm: ['bat', 'wraith'], boss: 'golem',
+  forest: { name: 'Сумеречный лес', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
+    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling'], swarm: ['bat', 'wraith'], boss: 'golem',
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -893,6 +900,7 @@ const TIPS = {
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
+  rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
@@ -2999,6 +3007,44 @@ function mkAngler(f) {
   return PF.outline(p, { ink: '#0a120c' });
 }
 
+// Корнехват: an old stump walking on its roots, moss on its crown and two amber knot-eyes; `cast` — it stands with
+// its twig arms and roots driven deep into the soil
+function mkRootling(f, cast) {
+  const p = PF.create(24, 26);
+  const ph = f / 4 * Math.PI * 2, b = cast ? 1 : f % 2 ? 1 : 0, sw = cast ? 0 : Math.sin(ph) * 1.6;
+  const back = R.bark.slice(0, 4);
+  // roots it walks on: three a side, the near and far ones lifting in turn
+  for (let i = 0; i < 3; i++) {
+    const lift = cast ? 0 : Math.max(0, Math.sin(ph + i * 2.1)) * 1.6, spread = cast ? 1.5 : 1;
+    for (const sg of [-1, 1]) {
+      const x0 = 12 + sg * (2 + i * 1.6), x1 = 12 + sg * (4 + i * 3) * spread, y1 = 24 - (sg > 0 ? lift : Math.max(0, Math.sin(ph + i * 2.1 + Math.PI)) * 1.6 * (cast ? 0 : 1));
+      PF.line(p, x0, 19 + b, (x0 + x1) / 2, 21.5 + b * 0.5, i === 1 ? R.bark[2] : R.bark[1]);
+      PF.line(p, (x0 + x1) / 2, 21.5 + b * 0.5, x1, y1, i === 1 ? R.bark[1] : R.bark[0]);
+    }
+  }
+  if (cast) for (const [x, y] of [[3, 24], [6, 25], [18, 25], [21, 24], [12, 25]]) PF.px(p, x, y, '#5a4630');   // soil thrown up
+  // far twig arm
+  if (cast) { PF.line(p, 7, 12 + b, 4, 17, back[2]); PF.line(p, 4, 17, 3, 23, back[1]); }
+  else { PF.line(p, 7, 12 + b, 3, 10 + b - sw * 0.6, back[2]); PF.line(p, 3, 10 + b - sw * 0.6, 1.5, 7.5 + b - sw, back[1]); PF.px(p, 2, 11 + b, R.leaf[2]); }
+  // the trunk: a stout stump, bark ridges running down it
+  PF.box(p, 6, 7 + b, 12, 13, R.bark, { r: 3 });
+  for (const x of [8, 11, 14]) PF.line(p, x, 9 + b, x + (x % 2 ? 0.5 : -0.5), 18 + b, R.bark[1]);
+  PF.line(p, 16, 9 + b, 16, 17 + b, R.bark[3]);
+  // the cut crown with its rings, a cap of moss and a sprig
+  PF.ellipse(p, 12, 7.5 + b, 6, 2.4, ['#9a6a3e', '#c9925a', '#e2b07a'], { flat: 0.5 });
+  PF.ellipse(p, 12, 7.5 + b, 3.4, 1.2, ['#a8703e', '#a8703e'], { flat: 0.5, rim: false });
+  PF.ellipse(p, 9, 6.6 + b, 3.4, 1.6, R.moss, { rim: false, dither: 0.5 });
+  PF.line(p, 15, 6 + b, 16.5, 2 + b, R.wood[2]); PF.ellipse(p, 17.5, 2 + b, 1.8, 1.1, R.leaf, { rim: false }); PF.ellipse(p, 15.5, 3 + b, 1.4, 0.9, R.leaf.slice(1), { rim: false });
+  // the face: two hollow knots with amber light in them, a split for a mouth
+  const eye = cast && f % 2 ? '#fff0a0' : '#ffc040';
+  for (const x of [10, 14]) { PF.ellipse(p, x, 11.5 + b, 1.6, 1.4, ['#140a06', '#24120a'], { rim: false }); PF.px(p, x, 11 + b, eye); PF.px(p, x + (x < 12 ? 0 : 0), 12 + b, cast ? '#ffc040' : '#b8701c'); }
+  PF.line(p, 10, 15 + b, 14, 15.5 + b, '#1a0c06'); PF.px(p, 11, 16 + b, '#1a0c06'); PF.px(p, 13, 16 + b, R.bark[0]);
+  // near twig arm
+  if (cast) { PF.line(p, 17, 12 + b, 20, 17, R.bark[3]); PF.line(p, 20, 17, 21, 23, R.bark[2]); }
+  else { PF.line(p, 17, 12 + b, 21, 10 + b + sw * 0.6, R.bark[3]); PF.line(p, 21, 10 + b + sw * 0.6, 22.5, 7 + b + sw, R.bark[2]); PF.px(p, 22, 6 + b + sw, R.leaf[3]); }
+  return PF.outline(p, { color: '#1a1008' });
+}
+
 // Утопленник: a bloated, hunched corpse in rags and weed, arms reaching forward
 function mkDrowned(f) {
   const p = PF.create(22, 28);
@@ -3267,6 +3313,8 @@ const SPRITES = {
   moonWolf:   { n: 4, make: f => mkWolf(f, MOONW, R.gold.concat(['#fff6c8']), '#160f30') },
   wisp:     { n: 4, make: mkWisp },
   angler:   { n: 4, make: mkAngler },
+  rootling: { n: 4, make: f => mkRootling(f, false) },
+  rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
@@ -3512,6 +3560,10 @@ function stepGame(s, dt, input) {
     if (!puller || (input.dash && s.dashCd <= 0 && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
   }
   if (input.dash) dashHero(s, ix, iy);
+  if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
+    if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
+    else h.snareT -= dt;
+  }
   if (puller) {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
     const P = ENEMIES[puller.type].hook, px = puller.x - h.x, py = puller.y - h.y, pd = Math.hypot(px, py) || 1;
     const step = Math.min(P.pull * dt, Math.max(0, pd - P.to));
@@ -3523,7 +3575,7 @@ function stepGame(s, dt, input) {
     const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
     if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
-  } else { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
+  } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
@@ -3879,6 +3931,8 @@ function enemySystem(s, dt) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.snare) {
+      [vx, vy] = rootAct(s, e, dt, dx, dy, d, spd);
     } else if (def.mimic && e.state === 'wake') {   // springing up on its legs, then a pounce
       vx = vy = 0;
       if ((e.stateT -= dt) <= 0) { e.state = null; e.kbx += e.cdx * def.mimic.pounce; e.kby += e.cdy * def.mimic.pounce; }
@@ -4196,6 +4250,41 @@ function necroAct(s, e, dt, dx, dy, d, spd) {
   return [vx, vy];
 }
 
+// Корнехват: walks up; near, on screen and with no root ring in the last `gap` s, it stands and drives its roots in
+// (state 'root'); at the end of that a ring of root tips marks where the hero stands (hazard 'roots'). Returns its velocity.
+function rootAct(s, e, dt, dx, dy, d, spd) {
+  const N = ENEMIES[e.type].snare, h = s.hero;
+  if (e.rootCd === undefined) e.rootCd = N.first;
+  if (e.state === 'root') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = null; e.rootCd = N.every * (0.85 + s.rng() * 0.3);
+    s.hazards.push({ kind: 'roots', x: h.x, y: h.y + CONFIG.bog.foot, vx: 0, vy: 0, r: N.r, dmg: e.dmg * N.hit, t: 0, life: N.warn + 0.7,
+      warn: N.warn, hold: N.hold, sprung: false, by: e.id, seed: s.rng() });
+    s.events.push('rootwarn');
+    return [0, 0];
+  }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.rootCd -= dt) <= 0 && d < N.near && !(s.t - (s.lastRoot || -99) < N.gap) && seen) {
+    e.state = 'root'; e.stateT = N.windup; s.lastRoot = s.t;
+    s.events.push('rootup');
+    return [0, 0];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+// a ring of root tips: after `warn` s the roots shoot up and hold a hero still standing in it (a dashing one slips by)
+function rootsStep(s, z) {
+  const h = s.hero;
+  if (z.sprung || z.t < z.warn) return;
+  z.sprung = true;
+  const dx = h.x - z.x, dy = h.y + CONFIG.bog.foot - z.y;
+  if (dx * dx + dy * dy < (z.r + h.r * 0.5) * (z.r + h.r * 0.5) && !(h.dashT > 0)) {
+    h.snareT = z.hold; h.pullT = 0;
+    if (h.iframes <= 0) hurtHero(s, z.dmg);
+    s.events.push('snared');
+  } else s.events.push('rootmiss');
+  addFx(s, { type: 'puff', x: z.x, y: z.y, r: 8, t: 0, life: 0.45 });
+}
+
 // Пепельный червь: under the ash it creeps toward the hero; near, it marks where the hero stands (the mound slides
 // there), bursts out after `warn` s, stays up to be beaten, sinks and burrows again. Returns its velocity.
 function wormAct(s, e, dt, dx, dy, d, spd) {
@@ -4481,6 +4570,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
     if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
+    if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -4645,7 +4735,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -6276,6 +6366,25 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
   }
 
+  // Корнехват's sprung roots: thick gnarled roots arch from the ring up over its middle and sink back (up 0..1);
+  // `near` draws the ones on the near side of the ring, the rest are drawn before the actors
+  function rootArches(z, cx, cy, R, up, near) {
+    const hgt = 24 * Math.sin(Math.PI * Math.min(1, up * 1.6));
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * 6.283 + z.seed * 3;
+      if ((Math.sin(a) >= 0) !== near) continue;
+      const bx = cx + Math.cos(a) * R, by = cy + Math.sin(a) * R * 0.6;
+      for (const [ink, grow] of [['#1a1008', 1], [null, 0]]) {
+        for (let j = 0; j <= 9; j++) {
+          const q = j / 9, x = bx + (cx - bx) * q * 0.75, y = by + (cy - by) * q * 0.75 - Math.sin(Math.PI * q * 0.85) * hgt;
+          const w = (j < 3 ? 3 : j < 7 ? 2 : 1) + grow;
+          l.fillStyle = ink || (j < 3 ? '#40261a' : j < 7 ? '#64402a' : '#8c6040');
+          l.fillRect(Math.round(x) - (grow ? 1 : 0), Math.round(y) - (grow ? 1 : 0), w, 2 + grow);
+        }
+      }
+      if (i % 3 === 0) { l.fillStyle = '#3a8a48'; l.fillRect(Math.round(bx + (cx - bx) * 0.4) + 2, Math.round(by + (cy - by) * 0.4 - Math.sin(Math.PI * 0.4) * hgt) - 1, 2, 1); }   // a leaf on a root
+    }
+  }
   function shadow(x, y, w) {
     const hw = Math.round(w / 2);
     l.fillStyle = 'rgba(12,8,30,0.32)';
@@ -6734,6 +6843,31 @@ function createRenderer(canvas) {
       }
     }
 
+    // Корнехват's roots: root tips break the soil in a ring where the hero stood, then the roots shoot up and sink back
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'roots') continue;
+      const R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+      if (cx < -R - 20 || cy < -R - 30 || cx > W + R + 20 || cy > H + R + 20) continue;
+      const k = Math.min(1, z.t / z.warn), up = z.t >= z.warn ? (z.t - z.warn) / (z.life - z.warn) : -1;
+      const fade = up < 0 ? 1 : Math.max(0, 1 - Math.max(0, up - 0.5) * 2);
+      l.globalAlpha = fade;
+      l.fillStyle = `rgba(40,24,12,${(0.16 + 0.3 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.fill();
+      if (up < 0) {   // the warning: a ring of tips pushing up, the soil cracking towards the middle
+        l.strokeStyle = `rgba(214,160,96,${(0.25 + 0.55 * k).toFixed(3)})`; l.lineWidth = 1;
+        l.setLineDash([3, 3]); l.lineDashOffset = -s.t * 10;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        l.setLineDash([]);
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * 6.283 + z.seed * 3, tip = Math.round(1 + k * 3 + ((i * 5) % 3) * k), bx = Math.round(cx + Math.cos(a) * R), by = Math.round(cy + Math.sin(a) * R * 0.6);
+          l.fillStyle = '#40261a'; l.fillRect(bx, by - tip, 2, tip);
+          l.fillStyle = '#8c6040'; l.fillRect(bx, by - tip, 1, tip);
+          if (i % 3 === 0) { l.fillStyle = '#5a4630'; l.fillRect(bx + (i % 2 ? 2 : -2), by + 1, 2, 1); }
+        }
+      } else rootArches(z, cx, cy, R, up, false);   // sprung: the far roots arch up behind whoever stands there
+      l.globalAlpha = 1;
+    }
+
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'meteor') continue;
@@ -6835,6 +6969,16 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (h.snareT > 0) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains
+          const tw = Math.floor(s.t * 8) % 4 === 0 ? 1 : 0;
+          for (let i = 0; i < 4; i++) {
+            const y0 = sy + 12 - i * 2.5, w = 7 - i * 0.5;
+            l.fillStyle = i % 2 ? '#64402a' : '#40261a';
+            for (let j = 0; j < 9; j++) { const q = j / 8; l.fillRect(Math.round(sx - w + q * w * 2 + tw), Math.round(y0 - Math.sin(q * Math.PI) * 1.5 + (i % 2 ? q * 2 : -q * 2)), 2, 1); }
+          }
+          l.fillStyle = '#8c6040'; l.fillRect(sx - 8, sy + 8, 1, 4); l.fillRect(sx + 7, sy + 7, 1, 5); l.fillRect(sx - 2, sy + 5, 1, 2);
+          l.fillStyle = '#3a8a48'; l.fillRect(sx + 7, sy + 6, 2, 1);
+        }
         drawHammer(X, Y, s, h, sx, sy);
         if (h.wade && !blink) {   // knee-deep in the mire: water over the feet, rings when walking
           pxEllipse(l, sx, sy + 11, 8, 2.5, '#1b382f');
@@ -7058,7 +7202,7 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
       const flip = charging || d.thief || (d.hook && a.state) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
@@ -7069,8 +7213,8 @@ function createRenderer(canvas) {
         l.fillStyle = '#2a1640';
         for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
       }
-      const heave = d.roll && a.state === 'heave' && !ice;
-      spr(heave ? 'yetiHeave' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice;
+      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
       if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
         const n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1, fa = Math.min(1, a.burnT / 0.4);
         for (let i = 0; i < n; i++) {
@@ -7282,6 +7426,16 @@ function createRenderer(canvas) {
       }
       const lifeK = Math.max(nightK, goldK * 0.5);
       if (opt.life && look.glowLife && lifeK > 0.02) drawGlowLife(look.glowLife, s.t, camX, camY, lifeK);
+    }
+
+    // the near roots of a sprung ring arch up in front of whoever stands in it
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'roots' || !(z.t >= z.warn)) continue;
+      const R = z.r * PPU, cx = X(z.x), cy = Y(z.y), up = (z.t - z.warn) / (z.life - z.warn);
+      if (cx < -R - 20 || cy < -R - 30 || cx > W + R + 20 || cy > H + R + 20) continue;
+      l.globalAlpha = Math.max(0, 1 - Math.max(0, up - 0.5) * 2);
+      rootArches(z, cx, cy, R, up, true);
+      l.globalAlpha = 1;
     }
 
     // enemy orbs
@@ -7857,6 +8011,11 @@ function createAudio() {
     charge:  [250, () => { tone(160, 80, 0.22, 'sawtooth', 0.035); }],
     volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
+    rootup:  [400, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(70, 60, 0.4, 'square', 0.012, 0.05); }],   // Корнехват creaks, driving its roots in
+    rootwarn:[400, () => { for (let i = 0; i < 4; i++) tone(320 + i * 60, 180, 0.05, 'square', 0.01, i * 0.18); }],   // soil cracking where the tips push up
+    snared:  [300, () => { tone(220, 70, 0.18, 'sawtooth', 0.03); tone(900, 200, 0.08, 'square', 0.014, 0.02); }],   // the roots snap shut
+    rootmiss:[300, () => { tone(260, 120, 0.15, 'triangle', 0.016); }],
+    unroot:  [300, () => { tone(180, 520, 0.12, 'sawtooth', 0.016); }],   // torn free
     wormwarn:[400, () => { tone(60, 110, 0.9, 'sawtooth', 0.035); tone(90, 70, 0.9, 'square', 0.015, 0.1); }],   // a rumble under the feet
     erupt:   [300, () => { tone(140, 40, 0.4, 'square', 0.06); tone(900, 200, 0.18, 'sawtooth', 0.025, 0.02); }],
     wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
@@ -9353,7 +9512,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -9428,6 +9587,7 @@ function handleEvents() {
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'wormwarn') wantTip('worm', 0.3);
+    else if (ev === 'rootwarn') wantTip('rootling', 0.2);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'mimic') wantTip('mimic', 0.5);

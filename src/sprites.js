@@ -1879,6 +1879,44 @@ function mkAngler(f) {
   return PF.outline(p, { ink: '#0a120c' });
 }
 
+// Корнехват: an old stump walking on its roots, moss on its crown and two amber knot-eyes; `cast` — it stands with
+// its twig arms and roots driven deep into the soil
+function mkRootling(f, cast) {
+  const p = PF.create(24, 26);
+  const ph = f / 4 * Math.PI * 2, b = cast ? 1 : f % 2 ? 1 : 0, sw = cast ? 0 : Math.sin(ph) * 1.6;
+  const back = R.bark.slice(0, 4);
+  // roots it walks on: three a side, the near and far ones lifting in turn
+  for (let i = 0; i < 3; i++) {
+    const lift = cast ? 0 : Math.max(0, Math.sin(ph + i * 2.1)) * 1.6, spread = cast ? 1.5 : 1;
+    for (const sg of [-1, 1]) {
+      const x0 = 12 + sg * (2 + i * 1.6), x1 = 12 + sg * (4 + i * 3) * spread, y1 = 24 - (sg > 0 ? lift : Math.max(0, Math.sin(ph + i * 2.1 + Math.PI)) * 1.6 * (cast ? 0 : 1));
+      PF.line(p, x0, 19 + b, (x0 + x1) / 2, 21.5 + b * 0.5, i === 1 ? R.bark[2] : R.bark[1]);
+      PF.line(p, (x0 + x1) / 2, 21.5 + b * 0.5, x1, y1, i === 1 ? R.bark[1] : R.bark[0]);
+    }
+  }
+  if (cast) for (const [x, y] of [[3, 24], [6, 25], [18, 25], [21, 24], [12, 25]]) PF.px(p, x, y, '#5a4630');   // soil thrown up
+  // far twig arm
+  if (cast) { PF.line(p, 7, 12 + b, 4, 17, back[2]); PF.line(p, 4, 17, 3, 23, back[1]); }
+  else { PF.line(p, 7, 12 + b, 3, 10 + b - sw * 0.6, back[2]); PF.line(p, 3, 10 + b - sw * 0.6, 1.5, 7.5 + b - sw, back[1]); PF.px(p, 2, 11 + b, R.leaf[2]); }
+  // the trunk: a stout stump, bark ridges running down it
+  PF.box(p, 6, 7 + b, 12, 13, R.bark, { r: 3 });
+  for (const x of [8, 11, 14]) PF.line(p, x, 9 + b, x + (x % 2 ? 0.5 : -0.5), 18 + b, R.bark[1]);
+  PF.line(p, 16, 9 + b, 16, 17 + b, R.bark[3]);
+  // the cut crown with its rings, a cap of moss and a sprig
+  PF.ellipse(p, 12, 7.5 + b, 6, 2.4, ['#9a6a3e', '#c9925a', '#e2b07a'], { flat: 0.5 });
+  PF.ellipse(p, 12, 7.5 + b, 3.4, 1.2, ['#a8703e', '#a8703e'], { flat: 0.5, rim: false });
+  PF.ellipse(p, 9, 6.6 + b, 3.4, 1.6, R.moss, { rim: false, dither: 0.5 });
+  PF.line(p, 15, 6 + b, 16.5, 2 + b, R.wood[2]); PF.ellipse(p, 17.5, 2 + b, 1.8, 1.1, R.leaf, { rim: false }); PF.ellipse(p, 15.5, 3 + b, 1.4, 0.9, R.leaf.slice(1), { rim: false });
+  // the face: two hollow knots with amber light in them, a split for a mouth
+  const eye = cast && f % 2 ? '#fff0a0' : '#ffc040';
+  for (const x of [10, 14]) { PF.ellipse(p, x, 11.5 + b, 1.6, 1.4, ['#140a06', '#24120a'], { rim: false }); PF.px(p, x, 11 + b, eye); PF.px(p, x + (x < 12 ? 0 : 0), 12 + b, cast ? '#ffc040' : '#b8701c'); }
+  PF.line(p, 10, 15 + b, 14, 15.5 + b, '#1a0c06'); PF.px(p, 11, 16 + b, '#1a0c06'); PF.px(p, 13, 16 + b, R.bark[0]);
+  // near twig arm
+  if (cast) { PF.line(p, 17, 12 + b, 20, 17, R.bark[3]); PF.line(p, 20, 17, 21, 23, R.bark[2]); }
+  else { PF.line(p, 17, 12 + b, 21, 10 + b + sw * 0.6, R.bark[3]); PF.line(p, 21, 10 + b + sw * 0.6, 22.5, 7 + b + sw, R.bark[2]); PF.px(p, 22, 6 + b + sw, R.leaf[3]); }
+  return PF.outline(p, { color: '#1a1008' });
+}
+
 // Утопленник: a bloated, hunched corpse in rags and weed, arms reaching forward
 function mkDrowned(f) {
   const p = PF.create(22, 28);
@@ -2147,6 +2185,8 @@ const SPRITES = {
   moonWolf:   { n: 4, make: f => mkWolf(f, MOONW, R.gold.concat(['#fff6c8']), '#160f30') },
   wisp:     { n: 4, make: mkWisp },
   angler:   { n: 4, make: mkAngler },
+  rootling: { n: 4, make: f => mkRootling(f, false) },
+  rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },

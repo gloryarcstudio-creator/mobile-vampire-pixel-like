@@ -500,6 +500,26 @@ const META = {
     return seen; });
   check('Болотный удильщик подтягивает крючком, рывок срывает с крючка', angler.lure && angler.hooked && angler.landed <= 20 && angler.freed && angler.after > 30,
     JSON.stringify(angler));
+  // Корнехват: a ring of root tips under the hero; standing in it, the roots hold him fast until a dash tears him free;
+  // stepping out of the ring before they shoot up, nothing happens
+  const roots = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    for (const e of g.enemies) e.dead = true;
+    g.hazards.length = 0; h.iframes = 0; h.snareT = 0; g.dashCd = 0; g.lastRoot = -99;
+    const acc = g.spawnAcc, xn = g.xpNext, keep = g.weapons.slice(); g.spawnAcc = -1e9; g.xpNext = 1e9; g.gems.length = 0; g.weapons.length = 0;
+    const r = S.spawnEnemy(g, 'rootling', h.x + 40, h.y); r.speed = 0; r.dmg = 7; r.hp = r.maxHp = 1e4; r.rootCd = 0;
+    const seen = { up: false, ring: false, snared: false, hurt: 0, held: -1, freed: false, moved: 0, missed: false, snared2: false };
+    const run = (n, inp, stop) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp(i)); const ev = g.events.slice(); g.events.length = 0;
+      if (r.state === 'root') seen.up = true; if (g.hazards.some(z => z.kind === 'roots' && !z.sprung)) seen.ring = true; if (stop(ev)) return true; } return false; };
+    run(240, () => ({ x: 0, y: 0 }), ev => { if (ev.includes('hurt')) seen.hurt++; if (ev.includes('snared')) { seen.snared = true; return true; } return false; });   // a god-mode hero only shows the blow by its event
+    const x0 = h.x; run(20, () => ({ x: 1, y: 0 }), () => false); seen.held = Math.round((h.x - x0) * 10) / 10;   // straining against the roots
+    const x1 = h.x; run(30, i => ({ x: 1, y: 0, dash: i === 0 }), ev => { if (ev.includes('unroot')) seen.freed = true; return false; }); seen.moved = Math.round(h.x - x1);
+    g.hazards.length = 0; r.state = null; r.rootCd = 0; g.lastRoot = -99; h.snareT = 0; h.x = r.x - 40;
+    let warned = false;   // next ring: walk off it as soon as the tips break the soil
+    run(240, () => ({ x: warned ? -1 : 0, y: 0 }), ev => { if (ev.includes('rootwarn')) warned = true; if (ev.includes('snared')) seen.snared2 = true; if (ev.includes('rootmiss')) { seen.missed = true; return true; } return false; });
+    r.dead = true; g.hazards.length = 0; h.snareT = 0; g.spawnAcc = acc; g.xpNext = xn; g.weapons.push(...keep);
+    return seen; });
+  check('Корнехват опутывает корнями, рывок вырывает, а сошедшего с круга не хватает', roots.up && roots.ring && roots.snared && roots.hurt > 0 && roots.held === 0 && roots.freed && roots.moved > 20 && roots.missed && !roots.snared2,
+    JSON.stringify(roots));
 
   // Фонарь-обманка: asleep no weapon seeks it out; it wakes when the hero comes close or a hit lands; it spills gold
   const mimic = await game(() => { const S = window.__sr, g = S.game, h = g.hero;

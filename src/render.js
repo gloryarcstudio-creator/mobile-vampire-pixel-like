@@ -407,6 +407,25 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
   }
 
+  // Корнехват's sprung roots: thick gnarled roots arch from the ring up over its middle and sink back (up 0..1);
+  // `near` draws the ones on the near side of the ring, the rest are drawn before the actors
+  function rootArches(z, cx, cy, R, up, near) {
+    const hgt = 24 * Math.sin(Math.PI * Math.min(1, up * 1.6));
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * 6.283 + z.seed * 3;
+      if ((Math.sin(a) >= 0) !== near) continue;
+      const bx = cx + Math.cos(a) * R, by = cy + Math.sin(a) * R * 0.6;
+      for (const [ink, grow] of [['#1a1008', 1], [null, 0]]) {
+        for (let j = 0; j <= 9; j++) {
+          const q = j / 9, x = bx + (cx - bx) * q * 0.75, y = by + (cy - by) * q * 0.75 - Math.sin(Math.PI * q * 0.85) * hgt;
+          const w = (j < 3 ? 3 : j < 7 ? 2 : 1) + grow;
+          l.fillStyle = ink || (j < 3 ? '#40261a' : j < 7 ? '#64402a' : '#8c6040');
+          l.fillRect(Math.round(x) - (grow ? 1 : 0), Math.round(y) - (grow ? 1 : 0), w, 2 + grow);
+        }
+      }
+      if (i % 3 === 0) { l.fillStyle = '#3a8a48'; l.fillRect(Math.round(bx + (cx - bx) * 0.4) + 2, Math.round(by + (cy - by) * 0.4 - Math.sin(Math.PI * 0.4) * hgt) - 1, 2, 1); }   // a leaf on a root
+    }
+  }
   function shadow(x, y, w) {
     const hw = Math.round(w / 2);
     l.fillStyle = 'rgba(12,8,30,0.32)';
@@ -865,6 +884,31 @@ function createRenderer(canvas) {
       }
     }
 
+    // Корнехват's roots: root tips break the soil in a ring where the hero stood, then the roots shoot up and sink back
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'roots') continue;
+      const R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+      if (cx < -R - 20 || cy < -R - 30 || cx > W + R + 20 || cy > H + R + 20) continue;
+      const k = Math.min(1, z.t / z.warn), up = z.t >= z.warn ? (z.t - z.warn) / (z.life - z.warn) : -1;
+      const fade = up < 0 ? 1 : Math.max(0, 1 - Math.max(0, up - 0.5) * 2);
+      l.globalAlpha = fade;
+      l.fillStyle = `rgba(40,24,12,${(0.16 + 0.3 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.fill();
+      if (up < 0) {   // the warning: a ring of tips pushing up, the soil cracking towards the middle
+        l.strokeStyle = `rgba(214,160,96,${(0.25 + 0.55 * k).toFixed(3)})`; l.lineWidth = 1;
+        l.setLineDash([3, 3]); l.lineDashOffset = -s.t * 10;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        l.setLineDash([]);
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * 6.283 + z.seed * 3, tip = Math.round(1 + k * 3 + ((i * 5) % 3) * k), bx = Math.round(cx + Math.cos(a) * R), by = Math.round(cy + Math.sin(a) * R * 0.6);
+          l.fillStyle = '#40261a'; l.fillRect(bx, by - tip, 2, tip);
+          l.fillStyle = '#8c6040'; l.fillRect(bx, by - tip, 1, tip);
+          if (i % 3 === 0) { l.fillStyle = '#5a4630'; l.fillRect(bx + (i % 2 ? 2 : -2), by + 1, 2, 1); }
+        }
+      } else rootArches(z, cx, cy, R, up, false);   // sprung: the far roots arch up behind whoever stands there
+      l.globalAlpha = 1;
+    }
+
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'meteor') continue;
@@ -966,6 +1010,16 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(HEROES[s.heroId].sprite, fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (h.snareT > 0) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains
+          const tw = Math.floor(s.t * 8) % 4 === 0 ? 1 : 0;
+          for (let i = 0; i < 4; i++) {
+            const y0 = sy + 12 - i * 2.5, w = 7 - i * 0.5;
+            l.fillStyle = i % 2 ? '#64402a' : '#40261a';
+            for (let j = 0; j < 9; j++) { const q = j / 8; l.fillRect(Math.round(sx - w + q * w * 2 + tw), Math.round(y0 - Math.sin(q * Math.PI) * 1.5 + (i % 2 ? q * 2 : -q * 2)), 2, 1); }
+          }
+          l.fillStyle = '#8c6040'; l.fillRect(sx - 8, sy + 8, 1, 4); l.fillRect(sx + 7, sy + 7, 1, 5); l.fillRect(sx - 2, sy + 5, 1, 2);
+          l.fillStyle = '#3a8a48'; l.fillRect(sx + 7, sy + 6, 2, 1);
+        }
         drawHammer(X, Y, s, h, sx, sy);
         if (h.wade && !blink) {   // knee-deep in the mire: water over the feet, rings when walking
           pxEllipse(l, sx, sy + 11, 8, 2.5, '#1b382f');
@@ -1189,7 +1243,7 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
       const flip = charging || d.thief || (d.hook && a.state) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
@@ -1200,8 +1254,8 @@ function createRenderer(canvas) {
         l.fillStyle = '#2a1640';
         for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
       }
-      const heave = d.roll && a.state === 'heave' && !ice;
-      spr(heave ? 'yetiHeave' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice;
+      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
       if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
         const n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1, fa = Math.min(1, a.burnT / 0.4);
         for (let i = 0; i < n; i++) {
@@ -1413,6 +1467,16 @@ function createRenderer(canvas) {
       }
       const lifeK = Math.max(nightK, goldK * 0.5);
       if (opt.life && look.glowLife && lifeK > 0.02) drawGlowLife(look.glowLife, s.t, camX, camY, lifeK);
+    }
+
+    // the near roots of a sprung ring arch up in front of whoever stands in it
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'roots' || !(z.t >= z.warn)) continue;
+      const R = z.r * PPU, cx = X(z.x), cy = Y(z.y), up = (z.t - z.warn) / (z.life - z.warn);
+      if (cx < -R - 20 || cy < -R - 30 || cx > W + R + 20 || cy > H + R + 20) continue;
+      l.globalAlpha = Math.max(0, 1 - Math.max(0, up - 0.5) * 2);
+      rootArches(z, cx, cy, R, up, true);
+      l.globalAlpha = 1;
     }
 
     // enemy orbs

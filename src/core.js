@@ -152,6 +152,10 @@ function stepGame(s, dt, input) {
     if (!puller || (input.dash && s.dashCd <= 0 && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
   }
   if (input.dash) dashHero(s, ix, iy);
+  if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
+    if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
+    else h.snareT -= dt;
+  }
   if (puller) {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
     const P = ENEMIES[puller.type].hook, px = puller.x - h.x, py = puller.y - h.y, pd = Math.hypot(px, py) || 1;
     const step = Math.min(P.pull * dt, Math.max(0, pd - P.to));
@@ -163,7 +167,7 @@ function stepGame(s, dt, input) {
     const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
     if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
-  } else { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
+  } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
   h.moving = il > 0.05;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
@@ -519,6 +523,8 @@ function enemySystem(s, dt) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.snare) {
+      [vx, vy] = rootAct(s, e, dt, dx, dy, d, spd);
     } else if (def.mimic && e.state === 'wake') {   // springing up on its legs, then a pounce
       vx = vy = 0;
       if ((e.stateT -= dt) <= 0) { e.state = null; e.kbx += e.cdx * def.mimic.pounce; e.kby += e.cdy * def.mimic.pounce; }
@@ -836,6 +842,41 @@ function necroAct(s, e, dt, dx, dy, d, spd) {
   return [vx, vy];
 }
 
+// Корнехват: walks up; near, on screen and with no root ring in the last `gap` s, it stands and drives its roots in
+// (state 'root'); at the end of that a ring of root tips marks where the hero stands (hazard 'roots'). Returns its velocity.
+function rootAct(s, e, dt, dx, dy, d, spd) {
+  const N = ENEMIES[e.type].snare, h = s.hero;
+  if (e.rootCd === undefined) e.rootCd = N.first;
+  if (e.state === 'root') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = null; e.rootCd = N.every * (0.85 + s.rng() * 0.3);
+    s.hazards.push({ kind: 'roots', x: h.x, y: h.y + CONFIG.bog.foot, vx: 0, vy: 0, r: N.r, dmg: e.dmg * N.hit, t: 0, life: N.warn + 0.7,
+      warn: N.warn, hold: N.hold, sprung: false, by: e.id, seed: s.rng() });
+    s.events.push('rootwarn');
+    return [0, 0];
+  }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.rootCd -= dt) <= 0 && d < N.near && !(s.t - (s.lastRoot || -99) < N.gap) && seen) {
+    e.state = 'root'; e.stateT = N.windup; s.lastRoot = s.t;
+    s.events.push('rootup');
+    return [0, 0];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+// a ring of root tips: after `warn` s the roots shoot up and hold a hero still standing in it (a dashing one slips by)
+function rootsStep(s, z) {
+  const h = s.hero;
+  if (z.sprung || z.t < z.warn) return;
+  z.sprung = true;
+  const dx = h.x - z.x, dy = h.y + CONFIG.bog.foot - z.y;
+  if (dx * dx + dy * dy < (z.r + h.r * 0.5) * (z.r + h.r * 0.5) && !(h.dashT > 0)) {
+    h.snareT = z.hold; h.pullT = 0;
+    if (h.iframes <= 0) hurtHero(s, z.dmg);
+    s.events.push('snared');
+  } else s.events.push('rootmiss');
+  addFx(s, { type: 'puff', x: z.x, y: z.y, r: 8, t: 0, life: 0.45 });
+}
+
 // Пепельный червь: under the ash it creeps toward the hero; near, it marks where the hero stands (the mound slides
 // there), bursts out after `warn` s, stays up to be beaten, sinks and burrows again. Returns its velocity.
 function wormAct(s, e, dt, dx, dy, d, spd) {
@@ -1121,6 +1162,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
     if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
+    if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -1285,7 +1327,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
