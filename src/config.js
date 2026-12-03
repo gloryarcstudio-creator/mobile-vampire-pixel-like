@@ -320,6 +320,10 @@ const ENEMIES = {
   wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 1, from: 35,  weight: 2.5, pack: 3 },
   wisp:     { name: 'Ледяной огонёк',   sprite: 'wisp',     hp: 22,  speed: 30, dmg: 8,  r: 5,  xp: 3, from: 150, weight: 4, float: true,
               frost: { r: 13, life: 4, slow: 0.55 } },   // leaves a slick of ice that slows the hero
+  yeti:     { name: 'Снежный йети',     sprite: 'yeti',     hp: 70,  speed: 19, dmg: 11, r: 7,  xp: 6, from: 330, weight: 0.8,
+              roll: { range: 125, near: 20, first: 1.2, every: 9, gap: 3, windup: 1.05, rest: 0.45, speed: 76, r: [4, 9], grow: 1.6, life: 3.6,
+                      hit: 0.9, crush: 26, lane: 125 } },   // heaves a snowball down the lane he shows; it grows as it rolls and flattens foes in its way too.
+                                                          // `gap`: seconds between any two yetis starting a heave, so one lane shows at a time
   // Ash wastes
   cinder:   { name: 'Тлеющий уголёк',   sprite: 'cinder',   hp: 9,   speed: 21, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   beetle:   { name: 'Огнежук',          sprite: 'beetle',   hp: 16,  speed: 28, dmg: 7,  r: 5,  xp: 2, from: 60,  weight: 5,
@@ -387,6 +391,7 @@ const LORE = {
   frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
   golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. Роняет сундук.',
   icegolem: 'Страж перевала, обросший льдом. Его удар оземь оставляет вокруг наледь. Приходит раз в три минуты и тоже роняет сундук.',
   cinder: 'Тлеющий комок угля с огоньком на макушке. Медленный, но в пустоши их всегда много.',
@@ -419,7 +424,7 @@ const MAPS = {
             sunset: '255,140,60', night: '12,6,38' } },
   pass: { name: 'Снежный перевал', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Временами налетает метель.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 150, troll: 210 },
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true,
     look: { ambient: 'snow', ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
@@ -497,6 +502,7 @@ const TIPS = {
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
+  yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },

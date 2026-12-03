@@ -34,7 +34,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -412,6 +412,30 @@ function createRenderer(canvas) {
     l.fillStyle = 'rgba(12,8,30,0.32)';
     l.fillRect(Math.round(x) - hw, Math.round(y) - 1, hw * 2, 3);
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
+  }
+
+  // a snowball: an outlined ball shaded from the upper left; flecks of packed snow roll round it as it goes (phase)
+  function snowball(cx, cy, r, phase, ux, uy) {
+    cx = Math.round(cx); cy = Math.round(cy);
+    pxEllipse(l, cx, cy, r + 1, r + 1, '#1c2448');
+    pxEllipse(l, cx, cy, r, r, '#6b7fae');
+    pxEllipse(l, cx - r * 0.12, cy - r * 0.14, r * 0.86, r * 0.86, '#a6b8da');
+    pxEllipse(l, cx - r * 0.28, cy - r * 0.3, r * 0.6, r * 0.6, '#dde7f6');
+    if (r >= 4) pxEllipse(l, cx - r * 0.42, cy - r * 0.44, r * 0.24, r * 0.2, '#ffffff');
+    if (phase === undefined || r < 4) return;
+    for (let i = 0; i < 6; i++) {   // flecks on the rolling surface, only on the near side
+      const a = phase + i * 1.047, side = ((i * 5) % 7) / 7 - 0.45;
+      if (Math.cos(a) < 0.15) continue;
+      const along = Math.sin(a) * r * 0.78, across = side * r * 1.2;
+      l.fillStyle = i % 2 ? '#7c90bc' : '#ffffff';
+      l.fillRect(Math.round(cx + ux * along - uy * across), Math.round(cy + uy * along + ux * across), i % 3 ? 1 : 2, 1);
+    }
+  }
+
+  // the snowball a yeti holds over its head while it heaves, swelling to the size it will roll at
+  function heldSnowball(a, d, sx, top, k) {
+    const Rl = d.roll, q = 1 - a.stateT / Rl.windup, r = Math.max(2, Math.round((2 + (Rl.r[0] * PPU - 2) * Math.min(1, q * 1.4)) * k));
+    snowball(sx + Math.round(k), top - r + Math.round(3 * k), r);
   }
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
@@ -841,6 +865,20 @@ function createRenderer(canvas) {
       }
     }
 
+    // snowball lanes: while a yeti heaves, the lane the ball will roll down
+    for (const e of s.enemies) {
+      if (e.state !== 'heave') continue;
+      const Rl = ENEMIES[e.type].roll, k = 1 - e.stateT / Rl.windup, len = Rl.lane * PPU, ex = X(e.x), ey = Y(e.y) + 5;
+      if (ex < -len || ey < -len || ex > W + len || ey > H + len) continue;
+      const half = Rl.r[1] * PPU * 0.8, nx = -e.cdy, ny = e.cdx;
+      l.fillStyle = `rgba(255,70,90,${0.16 + 0.4 * k})`;
+      for (let d = 10; d < len; d += 6) {
+        const sz = d < len * k + 10 ? 3 : 2;
+        for (const o of [-half, half]) l.fillRect(Math.round(ex + e.cdx * d + nx * o) - 1, Math.round(ey + e.cdy * d + ny * o) - 1, sz, sz);
+        if (d % 12 === 10) l.fillRect(Math.round(ex + e.cdx * d) - 1, Math.round(ey + e.cdy * d) - 1, 2, 2);
+      }
+    }
+
     // actors sorted by y
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
@@ -1006,7 +1044,8 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.elite) {
-        const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((hfr % list.length) + list.length) % list.length];
+        const heave = d.roll && a.state === 'heave' && !ice;
+        const k = sz.w > 24 ? 1.5 : 2, list = SP[heave ? 'yetiHeave' : d.sprite], im = list[((hfr % list.length) + list.length) % list.length];
         const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
@@ -1022,6 +1061,7 @@ function createRenderer(canvas) {
         if (d.ghost) l.globalAlpha = 0.85;
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
+        if (heave) heldSnowball(a, d, sx, top, k);
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
           const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
           l.globalCompositeOperation = 'lighter';
@@ -1058,7 +1098,9 @@ function createRenderer(canvas) {
         l.fillStyle = '#2a1640';
         for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
       }
-      spr(d.sprite, a.state === 'slam' ? 0 : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      const heave = d.roll && a.state === 'heave' && !ice;
+      spr(heave ? 'yetiHeave' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
         const k = 1 - a.stateT / d.raise.windup, [ox, oy] = d.raise.hand;
         l.globalCompositeOperation = 'lighter';
@@ -1072,6 +1114,18 @@ function createRenderer(canvas) {
         glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), d.ranged && d.ranged.arrow ? 'rgba(255,200,120,A)' : 'rgba(255,60,110,A)', (d.ranged && d.ranged.arrow ? 0.25 : 0.5) + k * 0.4);
         l.globalCompositeOperation = 'source-over';
       }
+    }
+
+    // snowballs rolling down their lanes, above the crowd they flatten
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'snowball') continue;
+      const cx = X(z.x), cy = Y(z.y), r = Math.round(z.r * PPU);
+      if (cx < -r * 2 || cy < -r * 2 || cx > W + r * 2 || cy > H + r * 2) continue;
+      const vl = Math.hypot(z.vx, z.vy) || 1, ux = z.vx / vl, uy = z.vy / vl;
+      l.fillStyle = 'rgba(205,220,245,0.55)';   // the track it presses into the snow
+      for (let d = r; d < r + 14; d += 2) l.fillRect(Math.round(cx - ux * d) - 1, Math.round(cy + r - 1 - uy * d), 3, 1);
+      shadow(cx, cy + r, r * 2);
+      snowball(cx, cy, r, z.t * vl * PPU / Math.max(1, r), ux, uy);
     }
 
     // orbit blades with a faint trail
@@ -1324,7 +1378,7 @@ function createRenderer(canvas) {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward; grey: into rusty plate
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;
     }
 

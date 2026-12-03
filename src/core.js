@@ -493,6 +493,8 @@ function enemySystem(s, dt) {
       [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {
       [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.roll) {
+      [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lord) {
       const mv = lordAct(s, e, dt, dx / d, dy / d, d);
       if (mv) { vx = mv[0]; vy = mv[1]; }
@@ -845,6 +847,62 @@ function wormAct(s, e, dt, dx, dy, d, spd) {
   return [0, 0];
 }
 
+// Снежный йети: walks up; in range he stops, locks the lane toward the hero and heaves a snowball overhead (the lane
+// shows), then sets it rolling. The ball grows as it rolls, knocks the hero down and flattens every foe in its way.
+function yetiAct(s, e, dt, dx, dy, d, spd) {
+  const R = ENEMIES[e.type].roll;
+  if (e.rollCd === undefined) e.rollCd = R.first;
+  if (e.state === 'heave') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = 'toss'; e.stateT = R.rest;
+    const o = e.r + R.r[0];
+    s.hazards.push({ kind: 'snowball', x: e.x + e.cdx * o, y: e.y + e.cdy * o, vx: e.cdx * R.speed, vy: e.cdy * R.speed, r: R.r[0], t: 0, life: R.life,
+      dmg: e.dmg * R.hit, crush: R.crush * enemyHpMul(s), from: e.id, hit: [] });
+    addFx(s, { type: 'puff', x: e.x + e.cdx * o, y: e.y + e.cdy * o + 3, r: 6, t: 0, life: 0.4 });
+    s.events.push('roll');
+    return [0, 0];
+  }
+  if (e.state === 'toss') { if ((e.stateT -= dt) <= 0) e.state = null; return [0, 0]; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;   // only from where the hero can see him
+  if ((e.rollCd -= dt) <= 0 && d < R.range && d > R.near && seen && !(s.t - s.lastHeave < R.gap)) {
+    e.state = 'heave'; e.stateT = R.windup; e.cdx = dx / d; e.cdy = dy / d; s.lastHeave = s.t;
+    e.rollCd = R.every * (0.85 + (e.id % 4) * 0.1);
+    s.events.push('heave');
+    return [0, 0];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+
+// a snowball rolling down its lane: it grows, flattens foes (each once) and lanterns, and bursts on the hero
+function rollSnowball(s, z) {
+  const R = ENEMIES.yeti.roll, h = s.hero;
+  z.r = R.r[0] + (R.r[1] - R.r[0]) * Math.min(1, z.t / R.grow);
+  if (Math.floor(z.t / 0.14) !== Math.floor((z.t - 1 / 60) / 0.14)) addFx(s, { type: 'puff', x: z.x - z.vx * 0.12, y: z.y + z.r * 0.8, r: 1.5 + z.r * 0.15, t: 0, life: 0.35 });   // snow kicked up behind
+  const vl = Math.hypot(z.vx, z.vy) || 1;
+  forEnemiesNear(s, z.x, z.y, z.r, o => {
+    if (o.prop) { breakProp(s, o); return; }
+    if (o.id === z.from || z.hit.includes(o.id)) return;
+    z.hit.push(o.id);
+    o.hp -= z.crush; o.flash = 0.12;
+    if (!o.boss) { const sg = (o.y - z.y) * z.vx - (o.x - z.x) * z.vy >= 0 ? 1 : -1; o.kbx += -z.vy / vl * sg * 110; o.kby += z.vx / vl * sg * 110; }   // shoved aside, out of the lane
+    addFx(s, { type: 'num', x: o.x, y: o.y - o.r - 3, v: Math.round(z.crush), snow: true, t: 0, life: 0.6 });
+    s.events.push('crush');
+    if (o.hp <= 0) killEnemy(s, o);
+  });
+  const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+  if (z.t >= z.life || (h.iframes <= 0 && dx * dx + dy * dy < rr * rr)) {
+    const hit = z.t < z.life;
+    if (hit) hurtHero(s, z.dmg);
+    z.dead = true;
+    addFx(s, { type: 'puff', x: z.x, y: z.y, r: z.r * 1.3, t: 0, life: 0.5 });
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2, v = 30 + (i % 3) * 16;
+      addFx(s, { type: 'spark', x: z.x, y: z.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, c: i % 2 ? '#ffffff' : '#b9efff', t: 0, life: 0.5 });
+    }
+    s.events.push(hit ? 'snowhit' : 'snowburst');
+  }
+}
+
 // the priest is down: everything he raised falls apart
 function crumbleRaised(s, e) {
   e.runes = null;
@@ -975,6 +1033,7 @@ function hazardSystem(s, dt) {
     if (z.dead) continue;
     z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
+    if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -1127,7 +1186,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24' };
+  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6' };
 
 // ---------- weapons ----------
 

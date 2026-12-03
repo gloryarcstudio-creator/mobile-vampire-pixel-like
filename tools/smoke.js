@@ -333,6 +333,26 @@ const META = {
   check('Пепельный червь: под пеплом неуязвим, выныривает по метке, наверху его бьют', wormSeen.under > 3 && !wormSeen.hitUnder && wormSeen.warn && wormSeen.up && wormSeen.hitUp,
     JSON.stringify(wormSeen));
 
+  // Снежный йети: shows the lane, heaves, the ball grows as it rolls, flattens a foe in the way (not him) and bursts on the hero
+  const yeti = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
+    for (const e of g.enemies) e.dead = true;
+    g.hazards.length = 0; h.iframes = 0;
+    const y = S.spawnEnemy(g, 'yeti', h.x + 60, h.y); y.speed = 0; y.hp = y.maxHp = 1e4; y.rollCd = 0;
+    const t = S.spawnEnemy(g, 'troll', h.x + 30, h.y); t.speed = 0; t.hp = t.maxHp = 1e4;
+    const seen = { heave: false, aimLeft: false, roll: false, r0: 0, r1: 0, crushed: false, self: false, hit: false };
+    for (let i = 0; i < 400 && !seen.hit; i++) {
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      if (y.state === 'heave') { seen.heave = true; seen.aimLeft = y.cdx < -0.9; }
+      const z = g.hazards.find(z => z.kind === 'snowball' && !z.dead);
+      if (z) { seen.roll = true; seen.r0 = seen.r0 || z.r; seen.r1 = z.r; seen.crushed = z.hit.includes(t.id); seen.self = z.hit.includes(y.id); }
+      if (g.events.includes('snowhit')) seen.hit = true;
+      g.events.length = 0; t.x = h.x + 30; t.y = h.y;   // the troll stays put in the lane
+    }
+    y.dead = true; t.dead = true;
+    return seen; });
+  check('Снежный йети катит ком: тот растёт, давит врагов на пути и сбивает героя', yeti.heave && yeti.aimLeft && yeti.roll && yeti.r1 > yeti.r0 + 1 && yeti.crushed && !yeti.self && yeti.hit,
+    JSON.stringify(yeti));
+
   // 4. the end of the run banks gold, the bestiary and the armory
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }

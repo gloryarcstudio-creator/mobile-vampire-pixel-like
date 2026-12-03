@@ -679,6 +679,10 @@ const ENEMIES = {
   wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 1, from: 35,  weight: 2.5, pack: 3 },
   wisp:     { name: 'Ледяной огонёк',   sprite: 'wisp',     hp: 22,  speed: 30, dmg: 8,  r: 5,  xp: 3, from: 150, weight: 4, float: true,
               frost: { r: 13, life: 4, slow: 0.55 } },   // leaves a slick of ice that slows the hero
+  yeti:     { name: 'Снежный йети',     sprite: 'yeti',     hp: 70,  speed: 19, dmg: 11, r: 7,  xp: 6, from: 330, weight: 0.8,
+              roll: { range: 125, near: 20, first: 1.2, every: 9, gap: 3, windup: 1.05, rest: 0.45, speed: 76, r: [4, 9], grow: 1.6, life: 3.6,
+                      hit: 0.9, crush: 26, lane: 125 } },   // heaves a snowball down the lane he shows; it grows as it rolls and flattens foes in its way too.
+                                                          // `gap`: seconds between any two yetis starting a heave, so one lane shows at a time
   // Ash wastes
   cinder:   { name: 'Тлеющий уголёк',   sprite: 'cinder',   hp: 9,   speed: 21, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   beetle:   { name: 'Огнежук',          sprite: 'beetle',   hp: 16,  speed: 28, dmg: 7,  r: 5,  xp: 2, from: 60,  weight: 5,
@@ -746,6 +750,7 @@ const LORE = {
   frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
   golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. Роняет сундук.',
   icegolem: 'Страж перевала, обросший льдом. Его удар оземь оставляет вокруг наледь. Приходит раз в три минуты и тоже роняет сундук.',
   cinder: 'Тлеющий комок угля с огоньком на макушке. Медленный, но в пустоши их всегда много.',
@@ -778,7 +783,7 @@ const MAPS = {
             sunset: '255,140,60', night: '12,6,38' } },
   pass: { name: 'Снежный перевал', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Временами налетает метель.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 150, troll: 210 },
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true,
     look: { ambient: 'snow', ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
@@ -856,6 +861,7 @@ const TIPS = {
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
+  yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
@@ -2278,6 +2284,54 @@ function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   return PF.outline(p, outline ? { color: outline } : undefined);
 }
 
+// Снежный йети: a hunched shaggy giant in pale fur with a hump of a back, a slate face with icy eyes and tusks
+// under a heavy brow, long arms with big slate fists. `heave`: both arms up, the snowball (drawn by the renderer) on its palms.
+const YETI = ['#262e4e', '#4a5680', '#8090ba', '#c2cee6', '#eef4ff'];
+const YSKIN = ['#16142a', '#2a2848', '#454270', '#6a6698'];
+function mkYeti(f, heave) {
+  const p = PF.create(30, 32);
+  const ph = f / 4 * Math.PI * 2, sw = heave ? 0 : Math.sin(ph) * 1.5, b = heave ? (f % 2) : (f % 2 ? 1 : 0);
+  const dark = YETI.slice(0, 4), T = { bias: 0.22, contrast: 0.85, rimColor: YETI[1], dither: 0.45 };
+  const shag = (x, y, w, ramp, o = {}) => {   // a ragged fringe of fur hanging from a line
+    for (let i = 0; i < w; i += 2) PF.poly(p, [[x + i - 1.2, y], [x + i + 1.2, y], [x + i + (o.lean || 0), y + 2.4 + (i % 4 ? 0.8 : 0)]], ramp, { rim: false, ...o });
+  };
+  const fist = (x, y, r) => {
+    PF.ellipse(p, x, y, r, r * 0.85, YSKIN, { bias: 0.35 });
+    PF.px(p, Math.round(x + r * 0.7), Math.round(y + r * 0.6), R.bone[3]); PF.px(p, Math.round(x - 0.2), Math.round(y + r * 0.8), R.bone[2]);   // claws
+  };
+  // the far arm: knuckles near the ground, or up over the head
+  if (heave) { PF.capsule(p, 11, 13 + b, 12, 3.5 + b, 2.6, 2.2, dark, T); fist(12.2, 2.4 + b, 2.2); }
+  else { PF.capsule(p, 10.5, 13 + b, 8 - sw, 21 + b, 2.6, 2.3, dark, T); shag(6.5 - sw, 19 + b, 4, dark, { lean: -0.4 }); fist(8 - sw, 23.6 + b, 2.4); }
+  // short legs, broad slate feet
+  PF.capsule(p, 12.5, 23, 12 - sw, 28.6, 2.8, 2.6, dark, T);
+  PF.ellipse(p, 12.6 - sw, 30, 3.4, 1.5, YSKIN.slice(0, 3));
+  PF.capsule(p, 17.5, 23, 18 + sw, 28.6, 2.9, 2.7, YETI, T);
+  PF.ellipse(p, 19 + sw, 30, 3.6, 1.5, YSKIN);
+  // the body: a heap of fur with a hump over the shoulders, ragged along the bottom
+  PF.ellipse(p, 15, 18 + b, 8.6, 7.4, YETI, T);
+  PF.ellipse(p, 13.5, 12 + b, 6.4, 4.8, YETI, { ...T, bias: 0.3 });
+  shag(7.5, 23.6 + b, 15, dark, { lean: -0.3 });
+  for (const [x, y, l] of [[9, 15, 2], [12, 18, 3], [10, 20, 2], [15, 21, 2], [17, 17, 2], [14, 14, 2]]) PF.line(p, x, y + b, x - 0.6, y + l + b, YETI[1]);   // strands
+  PF.px(p, 11, 10 + b, YETI[4]); PF.px(p, 14, 9 + b, YETI[4]); PF.px(p, 9, 12 + b, YETI[4]);
+  // the near arm, drawn behind the head when raised
+  if (heave) { PF.capsule(p, 17.5, 14 + b, 17.6, 3.5 + b, 2.8, 2.4, YETI, T); fist(17.6, 2.4 + b, 2.4); }
+  // the head, low and thrust forward: a shaggy crown, a slate face, a heavy brow
+  PF.ellipse(p, 21.5, 12 + b, 5, 4.8, YETI, T);
+  PF.ellipse(p, 23.6, 13.6 + b, 3.4, 3, YSKIN, { bias: 0.35 });
+  PF.poly(p, [[18.5, 9 + b], [20, 5.6 + b], [21.4, 8 + b], [23, 5.4 + b], [24, 8.4 + b], [26, 7.6 + b], [26.6, 11 + b], [19, 11 + b]], YETI.slice(1), { rim: false, vShade: 0.3 });   // the crown of fur
+  shag(20.6, 10.6 + b, 6, YETI.slice(2), { lean: 0.5 });
+  PF.px(p, 23, 12 + b, R.ice[3]); PF.px(p, 24, 12 + b, R.ice[4]); PF.px(p, 26, 12 + b, R.ice[2]);   // icy eyes under the brow
+  PF.line(p, 22.4, 15 + b, 26, 15 + b, YSKIN[0]);   // the maw
+  PF.px(p, 22, 14 + b, R.bone[4]); PF.px(p, 22, 13 + b, R.bone[3]); PF.px(p, 26, 14 + b, R.bone[3]); PF.px(p, 24, 16 + b, R.bone[2]);   // tusks
+  // the near arm swinging, with a big fist
+  if (!heave) {
+    PF.capsule(p, 18.5, 15.5 + b, 21.6 + sw, 21.5 + b, 2.9, 2.5, YETI, T);
+    shag(19 + sw, 19.6 + b, 5, YETI.slice(1), { lean: -0.3 });
+    fist(22.4 + sw, 24 + b, 2.7);
+  }
+  return PF.outline(p, { ink: '#141a38', amount: 0.85 });
+}
+
 // ---------- Павшая застава (ruins) ----------
 const RAT = ['#1c1618', '#3a2f30', '#5c4c48', '#857066', '#ad968a'];
 const RUST = ['#22130e', '#45281b', '#6c4029', '#93613d', '#bb8858'];
@@ -3075,6 +3129,8 @@ const SPRITES = {
   spiritWolf: { n: 4, make: f => mkWolf(f, SPIRIT, R.gold.concat(['#fff6c8']), '#0c1a3a') },
   moonWolf:   { n: 4, make: f => mkWolf(f, MOONW, R.gold.concat(['#fff6c8']), '#160f30') },
   wisp:     { n: 4, make: mkWisp },
+  yeti:     { n: 4, make: f => mkYeti(f, false) },
+  yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
   spear:    { n: 1, make: () => mkSpear(false) },
   spearBig: { n: 1, make: () => mkSpear(true) },
@@ -3652,6 +3708,8 @@ function enemySystem(s, dt) {
       [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {
       [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.roll) {
+      [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lord) {
       const mv = lordAct(s, e, dt, dx / d, dy / d, d);
       if (mv) { vx = mv[0]; vy = mv[1]; }
@@ -4004,6 +4062,62 @@ function wormAct(s, e, dt, dx, dy, d, spd) {
   return [0, 0];
 }
 
+// Снежный йети: walks up; in range he stops, locks the lane toward the hero and heaves a snowball overhead (the lane
+// shows), then sets it rolling. The ball grows as it rolls, knocks the hero down and flattens every foe in its way.
+function yetiAct(s, e, dt, dx, dy, d, spd) {
+  const R = ENEMIES[e.type].roll;
+  if (e.rollCd === undefined) e.rollCd = R.first;
+  if (e.state === 'heave') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = 'toss'; e.stateT = R.rest;
+    const o = e.r + R.r[0];
+    s.hazards.push({ kind: 'snowball', x: e.x + e.cdx * o, y: e.y + e.cdy * o, vx: e.cdx * R.speed, vy: e.cdy * R.speed, r: R.r[0], t: 0, life: R.life,
+      dmg: e.dmg * R.hit, crush: R.crush * enemyHpMul(s), from: e.id, hit: [] });
+    addFx(s, { type: 'puff', x: e.x + e.cdx * o, y: e.y + e.cdy * o + 3, r: 6, t: 0, life: 0.4 });
+    s.events.push('roll');
+    return [0, 0];
+  }
+  if (e.state === 'toss') { if ((e.stateT -= dt) <= 0) e.state = null; return [0, 0]; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;   // only from where the hero can see him
+  if ((e.rollCd -= dt) <= 0 && d < R.range && d > R.near && seen && !(s.t - s.lastHeave < R.gap)) {
+    e.state = 'heave'; e.stateT = R.windup; e.cdx = dx / d; e.cdy = dy / d; s.lastHeave = s.t;
+    e.rollCd = R.every * (0.85 + (e.id % 4) * 0.1);
+    s.events.push('heave');
+    return [0, 0];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+
+// a snowball rolling down its lane: it grows, flattens foes (each once) and lanterns, and bursts on the hero
+function rollSnowball(s, z) {
+  const R = ENEMIES.yeti.roll, h = s.hero;
+  z.r = R.r[0] + (R.r[1] - R.r[0]) * Math.min(1, z.t / R.grow);
+  if (Math.floor(z.t / 0.14) !== Math.floor((z.t - 1 / 60) / 0.14)) addFx(s, { type: 'puff', x: z.x - z.vx * 0.12, y: z.y + z.r * 0.8, r: 1.5 + z.r * 0.15, t: 0, life: 0.35 });   // snow kicked up behind
+  const vl = Math.hypot(z.vx, z.vy) || 1;
+  forEnemiesNear(s, z.x, z.y, z.r, o => {
+    if (o.prop) { breakProp(s, o); return; }
+    if (o.id === z.from || z.hit.includes(o.id)) return;
+    z.hit.push(o.id);
+    o.hp -= z.crush; o.flash = 0.12;
+    if (!o.boss) { const sg = (o.y - z.y) * z.vx - (o.x - z.x) * z.vy >= 0 ? 1 : -1; o.kbx += -z.vy / vl * sg * 110; o.kby += z.vx / vl * sg * 110; }   // shoved aside, out of the lane
+    addFx(s, { type: 'num', x: o.x, y: o.y - o.r - 3, v: Math.round(z.crush), snow: true, t: 0, life: 0.6 });
+    s.events.push('crush');
+    if (o.hp <= 0) killEnemy(s, o);
+  });
+  const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+  if (z.t >= z.life || (h.iframes <= 0 && dx * dx + dy * dy < rr * rr)) {
+    const hit = z.t < z.life;
+    if (hit) hurtHero(s, z.dmg);
+    z.dead = true;
+    addFx(s, { type: 'puff', x: z.x, y: z.y, r: z.r * 1.3, t: 0, life: 0.5 });
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2, v = 30 + (i % 3) * 16;
+      addFx(s, { type: 'spark', x: z.x, y: z.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, c: i % 2 ? '#ffffff' : '#b9efff', t: 0, life: 0.5 });
+    }
+    s.events.push(hit ? 'snowhit' : 'snowburst');
+  }
+}
+
 // the priest is down: everything he raised falls apart
 function crumbleRaised(s, e) {
   e.runes = null;
@@ -4134,6 +4248,7 @@ function hazardSystem(s, dt) {
     if (z.dead) continue;
     z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
+    if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -4286,7 +4401,7 @@ const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wra
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24' };
+  rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6' };
 
 // ---------- weapons ----------
 
@@ -5363,7 +5478,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -5741,6 +5856,30 @@ function createRenderer(canvas) {
     l.fillStyle = 'rgba(12,8,30,0.32)';
     l.fillRect(Math.round(x) - hw, Math.round(y) - 1, hw * 2, 3);
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
+  }
+
+  // a snowball: an outlined ball shaded from the upper left; flecks of packed snow roll round it as it goes (phase)
+  function snowball(cx, cy, r, phase, ux, uy) {
+    cx = Math.round(cx); cy = Math.round(cy);
+    pxEllipse(l, cx, cy, r + 1, r + 1, '#1c2448');
+    pxEllipse(l, cx, cy, r, r, '#6b7fae');
+    pxEllipse(l, cx - r * 0.12, cy - r * 0.14, r * 0.86, r * 0.86, '#a6b8da');
+    pxEllipse(l, cx - r * 0.28, cy - r * 0.3, r * 0.6, r * 0.6, '#dde7f6');
+    if (r >= 4) pxEllipse(l, cx - r * 0.42, cy - r * 0.44, r * 0.24, r * 0.2, '#ffffff');
+    if (phase === undefined || r < 4) return;
+    for (let i = 0; i < 6; i++) {   // flecks on the rolling surface, only on the near side
+      const a = phase + i * 1.047, side = ((i * 5) % 7) / 7 - 0.45;
+      if (Math.cos(a) < 0.15) continue;
+      const along = Math.sin(a) * r * 0.78, across = side * r * 1.2;
+      l.fillStyle = i % 2 ? '#7c90bc' : '#ffffff';
+      l.fillRect(Math.round(cx + ux * along - uy * across), Math.round(cy + uy * along + ux * across), i % 3 ? 1 : 2, 1);
+    }
+  }
+
+  // the snowball a yeti holds over its head while it heaves, swelling to the size it will roll at
+  function heldSnowball(a, d, sx, top, k) {
+    const Rl = d.roll, q = 1 - a.stateT / Rl.windup, r = Math.max(2, Math.round((2 + (Rl.r[0] * PPU - 2) * Math.min(1, q * 1.4)) * k));
+    snowball(sx + Math.round(k), top - r + Math.round(3 * k), r);
   }
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
@@ -6170,6 +6309,20 @@ function createRenderer(canvas) {
       }
     }
 
+    // snowball lanes: while a yeti heaves, the lane the ball will roll down
+    for (const e of s.enemies) {
+      if (e.state !== 'heave') continue;
+      const Rl = ENEMIES[e.type].roll, k = 1 - e.stateT / Rl.windup, len = Rl.lane * PPU, ex = X(e.x), ey = Y(e.y) + 5;
+      if (ex < -len || ey < -len || ex > W + len || ey > H + len) continue;
+      const half = Rl.r[1] * PPU * 0.8, nx = -e.cdy, ny = e.cdx;
+      l.fillStyle = `rgba(255,70,90,${0.16 + 0.4 * k})`;
+      for (let d = 10; d < len; d += 6) {
+        const sz = d < len * k + 10 ? 3 : 2;
+        for (const o of [-half, half]) l.fillRect(Math.round(ex + e.cdx * d + nx * o) - 1, Math.round(ey + e.cdy * d + ny * o) - 1, sz, sz);
+        if (d % 12 === 10) l.fillRect(Math.round(ex + e.cdx * d) - 1, Math.round(ey + e.cdy * d) - 1, 2, 2);
+      }
+    }
+
     // actors sorted by y
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
@@ -6335,7 +6488,8 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.elite) {
-        const k = sz.w > 24 ? 1.5 : 2, list = SP[d.sprite], im = list[((hfr % list.length) + list.length) % list.length];
+        const heave = d.roll && a.state === 'heave' && !ice;
+        const k = sz.w > 24 ? 1.5 : 2, list = SP[heave ? 'yetiHeave' : d.sprite], im = list[((hfr % list.length) + list.length) % list.length];
         const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
@@ -6351,6 +6505,7 @@ function createRenderer(canvas) {
         if (d.ghost) l.globalAlpha = 0.85;
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
+        if (heave) heldSnowball(a, d, sx, top, k);
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
           const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
           l.globalCompositeOperation = 'lighter';
@@ -6387,7 +6542,9 @@ function createRenderer(canvas) {
         l.fillStyle = '#2a1640';
         for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
       }
-      spr(d.sprite, a.state === 'slam' ? 0 : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      const heave = d.roll && a.state === 'heave' && !ice;
+      spr(heave ? 'yetiHeave' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : afr, sx + jit, sy + bob - lift - raise, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
         const k = 1 - a.stateT / d.raise.windup, [ox, oy] = d.raise.hand;
         l.globalCompositeOperation = 'lighter';
@@ -6401,6 +6558,18 @@ function createRenderer(canvas) {
         glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), d.ranged && d.ranged.arrow ? 'rgba(255,200,120,A)' : 'rgba(255,60,110,A)', (d.ranged && d.ranged.arrow ? 0.25 : 0.5) + k * 0.4);
         l.globalCompositeOperation = 'source-over';
       }
+    }
+
+    // snowballs rolling down their lanes, above the crowd they flatten
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'snowball') continue;
+      const cx = X(z.x), cy = Y(z.y), r = Math.round(z.r * PPU);
+      if (cx < -r * 2 || cy < -r * 2 || cx > W + r * 2 || cy > H + r * 2) continue;
+      const vl = Math.hypot(z.vx, z.vy) || 1, ux = z.vx / vl, uy = z.vy / vl;
+      l.fillStyle = 'rgba(205,220,245,0.55)';   // the track it presses into the snow
+      for (let d = r; d < r + 14; d += 2) l.fillRect(Math.round(cx - ux * d) - 1, Math.round(cy + r - 1 - uy * d), 3, 1);
+      shadow(cx, cy + r, r * 2);
+      snowball(cx, cy, r, z.t * vl * PPU / Math.max(1, r), ux, uy);
     }
 
     // orbit blades with a faint trail
@@ -6653,7 +6822,7 @@ function createRenderer(canvas) {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward; grey: into rusty plate
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;
     }
 
@@ -7071,6 +7240,11 @@ function createAudio() {
     wormwarn:[400, () => { tone(60, 110, 0.9, 'sawtooth', 0.035); tone(90, 70, 0.9, 'square', 0.015, 0.1); }],   // a rumble under the feet
     erupt:   [300, () => { tone(140, 40, 0.4, 'square', 0.06); tone(900, 200, 0.18, 'sawtooth', 0.025, 0.02); }],
     wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
+    heave:   [400, () => { tone(85, 150, 0.7, 'sawtooth', 0.04); tone(64, 110, 0.6, 'square', 0.016, 0.08); }],   // the yeti grunts, lifting the ball
+    roll:    [300, () => { tone(75, 48, 0.9, 'triangle', 0.06); tone(120, 60, 0.45, 'square', 0.014, 0.04); }],
+    crush:   [90,  () => { tone(170, 55, 0.12, 'square', 0.04); }],
+    snowhit: [200, () => { tone(700, 140, 0.2, 'triangle', 0.035); tone(130, 50, 0.22, 'sine', 0.06); }],
+    snowburst:[200, () => { tone(600, 160, 0.16, 'triangle', 0.018); }],
     raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
     raise:   [300, () => { [0, 0.04, 0.09, 0.15].forEach((d, i) => tone(950 - i * 140, 420, 0.035, 'square', 0.018, d)); tone(90, 50, 0.25, 'sine', 0.05); }],   // bones rattle up
     crumble: [400, () => { tone(520, 70, 0.45, 'sawtooth', 0.03); [0, 0.05, 0.11, 0.18].forEach(d => tone(1300, 600, 0.03, 'square', 0.014, d)); }],
@@ -8551,7 +8725,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { erupt: 3, hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { erupt: 3, snowhit: 3, hammer: 1.5, herdgo: 3, meteornear: 3, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
@@ -8626,6 +8800,7 @@ function handleEvents() {
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'wormwarn') wantTip('worm', 0.3);
+    else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }

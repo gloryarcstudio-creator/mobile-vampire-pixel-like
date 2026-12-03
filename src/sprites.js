@@ -1195,6 +1195,54 @@ function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   return PF.outline(p, outline ? { color: outline } : undefined);
 }
 
+// Снежный йети: a hunched shaggy giant in pale fur with a hump of a back, a slate face with icy eyes and tusks
+// under a heavy brow, long arms with big slate fists. `heave`: both arms up, the snowball (drawn by the renderer) on its palms.
+const YETI = ['#262e4e', '#4a5680', '#8090ba', '#c2cee6', '#eef4ff'];
+const YSKIN = ['#16142a', '#2a2848', '#454270', '#6a6698'];
+function mkYeti(f, heave) {
+  const p = PF.create(30, 32);
+  const ph = f / 4 * Math.PI * 2, sw = heave ? 0 : Math.sin(ph) * 1.5, b = heave ? (f % 2) : (f % 2 ? 1 : 0);
+  const dark = YETI.slice(0, 4), T = { bias: 0.22, contrast: 0.85, rimColor: YETI[1], dither: 0.45 };
+  const shag = (x, y, w, ramp, o = {}) => {   // a ragged fringe of fur hanging from a line
+    for (let i = 0; i < w; i += 2) PF.poly(p, [[x + i - 1.2, y], [x + i + 1.2, y], [x + i + (o.lean || 0), y + 2.4 + (i % 4 ? 0.8 : 0)]], ramp, { rim: false, ...o });
+  };
+  const fist = (x, y, r) => {
+    PF.ellipse(p, x, y, r, r * 0.85, YSKIN, { bias: 0.35 });
+    PF.px(p, Math.round(x + r * 0.7), Math.round(y + r * 0.6), R.bone[3]); PF.px(p, Math.round(x - 0.2), Math.round(y + r * 0.8), R.bone[2]);   // claws
+  };
+  // the far arm: knuckles near the ground, or up over the head
+  if (heave) { PF.capsule(p, 11, 13 + b, 12, 3.5 + b, 2.6, 2.2, dark, T); fist(12.2, 2.4 + b, 2.2); }
+  else { PF.capsule(p, 10.5, 13 + b, 8 - sw, 21 + b, 2.6, 2.3, dark, T); shag(6.5 - sw, 19 + b, 4, dark, { lean: -0.4 }); fist(8 - sw, 23.6 + b, 2.4); }
+  // short legs, broad slate feet
+  PF.capsule(p, 12.5, 23, 12 - sw, 28.6, 2.8, 2.6, dark, T);
+  PF.ellipse(p, 12.6 - sw, 30, 3.4, 1.5, YSKIN.slice(0, 3));
+  PF.capsule(p, 17.5, 23, 18 + sw, 28.6, 2.9, 2.7, YETI, T);
+  PF.ellipse(p, 19 + sw, 30, 3.6, 1.5, YSKIN);
+  // the body: a heap of fur with a hump over the shoulders, ragged along the bottom
+  PF.ellipse(p, 15, 18 + b, 8.6, 7.4, YETI, T);
+  PF.ellipse(p, 13.5, 12 + b, 6.4, 4.8, YETI, { ...T, bias: 0.3 });
+  shag(7.5, 23.6 + b, 15, dark, { lean: -0.3 });
+  for (const [x, y, l] of [[9, 15, 2], [12, 18, 3], [10, 20, 2], [15, 21, 2], [17, 17, 2], [14, 14, 2]]) PF.line(p, x, y + b, x - 0.6, y + l + b, YETI[1]);   // strands
+  PF.px(p, 11, 10 + b, YETI[4]); PF.px(p, 14, 9 + b, YETI[4]); PF.px(p, 9, 12 + b, YETI[4]);
+  // the near arm, drawn behind the head when raised
+  if (heave) { PF.capsule(p, 17.5, 14 + b, 17.6, 3.5 + b, 2.8, 2.4, YETI, T); fist(17.6, 2.4 + b, 2.4); }
+  // the head, low and thrust forward: a shaggy crown, a slate face, a heavy brow
+  PF.ellipse(p, 21.5, 12 + b, 5, 4.8, YETI, T);
+  PF.ellipse(p, 23.6, 13.6 + b, 3.4, 3, YSKIN, { bias: 0.35 });
+  PF.poly(p, [[18.5, 9 + b], [20, 5.6 + b], [21.4, 8 + b], [23, 5.4 + b], [24, 8.4 + b], [26, 7.6 + b], [26.6, 11 + b], [19, 11 + b]], YETI.slice(1), { rim: false, vShade: 0.3 });   // the crown of fur
+  shag(20.6, 10.6 + b, 6, YETI.slice(2), { lean: 0.5 });
+  PF.px(p, 23, 12 + b, R.ice[3]); PF.px(p, 24, 12 + b, R.ice[4]); PF.px(p, 26, 12 + b, R.ice[2]);   // icy eyes under the brow
+  PF.line(p, 22.4, 15 + b, 26, 15 + b, YSKIN[0]);   // the maw
+  PF.px(p, 22, 14 + b, R.bone[4]); PF.px(p, 22, 13 + b, R.bone[3]); PF.px(p, 26, 14 + b, R.bone[3]); PF.px(p, 24, 16 + b, R.bone[2]);   // tusks
+  // the near arm swinging, with a big fist
+  if (!heave) {
+    PF.capsule(p, 18.5, 15.5 + b, 21.6 + sw, 21.5 + b, 2.9, 2.5, YETI, T);
+    shag(19 + sw, 19.6 + b, 5, YETI.slice(1), { lean: -0.3 });
+    fist(22.4 + sw, 24 + b, 2.7);
+  }
+  return PF.outline(p, { ink: '#141a38', amount: 0.85 });
+}
+
 // ---------- Павшая застава (ruins) ----------
 const RAT = ['#1c1618', '#3a2f30', '#5c4c48', '#857066', '#ad968a'];
 const RUST = ['#22130e', '#45281b', '#6c4029', '#93613d', '#bb8858'];
@@ -1992,6 +2040,8 @@ const SPRITES = {
   spiritWolf: { n: 4, make: f => mkWolf(f, SPIRIT, R.gold.concat(['#fff6c8']), '#0c1a3a') },
   moonWolf:   { n: 4, make: f => mkWolf(f, MOONW, R.gold.concat(['#fff6c8']), '#160f30') },
   wisp:     { n: 4, make: mkWisp },
+  yeti:     { n: 4, make: f => mkYeti(f, false) },
+  yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
   spear:    { n: 1, make: () => mkSpear(false) },
   spearBig: { n: 1, make: () => mkSpear(true) },
