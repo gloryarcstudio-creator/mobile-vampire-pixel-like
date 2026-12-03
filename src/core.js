@@ -1514,9 +1514,10 @@ function weaponSystem(s, dt) {
           addFx(s, { type: 'zap', x: tx, y: ty, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
           const struck = new Set();
           forEnemiesNear(s, tx, ty, ws.splash * st.area, e => { struck.add(e.id); damageEnemy(s, e, ws.dmg, 0, 0, 0); });
-          // evolved: the bolt jumps on to nearby enemies
+          // evolved: the bolt jumps on to nearby enemies; Заклинатель бурь's bolts jump `zapChain` more times, and harder
           let fx = tx, fy = ty;
-          for (let c = 0; c < (ws.chain || 0); c++) {
+          const jumps = (ws.chain || 0) + (st.zapChain || 0), arc = Math.min(1, 0.7 + (st.zapArc || 0));
+          for (let c = 0; c < jumps; c++) {
             let best = null, bd = 45;
             forEnemiesNear(s, fx, fy, 45, e => {
               if (e.prop || struck.has(e.id)) return;
@@ -1527,7 +1528,7 @@ function weaponSystem(s, dt) {
             struck.add(best.id);
             addFx(s, { type: 'zap', x: best.x, y: best.y, fromX: fx, fromY: fy, t: 0, life: 0.22, seed: Math.floor(s.rng() * 1e6) });
             fx = best.x; fy = best.y;
-            damageEnemy(s, best, ws.dmg * 0.7, 0, 0, 0);
+            damageEnemy(s, best, ws.dmg * arc, 0, 0, 0);
           }
         }
         s.events.push('zap');

@@ -319,6 +319,49 @@ function mkDancer(f) {
   return PF.outline(p);
 }
 
+// Заклинатель бурь: a storm-caller in a long storm-grey coat with a yellow zigzag down the front and a cloak lined
+// with gold; his pale hair stands straight up, charged; a copper rod in the far hand with a crackling orb on top,
+// and a little arc of lightning jumping between the fingers of the near hand
+const STORM = ['#0e121e', '#1c2438', '#2e3a56', '#46587a', '#6a80a6'];
+const BOLT = ['#8a6a10', '#e0b020', '#ffe45a', '#fff8c8'];
+function mkStormcaller(f) {
+  const p = PF.create(21, 28);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  // cloak behind, gold lining showing at its edge
+  PF.poly(p, [[7, 9.5 + b], [10, 10 + b], [8.8, 21 + b], [4.4 - flow, 23 + b], [3.4 - flow, 16 + b], [5.2, 11 + b]], STORM.slice(0, 4), { vShade: -0.6, bias: 0.3 });
+  PF.line(p, 3.6 - flow, 16.4 + b, 4.4 - flow, 22.6 + b, BOLT[1]);
+  // the copper rod in the far hand, an orb on top crackling
+  const rx = walk ? sw * 0.3 : 0;
+  PF.line(p, 3.4 + rx, 26, 3.6 + rx, 7 + b, R.rust[2]); PF.line(p, 4.2 + rx, 26, 4.4 + rx, 7.4 + b, R.rust[1]);
+  PF.line(p, 3.8 + rx, 6.8 + b, 2.2 + rx, 5.2 + b, R.rust[3]); PF.line(p, 3.8 + rx, 6.8 + b, 5.4 + rx, 5.2 + b, R.rust[3]);
+  PF.ellipse(p, 3.8 + rx, 3.8 + b, 2.1, 2.1, BOLT, { bias: 0.3 });
+  PF.px(p, 3.2 + rx, 3 + b, '#ffffff');
+  const arcs = fl ? [[0.8, 2.4], [1.4, 1.4], [6.4, 2], [5.8, 1]] : [[0.8, 4.8], [1.4, 5.8], [6.4, 4.2], [6.8, 3.2]];
+  for (const [x, y] of arcs) PF.px(p, x + rx, y + b, fl ? BOLT[3] : BOLT[2]);
+  // legs and boots
+  PF.capsule(p, 9.4, 19 + b, 9.2 - sw, 24, 1.4, 1.2, R.pants);
+  PF.ellipse(p, 9.8 - sw, 25.4, 2.2, 1.3, R.leather);
+  PF.capsule(p, 11.8, 19 + b, 12 + sw, 24, 1.5, 1.3, R.pants);
+  PF.ellipse(p, 12.6 + sw, 25.4 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  // the long coat, a zigzag of lightning stitched down its front, a belt with a copper buckle
+  PF.poly(p, [[8, 11.5 + b], [14, 11.5 + b], [15, 18 + b], [15.4, 21.6 + b], [11.4, 21 + b], [7, 21.6 + b], [7.4, 18 + b]], STORM, { vShade: 0.5, bias: 0.4 });
+  for (const [x0, y0, x1, y1] of [[12.6, 12 + b, 11.2, 14.4 + b], [11.2, 14.4 + b, 12.8, 15.4 + b], [12.8, 15.4 + b, 11.4, 18 + b], [11.4, 18 + b, 12.6, 19 + b], [12.6, 19 + b, 11.6, 21 + b]]) PF.line(p, x0, y0, x1, y1, BOLT[2]);
+  PF.line(p, 7.6, 17 + b, 14.8, 17 + b, R.leather[1]); PF.px(p, 9.4, 17 + b, R.rust[3]);
+  PF.poly(p, [[7.6, 11 + b], [14.4, 11 + b], [13.4, 13.4 + b], [8.4, 13.4 + b]], STORM.slice(1), { bias: 0.5 });   // a short shoulder cape
+  // near arm forward, palm up, an arc jumping between the fingers
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 13, 12.6 + b, 15.4 + ax, 15 + b, 1.5, 1.3, STORM);
+  PF.ellipse(p, 16.2 + ax, 15 + b, 1.3, 1.2, R.skin);
+  PF.px(p, 17.4 + ax, 13.6 + b, BOLT[3]); PF.px(p, 18 + ax, 12.6 + b, fl ? '#ffffff' : BOLT[2]); PF.px(p, 17.2 + ax, 12 + b, BOLT[2]); PF.px(p, 18.4 + ax, 11.2 + b, fl ? BOLT[2] : BOLT[3]);
+  // head: a lean face, eyes lit yellow, pale hair standing straight up
+  PF.ellipse(p, 11.4, 7.6 + b, 3.6, 3.8, R.skin, { bias: 0.4 });
+  const hair = ['#7a6a3a', '#c8b872', '#efe6b0', '#fffbe0'];
+  PF.poly(p, [[7.6, 7.4 + b], [7.2, 3.8 + b], [8.4, 1.2 + b], [9.4, 3.4 + b], [10.2, 0.2 + b], [11.4, 2.8 + b], [12.6, 0.4 + b], [13.4, 3.2 + b], [14.8, 1.8 + b], [14.8, 5.6 + b], [12.6, 5 + b], [10.4, 5.6 + b], [9.4, 8.6 + b], [8, 9.2 + b]], hair, { bias: 0.4 });
+  PF.px(p, 13.4, 7.8 + b, BOLT[2]); PF.px(p, 13.8, 7.8 + b, fl ? '#ffffff' : BOLT[3]);
+  PF.line(p, 12.4, 10 + b, 14.2, 9.8 + b, R.skin[1]);
+  return PF.outline(p);
+}
+
 // Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
 // an auburn braid, a fang necklace, a little spirit flame over the open palm
 function mkTamer(f) {
@@ -2254,6 +2297,7 @@ const SPRITES = {
   smith:    { n: 6, make: mkSmith },
   scribe:   { n: 6, make: mkScribe },
   dancer:   { n: 6, make: mkDancer },
+  storm:    { n: 6, make: mkStormcaller },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },

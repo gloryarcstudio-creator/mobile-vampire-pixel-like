@@ -290,6 +290,26 @@ const META = {
     return out;
   });
   check('Танцовщица клинков: +1 клинок, взмах вдвое чаще', dancer.gift.blades === dancer.plain.blades + 1 && dancer.gift.swings === dancer.plain.swings * 2, JSON.stringify(dancer));
+  // Заклинатель бурь: his bolt jumps on to two more foes, and the jumps strike as hard as the bolt
+  const storm = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    const run = gift => {
+      for (const e of g.enemies) e.dead = true;
+      g.spawnAcc = -1e9; g.projectiles.length = 0; g.stats.zapChain = gift ? 2 : 0; g.stats.zapArc = gift ? 0.3 : 0; g.stats.crit = 0; g.stats.might = 1; g.stats.area = 1;
+      g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'lightning', level: 1 });
+      const w = g.weapons[0]; w.st.count = 1; w.cd = 0;
+      const foes = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2, e = S.spawnEnemy(g, 'skeleton', h.x + 60 + Math.cos(a) * 15, h.y - 20 + Math.sin(a) * 15);   // a tight knot, 26 apart: out of the splash, in jumping reach
+         e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; });
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const lost = foes.map(e => Math.round(1e4 - e.hp)).sort((a, b) => b - a);
+      for (const e of foes) e.dead = true;
+      return { hurt: lost.filter(x => x > 0).length, ratio: lost[2] ? +(lost[2] / lost[0]).toFixed(2) : 0 };   // weakest hit to strongest
+    };
+    const out = { plain: run(false), gift: run(true) };
+    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('Заклинатель бурь: молния перескакивает на двоих в полную силу', storm.plain.hurt === 1 && storm.gift.hurt === 3 && storm.gift.ratio >= 0.8, JSON.stringify(storm));   // hits vary ±10%; a plain jump is 70%
   // Зеркало-двойник: one more arrow in a volley (and one more wolf) per level; the weapons already held get it too
   const twin = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, pas = { ...g.passives }, st = { ...g.stats };
