@@ -1058,7 +1058,7 @@ function showGameOver() {
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
     ${won ? `<button class="btn night" id="nightBtn"><img src="${icon('iEclipse')}" alt="">Остаться в ночи</button>
-    <p class="ntip">Враги не кончатся, Владыка будет возвращаться. Золото за победу уже в кошельке${meta.nightBest ? `. Рекорд ночи ${fmt(meta.nightBest)}` : ''}</p>` : ''}
+    <p class="ntip">Враги не кончатся и крепнут с каждой минутой, Владыка будет возвращаться. Золото за победу уже в кошельке${meta.nightBest ? `. Рекорд ночи ${fmt(meta.nightBest)}` : ''}</p>` : ''}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
       <button class="btn ghost" id="shrineBtn2">Святилище${shopDot()}</button>
@@ -1098,6 +1098,9 @@ function updateHud() {
   $('xpfill').style.width = (g.xp / g.xpNext * 100).toFixed(1) + '%';
   $('lvl').textContent = 'Ур. ' + g.level;
   $('timer').textContent = fmt(g.t);
+  // Ночь крепнет: how much tougher the foes come than at the win, under the clock
+  const nk = g.nightMin > 0 ? 'Ночь ×' + nightMul(g, 'hp').toFixed(1) : '';
+  if (nk !== nightShown) { nightShown = nk; $('nightk').textContent = nk; $('nightk').hidden = !nk; }
   $('kills').textContent = g.kills;
   $('gold').textContent = g.gold;
   if (g.buildVersion !== shownBuild) {
@@ -1211,8 +1214,9 @@ const BANNERS = {
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
   vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
-  endless: ['Вечная ночь: враги не кончатся', 'boss'],
+  endless: ['Вечная ночь: враги не кончатся и крепнут с каждой минутой', 'boss'],
   lordback: ['Владыка сумерек вернулся!', 'boss'],
+  nightdeep: ['Ночь крепнет: враги сильнее с каждой минутой', 'boss'],
   lorddown: ['Владыка снова пал! +150 золота', 'good'],
 };
 // the newest elite's gift names the banner: «Взрывная элита несёт сундук»
@@ -1238,6 +1242,7 @@ function handleEvents() {
     if (ev === 'dusk') sfx.music(mapMusic(game, 'dusk'));
     else if (ev === 'finale') sfx.music('finale');
     else if (ev === 'endless') sfx.music('finale');
+    if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
     if (ev === 'hurt') sfx.buzz(35);
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
@@ -1273,7 +1278,7 @@ function handleEvents() {
   game.events.length = 0;
 }
 
-let dashReq = false, dashShown = -1;   // a dash asked for between steps waits for the next one
+let dashReq = false, dashShown = -1, nightShown = '';   // a dash asked for between steps waits for the next one
 // ?fps in the address: a corner readout of frames per second and the ms a frame spends simulating and drawing
 const PERF = /[?&]fps\b/.test(location.search) ? { n: 0, step: 0, draw: 0, worst: 0, t0: performance.now() } : null;
 function perfTick(now, a, b, c) {

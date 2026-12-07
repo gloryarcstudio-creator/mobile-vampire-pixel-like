@@ -23,7 +23,9 @@ const CONFIG = {
   chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
   quests: { gold: [40, 60, 90], bonus: 60, map: 300, hero: 300 },   // Поручения дня: gold by tier, for all three; 5 minutes on a map / with a hero
   thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
-  endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100 },   // Вечная ночь after the win: when things come back
+  endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100,   // Вечная ночь after the win: when things come back
+             grow: { after: 180, hp: 0.2, dmg: 0.1 } },   // Ночь крепнет: from `after` s into the night, every minute foes come ×(1+hp) tougher
+                                                         // and ×(1+dmg) harder-hitting, compounding
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
   bossEvery: 180,                                // seconds
   swarmEvery: 70,                                // seconds, ring of bats

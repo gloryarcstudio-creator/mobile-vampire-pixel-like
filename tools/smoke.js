@@ -1099,6 +1099,22 @@ const META = {
   await game(() => { const g = window.__sr.game; g.god = true; g.xpNext = 1e9; g.pendingLevels = 0; g.t = 900; g.won = true; });
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('nightBtn'))); i++) await wait(250);
   await p.tap('#nightBtn'); await wait(300);
+  // Ночь крепнет: three minutes into the night the foes start to grow; five minutes after that a foe comes about
+  // two and a half times as tough (×1.2 a minute) as at the win, a toll sounds at each full minute, and the HUD shows the factor
+  const grow = await game(async () => {
+    const S = window.__sr, g = S.game, T = g.t, from = g.endlessFrom, A = S.CONFIG.endless.grow.after;
+    const hpAt = back => { g.endlessFrom = T - back; const e = S.spawnEnemy(g, 'slime', g.hero.x + 150, g.hero.y); const hp = e.maxHp; e.dead = true; return hp; };
+    const k = hpAt(A + 300) / hpAt(A);
+    g.endlessFrom = T - A - 299.99; g.events.length = 0;
+    for (let i = 0; i < 3; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const toll = g.events.includes('nightgrow');
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const hud = document.getElementById('nightk'), out = { k: +k.toFixed(3), toll, shown: !hud.hidden, txt: hud.textContent };
+    g.endlessFrom = from; g.nightMin = 0; g.events.length = 0;
+    return out;
+  });
+  check('Ночь крепнет: с 3-й минуты ночи враги крепнут, через 5 минут после этого в 2,5 раза, каждую минуту бьёт колокол, множитель виден под часами',
+    Math.abs(grow.k - Math.pow(1.2, 5)) < 0.01 && grow.toll && grow.shown && grow.txt === 'Ночь ×2.5', JSON.stringify(grow));
   const nightGold = await game(() => { const g = window.__sr.game; g.t += 120; g.gold = g.goldBanked + 40; return JSON.parse(localStorage.getItem('sr_meta')).gold; });
   await p.tap('#pauseBtn'); await wait(300);
   const endLabel = await game(() => document.getElementById('endBtn').textContent);

@@ -49,7 +49,7 @@ function createGame(seed, opts = {}) {
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
     finale: false, won: false,         // the Dusk Lord has come / has been beaten
-    endless: false, endlessFrom: 0, nextLord: 0, lordsDown: 0,   // Вечная ночь: the run goes on after the win
+    endless: false, endlessFrom: 0, nextLord: 0, lordsDown: 0, nightMin: 0,   // Вечная ночь: the run goes on after the win
     boss: null, over: false, events: [], nextId: 1, buildVersion: 0,
     grid: new Map(),
   };
@@ -263,8 +263,12 @@ function stepGame(s, dt, input) {
 
 // Difficulty curves: linear early, quadratic once dusk falls.
 function lateMinutes(s) { return Math.max(0, s.t / 60 - CONFIG.late.from); }
-function enemyHpMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.hpScalePerMin * m + CONFIG.late.hp * L * L; }
-function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return 1 + CONFIG.dmgScalePerMin * m + CONFIG.late.dmg * L * L; }
+// Ночь крепнет: in Вечная ночь the foes grow on top of the usual curves, by a share per minute of the night, compounding,
+// so even a build that mows the crowd down falls in the end
+function nightMinute(s) { const d = s.t - s.endlessFrom - CONFIG.endless.grow.after; return s.endless && d >= 0 ? Math.floor(d / 60) + 1 : 0; }   // 1 as the growth begins
+function nightMul(s, k) { const G = CONFIG.endless.grow; return s.endless ? Math.pow(1 + G[k], Math.max(0, s.t - s.endlessFrom - G.after) / 60) : 1; }
+function enemyHpMul(s) { const m = s.t / 60, L = lateMinutes(s); return (1 + CONFIG.hpScalePerMin * m + CONFIG.late.hp * L * L) * nightMul(s, 'hp'); }
+function enemyDmgMul(s) { const m = s.t / 60, L = lateMinutes(s); return (1 + CONFIG.dmgScalePerMin * m + CONFIG.late.dmg * L * L) * nightMul(s, 'dmg'); }
 
 // The Dusk Lord's arrival scatters the small fry: ordinary foes melt into the dark (no gems, no kills).
 // Elites, guardians and the magpie stay. A wave of violet rolls out over the field.
@@ -301,6 +305,10 @@ function spawnSystem(s, dt) {
     const type = pickEnemyType(s), e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
+  }
+  if (s.endless && nightMinute(s) > s.nightMin) {   // Ночь крепнет: it begins, then a toll at each full minute of it
+    if (++s.nightMin === 1) s.events.push('nightdeep');
+    s.events.push('nightgrow');
   }
   if (s.endless && s.t >= s.nextLord && !s.boss) {   // the Lord rises again every few minutes of Вечная ночь
     s.nextLord = s.t + CONFIG.endless.lordEvery;
@@ -2878,6 +2886,7 @@ function loadRun(json) {
   s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
+  if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
