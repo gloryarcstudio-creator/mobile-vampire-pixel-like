@@ -587,6 +587,18 @@ const META = {
   });
   check('Безлунье: ночь с первой минуты; Аскет: второго оружия нет, есть пятый предмет', trials.dark < trials.day * 0.75
     && trials.plain.newW > 0 && trials.plain.newP === 0 && trials.lone.newW === 0 && trials.lone.newP > 0, JSON.stringify(trials));
+  // a chest left off screen: a gold arrow at the edge points to it, and it goes once the chest is taken
+  const chestArrow = await game(async () => {
+    const g = window.__sr.game, c = document.getElementById('screen');
+    const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const gold = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 207 && d[i + 2] === 90) n++; return n; };
+    const keep = g.pickups.slice(); g.pickups.length = 0;
+    await frames(); const none = gold();
+    g.pickups.push({ kind: 'chest', x: g.hero.x, y: g.hero.y + 900 }); await frames(); const one = gold();
+    g.pickups.length = 0; g.pickups.push(...keep);
+    return { none, one };
+  });
+  check('стрелка к сундуку за краем экрана', chestArrow.none === 0 && chestArrow.one > 10, JSON.stringify(chestArrow));
   // Зеркало-двойник: one more arrow in a volley (and one more wolf) per level; the weapons already held get it too
   const twin = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, pas = { ...g.passives }, st = { ...g.stats };
