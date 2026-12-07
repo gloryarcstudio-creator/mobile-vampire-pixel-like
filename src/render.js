@@ -1930,7 +1930,7 @@ function createRenderer(canvas) {
     }
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
-      if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
+      if (f.gold || f.heal) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : '#ffd54a');   // gold picked up, health back
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
       else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;

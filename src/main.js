@@ -748,9 +748,8 @@ function showShop() {
   };
 }
 
-function showChoice() {
+function showChoice(fresh = !game.offer) {   // a reload shows the same cards again without the opening scene
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
-  const fresh = !game.offer;   // a reload shows the same cards again without the opening scene
   const choices = currentOffer(game);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
   persistRun();
@@ -1317,7 +1316,11 @@ function frame(now) {
       // let the level-up shockwave play out briefly before the cards appear
       if (burstT < 0) burstT = 0.35;
       burstT -= dt;
-      if (burstT <= 0) { burstT = -1; showChoice(); }
+      if (burstT <= 0) {
+        burstT = -1;
+        const fresh = !game.offer, i = plainOffer(game);   // only coins and bread on the cards: taken at once, no pause
+        if (i >= 0) { sfx.play(game.offer[i].kind === 'heal' ? 'heal' : 'coin'); takeOffer(game, i); handleEvents(); } else showChoice(fresh);
+      }
     } else if (game.omenOffer) {   // Знамения: the sky flashes, then the three omens
       if (burstT < 0) burstT = 0.6;
       burstT -= dt;
@@ -1354,4 +1357,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, CONFIG, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
+window.__sr = { get game() { return game; }, CONFIG, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };

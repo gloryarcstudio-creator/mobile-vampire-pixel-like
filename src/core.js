@@ -2730,6 +2730,16 @@ const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);
 const banishesLeft = s => Math.max(0, s.stats.banishes - s.banishesUsed);
 // evolutions and the last-resort heal can't be rerolled or banished (the bread beside boons can't be banished either)
 const offerTweakable = s => !!(s.offer && s.offer.some(c => c.kind !== 'heal') && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive' || c.kind === 'boon' || c.kind === 'heal'));
+// Сверх предела, late on: when the cards hold nothing but a handful of coins and the bread, there is nothing to weigh.
+// The run takes the bread if the hero has lost most of what it gives back, else the coins, and goes on without a pause.
+// Returns the card to take, or -1 when the choice is a real one
+function plainOffer(s) {
+  const o = currentOffer(s);
+  if (!o.length || !o.every(c => c.kind === 'heal' || (c.kind === 'boon' && BOONS[c.id].gold))) return -1;
+  const hi = o.findIndex(c => c.kind === 'heal'), gi = o.findIndex(c => c.kind === 'boon');
+  if (hi < 0 || gi < 0) return Math.max(hi, gi);
+  return s.hero.maxHp - s.hero.hp >= HEAL_OPTION.heal * 0.75 ? hi : gi;
+}
 function takeOffer(s, i) {
   const c = currentOffer(s)[i];
   if (!c) return false;
@@ -2791,7 +2801,11 @@ function describeChoice(c, s) {
 
 function applyUpgrade(s, c) {
   const h = s.hero;
-  if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
+  if (c.kind === 'heal') {
+    const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal);
+    if (h.hp > hp0) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+    return;
+  }
   if (c.kind === 'boon') {
     const b = BOONS[c.id];
     s.boons[c.id] = (s.boons[c.id] || 0) + 1;

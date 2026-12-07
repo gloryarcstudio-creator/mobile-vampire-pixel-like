@@ -7173,6 +7173,16 @@ const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);
 const banishesLeft = s => Math.max(0, s.stats.banishes - s.banishesUsed);
 // evolutions and the last-resort heal can't be rerolled or banished (the bread beside boons can't be banished either)
 const offerTweakable = s => !!(s.offer && s.offer.some(c => c.kind !== 'heal') && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive' || c.kind === 'boon' || c.kind === 'heal'));
+// Сверх предела, late on: when the cards hold nothing but a handful of coins and the bread, there is nothing to weigh.
+// The run takes the bread if the hero has lost most of what it gives back, else the coins, and goes on without a pause.
+// Returns the card to take, or -1 when the choice is a real one
+function plainOffer(s) {
+  const o = currentOffer(s);
+  if (!o.length || !o.every(c => c.kind === 'heal' || (c.kind === 'boon' && BOONS[c.id].gold))) return -1;
+  const hi = o.findIndex(c => c.kind === 'heal'), gi = o.findIndex(c => c.kind === 'boon');
+  if (hi < 0 || gi < 0) return Math.max(hi, gi);
+  return s.hero.maxHp - s.hero.hp >= HEAL_OPTION.heal * 0.75 ? hi : gi;
+}
 function takeOffer(s, i) {
   const c = currentOffer(s)[i];
   if (!c) return false;
@@ -7234,7 +7244,11 @@ function describeChoice(c, s) {
 
 function applyUpgrade(s, c) {
   const h = s.hero;
-  if (c.kind === 'heal') { h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal); return; }
+  if (c.kind === 'heal') {
+    const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + HEAL_OPTION.heal);
+    if (h.hp > hp0) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+    return;
+  }
   if (c.kind === 'boon') {
     const b = BOONS[c.id];
     s.boons[c.id] = (s.boons[c.id] || 0) + 1;
@@ -9459,7 +9473,7 @@ function createRenderer(canvas) {
     }
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
-      if (f.gold) digits(X(f.x), Y(f.y) - 12, f.v, '#ffd54a');
+      if (f.gold || f.heal) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : '#ffd54a');   // gold picked up, health back
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
       else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.v >= 30 ? '#ffd54a' : '#ffffff');   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;
@@ -11085,9 +11099,8 @@ function showShop() {
   };
 }
 
-function showChoice() {
+function showChoice(fresh = !game.offer) {   // a reload shows the same cards again without the opening scene
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
-  const fresh = !game.offer;   // a reload shows the same cards again without the opening scene
   const choices = currentOffer(game);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
   persistRun();
@@ -11654,7 +11667,11 @@ function frame(now) {
       // let the level-up shockwave play out briefly before the cards appear
       if (burstT < 0) burstT = 0.35;
       burstT -= dt;
-      if (burstT <= 0) { burstT = -1; showChoice(); }
+      if (burstT <= 0) {
+        burstT = -1;
+        const fresh = !game.offer, i = plainOffer(game);   // only coins and bread on the cards: taken at once, no pause
+        if (i >= 0) { sfx.play(game.offer[i].kind === 'heal' ? 'heal' : 'coin'); takeOffer(game, i); handleEvents(); } else showChoice(fresh);
+      }
     } else if (game.omenOffer) {   // Знамения: the sky flashes, then the three omens
       if (burstT < 0) burstT = 0.6;
       burstT -= dt;
@@ -11691,5 +11708,5 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, CONFIG, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
+window.__sr = { get game() { return game; }, CONFIG, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
 }</script>

@@ -156,6 +156,26 @@ const META = {
   check('сверх предела: дары вместо пустых карт (с четырёхлистником их три), хлеб последним, дар берётся',
     beyond.kinds === 'boon,boon,boon,heal' && beyond.badges === 3 && /на пределе/.test(beyond.sub) && tookN === 1 && (took.might > beyond.might || took.gold > beyond.gold || !took.boons.fury && !took.boons.purse),
     JSON.stringify({ beyond, took }));
+  // …and once every boon but the coins is full, a level brings the coins (or the bread, to a hurt hero) at once: no cards, no pause
+  const plain = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = { ...g.boons }, sleep = ms => new Promise(r => setTimeout(r, ms));
+    const over = () => !document.getElementById('overlay').hidden || document.querySelectorAll('.card').length > 0;
+    for (const id in S.BOONS) if (S.BOONS[id].max) g.boons[id] = S.BOONS[id].max;
+    g.offer = null; h.hp = h.maxHp;
+    const gold0 = g.gold; let seen = false;
+    g.pendingLevels = 1;
+    for (let i = 0; i < 30 && g.pendingLevels; i++) { await sleep(50); seen = seen || over(); }
+    const coins = { gold: g.gold - gold0, left: g.pendingLevels, seen };
+    h.hp = h.maxHp - 50; const hp0 = h.hp; seen = false;
+    g.pendingLevels = 1;
+    for (let i = 0; i < 30 && g.pendingLevels; i++) { await sleep(50); seen = seen || over(); }
+    const bread = { hp: Math.round(h.hp - hp0), left: g.pendingLevels, seen };
+    g.boons = keep; h.hp = h.maxHp;
+    return { coins, bread };
+  });
+  check('сверх предела: когда остались только монеты и хлеб, они берутся сами, без паузы (раненому хлеб)',
+    plain.coins.gold >= 20 && !plain.coins.left && !plain.coins.seen && plain.bread.hp >= 35 && plain.bread.hp <= 50 && !plain.bread.left && !plain.bread.seen,
+    JSON.stringify(plain));
 
   // Знамения: at 5:00 the sky gives a sign; of three omens the one taken stays to the end of the run
   await game(() => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = [300, 600]; g.omenN = 0; g.omenOffer = null; g.t = 299.9; });
