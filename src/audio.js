@@ -307,6 +307,7 @@ function createAudio() {
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
     freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
+    nav:     [40,  () => tone(1250, 1180, 0.03, 'triangle', 0.02)],   // the frame steps to another button: a soft tick
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
     banish:  [200, () => { tone(520, 70, 0.35, 'sawtooth', 0.035); tone(260, 40, 0.4, 'sine', 0.04, 0.05); }],
     slamup:  [600, () => { tone(70, 110, 1.0, 'sawtooth', 0.03); tone(55, 80, 1.0, 'square', 0.015); }],   // a guardian winds up
@@ -407,12 +408,22 @@ function createAudio() {
     if (vibeOn) buzz(60);
     return vibeOn;
   }
+  // a gamepad with a motor rumbles with the same setting (Chrome and Edge give pads a vibrationActuator)
+  function rumble(ms) {
+    try {
+      for (const g of (navigator.getGamepads ? navigator.getGamepads() : [])) {
+        const a = g && g.connected && g.vibrationActuator;
+        if (a && a.playEffect) { const r = a.playEffect('dual-rumble', { duration: ms * 1.5, strongMagnitude: Math.min(1, ms / 120), weakMagnitude: 0.6 }); if (r && r.catch) r.catch(() => {}); }
+      }
+    } catch (_) {}
+  }
   function buzz(ms) {
-    if (!vibeOn || !canVibe) return;
+    if (!vibeOn) return;
     const now = performance.now();
     if (now - lastBuzz.t < 250) return;
     lastBuzz.t = now;
-    try { navigator.vibrate(ms); } catch (_) {}
+    if (canVibe) try { navigator.vibrate(ms); } catch (_) {}
+    rumble(ms);
   }
 
   return { unlock, play, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; },

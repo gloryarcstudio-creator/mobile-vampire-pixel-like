@@ -1160,6 +1160,58 @@ const META = {
   await p.keyboard.press('Enter'); await wait(500);
   check('клавиатура: Enter на итогах начинает новый забег', await game(() => !!window.__sr.game && !window.__sr.game.over && window.__sr.game.t < 2 && document.getElementById('overlay').hidden));
 
+  // Геймпад: a stand-in pad (standard layout). The stick walks, A dashes, Start pauses and the frame sits on «Продолжить»,
+  // B resumes; on a level-up the frame starts on the first card, the D-pad moves it down and A takes the second card
+  await game(() => {
+    const btn = () => ({ pressed: false, value: 0, touched: false });
+    window.__pad = { connected: true, index: 0, id: 'Smoke pad', mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn), timestamp: 0,
+      vibrationActuator: { playEffect: () => { window.__rumble = (window.__rumble || 0) + 1; return Promise.resolve('complete'); } } };
+    Object.defineProperty(Navigator.prototype, 'getGamepads', { value: () => [window.__pad], configurable: true });
+    const g = window.__sr.game; g.god = true; g.xpNext = 1e9;
+  });
+  const padTap = async i => { await game(i => { window.__pad.buttons[i].pressed = true; }, i); await wait(90); await game(i => { window.__pad.buttons[i].pressed = false; }, i); await wait(90); };
+  const framed = () => game(() => { const e = document.querySelector('#panel .navf'); return e ? e.id || e.className.split(' ')[0] + (e.dataset.i || '') : null; });
+  const px0 = await game(() => window.__sr.game.hero.x);
+  await game(() => { window.__pad.axes[0] = 1; }); await wait(450); await game(() => { window.__pad.axes[0] = 0.12; }); await wait(250);   // a resting stick drifts a little
+  const px1 = await game(() => window.__sr.game.hero.x); await wait(250); const px2 = await game(() => window.__sr.game.hero.x);
+  await game(() => { window.__pad.axes[0] = 0; });
+  const pd0 = await game(() => window.__sr.game.dashes || 0);
+  await padTap(0); await wait(100);
+  const pd1 = await game(() => window.__sr.game.dashes || 0);
+  check('геймпад: стик ведёт героя, лёгкий увод стика не двигает, A делает рывок', px1 - px0 > 10 && Math.abs(px2 - px1) < 0.01 && pd1 === pd0 + 1, JSON.stringify({ px0, px1, px2, pd0, pd1 }));
+  await padTap(9);
+  const pp = { h2: await game(() => (document.querySelector('#panel h2') || {}).textContent), f: await framed() };
+  await padTap(13); pp.down = await framed();
+  await padTap(1); pp.back = await game(() => document.getElementById('overlay').hidden);
+  check('геймпад: Start ставит паузу с рамкой на «Продолжить», крестовина ведёт рамку, B возвращает в бой', pp.h2 === 'Пауза' && pp.f === 'resumeBtn' && pp.down && pp.down !== 'resumeBtn' && pp.back, JSON.stringify(pp));
+  await game(() => { window.__sr.game.pendingLevels = 1; });
+  for (let i = 0; i < 30 && !(await game(() => document.querySelectorAll('.card').length > 0)); i++) await wait(100);
+  await wait(450);
+  const pc = { first: await framed(), pick: await game(() => window.__sr.game.offer[1]) };
+  await padTap(13); pc.down = await framed();
+  await padTap(0); await wait(150);
+  pc.after = await game(pick => { const g = window.__sr.game;
+    return { offer: !!g.offer, open: !document.getElementById('overlay').hidden,
+      got: pick.kind === 'weapon' ? g.weapons.some(w => w.id === pick.id && w.level === pick.level) : pick.kind === 'passive' ? g.passives[pick.id] === pick.level : true }; }, pc.pick);
+  check('геймпад: на новом уровне рамка на первой карточке, вниз и A берут вторую', pc.first === 'card0' && pc.down === 'card1' && !pc.after.offer && !pc.after.open && pc.after.got, JSON.stringify(pc));
+  // the arrows and Enter on the results and in the menu; Esc goes back
+  await game(() => { const g = window.__sr.game; g.god = false; g.hero.hp = 0; window.__pad.connected = false; });
+  for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(150);
+  await p.mouse.click(5, 5);   // a click hides the frame: the first arrow only shows it again
+  const ka = { hid: await framed() };
+  await p.keyboard.press('ArrowDown'); ka.first = await framed();
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowRight'); ka.down = await framed();
+  await p.keyboard.press('Enter'); await wait(300);
+  ka.menu = await game(() => !!document.getElementById('startBtn'));
+  ka.start = await framed();   // the frame moves on to the menu by itself, onto «В бой»
+  await p.keyboard.press('Enter'); await wait(300);
+  ka.heroes = await game(() => ({ h2: (document.querySelector('#panel h2') || {}).textContent, f: (document.querySelector('#panel .navf') || {}).className }));
+  await p.keyboard.press('Escape'); await wait(300);
+  ka.back = await game(() => !!document.getElementById('startBtn'));
+  await p.mouse.click(5, 5); ka.off = await framed();
+  check('стрелки водят рамку: на итогах с «Ещё раз» на «В меню», в меню на «В бой», Enter жмёт, Esc назад, касание прячет рамку',
+    ka.hid === null && ka.first === 'againBtn' && ka.down === 'menuBtn' && ka.menu && ka.start === 'startBtn' && ka.heroes.h2 === 'В бой' && /pick/.test(ka.heroes.f) && ka.back && ka.off === null, JSON.stringify(ka));
+
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();
   console.log(failed ? `\nНе прошло проверок: ${failed}` : '\nВсе проверки прошли');

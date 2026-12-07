@@ -13,20 +13,128 @@ const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
 // Клавиатура: on a computer the panels answer keys too. 1–4 take a card (level, chest, omen, the trader's wares),
 // R rerolls, B banishes, any of them skips a chest's opening scene; Enter on the results starts the next run.
-// The keys press the same buttons a finger would, so a card still guarded for a moment does not answer yet
+// The keys press the same buttons a finger would, so a card still guarded for a moment does not answer yet.
+// Arrows move a golden frame between the buttons of any menu or panel, Enter presses the framed one, Esc goes back
+const ARROWS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
 window.addEventListener('keydown', e => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.repeat && !(ARROWS[e.code] && mode === 'menu')) return;   // a held arrow runs down a long list; a key held from the run does nothing
   const press = id => { const b = $(id); if (b && !b.disabled && b.offsetParent) { b.click(); e.preventDefault(); } };
-  const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+  const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code), enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+  if (mode === 'play' || mode === 'dying') return;
+  if (ARROWS[e.code]) { navMove(ARROWS[e.code]); e.preventDefault(); return; }
   if (mode === 'choice' || mode === 'shop') {
     const fx = $('chestFx');
-    if (fx && !fx.classList.contains('done') && (n || e.code === 'Enter' || e.code === 'Space')) { fx.click(); e.preventDefault(); return; }
+    if (fx && !fx.classList.contains('done') && (n || enter || e.code === 'Space')) { fx.click(); e.preventDefault(); return; }
     if (n) { const b = document.querySelectorAll('#panel .card')[+n[1] - 1]; if (b && !b.disabled) { b.click(); e.preventDefault(); } }
     else if (e.code === 'KeyR') press('rerollBtn');
     else if (e.code === 'KeyB') press('banishBtn');
     else if (e.code === 'Escape' && mode === 'shop') press('leaveBtn');
-  } else if (mode === 'over' && e.code === 'Enter') press('againBtn');
+  } else if (e.code === 'Escape' && mode === 'menu') { if (navBack()) e.preventDefault(); }
+  if (enter) {
+    if (nav.on && navPress()) e.preventDefault();
+    else if (mode === 'over') press('againBtn');
+    else { nav.on = true; navCheck(); e.preventDefault(); }   // the first Enter only shows the frame: no card is taken blind
+  }
 });
+
+// the frame (Геймпад и стрелки). It lives on a button of the open panel and comes back to the same button when the panel
+// is drawn again (a purchase, a tab, a reroll). It shows after an arrow, Enter or a gamepad and hides at a touch or a click
+const nav = { el: null, key: '', on: false, x: 0, y: 0, cls: '' };
+const navItems = () => $('overlay').hidden ? [] : [...$('panel').querySelectorAll('button')].filter(b => b.offsetParent);
+const navKeyOf = b => b.id ? '#' + b.id : `${b.className.split(' ')[0]}|${b.dataset.id ?? b.dataset.i ?? b.dataset.opt ?? b.dataset.tab ?? b.textContent.trim()}`;
+const navLive = b => b && b.isConnected && b.offsetParent && !$('overlay').hidden;
+function navSet(b) {
+  if (nav.el && nav.el !== b) nav.el.classList.remove('navf');
+  nav.el = b;
+  if (!b) return;
+  const r = b.getBoundingClientRect();
+  nav.key = navKeyOf(b); nav.x = r.left + r.width / 2; nav.y = r.top + r.height / 2; nav.cls = $('panel').className;
+  b.classList.add('navf');
+  (b.closest('.hrow,.srow') || b).scrollIntoView({ block: 'nearest', inline: 'nearest' });   // a hero's «Играть» brings the whole row in sight
+}
+function navOff() { nav.on = false; if (nav.el) nav.el.classList.remove('navf'); nav.el = null; }
+// where the frame starts on a fresh panel: the first card, «Продолжить», «В бой», the picked hero's «Играть», «Ещё раз»
+const NAV_FIRST = ['.card', '#contBtn', '#startBtn', '#resumeBtn', '#againBtn', '.sel .pick', '.pick'];
+function navDefault(items) {
+  for (const q of NAV_FIRST) { const b = items.find(x => x.matches(q)); if (b) return b; }
+  return items.find(x => x.classList.contains('btn') && !x.classList.contains('ghost')) || items[0] || null;
+}
+function navCheck() {
+  if (!nav.on || mode === 'play' || mode === 'dying') return;
+  if (navLive(nav.el)) { nav.el.classList.add('navf'); return; }
+  const items = navItems();
+  if (!items.length) { nav.el = null; return; }
+  const same = $('panel').className === nav.cls && nav.key;
+  let b = same && items.find(x => navKeyOf(x) === nav.key);
+  if (!b && same) {   // the same panel drawn anew without that button: the nearest one
+    let bd = Infinity;
+    for (const x of items) { const r = x.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - nav.x, r.top + r.height / 2 - nav.y); if (d < bd) { bd = d; b = x; } }
+  }
+  navSet(b || navDefault(items));
+}
+const NAV_DIR = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
+function navMove(d) {
+  const was = nav.on;
+  nav.on = true;
+  if (!was || !navLive(nav.el)) { nav.el = null; navCheck(); return; }   // the first push only shows the frame
+  const [dx, dy] = NAV_DIR[d], r = nav.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bs = Infinity;
+  for (const b of navItems()) {
+    if (b === nav.el) continue;
+    const q = b.getBoundingClientRect(), ox = q.left + q.width / 2 - cx, oy = q.top + q.height / 2 - cy;
+    const along = ox * dx + oy * dy, side = Math.abs(ox * dy - oy * dx);
+    if (along < 6) continue;
+    const sc = along + side * 2.5;
+    if (sc < bs) { bs = sc; best = b; }
+  }
+  if (best) { navSet(best); sfx.play('nav'); }
+}
+function navPress() {
+  const fx = $('chestFx');
+  if ((mode === 'choice' || mode === 'shop') && fx && !fx.classList.contains('done')) { fx.click(); return true; }
+  navCheck();
+  if (!navLive(nav.el)) return false;
+  if (!nav.el.disabled) nav.el.click();
+  return true;
+}
+// Esc or B: the panel's «Назад»/«Готово», the trader's «Уйти», the pause's «Продолжить»
+function navBack() {
+  const ids = mode === 'pause' ? ['resumeBtn'] : mode === 'shop' ? ['leaveBtn'] : [];
+  const b = ids.length ? $(ids[0]) : [...$('panel').querySelectorAll('[id$="Back"]')].filter(x => x.offsetParent).pop();
+  if (!b || !b.offsetParent || b.disabled) return false;
+  b.click(); return true;
+}
+window.addEventListener('pointerdown', navOff, true);
+
+// Геймпад: in the run the stick walks (input.js), A, RB or RT dash, Start or Select pause. In the panels the D-pad or the
+// stick moves the frame, A presses, B goes back, X rerolls, Y banishes, Start leaves the pause
+let padHello = false;
+function padTick(dt) {
+  const p = input.poll(dt);
+  if (!p) return;
+  if (!p.down.length && !p.step) return;
+  if (!padHello) {   // once a page: what the buttons do
+    padHello = true; sfx.unlock();
+    toasts.push(`<img src="${icon('iPad')}" alt=""><span><b>Геймпад</b><i>Стик ходит, A рывок, Start пауза. В меню крестовина и A</i></span>`);
+    if (!toastBusy) nextToast();
+  }
+  const has = i => p.down.includes(i);
+  nav.on = true;   // whoever plays with a pad sees the frame on every panel that opens
+  if (mode === 'play') {
+    if (has(0) || has(5) || has(7)) input.pressDash();
+    if (has(9) || has(8)) showPause();
+    return;
+  }
+  if (mode === 'dying') return;
+  if (p.step) navMove(p.step);
+  if (has(0)) navPress();
+  else if (has(1)) navBack();
+  else if (has(2)) { const b = $('rerollBtn'); if (b && !b.disabled && b.offsetParent) b.click(); }
+  else if (has(3)) { const b = $('banishBtn'); if (b && !b.disabled && b.offsetParent) b.click(); }
+  else if (has(9)) { if (mode === 'pause') resume(); else if (mode === 'menu' || mode === 'over') navPress(); }
+  navCheck();
+}
 
 const STEP = 1 / 60;
 
@@ -120,7 +228,7 @@ function openPanel(html, cls = '') {
   $('panel').innerHTML = html;
   $('overlay').hidden = false;
 }
-function closePanel() { $('overlay').hidden = true; $('panel').innerHTML = ''; }
+function closePanel() { $('overlay').hidden = true; $('panel').innerHTML = ''; if (nav.el) nav.el.classList.remove('navf'); nav.el = null; nav.key = ''; }   // the next panel starts its frame afresh
 
 const onOff = v => v ? 'вкл' : 'выкл';
 const soundLabel = () => 'Звук: ' + onOff(sfx.on);
@@ -225,6 +333,7 @@ const shopDot = () => canShop() ? '<span class="dot" aria-label="есть что
 function showHelp(back) {
   const rows = [
     ['iHaste', 'Ходи, ведя пальцем в любом месте экрана. На компьютере WASD или стрелки, Esc ставит паузу.'],
+    ['iPad', 'Геймпад: стик или крестовина ходят, A делает рывок, Start ставит паузу. В меню крестовина водит рамку, A нажимает, B возвращает.'],
     ['iBolt', 'Оружие бьёт само. Твоё дело уворачиваться и не давать толпе зажать тебя.'],
     ['gemBlue', 'Кристаллы дают опыт. На новом уровне выбери одно из трёх улучшений. Слотов 4 под оружие и 4 под предметы.'],
     ['chest', 'Элита и стражи роняют сундуки. Оружие на максимуме и нужный предмет: сундук предложит эволюцию.'],
@@ -486,7 +595,7 @@ function showSettings(back) {
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
       <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
     </div>
-    ${sfx.canVibe ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
+    ${sfx.canVibe || input.padSeen ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
     <p class="bsec">Управление</p>
     <div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>
     ${optBtn('dashLeft')}
@@ -506,7 +615,7 @@ function showSettings(back) {
     else opts[k] = !opts[k];
     saveOpts(); sfx.play('gem'); showSettings(back);
   });
-  if (sfx.canVibe) $('vibeBtn').onclick = () => { sfx.toggleVibe(); $('vibeBtn').textContent = vibeLabel(); };
+  if ($('vibeBtn')) $('vibeBtn').onclick = () => { sfx.toggleVibe(); $('vibeBtn').textContent = vibeLabel(); };
   $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); showSettings(back); };
   $('tipsReset').onclick = () => {
     meta.tips = []; meta.tipsOff = false; saveMeta();
@@ -1312,6 +1421,8 @@ function frame(now) {
   last = now;
   const pa = PERF && performance.now();
   let dim = 0;
+  padTick(dt);
+  navCheck();
   if (mode === 'play') {
     acc += dt;
     const mv = input.get();
