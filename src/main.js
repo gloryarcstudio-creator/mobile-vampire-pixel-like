@@ -11,6 +11,22 @@ try {
 } catch (_) { /* no canvas export: the browser keeps its default icon */ }
 const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
+// Клавиатура: on a computer the panels answer keys too. 1–4 take a card (level, chest, omen, the trader's wares),
+// R rerolls, B banishes, any of them skips a chest's opening scene; Enter on the results starts the next run.
+// The keys press the same buttons a finger would, so a card still guarded for a moment does not answer yet
+window.addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const press = id => { const b = $(id); if (b && !b.disabled && b.offsetParent) { b.click(); e.preventDefault(); } };
+  const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+  if (mode === 'choice' || mode === 'shop') {
+    const fx = $('chestFx');
+    if (fx && !fx.classList.contains('done') && (n || e.code === 'Enter' || e.code === 'Space')) { fx.click(); e.preventDefault(); return; }
+    if (n) { const b = document.querySelectorAll('#panel .card')[+n[1] - 1]; if (b && !b.disabled) { b.click(); e.preventDefault(); } }
+    else if (e.code === 'KeyR') press('rerollBtn');
+    else if (e.code === 'KeyB') press('banishBtn');
+    else if (e.code === 'Escape' && mode === 'shop') press('leaveBtn');
+  } else if (mode === 'over' && e.code === 'Enter') press('againBtn');
+});
 
 const STEP = 1 / 60;
 
@@ -771,6 +787,7 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
   let banishing = false;
   const take = (i) => {
     if (!takeOffer(game, i)) return;
+    input.takeDash();   // a Space that skipped the chest scene is not a dash
     closePanel();
     mode = 'play';
     last = performance.now();

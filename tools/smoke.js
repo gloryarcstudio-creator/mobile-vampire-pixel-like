@@ -1116,6 +1116,18 @@ const META = {
   // asks again), and it is banked like a fall: the results screen, the night's gold, the chronicle
   await p.reload(); await wait(500); await noOmens();
   await p.tap('#startBtn'); await wait(250); await p.tap('.hrow.sel .pick'); await wait(400);
+  // Клавиатура: on a computer R rerolls the cards and 1–4 take one
+  await game(() => { const g = window.__sr.game; g.god = true; g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 }); });
+  for (let i = 0; i < 30 && !(await game(() => document.querySelectorAll('.card').length > 0)); i++) await wait(100);
+  await wait(450);   // the cards are guarded for a moment, keys too
+  const kb0 = await game(() => window.__sr.game.offer.map(c => c.id).join());
+  await p.keyboard.press('KeyR'); await wait(450);
+  const kb1 = await game(() => ({ ids: window.__sr.game.offer.map(c => c.id).join(), used: window.__sr.game.rerollsUsed, pick: window.__sr.game.offer[1] }));
+  await p.keyboard.press('Digit2'); await wait(300);
+  const kb2 = await game(pick => { const g = window.__sr.game;
+    return { offer: !!g.offer, pend: g.pendingLevels, open: !document.getElementById('overlay').hidden,
+      got: pick.kind === 'weapon' ? g.weapons.some(w => w.id === pick.id && w.level === pick.level) : pick.kind === 'passive' ? g.passives[pick.id] === pick.level : true }; }, kb1.pick);
+  check('клавиатура: R перебрасывает карточки, 2 берёт вторую', kb1.used === 1 && kb1.ids !== kb0 && !kb2.offer && kb2.pend === 0 && !kb2.open && kb2.got, JSON.stringify({ kb0, kb1, kb2 }));
   await game(() => { const g = window.__sr.game; g.god = true; g.xpNext = 1e9; g.pendingLevels = 0; g.t = 900; g.won = true; });
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('nightBtn'))); i++) await wait(250);
   await p.tap('#nightBtn'); await wait(300);
@@ -1145,6 +1157,8 @@ const META = {
   check('«Завершить ночь»: второе нажатие кончает ночь экраном итогов, золото ночи и Летопись засчитаны',
     endLabel === 'Завершить ночь' && !endAsk.over && /Точно/.test(endAsk.txt) && ended.h2 === 'Ночь позади' && ended.again && !ended.run && ended.meta.gold >= nightGold + 40 && ended.meta.runs[0].r === 'night',
     JSON.stringify({ endLabel, endAsk, h2: ended.h2, again: ended.again, run: ended.run, nightGold, gold: ended.meta.gold, r: ended.meta.runs[0] && ended.meta.runs[0].r }));
+  await p.keyboard.press('Enter'); await wait(500);
+  check('клавиатура: Enter на итогах начинает новый забег', await game(() => !!window.__sr.game && !window.__sr.game.over && window.__sr.game.t < 2 && document.getElementById('overlay').hidden));
 
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();

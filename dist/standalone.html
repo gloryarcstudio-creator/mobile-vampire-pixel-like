@@ -188,6 +188,10 @@ h2.dead{color:var(--red)}
 .card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;row-gap:3px;align-items:center;text-align:left;width:100%;padding:12px;border:3px solid var(--edge);background:var(--stone2);box-shadow:inset 0 0 0 2px #4a3a7a;color:var(--ink);font:inherit;cursor:pointer}
 .card:hover,.card:active{box-shadow:inset 0 0 0 2px var(--gold);background:#3a2a66}
 .card:disabled{opacity:.7}
+/* Клавиатура: on a computer each card shows the number key that takes it */
+.cards{counter-reset:card}
+.card{position:relative;counter-increment:card}
+@media (hover:hover) and (pointer:fine){.cards .card::before{content:counter(card);position:absolute;left:5px;top:5px;z-index:1;min-width:14px;padding:3px 2px 2px;background:var(--edge);color:var(--mute);font:8px/1 "Press Start 2P",monospace;text-align:center;box-shadow:inset 0 0 0 1px #4a3a7a}}
 .card img{grid-row:1/3;width:48px;height:48px;image-rendering:pixelated;object-fit:contain;background:var(--edge);padding:6px}
 .cname{font-weight:700;font-size:17px;color:var(--gold)}
 .badge{font:8px/1 "Press Start 2P",monospace;padding:4px 5px;background:var(--edge);color:var(--mute);white-space:nowrap}
@@ -10363,6 +10367,22 @@ try {
 } catch (_) { /* no canvas export: the browser keeps its default icon */ }
 const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
+// Клавиатура: on a computer the panels answer keys too. 1–4 take a card (level, chest, omen, the trader's wares),
+// R rerolls, B banishes, any of them skips a chest's opening scene; Enter on the results starts the next run.
+// The keys press the same buttons a finger would, so a card still guarded for a moment does not answer yet
+window.addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const press = id => { const b = $(id); if (b && !b.disabled && b.offsetParent) { b.click(); e.preventDefault(); } };
+  const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+  if (mode === 'choice' || mode === 'shop') {
+    const fx = $('chestFx');
+    if (fx && !fx.classList.contains('done') && (n || e.code === 'Enter' || e.code === 'Space')) { fx.click(); e.preventDefault(); return; }
+    if (n) { const b = document.querySelectorAll('#panel .card')[+n[1] - 1]; if (b && !b.disabled) { b.click(); e.preventDefault(); } }
+    else if (e.code === 'KeyR') press('rerollBtn');
+    else if (e.code === 'KeyB') press('banishBtn');
+    else if (e.code === 'Escape' && mode === 'shop') press('leaveBtn');
+  } else if (mode === 'over' && e.code === 'Enter') press('againBtn');
+});
 
 const STEP = 1 / 60;
 
@@ -11123,6 +11143,7 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
   let banishing = false;
   const take = (i) => {
     if (!takeOffer(game, i)) return;
+    input.takeDash();   // a Space that skipped the chest scene is not a dash
     closePanel();
     mode = 'play';
     last = performance.now();
