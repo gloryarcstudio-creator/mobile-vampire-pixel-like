@@ -10,6 +10,9 @@ function buildSprite(pixels) {
   };
 }
 
+// edge arrows to finds left off screen: the arrow's colour per pickup kind (the sprite of the same name sits beside it)
+const FIND_ARROW = { chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff' };
+
 function createRenderer(canvas) {
   // The visible canvas IS the low-res buffer; CSS upscales it by an exact integer with
   // image-rendering: pixelated, so there is no full-screen blit at device resolution.
@@ -2009,12 +2012,20 @@ function createRenderer(canvas) {
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 16);
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
-    if (!s.over) {   // up to two chests left behind off screen: a gold arrow with the chest beside it, nearest first
-      const h = s.hero, far = [];
-      for (const p of s.pickups) if (p.kind === 'chest') far.push(p);
-      far.sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y));
-      let shown = 0;
-      for (const p of far) { if (shown >= 2) break; if (edgeArrow(p.x, p.y, '#ffcf5a', 30, 'chest')) shown++; }
+    if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
+      const h = s.hero, near = Math.max(W, H) * 2, far = [];
+      for (const p of s.pickups) {
+        const col = FIND_ARROW[p.kind]; if (!col) continue;
+        const d = Math.hypot(X(p.x) - X(h.x), Y(p.y) - Y(h.y));
+        if (p.kind === 'chest' || d < near) far.push({ p, col, d: p.kind === 'chest' ? d - 1e6 : d });   // chests first
+      }
+      far.sort((a, b) => a.d - b.d);
+      let chests = 0, shown = 0;
+      for (const { p, col } of far) {
+        if (shown >= 3) break;
+        if (p.kind === 'chest' && chests >= 2) continue;
+        if (edgeArrow(p.x, p.y, col, 30, p.kind)) { shown++; if (p.kind === 'chest') chests++; }
+      }
     }
     if (dim > 0) { l.fillStyle = `rgba(30,4,16,${dim * 0.6})`; l.fillRect(0, 0, W, H); }
 
