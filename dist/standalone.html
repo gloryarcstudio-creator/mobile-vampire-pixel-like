@@ -336,6 +336,17 @@ h2.dead{color:var(--red)}
 .buy{min-width:64px;min-height:44px;border:2px solid var(--edge);background:var(--gold);color:#2a1606;font:10px/1 "Press Start 2P",monospace;box-shadow:inset 0 -3px 0 var(--gold2);cursor:pointer}
 .buy:disabled{background:var(--stone2);color:var(--mute);box-shadow:none;cursor:default}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:10px 0 6px;border:2px solid var(--edge);background:var(--edge)}
+.seg.three{grid-template-columns:1fr 1fr 1fr}
+.evo{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:4px;text-align:left}
+.evo li{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto auto;gap:6px;align-items:center;background:var(--edge);padding:5px 8px}
+.evo li.ok{box-shadow:inset 0 0 0 1px var(--gold)}
+.evo img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
+.evo img.off{opacity:.35;filter:grayscale(1)}
+.evo span{display:grid;gap:2px;min-width:0}
+.evo span b{font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evo span i{font-style:normal;font-size:12px;color:var(--mute)}
+.evo li.ok span i{color:var(--gold)}
+.evo em{font-style:normal;color:var(--mute);font-size:12px}
 .seg button{min-height:40px;border:0;background:var(--stone2);color:var(--mute);font:10px/1 "Press Start 2P",monospace;cursor:pointer}
 .seg button[aria-selected="true"]{background:#4a3a7a;color:var(--gold);box-shadow:inset 0 -3px 0 var(--gold)}
 .hstats{list-style:none;margin:4px 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px;text-align:left}
@@ -12004,11 +12015,12 @@ function showPause() {
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
     ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
     ${game.omens.length ? `<p class="sub chal omens">Знамения: ${game.omens.map(id => OMENS[id].name).join(', ')}</p>` : ''}
-    <div class="seg" role="tablist">
+    <div class="seg three" role="tablist">
       <button role="tab" data-tab="dmg" aria-selected="${pauseTab === 'dmg'}">Урон</button>
+      <button role="tab" data-tab="evo" aria-selected="${pauseTab === 'evo'}">Эволюции</button>
       <button role="tab" data-tab="hero" aria-selected="${pauseTab === 'hero'}">Герой</button>
     </div>
-    <div id="pauseTab">${pauseTab === 'hero' ? heroStats() : damageList()}</div>
+    <div id="pauseTab">${pauseTabHtml()}</div>
     <button class="btn" id="resumeBtn">Продолжить</button>
     <div class="row2">
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
@@ -12034,10 +12046,31 @@ function showPause() {
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
     pauseTab = b.dataset.tab; sfx.play('gem');
     document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-    $('pauseTab').innerHTML = pauseTab === 'hero' ? heroStats() : damageList();
+    $('pauseTab').innerHTML = pauseTabHtml();
   });
 }
 let pauseTab = 'dmg';
+const pauseTabHtml = () => pauseTab === 'hero' ? heroStats() : pauseTab === 'evo' ? evoList() : damageList();
+// Эволюции: each weapon in hand with what it still lacks to be reborn: its top level, and the item from its recipe (lit
+// once in the bag, with a word when the item slots are full); what it turns into stays dark until made once. A weapon
+// with both waits for the next chest. Above, how many weapon and item slots are taken
+function evoList() {
+  const known = evolutionsKnown(meta), wMax = chMod(game, 'weapons', CONFIG.maxWeapons, Math.min);
+  const pMax = CONFIG.maxPassives + chMod(game, 'passives', 0, (x, v) => x + v);
+  const pCount = Object.keys(game.passives).filter(id => !PASSIVES[id].free).length;
+  const rows = game.weapons.map(w => {
+    const W = WEAPONS[w.id];
+    if (W.evolved) return `<li class="ok"><img src="${icon(W.icon)}" alt=""><span><b>${W.name}</b><i>Уже переродилось</i></span></li>`;
+    const evId = Object.keys(WEAPONS_EVOLVED).find(k => WEAPONS_EVOLVED[k].from === w.id), E = WEAPONS_EVOLVED[evId];
+    if (!E) return `<li><img src="${icon(W.icon)}" alt=""><span><b>${W.name}</b><i>Не перерождается</i></span></li>`;
+    const P = PASSIVES[E.needs], maxed = w.level >= W.max, has = !!game.passives[E.needs], ready = maxed && has;
+    const lacks = [!maxed && `уровень ${w.level} из ${W.max}`, !has && `нужен «${P.name}»${pCount >= pMax && !P.free ? ', но места под предметы нет' : ''}`].filter(Boolean);
+    return `<li class="${ready ? 'ok' : ''}"><img src="${icon(W.icon)}" alt=""><span><b>${W.name}</b><i>${ready ? 'Готово: переродится в ближайшем сундуке' : lacks.join(' · ')}</i></span>`
+      + `<img class="${has ? '' : 'off'}" src="${icon(P.icon)}" alt="${P.name}" title="${P.name}"><em>→</em>`
+      + `<img src="${armPic(evId, !known.includes(evId), 2)}" alt="${known.includes(evId) ? E.name : '???'}" title="${known.includes(evId) ? E.name : '???'}"></li>`;
+  }).join('');
+  return `<p class="lbl">Оружие ${game.weapons.length} из ${wMax} · предметы ${pCount} из ${pMax}</p><ul class="evo">${rows}</ul>`;
+}
 // what the hero's stats add up to right now: shrine, hero, items and challenges together
 function heroStats() {
   const g = game, st = g.stats;

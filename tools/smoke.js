@@ -208,6 +208,22 @@ const META = {
   await p.tap('.seg button[data-tab="hero"]'); await wait(200);
   check('пауза: характеристики героя', await game(() => document.querySelectorAll('.hstats li').length >= 10));
   check('пауза: шанс четвёртой карточки в характеристиках', await game(() => [...document.querySelectorAll('.hstats li')].some(li => /Удача/.test(li.textContent) && /100%/.test(li.textContent))));
+  // Эволюции: a row for each weapon in hand under the slots taken; a weapon at its top level with its item says it is ready,
+  // one without them says what it lacks (the run itself is put back as it was)
+  await p.tap('.seg button[data-tab="evo"]'); await wait(200);
+  const evo = await game(() => {
+    const g = window.__sr.game, out = { rows: document.querySelectorAll('#pauseTab .evo li').length === g.weapons.length,
+      slots: /Оружие \d из \d · предметы \d из \d/.test((document.querySelector('#pauseTab .lbl') || {}).textContent || '') };
+    const ws = g.weapons.slice(), ps = { ...g.passives };
+    g.weapons.length = 0; g.weapons.push({ id: 'bolt', level: 7, cd: 0 }); g.passives = { tome: 1 };
+    out.ready = /Готово/.test(evoList());
+    g.weapons[0].level = 3; g.passives = {}; const t = evoList();
+    out.lacks = /уровень 3 из 7/.test(t) && /нужен «Песочные часы»/.test(t) && /class="off"/.test(t);
+    g.weapons.length = 0; g.weapons.push(...ws); g.passives = ps;
+    return out;
+  });
+  check('пауза: вкладка эволюций (строка на оружие, слоты, «готово» и чего не хватает)', evo.rows && evo.slots && evo.ready && evo.lacks, JSON.stringify(evo));
+  await p.tap('.seg button[data-tab="dmg"]'); await wait(150);
   await p.reload(); await wait(500); await noOmens();
   check('сохранённый забег в меню', await game(() => !!document.getElementById('contBtn')));
   await p.tap('#contBtn'); await wait(400); await p.tap('#resumeBtn'); await wait(400);
