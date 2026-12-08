@@ -815,6 +815,25 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Звёздная поступь: a trail of twinkling stars on the ground behind the hero, the hurting area a faint pool under each
+    // (pale blue; violet-white, wider and denser for the Млечный путь); they flare up on landing and dim out at the end
+    for (const p of s.projectiles) {
+      if (p.kind !== 'star' || p.life <= 0) continue;
+      const cx = X(p.x), cy = Y(p.y);
+      if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+      const age = p.maxLife - p.life, a = Math.min(1, p.life / 0.6), tw = 0.5 + 0.5 * Math.sin(s.t * 9 + p.seed * 40);
+      l.globalCompositeOperation = 'lighter';
+      glow(cx, cy, p.R * PPU * 0.9, p.gold ? 'rgba(170,120,255,A)' : 'rgba(110,180,255,A)', a * (0.26 + (age < 0.15 ? 0.3 : 0)));
+      l.globalCompositeOperation = 'source-over';
+      const k = (age < 0.12 ? 4 : tw > 0.7 ? 3 : 2) + (p.gold ? 1 : 0), ox = Math.round((p.seed - 0.5) * p.R * PPU * 0.8), x = Math.round(cx + ox), y = Math.round(cy);
+      l.globalAlpha = a;
+      l.fillStyle = p.gold ? '#c9a2ff' : '#8fd0ff';
+      l.fillRect(x - k, y, 2 * k + 1, 1); l.fillRect(x, y - k, 1, 2 * k + 1);
+      l.fillStyle = '#ffffff'; l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);   // a white heart to the star
+      if (p.gold) { const x2 = Math.round(cx - ox * 0.7), y2 = y + (p.seed > 0.5 ? 3 : -3); l.fillStyle = tw > 0.5 ? '#ffffff' : '#e3d2ff'; l.fillRect(x2, y2, 1, 1); }   // the river is thicker with stars
+      l.globalAlpha = 1;
+    }
+
     // runes traced on the ground: drawn in over a moment (dim until armed), then they glow and pulse
     for (const p of s.projectiles) {
       if (p.kind !== 'rune') continue;
@@ -1693,6 +1712,7 @@ function createRenderer(canvas) {
           else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
           else if (p.kind === 'idol') light(X(p.x), Y(p.y) - 5, p.gold ? 16 : 13, p.flash > 0 ? 0.6 : 0.3);   // the embers in its eyes
           else if (p.kind === 'dart') light(X(p.x), Y(p.y), 8, 0.3);
+          else if (p.kind === 'star') light(X(p.x), Y(p.y), p.R * PPU * 0.9, 0.22 * Math.min(1, p.life / 0.6));
           else light(X(p.x), Y(p.y), 10, 0.35);
         }
         for (const f of s.fx) {

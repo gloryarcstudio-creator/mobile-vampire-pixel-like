@@ -342,6 +342,39 @@ const META = {
     idol.a.quiet === 0 && idol.a.up === 1 + extra && idol.a.shots >= 2 && idol.a.hurt >= 15 && idol.a.falls === idol.a.up && idol.a.left === 0
       && idol.b.quiet === 0 && idol.b.up === 3 + extra && idol.b.fan >= 9 && idol.b.hurt > idol.a.hurt && idol.b.falls === idol.b.up && idol.b.left === 0,
     JSON.stringify({ idol, extra }));
+  // Звёздная поступь: standing still lays no stars; walking lays one every few steps behind the hero, and a foe on the
+  // trail is stung once a tick (not once per star). Млечный путь: a wider, longer trail that also slows the foe
+  const stride = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, crit = g.stats.crit;
+    const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number')), hx = h.x, hy = h.y;   // the clock goes back after
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.stats.crit = -1;
+    const run = id => {
+      g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      const stars = () => g.projectiles.filter(p => p.kind === 'star' && p.life > 0);
+      for (let i = 0; i < 30; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const still = stars().length, x0 = h.x;
+      for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 1, y: 0 });
+      const walked = stars().length, back = stars().every(p => p.x <= h.x + 0.01 && p.x >= x0 - 1);
+      const p0 = stars()[0], e = S.spawnEnemy(g, 'troll', p0.x, p0.y - 4); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
+      let hits = 0, slowed = false;
+      for (let i = 0; i < 30; i++) {
+        e.x = p0.x; e.y = p0.y - 4; e.kbx = e.kby = 0;
+        const hp = e.hp; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (e.hp < hp) hits++; slowed ||= e.slowT > 0;
+      }
+      e.dead = true;
+      const out = { still, walked, back, hits, hurt: 1e4 - e.hp, slowed, life: p0.maxLife, R: p0.R };
+      g.projectiles.length = 0; return out;
+    };
+    const a = run('stride'), b = run('milky');
+    g.weapons.length = 0; g.weapons.push(...keep); g.stats.crit = crit;
+    Object.assign(g, nums); g.spawnAcc = acc; h.x = hx; h.y = hy; g.events.length = 0;
+    return { a, b };
+  });
+  check('Звёздная поступь: стоишь, звёзд нет; идёшь, позади тропа; враг на ней жалится раз в такт, а не от каждой звезды; «Млечный путь» шире, дольше и вязнет',
+    stride.a.still === 0 && stride.a.walked >= 6 && stride.a.back && stride.a.hits >= 1 && stride.a.hits <= 2 && stride.a.hurt >= 7 && !stride.a.slowed
+      && stride.b.still === 0 && stride.b.hits >= 1 && stride.b.hits <= 2 && stride.b.hurt > stride.a.hurt && stride.b.slowed && stride.b.R > stride.a.R && stride.b.life > stride.a.life,
+    JSON.stringify(stride));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
   const prism = await game(() => {

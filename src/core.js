@@ -531,6 +531,7 @@ function enemySystem(s, dt) {
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
       if (e.flash > 0) e.flash -= dt;
       if (e.orbitCd > 0) e.orbitCd -= dt;
+      if (e.stepCd > 0) e.stepCd -= dt;
       continue;
     }
     if (e.riseT > 0) {   // climbing out of the mire: no steps, no bite yet
@@ -657,6 +658,7 @@ function enemySystem(s, dt) {
     e.kbx *= 0.86; e.kby *= 0.86;
     if (e.flash > 0) e.flash -= dt;
     if (e.orbitCd > 0) e.orbitCd -= dt;
+    if (e.stepCd > 0) e.stepCd -= dt;
 
     if (e.under) continue;   // under the ash it neither jostles nor bites
     // separation from neighbours (cheap, same-cell-ish)
@@ -1797,6 +1799,7 @@ function weaponSystem(s, dt) {
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
+      case 'trail': trailAct(s, w, ws); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
         if (ws.flares > 0 && (w.flareT = (w.flareT ?? FLARE.first) - dt) <= 0) flareLash(s, w, ws);
@@ -2136,6 +2139,34 @@ function hammerStrike(s, w, ws) {
   s.events.push('hammer');
 }
 
+// Звёздная поступь: a star goes down every `gap` of the hero's way (several in one step if he dashed), at his feet;
+// a jump of more than `jump` (a pull, a reload) starts the trail afresh instead of strewing stars along the gap
+const TRAIL = { jump: 60, dy: 4 };
+function trailAct(s, w, ws) {
+  const h = s.hero, st = s.stats;
+  if (w.lx === undefined) { w.lx = h.x; w.ly = h.y; w.n = 0; }
+  let dx = h.x - w.lx, dy = h.y - w.ly, d = Math.hypot(dx, dy);
+  if (d > TRAIL.jump) { w.lx = h.x; w.ly = h.y; return; }
+  while (d >= ws.gap) {
+    w.lx += dx / d * ws.gap; w.ly += dy / d * ws.gap; w.n++;
+    s.projectiles.push({ kind: 'star', x: w.lx, y: w.ly + TRAIL.dy, vx: 0, vy: 0, r: 0, pierce: 1e9, dmg: ws.dmg, R: ws.r * st.area,
+      tick: ws.tick, slow: ws.slow || 0, life: ws.life, maxLife: ws.life, gold: !!WEAPONS[w.id].evolved, seed: (w.n * 0.618034) % 1 });
+    dx = h.x - w.lx; dy = h.y - w.ly; d = Math.hypot(dx, dy);
+  }
+}
+// a star stings whoever stands on it; `stepCd` on the foe keeps a crowd of stars from stinging him more than once a tick
+function starStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt;
+  if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) { p.life = 0; return; }   // left far behind
+  forEnemiesNear(s, p.x, p.y, p.R, e => {
+    if (e.under || e.stepCd > 0) return;
+    e.stepCd = p.tick;
+    if (p.slow && !e.prop) e.slowT = Math.max(e.slowT || 0, p.slow);
+    damageEnemy(s, e, p.dmg, 0, 0, 0);
+  });
+}
+
 // Сторожевой идол: `count` idols go down round the hero (only once a foe is near enough to be worth guarding against),
 // a little apart so they do not stand on each other; one alone goes down behind the hero, where the chase comes from
 // Ваятель (`idolLure`): his idols beckon walkers within `lure` (× area) like a rune does; every foe pressing on one
@@ -2196,6 +2227,7 @@ function projectileSystem(s, dt) {
     s.dmgSrc = p.src || null;
     if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
     if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
+    if (p.kind === 'star') { starStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;

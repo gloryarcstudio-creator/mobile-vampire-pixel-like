@@ -674,6 +674,21 @@ const WEAPONS = {
       { text: '+1 идол и +6 урона', mod: { count: 1, dmg: 6 } },
     ],
   },
+  // Звёздная поступь: while the hero walks, a star is left on the ground every `gap` of his way; it shines `life` s and
+  // stings a foe standing on it (within `r`) for `dmg`, once every `tick` s per foe however many stars he treads.
+  // Standing still lays none: it pays the hero who keeps moving and leads the chase along his own trail
+  stride: {
+    name: 'Звёздная поступь', icon: 'iStride', kind: 'trail', max: 6,
+    desc: 'За идущим героем остаётся тропа из звёзд. Враг на ней получает урон. Кто стоит на месте, тропы не оставляет.',
+    base: { dmg: 9, tick: 0.4, life: 3, r: 10, gap: 6 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Звёзды горят дольше', mod: { life: 1.2 } },
+      { text: 'Тропа шире', mod: { r: 2.5 } },
+      { text: 'Жалит чаще', mod: { tick: -0.1 } },
+      { text: '+7 урона, тропа шире', mod: { dmg: 7, r: 1.5 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -749,6 +764,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Каменный круг', icon: 'iCircle', kind: 'idol', from: 'idol', needs: 'armor', evolved: true, max: 1,
     desc: 'Три идола встают кругом около героя и стоят дольше. Каждый мечет веер из трёх дротиков, и те пробивают врагов насквозь.',
     base: { dmg: 20, cd: 6, count: 3, life: 11, rate: 0.55, range: 110, speed: 230, fan: 3, pierce: 2 },
+  },
+  // `slow`: a foe on the river of stars wades through it for that many seconds
+  milky: {
+    name: 'Млечный путь', icon: 'iMilky', kind: 'trail', from: 'stride', needs: 'magnet', evolved: true, max: 1,
+    desc: 'Тропа становится рекой звёзд: шире, горит дольше и жалит сильнее, а враги в ней вязнут.',
+    base: { dmg: 22, tick: 0.35, life: 5, r: 16, gap: 6, slow: 0.5 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -2770,6 +2791,17 @@ const ICON_MAKERS = {
     for (const a of [0.4, 2, 3.5, 5.1]) PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(8 + Math.sin(a) * 4.6), g[1]);
     PF.line(p, 8, 4, 8, 12, g[3]); PF.line(p, 7, 7, 5, 5, g[3]); PF.line(p, 9, 8, 11, 6, g[3]); PF.line(p, 7, 11, 5, 11, g[2]);
     PF.px(p, 8, 4, g[4]); PF.px(p, 5, 5, g[4]); PF.px(p, 11, 6, g[4]); },
+  iStride: p => {   // a winged traveller's boot striding up and right, three stars left behind it on the ground
+    PF.box(p, 7.5, 1.5, 4.5, 8, R.leather, { r: 0.8, flat: 0.45 }); PF.box(p, 5.5, 8, 9.5, 4.5, R.leather, { r: 1.2, flat: 0.5 });
+    PF.line(p, 7, 2, 12, 2, R.gold[2]); PF.line(p, 5, 12, 15, 12, R.leather[0]);
+    PF.poly(p, [[12.5, 3], [15.5, 1], [15, 4.5]], R.ice.slice(2), { rim: false }); PF.px(p, 14, 2, '#ffffff');   // a little wing at the heel
+    const star = (x, y, c) => { PF.px(p, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, c); };
+    star(1.5, 14, R.ice[3]); star(4, 10, R.ice[2]); PF.px(p, 1, 9, R.ice[3]); PF.px(p, 3, 6, R.ice[4]); },
+  iMilky: p => {   // a river of stars sweeping across a night-blue disc
+    PF.ellipse(p, 8, 8, 7.3, 7.3, ['#0a0d24', '#141a3e', '#20285a'], { bias: 0.35 });
+    for (let i = 0; i < 26; i++) { const t = i / 25, x = 1.5 + t * 13, y = 12 - t * 8 + Math.sin(t * 6) * 1.2; PF.px(p, x, y, i % 3 ? '#9a7cff' : '#d9c8ff'); if (i % 2) PF.px(p, x, y + 1, '#5a46b8'); }
+    for (const [x, y] of [[4, 9], [8, 7], [12, 4]]) { PF.px(p, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, '#c9a2ff'); }
+    PF.px(p, 3, 3, '#ffffff'); PF.px(p, 12, 12, '#d9c8ff'); },
   iIdol: p => drawIdol(p, 1.5, -0.5, false, true),
   iCircle: p => {   // a basalt idol, gold in its cuts, two more standing behind it and a ring of gold on the ground
     for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 7.2), Math.round(12.5 + Math.sin(a) * 2.6), i % 8 < 2 ? R.starG[3] : R.starG[1]); }
@@ -4987,6 +5019,7 @@ function enemySystem(s, dt) {
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
       if (e.flash > 0) e.flash -= dt;
       if (e.orbitCd > 0) e.orbitCd -= dt;
+      if (e.stepCd > 0) e.stepCd -= dt;
       continue;
     }
     if (e.riseT > 0) {   // climbing out of the mire: no steps, no bite yet
@@ -5113,6 +5146,7 @@ function enemySystem(s, dt) {
     e.kbx *= 0.86; e.kby *= 0.86;
     if (e.flash > 0) e.flash -= dt;
     if (e.orbitCd > 0) e.orbitCd -= dt;
+    if (e.stepCd > 0) e.stepCd -= dt;
 
     if (e.under) continue;   // under the ash it neither jostles nor bites
     // separation from neighbours (cheap, same-cell-ish)
@@ -6253,6 +6287,7 @@ function weaponSystem(s, dt) {
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
+      case 'trail': trailAct(s, w, ws); break;
       case 'aura': {
         w.radius = ws.radius * st.area;
         if (ws.flares > 0 && (w.flareT = (w.flareT ?? FLARE.first) - dt) <= 0) flareLash(s, w, ws);
@@ -6592,6 +6627,34 @@ function hammerStrike(s, w, ws) {
   s.events.push('hammer');
 }
 
+// Звёздная поступь: a star goes down every `gap` of the hero's way (several in one step if he dashed), at his feet;
+// a jump of more than `jump` (a pull, a reload) starts the trail afresh instead of strewing stars along the gap
+const TRAIL = { jump: 60, dy: 4 };
+function trailAct(s, w, ws) {
+  const h = s.hero, st = s.stats;
+  if (w.lx === undefined) { w.lx = h.x; w.ly = h.y; w.n = 0; }
+  let dx = h.x - w.lx, dy = h.y - w.ly, d = Math.hypot(dx, dy);
+  if (d > TRAIL.jump) { w.lx = h.x; w.ly = h.y; return; }
+  while (d >= ws.gap) {
+    w.lx += dx / d * ws.gap; w.ly += dy / d * ws.gap; w.n++;
+    s.projectiles.push({ kind: 'star', x: w.lx, y: w.ly + TRAIL.dy, vx: 0, vy: 0, r: 0, pierce: 1e9, dmg: ws.dmg, R: ws.r * st.area,
+      tick: ws.tick, slow: ws.slow || 0, life: ws.life, maxLife: ws.life, gold: !!WEAPONS[w.id].evolved, seed: (w.n * 0.618034) % 1 });
+    dx = h.x - w.lx; dy = h.y - w.ly; d = Math.hypot(dx, dy);
+  }
+}
+// a star stings whoever stands on it; `stepCd` on the foe keeps a crowd of stars from stinging him more than once a tick
+function starStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt;
+  if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) { p.life = 0; return; }   // left far behind
+  forEnemiesNear(s, p.x, p.y, p.R, e => {
+    if (e.under || e.stepCd > 0) return;
+    e.stepCd = p.tick;
+    if (p.slow && !e.prop) e.slowT = Math.max(e.slowT || 0, p.slow);
+    damageEnemy(s, e, p.dmg, 0, 0, 0);
+  });
+}
+
 // Сторожевой идол: `count` idols go down round the hero (only once a foe is near enough to be worth guarding against),
 // a little apart so they do not stand on each other; one alone goes down behind the hero, where the chase comes from
 // Ваятель (`idolLure`): his idols beckon walkers within `lure` (× area) like a rune does; every foe pressing on one
@@ -6652,6 +6715,7 @@ function projectileSystem(s, dt) {
     s.dmgSrc = p.src || null;
     if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
     if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
+    if (p.kind === 'star') { starStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -8373,6 +8437,25 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Звёздная поступь: a trail of twinkling stars on the ground behind the hero, the hurting area a faint pool under each
+    // (pale blue; violet-white, wider and denser for the Млечный путь); they flare up on landing and dim out at the end
+    for (const p of s.projectiles) {
+      if (p.kind !== 'star' || p.life <= 0) continue;
+      const cx = X(p.x), cy = Y(p.y);
+      if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+      const age = p.maxLife - p.life, a = Math.min(1, p.life / 0.6), tw = 0.5 + 0.5 * Math.sin(s.t * 9 + p.seed * 40);
+      l.globalCompositeOperation = 'lighter';
+      glow(cx, cy, p.R * PPU * 0.9, p.gold ? 'rgba(170,120,255,A)' : 'rgba(110,180,255,A)', a * (0.26 + (age < 0.15 ? 0.3 : 0)));
+      l.globalCompositeOperation = 'source-over';
+      const k = (age < 0.12 ? 4 : tw > 0.7 ? 3 : 2) + (p.gold ? 1 : 0), ox = Math.round((p.seed - 0.5) * p.R * PPU * 0.8), x = Math.round(cx + ox), y = Math.round(cy);
+      l.globalAlpha = a;
+      l.fillStyle = p.gold ? '#c9a2ff' : '#8fd0ff';
+      l.fillRect(x - k, y, 2 * k + 1, 1); l.fillRect(x, y - k, 1, 2 * k + 1);
+      l.fillStyle = '#ffffff'; l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);   // a white heart to the star
+      if (p.gold) { const x2 = Math.round(cx - ox * 0.7), y2 = y + (p.seed > 0.5 ? 3 : -3); l.fillStyle = tw > 0.5 ? '#ffffff' : '#e3d2ff'; l.fillRect(x2, y2, 1, 1); }   // the river is thicker with stars
+      l.globalAlpha = 1;
+    }
+
     // runes traced on the ground: drawn in over a moment (dim until armed), then they glow and pulse
     for (const p of s.projectiles) {
       if (p.kind !== 'rune') continue;
@@ -9251,6 +9334,7 @@ function createRenderer(canvas) {
           else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
           else if (p.kind === 'idol') light(X(p.x), Y(p.y) - 5, p.gold ? 16 : 13, p.flash > 0 ? 0.6 : 0.3);   // the embers in its eyes
           else if (p.kind === 'dart') light(X(p.x), Y(p.y), 8, 0.3);
+          else if (p.kind === 'star') light(X(p.x), Y(p.y), p.R * PPU * 0.9, 0.22 * Math.min(1, p.life / 0.6));
           else light(X(p.x), Y(p.y), 10, 0.35);
         }
         for (const f of s.fx) {

@@ -279,6 +279,21 @@ const WEAPONS = {
       { text: '+1 идол и +6 урона', mod: { count: 1, dmg: 6 } },
     ],
   },
+  // Звёздная поступь: while the hero walks, a star is left on the ground every `gap` of his way; it shines `life` s and
+  // stings a foe standing on it (within `r`) for `dmg`, once every `tick` s per foe however many stars he treads.
+  // Standing still lays none: it pays the hero who keeps moving and leads the chase along his own trail
+  stride: {
+    name: 'Звёздная поступь', icon: 'iStride', kind: 'trail', max: 6,
+    desc: 'За идущим героем остаётся тропа из звёзд. Враг на ней получает урон. Кто стоит на месте, тропы не оставляет.',
+    base: { dmg: 9, tick: 0.4, life: 3, r: 10, gap: 6 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Звёзды горят дольше', mod: { life: 1.2 } },
+      { text: 'Тропа шире', mod: { r: 2.5 } },
+      { text: 'Жалит чаще', mod: { tick: -0.1 } },
+      { text: '+7 урона, тропа шире', mod: { dmg: 7, r: 1.5 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -354,6 +369,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Каменный круг', icon: 'iCircle', kind: 'idol', from: 'idol', needs: 'armor', evolved: true, max: 1,
     desc: 'Три идола встают кругом около героя и стоят дольше. Каждый мечет веер из трёх дротиков, и те пробивают врагов насквозь.',
     base: { dmg: 20, cd: 6, count: 3, life: 11, rate: 0.55, range: 110, speed: 230, fan: 3, pierce: 2 },
+  },
+  // `slow`: a foe on the river of stars wades through it for that many seconds
+  milky: {
+    name: 'Млечный путь', icon: 'iMilky', kind: 'trail', from: 'stride', needs: 'magnet', evolved: true, max: 1,
+    desc: 'Тропа становится рекой звёзд: шире, горит дольше и жалит сильнее, а враги в ней вязнут.',
+    base: { dmg: 22, tick: 0.35, life: 5, r: 16, gap: 6, slow: 0.5 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

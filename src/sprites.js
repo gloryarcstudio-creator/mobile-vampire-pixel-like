@@ -1426,6 +1426,17 @@ const ICON_MAKERS = {
     for (const a of [0.4, 2, 3.5, 5.1]) PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(8 + Math.sin(a) * 4.6), g[1]);
     PF.line(p, 8, 4, 8, 12, g[3]); PF.line(p, 7, 7, 5, 5, g[3]); PF.line(p, 9, 8, 11, 6, g[3]); PF.line(p, 7, 11, 5, 11, g[2]);
     PF.px(p, 8, 4, g[4]); PF.px(p, 5, 5, g[4]); PF.px(p, 11, 6, g[4]); },
+  iStride: p => {   // a winged traveller's boot striding up and right, three stars left behind it on the ground
+    PF.box(p, 7.5, 1.5, 4.5, 8, R.leather, { r: 0.8, flat: 0.45 }); PF.box(p, 5.5, 8, 9.5, 4.5, R.leather, { r: 1.2, flat: 0.5 });
+    PF.line(p, 7, 2, 12, 2, R.gold[2]); PF.line(p, 5, 12, 15, 12, R.leather[0]);
+    PF.poly(p, [[12.5, 3], [15.5, 1], [15, 4.5]], R.ice.slice(2), { rim: false }); PF.px(p, 14, 2, '#ffffff');   // a little wing at the heel
+    const star = (x, y, c) => { PF.px(p, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, c); };
+    star(1.5, 14, R.ice[3]); star(4, 10, R.ice[2]); PF.px(p, 1, 9, R.ice[3]); PF.px(p, 3, 6, R.ice[4]); },
+  iMilky: p => {   // a river of stars sweeping across a night-blue disc
+    PF.ellipse(p, 8, 8, 7.3, 7.3, ['#0a0d24', '#141a3e', '#20285a'], { bias: 0.35 });
+    for (let i = 0; i < 26; i++) { const t = i / 25, x = 1.5 + t * 13, y = 12 - t * 8 + Math.sin(t * 6) * 1.2; PF.px(p, x, y, i % 3 ? '#9a7cff' : '#d9c8ff'); if (i % 2) PF.px(p, x, y + 1, '#5a46b8'); }
+    for (const [x, y] of [[4, 9], [8, 7], [12, 4]]) { PF.px(p, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, '#c9a2ff'); }
+    PF.px(p, 3, 3, '#ffffff'); PF.px(p, 12, 12, '#d9c8ff'); },
   iIdol: p => drawIdol(p, 1.5, -0.5, false, true),
   iCircle: p => {   // a basalt idol, gold in its cuts, two more standing behind it and a ring of gold on the ground
     for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 7.2), Math.round(12.5 + Math.sin(a) * 2.6), i % 8 < 2 ? R.starG[3] : R.starG[1]); }
