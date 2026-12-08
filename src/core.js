@@ -308,6 +308,7 @@ function spawnSystem(s, dt) {
     if (s.enemies.length >= (s.finale && !s.endless ? CONFIG.finale.cap : CONFIG.maxEnemies)) continue;
     const type = pickEnemyType(s);
     if (ENEMIES[type].latch) { tickNest(s, type); continue; }   // Лесной клещ: a clutch lies in wait in the grass ahead
+    if (ENEMIES[type].dive && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].dive.flock) continue;   // the sky holds so many
     const e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
@@ -450,6 +451,7 @@ function spawnEnemy(s, type, x, y) {
   const shot = d.ranged || d.lord;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
+  if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
   s.enemies.push(e);
   return e;
 }
@@ -607,6 +609,8 @@ function enemySystem(s, dt) {
       [vx, vy] = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
     } else if (def.snare) {
       [vx, vy] = rootAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.dive) {
+      [vx, vy] = vultureAct(s, e, dt, dx, dy, spd, def.dive);
     } else if (def.latch) {
       [vx, vy] = tickAct(s, e, dt, dx, dy, d, vx, vy, def.latch);
       if (e.state === 'latch') {   // it rides on the hero: no steps, no jostling
@@ -701,7 +705,10 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
+    } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {
+      hurtHero(s, e.dmg);
+      if (e.state === 'dive') s.diveHits = (s.diveHits || 0) + 1;   // Пустынный гриф: counted for the balance runs
+    }
   }
 }
 
@@ -1110,6 +1117,49 @@ function tickAct(s, e, dt, dx, dy, d, vx, vy, L) {
   }
   return [vx, vy];
 }
+// Пустынный гриф: 'sky' circling out of reach → 'aim' hanging still over its lane → 'dive' along it (low: it bites and
+// can be hit) → 'rise' back up → 'sky'. Returns its velocity
+function vultureAct(s, e, dt, dx, dy, spd, V) {
+  const h = s.hero;
+  if (e.state === 'sky') {
+    if (e.orbA === undefined) e.orbA = Math.atan2(-dy, -dx);
+    e.orbA += spd / V.orbit * dt * (e.id % 2 ? 1 : -1);
+    const ox = h.x + Math.cos(e.orbA) * V.orbit - e.x, oy = h.y + Math.sin(e.orbA) * V.orbit * 0.8 - e.y, od = Math.hypot(ox, oy) || 1;
+    if ((e.diveCd -= dt) <= 0 && Math.abs(dx) < s.view.w / 2 - 10 && Math.abs(dy) < s.view.h / 2 - 10) {
+      const go = h.moving ? CONFIG.hero.speed * s.stats.speed * V.lead : 0;
+      const tx = h.x + h.dirX * go - e.x, ty = h.y + h.dirY * go - e.y, td = Math.hypot(tx, ty) || 1;
+      e.state = 'aim'; e.stateT = V.aim; e.cdx = tx / td; e.cdy = ty / td; e.diveLen = td + V.over;
+      s.events.push('vultureaim');
+      return [0, 0];
+    }
+    const v = Math.min(spd * 1.6, od * 3);
+    return [ox / od * v, oy / od * v];
+  }
+  if (e.state === 'aim') {
+    if ((e.stateT -= dt) <= 0) { e.state = 'dive'; e.under = false; e.stateT = e.diveT0 = e.diveLen / V.speed; s.events.push('dive'); }
+    return [0, 0];
+  }
+  if (e.state === 'dive') {
+    if ((e.stateT -= dt) <= 0) { e.state = 'rise'; e.stateT = V.rise; }
+    return [e.cdx * V.speed, e.cdy * V.speed];
+  }
+  if (e.state === 'rise') {
+    if ((e.stateT -= dt) <= 0) {
+      e.state = (e.dives = (e.dives || 0) + 1) >= V.dives ? 'leave' : 'sky'; e.under = true; e.orbA = undefined;
+      e.diveCd = V.every * (0.85 + s.rng() * 0.3);
+    }
+    return [e.cdx * spd * 0.6, e.cdy * spd * 0.6];
+  }
+  if (e.state === 'leave') {   // sated: off it flies, and it is gone once out of sight
+    const d = Math.hypot(dx, dy) || 1;
+    e.cdx = -dx / d; e.cdy = -dy / d;
+    if (Math.abs(dx) > s.view.w * 0.7 || Math.abs(dy) > s.view.h * 0.7) e.dead = true;
+    return [e.cdx * spd * 1.6, e.cdy * spd * 1.6];
+  }
+  e.state = 'sky'; e.under = true;   // knocked out of its way (a frozen one let go, say): back up
+  return [0, 0];
+}
+
 // Лесной клещ: `nest` ticks hide in a clump of grass where the hero is heading, `ahead` off (anywhere round him when he
 // stands); no more than `nests` clutches lie in wait at once
 function tickNest(s, type) {

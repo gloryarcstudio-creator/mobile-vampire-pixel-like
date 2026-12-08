@@ -486,6 +486,13 @@ function createRenderer(canvas) {
       if (i % 3 === 0) { l.fillStyle = '#3a8a48'; l.fillRect(Math.round(bx + (cx - bx) * 0.4) + 2, Math.round(by + (cy - by) * 0.4 - Math.sin(Math.PI * 0.4) * hgt) - 1, 2, 1); }   // a leaf on a root
     }
   }
+  // Пустынный гриф: how high it flies, in render pixels: up in the sky and hanging over its lane, down along its dive
+  // (it reaches the sand a third of the way and skims it), climbing back as it rises
+  function flyLift(a, V) {
+    if (a.state === 'dive') return Math.round(V.height * Math.max(0, 1 - (1 - a.stateT / a.diveT0) * 3));
+    if (a.state === 'rise') return Math.round(V.height * (1 - a.stateT / V.rise));
+    return V.height + Math.round(Math.sin(a.phase + lastNow * 2) * 1.5);
+  }
   function shadow(x, y, w) {
     const hw = Math.round(w / 2);
     l.fillStyle = 'rgba(12,8,30,0.32)';
@@ -936,6 +943,24 @@ function createRenderer(canvas) {
       l.restore();
     }
 
+    // Пустынный гриф hanging over its dive: a lane of shadowed sand from under it through where the hero is heading,
+    // darker as the dive draws near, sand-coloured chevrons running along it
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'aim' || !ENEMIES[e.type].dive) continue;
+      const V = ENEMIES[e.type].dive, k = 1 - e.stateT / V.aim, half = (e.r + h.r) * PPU, len = e.diveLen * PPU;
+      l.save(); l.translate(X(e.x), Y(e.y) + 6); l.rotate(Math.atan2(e.cdy, e.cdx));
+      l.fillStyle = `rgba(60,24,10,${(0.1 + 0.22 * k).toFixed(3)})`;
+      l.fillRect(0, -half, len * Math.min(1, 0.3 + k * 1.4), half * 2);
+      l.strokeStyle = `rgba(255,170,80,${(0.35 + 0.5 * k).toFixed(3)})`; l.lineWidth = 2;
+      l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 30;
+      l.beginPath(); l.moveTo(0, -half); l.lineTo(len, -half); l.moveTo(0, half); l.lineTo(len, half); l.stroke();
+      l.setLineDash([]);
+      l.fillStyle = `rgba(255,220,150,${(0.3 + 0.5 * k).toFixed(3)})`;
+      const step = 14, sh = (s.t * 50) % step;
+      for (let x = sh; x < len - 6; x += step) for (let j = 0; j < 4; j++) { l.fillRect(Math.round(x - j), -j - 1, 2, 2); l.fillRect(Math.round(x - j), j - 1, 2, 2); }
+      l.restore();
+    }
+
     // Пепельный червь about to burst out: the ash darkens under the mark, cracks run out from it and glow hotter
     for (const e of s.enemies) {
       if (e.dead || e.state !== 'warn' || !ENEMIES[e.type].burrow) continue;
@@ -1339,6 +1364,7 @@ function createRenderer(canvas) {
       const sz = SP[d.sprite][0];
       const ice = frozen && !a.boss;
       if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
+      else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
@@ -1390,7 +1416,7 @@ function createRenderer(canvas) {
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
       const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
-      const lift = hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
+      const lift = d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -1451,11 +1477,11 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
+        : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       const fade = d.lord && a.state === 'fade' ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord && a.state === 'emerge' ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : null;
       if (fade !== null) {   // melting into the dark or stepping out of it: wisps rise off him
@@ -1465,7 +1491,7 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
       const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
-      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
       if (rearing) {   // venom gathers on the raised sting
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -5 : 5), sy - rear - 6, 6, 'rgba(190,255,80,A)', 0.25 + 0.4 * (1 - a.stateT / d.sting.windup));

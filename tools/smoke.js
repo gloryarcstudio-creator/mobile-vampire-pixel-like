@@ -468,6 +468,39 @@ const META = {
     tick.hid && tick.gone && tick.sprang && tick.leapt && tick.n === TK.max && tick.ev && tick.drain >= TK.max * TK.drain && tick.drain <= TK.max * TK.drain * 1.25 && tick.slow === TK.max * TK.slow && tick.rode && tick.walked > 0
       && tick.shook === TK.max && tick.shake && tick.left === 0 && tick.after === 0 && tick.back === TK.max && tick.thaw === 0,
     JSON.stringify(tick));
+  // Пустынный гриф: high up nothing reaches it; on screen it hangs over a lane through the hero and dives along it, low
+  // enough to bite and be hit, then climbs back. A hero who steps off the lane is not touched. Everything goes back after
+  const vult = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number')), hx = h.x, hy = h.y, hp = h.hp;
+    const gems = g.gems.splice(0), finds = g.pickups.splice(0), keep = g.weapons.splice(0), god = g.god, regen = g.stats.regen, crit = g.stats.crit, armor = g.stats.armor;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.god = false; g.stats.regen = 0; g.stats.crit = -1; g.stats.armor = 0; h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; g.freezeT = 0; g.starT = 1e9;
+    const ev = []; const step = (n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); ev.push(...g.events); g.events.length = 0; } };
+    const v = S.spawnEnemy(g, 'vulture', h.x + 40, h.y - 10); v.hp = v.maxHp = 1e6; v.diveCd = 0.2;
+    S.damageEnemy(g, v, 50, 1, 0, 0); step(2);
+    const out = { sky: v.state === 'sky' && v.under && v.hp === v.maxHp };
+    for (let i = 0; i < 60 && v.state === 'sky'; i++) step(1);
+    const px = h.x - v.x, py = h.y - v.y;
+    out.aim = v.state === 'aim' && ev.includes('vultureaim') && Math.abs(py * v.cdx - px * v.cdy) < 1 && v.diveLen > Math.hypot(px, py);
+    for (let i = 0; i < 90 && v.state === 'aim'; i++) step(1);
+    out.low = v.state === 'dive' && !v.under; const vh = v.hp; S.damageEnemy(g, v, 50, 1, 0, 0); out.hit = v.hp < vh;
+    const hp0 = h.hp; for (let i = 0; i < 90 && v.state === 'dive'; i++) step(1);
+    out.bit = h.hp < hp0 && g.diveHits === (nums.diveHits || 0) + 1;
+    for (let i = 0; i < 90 && v.state === 'rise'; i++) step(1);
+    out.back = v.state === 'sky' && v.under;
+    // again, and this time the hero steps off the lane as soon as it shows
+    h.iframes = 0; v.diveCd = 0; for (let i = 0; i < 300 && v.state !== 'aim'; i++) step(1);
+    h.x += -v.cdy * 24; h.y += v.cdx * 24; const hp1 = h.hp;
+    for (let i = 0; i < 200 && v.state !== 'sky'; i++) step(1);
+    out.missed = h.hp === hp1;
+    v.dead = true;
+    Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.iframes = 0; g.god = god; Object.assign(g.stats, { regen, crit, armor }); g.events.length = 0;
+    g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
+    return out;
+  });
+  check('Пустынный гриф: в небе неуязвим, полоса через героя, пикирует низко и кусает, взлетает обратно, сошедшего с полосы не трогает',
+    vult.sky && vult.aim && vult.low && vult.hit && vult.bit && vult.back && vult.missed, JSON.stringify(vult));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
   const prism = await game(() => {

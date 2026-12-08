@@ -261,6 +261,8 @@ function createAudio() {
     wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
     mimic:   [300, () => { tone(140, 380, 0.22, 'sawtooth', 0.045); [0.05, 0.09, 0.13, 0.17].forEach(d => tone(1400, 900, 0.025, 'square', 0.014, d)); }],   // a snarl and a clatter of legs
     stingup: [400, () => { [0, 0.04, 0.08, 0.12, 0.16, 0.2].forEach(d => tone(2400, 2100, 0.02, 'square', 0.008, d)); tone(300, 520, 0.5, 'sawtooth', 0.014); }],   // a dry rattle as the tail goes up
+    vultureaim: [600, () => { tone(1500, 1100, 0.18, 'sawtooth', 0.02); tone(1250, 900, 0.14, 'square', 0.012, 0.1); }],   // a vulture's harsh cry from above
+    dive:    [300, () => { tone(300, 900, 0.22, 'triangle', 0.02); tone(1800, 600, 0.2, 'sine', 0.012, 0.04); }],   // the rush of its dive
     sting:   [250, () => { tone(900, 160, 0.12, 'sawtooth', 0.03); tone(120, 60, 0.12, 'square', 0.03, 0.02); }],   // the sting strikes the sand
     stung:   [250, () => { tone(1300, 500, 0.14, 'triangle', 0.03); }],
     hookup:  [400, () => { tone(520, 980, 0.8, 'sine', 0.03); tone(780, 1470, 0.7, 'triangle', 0.012, 0.1); }],   // the lure hums brighter

@@ -905,6 +905,13 @@ const ENEMIES = {
   sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true, whirl: true },   // `whirl`: wobbles like a bat but stays on the sand, so a funnel takes it
   // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood
   // (up to `reach` from him): whoever is within `r` of that spot takes `mul` times his bite. Again after `every` s
+  // Пустынный гриф (dunes): circles high over the hero (`orbit` wide), out of reach of every blow: only its shadow crosses
+  // the sand. Every `every` s or so (the first after `first`), while on screen, it hangs still for `aim` s and a lane on
+  // the sand shows its dive: from its shadow through where the hero will be in `lead` s, and `over` beyond. Then it
+  // dives along the lane at `speed`, low enough to bite and to be hit, and climbs back up for `rise` s. After `dives`
+  // dives it flies off for good; no more than `flock` circle at once. `height`: how high it flies, in render pixels
+  vulture:  { name: 'Пустынный гриф',   sprite: 'vulture',  hp: 30,  speed: 42, dmg: 12, r: 6,  xp: 5, from: 240, weight: 1.6,
+              dive: { orbit: 62, height: 26, first: 4, every: 5.5, aim: 0.75, lead: 0.3, speed: 200, over: 34, rise: 0.7, dives: 4, flock: 3 } },
   scorpion: { name: 'Барханный скорпион', sprite: 'scorpion', hp: 44, speed: 21, dmg: 9,  r: 6,  xp: 5, from: 190, weight: 3,
               sting: { near: 20, reach: 30, lead: 0.8, lunge: 0.15, stop: 6, r: 8, windup: 0.6, rest: 0.45, every: 3, first: 0.8, mul: 1.8 } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
@@ -975,6 +982,7 @@ const LORE = {
   miner: 'Рудокоп, которого копи так и не отпустили. Лампа на каске до сих пор горит, а каска гасит самые лёгкие удары.',
   crystalgolem: 'Страж Хрустальных копей, обросший кристаллами. Ударом оземь выбивает из пола трёх осколышей. Приходит каждые три минуты.',
   sandling: 'Маленький смерч с глазами-угольками. Крутится на острие, петляет и бросается под ноги стаями. Хрупкий.',
+  vulture: 'Лысый гриф с крыльями шире всадника. Кружит высоко над головой, и стрелы его не достают: видна только тень на песке. Зависнув, высматривает, куда ты идёшь, а на песке ложится его путь. Потом падает камнем вдоль него и снова набирает высоту. Пока пикирует, он низко, и его можно сбить.',
   scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
@@ -1035,9 +1043,9 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, а грифы пикируют с неба. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
-    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 160, troll: 250 },
+    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture'], from: { wraith: 160, troll: 250 },
     swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
@@ -1148,6 +1156,7 @@ const TIPS = {
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
@@ -2497,6 +2506,47 @@ function mkTick(f) {
   PF.ellipse(p, cx, 3, 1.5, 1.2, ['#120606', '#2a120e'], { rim: false });   // the head
   PF.px(p, cx - 1, 1.4 + (f % 2 ? 0.4 : 0), '#120606'); PF.px(p, cx + 1, 1.4 + (f % 2 ? 0 : 0.4), '#120606');   // palps
   return PF.outline(p, { color: '#100606' });
+}
+
+// Пустынный гриф: broad dark wings with fingered tips, a pale ruff, a bald red head with a hooked beak; seen from below as
+// it glides (wings rise and fall slowly), and with its wings swept up and back as it dives
+const VULT = ['#1c100a', '#36200f', '#54341c', '#76502c', '#9a7044'], RUFF = ['#9c8c74', '#cfc2a6', '#f0e6d2'], BALD = ['#6a2422', '#a8443a', '#da7a66'];
+function vultureHead(p, cx, cy) {
+  PF.ellipse(p, cx, cy - 2, 3, 1.7, RUFF, { bias: 0.4 });   // the ruff of pale down round its neck
+  PF.ellipse(p, cx, cy - 4.4, 1.7, 1.6, BALD, { rim: false, bias: 0.4 });   // the bald head
+  PF.px(p, cx - 1, cy - 4.8, '#1a0a08'); PF.px(p, cx + 1, cy - 4.8, '#1a0a08');   // eyes
+  PF.px(p, cx, cy - 3.2, RUFF[1]); PF.px(p, cx, cy - 2.4, VULT[1]);   // the hooked beak, dark at the tip
+}
+function mkVulture(f) {
+  const p = PF.create(36, 19), cx = 18, cy = 9, wy = [-3, -1.5, 1.5, -0.5][f];
+  const wing = sg => {
+    const X = x => cx + sg * x;
+    PF.poly(p, [[X(2.5), cy - 1], [X(8), cy - 3 + wy * 0.4], [X(13.5), cy - 2.5 + wy], [X(15), cy + 0.5 + wy], [X(11), cy + 3 + wy * 0.5],
+      [X(7), cy + 3.5 + wy * 0.2], [X(4), cy + 3], [X(2.5), cy + 2]], VULT, { vShade: 0.8 });
+    PF.line(p, X(3), cy - 1, X(13.5), cy - 2.5 + wy, VULT[3]);   // the lighter coverts along the leading edge
+    for (let i = 0; i < 4; i++) PF.line(p, X(13.5), cy - 1.5 + wy + i * 0.7, X(17), cy - 3 + wy + i * 1.6, i % 2 ? VULT[1] : VULT[2]);   // fingered tips
+    for (let i = 0; i < 3; i++) PF.px(p, X(6 + i * 2.2), cy + 3 + wy * 0.3, VULT[0]);   // the ragged trailing edge
+  };
+  wing(-1); wing(1);
+  PF.poly(p, [[cx - 2, cy + 3.5], [cx + 2, cy + 3.5], [cx + 1.6, cy + 7.5], [cx - 1.6, cy + 7.5]], VULT.slice(0, 4), { vShade: 0.6 });   // tail fan
+  PF.ellipse(p, cx, cy + 1, 3, 3.8, VULT, { bias: 0.45 });   // body
+  PF.px(p, cx - 1, cy + 4.6, RUFF[0]); PF.px(p, cx + 1, cy + 4.6, RUFF[0]);   // feet tucked under
+  vultureHead(p, cx, cy);
+  return PF.outline(p, { color: '#120804' });
+}
+function mkVultureDive() {
+  const p = PF.create(22, 20), cx = 11, cy = 11;
+  for (const sg of [-1, 1]) {   // wings swept up and back, nearly closed
+    const X = x => cx + sg * x;
+    PF.poly(p, [[X(2), cy - 1], [X(6), cy - 5], [X(9.5), cy - 9], [X(8.5), cy - 5], [X(6), cy - 1], [X(3), cy + 2]], VULT, { vShade: -0.6 });
+    PF.line(p, X(2.5), cy - 1, X(9.5), cy - 9, VULT[3]);
+    PF.px(p, X(9), cy - 8, VULT[0]); PF.px(p, X(8), cy - 6, VULT[1]);
+  }
+  PF.ellipse(p, cx, cy + 1.5, 2.8, 4, VULT, { bias: 0.45 });
+  PF.poly(p, [[cx - 1.5, cy + 5], [cx + 1.5, cy + 5], [cx + 1, cy + 8], [cx - 1, cy + 8]], VULT.slice(0, 3));
+  PF.px(p, cx - 1, cy + 6, RUFF[1]); PF.px(p, cx + 1, cy + 6, RUFF[1]);   // talons out
+  vultureHead(p, cx, cy);
+  return PF.outline(p, { color: '#120804' });
 }
 
 // Падающая звезда: the shard it leaves, a five-pointed star of pale crystal with a white heart, cut facets catching the light
@@ -4391,6 +4441,8 @@ const SPRITES = {
   angler:   { n: 4, make: mkAngler },
   rootling: { n: 4, make: f => mkRootling(f, false) },
   tick:     { n: 4, make: mkTick },
+  vulture:  { n: 4, make: mkVulture },
+  vultureDive: { n: 1, make: mkVultureDive },
   rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
@@ -4895,6 +4947,7 @@ function spawnSystem(s, dt) {
     if (s.enemies.length >= (s.finale && !s.endless ? CONFIG.finale.cap : CONFIG.maxEnemies)) continue;
     const type = pickEnemyType(s);
     if (ENEMIES[type].latch) { tickNest(s, type); continue; }   // Лесной клещ: a clutch lies in wait in the grass ahead
+    if (ENEMIES[type].dive && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].dive.flock) continue;   // the sky holds so many
     const e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
@@ -5037,6 +5090,7 @@ function spawnEnemy(s, type, x, y) {
   const shot = d.ranged || d.lord;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
+  if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
   s.enemies.push(e);
   return e;
 }
@@ -5194,6 +5248,8 @@ function enemySystem(s, dt) {
       [vx, vy] = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
     } else if (def.snare) {
       [vx, vy] = rootAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.dive) {
+      [vx, vy] = vultureAct(s, e, dt, dx, dy, spd, def.dive);
     } else if (def.latch) {
       [vx, vy] = tickAct(s, e, dt, dx, dy, d, vx, vy, def.latch);
       if (e.state === 'latch') {   // it rides on the hero: no steps, no jostling
@@ -5288,7 +5344,10 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) hurtHero(s, e.dmg);
+    } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {
+      hurtHero(s, e.dmg);
+      if (e.state === 'dive') s.diveHits = (s.diveHits || 0) + 1;   // Пустынный гриф: counted for the balance runs
+    }
   }
 }
 
@@ -5697,6 +5756,49 @@ function tickAct(s, e, dt, dx, dy, d, vx, vy, L) {
   }
   return [vx, vy];
 }
+// Пустынный гриф: 'sky' circling out of reach → 'aim' hanging still over its lane → 'dive' along it (low: it bites and
+// can be hit) → 'rise' back up → 'sky'. Returns its velocity
+function vultureAct(s, e, dt, dx, dy, spd, V) {
+  const h = s.hero;
+  if (e.state === 'sky') {
+    if (e.orbA === undefined) e.orbA = Math.atan2(-dy, -dx);
+    e.orbA += spd / V.orbit * dt * (e.id % 2 ? 1 : -1);
+    const ox = h.x + Math.cos(e.orbA) * V.orbit - e.x, oy = h.y + Math.sin(e.orbA) * V.orbit * 0.8 - e.y, od = Math.hypot(ox, oy) || 1;
+    if ((e.diveCd -= dt) <= 0 && Math.abs(dx) < s.view.w / 2 - 10 && Math.abs(dy) < s.view.h / 2 - 10) {
+      const go = h.moving ? CONFIG.hero.speed * s.stats.speed * V.lead : 0;
+      const tx = h.x + h.dirX * go - e.x, ty = h.y + h.dirY * go - e.y, td = Math.hypot(tx, ty) || 1;
+      e.state = 'aim'; e.stateT = V.aim; e.cdx = tx / td; e.cdy = ty / td; e.diveLen = td + V.over;
+      s.events.push('vultureaim');
+      return [0, 0];
+    }
+    const v = Math.min(spd * 1.6, od * 3);
+    return [ox / od * v, oy / od * v];
+  }
+  if (e.state === 'aim') {
+    if ((e.stateT -= dt) <= 0) { e.state = 'dive'; e.under = false; e.stateT = e.diveT0 = e.diveLen / V.speed; s.events.push('dive'); }
+    return [0, 0];
+  }
+  if (e.state === 'dive') {
+    if ((e.stateT -= dt) <= 0) { e.state = 'rise'; e.stateT = V.rise; }
+    return [e.cdx * V.speed, e.cdy * V.speed];
+  }
+  if (e.state === 'rise') {
+    if ((e.stateT -= dt) <= 0) {
+      e.state = (e.dives = (e.dives || 0) + 1) >= V.dives ? 'leave' : 'sky'; e.under = true; e.orbA = undefined;
+      e.diveCd = V.every * (0.85 + s.rng() * 0.3);
+    }
+    return [e.cdx * spd * 0.6, e.cdy * spd * 0.6];
+  }
+  if (e.state === 'leave') {   // sated: off it flies, and it is gone once out of sight
+    const d = Math.hypot(dx, dy) || 1;
+    e.cdx = -dx / d; e.cdy = -dy / d;
+    if (Math.abs(dx) > s.view.w * 0.7 || Math.abs(dy) > s.view.h * 0.7) e.dead = true;
+    return [e.cdx * spd * 1.6, e.cdy * spd * 1.6];
+  }
+  e.state = 'sky'; e.under = true;   // knocked out of its way (a frozen one let go, say): back up
+  return [0, 0];
+}
+
 // Лесной клещ: `nest` ticks hide in a clump of grass where the hero is heading, `ahead` off (anywhere round him when he
 // stands); no more than `nests` clutches lie in wait at once
 function tickNest(s, type) {
@@ -8343,6 +8445,13 @@ function createRenderer(canvas) {
       if (i % 3 === 0) { l.fillStyle = '#3a8a48'; l.fillRect(Math.round(bx + (cx - bx) * 0.4) + 2, Math.round(by + (cy - by) * 0.4 - Math.sin(Math.PI * 0.4) * hgt) - 1, 2, 1); }   // a leaf on a root
     }
   }
+  // Пустынный гриф: how high it flies, in render pixels: up in the sky and hanging over its lane, down along its dive
+  // (it reaches the sand a third of the way and skims it), climbing back as it rises
+  function flyLift(a, V) {
+    if (a.state === 'dive') return Math.round(V.height * Math.max(0, 1 - (1 - a.stateT / a.diveT0) * 3));
+    if (a.state === 'rise') return Math.round(V.height * (1 - a.stateT / V.rise));
+    return V.height + Math.round(Math.sin(a.phase + lastNow * 2) * 1.5);
+  }
   function shadow(x, y, w) {
     const hw = Math.round(w / 2);
     l.fillStyle = 'rgba(12,8,30,0.32)';
@@ -8793,6 +8902,24 @@ function createRenderer(canvas) {
       l.restore();
     }
 
+    // Пустынный гриф hanging over its dive: a lane of shadowed sand from under it through where the hero is heading,
+    // darker as the dive draws near, sand-coloured chevrons running along it
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'aim' || !ENEMIES[e.type].dive) continue;
+      const V = ENEMIES[e.type].dive, k = 1 - e.stateT / V.aim, half = (e.r + h.r) * PPU, len = e.diveLen * PPU;
+      l.save(); l.translate(X(e.x), Y(e.y) + 6); l.rotate(Math.atan2(e.cdy, e.cdx));
+      l.fillStyle = `rgba(60,24,10,${(0.1 + 0.22 * k).toFixed(3)})`;
+      l.fillRect(0, -half, len * Math.min(1, 0.3 + k * 1.4), half * 2);
+      l.strokeStyle = `rgba(255,170,80,${(0.35 + 0.5 * k).toFixed(3)})`; l.lineWidth = 2;
+      l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 30;
+      l.beginPath(); l.moveTo(0, -half); l.lineTo(len, -half); l.moveTo(0, half); l.lineTo(len, half); l.stroke();
+      l.setLineDash([]);
+      l.fillStyle = `rgba(255,220,150,${(0.3 + 0.5 * k).toFixed(3)})`;
+      const step = 14, sh = (s.t * 50) % step;
+      for (let x = sh; x < len - 6; x += step) for (let j = 0; j < 4; j++) { l.fillRect(Math.round(x - j), -j - 1, 2, 2); l.fillRect(Math.round(x - j), j - 1, 2, 2); }
+      l.restore();
+    }
+
     // Пепельный червь about to burst out: the ash darkens under the mark, cracks run out from it and glow hotter
     for (const e of s.enemies) {
       if (e.dead || e.state !== 'warn' || !ENEMIES[e.type].burrow) continue;
@@ -9196,6 +9323,7 @@ function createRenderer(canvas) {
       const sz = SP[d.sprite][0];
       const ice = frozen && !a.boss;
       if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
+      else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
@@ -9247,7 +9375,7 @@ function createRenderer(canvas) {
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
       const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
-      const lift = hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
+      const lift = d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -9308,11 +9436,11 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : a.state ? 0 : fr;
+        : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       const fade = d.lord && a.state === 'fade' ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord && a.state === 'emerge' ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : null;
       if (fade !== null) {   // melting into the dark or stepping out of it: wisps rise off him
@@ -9322,7 +9450,7 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
       const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
-      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
       if (rearing) {   // venom gathers on the raised sting
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -5 : 5), sy - rear - 6, 6, 'rgba(190,255,80,A)', 0.25 + 0.4 * (1 - a.stateT / d.sting.windup));
@@ -10389,6 +10517,8 @@ function createAudio() {
     wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
     mimic:   [300, () => { tone(140, 380, 0.22, 'sawtooth', 0.045); [0.05, 0.09, 0.13, 0.17].forEach(d => tone(1400, 900, 0.025, 'square', 0.014, d)); }],   // a snarl and a clatter of legs
     stingup: [400, () => { [0, 0.04, 0.08, 0.12, 0.16, 0.2].forEach(d => tone(2400, 2100, 0.02, 'square', 0.008, d)); tone(300, 520, 0.5, 'sawtooth', 0.014); }],   // a dry rattle as the tail goes up
+    vultureaim: [600, () => { tone(1500, 1100, 0.18, 'sawtooth', 0.02); tone(1250, 900, 0.14, 'square', 0.012, 0.1); }],   // a vulture's harsh cry from above
+    dive:    [300, () => { tone(300, 900, 0.22, 'triangle', 0.02); tone(1800, 600, 0.2, 'sine', 0.012, 0.04); }],   // the rush of its dive
     sting:   [250, () => { tone(900, 160, 0.12, 'sawtooth', 0.03); tone(120, 60, 0.12, 'square', 0.03, 0.02); }],   // the sting strikes the sand
     stung:   [250, () => { tone(1300, 500, 0.14, 'triangle', 0.03); }],
     hookup:  [400, () => { tone(520, 980, 0.8, 'sine', 0.03); tone(780, 1470, 0.7, 'triangle', 0.012, 0.1); }],   // the lure hums brighter
@@ -12263,6 +12393,7 @@ function handleEvents() {
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
+    else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'starfall') wantTip('starfall', 1.2);

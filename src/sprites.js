@@ -1110,6 +1110,47 @@ function mkTick(f) {
   return PF.outline(p, { color: '#100606' });
 }
 
+// Пустынный гриф: broad dark wings with fingered tips, a pale ruff, a bald red head with a hooked beak; seen from below as
+// it glides (wings rise and fall slowly), and with its wings swept up and back as it dives
+const VULT = ['#1c100a', '#36200f', '#54341c', '#76502c', '#9a7044'], RUFF = ['#9c8c74', '#cfc2a6', '#f0e6d2'], BALD = ['#6a2422', '#a8443a', '#da7a66'];
+function vultureHead(p, cx, cy) {
+  PF.ellipse(p, cx, cy - 2, 3, 1.7, RUFF, { bias: 0.4 });   // the ruff of pale down round its neck
+  PF.ellipse(p, cx, cy - 4.4, 1.7, 1.6, BALD, { rim: false, bias: 0.4 });   // the bald head
+  PF.px(p, cx - 1, cy - 4.8, '#1a0a08'); PF.px(p, cx + 1, cy - 4.8, '#1a0a08');   // eyes
+  PF.px(p, cx, cy - 3.2, RUFF[1]); PF.px(p, cx, cy - 2.4, VULT[1]);   // the hooked beak, dark at the tip
+}
+function mkVulture(f) {
+  const p = PF.create(36, 19), cx = 18, cy = 9, wy = [-3, -1.5, 1.5, -0.5][f];
+  const wing = sg => {
+    const X = x => cx + sg * x;
+    PF.poly(p, [[X(2.5), cy - 1], [X(8), cy - 3 + wy * 0.4], [X(13.5), cy - 2.5 + wy], [X(15), cy + 0.5 + wy], [X(11), cy + 3 + wy * 0.5],
+      [X(7), cy + 3.5 + wy * 0.2], [X(4), cy + 3], [X(2.5), cy + 2]], VULT, { vShade: 0.8 });
+    PF.line(p, X(3), cy - 1, X(13.5), cy - 2.5 + wy, VULT[3]);   // the lighter coverts along the leading edge
+    for (let i = 0; i < 4; i++) PF.line(p, X(13.5), cy - 1.5 + wy + i * 0.7, X(17), cy - 3 + wy + i * 1.6, i % 2 ? VULT[1] : VULT[2]);   // fingered tips
+    for (let i = 0; i < 3; i++) PF.px(p, X(6 + i * 2.2), cy + 3 + wy * 0.3, VULT[0]);   // the ragged trailing edge
+  };
+  wing(-1); wing(1);
+  PF.poly(p, [[cx - 2, cy + 3.5], [cx + 2, cy + 3.5], [cx + 1.6, cy + 7.5], [cx - 1.6, cy + 7.5]], VULT.slice(0, 4), { vShade: 0.6 });   // tail fan
+  PF.ellipse(p, cx, cy + 1, 3, 3.8, VULT, { bias: 0.45 });   // body
+  PF.px(p, cx - 1, cy + 4.6, RUFF[0]); PF.px(p, cx + 1, cy + 4.6, RUFF[0]);   // feet tucked under
+  vultureHead(p, cx, cy);
+  return PF.outline(p, { color: '#120804' });
+}
+function mkVultureDive() {
+  const p = PF.create(22, 20), cx = 11, cy = 11;
+  for (const sg of [-1, 1]) {   // wings swept up and back, nearly closed
+    const X = x => cx + sg * x;
+    PF.poly(p, [[X(2), cy - 1], [X(6), cy - 5], [X(9.5), cy - 9], [X(8.5), cy - 5], [X(6), cy - 1], [X(3), cy + 2]], VULT, { vShade: -0.6 });
+    PF.line(p, X(2.5), cy - 1, X(9.5), cy - 9, VULT[3]);
+    PF.px(p, X(9), cy - 8, VULT[0]); PF.px(p, X(8), cy - 6, VULT[1]);
+  }
+  PF.ellipse(p, cx, cy + 1.5, 2.8, 4, VULT, { bias: 0.45 });
+  PF.poly(p, [[cx - 1.5, cy + 5], [cx + 1.5, cy + 5], [cx + 1, cy + 8], [cx - 1, cy + 8]], VULT.slice(0, 3));
+  PF.px(p, cx - 1, cy + 6, RUFF[1]); PF.px(p, cx + 1, cy + 6, RUFF[1]);   // talons out
+  vultureHead(p, cx, cy);
+  return PF.outline(p, { color: '#120804' });
+}
+
 // Падающая звезда: the shard it leaves, a five-pointed star of pale crystal with a white heart, cut facets catching the light
 const SHARD = ['#1f3c6a', '#3f78b8', '#8cc8f0', '#d8f0ff', '#ffffff'];
 function mkStarShard() {
@@ -3002,6 +3043,8 @@ const SPRITES = {
   angler:   { n: 4, make: mkAngler },
   rootling: { n: 4, make: f => mkRootling(f, false) },
   tick:     { n: 4, make: mkTick },
+  vulture:  { n: 4, make: mkVulture },
+  vultureDive: { n: 1, make: mkVultureDive },
   rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },

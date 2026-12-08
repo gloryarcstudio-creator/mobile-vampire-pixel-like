@@ -1431,6 +1431,7 @@ function handleEvents() {
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
+    else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'starfall') wantTip('starfall', 1.2);
