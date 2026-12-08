@@ -675,11 +675,12 @@ const WEAPONS = {
   },
   // Звёздная поступь: while the hero walks, a star is left on the ground every `gap` of his way; it shines `life` s and
   // stings a foe standing on it (within `r`) for `dmg`, once every `tick` s per foe however many stars he treads.
-  // Standing still lays none: it pays the hero who keeps moving and leads the chase along his own trail
+  // Standing still lays none: it pays the hero who keeps moving and leads the chase along his own trail.
+  // `rows`: stars laid side by side across the way (Зеркало-двойник adds a row)
   stride: {
     name: 'Звёздная поступь', icon: 'iStride', kind: 'trail', max: 6,
     desc: 'За идущим героем остаётся тропа из звёзд. Враг на ней получает урон. Кто стоит на месте, тропы не оставляет.',
-    base: { dmg: 9, tick: 0.4, life: 3, r: 10, gap: 6 },
+    base: { dmg: 9, tick: 0.4, life: 3, r: 10, gap: 6, rows: 1 },
     levels: [
       { text: '+5 урона', mod: { dmg: 5 } },
       { text: 'Звёзды горят дольше', mod: { life: 1.2 } },
@@ -768,7 +769,7 @@ Object.assign(WEAPONS_EVOLVED, {
   milky: {
     name: 'Млечный путь', icon: 'iMilky', kind: 'trail', from: 'stride', needs: 'magnet', evolved: true, max: 1,
     desc: 'Тропа становится рекой звёзд: шире, горит дольше и жалит сильнее, а враги в ней вязнут.',
-    base: { dmg: 22, tick: 0.35, life: 5, r: 16, gap: 6, slow: 0.5 },
+    base: { dmg: 22, tick: 0.35, life: 5, r: 16, gap: 6, slow: 0.5, rows: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -786,7 +787,7 @@ const PASSIVES = {
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
   // every weapon that throws, swings or summons several of something gets one more: an arrow, a blade, a wolf, a rune
   // (the stat `amount` is added to the weapon's `count`; Святое пламя has no count and gains nothing)
-  twin:   { name: 'Зеркало-двойник',   icon: 'iMirror', max: 2, stat: 'amount', per: 1,    text: '+1 снаряд к каждому оружию: лишняя стрела, клинок, волк, руна или луч' },
+  twin:   { name: 'Зеркало-двойник',   icon: 'iMirror', max: 2, stat: 'amount', per: 1,    text: '+1 снаряд к каждому оружию: лишняя стрела, клинок, волк, руна, луч или ряд звёзд' },
   crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
   // the dash (CONFIG.dash.feather): back 15% sooner per level, and it cuts through the foes on its way. `dashes`: offered
   // only once the hero has dashed that many times this run, so one who never dashes is not offered a card he cannot use.
@@ -4631,6 +4632,7 @@ function weaponStats(id, level, extra = 0) {
   }
   if (extra && st.count !== undefined) st.count += extra;
   else if (extra && st.flares !== undefined) st.flares += extra;   // the holy flame has no count: the mirror gives it tongues
+  else if (extra && st.rows !== undefined) st.rows += extra;   // nor has the star trail: the mirror lays another row of stars beside it
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution
@@ -6674,16 +6676,22 @@ function hammerStrike(s, w, ws) {
 
 // Звёздная поступь: a star goes down every `gap` of the hero's way (Скиталица's burn `trailLife` longer) (several in one step if he dashed), at his feet;
 // a jump of more than `jump` (a pull, a reload) starts the trail afresh instead of strewing stars along the gap
-const TRAIL = { jump: 60, dy: 4 };
+const TRAIL = { jump: 60, dy: 4, side: 1.5 };
 function trailAct(s, w, ws) {
   const h = s.hero, st = s.stats;
   if (w.lx === undefined) { w.lx = h.x; w.ly = h.y; w.n = 0; }
   let dx = h.x - w.lx, dy = h.y - w.ly, d = Math.hypot(dx, dy);
   if (d > TRAIL.jump) { w.lx = h.x; w.ly = h.y; return; }
+  const rows = ws.rows || 1, R = ws.r * st.area, life = ws.life * (1 + (st.trailLife || 0));
   while (d >= ws.gap) {
-    w.lx += dx / d * ws.gap; w.ly += dy / d * ws.gap; w.n++;
-    s.projectiles.push({ kind: 'star', x: w.lx, y: w.ly + TRAIL.dy, vx: 0, vy: 0, r: 0, pierce: 1e9, dmg: ws.dmg, R: ws.r * st.area,
-      tick: ws.tick, slow: ws.slow || 0, life: ws.life * (1 + (st.trailLife || 0)), maxLife: ws.life * (1 + (st.trailLife || 0)), gold: !!WEAPONS[w.id].evolved, seed: (w.n * 0.618034) % 1 });
+    const ux = dx / d, uy = dy / d;
+    w.lx += ux * ws.gap; w.ly += uy * ws.gap;
+    for (let k = 0; k < rows; k++) {   // Зеркало-двойник: rows side by side across the way, `side` of the sting reach apart
+      const o = (k - (rows - 1) / 2) * R * TRAIL.side;
+      w.n++;
+      s.projectiles.push({ kind: 'star', x: w.lx - uy * o, y: w.ly + ux * o + TRAIL.dy, vx: 0, vy: 0, r: 0, pierce: 1e9, dmg: ws.dmg, R,
+        tick: ws.tick, slow: ws.slow || 0, life, maxLife: life, gold: !!WEAPONS[w.id].evolved, seed: (w.n * 0.618034) % 1 });
+    }
     dx = h.x - w.lx; dy = h.y - w.ly; d = Math.hypot(dx, dy);
   }
 }

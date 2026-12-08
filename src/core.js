@@ -98,6 +98,7 @@ function weaponStats(id, level, extra = 0) {
   }
   if (extra && st.count !== undefined) st.count += extra;
   else if (extra && st.flares !== undefined) st.flares += extra;   // the holy flame has no count: the mirror gives it tongues
+  else if (extra && st.rows !== undefined) st.rows += extra;   // nor has the star trail: the mirror lays another row of stars beside it
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution
@@ -2141,16 +2142,22 @@ function hammerStrike(s, w, ws) {
 
 // Звёздная поступь: a star goes down every `gap` of the hero's way (Скиталица's burn `trailLife` longer) (several in one step if he dashed), at his feet;
 // a jump of more than `jump` (a pull, a reload) starts the trail afresh instead of strewing stars along the gap
-const TRAIL = { jump: 60, dy: 4 };
+const TRAIL = { jump: 60, dy: 4, side: 1.5 };
 function trailAct(s, w, ws) {
   const h = s.hero, st = s.stats;
   if (w.lx === undefined) { w.lx = h.x; w.ly = h.y; w.n = 0; }
   let dx = h.x - w.lx, dy = h.y - w.ly, d = Math.hypot(dx, dy);
   if (d > TRAIL.jump) { w.lx = h.x; w.ly = h.y; return; }
+  const rows = ws.rows || 1, R = ws.r * st.area, life = ws.life * (1 + (st.trailLife || 0));
   while (d >= ws.gap) {
-    w.lx += dx / d * ws.gap; w.ly += dy / d * ws.gap; w.n++;
-    s.projectiles.push({ kind: 'star', x: w.lx, y: w.ly + TRAIL.dy, vx: 0, vy: 0, r: 0, pierce: 1e9, dmg: ws.dmg, R: ws.r * st.area,
-      tick: ws.tick, slow: ws.slow || 0, life: ws.life * (1 + (st.trailLife || 0)), maxLife: ws.life * (1 + (st.trailLife || 0)), gold: !!WEAPONS[w.id].evolved, seed: (w.n * 0.618034) % 1 });
+    const ux = dx / d, uy = dy / d;
+    w.lx += ux * ws.gap; w.ly += uy * ws.gap;
+    for (let k = 0; k < rows; k++) {   // Зеркало-двойник: rows side by side across the way, `side` of the sting reach apart
+      const o = (k - (rows - 1) / 2) * R * TRAIL.side;
+      w.n++;
+      s.projectiles.push({ kind: 'star', x: w.lx - uy * o, y: w.ly + ux * o + TRAIL.dy, vx: 0, vy: 0, r: 0, pierce: 1e9, dmg: ws.dmg, R,
+        tick: ws.tick, slow: ws.slow || 0, life, maxLife: life, gold: !!WEAPONS[w.id].evolved, seed: (w.n * 0.618034) % 1 });
+    }
     dx = h.x - w.lx; dy = h.y - w.ly; d = Math.hypot(dx, dy);
   }
 }

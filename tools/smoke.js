@@ -357,6 +357,7 @@ const META = {
       const still = stars().length, x0 = h.x;
       for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 1, y: 0 });
       const walked = stars().length, back = stars().every(p => p.x <= h.x + 0.01 && p.x >= x0 - 1);
+      const ys = [...new Set(stars().map(p => Math.round(p.y - h.y)))].sort((m, n) => m - n);   // the rows, across the way
       const p0 = stars()[0], e = S.spawnEnemy(g, 'troll', p0.x, p0.y - 4); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
       let hits = 0, slowed = false;
       for (let i = 0; i < 30; i++) {
@@ -364,20 +365,23 @@ const META = {
         const hp = e.hp; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (e.hp < hp) hits++; slowed ||= e.slowT > 0;
       }
       e.dead = true;
-      const out = { still, walked, back, hits, hurt: 1e4 - e.hp, slowed, life: p0.maxLife, R: p0.R };
+      const out = { still, walked, back, hits, hurt: 1e4 - e.hp, slowed, life: p0.maxLife, R: p0.R, ys };
       g.projectiles.length = 0; return out;
     };
+    const am = g.stats.amount; g.stats.amount = 0;   // a Зеркало-двойник picked earlier would lay a second row
     const a = run('stride'), b = run('milky');
     const tl = g.stats.trailLife; g.stats.trailLife = 0.5; const c = run('stride'); g.stats.trailLife = tl;   // Скиталица: her stars burn half again as long
+    g.stats.amount = 1; const d = run('stride'); g.stats.amount = am;   // the mirror: two rows side by side
     g.weapons.length = 0; g.weapons.push(...keep); g.stats.crit = crit;
     Object.assign(g, nums); g.spawnAcc = acc; h.x = hx; h.y = hy; g.events.length = 0;
     g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds);
-    return { a, b, c: c.life };
+    return { a, b, c: c.life, d: { walked: d.walked, ys: d.ys } };
   });
-  check('Звёздная поступь: стоишь, звёзд нет; идёшь, позади тропа; враг на ней жалится раз в такт, а не от каждой звезды; «Млечный путь» шире, дольше и вязнет; у Скиталицы звёзды горят в полтора раза дольше',
+  check('Звёздная поступь: стоишь, звёзд нет; идёшь, позади тропа; враг на ней жалится раз в такт, а не от каждой звезды; «Млечный путь» шире, дольше и вязнет; у Скиталицы звёзды горят в полтора раза дольше; Зеркало-двойник кладёт второй ряд',
     stride.a.still === 0 && stride.a.walked >= 6 && stride.a.back && stride.a.hits >= 1 && stride.a.hits <= 2 && stride.a.hurt >= 7 && !stride.a.slowed
       && stride.b.still === 0 && stride.b.hits >= 1 && stride.b.hits <= 2 && stride.b.hurt > stride.a.hurt && stride.b.slowed && stride.b.R > stride.a.R && stride.b.life > stride.a.life
-      && Math.abs(stride.c - stride.a.life * 1.5) < 0.01,
+      && Math.abs(stride.c - stride.a.life * 1.5) < 0.01 && stride.a.ys.length === 1
+      && stride.d.walked === stride.a.walked * 2 && stride.d.ys.length === 2 && Math.abs(stride.d.ys[1] - stride.d.ys[0] - stride.a.R * 1.5) <= 1,
     JSON.stringify(stride));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
