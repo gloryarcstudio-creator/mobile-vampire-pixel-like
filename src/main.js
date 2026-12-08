@@ -139,15 +139,17 @@ function padTick(dt) {
 const STEP = 1 / 60;
 
 // control and screen options (Настройки), kept apart from the progress in sr_opts
-const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true, dashLeft: false };
+const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true, dashLeft: false, zoom: 0 };
 const JOY_R = [36, 46, 58], JOY_SIZE = ['маленький', 'средний', 'большой'];
+const ZOOM = { '-1': 'мельче', 0: 'обычный', 1: 'крупнее' }, ZOOM_NEXT = { '-1': 0, 0: 1, 1: -1 };   // Масштаб поля: a pixel step either way
 let opts = { ...OPTS0 };
 try {
   const o = JSON.parse(localStorage.getItem('sr_opts') || 'null');
   if (o && typeof o === 'object') for (const k in OPTS0) if (typeof o[k] === typeof OPTS0[k]) opts[k] = o[k];
   opts.joySize = Math.max(0, Math.min(2, Math.round(opts.joySize)));
+  opts.zoom = Math.max(-1, Math.min(1, Math.round(opts.zoom) || 0));
 } catch (_) {}
-function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life }); $('dashBtn').classList.toggle('left', opts.dashLeft); }
+function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life, zoom: opts.zoom }); $('dashBtn').classList.toggle('left', opts.dashLeft); }
 function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)); } catch (_) {} applyOpts(); }
 applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
@@ -602,6 +604,7 @@ function showSettings(back) {
     <p class="bsec">Экран</p>
     <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
     <div class="row2">${optBtn('nums')}${optBtn('life')}</div>
+    ${optBtn('zoom')}
     <button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button>
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
@@ -612,6 +615,7 @@ function showSettings(back) {
     if (k === 'joy') opts.joy = opts.joy === 'follow' ? 'fixed' : 'follow';
     else if (k === 'joySize') opts.joySize = (opts.joySize + 1) % 3;
     else if (k === 'dashLeft') opts.dashLeft = !opts.dashLeft;
+    else if (k === 'zoom') opts.zoom = ZOOM_NEXT[opts.zoom];
     else opts[k] = !opts[k];
     saveOpts(); sfx.play('gem'); showSettings(back);
   });
@@ -626,9 +630,9 @@ function showSettings(back) {
 }
 
 // a two-line settings button: what it is, and its value
-const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', dashLeft: 'Кнопка рывка', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность' };
+const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', dashLeft: 'Кнопка рывка', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность', zoom: 'Масштаб поля' };
 function optBtn(k) {
-  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : k === 'dashLeft' ? (opts.dashLeft ? 'слева' : 'справа') : onOff(opts[k]);
+  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : k === 'dashLeft' ? (opts.dashLeft ? 'слева' : 'справа') : k === 'zoom' ? ZOOM[opts.zoom] : onOff(opts[k]);
   return `<button class="btn ghost opt" data-opt="${k}"><small>${OPT_LABEL[k]}</small>${v}</button>`;
 }
 

@@ -3,6 +3,7 @@
 
 const CONFIG = {
   targetViewWidth: 300,        // render pixels across the short side of the screen
+  wideView: 0.79,              // a wide (desk) screen: its height × this counts as the short side (720 px tall → ×2)
   pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
   hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
@@ -740,7 +741,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
-  tick: { run: true, text: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок (пробел) стряхивает всех клещей разом' },
+  tick: { run: true, text: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок стряхивает всех клещей разом', desk: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок (пробел) стряхивает всех клещей разом' },
   starfall: { run: true, text: 'Падает звезда! Беги по белой стрелке: осколок сразу даёт новый уровень, но через 30 секунд гаснет' },
   trader: { run: true, text: 'За краем экрана ждёт торговец. Подойди к нему: зелье, свиток и другое за золото этого забега' },
   alarm:  { run: true, text: 'Набат: враги бегут быстрее, зато опыта с них вдвое. Самое время собирать кристаллы' },

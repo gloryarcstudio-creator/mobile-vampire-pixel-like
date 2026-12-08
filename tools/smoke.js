@@ -87,6 +87,18 @@ const META = {
   await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
   check('кнопку рывка можно перенести влево', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').dashLeft === true && document.getElementById('dashBtn').classList.contains('left')));
   await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
+  // Масштаб поля: a step bigger draws the field with bigger pixels (a smaller canvas, less world in view), kept in sr_opts;
+  // two more taps (мельче: never below one screen pixel a pixel, then обычный) bring it back
+  const cw0 = await game(() => document.querySelector('canvas').width);
+  await p.tap('.opt[data-opt="zoom"]'); await wait(200);
+  const zoom = await game(() => ({ z: JSON.parse(localStorage.getItem('sr_opts') || '{}').zoom, cw: document.querySelector('canvas').width,
+    label: document.querySelector('.opt[data-opt="zoom"]').textContent }));
+  await p.tap('.opt[data-opt="zoom"]'); await wait(200);
+  zoom.small = await game(() => document.querySelector('canvas').width);
+  await p.tap('.opt[data-opt="zoom"]'); await wait(200);
+  zoom.back = await game(() => ({ z: JSON.parse(localStorage.getItem('sr_opts') || '{}').zoom, cw: document.querySelector('canvas').width }));
+  check('масштаб поля: крупнее и мельче меняют размер пикселя, выбор сохраняется',
+    zoom.z === 1 && zoom.cw < cw0 && /крупнее/.test(zoom.label) && zoom.small >= cw0 && zoom.back.z === 0 && zoom.back.cw === cw0, JSON.stringify({ cw0, ...zoom }));
   await p.tap('#setBack'); await wait(200);
 
   // 2. a run: level-up cards, reroll, banish, taking a card

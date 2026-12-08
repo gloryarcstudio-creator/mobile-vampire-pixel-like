@@ -2726,6 +2726,7 @@ function gainXp(s, v) {
 // a burst that shoves nearby enemies away, so a level-up is a breather, not a trap
 function levelUpWave(s) {
   const h = s.hero, R = CONFIG.levelUpWave.radius;
+  if (s.latchN) shakeTicks(s);   // Лесной клещ: the burst throws them off too
   for (const e of s.enemies) {
     if (e.dead || e.boss || e.sleep) continue;
     const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;

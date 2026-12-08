@@ -21,8 +21,8 @@ function createRenderer(canvas) {
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null, alarmVig = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
-  const opt = { flash: true, nums: true, life: true };   // screen options from Настройки
-  function setOptions(o) { Object.assign(opt, o); }
+  const opt = { flash: true, nums: true, life: true, zoom: 0 };   // screen options from Настройки
+  function setOptions(o) { const z = opt.zoom; Object.assign(opt, o); if (opt.zoom !== z) resize(); }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
 
   const SP = {};
@@ -249,8 +249,10 @@ function createRenderer(canvas) {
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     const box = canvas.parentElement || document.body;
     const dw = Math.round(box.clientWidth * dpr), dh = Math.round(box.clientHeight * dpr);
-    const short = Math.min(dw, dh * 0.62);
-    scale = Math.max(1, Math.round(short / CONFIG.targetViewWidth));
+    // a tall phone: its width is the short side (or the height, on a squat screen); a wide one: most of its height.
+    // Масштаб поля in Настройки draws a step bigger or smaller than that
+    const short = dw > dh ? dh * CONFIG.wideView : Math.min(dw, dh * 0.62);
+    scale = Math.max(1, Math.round(short / CONFIG.targetViewWidth) + (opt.zoom || 0));
     W = Math.ceil(dw / scale); H = Math.ceil(dh / scale);
     canvas.width = W; canvas.height = H;
     canvas.style.width = (W * scale / dpr) + 'px'; canvas.style.height = (H * scale / dpr) + 'px';
