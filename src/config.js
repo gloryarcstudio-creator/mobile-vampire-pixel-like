@@ -87,6 +87,11 @@ const CONFIG = {
             dist: [26, 38], bite: 40, tick: 0.3, hurt: 6 },
   // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
   // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
+  // Падающая звезда: every `every` s (from `first`) a star falls `beyond` past the edge of the view, ahead of the
+  // walking hero; it streaks down for `fall` s and strikes the ground, hurting every foe within `r` for `dmg` plus `pct`
+  // of its health (guardians and the Lord take only `dmg`), and leaves a star shard that burns `life` s. Picking the
+  // shard up fills the experience bar (a level-up) and heals `heal`. Not in the finale
+  starfall: { first: 150, every: 210, beyond: 40, fall: 1.1, r: 28, dmg: 30, pct: 0.5, life: 30, heal: 15 },
   trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
     wares: {
       potion: { name: 'Целебный отвар', icon: 'potion', text: 'Лечит половину здоровья', base: 20, perMin: 2 },

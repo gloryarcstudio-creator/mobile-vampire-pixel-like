@@ -1091,6 +1091,17 @@ function mkChest() {
   return PF.outline(p);
 }
 
+// Падающая звезда: the shard it leaves, a five-pointed star of pale crystal with a white heart, cut facets catching the light
+const SHARD = ['#1f3c6a', '#3f78b8', '#8cc8f0', '#d8f0ff', '#ffffff'];
+function mkStarShard() {
+  const p = PF.create(15, 15), pts = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.9 : 6.8; pts.push([7.5 + Math.cos(a) * r, 7.8 + Math.sin(a) * r]); }
+  PF.poly(p, pts, SHARD, { sideShade: -0.7, vShade: 0.5 });
+  PF.line(p, 7.5, 2, 7.5, 7.5, SHARD[3]); PF.line(p, 3, 6.5, 7, 8, SHARD[3]);   // facet edges in the light
+  PF.px(p, 7, 7, '#ffffff'); PF.px(p, 8, 7, '#ffffff'); PF.px(p, 7, 8, SHARD[4]); PF.px(p, 6, 4, '#ffffff');
+  return PF.outline(p, { color: '#0c1a36' });
+}
+
 // the same chest with its lid thrown back: dark underside of the lid, a heap of gold shining inside
 function mkChestOpen() {
   const p = PF.create(18, 19);
@@ -2990,6 +3001,7 @@ const SPRITES = {
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
   potion:   { n: 1, make: mkPotion },
+  starshard:{ n: 1, make: mkStarShard },
   chest:    { n: 1, make: mkChest },
   chestOpen:{ n: 1, make: mkChestOpen },
   magnet:   { n: 1, make: mkCompass },

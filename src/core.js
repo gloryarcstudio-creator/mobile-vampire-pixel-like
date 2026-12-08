@@ -34,6 +34,7 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0,   // Странствующий торговец
+    starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
@@ -215,6 +216,7 @@ function stepGame(s, dt, input) {
   altarSystem(s, dt);
   omenSystem(s, dt);
   traderSystem(s, dt);
+  starfallSystem(s, dt);
   meteorSystem(s, dt);
   blizzardSystem(s, dt);
   tideSystem(s, dt);
@@ -2352,6 +2354,13 @@ function pickupSystem(s, dt) {
         s.chestGold = s.gold - had;   // shown when the chest is opened
       }
       if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
+      if (p.kind === 'starshard') {   // Падающая звезда: a whole level at once, and a little healing
+        s.shards++;
+        h.hp = Math.min(h.maxHp, h.hp + CONFIG.starfall.heal);
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 60, c: '#d8f0ff', t: 0, life: 0.6 });
+        s.events.push('starshard');
+        gainXp(s, Math.max(0, s.xpNext - s.xp));
+      }
       if (p.kind === 'scroll') thunderScroll(s);
       if (p.kind === 'freeze') {
         s.freezeT = CONFIG.props.freeze;
@@ -2367,6 +2376,46 @@ function pickupSystem(s, dt) {
         s.events.push('magnet');
       }
     }
+  }
+}
+
+// ---------- Падающая звезда ----------
+// Where it falls is hashed from the run seed (as the trader's spot), so the rng stream is untouched until it strikes.
+// s.star: the star in the sky, landing at (x, y) at time `at`; then a 'starshard' pickup with `life` left
+function starfallSystem(s, dt) {
+  const F = CONFIG.starfall, h = s.hero;
+  for (let i = s.pickups.length - 1; i >= 0; i--) {   // an unclaimed shard burns out
+    const p = s.pickups[i];
+    if (p.kind !== 'starshard') continue;
+    if ((p.life -= dt) <= 0) { s.pickups.splice(i, 1); addFx(s, { type: 'puff', x: p.x, y: p.y, r: 6, t: 0, life: 0.5 }); s.events.push('starfade'); }
+  }
+  const st = s.star;
+  if (st) {
+    if (s.t < st.at) return;
+    s.star = null;
+    forEnemiesNear(s, st.x, st.y, F.r, e => {
+      if (e.prop) return;
+      const dx = e.x - st.x, dy = e.y - st.y, d = Math.hypot(dx, dy) || 1;
+      damageEnemy(s, e, F.dmg + (e.boss || e.lord ? 0 : e.hp * F.pct), dx / d, dy / d, 90);
+    });
+    s.pickups.push({ kind: 'starshard', x: st.x, y: st.y, life: F.life, maxLife: F.life });
+    addFx(s, { type: 'ring', x: st.x, y: st.y, r: F.r * 1.3, c: '#d8f0ff', t: 0, life: 0.55 });
+    addFx(s, { type: 'starland', x: st.x, y: st.y, r: F.r, t: 0, life: 0.7 });
+    s.events.push('starland');
+    return;
+  }
+  if ((s.finale && !s.endless) || s.t < s.starT) return;
+  s.starN++; s.starT = s.t + F.every;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {
+    const u = bogHash(s.bogSeed, 700 + s.starN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2 : u * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + F.beyond;
+    const x = h.x + c * R, y = h.y + sn * R;
+    if (bogAt(s, x, y)) continue;
+    s.star = { x, y, at: s.t + F.fall, n: s.starN };
+    s.events.push('starfall');
+    return;
   }
 }
 
@@ -2927,6 +2976,7 @@ function loadRun(json) {
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];

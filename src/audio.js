@@ -306,6 +306,9 @@ function createAudio() {
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
     freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
+    starfall:[1200, () => { tone(2600, 700, 1.0, 'sine', 0.025); tone(1300, 350, 1.0, 'triangle', 0.012, 0.05); }],   // a star whistles down the sky
+    starland:[400, () => { tone(120, 40, 0.5, 'square', 0.05); [1568, 2093, 2637].forEach((f, i) => tone(f, f, 0.3, 'sine', 0.025, 0.08 + i * 0.07)); }],   // it strikes, and rings
+    starshard:[400, () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.01, 0.22, 'sine', 0.035, i * 0.05)); }],   // the shard taken: a shimmer up the scale
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     nav:     [40,  () => tone(1250, 1180, 0.03, 'triangle', 0.02)],   // the frame steps to another button: a soft tick
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],

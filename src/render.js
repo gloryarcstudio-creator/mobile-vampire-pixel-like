@@ -11,7 +11,8 @@ function buildSprite(pixels) {
 }
 
 // edge arrows to finds left off screen: the arrow's colour per pickup kind (the sprite of the same name sits beside it)
-const FIND_ARROW = { chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff' };
+// (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff' };
 
 function createRenderer(canvas) {
   // The visible canvas IS the low-res buffer; CSS upscales it by an exact integer with
@@ -753,6 +754,17 @@ function createRenderer(canvas) {
       if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
       if (p.kind === 'scroll') glow(px, py, 18, 'rgba(150,200,255,A)', 0.4 + Math.sin(s.t * 7) * 0.15);
       if (p.kind === 'freeze') glow(px, py, 18, 'rgba(190,235,255,A)', 0.45 + Math.sin(s.t * 4) * 0.15);
+      if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
+        const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
+        l.globalCompositeOperation = 'lighter';
+        glow(px, py, 30, 'rgba(170,215,255,A)', (0.45 + Math.sin(s.t * 5) * 0.15) * end);
+        l.globalCompositeOperation = 'source-over';
+        l.fillStyle = `rgba(255,255,255,${(0.8 * end).toFixed(3)})`;
+        for (let i = 0; i < 4; i++) { const a = s.t * 1.6 + i * Math.PI / 2, rr = 11 + Math.sin(s.t * 3 + i) * 3; l.fillRect(Math.round(px + Math.cos(a) * rr), Math.round(py + Math.sin(a) * rr * 0.7), 1, 1); }
+        shadow(px, py + 8, 8);
+        spr('starshard', 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5) - 2, false, false, end);
+        continue;
+      }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, 12);
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
@@ -1881,6 +1893,18 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
       } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn
         spr(f.gold ? 'sigilMark' : 'runeMark', 0, X(f.x), Y(f.y), false, false, 0.8 * (1 - f.t / f.life));
+      } else if (f.type === 'starland') {   // Падающая звезда strikes: a white burst, rays out of it and a scorched ring
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, R * (0.6 + k), 'rgba(200,230,255,A)', 0.8 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.fillStyle = `rgba(255,255,255,${(1 - k).toFixed(3)})`;
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + 0.3, r0 = R * 0.3 * (1 + k), r1 = R * (0.5 + k * 0.9);
+          for (let t = r0; t < r1; t += 2) l.fillRect(Math.round(cx + Math.cos(a) * t), Math.round(cy + Math.sin(a) * t * 0.6), 1, 1);
+        }
+        l.strokeStyle = `rgba(60,40,70,${(0.5 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy + 3, R * 0.7, R * 0.42, 0, 0, Math.PI * 2); l.stroke();
       } else if (f.type === 'ring') {
         const k = f.t / f.life, r = f.r * PPU * (0.25 + 0.75 * Math.sqrt(k));
         l.globalAlpha = 1 - k;
@@ -1951,6 +1975,24 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
       }
     }
+    // Падающая звезда in the sky: a white head with a long tail streaking down to where it will strike, and a ring
+    // on the ground there that closes in as it comes
+    if (s.star && !s.over) {
+      const st = s.star, F = CONFIG.starfall, k = Math.max(0, Math.min(1, 1 - (st.at - s.t) / F.fall)), cx = X(st.x), cy = Y(st.y);
+      const R = F.r * PPU * (1.6 - 0.6 * k);
+      l.strokeStyle = `rgba(220,240,255,${(0.3 + 0.5 * k).toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy + 3, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
+      const sx = cx - 90 * (1 - k), sy = cy - 260 * (1 - k);   // it comes in steeply from up and to the left
+      l.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 14; i++) {
+        const q = i / 14, tx = sx - 90 * 0.22 * q * 3, ty = sy - 260 * 0.22 * q * 3;
+        glow(tx, ty, 9 - i * 0.5, 'rgba(170,210,255,A)', 0.5 * (1 - q));
+      }
+      glow(sx, sy, 16, 'rgba(230,245,255,A)', 0.9);
+      l.globalCompositeOperation = 'source-over';
+      l.fillStyle = '#ffffff'; l.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 3, 3);
+    }
+
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold || f.heal) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : '#ffd54a');   // gold picked up, health back
@@ -2032,12 +2074,13 @@ function createRenderer(canvas) {
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 16);
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
+    if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
       const h = s.hero, near = Math.max(W, H) * 2, far = [];
       for (const p of s.pickups) {
         const col = FIND_ARROW[p.kind]; if (!col) continue;
         const d = Math.hypot(X(p.x) - X(h.x), Y(p.y) - Y(h.y));
-        if (p.kind === 'chest' || d < near) far.push({ p, col, d: p.kind === 'chest' ? d - 1e6 : d });   // chests first
+        if (p.kind === 'chest' || p.kind === 'starshard' || d < near) far.push({ p, col, d: p.kind === 'starshard' ? d - 2e6 : p.kind === 'chest' ? d - 1e6 : d });   // the shard, then chests
       }
       far.sort((a, b) => a.d - b.d);
       let chests = 0, shown = 0;

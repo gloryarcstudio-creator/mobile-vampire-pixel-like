@@ -481,6 +481,11 @@ const CONFIG = {
             dist: [26, 38], bite: 40, tick: 0.3, hurt: 6 },
   // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
   // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
+  // Падающая звезда: every `every` s (from `first`) a star falls `beyond` past the edge of the view, ahead of the
+  // walking hero; it streaks down for `fall` s and strikes the ground, hurting every foe within `r` for `dmg` plus `pct`
+  // of its health (guardians and the Lord take only `dmg`), and leaves a star shard that burns `life` s. Picking the
+  // shard up fills the experience bar (a level-up) and heals `heal`. Not in the finale
+  starfall: { first: 150, every: 210, beyond: 40, fall: 1.1, r: 28, dmg: 30, pct: 0.5, life: 30, heal: 15 },
   trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
     wares: {
       potion: { name: 'Целебный отвар', icon: 'potion', text: 'Лечит половину здоровья', base: 20, perMin: 2 },
@@ -2459,6 +2464,17 @@ function mkChest() {
   return PF.outline(p);
 }
 
+// Падающая звезда: the shard it leaves, a five-pointed star of pale crystal with a white heart, cut facets catching the light
+const SHARD = ['#1f3c6a', '#3f78b8', '#8cc8f0', '#d8f0ff', '#ffffff'];
+function mkStarShard() {
+  const p = PF.create(15, 15), pts = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.9 : 6.8; pts.push([7.5 + Math.cos(a) * r, 7.8 + Math.sin(a) * r]); }
+  PF.poly(p, pts, SHARD, { sideShade: -0.7, vShade: 0.5 });
+  PF.line(p, 7.5, 2, 7.5, 7.5, SHARD[3]); PF.line(p, 3, 6.5, 7, 8, SHARD[3]);   // facet edges in the light
+  PF.px(p, 7, 7, '#ffffff'); PF.px(p, 8, 7, '#ffffff'); PF.px(p, 7, 8, SHARD[4]); PF.px(p, 6, 4, '#ffffff');
+  return PF.outline(p, { color: '#0c1a36' });
+}
+
 // the same chest with its lid thrown back: dark underside of the lid, a heap of gold shining inside
 function mkChestOpen() {
   const p = PF.create(18, 19);
@@ -4358,6 +4374,7 @@ const SPRITES = {
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
   potion:   { n: 1, make: mkPotion },
+  starshard:{ n: 1, make: mkStarShard },
   chest:    { n: 1, make: mkChest },
   chestOpen:{ n: 1, make: mkChestOpen },
   magnet:   { n: 1, make: mkCompass },
@@ -4568,6 +4585,7 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0,   // breakable lanterns, Ледяная печать
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0,   // Странствующий торговец
+    starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
@@ -4749,6 +4767,7 @@ function stepGame(s, dt, input) {
   altarSystem(s, dt);
   omenSystem(s, dt);
   traderSystem(s, dt);
+  starfallSystem(s, dt);
   meteorSystem(s, dt);
   blizzardSystem(s, dt);
   tideSystem(s, dt);
@@ -6886,6 +6905,13 @@ function pickupSystem(s, dt) {
         s.chestGold = s.gold - had;   // shown when the chest is opened
       }
       if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
+      if (p.kind === 'starshard') {   // Падающая звезда: a whole level at once, and a little healing
+        s.shards++;
+        h.hp = Math.min(h.maxHp, h.hp + CONFIG.starfall.heal);
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 60, c: '#d8f0ff', t: 0, life: 0.6 });
+        s.events.push('starshard');
+        gainXp(s, Math.max(0, s.xpNext - s.xp));
+      }
       if (p.kind === 'scroll') thunderScroll(s);
       if (p.kind === 'freeze') {
         s.freezeT = CONFIG.props.freeze;
@@ -6901,6 +6927,46 @@ function pickupSystem(s, dt) {
         s.events.push('magnet');
       }
     }
+  }
+}
+
+// ---------- Падающая звезда ----------
+// Where it falls is hashed from the run seed (as the trader's spot), so the rng stream is untouched until it strikes.
+// s.star: the star in the sky, landing at (x, y) at time `at`; then a 'starshard' pickup with `life` left
+function starfallSystem(s, dt) {
+  const F = CONFIG.starfall, h = s.hero;
+  for (let i = s.pickups.length - 1; i >= 0; i--) {   // an unclaimed shard burns out
+    const p = s.pickups[i];
+    if (p.kind !== 'starshard') continue;
+    if ((p.life -= dt) <= 0) { s.pickups.splice(i, 1); addFx(s, { type: 'puff', x: p.x, y: p.y, r: 6, t: 0, life: 0.5 }); s.events.push('starfade'); }
+  }
+  const st = s.star;
+  if (st) {
+    if (s.t < st.at) return;
+    s.star = null;
+    forEnemiesNear(s, st.x, st.y, F.r, e => {
+      if (e.prop) return;
+      const dx = e.x - st.x, dy = e.y - st.y, d = Math.hypot(dx, dy) || 1;
+      damageEnemy(s, e, F.dmg + (e.boss || e.lord ? 0 : e.hp * F.pct), dx / d, dy / d, 90);
+    });
+    s.pickups.push({ kind: 'starshard', x: st.x, y: st.y, life: F.life, maxLife: F.life });
+    addFx(s, { type: 'ring', x: st.x, y: st.y, r: F.r * 1.3, c: '#d8f0ff', t: 0, life: 0.55 });
+    addFx(s, { type: 'starland', x: st.x, y: st.y, r: F.r, t: 0, life: 0.7 });
+    s.events.push('starland');
+    return;
+  }
+  if ((s.finale && !s.endless) || s.t < s.starT) return;
+  s.starN++; s.starT = s.t + F.every;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {
+    const u = bogHash(s.bogSeed, 700 + s.starN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2 : u * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(c), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + F.beyond;
+    const x = h.x + c * R, y = h.y + sn * R;
+    if (bogAt(s, x, y)) continue;
+    s.star = { x, y, at: s.t + F.fall, n: s.starN };
+    s.events.push('starfall');
+    return;
   }
 }
 
@@ -7461,6 +7527,7 @@ function loadRun(json) {
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
@@ -7686,7 +7753,8 @@ function buildSprite(pixels) {
 }
 
 // edge arrows to finds left off screen: the arrow's colour per pickup kind (the sprite of the same name sits beside it)
-const FIND_ARROW = { chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff' };
+// (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff' };
 
 function createRenderer(canvas) {
   // The visible canvas IS the low-res buffer; CSS upscales it by an exact integer with
@@ -8428,6 +8496,17 @@ function createRenderer(canvas) {
       if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
       if (p.kind === 'scroll') glow(px, py, 18, 'rgba(150,200,255,A)', 0.4 + Math.sin(s.t * 7) * 0.15);
       if (p.kind === 'freeze') glow(px, py, 18, 'rgba(190,235,255,A)', 0.45 + Math.sin(s.t * 4) * 0.15);
+      if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
+        const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
+        l.globalCompositeOperation = 'lighter';
+        glow(px, py, 30, 'rgba(170,215,255,A)', (0.45 + Math.sin(s.t * 5) * 0.15) * end);
+        l.globalCompositeOperation = 'source-over';
+        l.fillStyle = `rgba(255,255,255,${(0.8 * end).toFixed(3)})`;
+        for (let i = 0; i < 4; i++) { const a = s.t * 1.6 + i * Math.PI / 2, rr = 11 + Math.sin(s.t * 3 + i) * 3; l.fillRect(Math.round(px + Math.cos(a) * rr), Math.round(py + Math.sin(a) * rr * 0.7), 1, 1); }
+        shadow(px, py + 8, 8);
+        spr('starshard', 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5) - 2, false, false, end);
+        continue;
+      }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, 12);
       spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
@@ -9556,6 +9635,18 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
       } else if (f.type === 'runefade') {   // the oldest rune lets go so a new one can be drawn
         spr(f.gold ? 'sigilMark' : 'runeMark', 0, X(f.x), Y(f.y), false, false, 0.8 * (1 - f.t / f.life));
+      } else if (f.type === 'starland') {   // Падающая звезда strikes: a white burst, rays out of it and a scorched ring
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, R * (0.6 + k), 'rgba(200,230,255,A)', 0.8 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.fillStyle = `rgba(255,255,255,${(1 - k).toFixed(3)})`;
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + 0.3, r0 = R * 0.3 * (1 + k), r1 = R * (0.5 + k * 0.9);
+          for (let t = r0; t < r1; t += 2) l.fillRect(Math.round(cx + Math.cos(a) * t), Math.round(cy + Math.sin(a) * t * 0.6), 1, 1);
+        }
+        l.strokeStyle = `rgba(60,40,70,${(0.5 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy + 3, R * 0.7, R * 0.42, 0, 0, Math.PI * 2); l.stroke();
       } else if (f.type === 'ring') {
         const k = f.t / f.life, r = f.r * PPU * (0.25 + 0.75 * Math.sqrt(k));
         l.globalAlpha = 1 - k;
@@ -9626,6 +9717,24 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
       }
     }
+    // Падающая звезда in the sky: a white head with a long tail streaking down to where it will strike, and a ring
+    // on the ground there that closes in as it comes
+    if (s.star && !s.over) {
+      const st = s.star, F = CONFIG.starfall, k = Math.max(0, Math.min(1, 1 - (st.at - s.t) / F.fall)), cx = X(st.x), cy = Y(st.y);
+      const R = F.r * PPU * (1.6 - 0.6 * k);
+      l.strokeStyle = `rgba(220,240,255,${(0.3 + 0.5 * k).toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy + 3, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
+      const sx = cx - 90 * (1 - k), sy = cy - 260 * (1 - k);   // it comes in steeply from up and to the left
+      l.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 14; i++) {
+        const q = i / 14, tx = sx - 90 * 0.22 * q * 3, ty = sy - 260 * 0.22 * q * 3;
+        glow(tx, ty, 9 - i * 0.5, 'rgba(170,210,255,A)', 0.5 * (1 - q));
+      }
+      glow(sx, sy, 16, 'rgba(230,245,255,A)', 0.9);
+      l.globalCompositeOperation = 'source-over';
+      l.fillStyle = '#ffffff'; l.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 3, 3);
+    }
+
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold || f.heal) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : '#ffd54a');   // gold picked up, health back
@@ -9707,12 +9816,13 @@ function createRenderer(canvas) {
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 16);
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
+    if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
       const h = s.hero, near = Math.max(W, H) * 2, far = [];
       for (const p of s.pickups) {
         const col = FIND_ARROW[p.kind]; if (!col) continue;
         const d = Math.hypot(X(p.x) - X(h.x), Y(p.y) - Y(h.y));
-        if (p.kind === 'chest' || d < near) far.push({ p, col, d: p.kind === 'chest' ? d - 1e6 : d });   // chests first
+        if (p.kind === 'chest' || p.kind === 'starshard' || d < near) far.push({ p, col, d: p.kind === 'starshard' ? d - 2e6 : p.kind === 'chest' ? d - 1e6 : d });   // the shard, then chests
       }
       far.sort((a, b) => a.d - b.d);
       let chests = 0, shown = 0;
@@ -10195,6 +10305,9 @@ function createAudio() {
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
     freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
+    starfall:[1200, () => { tone(2600, 700, 1.0, 'sine', 0.025); tone(1300, 350, 1.0, 'triangle', 0.012, 0.05); }],   // a star whistles down the sky
+    starland:[400, () => { tone(120, 40, 0.5, 'square', 0.05); [1568, 2093, 2637].forEach((f, i) => tone(f, f, 0.3, 'sine', 0.025, 0.08 + i * 0.07)); }],   // it strikes, and rings
+    starshard:[400, () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.01, 0.22, 'sine', 0.035, i * 0.05)); }],   // the shard taken: a shimmer up the scale
     magnet:  [300, () => { [880, 1175, 1568].forEach((f, i) => tone(f, f * 1.5, 0.2, 'sine', 0.04, i * 0.05)); }],
     nav:     [40,  () => tone(1250, 1180, 0.03, 'triangle', 0.02)],   // the frame steps to another button: a soft tick
     reroll:  [150, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(700 + i * 160, 500 + i * 120, 0.04, 'square', 0.025, d)); }],
@@ -11923,6 +12036,8 @@ const BANNERS = {
   tideend: ['Вода спадает', ''],
   alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
   trader: ['Пришёл торговец! Ищи стрелку', 'good'],
+  starfall: ['Падает звезда! Подбери осколок, пока не погас', 'good'],
+  starfade: ['Звёздный осколок погас', ''],
   alarmend: ['Набат стих', ''],
   altarup: ['Поднялся древний алтарь', ''],
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
