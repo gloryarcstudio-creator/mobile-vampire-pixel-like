@@ -122,10 +122,11 @@ const META = {
   const cloverGate = await game(() => {   // offered only after a reroll or a banish
     const S = window.__sr, g = S.game, ru = g.rerollsUsed, bu = g.banishesUsed, seen = () => { let n = 0; for (let i = 0; i < 300; i++) n += S.getUpgradeChoices(g, 4).some(c => c.id === 'clover'); return n; };
     const owned = g.passives.clover; delete g.passives.clover;   // the gate is for a clover not yet owned: the card taken above may have been it
+    const ban = g.banned.slice(); g.banned = ban.filter(id => id !== 'clover');   // ...and the card banished above may have been it too
     g.rerollsUsed = g.banishesUsed = 0; const before = seen();
     g.rerollsUsed = 1; const after = seen();
-    g.rerollsUsed = ru; g.banishesUsed = bu; if (owned) g.passives.clover = owned;
-    return { before, after };
+    g.rerollsUsed = ru; g.banishesUsed = bu; g.banned = ban; if (owned) g.passives.clover = owned;
+    return { before, after, banned: ban.includes('clover') };
   });
   check('Четырёхлистник выпадает только после переброса или изгнания', cloverGate.before === 0 && cloverGate.after > 0, JSON.stringify(cloverGate));
   await game(() => {
@@ -797,6 +798,9 @@ const META = {
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
     window.__herdArms = g.weapons.splice(0);   // no blow knocks the slimes off the lane before the stags come
+    // and no level-up or chest pauses the field while we wait for them: gems the magnet draws in, a chest underfoot
+    // (a level or chest already owed from the checks before would open its panel a moment after the lane is marked)
+    window.__herdKeep = { xpNext: g.xpNext, finds: g.pickups.splice(0) }; g.xpNext = 1e9; g.pendingLevels = 0; g.pendingChests = 0; g.offer = null;
     for (let i = 0; i < 4; i++) { const e = S.spawnEnemy(g, 'slime', h.x - 30 + i * 20, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; } });
   await wait(600);
   const lane = await game(() => { const g = window.__sr.game; return { marked: !!g.herd && !g.herd.deer, banner: document.getElementById('banner').textContent }; });
@@ -806,7 +810,8 @@ const META = {
     return { t: g.t, herd: g.herd && { y: Math.round(g.herd.y - h.y), go: g.herd.go, deer: g.herd.deer && g.herd.deer.length }, left: g.herdLeft, next: g.herdNext,
       offer: !!g.offer, over: g.over, panel: !!document.querySelector('.panel:not(.hidden)'), slimes: g.enemies.filter(e => !e.dead && e.type === 'slime').map(e => [Math.round(e.x - h.x), Math.round(e.y - h.y)]),
       freeze: g.freezeT, proj: g.projectiles.length }; });
-  await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; g.weapons.push(...window.__herdArms); });
+  await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; g.weapons.push(...window.__herdArms);
+    g.xpNext = window.__herdKeep.xpNext; g.pickups.push(...window.__herdKeep.finds); });
   check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled, herdWhy }));
 
   // Владыка сумерек: below 70% of his health he roars and starts to rush along a lane he marks first,
@@ -1129,6 +1134,7 @@ const META = {
     for (const e of g.enemies) e.dead = true;
     g.hazards.length = 0; h.iframes = 0; h.snareT = 0; g.dashCd = 0; g.lastRoot = -99;
     const acc = g.spawnAcc, xn = g.xpNext, keep = g.weapons.slice(); g.spawnAcc = -1e9; g.xpNext = 1e9; g.gems.length = 0; g.weapons.length = 0;
+    const finds = g.pickups.splice(0); g.freezeT = 0;   // an ice seal picked up on the dash would hold the rootling still past the second ring
     const r = S.spawnEnemy(g, 'rootling', h.x + 40, h.y); r.speed = 0; r.dmg = 7; r.hp = r.maxHp = 1e4; r.rootCd = 0;
     const seen = { up: false, ring: false, snared: false, hurt: 0, held: -1, freed: false, moved: 0, missed: false, snared2: false };
     const run = (n, inp, stop) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp(i)); const ev = g.events.slice(); g.events.length = 0;
@@ -1139,7 +1145,7 @@ const META = {
     g.hazards.length = 0; r.state = null; r.rootCd = 0; g.lastRoot = -99; h.snareT = 0; h.x = r.x - 40;
     let warned = false;   // next ring: walk off it as soon as the tips break the soil
     run(240, () => ({ x: warned ? -1 : 0, y: 0 }), ev => { if (ev.includes('rootwarn')) warned = true; if (ev.includes('snared')) seen.snared2 = true; if (ev.includes('rootmiss')) { seen.missed = true; return true; } return false; });
-    r.dead = true; g.hazards.length = 0; h.snareT = 0; g.spawnAcc = acc; g.xpNext = xn; g.weapons.push(...keep);
+    r.dead = true; g.hazards.length = 0; h.snareT = 0; g.spawnAcc = acc; g.xpNext = xn; g.weapons.push(...keep); g.pickups.push(...finds);
     return seen; });
   check('Корнехват опутывает корнями, рывок вырывает, а сошедшего с круга не хватает', roots.up && roots.ring && roots.snared && roots.hurt > 0 && roots.held === 0 && roots.freed && roots.moved > 20 && roots.missed && !roots.snared2,
     JSON.stringify(roots));
