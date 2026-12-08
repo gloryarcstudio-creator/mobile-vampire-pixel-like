@@ -306,6 +306,9 @@ function createAudio() {
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
     freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
+    latch:   [250, () => { tone(320, 180, 0.08, 'square', 0.02); tone(90, 70, 0.12, 'sine', 0.03, 0.03); }],   // a tick takes hold: a wet little click
+    tickout: [400, () => { [0, 0.04, 0.08].forEach((d, i) => tone(2600 - i * 300, 1800, 0.03, 'square', 0.008, d)); tone(700, 1100, 0.05, 'square', 0.012, 0.1); }],   // ticks spring out of the grass
+    shake:   [300, () => { tone(500, 900, 0.1, 'triangle', 0.025); tone(260, 120, 0.15, 'square', 0.015, 0.05); }],   // shaken off
     starfall:[1200, () => { tone(2600, 700, 1.0, 'sine', 0.025); tone(1300, 350, 1.0, 'triangle', 0.012, 0.05); }],   // a star whistles down the sky
     starland:[400, () => { tone(120, 40, 0.5, 'square', 0.05); [1568, 2093, 2637].forEach((f, i) => tone(f, f, 0.3, 'sine', 0.025, 0.08 + i * 0.07)); }],   // it strikes, and rings
     starshard:[400, () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.01, 0.22, 'sine', 0.035, i * 0.05)); }],   // the shard taken: a shimmer up the scale

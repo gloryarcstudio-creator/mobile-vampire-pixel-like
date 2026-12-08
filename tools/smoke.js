@@ -414,6 +414,48 @@ const META = {
   check('Падающая звезда: падает за краем, ранит врагов, осколок даёт уровень, лечит и засчитывается, брошенный гаснет',
     fall.off && fall.fell && fall.landed && fall.hurt > 30 && fall.shard && fall.next > 200 && fall.level === 1 && fall.counted === 1 && fall.healed === 15 && fall.taken && fall.faded,
     JSON.stringify(fall));
+  // Лесной клещ: hidden in the grass it is out of reach and springs out when the hero comes near; ticks cling on (no more
+  // than `max`), drain and slow the hero as they ride on him; a dash flings them all off, dazed for a moment; a frozen
+  // tick lets go. Everything goes back afterwards
+  const tick = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number')), hx = h.x, hy = h.y, hp = h.hp;
+    const gems = g.gems.splice(0), finds = g.pickups.splice(0), keep = g.weapons.splice(0), god = g.god, regen = g.stats.regen;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.god = false; g.stats.regen = 0; g.dashCd = 0; h.dashT = 0; h.hp = h.maxHp; g.freezeT = 0; g.starT = 1e9;
+    const ev = []; const step = (n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); ev.push(...g.events); g.events.length = 0; } };
+    // in the grass: no blow reaches it; the hero near, it springs out at him; one left waiting too long goes away, uncounted
+    const hide = (dx, t) => { const e = S.spawnEnemy(g, 'tick', h.x + dx, h.y); e.under = true; e.state = 'hide'; e.stateT = t; return e; };
+    const lurk = hide(60, 25), late = hide(-60, 0.05), kills = g.kills;
+    S.damageEnemy(g, lurk, 500, 1, 0, 0); step(8);
+    const out = { hid: lurk.state === 'hide' && !lurk.dead && lurk.hp === lurk.maxHp, gone: late.dead && g.kills === kills };
+    h.x += 20; step(1); out.sprang = ev.includes('tickout') && lurk.state !== 'hide' && !lurk.under;
+    step(30); out.leapt = ev.includes('tickleap') && lurk.state === 'latch';
+    lurk.dead = true; h.x -= 20; ev.length = 0;
+    const ticks = []; for (let i = 0; i < 6; i++) ticks.push(S.spawnEnemy(g, 'tick', h.x + 1 + i * 0.5, h.y + (i % 2 ? 1 : -1)));
+    for (const t of ticks) { t.hp = t.maxHp = 1e9; }
+    step(3);
+    Object.assign(out, { n: ticks.filter(t => t.state === 'latch').length, ev: ev.includes('latch') });
+    const hp0 = h.hp, x0 = h.x; step(60, { x: 1, y: 0 });
+    out.drain = Math.round(hp0 - h.hp); out.slow = Math.round(g.latchSlow * 100) / 100; out.rode = ticks.filter(t => t.state === 'latch').every(t => Math.abs(t.x - h.x - t.ox) < 0.01);
+    out.walked = Math.round(h.x - x0);
+    step(1, { x: 1, y: 0, dash: true });
+    out.shook = ticks.filter(t => t.state === 'shook').length; out.shake = ev.includes('shake'); out.left = g.latchN;
+    step(20);   // dashing and dazed: none climb back on yet
+    out.after = ticks.filter(t => t.state === 'latch').length;
+    for (const t of ticks) { t.x = h.x + 1; t.y = h.y; t.state = null; t.kbx = t.kby = 0; } h.dashT = 0; h.iframes = 0; step(3);
+    const back = ticks.filter(t => t.state === 'latch').length; g.freezeT = 1; step(1);
+    out.back = back; out.thaw = ticks.filter(t => t.state === 'latch').length;
+    for (const t of ticks) t.dead = true;
+    Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.dashT = 0; g.god = god; g.stats.regen = regen; g.events.length = 0;
+    g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
+    return out;
+  });
+  const TK = { max: 4, drain: 2.5, slow: 0.1 };
+  check('Лесной клещ: в траве неуязвим, выпрыгивает и цепляется, не больше четырёх, тянут здоровье и замедляют, рывок стряхивает, заморозка отцепляет',
+    tick.hid && tick.gone && tick.sprang && tick.leapt && tick.n === TK.max && tick.ev && tick.drain >= TK.max * TK.drain && tick.drain <= TK.max * TK.drain * 1.25 && tick.slow === TK.max * TK.slow && tick.rode && tick.walked > 0
+      && tick.shook === TK.max && tick.shake && tick.left === 0 && tick.after === 0 && tick.back === TK.max && tick.thaw === 0,
+    JSON.stringify(tick));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
   const prism = await game(() => {

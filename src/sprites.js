@@ -1091,6 +1091,25 @@ function mkChest() {
   return PF.outline(p);
 }
 
+// Лесной клещ: a fat dark-red tick seen from above: a swollen glossy body, a hard dark shield behind the small head
+// with two palps, eight legs fanning out that scuttle (the four frames swap their swing)
+const TICKC = ['#1e0c0a', '#3e1812', '#64281e', '#8c3a2a', '#b85a44'];
+function mkTick(f) {
+  const p = PF.create(19, 15), sw = [1, 0, -1, 0][f], cx = 9.5;
+  for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) {   // legs fanning from front to back, alternate pairs swinging
+    const k = (i % 2 ? sw : -sw) * 0.9, y0 = 6 + i * 1.6, x1 = cx + sg * (7.6 - Math.abs(i - 1.5) * 0.5), y1 = 2.6 + i * 3 + k;
+    PF.line(p, cx + sg * 3.6, y0, x1, y1, TICKC[1]);
+    PF.px(p, x1, y1, TICKC[0]);
+  }
+  PF.ellipse(p, cx, 8.6, 5.2, 4.8, TICKC.slice(0, 4), { bias: 0.5 });   // the swollen body
+  PF.ellipse(p, cx, 5.8, 3.2, 2.1, ['#160806', '#2e1410', '#4a2418'], { rim: false, bias: 0.45 });   // the hard shield behind the head
+  PF.px(p, cx - 2, 8, TICKC[4]); PF.px(p, cx - 2.6, 9, TICKC[3]);   // a glossy glint
+  PF.line(p, cx - 3.4, 12, cx + 3.4, 12, TICKC[3]);   // the pale fold round the back
+  PF.ellipse(p, cx, 3, 1.5, 1.2, ['#120606', '#2a120e'], { rim: false });   // the head
+  PF.px(p, cx - 1, 1.4 + (f % 2 ? 0.4 : 0), '#120606'); PF.px(p, cx + 1, 1.4 + (f % 2 ? 0 : 0.4), '#120606');   // palps
+  return PF.outline(p, { color: '#100606' });
+}
+
 // Падающая звезда: the shard it leaves, a five-pointed star of pale crystal with a white heart, cut facets catching the light
 const SHARD = ['#1f3c6a', '#3f78b8', '#8cc8f0', '#d8f0ff', '#ffffff'];
 function mkStarShard() {
@@ -2982,6 +3001,7 @@ const SPRITES = {
   wisp:     { n: 4, make: mkWisp },
   angler:   { n: 4, make: mkAngler },
   rootling: { n: 4, make: f => mkRootling(f, false) },
+  tick:     { n: 4, make: mkTick },
   rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },

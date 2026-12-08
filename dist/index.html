@@ -840,6 +840,16 @@ const ENEMIES = {
   // and a ring of root tips breaks the soil where the hero stands (`r`). After `warn` s the roots shoot up: a hero
   // still in the ring takes `hit` × its bite and is held fast for `hold` s. A dash tears free (and slips the ring).
   // `gap`: seconds between any two root rings, so two of them cannot keep the hero tied down
+  // Лесной клещ (forest): a clutch of `nest` lies in wait in the grass `ahead` of where the hero walks (within `cone`
+  // radians of his way), out of reach of every blow, for `hide` s. A tuft twitching now and then gives them away. Once
+  // he comes within `wake` they spring out and latch on: no bite, but each one clinging drinks `drain` health a second
+  // (growing with the night like a bite) and slows him by `slow`; no more than `max` find a hold at once. Blows that land
+  // round the hero hit them there. A dash shakes them all off: flung `fling` away and dazed for `stun` s. Within `leap`
+  // of him a loose one leaps again (a push of `jump` × the distance lands it about on him, `air` s up, every `every` s).
+  // No more than `nests` clutches lie in wait at once
+  tick:     { name: 'Лесной клещ',      sprite: 'tick',     hp: 16,  speed: 34, dmg: 0,  r: 4,  xp: 1, from: 210, weight: 1,
+              latch: { nest: 3, nests: 2, ahead: 110, cone: 1.2, hide: 25, wake: 46, drain: 2.5, slow: 0.1, max: 4, fling: 170, stun: 0.8,
+                       leap: 50, jump: 9, air: 0.3, every: 1.8 } },
   rootling: { name: 'Корнехват',        sprite: 'rootling', hp: 34,  speed: 15, dmg: 7,  r: 6,  xp: 5, from: 240, weight: 1.2,
               snare: { near: 70, windup: 0.4, warn: 0.95, r: 13, hold: 1.2, hit: 0.5, first: 2, every: 6.5, gap: 2.5 } },
   // Snow pass
@@ -941,6 +951,7 @@ const LORE = {
   shaman: 'Держится поодаль и бросает колдовские сгустки. Перед броском в руке разгорается огонёк.',
   boar: 'Замирает, дрожит и бросается рывком по прямой. Красная дорожка показывает, куда.',
   frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
+  tick: 'Бурый клещ с собаку величиной. Выводок сидит в траве у тропы, и выдаёт его только дрожащий пучок. Сам не кусает: прыгает, цепляется и пьёт кровь, и чем больше их на тебе, тем тяжелее идти. Рывок стряхивает всех разом.',
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
@@ -977,8 +988,8 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 const MAPS = {
-  forest: { name: 'Сумеречный лес', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
-    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling'], swarm: ['bat', 'wraith'], boss: 'golem',
+  forest: { name: 'Сумеречный лес', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
+    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick'], swarm: ['bat', 'wraith'], boss: 'golem',
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -1123,6 +1134,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  tick: { run: true, text: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок (пробел) стряхивает всех клещей разом' },
   starfall: { run: true, text: 'Падает звезда! Беги по белой стрелке: осколок сразу даёт новый уровень, но через 30 секунд гаснет' },
   trader: { run: true, text: 'За краем экрана ждёт торговец. Подойди к нему: зелье, свиток и другое за золото этого забега' },
   alarm:  { run: true, text: 'Набат: враги бегут быстрее, зато опыта с них вдвое. Самое время собирать кристаллы' },
@@ -2465,6 +2477,25 @@ function mkChest() {
   PF.box(p, 7.5, 5, 3, 4, R.gold, { r: 0.8 });
   PF.px(p, 9, 7, R.gold[0]);
   return PF.outline(p);
+}
+
+// Лесной клещ: a fat dark-red tick seen from above: a swollen glossy body, a hard dark shield behind the small head
+// with two palps, eight legs fanning out that scuttle (the four frames swap their swing)
+const TICKC = ['#1e0c0a', '#3e1812', '#64281e', '#8c3a2a', '#b85a44'];
+function mkTick(f) {
+  const p = PF.create(19, 15), sw = [1, 0, -1, 0][f], cx = 9.5;
+  for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) {   // legs fanning from front to back, alternate pairs swinging
+    const k = (i % 2 ? sw : -sw) * 0.9, y0 = 6 + i * 1.6, x1 = cx + sg * (7.6 - Math.abs(i - 1.5) * 0.5), y1 = 2.6 + i * 3 + k;
+    PF.line(p, cx + sg * 3.6, y0, x1, y1, TICKC[1]);
+    PF.px(p, x1, y1, TICKC[0]);
+  }
+  PF.ellipse(p, cx, 8.6, 5.2, 4.8, TICKC.slice(0, 4), { bias: 0.5 });   // the swollen body
+  PF.ellipse(p, cx, 5.8, 3.2, 2.1, ['#160806', '#2e1410', '#4a2418'], { rim: false, bias: 0.45 });   // the hard shield behind the head
+  PF.px(p, cx - 2, 8, TICKC[4]); PF.px(p, cx - 2.6, 9, TICKC[3]);   // a glossy glint
+  PF.line(p, cx - 3.4, 12, cx + 3.4, 12, TICKC[3]);   // the pale fold round the back
+  PF.ellipse(p, cx, 3, 1.5, 1.2, ['#120606', '#2a120e'], { rim: false });   // the head
+  PF.px(p, cx - 1, 1.4 + (f % 2 ? 0.4 : 0), '#120606'); PF.px(p, cx + 1, 1.4 + (f % 2 ? 0 : 0.4), '#120606');   // palps
+  return PF.outline(p, { color: '#100606' });
 }
 
 // Падающая звезда: the shard it leaves, a five-pointed star of pale crystal with a white heart, cut facets catching the light
@@ -4358,6 +4389,7 @@ const SPRITES = {
   wisp:     { n: 4, make: mkWisp },
   angler:   { n: 4, make: mkAngler },
   rootling: { n: 4, make: f => mkRootling(f, false) },
+  tick:     { n: 4, make: mkTick },
   rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
@@ -4731,7 +4763,7 @@ function stepGame(s, dt, input) {
   if (il > 1) { ix /= il; iy /= il; }
   if (h.chillT > 0) h.chillT -= dt;
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
-  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
+  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0));   // Лесной клещ: ticks weigh him down
   if (s.dashCd > 0) s.dashCd -= dt;
   let puller = null;
   if (h.pullT > 0) {   // on a marsh angler's line: a dash tears free, and so does his death
@@ -4739,6 +4771,7 @@ function stepGame(s, dt, input) {
     if (!puller || (input.dash && s.dashCd <= 0 && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
   }
   if (input.dash) dashHero(s, ix, iy);
+  if (h.dashT > 0 && s.latchN) shakeTicks(s);   // a dash shakes off the ticks
   if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
     if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
     else h.snareT -= dt;
@@ -4859,7 +4892,9 @@ function spawnSystem(s, dt) {
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
     if (s.enemies.length >= (s.finale && !s.endless ? CONFIG.finale.cap : CONFIG.maxEnemies)) continue;
-    const type = pickEnemyType(s), e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
+    const type = pickEnemyType(s);
+    if (ENEMIES[type].latch) { tickNest(s, type); continue; }   // Лесной клещ: a clutch lies in wait in the grass ahead
+    const e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
   }
@@ -5081,10 +5116,12 @@ function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
   const lures = runeLures(s);   // Руна-ловушка: armed runes draw walkers off their way
+  s.latchN = 0; s.latchSlow = 0;   // Лесной клещ: counted afresh as they cling on
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
+      if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
       if (e.flash > 0) e.flash -= dt;
       if (e.orbitCd > 0) e.orbitCd -= dt;
@@ -5156,6 +5193,14 @@ function enemySystem(s, dt) {
       [vx, vy] = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
     } else if (def.snare) {
       [vx, vy] = rootAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.latch) {
+      [vx, vy] = tickAct(s, e, dt, dx, dy, d, vx, vy, def.latch);
+      if (e.state === 'latch') {   // it rides on the hero: no steps, no jostling
+        if (e.flash > 0) e.flash -= dt;
+        if (e.orbitCd > 0) e.orbitCd -= dt;
+        if (e.stepCd > 0) e.stepCd -= dt;
+        continue;
+      }
     } else if (def.mimic && e.state === 'wake') {   // springing up on its legs, then a pounce
       vx = vy = 0;
       if ((e.stateT -= dt) <= 0) { e.state = null; e.kbx += e.cdx * def.mimic.pounce; e.kby += e.cdy * def.mimic.pounce; }
@@ -5614,6 +5659,69 @@ function necroAct(s, e, dt, dx, dy, d, spd) {
   return [vx, vy];
 }
 
+// Лесной клещ: runs up and, touching the hero, takes hold at a spot of its own round him (by its id), then rides there;
+// s.latchN / s.latchSlow: how many cling on and how much they slow him (read by the hero's step, next frame)
+function tickAct(s, e, dt, dx, dy, d, vx, vy, L) {
+  const h = s.hero;
+  if (e.state === 'hide') {   // in the grass nothing sees or reaches it; when the hero comes near it springs out at him
+    if (d < L.wake && !(h.dashT > 0)) { e.under = false; e.state = null; e.leapCd = 0; s.events.push('tickout'); }
+    else {
+      if ((e.stateT -= dt) <= 0 || d > s.view.w * 1.5) e.dead = true;   // given up, or left far behind: gone back into the wood
+      return [0, 0];
+    }
+  }
+  if (e.state === 'latch') {
+    e.x = h.x + e.ox; e.y = h.y + e.oy; e.kbx = e.kby = 0; e.leapT = 0;
+    s.latchN++; s.latchSlow += L.slow;
+    const sip = L.drain * enemyDmgMul(s) * dt;   // it drinks more as the night grows
+    h.hp -= sip; s.drunk = (s.drunk || 0) + sip;
+    if (s.firstHurt === null) s.firstHurt = s.t;
+    return [0, 0];
+  }
+  if (e.leapT > 0) e.leapT -= dt;
+  if (e.state === 'shook') { if ((e.stateT -= dt) <= 0) e.state = null; return [0, 0]; }   // dazed on its back
+  if (d < e.r + h.r && !(h.dashT > 0) && s.latchN < L.max) {
+    const a = (e.id * 2.39996) % (Math.PI * 2);
+    e.state = 'latch'; e.ox = Math.cos(a) * h.r * 0.9; e.oy = Math.sin(a) * h.r * 0.8 - 3;
+    s.latchN++;
+    s.events.push('latch');
+    return [0, 0];
+  }
+  // close by, it leaps at him (no oftener than every `every` s): a quick hop through the air that a walk cannot outrun
+  if (e.leapCd === undefined) e.leapCd = L.every * 0.5;
+  if (e.leapCd > 0) e.leapCd -= dt;
+  else if (d < L.leap && !(h.dashT > 0)) {
+    e.kbx += dx * L.jump; e.kby += dy * L.jump; e.leapCd = L.every; e.leapT = L.air;   // lands about where he stands
+    s.events.push('tickleap');
+  }
+  return [vx, vy];
+}
+// Лесной клещ: `nest` ticks hide in a clump of grass where the hero is heading, `ahead` off (anywhere round him when he
+// stands); no more than `nests` clutches lie in wait at once
+function tickNest(s, type) {
+  const h = s.hero, L = ENEMIES[type].latch;
+  if (s.enemies.filter(e => !e.dead && e.state === 'hide').length >= L.nests * L.nest) return;   // the wood holds only so many
+  const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * L.cone : s.rng() * Math.PI * 2, r = L.ahead * (0.8 + s.rng() * 0.5);
+  const x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r;
+  for (let i = 0; i < L.nest; i++) {
+    const e = spawnEnemy(s, type, x + (s.rng() - 0.5) * 16, y + (s.rng() - 0.5) * 10);
+    e.under = true; e.state = 'hide'; e.stateT = L.hide;
+  }
+  s.events.push('ticknest');
+}
+function shakeTicks(s) {
+  const h = s.hero;
+  for (const e of s.enemies) {
+    if (e.dead || e.state !== 'latch') continue;
+    const L = ENEMIES[e.type].latch, ol = Math.hypot(e.ox, e.oy) || 1;
+    e.state = 'shook'; e.stateT = L.stun;
+    e.kbx = e.ox / ol * L.fling; e.kby = e.oy / ol * L.fling;
+    addFx(s, { type: 'puff', x: e.x, y: e.y, r: 4, t: 0, life: 0.35 });
+  }
+  s.latchN = 0; s.latchSlow = 0;
+  s.events.push('shake');
+}
+
 // Корнехват: walks up; near, on screen and with no root ring in the last `gap` s, it stands and drives its roots in
 // (state 'root'); at the end of that a ring of root tips marks where the hero stands (hazard 'roots'). Returns its velocity.
 function rootAct(s, e, dt, dx, dy, d, spd) {
@@ -5991,7 +6099,7 @@ function clearHazards(s, x, y, r) {
 }
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
-  if (e.dead) return;
+  if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
   if (e.prop) { breakProp(s, e); return; }
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
@@ -7530,6 +7638,7 @@ function loadRun(json) {
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
@@ -9082,10 +9191,22 @@ function createRenderer(canvas) {
       }
       const sz = SP[d.sprite][0];
       const ice = frozen && !a.boss;
-      if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
+      if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
+      else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
-      const bob = !ice && (d.ghost || d.float) ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
+        : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
+      if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
+        const tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35, j = tw ? (Math.floor(s.t * 26) % 2 ? 1 : -1) : 0;
+        pxEllipse(l, sx, sy + 3, 4, 1.5, '#24432e');   // the grass grows thicker where they sit
+        spr('tuft', 2, sx + j, sy);
+        if (tw) {   // a glimpse of its back and legs
+          l.fillStyle = '#6a2a22'; l.fillRect(Math.round(sx - 1 + j), Math.round(sy + 2), 3, 1);
+          l.fillStyle = '#3a1612'; l.fillRect(Math.round(sx - 3 + j), Math.round(sy + 3), 1, 1); l.fillRect(Math.round(sx + 3 + j), Math.round(sy + 3), 1, 1);
+        }
+        continue;
+      }
       if (d.burrow && a.under) {   // under the ash: a mound of cinders creeping along, sparks rising off it
         const gy = sy + Math.round(sz.h / 2) - 2;
         l.globalCompositeOperation = 'lighter'; glow(sx, gy - 1, 9, 'rgba(255,110,30,A)', 0.14 + Math.sin(s.t * 7 + a.phase) * 0.05); l.globalCompositeOperation = 'source-over';
@@ -10309,6 +10430,9 @@ function createAudio() {
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
     freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
+    latch:   [250, () => { tone(320, 180, 0.08, 'square', 0.02); tone(90, 70, 0.12, 'sine', 0.03, 0.03); }],   // a tick takes hold: a wet little click
+    tickout: [400, () => { [0, 0.04, 0.08].forEach((d, i) => tone(2600 - i * 300, 1800, 0.03, 'square', 0.008, d)); tone(700, 1100, 0.05, 'square', 0.012, 0.1); }],   // ticks spring out of the grass
+    shake:   [300, () => { tone(500, 900, 0.1, 'triangle', 0.025); tone(260, 120, 0.15, 'square', 0.015, 0.05); }],   // shaken off
     starfall:[1200, () => { tone(2600, 700, 1.0, 'sine', 0.025); tone(1300, 350, 1.0, 'triangle', 0.012, 0.05); }],   // a star whistles down the sky
     starland:[400, () => { tone(120, 40, 0.5, 'square', 0.05); [1568, 2093, 2637].forEach((f, i) => tone(f, f, 0.3, 'sine', 0.025, 0.08 + i * 0.07)); }],   // it strikes, and rings
     starshard:[400, () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.01, 0.22, 'sine', 0.035, i * 0.05)); }],   // the shard taken: a shimmer up the scale
@@ -12104,6 +12228,7 @@ function handleEvents() {
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'starfall') wantTip('starfall', 1.2);
+    else if (ev === 'latch') wantTip('tick', 0.3);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }

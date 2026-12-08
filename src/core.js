@@ -177,7 +177,7 @@ function stepGame(s, dt, input) {
   if (il > 1) { ix /= il; iy /= il; }
   if (h.chillT > 0) h.chillT -= dt;
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
-  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1);
+  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0));   // Лесной клещ: ticks weigh him down
   if (s.dashCd > 0) s.dashCd -= dt;
   let puller = null;
   if (h.pullT > 0) {   // on a marsh angler's line: a dash tears free, and so does his death
@@ -185,6 +185,7 @@ function stepGame(s, dt, input) {
     if (!puller || (input.dash && s.dashCd <= 0 && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
   }
   if (input.dash) dashHero(s, ix, iy);
+  if (h.dashT > 0 && s.latchN) shakeTicks(s);   // a dash shakes off the ticks
   if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
     if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
     else h.snareT -= dt;
@@ -305,7 +306,9 @@ function spawnSystem(s, dt) {
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
     if (s.enemies.length >= (s.finale && !s.endless ? CONFIG.finale.cap : CONFIG.maxEnemies)) continue;
-    const type = pickEnemyType(s), e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
+    const type = pickEnemyType(s);
+    if (ENEMIES[type].latch) { tickNest(s, type); continue; }   // Лесной клещ: a clutch lies in wait in the grass ahead
+    const e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
   }
@@ -527,10 +530,12 @@ function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
   const lures = runeLures(s);   // Руна-ловушка: armed runes draw walkers off their way
+  s.latchN = 0; s.latchSlow = 0;   // Лесной клещ: counted afresh as they cling on
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
+      if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
       if (e.flash > 0) e.flash -= dt;
       if (e.orbitCd > 0) e.orbitCd -= dt;
@@ -602,6 +607,14 @@ function enemySystem(s, dt) {
       [vx, vy] = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
     } else if (def.snare) {
       [vx, vy] = rootAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.latch) {
+      [vx, vy] = tickAct(s, e, dt, dx, dy, d, vx, vy, def.latch);
+      if (e.state === 'latch') {   // it rides on the hero: no steps, no jostling
+        if (e.flash > 0) e.flash -= dt;
+        if (e.orbitCd > 0) e.orbitCd -= dt;
+        if (e.stepCd > 0) e.stepCd -= dt;
+        continue;
+      }
     } else if (def.mimic && e.state === 'wake') {   // springing up on its legs, then a pounce
       vx = vy = 0;
       if ((e.stateT -= dt) <= 0) { e.state = null; e.kbx += e.cdx * def.mimic.pounce; e.kby += e.cdy * def.mimic.pounce; }
@@ -1060,6 +1073,69 @@ function necroAct(s, e, dt, dx, dy, d, spd) {
   return [vx, vy];
 }
 
+// Лесной клещ: runs up and, touching the hero, takes hold at a spot of its own round him (by its id), then rides there;
+// s.latchN / s.latchSlow: how many cling on and how much they slow him (read by the hero's step, next frame)
+function tickAct(s, e, dt, dx, dy, d, vx, vy, L) {
+  const h = s.hero;
+  if (e.state === 'hide') {   // in the grass nothing sees or reaches it; when the hero comes near it springs out at him
+    if (d < L.wake && !(h.dashT > 0)) { e.under = false; e.state = null; e.leapCd = 0; s.events.push('tickout'); }
+    else {
+      if ((e.stateT -= dt) <= 0 || d > s.view.w * 1.5) e.dead = true;   // given up, or left far behind: gone back into the wood
+      return [0, 0];
+    }
+  }
+  if (e.state === 'latch') {
+    e.x = h.x + e.ox; e.y = h.y + e.oy; e.kbx = e.kby = 0; e.leapT = 0;
+    s.latchN++; s.latchSlow += L.slow;
+    const sip = L.drain * enemyDmgMul(s) * dt;   // it drinks more as the night grows
+    h.hp -= sip; s.drunk = (s.drunk || 0) + sip;
+    if (s.firstHurt === null) s.firstHurt = s.t;
+    return [0, 0];
+  }
+  if (e.leapT > 0) e.leapT -= dt;
+  if (e.state === 'shook') { if ((e.stateT -= dt) <= 0) e.state = null; return [0, 0]; }   // dazed on its back
+  if (d < e.r + h.r && !(h.dashT > 0) && s.latchN < L.max) {
+    const a = (e.id * 2.39996) % (Math.PI * 2);
+    e.state = 'latch'; e.ox = Math.cos(a) * h.r * 0.9; e.oy = Math.sin(a) * h.r * 0.8 - 3;
+    s.latchN++;
+    s.events.push('latch');
+    return [0, 0];
+  }
+  // close by, it leaps at him (no oftener than every `every` s): a quick hop through the air that a walk cannot outrun
+  if (e.leapCd === undefined) e.leapCd = L.every * 0.5;
+  if (e.leapCd > 0) e.leapCd -= dt;
+  else if (d < L.leap && !(h.dashT > 0)) {
+    e.kbx += dx * L.jump; e.kby += dy * L.jump; e.leapCd = L.every; e.leapT = L.air;   // lands about where he stands
+    s.events.push('tickleap');
+  }
+  return [vx, vy];
+}
+// Лесной клещ: `nest` ticks hide in a clump of grass where the hero is heading, `ahead` off (anywhere round him when he
+// stands); no more than `nests` clutches lie in wait at once
+function tickNest(s, type) {
+  const h = s.hero, L = ENEMIES[type].latch;
+  if (s.enemies.filter(e => !e.dead && e.state === 'hide').length >= L.nests * L.nest) return;   // the wood holds only so many
+  const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * L.cone : s.rng() * Math.PI * 2, r = L.ahead * (0.8 + s.rng() * 0.5);
+  const x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r;
+  for (let i = 0; i < L.nest; i++) {
+    const e = spawnEnemy(s, type, x + (s.rng() - 0.5) * 16, y + (s.rng() - 0.5) * 10);
+    e.under = true; e.state = 'hide'; e.stateT = L.hide;
+  }
+  s.events.push('ticknest');
+}
+function shakeTicks(s) {
+  const h = s.hero;
+  for (const e of s.enemies) {
+    if (e.dead || e.state !== 'latch') continue;
+    const L = ENEMIES[e.type].latch, ol = Math.hypot(e.ox, e.oy) || 1;
+    e.state = 'shook'; e.stateT = L.stun;
+    e.kbx = e.ox / ol * L.fling; e.kby = e.oy / ol * L.fling;
+    addFx(s, { type: 'puff', x: e.x, y: e.y, r: 4, t: 0, life: 0.35 });
+  }
+  s.latchN = 0; s.latchSlow = 0;
+  s.events.push('shake');
+}
+
 // Корнехват: walks up; near, on screen and with no root ring in the last `gap` s, it stands and drives its roots in
 // (state 'root'); at the end of that a ring of root tips marks where the hero stands (hazard 'roots'). Returns its velocity.
 function rootAct(s, e, dt, dx, dy, d, spd) {
@@ -1437,7 +1513,7 @@ function clearHazards(s, x, y, r) {
 }
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
-  if (e.dead) return;
+  if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
   if (e.prop) { breakProp(s, e); return; }
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
@@ -2976,6 +3052,7 @@ function loadRun(json) {
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0;
+  s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;

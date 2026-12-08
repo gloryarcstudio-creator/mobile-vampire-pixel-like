@@ -1336,10 +1336,22 @@ function createRenderer(canvas) {
       }
       const sz = SP[d.sprite][0];
       const ice = frozen && !a.boss;
-      if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
+      if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
+      else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
-      const bob = !ice && (d.ghost || d.float) ? Math.round(Math.sin(s.t * 3 + a.phase) * 2) : 0;
+      const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
+        : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
+      if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
+        const tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35, j = tw ? (Math.floor(s.t * 26) % 2 ? 1 : -1) : 0;
+        pxEllipse(l, sx, sy + 3, 4, 1.5, '#24432e');   // the grass grows thicker where they sit
+        spr('tuft', 2, sx + j, sy);
+        if (tw) {   // a glimpse of its back and legs
+          l.fillStyle = '#6a2a22'; l.fillRect(Math.round(sx - 1 + j), Math.round(sy + 2), 3, 1);
+          l.fillStyle = '#3a1612'; l.fillRect(Math.round(sx - 3 + j), Math.round(sy + 3), 1, 1); l.fillRect(Math.round(sx + 3 + j), Math.round(sy + 3), 1, 1);
+        }
+        continue;
+      }
       if (d.burrow && a.under) {   // under the ash: a mound of cinders creeping along, sparks rising off it
         const gy = sy + Math.round(sz.h / 2) - 2;
         l.globalCompositeOperation = 'lighter'; glow(sx, gy - 1, 9, 'rgba(255,110,30,A)', 0.14 + Math.sin(s.t * 7 + a.phase) * 0.05); l.globalCompositeOperation = 'source-over';
