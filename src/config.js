@@ -404,7 +404,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, omenEarly: 0, omenPick: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -679,6 +679,9 @@ const HEROES = {
   stargazer: { name: 'Звездочёт',     sprite: 'stargazer', weapon: 'bolt', cost: 450, alt: 50,
                perks: [['+', 'Первое знамение уже на 1:30'], ['+', 'Знамение на выбор из четырёх'], ['-', 'Здоровья на 10 меньше']],
                mods: { omenEarly: 1, omenPick: 1, maxHp: -10 } },
+  pilgrim:   { name: 'Скиталица',     sprite: 'pilgrim',   weapon: 'stride', cost: 400, alt: 150,
+               perks: [['+', 'Скорость +12%'], ['+', 'Звёзды тропы горят на 50% дольше'], ['-', 'Здоровья на 15 меньше']],
+               mods: { speed: 0.12, trailLife: 0.5, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

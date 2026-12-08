@@ -2139,7 +2139,7 @@ function hammerStrike(s, w, ws) {
   s.events.push('hammer');
 }
 
-// Звёздная поступь: a star goes down every `gap` of the hero's way (several in one step if he dashed), at his feet;
+// Звёздная поступь: a star goes down every `gap` of the hero's way (Скиталица's burn `trailLife` longer) (several in one step if he dashed), at his feet;
 // a jump of more than `jump` (a pull, a reload) starts the trail afresh instead of strewing stars along the gap
 const TRAIL = { jump: 60, dy: 4 };
 function trailAct(s, w, ws) {
@@ -2150,7 +2150,7 @@ function trailAct(s, w, ws) {
   while (d >= ws.gap) {
     w.lx += dx / d * ws.gap; w.ly += dy / d * ws.gap; w.n++;
     s.projectiles.push({ kind: 'star', x: w.lx, y: w.ly + TRAIL.dy, vx: 0, vy: 0, r: 0, pierce: 1e9, dmg: ws.dmg, R: ws.r * st.area,
-      tick: ws.tick, slow: ws.slow || 0, life: ws.life, maxLife: ws.life, gold: !!WEAPONS[w.id].evolved, seed: (w.n * 0.618034) % 1 });
+      tick: ws.tick, slow: ws.slow || 0, life: ws.life * (1 + (st.trailLife || 0)), maxLife: ws.life * (1 + (st.trailLife || 0)), gold: !!WEAPONS[w.id].evolved, seed: (w.n * 0.618034) % 1 });
     dx = h.x - w.lx; dy = h.y - w.ly; d = Math.hypot(dx, dy);
   }
 }

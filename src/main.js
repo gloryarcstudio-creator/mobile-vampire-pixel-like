@@ -1069,6 +1069,7 @@ function heroStats() {
     ...(st.beamFork ? [['iRainbow', 'Раскол луча', '×3', st.beamFork]] : []),
     ...(st.idolLure ? [['iIdol', 'Зов идолов', 'да', st.idolLure]] : []),
     ...(st.idolLife ? [['iCircle', 'Идолы стоят', pct(st.idolLife), st.idolLife]] : []),
+    ...(st.trailLife ? [['iStride', 'Тропа горит', pct(st.trailLife), st.trailLife]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],

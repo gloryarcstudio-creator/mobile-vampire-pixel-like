@@ -499,6 +499,48 @@ function mkStargazer(f) {
   return PF.outline(p);
 }
 
+// Скиталица: a young wanderer of the night roads in a dusk-violet hooded cloak sprinkled with stars, a cream scarf
+// streaming behind her; a tall staff topped with a star in the near hand, little wings on the heels of her boots,
+// a lock of silver hair out of the hood. Stars twinkle off her heels as she walks
+const NIGHTB = ['#1c0e2c', '#36204e', '#563474', '#7a52a0', '#a47ecc'];   // dusk violet, so she is not taken for the Звездочёт
+const SCARF = ['#5a3e18', '#9c7a36', '#d8b86a', '#fff0b8'];
+function mkPilgrim(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2, ink = '#0c0a12';
+  // the scarf streaming out behind
+  PF.poly(p, [[8.4, 10 + b], [5.4, 10.6 + b + flow * 0.3], [2.2, 12.4 + flow], [1, 14 + flow], [3.2, 13.8 + flow], [6, 12.6 + b], [8.6, 12 + b]], SCARF, { bias: 0.45 });
+  PF.px(p, 1.4, 14.6 + flow, SCARF[1]); PF.px(p, 2.8, 14.4 + flow, SCARF[2]);
+  // the far hand low behind
+  PF.capsule(p, 8, 12.6 + b, 6.6 - flow * 0.4, 16 + b, 1.2, 1.1, NIGHTB.slice(0, 4));
+  PF.ellipse(p, 6.2 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  // boots, a little wing at each heel
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  PF.px(p, 7.4 - sw, 23.8, R.ice[3]); PF.px(p, 6.8 - sw, 23.2, R.ice[4]); PF.px(p, 10.4 + sw, 23.6, R.ice[3]);
+  // the long cloak, stars sewn over it that twinkle in turn
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], NIGHTB, { vShade: 0.5, bias: 0.4 });
+  for (const [x, y, k] of [[9, 17.4, 0], [12.6, 19, 1], [10.4, 21.4, 2], [13.6, 15.6, 3], [8.2, 20.2, 1]]) PF.px(p, x, y + (y < 20 ? b : 0), (k + f) % 4 === 0 ? '#ffffff' : R.ice[3]);
+  PF.line(p, 7.8, 15.2 + b, 14.2, 15.2 + b, SCARF[2]); PF.px(p, 11, 15.2 + b, R.starG[3]);   // a cord belt with a star clasp
+  // near arm forward, holding the tall star staff
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.line(p, 17 + ax, 4 + b, 16.2 + ax, 23.6, R.wood[2]); PF.line(p, 17.6 + ax, 4.4 + b, 16.8 + ax, 23.6, R.wood[1]);
+  PF.capsule(p, 13, 12 + b, 15.6 + ax, 13.2 + b, 1.4, 1.2, NIGHTB.slice(0, 4));
+  PF.ellipse(p, 16.6 + ax, 13 + b, 1.2, 1.2, R.skin);
+  const sx = 17.2 + ax, sy = 2.6 + b;   // the star on top, flaring every other frame
+  PF.px(p, sx, sy, '#ffffff');
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, sx + dx, sy + dy, R.starG[3]);
+  if (fl) for (const [dx, dy] of [[2, 0], [-2, 0], [0, -2], [1, -1], [-1, 1]]) PF.px(p, sx + dx, sy + dy, R.starG[2]);
+  // head: the hood up, a lock of silver hair falling out of it, a calm face
+  PF.ellipse(p, 10.6, 6.8 + b, 4.4, 4.5, NIGHTB, { bias: 0.5 });
+  PF.ellipse(p, 12.2, 7.6 + b, 2.6, 3, R.skin, { bias: 0.45, rim: false });
+  PF.line(p, 8.2, 3 + b, 12.4, 2.4 + b, NIGHTB[4]);   // light on the hood's top
+  PF.line(p, 9.4, 8.4 + b, 9, 11.6 + b, '#c8ccdc'); PF.px(p, 9.6, 8 + b, '#eef0f8'); PF.px(p, 8.8, 12.2 + b, '#a8acc0');   // the silver lock out of the hood
+  PF.px(p, 13.2, 7.2 + b, ink); PF.px(p, 14.6, 8 + b, R.skin[2]); PF.px(p, 13.4, 9.6 + b, R.skin[1]);   // eye, nose, mouth
+  PF.px(p, 8.6, 4.4 + b, R.starG[3]);   // a star pinned to the hood
+  if (walk && fl) { PF.px(p, 6 - sw, 25.6, '#ffffff'); PF.px(p, 4.6 - sw, 24.8, R.ice[3]); }   // stars off her heels
+  return PF.outline(p);
+}
+
 // Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
 // an auburn braid, a fang necklace, a little spirit flame over the open palm
 function mkTamer(f) {
@@ -2883,6 +2925,7 @@ const SPRITES = {
   storm:    { n: 6, make: mkStormcaller },
   cutter:   { n: 6, make: mkCutter },
   sculptor: { n: 6, make: mkSculptor },
+  pilgrim:  { n: 6, make: mkPilgrim },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },

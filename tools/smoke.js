@@ -367,13 +367,15 @@ const META = {
       g.projectiles.length = 0; return out;
     };
     const a = run('stride'), b = run('milky');
+    const tl = g.stats.trailLife; g.stats.trailLife = 0.5; const c = run('stride'); g.stats.trailLife = tl;   // Скиталица: her stars burn half again as long
     g.weapons.length = 0; g.weapons.push(...keep); g.stats.crit = crit;
     Object.assign(g, nums); g.spawnAcc = acc; h.x = hx; h.y = hy; g.events.length = 0;
-    return { a, b };
+    return { a, b, c: c.life };
   });
-  check('Звёздная поступь: стоишь, звёзд нет; идёшь, позади тропа; враг на ней жалится раз в такт, а не от каждой звезды; «Млечный путь» шире, дольше и вязнет',
+  check('Звёздная поступь: стоишь, звёзд нет; идёшь, позади тропа; враг на ней жалится раз в такт, а не от каждой звезды; «Млечный путь» шире, дольше и вязнет; у Скиталицы звёзды горят в полтора раза дольше',
     stride.a.still === 0 && stride.a.walked >= 6 && stride.a.back && stride.a.hits >= 1 && stride.a.hits <= 2 && stride.a.hurt >= 7 && !stride.a.slowed
-      && stride.b.still === 0 && stride.b.hits >= 1 && stride.b.hits <= 2 && stride.b.hurt > stride.a.hurt && stride.b.slowed && stride.b.R > stride.a.R && stride.b.life > stride.a.life,
+      && stride.b.still === 0 && stride.b.hits >= 1 && stride.b.hits <= 2 && stride.b.hurt > stride.a.hurt && stride.b.slowed && stride.b.R > stride.a.R && stride.b.life > stride.a.life
+      && Math.abs(stride.c - stride.a.life * 1.5) < 0.01,
     JSON.stringify(stride));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
