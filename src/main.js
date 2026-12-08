@@ -516,7 +516,7 @@ function showArm(id, back) {
     title = P.name; lore = P.text;
     const keys = Object.values(WEAPONS_EVOLVED).filter(e => e.needs === id);
     traits = [['Уровней', P.max]];
-    if (P.with) traits.push(['Выпадает', `только вместе с «${WEAPONS[P.with].name}»`]);
+    if (P.with) traits.push(['Выпадает', `только вместе с ${[].concat(P.with).map(w => `«${WEAPONS[w].name}»`).join(' или ')}`]);
     if (P.dashes) traits.push(['Выпадает', `после ${P.dashes} рывков за забег`]);
     if (P.tweaks) traits.push(['Выпадает', 'после переброса или изгнания карточек за забег']);
     if (P.free) traits.push(['Место', 'не занимает место под предмет']);
@@ -1126,6 +1126,7 @@ function heroStats() {
     ...(st.idolLure ? [['iIdol', 'Зов идолов', 'да', st.idolLure]] : []),
     ...(st.idolLife ? [['iCircle', 'Идолы стоят', pct(st.idolLife), st.idolLife]] : []),
     ...(st.trailLife ? [['iStride', 'Тропа горит', pct(st.trailLife), st.trailLife]] : []),
+    ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],

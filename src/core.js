@@ -1971,7 +1971,7 @@ function weaponSystem(s, dt) {
         for (let i = 0; i < ws.count && near.length; i++) {
           const t = near.splice(i === 0 ? 0 : Math.floor(s.rng() * Math.min(near.length, 10)), 1)[0];
           s.projectiles.push({ kind: 'thorn', x: t.x, y: t.y, vx: 0, vy: 0, dmg: ws.dmg, pierce: 1e9, r: ws.radius * st.area,
-            life: ws.life, maxLife: ws.life, hitT: new Map(), kb: 0, root: 0.35, leech: ws.leech || 0, seed: s.rng() });
+            life: ws.life * st.dur, maxLife: ws.life * st.dur, hitT: new Map(), kb: 0, root: 0.35, leech: ws.leech || 0, seed: s.rng() });   // Янтарная слеза: longer
         }
         s.events.push('thorns');
         break;
@@ -2020,7 +2020,7 @@ function weaponSystem(s, dt) {
         }
         s.projectiles.push({ kind: 'rune', x: h.x, y: h.y + RUNE.dy, vx: 0, vy: 0, dmg: ws.dmg * (1 + (st.runeMight || 0)), pierce: 1e9,   // Рунописец: his runes hit harder
           r: 0, R: ws.radius * st.area,
-          life: ws.life, maxLife: ws.life, arm: ws.arm, armMax: ws.arm, charges: ws.charges, rearm: ws.rearm || 0, slow: ws.slow || 0,
+          life: ws.life * st.dur, maxLife: ws.life * st.dur, arm: ws.arm, armMax: ws.arm, charges: ws.charges, rearm: ws.rearm || 0, slow: ws.slow || 0,
           gold: !!WEAPONS[w.id].evolved, born: s.t, flash: 0, seed: s.rng() });
         s.events.push('rune');
         break;
@@ -2031,7 +2031,7 @@ function weaponSystem(s, dt) {
         w.cd = ws.cd * st.cd;
         for (let i = 0; i < ws.count; i++) {
           s.projectiles.push({ kind: 'whirl', x: h.x, y: h.y, vx: 0, vy: 0, a0: i / ws.count * Math.PI * 2, age: 0,
-            range: ws.range * st.area, life: ws.life, maxLife: ws.life, dmg: ws.dmg, pierce: 1e9, r: 7 * st.area,
+            range: ws.range * st.area, life: ws.life * st.dur, maxLife: ws.life * st.dur, dmg: ws.dmg, pierce: 1e9, r: 7 * st.area,
             rot: 0, spin: 16, hitT: new Map(), kb: 60 });
         }
         s.events.push('throw');
@@ -2276,7 +2276,7 @@ function trailAct(s, w, ws) {
   if (w.lx === undefined) { w.lx = h.x; w.ly = h.y; w.n = 0; }
   let dx = h.x - w.lx, dy = h.y - w.ly, d = Math.hypot(dx, dy);
   if (d > TRAIL.jump) { w.lx = h.x; w.ly = h.y; return; }
-  const rows = ws.rows || 1, R = ws.r * st.area, life = ws.life * (1 + (st.trailLife || 0));
+  const rows = ws.rows || 1, R = ws.r * st.area, life = ws.life * (1 + (st.trailLife || 0)) * st.dur;
   while (d >= ws.gap) {
     const ux = dx / d, uy = dy / d;
     w.lx += ux * ws.gap; w.ly += uy * ws.gap;
@@ -2320,7 +2320,7 @@ function idolPlant(s, w, ws, dt) {
     const a = a0 + i * (ring ? Math.PI * 2 / n : Math.PI / Math.max(1, n - 1));
     s.projectiles.push({ kind: 'idol', x: h.x + Math.cos(a) * R, y: h.y + Math.sin(a) * R * 0.7, vx: 0, vy: 0, pierce: 1e9, r: 0,
       dmg: ws.dmg, fan: ws.fan || 1, dartPierce: ws.pierce || 1, rate: ws.rate, range: ws.range * st.area, speed: ws.speed,
-      life: ws.life * (1 + (st.idolLife || 0)), maxLife: ws.life * (1 + (st.idolLife || 0)), age: 0, shot: IDOL.rise + i * 0.1, flash: 0,   // Ваятель: his stand longer
+      life: ws.life * (1 + (st.idolLife || 0)) * st.dur, maxLife: ws.life * (1 + (st.idolLife || 0)) * st.dur, age: 0, shot: IDOL.rise + i * 0.1, flash: 0,   // Ваятель: his stand longer
       gold: !!WEAPONS[w.id].evolved, lure: !!st.idolLure, lured: 0, seed: s.rng() });
     const q = s.projectiles[s.projectiles.length - 1];
     addFx(s, { type: 'quake', x: q.x, y: q.y + 2.5, r: 8, a: q.seed * 6.283, t: 0, life: 0.45, big: false });   // it thuds down in a puff of dust
@@ -2874,7 +2874,7 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     const lvl = s.passives[id] || 0;
     if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
     if (lvl === 0 && !PASSIVES[id].free && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
-    if (lvl === 0 && PASSIVES[id].with && !owned.has(PASSIVES[id].with)) continue;   // companion item: only beside its weapon
+    if (lvl === 0 && PASSIVES[id].with && ![].concat(PASSIVES[id].with).some(w => owned.has(w))) continue;   // companion item: only beside its weapon(s)
     if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
     if (lvl === 0 && s.rerollsUsed + s.banishesUsed < (PASSIVES[id].tweaks || 0)) continue;   // the clover only for one who weighs his cards
     pool.push({ kind: 'passive', id, level: lvl + 1, weight: lvl ? 8 : 6 });

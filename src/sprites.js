@@ -1545,6 +1545,12 @@ const ICON_MAKERS = {
     PF.poly(p, [[12.5, 3], [15.5, 1], [15, 4.5]], R.ice.slice(2), { rim: false }); PF.px(p, 14, 2, '#ffffff');   // a little wing at the heel
     const star = (x, y, c) => { PF.px(p, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, c); };
     star(1.5, 14, R.ice[3]); star(4, 10, R.ice[2]); PF.px(p, 1, 9, R.ice[3]); PF.px(p, 3, 6, R.ice[4]); },
+  iAmber: p => {   // a drop of amber, honey-gold and glassy, with a tiny star caught inside it for ever
+    const AMB = ['#5a2a06', '#9a5210', '#d88a1c', '#f4b840', '#ffe08a'];
+    PF.poly(p, [[8, 1], [11.5, 6.5], [13, 10.5], [8, 15], [3, 10.5], [4.5, 6.5]], AMB, { sideShade: -0.6, vShade: 0.5 });
+    PF.ellipse(p, 8, 10.5, 5, 4.4, AMB, { bias: 0.4, rim: false });
+    PF.px(p, 8, 10, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, 8 + dx, 10 + dy, AMB[4]);   // the star inside
+    PF.line(p, 5.5, 7, 6.5, 5, AMB[4]); PF.px(p, 5, 9, '#fff6d8'); PF.px(p, 11, 12, AMB[1]); },
   iMilky: p => {   // a river of stars sweeping across a night-blue disc
     PF.ellipse(p, 8, 8, 7.3, 7.3, ['#0a0d24', '#141a3e', '#20285a'], { bias: 0.35 });
     for (let i = 0; i < 26; i++) { const t = i / 25, x = 1.5 + t * 13, y = 12 - t * 8 + Math.sin(t * 6) * 1.2; PF.px(p, x, y, i % 3 ? '#9a7cff' : '#d9c8ff'); if (i % 2) PF.px(p, x, y + 1, '#5a46b8'); }

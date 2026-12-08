@@ -290,6 +290,20 @@ const META = {
     return out;
   });
   check('Дух-волк охотится, Совиный глаз только рядом с ним', !wolf.before && wolf.after && wolf.pets === wolf.want, JSON.stringify(wolf));   // a Зеркало-двойник picked earlier adds a wolf
+  // Янтарная слеза is offered only beside a weapon that leaves something behind: thorns, runes, idols, the starry trail
+  // (or their evolutions)
+  const amber = await game(() => {
+    const S = window.__sr, g = S.game, has = () => S.getUpgradeChoices(g, 99).some(c => c.id === 'amber');
+    const keep = { w: g.weapons.slice(), p: g.passives, b: g.banned };
+    g.passives = {}; g.banned = [];
+    g.weapons.length = 0; g.weapons.push({ id: 'bolt', level: 1, cd: 0 }, { id: 'axe', level: 1, cd: 0 });
+    const out = { without: has() };
+    g.weapons.push({ id: 'rune', level: 1, cd: 0 }); out.rune = has();
+    g.weapons.length = 1; g.weapons.push({ id: 'circle', level: 1, cd: 0 }); out.circle = has();
+    g.weapons.length = 0; g.weapons.push(...keep.w); g.passives = keep.p; g.banned = keep.b;
+    return out;
+  });
+  check('Янтарная слеза выпадает только рядом с терниями, рунами, идолами или тропой', !amber.without && amber.rune && amber.circle, JSON.stringify(amber));
 
   // Боевой молот: raised when a foe comes near, brought down on it, the foe takes heavy damage and is thrown back;
   // evolved, the blow sends fiery cracks along the ground
@@ -397,19 +411,20 @@ const META = {
       const out = { still, walked, back, hits, hurt: 1e4 - e.hp, slowed, life: p0.maxLife, R: p0.R, ys };
       g.projectiles.length = 0; return out;
     };
-    const am = g.stats.amount; g.stats.amount = 0;   // a Зеркало-двойник picked earlier would lay a second row
+    const am = g.stats.amount, dur = g.stats.dur; g.stats.amount = 0; g.stats.dur = 1;   // a Зеркало-двойник picked earlier would lay a second row, a Янтарная слеза burn them longer
     const a = run('stride'), b = run('milky');
     const tl = g.stats.trailLife; g.stats.trailLife = 0.5; const c = run('stride'); g.stats.trailLife = tl;   // Скиталица: her stars burn half again as long
     g.stats.amount = 1; const d = run('stride'); g.stats.amount = am;   // the mirror: two rows side by side
+    g.stats.dur = 1.3; const e2 = run('stride'); g.stats.dur = dur;   // Янтарная слеза at 2: the trail burns 30% longer
     g.weapons.length = 0; g.weapons.push(...keep); g.stats.crit = crit;
     Object.assign(g, nums); g.spawnAcc = acc; h.x = hx; h.y = hy; g.events.length = 0;
     g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds);
-    return { a, b, c: c.life, d: { walked: d.walked, ys: d.ys } };
+    return { a, b, c: c.life, d: { walked: d.walked, ys: d.ys }, amber: e2.life };
   });
   check('Звёздная поступь: стоишь, звёзд нет; идёшь, позади тропа; враг на ней жалится раз в такт, а не от каждой звезды; «Млечный путь» шире, дольше и вязнет; у Скиталицы звёзды горят в полтора раза дольше; Зеркало-двойник кладёт второй ряд',
     stride.a.still === 0 && stride.a.walked >= 6 && stride.a.back && stride.a.hits >= 1 && stride.a.hits <= 2 && stride.a.hurt >= 7 && !stride.a.slowed
       && stride.b.still === 0 && stride.b.hits >= 1 && stride.b.hits <= 2 && stride.b.hurt > stride.a.hurt && stride.b.slowed && stride.b.R > stride.a.R && stride.b.life > stride.a.life
-      && Math.abs(stride.c - stride.a.life * 1.5) < 0.01 && stride.a.ys.length === 1
+      && Math.abs(stride.c - stride.a.life * 1.5) < 0.01 && Math.abs(stride.amber - stride.a.life * 1.3) < 0.01 && stride.a.ys.length === 1
       && stride.d.walked === stride.a.walked * 2 && stride.d.ys.length === 2 && Math.abs(stride.d.ys[1] - stride.d.ys[0] - stride.a.R * 1.5) <= 1,
     JSON.stringify(stride));
   // Падающая звезда: it strikes past the edge of the view, hurts the foes there and leaves a shard; the shard taken is a
@@ -690,7 +705,7 @@ const META = {
     const run = gift => {
       for (const e of g.enemies) e.dead = true;
       g.projectiles.length = 0; g.spawnAcc = -1e9;
-      Object.assign(g.stats, { idolLure: gift ? 1 : 0, idolLife: gift ? 0.3 : 0, area: 1, amount: 0, cd: 1 });
+      Object.assign(g.stats, { idolLure: gift ? 1 : 0, idolLife: gift ? 0.3 : 0, area: 1, amount: 0, cd: 1, dur: 1 });   // no Янтарная слеза picked earlier
       g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'idol', level: 1 });
       const w = g.weapons[0]; w.cd = 0;
       const bait = S.spawnEnemy(g, 'troll', h.x + 60, h.y); bait.speed = 0; bait.dmg = 0;
