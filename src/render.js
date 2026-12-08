@@ -2027,6 +2027,23 @@ function createRenderer(canvas) {
         if (edgeArrow(p.x, p.y, col, 30, p.kind)) { shown++; if (p.kind === 'chest') chests++; }
       }
     }
+    // shot from off screen: a red glow and a notch on that edge for 0.8 s, so the shooter is easy to find
+    const hf = s.hurtFrom, hage = hf ? s.t - hf.t : 9;
+    if (hf && hage >= 0 && hage < 0.8 && !s.over) {
+      const bx = X(hf.x), by = Y(hf.y);
+      if (bx < 0 || by < 0 || bx > W || by > H) {
+        const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
+        const t = Math.min((W / 2 - 4) / Math.abs(dx || 1e-6), (H / 2 - 4) / Math.abs(dy || 1e-6));
+        const ax = cx + dx * t, ay = cy + dy * t, a = Math.atan2(dy, dx), k = 1 - hage / 0.8;
+        const gr = l.createRadialGradient(ax, ay, 0, ax, ay, 70);
+        gr.addColorStop(0, `rgba(230,40,40,${(0.55 * k).toFixed(3)})`); gr.addColorStop(1, 'rgba(230,40,40,0)');
+        l.fillStyle = gr; l.fillRect(ax - 70, ay - 70, 140, 140);
+        l.save(); l.translate(Math.round(ax - Math.cos(a) * 14), Math.round(ay - Math.sin(a) * 14)); l.rotate(a);
+        l.fillStyle = `rgba(255,96,80,${Math.min(1, k * 2.5).toFixed(3)})`;
+        l.beginPath(); l.moveTo(8, 0); l.lineTo(-3, -9); l.lineTo(0, 0); l.lineTo(-3, 9); l.closePath(); l.fill();
+        l.restore();
+      }
+    }
     if (dim > 0) { l.fillStyle = `rgba(30,4,16,${dim * 0.6})`; l.fillRect(0, 0, W, H); }
 
     // virtual joystick: two DOM circles, crisp at any pixel ratio

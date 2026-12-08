@@ -604,6 +604,23 @@ const META = {
   });
   check('стрелки к сундуку и к магниту рядом за краем экрана, к далёкому магниту нет', chestArrow.none === 0 && chestArrow.one > 10
     && chestArrow.magNear > 10 && chestArrow.magFar === 0, JSON.stringify(chestArrow));
+  // a shot from off screen: the hit remembers where it was fired from, and that edge glows red for a moment
+  const shotFrom = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen');
+    const keep = { hp: h.hp, god: g.god, haz: g.hazards.slice(), w: g.weapons.slice() };
+    const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const red = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 96 && d[i + 2] === 80) n++; return n; };
+    g.god = false; h.iframes = 0; g.weapons.length = 0; g.hazards.length = 0;
+    g.hazards.push({ x: h.x + 4, y: h.y, vx: -100, vy: 0, r: 3, dmg: 1, t: 4, life: 9, dead: false });
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const from = g.hurtFrom && { dx: Math.round(g.hurtFrom.x - h.x), dy: Math.round(g.hurtFrom.y - h.y) };
+    await frames(); const glow = red();
+    g.hurtFrom = null; await frames(); const after = red();
+    h.hp = keep.hp; g.god = keep.god; g.hazards.length = 0; g.hazards.push(...keep.haz); g.weapons.push(...keep.w); h.iframes = 0;
+    return { from, glow, after };
+  });
+  check('выстрел из-за края: видно, с какой стороны стреляли', shotFrom.from && shotFrom.from.dx > 380 && Math.abs(shotFrom.from.dy) < 5
+    && shotFrom.glow > 5 && shotFrom.after === 0, JSON.stringify(shotFrom));
   // Зеркало-двойник: one more arrow in a volley (and one more wolf) per level; the weapons already held get it too
   const twin = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, pas = { ...g.passives }, st = { ...g.stats };

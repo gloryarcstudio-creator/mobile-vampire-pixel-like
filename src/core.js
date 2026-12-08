@@ -43,7 +43,7 @@ function createGame(seed, opts = {}) {
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
-    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, dashCd: 0,
+    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -1174,7 +1174,7 @@ function rollSnowball(s, z) {
   const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
   if (z.t >= z.life || (h.iframes <= 0 && dx * dx + dy * dy < rr * rr)) {
     const hit = z.t < z.life;
-    if (hit) hurtHero(s, z.dmg);
+    if (hit) hurtHero(s, z.dmg, z.x - z.vx * z.t, z.y - z.vy * z.t);
     z.dead = true;
     addFx(s, { type: 'puff', x: z.x, y: z.y, r: z.r * 1.3, t: 0, life: 0.5 });
     for (let i = 0; i < 10; i++) {
@@ -1251,7 +1251,7 @@ function hookStep(s, z, dt) {
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (h.iframes <= 0 && h.dashT <= 0 && dx * dx + dy * dy < rr * rr) {
       z.mode = 'pull'; z.vx = z.vy = 0;
-      hurtHero(s, z.dmg);
+      hurtHero(s, z.dmg, e.x, e.y);
       const far = Math.hypot(e.x - h.x, e.y - h.y);
       h.pullT = far / K.pull + 0.3; h.pullBy = e.id;
       h.iframes = Math.max(h.iframes, h.pullT + 0.15);   // dragged, not mauled on the way
@@ -1385,8 +1385,10 @@ function lordAct(s, e, dt, ux, uy, d) {
   return null;
 }
 
-function hurtHero(s, dmg) {
+// `fx, fy`: where the blow came from (a shooter far off): the field marks that side of the screen for a moment
+function hurtHero(s, dmg, fx, fy) {
   const h = s.hero;
+  if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   h.hp -= Math.max(1, dmg - s.stats.armor); h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
   if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
@@ -1414,7 +1416,7 @@ function hazardSystem(s, dt) {
       continue;
     }
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
-      z.dead = true; hurtHero(s, z.dmg);
+      z.dead = true; hurtHero(s, z.dmg, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from
       addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
     }
   }
