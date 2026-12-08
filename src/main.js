@@ -1399,6 +1399,7 @@ function handleEvents() {
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
+    else if (ev === 'starfall') wantTip('starfall', 1.2);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }

@@ -395,23 +395,24 @@ const META = {
     const ev = []; const step = (n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); ev.push(...g.events); g.events.length = 0; } };
     step(1);
     const sky = g.star && { dx: g.star.x - h.x, dy: g.star.y - h.y }, off = !!sky && (Math.abs(sky.dx) > g.view.w / 2 || Math.abs(sky.dy) > g.view.h / 2);
-    const foe = S.spawnEnemy(g, 'troll', g.star.x + 6, g.star.y); foe.speed = 0; foe.dmg = 0; foe.hp = foe.maxHp = 1e4;   // it lives: no gem of its own to add a level
+    const foe = S.spawnEnemy(g, 'troll', g.star.x + 6, g.star.y); foe.speed = 0; foe.dmg = 0; foe.hp = foe.maxHp = 1e9; const crit = g.stats.crit; g.stats.crit = -1;   // it lives (half its health is no killing blow): no gem of its own to add a level
     const foeHp = foe.hp;
     step(Math.ceil(F.fall * 60) + 2);
     const shard = g.pickups.find(p => p.kind === 'starshard');
     const out = { off, fell: ev.includes('starfall'), landed: ev.includes('starland'), hurt: foeHp - foe.hp, shard: !!shard, next: Math.round(g.starT - g.t) };
-    foe.dead = true;
+    foe.dead = true; g.stats.crit = crit;
     const lv = g.pendingLevels, god = g.god, regen = g.stats.regen; g.god = false; g.stats.regen = 0; h.hp = Math.max(1, h.maxHp - 30);
     const hp0 = h.hp; h.x = shard.x; h.y = shard.y; step(2); g.god = god; g.stats.regen = regen;
     out.level = g.pendingLevels - lv; out.healed = Math.round(h.hp - hp0); out.taken = ev.includes('starshard') && !g.pickups.some(p => p.kind === 'starshard');
+    out.counted = g.shards - nums.shards;   // for «Звездопад» and the day's shard goal
     g.pickups.push({ kind: 'starshard', x: h.x + 300, y: h.y, life: 0.05, maxLife: F.life }); step(6);
     out.faded = ev.includes('starfade') && !g.pickups.some(p => p.kind === 'starshard');
     Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; g.offer = null; g.star = null; g.events.length = 0;
     g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
     return out;
   });
-  check('Падающая звезда: падает за краем, ранит врагов, осколок даёт уровень и лечит, брошенный гаснет',
-    fall.off && fall.fell && fall.landed && fall.hurt > 30 && fall.shard && fall.next > 200 && fall.level === 1 && fall.healed === 15 && fall.taken && fall.faded,
+  check('Падающая звезда: падает за краем, ранит врагов, осколок даёт уровень, лечит и засчитывается, брошенный гаснет',
+    fall.off && fall.fell && fall.landed && fall.hurt > 30 && fall.shard && fall.next > 200 && fall.level === 1 && fall.counted === 1 && fall.healed === 15 && fall.taken && fall.faded,
     JSON.stringify(fall));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
