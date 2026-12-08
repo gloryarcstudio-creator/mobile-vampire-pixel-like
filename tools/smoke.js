@@ -347,6 +347,7 @@ const META = {
   const stride = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, crit = g.stats.crit;
     const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number')), hx = h.x, hy = h.y;   // the clock goes back after
+    const gems = g.gems.splice(0), finds = g.pickups.splice(0);   // nothing to pick up on the walk: no level-up or chest waits after the check
     for (const e of g.enemies) e.dead = true;
     g.spawnAcc = -1e9; g.stats.crit = -1;
     const run = id => {
@@ -370,6 +371,7 @@ const META = {
     const tl = g.stats.trailLife; g.stats.trailLife = 0.5; const c = run('stride'); g.stats.trailLife = tl;   // Скиталица: her stars burn half again as long
     g.weapons.length = 0; g.weapons.push(...keep); g.stats.crit = crit;
     Object.assign(g, nums); g.spawnAcc = acc; h.x = hx; h.y = hy; g.events.length = 0;
+    g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds);
     return { a, b, c: c.life };
   });
   check('Звёздная поступь: стоишь, звёзд нет; идёшь, позади тропа; враг на ней жалится раз в такт, а не от каждой звезды; «Млечный путь» шире, дольше и вязнет; у Скиталицы звёзды горят в полтора раза дольше',
@@ -796,8 +798,12 @@ const META = {
   const lane = await game(() => { const g = window.__sr.game; return { marked: !!g.herd && !g.herd.deer, banner: document.getElementById('banner').textContent }; });
   let trampled = 0;
   for (let i = 0; i < 40 && !trampled; i++) { await wait(200); trampled = await game(() => window.__sr.game.trampled); }
+  const herdWhy = trampled ? null : await game(() => { const g = window.__sr.game, h = g.hero;   // what held the stags up, if they missed
+    return { t: g.t, herd: g.herd && { y: Math.round(g.herd.y - h.y), go: g.herd.go, deer: g.herd.deer && g.herd.deer.length }, left: g.herdLeft, next: g.herdNext,
+      offer: !!g.offer, over: g.over, panel: !!document.querySelector('.panel:not(.hidden)'), slimes: g.enemies.filter(e => !e.dead && e.type === 'slime').map(e => [Math.round(e.x - h.x), Math.round(e.y - h.y)]),
+      freeze: g.freezeT, proj: g.projectiles.length }; });
   await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; g.weapons.push(...window.__herdArms); });
-  check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled }));
+  check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled, herdWhy }));
 
   // Владыка сумерек: below 70% of his health he roars and starts to rush along a lane he marks first,
   // below 40% he is enraged and spins a spiral of orbs
