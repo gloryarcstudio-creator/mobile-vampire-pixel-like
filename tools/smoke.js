@@ -1366,6 +1366,7 @@ const META = {
   // the arrows and Enter on the results and in the menu; Esc goes back
   await game(() => { const g = window.__sr.game; g.god = false; g.hero.hp = 0; window.__pad.connected = false; });
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(150);
+  const why = await game(() => { const g = window.__sr.game; return { again: !!document.getElementById('againBtn'), over: !!g.over, hp: Math.round(g.hero.hp), revives: g.stats.revives - g.revivesUsed, h2: (document.querySelector('#panel h2') || {}).textContent }; });   // said only when it misses
   await p.mouse.click(5, 5);   // a click hides the frame: the first arrow only shows it again
   const ka = { hid: await framed() };
   await p.keyboard.press('ArrowDown'); ka.first = await framed();
@@ -1379,7 +1380,7 @@ const META = {
   ka.back = await game(() => !!document.getElementById('startBtn'));
   await p.mouse.click(5, 5); ka.off = await framed();
   check('стрелки водят рамку: на итогах с «Ещё раз» на «В меню», в меню на «В бой», Enter жмёт, Esc назад, касание прячет рамку',
-    ka.hid === null && ka.first === 'againBtn' && ka.down === 'menuBtn' && ka.menu && ka.start === 'startBtn' && ka.heroes.h2 === 'В бой' && /pick/.test(ka.heroes.f) && ka.back && ka.off === null, JSON.stringify(ka));
+    ka.hid === null && ka.first === 'againBtn' && ka.down === 'menuBtn' && ka.menu && ka.start === 'startBtn' && ka.heroes.h2 === 'В бой' && /pick/.test(ka.heroes.f) && ka.back && ka.off === null, JSON.stringify({ ...ka, why }));
 
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();

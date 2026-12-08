@@ -11062,8 +11062,12 @@ function openPanel(html, cls = '') {
   $('overlay').className = cls === 'menu' ? 'low' : '';
   $('panel').innerHTML = html;
   $('overlay').hidden = false;
+  parkToast();
 }
-function closePanel() { $('overlay').hidden = true; $('panel').innerHTML = ''; if (nav.el) nav.el.classList.remove('navf'); nav.el = null; nav.key = ''; }   // the next panel starts its frame afresh
+function closePanel() {
+  $('overlay').hidden = true; $('panel').innerHTML = ''; if (nav.el) nav.el.classList.remove('navf'); nav.el = null; nav.key = '';   // the next panel starts its frame afresh
+  placeToast(); if (!toastBusy && toasts.length) nextToast();   // a pop-up that waited for the panel shows now
+}
 
 const onOff = v => v ? 'вкл' : 'выкл';
 const soundLabel = () => 'Звук: ' + onOff(sfx.on);
@@ -11396,12 +11400,39 @@ function checkNewBeasts() {
 
 // achievement pop-ups queue up and show one at a time
 const toasts = [];
-let toastBusy = false;
+let toastBusy = false, toastNow = '', toastTimer = 0;
+// pop-ups one after another, 3 s each. One that finds no room beside an open panel waits until the panel closes
+// (and one showing when such a panel opens goes back to wait, to be shown in full afterwards)
 function nextToast() {
-  const el = $('toast'), html = toasts.shift();
-  if (!html) { toastBusy = false; el.hidden = true; return; }
-  toastBusy = true; el.innerHTML = html; el.hidden = true; void el.offsetWidth; el.hidden = false;
-  setTimeout(nextToast, 3000);
+  const el = $('toast'), html = toasts[0];
+  clearTimeout(toastTimer);
+  if (!html) { toastBusy = false; toastNow = ''; el.hidden = true; return; }
+  el.innerHTML = html; el.hidden = true; void el.offsetWidth; el.hidden = false;
+  if (!placeToast()) { toastBusy = false; toastNow = ''; el.hidden = true; return; }
+  toasts.shift(); toastBusy = true; toastNow = html;
+  toastTimer = setTimeout(nextToast, 3000);
+}
+function parkToast() {   // a panel has just opened or grown: the pop-up moves out of its way, or waits for it
+  if (!toastBusy || placeToast()) return;
+  clearTimeout(toastTimer); toasts.unshift(toastNow);
+  toastBusy = false; toastNow = ''; $('toast').hidden = true;
+}
+if (window.ResizeObserver) new ResizeObserver(parkToast).observe($('panel'));   // the chest scene turns into cards in place
+// a pop-up keeps clear of an open panel: just above it if there is room, else just below it, else beside it (a wide
+// screen). Returns false when the panel leaves no room for it
+function placeToast() {
+  const el = $('toast');
+  el.style.top = el.style.left = '';
+  if (el.hidden || $('overlay').hidden) return true;
+  const p = $('panel').getBoundingClientRect(), t = el.getBoundingClientRect();
+  if (t.bottom <= p.top || t.top >= p.bottom || t.right <= p.left || t.left >= p.right) return true;   // clear of it already
+  const need = t.height + 8, side = t.width + 24;
+  if (p.top >= need + 4) el.style.top = Math.round(p.top - need) + 'px';
+  else if (innerHeight - p.bottom >= need + 4) el.style.top = Math.round(p.bottom + 8) + 'px';
+  else if (innerWidth - p.right >= side) el.style.left = Math.round((p.right + innerWidth) / 2) + 'px';
+  else if (p.left >= side) el.style.left = Math.round(p.left / 2) + 'px';
+  else return false;
+  return true;
 }
 function achToast(id) {
   const a = ACHIEVEMENTS[id];
@@ -11437,8 +11468,7 @@ function showSettings(back) {
     <p class="bsec">Экран</p>
     <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
     <div class="row2">${optBtn('nums')}${optBtn('life')}</div>
-    ${optBtn('zoom')}
-    <button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button>
+    <div class="row2">${optBtn('zoom')}<button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button></div>
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
   `, 'pause');
