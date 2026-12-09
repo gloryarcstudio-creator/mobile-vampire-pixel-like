@@ -10668,7 +10668,12 @@ function createRenderer(canvas) {
       l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
       l.fillStyle = col; l.beginPath(); l.moveTo(7, 0); l.lineTo(-4, -5); l.lineTo(-1.5, 0); l.lineTo(-4, 5); l.closePath(); l.fill();
       l.restore();
-      if (pic) spr(pic, 0, ax - Math.cos(a) * 20, ay - Math.sin(a) * 18 + Math.round(Math.sin(s.t * 3) * 1.5), false, false, 0.92);   // what waits there, beside the tip
+      if (pic) {   // what waits there, beside the tip, on a dark badge ringed in the arrow's colour: a sign, not a thing lying on the field
+        const sp = SP[pic][0], r = Math.ceil(Math.max(sp.w, sp.h) / 2) + 2, off = r + 9;
+        const px = Math.round(ax - Math.cos(a) * off), py = Math.round(ay - Math.sin(a) * off + Math.sin(s.t * 3) * 1.5);
+        pxEllipse(l, px, py, r + 1, r + 1, '#120a1c'); pxEllipse(l, px, py, r, r, col); pxEllipse(l, px, py, r - 1, r - 1, '#241538');
+        l.drawImage(sp.n, Math.round(px - sp.w / 2), Math.round(py - sp.h / 2));
+      }
       return true;
     };
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 22, null, 1.4 * (1 + 0.5 * Math.exp(-(performance.now() - thumpAt) / 110)));   // bigger, and it jumps at each footfall
