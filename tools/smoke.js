@@ -2273,6 +2273,26 @@ const META = {
       Math.abs(first.under) <= 1 && first.below >= 0 && first.textW >= 220, JSON.stringify(first));
     await sctx.close();
   }
+  // a phone turned sideways: the level-up cards stand in one row, and every one of them is in sight without scrolling
+  {
+    const lctx = await browser.newContext({ ...devices['iPhone 13 landscape'], deviceScaleFactor: 1 }), lp = await lctx.newPage();
+    lp.on('pageerror', e => errors.push(e.message));
+    await lp.goto(PAGE);
+    await lp.evaluate(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
+    await lp.reload(); await lp.waitForTimeout(400);
+    await lp.click('#startBtn'); await lp.waitForTimeout(250);
+    await lp.evaluate(() => document.querySelector('.pick').click()); await lp.waitForTimeout(500);
+    const row = await lp.evaluate(async () => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = []; g.god = true; gainXp(g, g.xpNext - g.xp);
+      const o = document.getElementById('overlay'), wait = ms => new Promise(r => setTimeout(r, ms));
+      for (let i = 0; i < 40 && (o.hidden || !o.querySelector('.card')); i++) await wait(50);
+      await wait(450);   // the cards slide in, then wake after a short guard
+      const r = [...o.querySelectorAll('.card')].map(c => c.getBoundingClientRect());
+      return { n: r.length, rows: new Set(r.map(b => Math.round(b.top))).size, right: Math.round(Math.max(...r.map(b => b.right))), bottom: Math.round(Math.max(...r.map(b => b.bottom))),
+        w: innerWidth, h: innerHeight, st: o.scrollTop }; });
+    check('телефон боком: карточки уровня в один ряд, все на экране без прокрутки',
+      row.n >= 3 && row.rows === 1 && row.right <= row.w && row.bottom <= row.h && row.st === 0, JSON.stringify(row));
+    await lctx.close();
+  }
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();
   console.log(failed ? `\nНе прошло проверок: ${failed}` : '\nВсе проверки прошли');
