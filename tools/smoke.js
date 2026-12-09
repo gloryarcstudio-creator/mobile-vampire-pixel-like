@@ -457,6 +457,18 @@ const META = {
     g.ticksShook = 8; g.chainsClean = 30; g.songsMissed = 10; checkAch(false); g.ticksShook = 0; [g.chainsClean, g.songsMissed] = keep;
     const ach = JSON.parse(localStorage.getItem('sr_meta')).ach || []; return ['shookTicks', 'headFirst', 'offKey'].filter(id => ach.includes(id)).join(); });
   check('достижения за уроки врагов: «Отряхнулся» (8 клещей), «С головы» (30 многоногов целиком), «Мимо нот» (10 песен мимо)', shookAch === 'shookTicks,headFirst,offKey', shookAch);
+  // the XP bar: a picked crystal lights its leading edge for a moment; near the next level a light runs along it
+  const xpBar = await game(() => {
+    const g = window.__sr.game, xp = g.xp, ev = g.events.splice(0), tip = () => +getComputedStyle(document.getElementById('xptip')).opacity;
+    const box = document.getElementById('xpbox'), out = {};
+    g.xp = g.xpNext * 0.5; updateHud(); out.idle = tip(); out.farNear = box.classList.contains('near');
+    g.events.push('gem'); handleEvents(); g.events.length = 0; updateHud(); out.lit = tip();
+    g.xp = g.xpNext * 0.9; updateHud(); out.near = box.classList.contains('near');
+    g.xp = xp; g.events.push(...ev); updateHud();
+    return out;
+  });
+  check('полоса опыта: подобранный кристалл зажигает её край, у самого уровня по ней бежит свет',
+    xpBar.lit === 1 && !xpBar.farNear && xpBar.near, JSON.stringify(xpBar));
   // each map's guardian is named in its own banner (it used to say «Каменный страж» on every map)
   const bossCall = await game(() => { const g = window.__sr.game, keep = g.boss, ev = g.events.splice(0);
     g.boss = { type: 'crystalgolem' }; g.events.push('boss'); handleEvents(); const text = document.getElementById('banner').textContent;

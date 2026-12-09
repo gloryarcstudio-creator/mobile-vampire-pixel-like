@@ -1312,9 +1312,17 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- HUD ----------
 
+let xpGlintAt = -1e9, xpTipShown = -1, xpNearShown = null;
 function updateHud() {
   const g = game;
-  $('xpfill').style.width = (g.xp / g.xpNext * 100).toFixed(1) + '%';
+  const xpk = g.xp / g.xpNext;
+  $('xpfill').style.width = (xpk * 100).toFixed(1) + '%';
+  // a picked crystal lights the bar's leading edge for a moment (three steps, like the pixels); near the next level
+  // a light runs along the bar
+  const tip = Math.max(0, Math.ceil((1 - (performance.now() - xpGlintAt) / 260) * 3)) / 3;
+  if (tip !== xpTipShown) { xpTipShown = tip; $('xptip').style.opacity = tip; }
+  const near = xpk >= 0.85 && !g.pendingLevels;
+  if (near !== xpNearShown) { xpNearShown = near; $('xpbox').classList.toggle('near', near); }
   $('lvl').textContent = 'Ур. ' + g.level;
   $('timer').textContent = fmt(g.t);
   // Ночь крепнет: how much tougher the foes come than at the win, under the clock
@@ -1503,6 +1511,7 @@ function handleEvents() {
     else if (ev === 'latch') wantTip('tick', 0.3);
     else if (ev === 'herd') wantTip('herd', 0.3);
     else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
+    if (ev === 'gem') xpGlintAt = performance.now();
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }
   game.events.length = 0;

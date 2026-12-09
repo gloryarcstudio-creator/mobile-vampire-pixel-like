@@ -237,7 +237,13 @@ function createAudio() {
   const SFX = {
     hit:     [50,  () => tone(260, 120, 0.05, 'square', 0.025)],
     kill:    [70,  () => tone(180, 60, 0.08, 'square', 0.03)],
-    gem:     [45,  () => tone(880 + Math.random() * 200, 1500, 0.06, 'triangle', 0.035)],
+    gem:     [45,  () => {   // crystals picked one after another climb a pentatonic scale; a pause starts it again
+      const now = ctx.currentTime;
+      gemStep = now - gemAt < 0.4 ? Math.min(gemStep + 1, GEM_SCALE.length - 1) : 0; gemAt = now;
+      const f = GEM_SCALE[gemStep];
+      tone(f, f * 1.4, 0.06, 'triangle', 0.035 - gemStep * 0.002);
+      if (gemStep === GEM_SCALE.length - 1) tone(f * 2, f * 2.1, 0.05, 'sine', 0.01, 0.02);   // at the top it sparkles
+    }],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
     leap:    [200, () => { tone(340, 760, 0.12, 'triangle', 0.01); }],   // Дух-волк springs
     pounce:  [160, () => { tone(150, 60, 0.12, 'square', 0.02); tone(900, 300, 0.08, 'triangle', 0.012, 0.02); }],   // and lands
@@ -399,7 +405,8 @@ function createAudio() {
     gameover:[500, () => { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.25, 'square', 0.05, i * 0.2)); }],
   };
 
-  let songBus = null;
+  let songBus = null, gemStep = 0, gemAt = -1;
+  const GEM_SCALE = [880, 988, 1109, 1319, 1480, 1760, 1976, 2217];   // A major pentatonic, two octaves
   function play(name) {
     const s = SFX[name];
     if (!s || !ctx || !on) return;
