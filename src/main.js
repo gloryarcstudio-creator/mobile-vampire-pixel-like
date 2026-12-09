@@ -396,8 +396,8 @@ function showMenu() {
   $('hud').hidden = true; hudBand = ''; renderer.setOptions({ hudTop: 0, dashBox: null });
   const saved = savedRun();
   openPanel(`
-    <div class="titleArt"><canvas id="titleArt" aria-hidden="true"></canvas><h1>Сумеречный<br>рубеж</h1></div>
-    <p class="lead">Оружие бьёт само. Продержись 15 минут и встреть Владыку сумерек.</p>
+    <div class="mside"><div class="titleArt"><canvas id="titleArt" aria-hidden="true"></canvas><h1>Сумеречный<br>рубеж</h1></div>
+    <p class="lead">Оружие бьёт само. Продержись 15 минут и встреть Владыку сумерек.</p></div><div class="mmain">
     ${saved ? `<button class="btn" id="contBtn">Продолжить · ${fmt(saved.s.t)}</button>
     <p class="cont">${saved.s.daily ? 'Вызов дня · ' : ''}${saved.s.endless ? 'Вечная ночь · ' : ''}${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
     <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
@@ -415,7 +415,7 @@ function showMenu() {
       <button class="btn ghost" id="setBtn">Настройки</button>
     </div>
     ${best ? `<p class="best">Рекорд: ${fmt(best)}${meta.nightBest && meta.nightBest >= best ? ' в Вечной ночи' : ''}</p>` : ''}
-    ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
+    ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}</div>
   `, 'menu');
   title.mount($('titleArt'), (HEROES[meta.hero] || HEROES.wanderer).sprite);   // the hero picked last stands on the wall
   $('startBtn').onclick = showHeroes;
@@ -1349,17 +1349,17 @@ function showPause() {
   input.reset();
   sfx.pauseMusic(true);
   openPanel(`
-    <h2>Пауза</h2>
+    <div class="phead"><h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
     ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
-    ${game.omens.length ? `<p class="sub chal omens">Знамения: ${game.omens.map(id => OMENS[id].name).join(', ')}</p>` : ''}
-    <div class="seg three" role="tablist">
+    ${game.omens.length ? `<p class="sub chal omens">Знамения: ${game.omens.map(id => OMENS[id].name).join(', ')}</p>` : ''}</div>
+    <div class="ptabs"><div class="seg three" role="tablist">
       <button role="tab" data-tab="dmg" aria-selected="${pauseTab === 'dmg'}">Урон</button>
       <button role="tab" data-tab="evo" aria-selected="${pauseTab === 'evo'}">Эволюции</button>
       <button role="tab" data-tab="hero" aria-selected="${pauseTab === 'hero'}">Герой</button>
     </div>
-    <div id="pauseTab">${pauseTabHtml()}</div>
-    <button class="btn" id="resumeBtn">Продолжить</button>
+    <div id="pauseTab">${pauseTabHtml()}</div></div>
+    <div class="pbtns"><button class="btn" id="resumeBtn">Продолжить</button>
     <div class="row2">
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
       <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
@@ -1367,7 +1367,7 @@ function showPause() {
     <div class="row2">
       <button class="btn ghost" id="endBtn">${game.endless ? 'Завершить ночь' : 'Завершить забег'}</button>
       <button class="btn ghost" id="quitBtn">Заново</button>
-    </div>
+    </div></div>
   `, 'pause');
   $('resumeBtn').onclick = resume;
   bindToggles();

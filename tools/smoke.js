@@ -2291,6 +2291,31 @@ const META = {
         w: innerWidth, h: innerHeight, st: o.scrollTop }; });
     check('телефон боком: карточки уровня в один ряд, все на экране без прокрутки',
       row.n >= 3 && row.rows === 1 && row.right <= row.w && row.bottom <= row.h && row.st === 0, JSON.stringify(row));
+    // the pause and the main menu on the same screen: two halves side by side (tabs | buttons, picture | buttons), the
+    // whole panel in sight, no button whose words spill out of it, a long tab scrolling inside itself
+    const fit = (a, b) => lp.evaluate(([a, b]) => { const o = document.getElementById('overlay'), q = s => document.querySelector(s).getBoundingClientRect();
+      const over = [...document.querySelectorAll('#panel .btn, #panel .seg button')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.textContent.trim());
+      const A = q(a), B = q(b), P = q('#panel');
+      return { spill: o.scrollHeight - o.clientHeight, over, side: Math.round(A.right) <= Math.round(B.left), top: Math.round(P.top), bottom: Math.round(P.bottom), h: innerHeight }; }, [a, b]);
+    await lp.evaluate(() => document.querySelector('#overlay .card').click()); await lp.waitForTimeout(400);
+    await lp.evaluate(() => { const S = window.__sr, g = S.game;
+      for (let i = 0; i < 12; i++) { const c = getUpgradeChoices(g, 3); if (c.length) S.applyUpgrade(g, c[0]); } });   // a full kit: long tabs
+    await lp.evaluate(() => document.getElementById('pauseBtn').click()); await lp.waitForTimeout(300);
+    const tabs = [];
+    for (const t of ['dmg', 'evo', 'hero']) {
+      await lp.evaluate(t => document.querySelector(`[data-tab="${t}"]`).click(), t); await lp.waitForTimeout(120);
+      tabs.push(await fit('.seg', '#resumeBtn'));
+    }
+    check('телефон боком: пауза в две половины, вся на экране на каждой вкладке',
+      tabs.every(f => f.spill <= 0 && f.side && !f.over.length && f.top >= 0 && f.bottom <= f.h), JSON.stringify(tabs));
+    await lp.reload(); await lp.waitForTimeout(500);   // the run was saved on pause: the menu offers «Продолжить»
+    const menu = await fit('.titleArt', '#contBtn');
+    Object.assign(menu, await lp.evaluate(() => { const S = document.getElementById('shrineBtn'), a = document.getElementById('startBtn').getBoundingClientRect(), b = S.getBoundingClientRect();
+      const tops = new Set(), w = document.createTreeWalker(S, NodeFilter.SHOW_TEXT);   // «Святилище · 450» on one line, not «450» under it
+      for (let n; (n = w.nextNode());) if (n.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(n); for (const x of r.getClientRects()) tops.add(Math.round(x.top)); }
+      return { pair: Math.round(a.top) === Math.round(b.top) && a.right <= b.left, shrineLines: tops.size }; }));
+    check('телефон боком: главное меню в две половины, все кнопки на экране без прокрутки',
+      menu.spill <= 0 && menu.side && menu.pair && menu.shrineLines === 1 && !menu.over.length && menu.top >= 0 && menu.bottom <= menu.h, JSON.stringify(menu));
     await lctx.close();
   }
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
