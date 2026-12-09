@@ -291,9 +291,45 @@ function createRenderer(canvas) {
     return c;
   }
 
+  // slowed by ice (Ледяное копьё, Копьё зимы, Ледяной вихрь): a lighter rime than the frozen look, frost on the top rows
+  const frostCache = new WeakMap();
+  function frosty(img) {
+    let c = frostCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(165,225,255,0.32)'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = 'rgba(235,250,255,0.55)'; g.fillRect(0, 0, c.width, 2);
+      frostCache.set(img, c);
+    }
+    return c;
+  }
+  // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
+  // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)' };
+  function slowSpecks(a, sx, sy, w, hgt, t) {
+    const pal = SLOW_SPECKS[a.slowBy];
+    if (!pal) return;
+    for (let i = 0; i < 4; i++) {
+      const q = (t * (a.slowBy === 'star' ? 0.9 : 0.7) + i / 4 + a.phase * 0.37) % 1, ox = Math.round((hash(i, Math.floor(a.phase * 97)) - 0.5) * w);
+      let x = sx + ox, y;
+      if (a.slowBy === 'ice') y = sy - hgt / 2 + q * hgt;   // flakes fall past it
+      else if (a.slowBy === 'rune') y = sy + hgt / 2 - q * hgt;   // sparks rise off it
+      else { y = sy + hgt / 2 - 1 - Math.round(Math.abs(Math.sin(q * Math.PI)) * 3); x += Math.round(Math.sin(q * 6.28 + i) * 2); }   // dust at its feet
+      if (a.slowBy === 'star' && (q * 7 + i) % 1 > 0.6) continue;   // a twinkle, not a steady glow
+      l.fillStyle = pal[(i + Math.floor(t * 4)) % pal.length];
+      x = Math.round(x); y = Math.round(y);
+      if (a.slowBy === 'star' || a.slowBy === 'prism' && i % 2) { l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3); }   // a little cross of light
+      else l.fillRect(x, y, 1, a.slowBy === 'ice' ? 1 : 2);
+    }
+  }
+
   function spr(name, frame, x, y, flip, white, alpha) {
     const list = SP[name], s = list[((frame % list.length) + list.length) % list.length];
-    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
     if (alpha !== undefined) l.globalAlpha = alpha;
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
@@ -1422,7 +1458,8 @@ function createRenderer(canvas) {
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
-      const fr = ice ? Math.floor(a.phase) : Math.floor(s.t * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
+      const fr = ice ? Math.floor(a.phase) : Math.floor(aT * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
@@ -1537,6 +1574,7 @@ function createRenderer(canvas) {
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
+      if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       const fade = d.lord && a.state === 'fade' ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord && a.state === 'emerge' ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : null;
       if (fade !== null) {   // melting into the dark or stepping out of it: wisps rise off him
@@ -1546,7 +1584,8 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
       const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
-      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
       if (d.song && (a.state === 'wake' || a.state === 'sing') && !ice) {   // Поющий лик: its eyes and the sign on its brow kindle
         l.globalCompositeOperation = 'lighter';
         for (const ox of [-3.5, 3.5]) glow(sx + ox, sy, 4, 'rgba(255,214,90,A)', 0.5);

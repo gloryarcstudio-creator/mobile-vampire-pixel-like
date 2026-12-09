@@ -694,7 +694,7 @@ const META = {
         hits = Math.max(hits, (w.beams || []).reduce((a, b) => a + b.hits, 0));
         for (const e of row) if (e.slowT > 0) slow.add(e);
       }
-      const out = { shots, hits, row: row.map(e => 1e4 - e.hp), back: 1e4 - back.hp, far: 1e4 - far.hp, slowed: row.every(e => slow.has(e)) };
+      const out = { shots, hits, row: row.map(e => 1e4 - e.hp), back: 1e4 - back.hp, far: 1e4 - far.hp, slowed: row.every(e => slow.has(e)), by: [...new Set([...slow].map(e => e.slowBy))].join() };
       for (const e of g.enemies) e.dead = true;
       return out;
     };
@@ -706,6 +706,21 @@ const META = {
     prism.a.shots === 1 && prism.a.hits === 4 && prism.a.row.every(v => v > 0 && v < 100) && prism.a.back === 0 && prism.a.far === 0 && !prism.a.slowed
       && prism.b.shots === 1 && prism.b.hits >= 5 && prism.b.row.every(v => v > 0 && v < 150) && prism.b.back > 0 && prism.b.far === 0 && prism.b.slowed,
     JSON.stringify(prism));
+  // a slowed foe shows it: ice-slowed it frosts over (bluer), and so on by what slowed it (`slowBy`, for the look only)
+  const frost = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, cv = document.getElementById('screen'), cx = cv.getContext('2d'), PPU = S.CONFIG.pixelsPerUnit;
+    const keep = g.enemies.splice(0), fx = g.fx.splice(0), shots = g.projectiles.splice(0), e = S.spawnEnemy(g, 'slime', h.x + 40, h.y); e.speed = 0;
+    // how much bluer than red the box round the slime is (wide enough that a shake left from an earlier check moves
+    // the slime inside it, not out of it)
+    const X = Math.round(cv.width / 2 + 40 * PPU), Y = Math.round(cv.height / 2);
+    const tint = () => { S.renderer.draw(g, null, 0.5, 0); const d = cx.getImageData(X - 24, Y - 22, 48, 44).data; let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += d[i + 2] - d[i]; return sum; };
+    const a = tint(); e.slowT = 5; e.slowBy = 'ice'; const b = tint();
+    g.enemies.length = 0; g.enemies.push(...keep); g.fx.push(...fx); g.projectiles.push(...shots);
+    return { bluer: b - a };
+  });
+  check('замедленный льдом враг покрывается инеем, радужный луч помечает замедление как своё',
+    frost.bluer > 1500 && prism.b.by === 'prism', JSON.stringify({ frost, by: prism.b.by }));
   // Манящая руна: a foe walking past an armed rune turns off its way onto it (its straight way to the hero misses the rune)
   const lure = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;

@@ -2098,7 +2098,7 @@ function weaponSystem(s, dt) {
           forEnemiesNear(s, bx, by, (ws.slow ? 8 : 6) * st.area, e => {
             if (e.orbitCd > 0) return;
             e.orbitCd = ws.hitCd;
-            if (ws.slow) e.slowT = ws.slow;
+            if (ws.slow) { e.slowT = ws.slow; e.slowBy = 'ice'; }
             const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
             damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 90);
           });
@@ -2276,7 +2276,7 @@ function prismAct(s, w, ws, dt) {
     const dx = e.x - w.px, dy = e.y - w.py, d = Math.hypot(dx, dy) || 1;
     b.hit.add(e.id); b.hits++;
     damageEnemy(s, e, ws.dmg, dx / d, dy / d, PRISM.kb);
-    if (ws.slow && !e.dead && !e.prop) e.slowT = Math.max(e.slowT || 0, ws.slow);
+    if (ws.slow && !e.dead && !e.prop) { e.slowT = Math.max(e.slowT || 0, ws.slow); e.slowBy = 'prism'; }
     addFx(s, { type: 'spark', x: e.x, y: e.y - 4, vx: dy / d * 40 * (s.rng() - 0.5), vy: -30 - s.rng() * 30, c: ws.ring ? `hsl(${Math.floor(s.rng() * 360)},90%,75%)` : '#d8fbff', t: 0, life: 0.35 });
   };
   for (const b of w.beams) {   // sweep: everyone between where the beam was and where it is now is hit, once a sweep
@@ -2366,7 +2366,7 @@ function runeStep(s, p, dt) {
   p.fuse = 0;
   forEnemiesNear(s, p.x, p.y, p.R, e => {
     const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
-    if (p.slow && !e.prop) e.slowT = Math.max(e.slowT || 0, p.slow);
+    if (p.slow && !e.prop) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'rune'; }
     damageEnemy(s, e, p.dmg, dx / d, dy / d, RUNE.kb);
   });
   addFx(s, { type: 'runeburst', x: p.x, y: p.y, r: p.R, gold: p.gold, t: 0, life: 0.5, seed: Math.floor(s.rng() * 1e6) });
@@ -2477,7 +2477,7 @@ function starStep(s, p, dt) {
   forEnemiesNear(s, p.x, p.y, p.R, e => {
     if (e.under || e.stepCd > 0) return;
     e.stepCd = p.tick;
-    if (p.slow && !e.prop) e.slowT = Math.max(e.slowT || 0, p.slow);
+    if (p.slow && !e.prop) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'star'; }
     damageEnemy(s, e, p.dmg, 0, 0, 0);
   });
 }
@@ -2588,7 +2588,7 @@ function projectileSystem(s, dt) {
         if (last !== undefined && s.t - last < 0.4) return;
         p.hitT.set(e.id, s.t);
         const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
-        if (p.root) e.slowT = Math.max(e.slowT || 0, p.root);
+        if (p.root) { e.slowT = Math.max(e.slowT || 0, p.root); e.slowBy = 'root'; }
         if (p.leech && !(s.t - (p.leechT ?? -1) < 0.4)) { p.leechT = s.t; h.hp = Math.min(h.maxHp, h.hp + p.leech); }
         damageEnemy(s, e, p.dmg, (e.x - h.x) / d, (e.y - h.y) / d, p.kb);
         return;
@@ -2596,7 +2596,7 @@ function projectileSystem(s, dt) {
       if (p.hit.has(e.id) || p.pierce <= 0) return;
       p.hit.add(e.id);
       const sp = Math.hypot(p.vx, p.vy) || 1;
-      if (p.slow) e.slowT = Math.max(e.slowT || 0, p.slow);
+      if (p.slow) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'ice'; }   // (the slow's kind is only for the look)
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
       p.pierce--;
       if (p.pierce <= 0) return false;
