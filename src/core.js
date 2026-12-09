@@ -1991,22 +1991,25 @@ function leapStep(s, p, ws, dt) {
   s.events.push('pounce');
 }
 
+// Aimed weapons pick from the foes the player can see (the view, and a sliver past its edge where a foe is half in).
+// They aimed at the whole circle round the view: on a narrow phone screen that reaches far past its sides, so a bolt
+// flew off at nothing to be seen while a foe came on in plain sight, and the crowd was shot down before it showed up
+const AIM_EDGE = 8;
+function inSight(s, e) { return Math.abs(e.x - s.hero.x) <= s.view.w / 2 + AIM_EDGE && Math.abs(e.y - s.hero.y) <= s.view.h / 2 + AIM_EDGE; }
 function nearestEnemies(s, n) {
-  const h = s.hero, maxD = Math.hypot(s.view.w, s.view.h) / 2;
-  const list = [];
+  const h = s.hero, list = [];
   for (const e of s.enemies) {
-    if (e.dead || e.under || e.sleep) continue;   // a worm under the ash, a false lantern asleep
-    const d = Math.hypot(e.x - h.x, e.y - h.y);
-    if (d < maxD) list.push([d, e]);
+    if (e.dead || e.under || e.sleep || !inSight(s, e)) continue;   // a worm under the ash, a false lantern asleep
+    list.push([Math.hypot(e.x - h.x, e.y - h.y), e]);
   }
   list.sort((a, b) => a[0] - b[0]);
   return list.slice(0, n).map(p => p[1]);
 }
 
-function nearestTo(s, x, y, r, skip) {
+function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
-    if (e.prop || e.sleep || (skip && skip.has(e.id))) return;
+    if (e.prop || e.sleep || (skip && skip.has(e.id)) || (seen && !inSight(s, e))) return;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < bd) { bd = d; best = e; }
   });
@@ -2575,7 +2578,7 @@ function projectileSystem(s, dt) {
       if (p.g) p.vy += p.g * dt;
       if (p.homing) {
         p.seek -= dt;
-        if (p.seek <= 0) { p.seek = 0.12; const t = nearestTo(s, p.x, p.y, 90, p.hit); p.tx = t ? t.x : null; p.ty = t ? t.y : null; }
+        if (p.seek <= 0) { p.seek = 0.12; const t = nearestTo(s, p.x, p.y, 90, p.hit, true); p.tx = t ? t.x : null; p.ty = t ? t.y : null; }
         if (p.tx != null) {
           const sp = Math.hypot(p.vx, p.vy), cur = Math.atan2(p.vy, p.vx), want = Math.atan2(p.ty - p.y, p.tx - p.x);
           let da = want - cur; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;

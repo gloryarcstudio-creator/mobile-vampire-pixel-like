@@ -357,6 +357,24 @@ const META = {
     g.weapons.length = 0; g.weapons.push(...keep);
     return { a, b };
   });
+  // Чародейская стрела aims at a foe the player can see: one just past the narrow side of the screen is nearer, but the bolt goes for the one in sight
+  const aim = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.weapons.length = 0; g.projectiles.length = 0;
+    S.applyUpgrade(g, { kind: 'weapon', id: 'bolt', level: 1 }); g.weapons[0].cd = 0;
+    const ax = g.view.w < g.view.h ? 'x' : 'y', nh = Math.min(g.view.w, g.view.h) / 2, lh = Math.max(g.view.w, g.view.h) / 2;
+    const at = (axis, d) => axis === 'x' ? [h.x + d, h.y] : [h.x, h.y + d];
+    const hid = S.spawnEnemy(g, 'troll', ...at(ax, nh + 30)), seen = S.spawnEnemy(g, 'troll', ...at(ax === 'x' ? 'y' : 'x', nh + 50));
+    for (const e of [hid, seen]) { e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; }
+    let shot = null;
+    for (let i = 0; i < 10 && !shot; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); shot = g.projectiles.find(p => p.kind === 'bolt'); }
+    const out = { ax, nh: Math.round(nh), lh: Math.round(lh), shot: !!shot, v: shot ? [Math.round(shot.vx), Math.round(shot.vy)] : null };
+    out.toSeen = !!shot && (ax === 'x' ? Math.abs(shot.vy) > Math.abs(shot.vx) * 3 : Math.abs(shot.vx) > Math.abs(shot.vy) * 3);
+    hid.dead = seen.dead = true; g.projectiles.length = 0; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    return out;
+  });
+  check('стрела летит во врага на экране, а не в того, кто ближе, но за краем', aim.lh > aim.nh + 60 && aim.toSeen, JSON.stringify(aim));
   // Руна-ловушка: drawn at the hero's feet (one only while he stands still), it bursts under a foe;
   // evolved, a seal goes off three times and slows whoever it catches
   const rune = await game(() => {
