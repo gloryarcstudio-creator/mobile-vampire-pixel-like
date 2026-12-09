@@ -290,6 +290,14 @@ function openPanel(html, cls = '') {
   $('overlay').hidden = false;
   parkToast();
 }
+// a screen drawn again in place (a purchase, a toggle) keeps its lists where they were scrolled, so a phone's list
+// does not jump back to the top after each tap
+function redraw(fn) {
+  const p = $('panel'), at = e => { const r = []; for (; e !== p; e = e.parentElement) r.unshift([...e.parentElement.children].indexOf(e)); return r; };
+  const tops = [p, ...p.querySelectorAll('*')].filter(e => e.scrollTop > 0).map(e => [at(e), e.scrollTop]);   // each scroller by its place in the panel
+  fn();
+  for (const [r, t] of tops) { let e = p; for (const i of r) e = e && e.children[i]; if (e) e.scrollTop = t; }
+}
 function closePanel() {
   $('overlay').hidden = true; $('panel').innerHTML = ''; if (nav.el) nav.el.classList.remove('navf'); nav.el = null; nav.key = '';   // the next panel starts its frame afresh
   placeToast(); if (!toastBusy && toasts.length) nextToast();   // a pop-up that waited for the panel shows now
@@ -768,7 +776,13 @@ function showShrine(back) {
     <button class="btn" id="shrineBack">Готово</button>
   `, 'shrine');
   document.querySelectorAll('.buy').forEach(b => b.onclick = () => {
-    if (shrineBuy(meta, b.dataset.id)) { saveMeta(); sfx.unlock(); sfx.play('levelup'); showShrine(back); }
+    const id = b.dataset.id;
+    if (!shrineBuy(meta, id)) return;
+    saveMeta(); sfx.unlock(); sfx.play('levelup'); redraw(() => showShrine(back));
+    // the purchase lands: its row flashes gold, the new pip pops, the purse number jumps
+    const row = document.querySelector(`.buy[data-id="${id}"]`).closest('.srow'), pip = row.querySelectorAll('.pips i.on');
+    row.classList.add('bought'); if (pip.length) pip[pip.length - 1].classList.add('new');
+    document.querySelector('.purse b').classList.add('pop');
   });
   $('shrineBack').onclick = back;
 }
@@ -821,22 +835,25 @@ function showHeroes() {
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
     const id = b.dataset.id;
     meta.chal = meta.chal.includes(id) ? meta.chal.filter(x => x !== id) : [...meta.chal, id];
-    saveMeta(); sfx.play('gem'); showHeroes();
+    saveMeta(); sfx.play('gem'); redraw(showHeroes);
   });
   document.querySelectorAll('.mcard').forEach(b => b.onclick = () => {
     const id = b.dataset.id;
     if (mapUnlocked(meta, id) || mapBuy(meta, id)) {
       if (meta.map !== id || b.classList.contains('locked')) sfx.play('levelup');
-      meta.map = id; saveMeta(); showHeroes();
+      meta.map = id; saveMeta(); redraw(showHeroes);
     } else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
   });
   document.querySelectorAll('.pick').forEach(b => b.onclick = () => { meta.hero = b.dataset.id; saveMeta(); startGame(); });
   document.querySelectorAll('.look').forEach(b => b.onclick = () => {
     const id = b.dataset.id; meta.looks = meta.looks || {}; meta.looks[id] = !meta.looks[id]; meta.hero = id;
-    saveMeta(); sfx.play('gem'); showHeroes();
+    saveMeta(); sfx.play('gem'); redraw(showHeroes);
   });
   document.querySelectorAll('.hrow .buy').forEach(b => b.onclick = () => {
-    if (heroBuy(meta, b.dataset.id)) { meta.hero = b.dataset.id; saveMeta(); sfx.play('levelup'); showHeroes(); }
+    const id = b.dataset.id;
+    if (!heroBuy(meta, id)) return;
+    meta.hero = id; saveMeta(); sfx.play('levelup'); redraw(showHeroes);
+    const row = document.querySelector(`.pick[data-id="${id}"]`); if (row) row.closest('.hrow').classList.add('bought');   // the new hero's row flashes gold
   });
   $('heroBack').onclick = showMenu;
   $('goBtn').onclick = () => startGame();   // the last hero on the picked map: always in reach at the bottom of a phone

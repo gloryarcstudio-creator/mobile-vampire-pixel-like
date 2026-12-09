@@ -71,7 +71,19 @@ const META = {
   check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
   check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
   check('в Святилище есть размер атак, перезарядка и длительность', await game(() => ['reach', 'tempo', 'resin'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 15));
-  await p.tap('#shrineBack'); await wait(200);
+  // a purchase low in the list: the list stays where it was scrolled, the row flashes, its new pip pops, the purse jumps
+  const metaRaw = await game(() => localStorage.getItem('sr_meta'));   // put back afterwards: the extra purchase must not change later checks
+  const buyLow = await game(async () => {
+    const list = () => document.querySelector('.slist'); list().scrollTop = 1e4; const before = list().scrollTop;
+    const btn = [...document.querySelectorAll('.srow .buy')].reverse().find(b => !b.disabled);
+    if (!btn) return { before, none: true };
+    const id = btn.dataset.id; btn.click(); await new Promise(r => setTimeout(r, 50));
+    const row = document.querySelector(`.buy[data-id="${id}"]`).closest('.srow');
+    return { before, after: list().scrollTop, id, flash: row.classList.contains('bought'), pip: !!row.querySelector('.pips i.on.new'), purse: document.querySelector('.purse b').classList.contains('pop') };
+  });
+  check('покупка внизу списка Святилища: список не прыгает наверх, строка вспыхивает, новое деление и кошель подпрыгивают',
+    buyLow.before > 50 && buyLow.after === buyLow.before && buyLow.flash && buyLow.pip && buyLow.purse, JSON.stringify(buyLow));
+  await game(raw => localStorage.setItem('sr_meta', raw), metaRaw); await p.reload(); await wait(400); await noOmens();   // back in the menu, as «Готово» would leave it
   // Поручения дня: the menu shows how many are done, the panel lists the three with their progress
   const qbtn = await game(() => (document.getElementById('questBtn') || {}).textContent || '');
   await p.tap('#questBtn'); await wait(200);
