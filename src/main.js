@@ -1331,7 +1331,7 @@ function updateHud() {
   // Ночь крепнет: how much tougher the foes come than at the win, under the clock
   const nk = g.nightMin > 0 ? 'Ночь ×' + nightMul(g, 'hp').toFixed(1) : '';
   if (nk !== nightShown) { nightShown = nk; $('nightk').textContent = nk; $('nightk').hidden = !nk; }
-  $('kills').textContent = g.kills;
+  $('kills').textContent = g.kills < 1e5 ? g.kills : Math.floor(g.kills / 1000) + 'к';   // a deep night's six digits shrink to «123к»
   $('gold').textContent = g.gold;
   if (g.buildVersion !== shownBuild) {
     shownBuild = g.buildVersion;
