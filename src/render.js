@@ -2300,6 +2300,17 @@ function createRenderer(canvas) {
           for (let i = 0; i < 4; i++) { const a = i * 1.57 + f.t * 9; l.fillRect(Math.round(x1 + Math.cos(a) * (2 + k * 8)), Math.round(y1 + Math.sin(a) * (2 + k * 8) * 0.7), 1, 1); }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'graze') {   // a foe's shot just missed the hero: pale wind streaks trail it as it flies on
+        const k = f.t / f.life, vl = Math.hypot(f.vx, f.vy) || 1, ux = f.vx / vl, uy = f.vy / vl;
+        const hx = X(f.x + f.vx * f.t), hy = Y(f.y + f.vy * f.t), len = 14 + k * 10;
+        l.globalAlpha = 1 - k * k;
+        for (const [sd, from] of [[-3.5, 5], [0, 8], [3.5, 5]]) {   // three speed lines, the middle one starting further back
+          for (let i = from; i < len + (sd ? 0 : 4); i++) {
+            const px = Math.round(hx - ux * i - uy * sd), py = Math.round(hy - uy * i + ux * sd);
+            l.fillStyle = i < from + 5 ? '#ffffff' : '#bfe6ff'; l.fillRect(px, py, 1, 1);
+          }
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'mend') {   // a healed foe: pink crosses float up off it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - f.r * PPU;
         l.globalAlpha = 1 - k * k;

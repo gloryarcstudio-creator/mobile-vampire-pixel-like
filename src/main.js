@@ -1333,7 +1333,8 @@ function hurtList(fell) {
   if (last && !top.some(([k]) => k === last)) top = [...top.slice(0, 3), [last, by[last]]];
   const rows = top.map(([k, v]) => `<li${k === last ? ' class="kill"' : ''} title="${hurtName(k)} · ${fmtNum(v)} · ${Math.round(v / total * 100)}%"><i style="width:${(v / total * 100).toFixed(1)}%"></i><img src="${hurtPic(k)}" alt=""><span>${hurtName(k)}${k === last ? '<small>последний удар</small>' : ''}</span><b>${fmtNum(v)}</b><em>${Math.round(v / total * 100)}%</em></li>`).join('');
   const tip = all[0][1] / total >= HURT_TIP_SHARE ? hurtTip(all[0][0]) : '';
-  return `<p class="lbl">Раны · ${fmtNum(total)} здоровья</p>
+  const dodged = game.dodges || 0, shots = n => n % 10 === 1 && n % 100 !== 11 ? 'выстрела' : 'выстрелов';
+  return `<p class="lbl">Раны · ${fmtNum(total)} здоровья${dodged ? ` · ушёл от ${fmtNum(dodged)} ${shots(dodged)}` : ''}</p>
     <ul class="dmg hurt">${rows}</ul>${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}`;
 }
 

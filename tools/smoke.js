@@ -1948,7 +1948,7 @@ const META = {
     const lum = (x, y, bw, bh) => { const d = c.getImageData(x, y, bw, bh).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
     return { mid: lum(Math.round(w / 2) - 16, Math.round(h / 2) - 14, 32, 28), rim: [[0, 0], [w - 16, 0], [0, h - 16], [w - 16, h - 16]].reduce((a, [x, y]) => a + lum(x, y, 16, 16), 0) / 4 }; });
   const lit0 = await lightAt();
-  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hurtBy = { skeleton: 40, meteor: 12.4, slime: 3 }; g.lastHurt = 'slime'; g.hero.hp = 0; });
+  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hurtBy = { skeleton: 40, meteor: 12.4, slime: 3 }; g.lastHurt = 'slime'; g.dodges = 0; g.hero.hp = 0; });
   // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
   const lit1 = await lightAt(), fallLight = { mid: +(lit1.mid / lit0.mid).toFixed(2), rim: +(lit1.rim / lit0.rim).toFixed(2) };
@@ -1971,6 +1971,22 @@ const META = {
   check('итоги: под «Ранами» совет, как уйти от того, кто ранил больше всех (30% и больше)', !advice.shown && /^Совет.*огонёк в руке, шагни в сторону/.test(advice.shaman)
     && advice.archer === advice.shaman && /^Совет.*загорелся круг, выйди/.test(advice.golem) && /^Совет.*пыльной полосе/.test(advice.herd) && advice.low === ''
     && /^Совет.*Вепрь/.test(advice.boar), JSON.stringify(advice));
+  // a foe's shot that flies just past the hero (or through a dash) is a near miss: counted, a whistle and wind streaks;
+  // one further off is not, nor one that hits. The results count them beside the wounds
+  const graze = await game(() => {
+    const S = window.__sr, s = createGame(7, { map: 'forest', god: true }), h = s.hero; s.spawnAcc = -1e9; s.enemies.length = 0;
+    const rr = 3 + h.r, shot = (side, extra = {}) => s.hazards.push({ x: h.x - 60, y: h.y + side, vx: 60, vy: 0, r: 3, dmg: 6, t: 0, life: 3, dead: false, by: 'shaman', ...extra });
+    const run = () => { const ev = [], fx = []; for (let i = 0; i < 150; i++) { S.stepGame(s, 1 / 60, { x: 0, y: 0 }); ev.push(...s.events.splice(0)); fx.push(...s.fx.filter(f => f.type === 'graze')); } return { n: s.dodges, ev: ev.filter(e => e === 'graze').length, fx: fx.length > 0 }; };
+    shot(rr + 4); const near = run();
+    shot(rr + S.CONFIG.graze + 6); const far = run();
+    shot(0); const hit = run(), hurt = Math.round(s.hurtBy.shaman || 0);
+    const g = S.game, keep = [g.hurtBy, g.dodges]; g.hurtBy = { shaman: 30 }; g.dodges = 21; const d = document.createElement('div'); d.innerHTML = hurtList(false);
+    const lbl = d.querySelector('.lbl').textContent; [g.hurtBy, g.dodges] = keep;
+    return { near, far, hit, hurt, lbl };
+  });
+  check('выстрел впритирку мимо героя: свист, следы ветра, счёт «ушёл от N выстрелов»; дальний и попавший не в счёт',
+    graze.near.n === 1 && graze.near.ev === 1 && graze.near.fx && graze.far.n === 1 && graze.hit.n === 1 && graze.hurt > 0 && graze.lbl === 'Раны · 30 здоровья · ушёл от 21 выстрела',
+    JSON.stringify(graze));
   // the results roll up from zero and land on the run's numbers (level, foes beaten, gold)
   const roll = await game(async () => {
     const g = window.__sr.game, nums = () => [...document.querySelectorAll('#panel .roll')].map(b => +b.textContent);

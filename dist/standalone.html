@@ -514,6 +514,7 @@ const CONFIG = {
   wideView: 0.79,              // a wide (desk) screen: its height × this counts as the short side (720 px tall → ×2)
   pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
   hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
+  graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
           // `r` for `cut` (times might), throwing it aside at `kb`
@@ -4953,6 +4954,7 @@ function createGame(seed, opts = {}) {
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
+    dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -6630,6 +6632,13 @@ function hazardSystem(s, dt) {
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
       z.dead = true; hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from
       addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
+    } else if (!z.kind && !z.grazed) {   // a near miss: it came within a step of him (not while he blinks after a blow; a dash counts)
+      const g = rr + CONFIG.graze;          // and has flown on past him
+      if (dx * dx + dy * dy < g * g) { if (h.iframes <= 0 || h.dashT > 0) z.close = true; }
+      else if (z.close && dx * z.vx + dy * z.vy > 0) {
+        z.grazed = true; s.dodges++; s.events.push('graze');
+        addFx(s, { type: 'graze', x: z.x, y: z.y, vx: z.vx, vy: z.vy, arrow: !!z.arrow, t: 0, life: 0.3 });
+      }
     }
   }
 }
@@ -8243,7 +8252,7 @@ function loadRun(json) {
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
-  s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null;
+  s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
@@ -10753,6 +10762,17 @@ function createRenderer(canvas) {
           for (let i = 0; i < 4; i++) { const a = i * 1.57 + f.t * 9; l.fillRect(Math.round(x1 + Math.cos(a) * (2 + k * 8)), Math.round(y1 + Math.sin(a) * (2 + k * 8) * 0.7), 1, 1); }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'graze') {   // a foe's shot just missed the hero: pale wind streaks trail it as it flies on
+        const k = f.t / f.life, vl = Math.hypot(f.vx, f.vy) || 1, ux = f.vx / vl, uy = f.vy / vl;
+        const hx = X(f.x + f.vx * f.t), hy = Y(f.y + f.vy * f.t), len = 14 + k * 10;
+        l.globalAlpha = 1 - k * k;
+        for (const [sd, from] of [[-3.5, 5], [0, 8], [3.5, 5]]) {   // three speed lines, the middle one starting further back
+          for (let i = from; i < len + (sd ? 0 : 4); i++) {
+            const px = Math.round(hx - ux * i - uy * sd), py = Math.round(hy - uy * i + ux * sd);
+            l.fillStyle = i < from + 5 ? '#ffffff' : '#bfe6ff'; l.fillRect(px, py, 1, 1);
+          }
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'mend') {   // a healed foe: pink crosses float up off it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - f.r * PPU;
         l.globalAlpha = 1 - k * k;
@@ -11420,6 +11440,7 @@ function createAudio() {
     lordaim: [300, () => { tone(70, 140, 0.8, 'sawtooth', 0.04); }],   // a growl that rises while he aims
     lordrush:[300, () => { tone(900, 120, 0.35, 'sawtooth', 0.035); tone(80, 40, 0.4, 'square', 0.04, 0.02); }],
     dash:    [150, () => { tone(320, 1400, 0.12, 'triangle', 0.035); tone(160, 90, 0.1, 'sine', 0.03, 0.02); }],   // Рывок: a quick whoosh
+    graze:   [180, () => { tone(2400, 700, 0.09, 'sine', 0.014); tone(1200, 500, 0.07, 'triangle', 0.008, 0.02); }],   // a shot flew just past: a thin whistle falling away
     lordwave:[600, () => { tone(220, 40, 1.1, 'sawtooth', 0.045); tone(330, 60, 0.9, 'triangle', 0.03, 0.1); }],   // the small fry melt away
     lordfade:[400, () => { tone(500, 90, 0.55, 'sine', 0.035); }],
     lordstep:[400, () => { tone(60, 180, 0.3, 'sawtooth', 0.04); tone(700, 300, 0.2, 'triangle', 0.025, 0.05); }],
@@ -13249,7 +13270,8 @@ function hurtList(fell) {
   if (last && !top.some(([k]) => k === last)) top = [...top.slice(0, 3), [last, by[last]]];
   const rows = top.map(([k, v]) => `<li${k === last ? ' class="kill"' : ''} title="${hurtName(k)} · ${fmtNum(v)} · ${Math.round(v / total * 100)}%"><i style="width:${(v / total * 100).toFixed(1)}%"></i><img src="${hurtPic(k)}" alt=""><span>${hurtName(k)}${k === last ? '<small>последний удар</small>' : ''}</span><b>${fmtNum(v)}</b><em>${Math.round(v / total * 100)}%</em></li>`).join('');
   const tip = all[0][1] / total >= HURT_TIP_SHARE ? hurtTip(all[0][0]) : '';
-  return `<p class="lbl">Раны · ${fmtNum(total)} здоровья</p>
+  const dodged = game.dodges || 0, shots = n => n % 10 === 1 && n % 100 !== 11 ? 'выстрела' : 'выстрелов';
+  return `<p class="lbl">Раны · ${fmtNum(total)} здоровья${dodged ? ` · ушёл от ${fmtNum(dodged)} ${shots(dodged)}` : ''}</p>
     <ul class="dmg hurt">${rows}</ul>${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}`;
 }
 

@@ -307,6 +307,7 @@ function createAudio() {
     lordaim: [300, () => { tone(70, 140, 0.8, 'sawtooth', 0.04); }],   // a growl that rises while he aims
     lordrush:[300, () => { tone(900, 120, 0.35, 'sawtooth', 0.035); tone(80, 40, 0.4, 'square', 0.04, 0.02); }],
     dash:    [150, () => { tone(320, 1400, 0.12, 'triangle', 0.035); tone(160, 90, 0.1, 'sine', 0.03, 0.02); }],   // Рывок: a quick whoosh
+    graze:   [180, () => { tone(2400, 700, 0.09, 'sine', 0.014); tone(1200, 500, 0.07, 'triangle', 0.008, 0.02); }],   // a shot flew just past: a thin whistle falling away
     lordwave:[600, () => { tone(220, 40, 1.1, 'sawtooth', 0.045); tone(330, 60, 0.9, 'triangle', 0.03, 0.1); }],   // the small fry melt away
     lordfade:[400, () => { tone(500, 90, 0.55, 'sine', 0.035); }],
     lordstep:[400, () => { tone(60, 180, 0.3, 'sawtooth', 0.04); tone(700, 300, 0.2, 'triangle', 0.025, 0.05); }],

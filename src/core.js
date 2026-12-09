@@ -46,6 +46,7 @@ function createGame(seed, opts = {}) {
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
+    dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -1723,6 +1724,13 @@ function hazardSystem(s, dt) {
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
       z.dead = true; hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from
       addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
+    } else if (!z.kind && !z.grazed) {   // a near miss: it came within a step of him (not while he blinks after a blow; a dash counts)
+      const g = rr + CONFIG.graze;          // and has flown on past him
+      if (dx * dx + dy * dy < g * g) { if (h.iframes <= 0 || h.dashT > 0) z.close = true; }
+      else if (z.close && dx * z.vx + dy * z.vy > 0) {
+        z.grazed = true; s.dodges++; s.events.push('graze');
+        addFx(s, { type: 'graze', x: z.x, y: z.y, vx: z.vx, vy: z.vy, arrow: !!z.arrow, t: 0, life: 0.3 });
+      }
     }
   }
 }
@@ -3336,7 +3344,7 @@ function loadRun(json) {
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
-  s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null;
+  s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
