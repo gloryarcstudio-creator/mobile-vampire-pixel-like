@@ -1254,8 +1254,8 @@ const HEROES = {
                perks: [['+', 'Первое знамение уже на 1:30'], ['+', 'Знамение на выбор из четырёх'], ['-', 'Здоровья на 10 меньше']],
                mods: { omenEarly: 1, omenPick: 1, maxHp: -10 } },
   pilgrim:   { name: 'Скиталица',     sprite: 'pilgrim',   weapon: 'stride', cost: 400, alt: 150,
-               perks: [['+', 'Скорость +12%'], ['+', 'Звёзды тропы горят на 50% дольше'], ['-', 'Здоровья на 15 меньше']],
-               mods: { speed: 0.12, trailLife: 0.5, maxHp: -15 } },
+               perks: [['+', 'Скорость +12%'], ['+', 'Звёзды тропы горят вдвое дольше'], ['-', 'Здоровья на 15 меньше']],
+               mods: { speed: 0.12, trailLife: 1, maxHp: -15 } },   // C79: 0.5 → 1 (bot, forest 48 runs: 30 → 40 wins; the herd's middle is 37)
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

@@ -550,7 +550,7 @@ const META = {
     };
     const am = g.stats.amount, dur = g.stats.dur; g.stats.amount = 0; g.stats.dur = 1;   // a Зеркало-двойник picked earlier would lay a second row, a Янтарная слеза burn them longer
     const a = run('stride'), b = run('milky');
-    const tl = g.stats.trailLife; g.stats.trailLife = 0.5; const c = run('stride'); g.stats.trailLife = tl;   // Скиталица: her stars burn half again as long
+    const tl = g.stats.trailLife; g.stats.trailLife = 1; const c = run('stride'); g.stats.trailLife = tl;   // Скиталица: her stars burn twice as long
     g.stats.amount = 1; const d = run('stride'); g.stats.amount = am;   // the mirror: two rows side by side
     g.stats.dur = 1.3; const e2 = run('stride'); g.stats.dur = dur;   // Янтарная слеза at 2: the trail burns 30% longer
     g.weapons.length = 0; g.weapons.push(...keep); g.stats.crit = crit;
@@ -558,10 +558,10 @@ const META = {
     g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds);
     return { a, b, c: c.life, d: { walked: d.walked, ys: d.ys }, amber: e2.life };
   });
-  check('Звёздная поступь: стоишь, звёзд нет; идёшь, позади тропа; враг на ней жалится раз в такт, а не от каждой звезды; «Млечный путь» шире, дольше и вязнет; у Скиталицы звёзды горят в полтора раза дольше; Зеркало-двойник кладёт второй ряд',
+  check('Звёздная поступь: стоишь, звёзд нет; идёшь, позади тропа; враг на ней жалится раз в такт, а не от каждой звезды; «Млечный путь» шире, дольше и вязнет; у Скиталицы звёзды горят вдвое дольше; Зеркало-двойник кладёт второй ряд',
     stride.a.still === 0 && stride.a.walked >= 6 && stride.a.back && stride.a.hits >= 1 && stride.a.hits <= 2 && stride.a.hurt >= 7 && !stride.a.slowed
       && stride.b.still === 0 && stride.b.hits >= 1 && stride.b.hits <= 2 && stride.b.hurt > stride.a.hurt && stride.b.slowed && stride.b.R > stride.a.R && stride.b.life > stride.a.life
-      && Math.abs(stride.c - stride.a.life * 1.5) < 0.01 && Math.abs(stride.amber - stride.a.life * 1.3) < 0.01 && stride.a.ys.length === 1
+      && Math.abs(stride.c - stride.a.life * 2) < 0.01 && Math.abs(stride.amber - stride.a.life * 1.3) < 0.01 && stride.a.ys.length === 1
       && stride.d.walked === stride.a.walked * 2 && stride.d.ys.length === 2 && Math.abs(stride.d.ys[1] - stride.d.ys[0] - stride.a.R * 1.5) <= 1,
     JSON.stringify(stride));
   // A pop-up (achievement, new foe) keeps below the boss bar and a banner instead of covering them (a phone's HUD is
