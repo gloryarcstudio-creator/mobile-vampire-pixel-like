@@ -275,6 +275,9 @@ function createAudio() {
     snowhit: [200, () => { tone(700, 140, 0.2, 'triangle', 0.035); tone(130, 50, 0.22, 'sine', 0.06); }],
     snowburst:[200, () => { tone(600, 160, 0.16, 'triangle', 0.018); }],
     raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
+    faceup:  [500, () => { tone(196, 262, 1.0, 'sine', 0.04); tone(294, 392, 0.9, 'triangle', 0.016, 0.15); }],   // a stone throat clears, rising
+    sing:    [800, () => { [262, 330, 392].forEach((f, i) => tone(f, f * 1.01, 2.4, 'triangle', 0.018, i * 0.04)); tone(131, 131, 2.4, 'sine', 0.03); }],   // a long, hollow chord
+    singend: [400, () => { tone(392, 196, 0.5, 'sine', 0.025); }],
     crawlcut: [250, () => { tone(1500, 500, 0.05, 'square', 0.02); tone(260, 110, 0.12, 'triangle', 0.03, 0.03); }],   // a plate cracks, the next one stirs
     sentrylit: [700, () => { tone(700, 980, 0.08, 'square', 0.014); tone(980, 1180, 0.1, 'square', 0.012, 0.1); }],   // the watchman's «hm?» as his light falls on you
     hornup:  [400, () => { tone(98, 104, 1.05, 'sawtooth', 0.03); tone(147, 156, 1.0, 'triangle', 0.02, 0.05); tone(196, 208, 0.9, 'square', 0.008, 0.1); }],   // a long, cracked horn call

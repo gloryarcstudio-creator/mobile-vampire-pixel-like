@@ -79,6 +79,11 @@ function fleeInput(S, s, altars) {
     const px = h.x - e.x, py = h.y - e.y, sg = py * e.cdx - px * e.cdy >= 0 ? 1 : -1;
     fx += -e.cdy * sg * 5; fy += e.cdx * sg * 5;
   }
+  for (const e of s.enemies) {                              // and out of a singing statue head's circle (or out of reach as it wakes)
+    if (e.dead || (e.state !== 'wake' && e.state !== 'sing') || !S.ENEMIES[e.type].song) continue;
+    const F = S.ENEMIES[e.type].song, px = h.x - e.x, py = h.y - e.y, d = Math.hypot(px, py) || 1;
+    if (d < F.len + 12) { fx += px / d * 6; fy += py / d * 6; }
+  }
   for (const e of s.enemies) {                              // and off a vulture's lane just before it dives
     if (e.state !== 'aim' || !S.ENEMIES[e.type].dive || e.stateT > 0.45) continue;
     const px = h.x - e.x, py = h.y - e.y, along = px * e.cdx + py * e.cdy, side = py * e.cdx - px * e.cdy;
@@ -241,7 +246,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, latched, shook, nests, dives, diveHits: s.diveHits || 0, lit, hornups, hornstops, crawlcuts, chains: s.chains || 0, horns: s.horns || 0, tshook: s.ticksShook || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) && s.t >= 600 ? 1 : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) && s.t >= 600 ? 1 : 0, drunk: Math.round(s.drunk || 0), dashes: s.dashes || 0, feather: s.passives.feather || 0, boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt, omens: (s.omens || []).slice(),
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, latched, shook, nests, dives, diveHits: s.diveHits || 0, lit, hornups, hornstops, crawlcuts, chains: s.chains || 0, faces: s.faces || 0, songHits: s.songHits || 0, horns: s.horns || 0, tshook: s.ticksShook || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) && s.t >= 600 ? 1 : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) && s.t >= 600 ? 1 : 0, drunk: Math.round(s.drunk || 0), dashes: s.dashes || 0, feather: s.passives.feather || 0, boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt, omens: (s.omens || []).slice(),
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -314,6 +319,7 @@ async function mix(runs, opts) {
   if (sum('dashes')) console.log(`dashes per minute ${(sum('dashes') / (sum('t') / 60)).toFixed(1)}  feather taken in ${res.filter(r => r.feather).length} runs (at 3: ${res.filter(r => r.feather >= 3).length})  foes cut ${sum('cuts')}`);
   if (sum('dives')) console.log(`vulture dives ${sum('dives')}  hit the hero ${sum('diveHits')}`);
   if (sum('tshook') || sum('untouched') || sum('quiet')) console.log(`lessons: ${res.filter(r => r.tshook >= 8).length} runs shook 8+ ticks off by dash (most ${Math.max(...res.map(r => r.tshook))})  untouched by vultures to 10:00 ${sum('untouched')}  quiet ruins to 10:00 ${sum('quiet')}`);
+  if (sum('faces')) console.log(`statue heads woke ${sum('faces')}  song hits on the hero ${sum('songHits')}`);
   if (sum('chains')) console.log(`crawler chains ${sum('chains')}  heads regrown ${sum('crawlcuts')}`);
   if (sum('lit')) console.log(`sentry light on the hero ${sum('lit')}  horns raised ${sum('hornups')}  blown ${sum('horns')}  cut short ${sum('hornstops')}`);
   if (sum('latched')) console.log(`tick nests ${sum('nests')}  ticks latched ${sum('latched')}  shaken off ${sum('shook')} times  health drunk ${sum('drunk')} (${(sum('drunk') / res.length).toFixed(0)} per run)`);

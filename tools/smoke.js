@@ -596,6 +596,34 @@ const META = {
   });
   check('Мёртвый дозорный: заметил в свете фонаря, трубит, встаёт гарнизон, фонарь гаснет; стоящего сбоку не видит; сражённый не дотрубил',
     sentry.seen && sentry.called === 7 && sentry.kinds === 'armored,skeleton' && sentry.rise && sentry.shut && sentry.blind && sentry.beside && sentry.stopped, JSON.stringify(sentry));
+  // Поющий лик: a statue head stands still; the hero near, it wakes (the arc shows), then its song sweeps through where the
+  // hero stood and cuts him; one who stepped out of the circle is not touched; left far behind, it sinks away, no kill
+  const face = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number')), hx = h.x, hy = h.y, hp = h.hp;
+    const gems = g.gems.splice(0), finds = g.pickups.splice(0), keep = g.weapons.splice(0), god = g.god, crit = g.stats.crit, armor = g.stats.armor;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.god = true; g.stats.crit = -1; g.stats.armor = 0; g.freezeT = 0; g.starT = 1e9; h.iframes = 0;
+    const ev = []; const step = n => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } };
+    const put = (ox, oy) => { const f = S.faceSpawn(g, 'face'); f.x = f.hx = h.x + ox; f.y = f.hy = h.y + oy; return f; };
+    const out = {};
+    const a = put(50, 0), rock = S.spawnEnemy(g, 'skeleton', a.x + 2, a.y); rock.speed = 0;
+    for (let i = 0; i < 30 && a.state !== 'wake'; i++) step(1);
+    out.woke = a.state === 'wake' && ev.includes('faceup');
+    const hits0 = g.songHits || 0; for (let i = 0; i < 400 && a.state !== 'idle' || i < 2; i++) step(1);
+    out.sang = ev.includes('sing') && ev.includes('singend'); out.hit = (g.songHits || 0) - hits0; out.rest = a.restT > 0;
+    out.still = Math.round(Math.hypot(a.x - a.hx, a.y - a.hy) * 10) / 10; rock.dead = true; a.dead = true;
+    const b = put(50, 0); for (let i = 0; i < 30 && b.state !== 'wake'; i++) step(1);
+    h.x -= 60; const hits1 = g.songHits || 0; for (let i = 0; i < 400 && b.state !== 'idle'; i++) step(1);
+    out.missed = (g.songHits || 0) === hits1 && b.state === 'idle';
+    h.x -= 400; step(2); out.sank = b.dead && !(g.killsBy && g.killsBy.face);
+    for (const e of g.enemies) e.dead = true;
+    Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.iframes = 0; g.god = god; Object.assign(g.stats, { crit, armor }); g.events.length = 0;
+    g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
+    return out;
+  });
+  check('Поющий лик: стоит на месте, рядом просыпается и поёт, песня проходит через героя и ранит; ушедшего из круга не трогает; оставшийся позади уходит в песок',
+    face.woke && face.sang && face.hit >= 1 && face.rest && face.still === 0 && face.missed && face.sank, JSON.stringify(face));
   // Жильный многоног: a head and seven parts come in a line; the parts keep close behind the one ahead as the head weaves in;
   // cut in the middle, the rear half grows a head that bites full and hunts on its own
   const crawl = await game(() => {

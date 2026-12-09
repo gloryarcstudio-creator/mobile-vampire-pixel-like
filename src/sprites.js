@@ -2551,6 +2551,29 @@ function mkStatue(v) {
   PF.ellipse(p, 12, 19, 11.5, 3, DUNE.slice(1, 4), { flat: 0.5, bias: 0.4 });   // the dune it sinks into
   return PF.outline(p, { color: '#2a1608' });
 }
+// Поющий лик: a statue head like the others in the dunes, but with a golden sign on its brow; awake, its eyes kindle and it
+// opens its mouth to sing (frames 1–2: the mouth opens and closes with the song)
+function mkFace(f) {
+  const p = PF.create(24, 22), G = ['#7a4a08', '#c88a18', '#ffd24a', '#fff2a0'];
+  PF.ellipse(p, 12, 11, 8, 9, R.ochre, { bias: 0.25, clip: (x, y) => y < 18.5 });
+  PF.box(p, 4.5, 3, 15, 4.5, R.ochre.slice(0, 4), { r: 1.4 });   // the headband
+  PF.line(p, 5, 7.6, 19, 7.6, R.ochre[1]);
+  PF.poly(p, [[12, 2.4], [14.6, 5.2], [12, 8], [9.4, 5.2]], G, { bias: 0.4 }); PF.px(p, 12, 4, G[3]); PF.px(p, 11.4, 4.8, G[3]);   // the golden sign on its brow
+  for (const x of [8.5, 15.5]) {
+    PF.line(p, x - 2, 9.6, x + 1.5, 9.6, R.ochre[1]);
+    if (f) { PF.line(p, x - 1.5, 10.6, x + 1.5, 10.6, '#2a1608'); PF.line(p, x - 1, 11.4, x + 1, 11.4, '#2a1608'); PF.px(p, x, 11, G[3]); PF.px(p, x - 0.6, 10.8, G[2]); }   // eyes open and kindled
+    else PF.line(p, x - 1.5, 10.6, x + 1.5, 10.6, R.ochre[0]);   // half-shut
+  }
+  PF.poly(p, [[11.6, 10], [13, 10], [13.8, 14.4], [11.4, 14.4]], R.ochre.slice(1, 5), { flat: 0.5 }); PF.line(p, 11.2, 14.6, 13.8, 14.6, R.ochre[0]);
+  if (!f) { PF.line(p, 9.6, 16.4, 15, 16.4, R.ochre[0]); PF.line(p, 10.6, 17.2, 14, 17.2, R.ochre[3]); }
+  PF.poly(p, [[16, 3], [20, 3], [19.5, 7]], DUNE.slice(1, 4), { flat: 0.6 });
+  PF.ellipse(p, 12, 19, 11.5, 3, DUNE.slice(1, 4), { flat: 0.5, bias: 0.4 });
+  if (f) {
+    PF.ellipse(p, 12.4, 16, f === 2 ? 2.4 : 1.8, f === 2 ? 1.8 : 1.2, ['#1a0c04', '#2a1608', '#3a2410'], { rim: false });   // the singing mouth, just over the sand
+    for (let i = 0; i < 3; i++) PF.px(p, 5 + i * 6 + f, 19.6 - (i % 2), DUNE[4]);   // sand trickling as it hums
+  }
+  return PF.outline(p, { color: '#2a1608' });
+}
 function mkPillar() {   // a broken pillar of ochre stone, its fluting worn smooth on the windward side
   const p = PF.create(14, 26);
   PF.box(p, 1, 21, 12, 4, R.ochre, { r: 1 });
@@ -3222,6 +3245,7 @@ const SPRITES = {
   ripple:    { n: 2, make: mkRipple },
   sandRock:  { n: 2, make: mkSandRock },
   statue:    { n: 2, make: mkStatue },
+  face:      { n: 3, make: mkFace },
   pillar:    { n: 1, make: mkPillar },
   hornSkull: { n: 1, make: mkHornSkull },
   dryBush:   { n: 2, make: mkDryBush },

@@ -310,6 +310,10 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].latch) { tickNest(s, type); continue; }   // Лесной клещ: a clutch lies in wait in the grass ahead
     if (ENEMIES[type].dive && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].dive.flock) continue;   // the sky holds so many
     if (ENEMIES[type].watch && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].watch.max) continue;   // so many on the rounds at once
+    if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
+      if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
+      continue;
+    }
     if (ENEMIES[type].chain) {   // Жильный многоног: a whole chain at once, so many chains at once
       if (new Set(s.enemies.filter(o => !o.dead && o.chain).map(o => o.chain)).size < ENEMIES[type].chain.max) crawlerSpawn(s, type);
       continue;
@@ -558,7 +562,7 @@ function enemySystem(s, dt) {
     if (e.trait) eliteTrait(s, e, dt);
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -619,6 +623,9 @@ function enemySystem(s, dt) {
       [vx, vy] = vultureAct(s, e, dt, dx, dy, spd, def.dive);
     } else if (def.watch) {
       [vx, vy] = sentryAct(s, e, dt, dx, dy, d, spd, def.watch);
+    } else if (def.song) {
+      [vx, vy] = faceAct(s, e, dt, dx, dy, d, def.song);
+      if (e.dead) continue;
     } else if (def.chain) {
       parts = parts || chainParts(s);
       [vx, vy] = crawlerAct(s, e, dt, dx, dy, spd, def.chain, parts);
@@ -702,7 +709,7 @@ function enemySystem(s, dt) {
       const dd = ox * ox + oy * oy;
       if (dd < rr * rr && dd > 0.0001) {
         const dl = Math.sqrt(dd), push = (rr - dl) * 0.5;
-        const wE = o.boss ? 1 : (e.boss ? 0 : 0.5);
+        const wE = o.boss || ENEMIES[o.type].song ? 1 : (e.boss || def.song ? 0 : 0.5);   // a guardian and a statue head stand their ground
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
@@ -973,7 +980,7 @@ function funnelSystem(s, dt) {
   }
   forEnemiesNear(s, f.x, f.y, C.r, e => {
     const def = ENEMIES[e.type];
-    if (e.boss || e.prop || e.sleep || def.float || def.ghost || (def.wobble && !def.whirl)) return;
+    if (e.boss || e.prop || e.sleep || def.float || def.ghost || def.song || (def.wobble && !def.whirl)) return;   // (stone heads stay)
     const dx = f.x - e.x, dy = f.y - e.y - e.r * 0.6, d = Math.hypot(dx, dy);
     if (d >= C.r) return;
     if (d > 0.5) { const m = Math.min(drag(d, C.foe) * dt, d); e.x += dx / d * m; e.y += dy / d * m; }
@@ -1130,6 +1137,49 @@ function tickAct(s, e, dt, dx, dy, d, vx, vy, L) {
 }
 // Пустынный гриф: 'sky' circling out of reach → 'aim' hanging still over its lane → 'dive' along it (low: it bites and
 // can be hit) → 'rise' back up → 'sky'. Returns its velocity
+// the signed difference of two angles, in −π…π
+function angDiff(a, b) {
+  let d = (a - b) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+// Поющий лик: a statue head put down ahead of the hero (or anywhere round him if he stands), sunk in the sand like the others
+function faceSpawn(s, type) {
+  const h = s.hero, F = ENEMIES[type].song;
+  const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * F.cone : s.rng() * Math.PI * 2, r = F.ahead * (0.85 + s.rng() * 0.3);
+  const e = spawnEnemy(s, type, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r);
+  e.state = 'idle'; e.restT = 0; e.ang = 0; e.spin = 1; e.hx = e.x; e.hy = e.y;
+  return e;
+}
+// Silent, it waits; the hero near, it wakes (`wake` s: the sweep it will make shows on the sand), then its song turns through
+// `sweep` rad centred on where the hero stood; in the ray the hero is cut every `tick` s. Left far behind, it sinks away
+function faceAct(s, e, dt, dx, dy, d, F) {
+  const h = s.hero;
+  e.x = e.hx ?? e.x; e.y = e.hy ?? e.y; e.kbx = e.kby = 0;   // stone does not budge
+  if (e.restT > 0) e.restT -= dt;
+  if (e.state === 'wake') {
+    if ((e.stateT -= dt) <= 0) { e.state = 'sing'; e.stateT = F.sweep / F.turn; e.singCd = 0; s.events.push('sing'); }
+  } else if (e.state === 'sing') {
+    e.ang += e.spin * F.turn * dt;
+    if ((e.singCd -= dt) <= 0 && h.iframes <= 0 && d < F.len + h.r && Math.abs(angDiff(Math.atan2(dy, dx), e.ang)) < F.w + Math.atan2(h.r, Math.max(d, 1))) {
+      e.singCd = F.tick;
+      hurtHero(s, F.dmg * enemyDmgMul(s), e.x, e.y);
+      s.songHits = (s.songHits || 0) + 1;   // counted for the balance runs
+    }
+    if ((e.stateT -= dt) <= 0) { e.state = 'idle'; e.restT = F.rest; s.events.push('singend'); }
+  } else if (!(e.restT > 0) && d < F.near && !(s.freezeT > 0)) {
+    e.state = 'wake'; e.stateT = F.wake; e.spin = s.rng() < 0.5 ? -1 : 1;
+    e.ang = e.ang0 = Math.atan2(dy, dx) - e.spin * F.sweep / 2;   // it sweeps across where the hero stands
+    s.faces = (s.faces || 0) + 1;
+    s.events.push('faceup');
+  }
+  if (e.state === 'idle' && d > Math.hypot(s.view.w, s.view.h) / 2 * F.far + 40 && !e.elite) {   // far behind: the dune takes it back
+    e.dead = true;
+    addFx(s, { type: 'puff', x: e.x, y: e.y + 4, r: 10, t: 0, life: 0.5 });
+  }
+  return [0, 0];
+}
+
 // Жильный многоног: a head and its parts in a line behind it, away from the hero; each part knows the one ahead (`lead`)
 // by id, and all of them the chain they came in (`chain`, the first head's id)
 function crawlerSpawn(s, type) {

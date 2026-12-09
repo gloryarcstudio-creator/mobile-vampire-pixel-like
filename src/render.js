@@ -982,6 +982,39 @@ function createRenderer(canvas) {
       l.stroke(); l.setLineDash([]);
     }
 
+    // Поющий лик: waking, the arc its song will sweep shows on the sand (and where the ray starts); singing, a golden ray turns
+    // through it, rings of sound running out along it; the part already swept is safe again and no longer shown
+    for (const e of s.enemies) {
+      const F = !e.dead && ENEMIES[e.type].song;
+      if (!F || (e.state !== 'wake' && e.state !== 'sing') || s.freezeT > 0) continue;
+      const cx = X(e.x), cy = Y(e.y) + 4, len = F.len * PPU;
+      if (cx < -len || cy < -len || cx > W + len || cy > H + len) continue;
+      const end = e.ang0 + e.spin * F.sweep, wake = e.state === 'wake', k = wake ? 1 - e.stateT / F.wake : 1;
+      const lo = Math.min(e.ang, end), hi = Math.max(e.ang, end);
+      l.fillStyle = `rgba(140,60,10,${(0.06 + 0.1 * k).toFixed(3)})`;   // what is still to come: shaded, so it reads on pale sand
+      l.beginPath(); l.moveTo(cx, cy); l.arc(cx, cy, len, lo, hi); l.closePath(); l.fill();
+      l.strokeStyle = `rgba(150,60,10,${(0.45 + 0.35 * k).toFixed(3)})`; l.lineWidth = 1.5;
+      l.setLineDash([3, 3]); l.lineDashOffset = -s.t * 10 * e.spin;
+      l.beginPath(); l.arc(cx, cy, len, lo, hi); l.moveTo(cx, cy); l.lineTo(cx + Math.cos(end) * len, cy + Math.sin(end) * len); l.stroke(); l.setLineDash([]);
+      if (wake) {   // where the song will begin: a line that brightens as it wakes (dark under it, so pale sand does not swallow it)
+        l.strokeStyle = 'rgba(90,40,8,0.5)'; l.lineWidth = 4;
+        l.beginPath(); l.moveTo(cx, cy); l.lineTo(cx + Math.cos(e.ang) * len, cy + Math.sin(e.ang) * len); l.stroke();
+        l.strokeStyle = `rgba(255,240,170,${(0.3 + 0.6 * k * (0.75 + 0.25 * Math.sin(s.t * 24))).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.moveTo(cx, cy); l.lineTo(cx + Math.cos(e.ang) * len, cy + Math.sin(e.ang) * len); l.stroke();
+        continue;
+      }
+      const g = l.createRadialGradient(cx, cy, 2, cx, cy, len);   // the ray itself
+      g.addColorStop(0, 'rgba(255,230,140,0.55)'); g.addColorStop(0.8, 'rgba(255,200,90,0.3)'); g.addColorStop(1, 'rgba(255,190,80,0)');
+      l.globalCompositeOperation = 'lighter'; l.fillStyle = g;
+      l.beginPath(); l.moveTo(cx, cy); l.arc(cx, cy, len, e.ang - F.w, e.ang + F.w); l.closePath(); l.fill();
+      l.strokeStyle = 'rgba(255,240,180,0.55)'; l.lineWidth = 2;   // rings of sound running out along it
+      for (let i = 0; i < 4; i++) {
+        const r = (s.t * 120 + i * len / 4) % len;
+        l.beginPath(); l.arc(cx, cy, r, e.ang - F.w * 0.9, e.ang + F.w * 0.9); l.stroke();
+      }
+      l.globalCompositeOperation = 'source-over';
+    }
+
     // Пепельный червь about to burst out: the ash darkens under the mark, cracks run out from it and glow hotter
     for (const e of s.enemies) {
       if (e.dead || e.state !== 'warn' || !ENEMIES[e.type].burrow) continue;
@@ -1500,9 +1533,9 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
       const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
-      const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       const fade = d.lord && a.state === 'fade' ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord && a.state === 'emerge' ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : null;
@@ -1514,6 +1547,12 @@ function createRenderer(canvas) {
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
       const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
       spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (d.song && (a.state === 'wake' || a.state === 'sing') && !ice) {   // Поющий лик: its eyes and the sign on its brow kindle
+        l.globalCompositeOperation = 'lighter';
+        for (const ox of [-3.5, 3.5]) glow(sx + ox, sy, 4, 'rgba(255,214,90,A)', 0.5);
+        glow(sx, sy - 6, 6, 'rgba(255,214,90,A)', 0.4 + Math.sin(s.t * 12) * 0.15);
+        l.globalCompositeOperation = 'source-over';
+      }
       if (d.chain && a.head && !ice) {   // Жильный многоног: the head's eyes glow like its veins
         l.globalCompositeOperation = 'lighter'; glow(sx + (flip ? -4 : 4), sy + 1, 5, 'rgba(86,216,226,A)', 0.3 + Math.sin(s.t * 7 + a.phase) * 0.1); l.globalCompositeOperation = 'source-over';
       }
@@ -1781,6 +1820,10 @@ function createRenderer(canvas) {
             light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
             if (ed.watch && e.state && e.state !== 'leave' && !(e.restT > 0)) for (const q of [0.3, 0.55, 0.8])   // a sentry's light cone shows in the dark
               light(X(e.x) + e.cdx * ed.watch.len * PPU * q, Y(e.y) + 6 + e.cdy * ed.watch.len * PPU * q, ed.watch.len * PPU * Math.tan(ed.watch.cone) * q + 6, 0.55);
+          }
+          else if (ed.song && (e.state === 'wake' || e.state === 'sing')) {   // Поющий лик: its eyes, and its song along the ray
+            light(X(e.x), Y(e.y), 20, 0.6);
+            if (e.state === 'sing') for (const q of [0.35, 0.65, 0.9]) light(X(e.x) + Math.cos(e.ang) * ed.song.len * PPU * q, Y(e.y) + 4 + Math.sin(e.ang) * ed.song.len * PPU * q, 14 + 10 * q, 0.6);
           }
           else if (ed.chain) light(X(e.x), Y(e.y) - 1, e.head ? 16 : 9, e.head ? 0.6 : 0.3);   // Жильный многоног: its veins glow in the dark, the head's eyes most
           else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark

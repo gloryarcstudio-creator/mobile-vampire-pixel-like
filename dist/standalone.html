@@ -957,6 +957,12 @@ const ENEMIES = {
   // dives it flies off for good; no more than `flock` circle at once. `height`: how high it flies, in render pixels
   vulture:  { name: 'Пустынный гриф',   sprite: 'vulture',  hp: 30,  speed: 42, dmg: 12, r: 6,  xp: 5, from: 240, weight: 1.6,
               dive: { orbit: 62, height: 26, first: 4, every: 5.5, aim: 0.75, lead: 0.3, speed: 200, over: 34, rise: 0.7, dives: 4, flock: 3 } },
+  // Поющий лик (Поющие пески): a statue head sunk in the sand, put down `ahead` on the hero's way; it does not move or bite.
+  // Once the hero is within `near`, it wakes for `wake` s (its eyes kindle, the arc it will sweep shows on the sand), then sings:
+  // a ray `len` long and `w` rad wide turns `turn` rad/s through `sweep` rad, centred on where the hero stood; in it the hero
+  // takes `dmg` every `tick` s. Then `rest` s of silence. Far behind (`far` × the view) it sinks away; `max` at once
+  face:     { name: 'Поющий лик',       sprite: 'face',     hp: 80,  speed: 0,  dmg: 0,  r: 9,  xp: 6, from: 200, weight: 1.1,
+              song: { ahead: 150, cone: 0.9, near: 80, wake: 1.1, len: 78, w: 0.24, turn: 1.5, sweep: 4.2, tick: 0.25, dmg: 12, rest: 6, max: 2, far: 1.1 } },
   scorpion: { name: 'Барханный скорпион', sprite: 'scorpion', hp: 44, speed: 21, dmg: 9,  r: 6,  xp: 5, from: 190, weight: 3,
               sting: { near: 20, reach: 30, lead: 0.8, lunge: 0.15, stop: 6, r: 8, windup: 0.6, rest: 0.45, every: 3, first: 0.8, mul: 1.8 } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
@@ -1027,6 +1033,7 @@ const LORE = {
   miner: 'Рудокоп, которого копи так и не отпустили. Лампа на каске до сих пор горит, а каска гасит самые лёгкие удары.',
   crystalgolem: 'Страж Хрустальных копей, обросший кристаллами. Ударом оземь выбивает из пола трёх осколышей. Приходит каждые три минуты.',
   sandling: 'Маленький смерч с глазами-угольками. Крутится на острие, петляет и бросается под ноги стаями. Хрупкий.',
+  face: 'Голова забытого колосса, засыпанная по подбородок. Таких по пескам много, но у этой на лбу золотой знак. Подойдёшь, и она открывает глаза и поёт: песня идёт по кругу, как луч маяка, и режет всё на своём пути. Пока лик молчит, его можно разбить.',
   vulture: 'Лысый гриф с крыльями шире всадника. Кружит высоко над головой, и стрелы его не достают: видна только тень на песке. Зависнув, высматривает, куда ты идёшь, а на песке ложится его путь. Потом падает камнем вдоль него и снова набирает высоту. Пока пикирует, он низко, и его можно сбить.',
   scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
@@ -1090,9 +1097,9 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, а грифы пикируют с неба. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
-    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture'], from: { wraith: 160, troll: 250 },
+    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face'], from: { wraith: 160, troll: 250 },
     swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
@@ -1205,6 +1212,7 @@ const TIPS = {
   sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
@@ -4002,6 +4010,29 @@ function mkStatue(v) {
   PF.ellipse(p, 12, 19, 11.5, 3, DUNE.slice(1, 4), { flat: 0.5, bias: 0.4 });   // the dune it sinks into
   return PF.outline(p, { color: '#2a1608' });
 }
+// Поющий лик: a statue head like the others in the dunes, but with a golden sign on its brow; awake, its eyes kindle and it
+// opens its mouth to sing (frames 1–2: the mouth opens and closes with the song)
+function mkFace(f) {
+  const p = PF.create(24, 22), G = ['#7a4a08', '#c88a18', '#ffd24a', '#fff2a0'];
+  PF.ellipse(p, 12, 11, 8, 9, R.ochre, { bias: 0.25, clip: (x, y) => y < 18.5 });
+  PF.box(p, 4.5, 3, 15, 4.5, R.ochre.slice(0, 4), { r: 1.4 });   // the headband
+  PF.line(p, 5, 7.6, 19, 7.6, R.ochre[1]);
+  PF.poly(p, [[12, 2.4], [14.6, 5.2], [12, 8], [9.4, 5.2]], G, { bias: 0.4 }); PF.px(p, 12, 4, G[3]); PF.px(p, 11.4, 4.8, G[3]);   // the golden sign on its brow
+  for (const x of [8.5, 15.5]) {
+    PF.line(p, x - 2, 9.6, x + 1.5, 9.6, R.ochre[1]);
+    if (f) { PF.line(p, x - 1.5, 10.6, x + 1.5, 10.6, '#2a1608'); PF.line(p, x - 1, 11.4, x + 1, 11.4, '#2a1608'); PF.px(p, x, 11, G[3]); PF.px(p, x - 0.6, 10.8, G[2]); }   // eyes open and kindled
+    else PF.line(p, x - 1.5, 10.6, x + 1.5, 10.6, R.ochre[0]);   // half-shut
+  }
+  PF.poly(p, [[11.6, 10], [13, 10], [13.8, 14.4], [11.4, 14.4]], R.ochre.slice(1, 5), { flat: 0.5 }); PF.line(p, 11.2, 14.6, 13.8, 14.6, R.ochre[0]);
+  if (!f) { PF.line(p, 9.6, 16.4, 15, 16.4, R.ochre[0]); PF.line(p, 10.6, 17.2, 14, 17.2, R.ochre[3]); }
+  PF.poly(p, [[16, 3], [20, 3], [19.5, 7]], DUNE.slice(1, 4), { flat: 0.6 });
+  PF.ellipse(p, 12, 19, 11.5, 3, DUNE.slice(1, 4), { flat: 0.5, bias: 0.4 });
+  if (f) {
+    PF.ellipse(p, 12.4, 16, f === 2 ? 2.4 : 1.8, f === 2 ? 1.8 : 1.2, ['#1a0c04', '#2a1608', '#3a2410'], { rim: false });   // the singing mouth, just over the sand
+    for (let i = 0; i < 3; i++) PF.px(p, 5 + i * 6 + f, 19.6 - (i % 2), DUNE[4]);   // sand trickling as it hums
+  }
+  return PF.outline(p, { color: '#2a1608' });
+}
 function mkPillar() {   // a broken pillar of ochre stone, its fluting worn smooth on the windward side
   const p = PF.create(14, 26);
   PF.box(p, 1, 21, 12, 4, R.ochre, { r: 1 });
@@ -4673,6 +4704,7 @@ const SPRITES = {
   ripple:    { n: 2, make: mkRipple },
   sandRock:  { n: 2, make: mkSandRock },
   statue:    { n: 2, make: mkStatue },
+  face:      { n: 3, make: mkFace },
   pillar:    { n: 1, make: mkPillar },
   hornSkull: { n: 1, make: mkHornSkull },
   dryBush:   { n: 2, make: mkDryBush },
@@ -5088,6 +5120,10 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].latch) { tickNest(s, type); continue; }   // Лесной клещ: a clutch lies in wait in the grass ahead
     if (ENEMIES[type].dive && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].dive.flock) continue;   // the sky holds so many
     if (ENEMIES[type].watch && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].watch.max) continue;   // so many on the rounds at once
+    if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
+      if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
+      continue;
+    }
     if (ENEMIES[type].chain) {   // Жильный многоног: a whole chain at once, so many chains at once
       if (new Set(s.enemies.filter(o => !o.dead && o.chain).map(o => o.chain)).size < ENEMIES[type].chain.max) crawlerSpawn(s, type);
       continue;
@@ -5336,7 +5372,7 @@ function enemySystem(s, dt) {
     if (e.trait) eliteTrait(s, e, dt);
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -5397,6 +5433,9 @@ function enemySystem(s, dt) {
       [vx, vy] = vultureAct(s, e, dt, dx, dy, spd, def.dive);
     } else if (def.watch) {
       [vx, vy] = sentryAct(s, e, dt, dx, dy, d, spd, def.watch);
+    } else if (def.song) {
+      [vx, vy] = faceAct(s, e, dt, dx, dy, d, def.song);
+      if (e.dead) continue;
     } else if (def.chain) {
       parts = parts || chainParts(s);
       [vx, vy] = crawlerAct(s, e, dt, dx, dy, spd, def.chain, parts);
@@ -5480,7 +5519,7 @@ function enemySystem(s, dt) {
       const dd = ox * ox + oy * oy;
       if (dd < rr * rr && dd > 0.0001) {
         const dl = Math.sqrt(dd), push = (rr - dl) * 0.5;
-        const wE = o.boss ? 1 : (e.boss ? 0 : 0.5);
+        const wE = o.boss || ENEMIES[o.type].song ? 1 : (e.boss || def.song ? 0 : 0.5);   // a guardian and a statue head stand their ground
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
@@ -5751,7 +5790,7 @@ function funnelSystem(s, dt) {
   }
   forEnemiesNear(s, f.x, f.y, C.r, e => {
     const def = ENEMIES[e.type];
-    if (e.boss || e.prop || e.sleep || def.float || def.ghost || (def.wobble && !def.whirl)) return;
+    if (e.boss || e.prop || e.sleep || def.float || def.ghost || def.song || (def.wobble && !def.whirl)) return;   // (stone heads stay)
     const dx = f.x - e.x, dy = f.y - e.y - e.r * 0.6, d = Math.hypot(dx, dy);
     if (d >= C.r) return;
     if (d > 0.5) { const m = Math.min(drag(d, C.foe) * dt, d); e.x += dx / d * m; e.y += dy / d * m; }
@@ -5908,6 +5947,49 @@ function tickAct(s, e, dt, dx, dy, d, vx, vy, L) {
 }
 // Пустынный гриф: 'sky' circling out of reach → 'aim' hanging still over its lane → 'dive' along it (low: it bites and
 // can be hit) → 'rise' back up → 'sky'. Returns its velocity
+// the signed difference of two angles, in −π…π
+function angDiff(a, b) {
+  let d = (a - b) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+// Поющий лик: a statue head put down ahead of the hero (or anywhere round him if he stands), sunk in the sand like the others
+function faceSpawn(s, type) {
+  const h = s.hero, F = ENEMIES[type].song;
+  const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * F.cone : s.rng() * Math.PI * 2, r = F.ahead * (0.85 + s.rng() * 0.3);
+  const e = spawnEnemy(s, type, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r);
+  e.state = 'idle'; e.restT = 0; e.ang = 0; e.spin = 1; e.hx = e.x; e.hy = e.y;
+  return e;
+}
+// Silent, it waits; the hero near, it wakes (`wake` s: the sweep it will make shows on the sand), then its song turns through
+// `sweep` rad centred on where the hero stood; in the ray the hero is cut every `tick` s. Left far behind, it sinks away
+function faceAct(s, e, dt, dx, dy, d, F) {
+  const h = s.hero;
+  e.x = e.hx ?? e.x; e.y = e.hy ?? e.y; e.kbx = e.kby = 0;   // stone does not budge
+  if (e.restT > 0) e.restT -= dt;
+  if (e.state === 'wake') {
+    if ((e.stateT -= dt) <= 0) { e.state = 'sing'; e.stateT = F.sweep / F.turn; e.singCd = 0; s.events.push('sing'); }
+  } else if (e.state === 'sing') {
+    e.ang += e.spin * F.turn * dt;
+    if ((e.singCd -= dt) <= 0 && h.iframes <= 0 && d < F.len + h.r && Math.abs(angDiff(Math.atan2(dy, dx), e.ang)) < F.w + Math.atan2(h.r, Math.max(d, 1))) {
+      e.singCd = F.tick;
+      hurtHero(s, F.dmg * enemyDmgMul(s), e.x, e.y);
+      s.songHits = (s.songHits || 0) + 1;   // counted for the balance runs
+    }
+    if ((e.stateT -= dt) <= 0) { e.state = 'idle'; e.restT = F.rest; s.events.push('singend'); }
+  } else if (!(e.restT > 0) && d < F.near && !(s.freezeT > 0)) {
+    e.state = 'wake'; e.stateT = F.wake; e.spin = s.rng() < 0.5 ? -1 : 1;
+    e.ang = e.ang0 = Math.atan2(dy, dx) - e.spin * F.sweep / 2;   // it sweeps across where the hero stands
+    s.faces = (s.faces || 0) + 1;
+    s.events.push('faceup');
+  }
+  if (e.state === 'idle' && d > Math.hypot(s.view.w, s.view.h) / 2 * F.far + 40 && !e.elite) {   // far behind: the dune takes it back
+    e.dead = true;
+    addFx(s, { type: 'puff', x: e.x, y: e.y + 4, r: 10, t: 0, life: 0.5 });
+  }
+  return [0, 0];
+}
+
 // Жильный многоног: a head and its parts in a line behind it, away from the hero; each part knows the one ahead (`lead`)
 // by id, and all of them the chain they came in (`chain`, the first head's id)
 function crawlerSpawn(s, type) {
@@ -9194,6 +9276,39 @@ function createRenderer(canvas) {
       l.stroke(); l.setLineDash([]);
     }
 
+    // Поющий лик: waking, the arc its song will sweep shows on the sand (and where the ray starts); singing, a golden ray turns
+    // through it, rings of sound running out along it; the part already swept is safe again and no longer shown
+    for (const e of s.enemies) {
+      const F = !e.dead && ENEMIES[e.type].song;
+      if (!F || (e.state !== 'wake' && e.state !== 'sing') || s.freezeT > 0) continue;
+      const cx = X(e.x), cy = Y(e.y) + 4, len = F.len * PPU;
+      if (cx < -len || cy < -len || cx > W + len || cy > H + len) continue;
+      const end = e.ang0 + e.spin * F.sweep, wake = e.state === 'wake', k = wake ? 1 - e.stateT / F.wake : 1;
+      const lo = Math.min(e.ang, end), hi = Math.max(e.ang, end);
+      l.fillStyle = `rgba(140,60,10,${(0.06 + 0.1 * k).toFixed(3)})`;   // what is still to come: shaded, so it reads on pale sand
+      l.beginPath(); l.moveTo(cx, cy); l.arc(cx, cy, len, lo, hi); l.closePath(); l.fill();
+      l.strokeStyle = `rgba(150,60,10,${(0.45 + 0.35 * k).toFixed(3)})`; l.lineWidth = 1.5;
+      l.setLineDash([3, 3]); l.lineDashOffset = -s.t * 10 * e.spin;
+      l.beginPath(); l.arc(cx, cy, len, lo, hi); l.moveTo(cx, cy); l.lineTo(cx + Math.cos(end) * len, cy + Math.sin(end) * len); l.stroke(); l.setLineDash([]);
+      if (wake) {   // where the song will begin: a line that brightens as it wakes (dark under it, so pale sand does not swallow it)
+        l.strokeStyle = 'rgba(90,40,8,0.5)'; l.lineWidth = 4;
+        l.beginPath(); l.moveTo(cx, cy); l.lineTo(cx + Math.cos(e.ang) * len, cy + Math.sin(e.ang) * len); l.stroke();
+        l.strokeStyle = `rgba(255,240,170,${(0.3 + 0.6 * k * (0.75 + 0.25 * Math.sin(s.t * 24))).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.moveTo(cx, cy); l.lineTo(cx + Math.cos(e.ang) * len, cy + Math.sin(e.ang) * len); l.stroke();
+        continue;
+      }
+      const g = l.createRadialGradient(cx, cy, 2, cx, cy, len);   // the ray itself
+      g.addColorStop(0, 'rgba(255,230,140,0.55)'); g.addColorStop(0.8, 'rgba(255,200,90,0.3)'); g.addColorStop(1, 'rgba(255,190,80,0)');
+      l.globalCompositeOperation = 'lighter'; l.fillStyle = g;
+      l.beginPath(); l.moveTo(cx, cy); l.arc(cx, cy, len, e.ang - F.w, e.ang + F.w); l.closePath(); l.fill();
+      l.strokeStyle = 'rgba(255,240,180,0.55)'; l.lineWidth = 2;   // rings of sound running out along it
+      for (let i = 0; i < 4; i++) {
+        const r = (s.t * 120 + i * len / 4) % len;
+        l.beginPath(); l.arc(cx, cy, r, e.ang - F.w * 0.9, e.ang + F.w * 0.9); l.stroke();
+      }
+      l.globalCompositeOperation = 'source-over';
+    }
+
     // Пепельный червь about to burst out: the ash darkens under the mark, cracks run out from it and glow hotter
     for (const e of s.enemies) {
       if (e.dead || e.state !== 'warn' || !ENEMIES[e.type].burrow) continue;
@@ -9712,9 +9827,9 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
       const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
-      const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       const fade = d.lord && a.state === 'fade' ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord && a.state === 'emerge' ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : null;
@@ -9726,6 +9841,12 @@ function createRenderer(canvas) {
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
       const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
       spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (d.song && (a.state === 'wake' || a.state === 'sing') && !ice) {   // Поющий лик: its eyes and the sign on its brow kindle
+        l.globalCompositeOperation = 'lighter';
+        for (const ox of [-3.5, 3.5]) glow(sx + ox, sy, 4, 'rgba(255,214,90,A)', 0.5);
+        glow(sx, sy - 6, 6, 'rgba(255,214,90,A)', 0.4 + Math.sin(s.t * 12) * 0.15);
+        l.globalCompositeOperation = 'source-over';
+      }
       if (d.chain && a.head && !ice) {   // Жильный многоног: the head's eyes glow like its veins
         l.globalCompositeOperation = 'lighter'; glow(sx + (flip ? -4 : 4), sy + 1, 5, 'rgba(86,216,226,A)', 0.3 + Math.sin(s.t * 7 + a.phase) * 0.1); l.globalCompositeOperation = 'source-over';
       }
@@ -9993,6 +10114,10 @@ function createRenderer(canvas) {
             light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
             if (ed.watch && e.state && e.state !== 'leave' && !(e.restT > 0)) for (const q of [0.3, 0.55, 0.8])   // a sentry's light cone shows in the dark
               light(X(e.x) + e.cdx * ed.watch.len * PPU * q, Y(e.y) + 6 + e.cdy * ed.watch.len * PPU * q, ed.watch.len * PPU * Math.tan(ed.watch.cone) * q + 6, 0.55);
+          }
+          else if (ed.song && (e.state === 'wake' || e.state === 'sing')) {   // Поющий лик: its eyes, and its song along the ray
+            light(X(e.x), Y(e.y), 20, 0.6);
+            if (e.state === 'sing') for (const q of [0.35, 0.65, 0.9]) light(X(e.x) + Math.cos(e.ang) * ed.song.len * PPU * q, Y(e.y) + 4 + Math.sin(e.ang) * ed.song.len * PPU * q, 14 + 10 * q, 0.6);
           }
           else if (ed.chain) light(X(e.x), Y(e.y) - 1, e.head ? 16 : 9, e.head ? 0.6 : 0.3);   // Жильный многоног: its veins glow in the dark, the head's eyes most
           else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
@@ -10825,6 +10950,9 @@ function createAudio() {
     snowhit: [200, () => { tone(700, 140, 0.2, 'triangle', 0.035); tone(130, 50, 0.22, 'sine', 0.06); }],
     snowburst:[200, () => { tone(600, 160, 0.16, 'triangle', 0.018); }],
     raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
+    faceup:  [500, () => { tone(196, 262, 1.0, 'sine', 0.04); tone(294, 392, 0.9, 'triangle', 0.016, 0.15); }],   // a stone throat clears, rising
+    sing:    [800, () => { [262, 330, 392].forEach((f, i) => tone(f, f * 1.01, 2.4, 'triangle', 0.018, i * 0.04)); tone(131, 131, 2.4, 'sine', 0.03); }],   // a long, hollow chord
+    singend: [400, () => { tone(392, 196, 0.5, 'sine', 0.025); }],
     crawlcut: [250, () => { tone(1500, 500, 0.05, 'square', 0.02); tone(260, 110, 0.12, 'triangle', 0.03, 0.03); }],   // a plate cracks, the next one stirs
     sentrylit: [700, () => { tone(700, 980, 0.08, 'square', 0.014); tone(980, 1180, 0.1, 'square', 0.012, 0.1); }],   // the watchman's «hm?» as his light falls on you
     hornup:  [400, () => { tone(98, 104, 1.05, 'sawtooth', 0.03); tone(147, 156, 1.0, 'triangle', 0.02, 0.05); tone(196, 208, 0.9, 'square', 0.008, 0.1); }],   // a long, cracked horn call
@@ -12757,6 +12885,7 @@ function handleEvents() {
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'sentrylit') wantTip('sentry', 0.1);
     else if (ev === 'crawlcut') wantTip('crawler', 0.1);
+    else if (ev === 'faceup') wantTip('face', 0.1);
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'starfall') wantTip('starfall', 1.2);
@@ -12850,6 +12979,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
+window.__sr = { get game() { return game; }, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
 }</script>
 </body></html>
