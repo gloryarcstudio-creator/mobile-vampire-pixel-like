@@ -48,6 +48,7 @@ const CONFIG = {
   //   ward     — a shield of `ward` × its health soaks hits first and grows back `after` seconds after the last hit
   //   volatile — bursts into a ring of slow orbs when it falls
   //   leader   — every `every` seconds calls `n` of its kind to its side
+  //   frost    — breathes cold round it: inside the frost the hero walks slower
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -57,6 +58,9 @@ const CONFIG = {
              // gathers light for `windup` s, then gives back `heal` of their max HP to every hurt foe within `r`
              // (not to itself, not to a guardian); tries again `every` s later, or in half a second if nobody near was hurt
              mend:     { name: 'Целящая элита', every: 5, first: 2.5, windup: 0.6, r: 50, heal: 0.3 },
+             // hoarfrost round it, `r` wide and `flat` as tall (an ellipse, as it lies on the ground): the hero inside walks
+             // at `slow` of his pace, a quarter second longer after he steps out. A dash still carries him out
+             frost:    { name: 'Стужевая элита', r: 40, flat: 0.62, slow: 0.65 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
@@ -785,7 +789,7 @@ const TIPS = {
   dash:   { run: true, text: 'Кнопка справа внизу — рывок: короткий бросок, во время которого тебя не задеть', desk: 'Пробел — рывок: короткий бросок, во время которого тебя не задеть' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
-  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих, целящая лечит соседей' },
+  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег пробей, взрывная рассыплет огни, вожак зовёт своих, целящая лечит, стужевая замедляет' },
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },

@@ -392,6 +392,25 @@ const META = {
     return out;
   });
   check('Целящая элита лечит раненых рядом, но не себя, не стража и не дальних', mend.up && mend.mend && mend.near === 60 && mend.guard === 30 && mend.far === 30 && mend.self === 50 && mend.fx, JSON.stringify(mend));
+  // Стужевая элита: inside the frost round it the hero walks slower (the ellipse drawn on the ground: above it, as far
+  // as its side reaches, is already outside); stepping in is heard once
+  const chill = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, bossKeep = g.boss;
+    for (const e of g.enemies) e.dead = true;
+    const herdKeep = [g.herdT, g.herd]; g.spawnAcc = -1e9; g.weapons.length = 0; g.projectiles.length = 0; g.herdT = 1e9; g.herd = null;
+    const el = S.makeElite(g, S.spawnEnemy(g, 'troll', h.x + 200, h.y)); el.trait = 'frost'; el.speed = 0; el.dmg = 0;
+    h.chillT = 0;
+    let ins = 0;
+    const walk = (n, mx) => { const x0 = h.x; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: mx, y: 0 }); if (g.events.includes('frostin')) ins++; g.events.length = 0; } return Math.abs(h.x - x0); };
+    walk(3, 0); const before = ins;
+    el.x = h.x + 20; el.y = h.y; walk(1, 0); const slow = walk(10, -1);   // (the cold takes hold on the first step)
+    el.x = h.x + 200; walk(25, 0); const free = walk(10, -1);
+    el.x = h.x; el.y = h.y + 30; walk(3, 0); const above = h.chillT > 0;   // 30 straight up: inside a circle of 40, outside the ellipse
+    el.dead = true; g.boss = bossKeep; [g.herdT, g.herd] = herdKeep; g.weapons.push(...keep); g.spawnAcc = acc;
+    return { before, ins, ratio: Math.round(slow / free * 100) / 100, above, slowAt: S.CONFIG.elite.traits.frost.slow };
+  });
+  check('Стужевая элита: в её стуже герой идёт медленнее, вход слышен один раз, над краем инея уже свободно',
+    chill.before === 0 && chill.ins === 1 && Math.abs(chill.ratio - chill.slowAt) < 0.03 && !chill.above, JSON.stringify(chill));
 
   // the spirit wolf hunts on its own; the owl's eye is offered only while a wolf is held
   const wolf = await game(() => {

@@ -643,13 +643,14 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
     volatile: ['#ff7a4a', ['..1..', '.11..', '.111.', '11111', '.111.']],   // a flame
     leader:   ['#9af06c', ['1....', '111..', '11111', '111..', '1....']],   // a pennant
     mend:     ['#ff9ad0', ['..1..', '..1..', '11111', '..1..', '..1..']],   // a healer's cross
+    frost:    ['#dff6ff', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a snowflake
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -935,6 +936,29 @@ function createRenderer(canvas) {
       const gl = (Math.floor(s.t * 3 + z.x) % 4);
       l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx + R * 0.35 - gl), Math.round(cy - 2), 1, 1); l.fillRect(Math.round(cx - R * 0.5 + gl), Math.round(cy + 3), 1, 1);
       l.globalAlpha = 1;
+    }
+
+    // Стужевая элита: hoarfrost on the ground round it, as far as the cold reaches (the same ellipse the sim checks),
+    // a dashed rim creeping round, flakes drifting inside; brighter while the hero wades in it. Still under the seal
+    if (!(s.freezeT > 0)) for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'frost' || e.under) continue;
+      const T = CONFIG.elite.traits.frost, cx = X(e.x), cy = Y(e.y), R = T.r * PPU, ry = R * T.flat;
+      if (cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+      const on = e.frostIn ? 1 : 0, pulse = 0.5 + Math.sin(s.t * 2.2 + e.phase) * 0.5;
+      l.fillStyle = `rgba(150,200,255,${(0.1 + on * 0.06).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = `rgba(215,240,255,${(0.08 + pulse * 0.05 + on * 0.05).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, R * 0.55, ry * 0.55, 0, 0, Math.PI * 2); l.fill();
+      l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 8;
+      l.strokeStyle = `rgba(20,40,70,${(0.35 + on * 0.15).toFixed(3)})`; l.lineWidth = 3;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(215,242,255,${(0.5 + on * 0.35).toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      for (let i = 0; i < 12; i++) {   // flakes circling slowly inward, fading as they reach the middle
+        const q = (s.t * 0.25 + i * 0.37 + e.phase) % 1, an = i / 12 * Math.PI * 2 + s.t * 0.5 + e.phase, d = 1 - q * 0.75;
+        const fx = Math.round(cx + Math.cos(an) * R * d), fy = Math.round(cy + Math.sin(an) * ry * d);
+        l.fillStyle = `rgba(240,250,255,${(0.85 * (1 - q * 0.8)).toFixed(3)})`;
+        if (i % 3) l.fillRect(fx, fy, 1, 1); else { l.fillRect(fx - 1, fy, 3, 1); l.fillRect(fx, fy - 1, 1, 3); }
+      }
     }
 
     // smouldering patches left by fire beetles: scorched ground, flickering embers, small flames

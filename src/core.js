@@ -438,6 +438,13 @@ function eliteTrait(s, e, dt) {
       forEnemiesNear(s, e.x, e.y, T.r, m => { if (!hurt && mendable(m) && m.hp < m.maxHp * 0.9) hurt = true; });
       if (hurt) { e.mendT = T.windup; s.events.push('mendup'); } else e.mendCd = 0.5;
     }
+  } else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
+    const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
+    if (inside) {
+      h.chill = h.chillT > 0 ? Math.min(h.chill, T.slow) : T.slow; h.chillT = 0.25;
+      if (!e.frostIn) s.events.push('frostin');
+    }
+    e.frostIn = inside;
   }
 }
 

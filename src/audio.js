@@ -405,6 +405,7 @@ function createAudio() {
     thiefdown:[300, () => { [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.04, i * 0.05)); }],
     wardbreak:[200, () => { [2093, 1568, 1175, 880].forEach((f, i) => tone(f, f * 0.9, 0.08, 'triangle', 0.035, i * 0.03)); }],   // a ward shatters
     wardup:  [400, () => { tone(600, 1400, 0.3, 'sine', 0.02); }],
+    frostin: [700, () => { tone(2600, 1300, 0.4, 'sine', 0.012); tone(3400, 2900, 0.18, 'triangle', 0.007, 0.06); tone(1900, 1700, 0.3, 'triangle', 0.006, 0.12); }],   // stepping into a frost elite's cold
     burst:   [300, () => { tone(260, 60, 0.3, 'square', 0.05); tone(1800, 400, 0.25, 'sawtooth', 0.02, 0.02); }],
     flare:   [250, () => { tone(180, 620, 0.12, 'sawtooth', 0.022); tone(900, 300, 0.1, 'triangle', 0.02, 0.03); }],   // a tongue of flame lashing out
     mendup:  [400, () => { tone(523, 784, 0.5, 'sine', 0.03); tone(659, 988, 0.5, 'sine', 0.018, 0.05); }],   // a healer gathering light

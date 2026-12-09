@@ -667,6 +667,7 @@ const CONFIG = {
   //   ward     — a shield of `ward` × its health soaks hits first and grows back `after` seconds after the last hit
   //   volatile — bursts into a ring of slow orbs when it falls
   //   leader   — every `every` seconds calls `n` of its kind to its side
+  //   frost    — breathes cold round it: inside the frost the hero walks slower
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -676,6 +677,9 @@ const CONFIG = {
              // gathers light for `windup` s, then gives back `heal` of their max HP to every hurt foe within `r`
              // (not to itself, not to a guardian); tries again `every` s later, or in half a second if nobody near was hurt
              mend:     { name: 'Целящая элита', every: 5, first: 2.5, windup: 0.6, r: 50, heal: 0.3 },
+             // hoarfrost round it, `r` wide and `flat` as tall (an ellipse, as it lies on the ground): the hero inside walks
+             // at `slow` of his pace, a quarter second longer after he steps out. A dash still carries him out
+             frost:    { name: 'Стужевая элита', r: 40, flat: 0.62, slow: 0.65 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
@@ -1404,7 +1408,7 @@ const TIPS = {
   dash:   { run: true, text: 'Кнопка справа внизу — рывок: короткий бросок, во время которого тебя не задеть', desk: 'Пробел — рывок: короткий бросок, во время которого тебя не задеть' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
-  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег сперва пробей, взрывная разлетится огнями, вожак зовёт своих, целящая лечит соседей' },
+  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег пробей, взрывная рассыплет огни, вожак зовёт своих, целящая лечит, стужевая замедляет' },
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
@@ -5472,6 +5476,13 @@ function eliteTrait(s, e, dt) {
       forEnemiesNear(s, e.x, e.y, T.r, m => { if (!hurt && mendable(m) && m.hp < m.maxHp * 0.9) hurt = true; });
       if (hurt) { e.mendT = T.windup; s.events.push('mendup'); } else e.mendCd = 0.5;
     }
+  } else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
+    const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
+    if (inside) {
+      h.chill = h.chillT > 0 ? Math.min(h.chill, T.slow) : T.slow; h.chillT = 0.25;
+      if (!e.frostIn) s.events.push('frostin');
+    }
+    e.frostIn = inside;
   }
 }
 
@@ -9262,13 +9273,14 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
     volatile: ['#ff7a4a', ['..1..', '.11..', '.111.', '11111', '.111.']],   // a flame
     leader:   ['#9af06c', ['1....', '111..', '11111', '111..', '1....']],   // a pennant
     mend:     ['#ff9ad0', ['..1..', '..1..', '11111', '..1..', '..1..']],   // a healer's cross
+    frost:    ['#dff6ff', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a snowflake
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -9554,6 +9566,29 @@ function createRenderer(canvas) {
       const gl = (Math.floor(s.t * 3 + z.x) % 4);
       l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx + R * 0.35 - gl), Math.round(cy - 2), 1, 1); l.fillRect(Math.round(cx - R * 0.5 + gl), Math.round(cy + 3), 1, 1);
       l.globalAlpha = 1;
+    }
+
+    // Стужевая элита: hoarfrost on the ground round it, as far as the cold reaches (the same ellipse the sim checks),
+    // a dashed rim creeping round, flakes drifting inside; brighter while the hero wades in it. Still under the seal
+    if (!(s.freezeT > 0)) for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'frost' || e.under) continue;
+      const T = CONFIG.elite.traits.frost, cx = X(e.x), cy = Y(e.y), R = T.r * PPU, ry = R * T.flat;
+      if (cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+      const on = e.frostIn ? 1 : 0, pulse = 0.5 + Math.sin(s.t * 2.2 + e.phase) * 0.5;
+      l.fillStyle = `rgba(150,200,255,${(0.1 + on * 0.06).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = `rgba(215,240,255,${(0.08 + pulse * 0.05 + on * 0.05).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, R * 0.55, ry * 0.55, 0, 0, Math.PI * 2); l.fill();
+      l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 8;
+      l.strokeStyle = `rgba(20,40,70,${(0.35 + on * 0.15).toFixed(3)})`; l.lineWidth = 3;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(215,242,255,${(0.5 + on * 0.35).toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      for (let i = 0; i < 12; i++) {   // flakes circling slowly inward, fading as they reach the middle
+        const q = (s.t * 0.25 + i * 0.37 + e.phase) % 1, an = i / 12 * Math.PI * 2 + s.t * 0.5 + e.phase, d = 1 - q * 0.75;
+        const fx = Math.round(cx + Math.cos(an) * R * d), fy = Math.round(cy + Math.sin(an) * ry * d);
+        l.fillStyle = `rgba(240,250,255,${(0.85 * (1 - q * 0.8)).toFixed(3)})`;
+        if (i % 3) l.fillRect(fx, fy, 1, 1); else { l.fillRect(fx - 1, fy, 3, 1); l.fillRect(fx, fy - 1, 1, 3); }
+      }
     }
 
     // smouldering patches left by fire beetles: scorched ground, flickering embers, small flames
@@ -11808,6 +11843,7 @@ function createAudio() {
     thiefdown:[300, () => { [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.04, i * 0.05)); }],
     wardbreak:[200, () => { [2093, 1568, 1175, 880].forEach((f, i) => tone(f, f * 0.9, 0.08, 'triangle', 0.035, i * 0.03)); }],   // a ward shatters
     wardup:  [400, () => { tone(600, 1400, 0.3, 'sine', 0.02); }],
+    frostin: [700, () => { tone(2600, 1300, 0.4, 'sine', 0.012); tone(3400, 2900, 0.18, 'triangle', 0.007, 0.06); tone(1900, 1700, 0.3, 'triangle', 0.006, 0.12); }],   // stepping into a frost elite's cold
     burst:   [300, () => { tone(260, 60, 0.3, 'square', 0.05); tone(1800, 400, 0.25, 'sawtooth', 0.02, 0.02); }],
     flare:   [250, () => { tone(180, 620, 0.12, 'sawtooth', 0.022); tone(900, 300, 0.1, 'triangle', 0.02, 0.03); }],   // a tongue of flame lashing out
     mendup:  [400, () => { tone(523, 784, 0.5, 'sine', 0.03); tone(659, 988, 0.5, 'sine', 0.018, 0.05); }],   // a healer gathering light
