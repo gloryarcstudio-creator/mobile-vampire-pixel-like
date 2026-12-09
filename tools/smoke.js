@@ -454,6 +454,11 @@ const META = {
   const shookAch = await game(() => { const g = window.__sr.game; g.ticksShook = 8; checkAch(false); g.ticksShook = 0;
     return (JSON.parse(localStorage.getItem('sr_meta')).ach || []).includes('shookTicks'); });
   check('достижение «Отряхнулся»: 8 клещей, стряхнутых рывком за забег', shookAch);
+  // each map's guardian is named in its own banner (it used to say «Каменный страж» on every map)
+  const bossCall = await game(() => { const g = window.__sr.game, keep = g.boss, ev = g.events.splice(0);
+    g.boss = { type: 'crystalgolem' }; g.events.push('boss'); handleEvents(); const text = document.getElementById('banner').textContent;
+    g.boss = keep; g.events.length = 0; g.events.push(...ev); return text; });
+  check('баннер стража называет стража этой карты', bossCall === 'Пробудился Хрустальный страж', bossCall);
   // Падающая звезда: it strikes past the edge of the view, hurts the foes there and leaves a shard; the shard taken is a
   // whole level (and a little healing); one left alone burns out. Everything goes back afterwards, the owed level too
   const fall = await game(() => {
