@@ -395,6 +395,11 @@ function createAudio() {
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
+    elitedown: [400, () => {   // an elite falls: a crunch, then its crown rings up
+      tone(320, 60, 0.28, 'square', 0.045); tone(90, 40, 0.35, 'sine', 0.07);
+      [659, 784, 988].forEach((f, i) => tone(f, f, i === 2 ? 0.25 : 0.1, 'triangle', 0.035, 0.1 + i * 0.07));
+      tone(1976, 2093, 0.18, 'sine', 0.012, 0.32);
+    }],
     chest:   [200, () => { tone(150, 80, 0.12, 'square', 0.05); tone(600, 900, 0.06, 'triangle', 0.02, 0.05); }],   // picked up: a heavy thunk
     chestshake: [300, () => { [0, 0.14, 0.26, 0.36, 0.44].forEach((d, i) => { tone(320 + i * 70, 200 + i * 50, 0.05, 'square', 0.025, d); tone(1400 + i * 200, 900, 0.03, 'triangle', 0.012, d + 0.01); }); }],   // the lid rattles
     chestopen: [300, () => { tone(90, 50, 0.25, 'sawtooth', 0.04); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, 0.04 + i * 0.07)); [1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.02, 0.3, 'sine', 0.02, 0.4 + i * 0.05)); }],

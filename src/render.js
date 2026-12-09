@@ -67,15 +67,16 @@ function createRenderer(canvas) {
   function onDeath(f) {
     const kind = f.how || DEATH_KIND[f.sprite] || (ENEMIES[f.sprite] ? 'stain' : 'debris');
     if (kind === 'sink' || kind === 'fade') return;   // these keep the old squash
-    const sp = SP[f.sprite][0], big = sp.w > 32, feet = f.y + sp.h / 2 / PPU - 1, seed = Math.floor(f.x * 13) ^ Math.floor(f.y * 7);
-    if (kind === 'spirit') { bits.push({ ghost: true, name: f.sprite, flip: f.flip, x: f.x, y: f.y, t: 0, life: big ? 1.1 : 0.7 }); return; }
+    const sp = SP[f.sprite][0], ek = f.elite ? eliteScale(f.sprite) : 1, big = sp.w > 32 || ek > 1, feet = f.y + sp.h * ek / 2 / PPU - 1, seed = Math.floor(f.x * 13) ^ Math.floor(f.y * 7);
+    if (kind === 'spirit') { bits.push({ ghost: true, name: f.sprite, flip: f.flip, zs: ek, x: f.x, y: f.y, t: 0, life: big ? 1.1 : 0.7 }); return; }
     if (bits.length < 460) {
       const C = chunksOf(f.sprite), step = bits.length > 280 ? 2 : 1, pow = big ? 1.5 : 1;   // a crowded screen gets half the chunks
+      // an elite is drawn bigger (crowned), so it breaks into bigger chunks over its whole size, not a small foe's
       C.list.forEach((c, i) => {
         if (i % step) return;
         const r1 = hash(i * 7 + 1, seed), r2 = hash(i * 11 + 3, seed + 1), r3 = hash(i + 5, seed + 2);
-        const ox = (c[0] + c[2] / 2 - C.w / 2) * (f.flip ? -1 : 1), oy = c[1] + c[3] / 2 - C.h / 2;   // art pixels from the centre
-        bits.push({ name: f.sprite, flip: f.flip, c, x: f.x + ox / PPU, y: f.y + oy / PPU,
+        const ox = (c[0] + c[2] / 2 - C.w / 2) * (f.flip ? -1 : 1) * ek, oy = (c[1] + c[3] / 2 - C.h / 2) * ek;   // art pixels from the centre
+        bits.push({ name: f.sprite, flip: f.flip, c, zs: ek, x: f.x + ox / PPU, y: f.y + oy / PPU,
           vx: (ox * 1.1 + (r1 - 0.5) * 22) * pow, vy: (oy * 0.7 - 28 - r2 * 34) * pow,
           z: feet + (r3 - 0.5) * 4, t: 0, life: (big ? 1.6 : 0.85) + r3 * 0.4 });
       });
@@ -196,7 +197,7 @@ function createRenderer(canvas) {
     for (const b of bits) {
       const a = Math.min(1, (b.life - b.t) / 0.35);
       if (b.ghost) {
-        const sp = SP[b.name][0], k = b.t / b.life, dw = Math.max(1, Math.round(sp.w * (1 - k * 0.55))), dh = Math.round(sp.h * (1 + k * 0.9));
+        const sp = SP[b.name][0], k = b.t / b.life, z = b.zs || 1, dw = Math.max(1, Math.round(sp.w * z * (1 - k * 0.55))), dh = Math.round(sp.h * z * (1 + k * 0.9));
         const sx = X(b.x), sy = Y(b.y) - Math.round(k * 14);
         l.globalCompositeOperation = 'lighter';
         glow(sx, sy, sp.w * 0.7, 'rgba(160,220,255,A)', 0.35 * (1 - k));
@@ -208,7 +209,8 @@ function createRenderer(canvas) {
       const sp = SP[b.name][0], c = b.c, sx = X(b.x), sy = Y(b.y);
       if (sx < -10 || sy < -10 || sx > W + 10 || sy > H + 10) continue;
       l.globalAlpha = a;
-      l.drawImage(b.flip ? sp.f : sp.n, b.flip ? sp.w - c[0] - c[2] : c[0], c[1], c[2], c[3], sx - (c[2] >> 1), sy - (c[3] >> 1), c[2], c[3]);
+      const cw = Math.round(c[2] * (b.zs || 1)), ch = Math.round(c[3] * (b.zs || 1));   // an elite's chunks are as big as it was drawn
+      l.drawImage(b.flip ? sp.f : sp.n, b.flip ? sp.w - c[0] - c[2] : c[0], c[1], c[2], c[3], sx - (cw >> 1), sy - (ch >> 1), cw, ch);
     }
     l.globalAlpha = 1;
   }
@@ -573,6 +575,7 @@ function createRenderer(canvas) {
   }
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
+  const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
   const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
@@ -1970,8 +1973,24 @@ function createRenderer(canvas) {
     for (const f of s.fx) {
       if (f.type === 'die' && !f.how) {   // the chunks take over; the foe only flashes white for a moment
         if (f.t > 0.06 || DEATH_KIND[f.sprite] === 'spirit') continue;
-        const sp = SP[f.sprite][0];
-        l.drawImage(f.flip ? sp.wf : sp.wn, X(f.x) - Math.floor(sp.w / 2), Y(f.y) - Math.floor(sp.h / 2));
+        const sp = SP[f.sprite][0], ek = f.elite ? eliteScale(f.sprite) : 1, dw = Math.round(sp.w * ek), dh = Math.round(sp.h * ek);
+        l.drawImage(f.flip ? sp.wf : sp.wn, X(f.x) - Math.floor(dw / 2), Y(f.y) - Math.floor(dh / 2) - (ek - 1) * 4, dw, dh);
+      } else if (f.type === 'crown') {   // an elite's crown pops off and tumbles up, a ring of its gift's colour runs out
+        const k = f.t / f.life, sp = SP[f.sprite][0], ek = eliteScale(f.sprite), sx = X(f.x), top = Y(f.y) - Math.round(sp.h * ek / 2) - (ek - 1) * 4;
+        const tc = ELITE_GLOW[f.trait] || '255,210,80';
+        if (f.t < 0.4) {
+          const q = f.t / 0.4, R = 8 + 40 * Math.sqrt(q);
+          l.strokeStyle = `rgba(${tc},${(1 - q).toFixed(3)})`; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(sx, Y(f.y) + 4, R, R * 0.78, 0, 0, Math.PI * 2); l.stroke();
+        }
+        const up = 30 * (1 - (1 - k) * (1 - k)), wob = Math.cos(k * Math.PI * 5), w = Math.max(1, Math.round(7 * Math.abs(wob)));
+        const cx = Math.round(sx + k * 6 * (f.x % 2 < 1 ? 1 : -1)), cy = Math.round(top - 5 - up);
+        l.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+        l.fillStyle = wob > 0 ? '#ffd54a' : '#c99a1e';   // turning over: the inside is darker
+        l.fillRect(cx - (w >> 1), cy + 1, w, 2);
+        if (w >= 5) { l.fillRect(cx - (w >> 1), cy - 1, 1, 2); l.fillRect(cx, cy - 2, 1, 3); l.fillRect(cx + (w >> 1), cy - 1, 1, 2); }
+        if (Math.floor(f.t * 14) % 3 === 0) { l.fillStyle = '#fff6c8'; l.fillRect(cx + 4, cy - 3, 1, 1); l.fillRect(cx - 4, cy + 3, 1, 1); }   // a glint
+        l.globalAlpha = 1;
       } else if (f.type === 'die') {
         const k = f.t / f.life, sp = SP[f.sprite][0];
         const dw = Math.round(sp.w * (1 + k * 0.5)), dh = Math.max(1, Math.round(sp.h * (1 - k)));

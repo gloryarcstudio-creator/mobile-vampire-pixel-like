@@ -1174,6 +1174,17 @@ const META = {
     document.getElementById('banner').hidden = true;
     return { stepsOut, quakeOut, growl, stepsIn, held, later };
   });
+  // an elite falls at its own size (chunks as big as it was drawn) and its crown pops off in its gift's colour
+  const eliteFall = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    const keep = { kills: g.kills, by: { ...g.killsBy }, pk: g.pickups.length, gems: g.gems.length, fx: g.fx.length, kinds: g.eliteKinds.slice() };
+    const e = S.spawnEnemy(g, 'troll', h.x + 2000, h.y); S.makeElite(g, e); e.trait = 'leader'; S.killEnemy(g, e);
+    const die = g.fx.find(f => f.type === 'die' && f.x === e.x), crown = g.fx.find(f => f.type === 'crown');
+    const ev = g.events.splice(0).filter(x => x === 'elitedown').length;
+    g.kills = keep.kills; g.killsBy = keep.by; g.pickups.length = keep.pk; g.gems.length = keep.gems; g.fx.length = keep.fx; g.eliteKinds = keep.kinds;
+    return { elite: !!(die && die.elite), crown: crown && crown.trait, ev };
+  });
+  check('элита падает в свой рост, корона слетает в цвете её дара', eliteFall.elite && eliteFall.crown === 'leader' && eliteFall.ev === 1, JSON.stringify(eliteFall));
   check('страж на подходе: шаги слышны из-за края, у края рычит; его баннер не сбивает мелкий', guardWalk.stepsOut >= 1
     && guardWalk.growl >= 1 && guardWalk.stepsIn <= 1 && /Пробудился/.test(guardWalk.held) && /осколок/.test(guardWalk.later), JSON.stringify(guardWalk));
 

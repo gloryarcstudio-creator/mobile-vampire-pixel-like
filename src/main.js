@@ -156,8 +156,8 @@ let mode = 'menu';        // menu | play | choice | pause | dying | over
 let burstT = -1, dyingT = 0;
 // Страж повержен: the world holds still for a blink, then runs slow and catches up. Level and chest cards wait for it,
 // so the fall is seen before the chest opens (only the pace of real time changes: the simulation steps as ever)
-const FALL = { hold: 0.1, len: 1.2, low: 0.25 };
-let fallT = -1;
+const FALL = { hold: 0.1, len: 1.2, low: 0.25 }, FALL_ELITE = { hold: 0.05, len: 0.3, low: 0.4 };   // an elite gets a shorter beat
+let fallT = -1, fallP = FALL;
 // a guardian on its way: heavy steps are heard before it is seen, louder as it nears, and its edge arrow jumps with
 // each; when it comes into view it growls and the ground shakes. Only the look and sound: the march is the same
 let guard = null;
@@ -177,10 +177,11 @@ function guardSteps(dt) {
 function fallScale(dt) {
   if (fallT < 0) return 1;
   fallT += dt;
-  if (fallT >= FALL.len) { fallT = -1; return 1; }
-  if (fallT < FALL.hold) return 0;
-  const k = (fallT - FALL.hold) / (FALL.len - FALL.hold);
-  return FALL.low + (1 - FALL.low) * k * k;
+  const P = fallP;
+  if (fallT >= P.len) { fallT = -1; return 1; }
+  if (fallT < P.hold) return 0;
+  const k = (fallT - P.hold) / (P.len - P.hold);
+  return P.low + (1 - P.low) * k * k;
 }
 let game = null;
 let demo = makeDemo();
@@ -1525,7 +1526,8 @@ function handleEvents() {
     else if (ev === 'endless') sfx.music('finale');
     if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
-    if (ev === 'bossdown') fallT = 0;
+    if (ev === 'bossdown') { fallT = 0; fallP = FALL; }
+    else if (ev === 'elitedown' && (fallT < 0 || fallP === FALL_ELITE)) { fallT = 0; fallP = FALL_ELITE; }   // never cuts a guardian's fall short
     if (ev === 'hurt') sfx.buzz(35);
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
     if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
