@@ -606,9 +606,11 @@ function enemySystem(s, dt) {
           const ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
           const ax = h.x - ox, ay = h.y - oy, al = Math.hypot(ax, ay) || 1;
           s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false, arrow: !!R.arrow, by: e.type });
-          s.events.push('cast');
+          s.events.push(R.arrow ? 'loose' : 'cast');   // a bowstring's twang, or a hex flung
         }
-      } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+      } else if (e.actCd <= 0 && d < R.keep * 1.6) {   // the windup is heard too: a shot is coming, step aside
+        e.state = 'cast'; e.stateT = R.windup; s.events.push(R.arrow ? 'draw' : 'castup');
+      }
     } else if (def.burrow) {
       [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {

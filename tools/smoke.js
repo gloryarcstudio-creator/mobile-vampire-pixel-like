@@ -2005,6 +2005,19 @@ const META = {
   check('выстрел впритирку мимо героя: свист, следы ветра, счёт «ушёл от N выстрелов»; дальний и попавший не в счёт; 150 за забег — «Ветер в ушах»',
     graze.near.n === 1 && graze.near.ev === 1 && graze.near.fx && graze.far.n === 1 && graze.hit.n === 1 && graze.hurt > 0 && graze.lbl === 'Раны · 30 здоровья · ушёл от 21 выстрела' && !graze.ach149 && graze.ach150,
     JSON.stringify(graze));
+  // a ranged foe's windup is heard: a hex gathers (castup) before it flies (cast), a bowstring is drawn (draw) before the arrow leaves it (loose)
+  const windup = await game(() => {
+    const S = window.__sr, out = {}, keep = ['castup', 'draw', 'cast', 'loose'];
+    for (const [map, type] of [['forest', 'shaman'], ['ruins', 'archer']]) {
+      const s = createGame(9, { map, god: true }), h = s.hero; s.spawnAcc = -1e9; s.enemies.length = 0;
+      const e = spawnEnemy(s, type, h.x + 70, h.y); e.actCd = 0;
+      const ev = [];
+      for (let i = 0; i < 150 && !ev.includes('cast') && !ev.includes('loose'); i++) { S.stepGame(s, 1 / 60, { x: 0, y: 0 }); ev.push(...s.events.splice(0).filter(x => keep.includes(x))); }
+      out[type] = ev.join();
+    }
+    return out;
+  });
+  check('замах стрелка слышен: шаман собирает заклятье перед броском, лучник натягивает тетиву перед выстрелом', windup.shaman === 'castup,cast' && windup.archer === 'draw,loose', JSON.stringify(windup));
   // the results roll up from zero and land on the run's numbers (level, foes beaten, gold)
   const roll = await game(async () => {
     const g = window.__sr.game, nums = () => [...document.querySelectorAll('#panel .roll')].map(b => +b.textContent);

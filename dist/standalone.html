@@ -5523,9 +5523,11 @@ function enemySystem(s, dt) {
           const ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
           const ax = h.x - ox, ay = h.y - oy, al = Math.hypot(ax, ay) || 1;
           s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false, arrow: !!R.arrow, by: e.type });
-          s.events.push('cast');
+          s.events.push(R.arrow ? 'loose' : 'cast');   // a bowstring's twang, or a hex flung
         }
-      } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
+      } else if (e.actCd <= 0 && d < R.keep * 1.6) {   // the windup is heard too: a shot is coming, step aside
+        e.state = 'cast'; e.stateT = R.windup; s.events.push(R.arrow ? 'draw' : 'castup');
+      }
     } else if (def.burrow) {
       [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {
@@ -11451,6 +11453,12 @@ function createAudio() {
     coin:    [60, () => tone(1320, 1760, 0.05, 'square', 0.025)],
     thorns:  [300, () => { tone(140, 260, 0.14, 'sawtooth', 0.02); }],
     cast:    [220, () => tone(420, 980, 0.12, 'sine', 0.025)],
+    // a ranged foe winds up (0.5–0.6 s before the shot): a hex gathers with a soft rising shimmer, a bowstring creaks
+    // as it is drawn. Quiet, and in the busy mix, so a few shamans read as a warning and not a drone
+    castup:  [260, () => { tone(260, 520, 0.42, 'sine', 0.012); tone(390, 780, 0.42, 'triangle', 0.006, 0.05); tone(1300, 2100, 0.3, 'sine', 0.004, 0.18); }],
+    draw:    [260, () => { tone(150, 185, 0.32, 'sawtooth', 0.006); tone(300, 370, 0.3, 'triangle', 0.007, 0.03); }],
+    // the arrow leaves the string: a low twang that drops, the string's buzz, and the swish of the shaft
+    loose:   [160, () => { tone(240, 120, 0.14, 'triangle', 0.03); tone(480, 260, 0.06, 'square', 0.006); tone(2600, 900, 0.09, 'sine', 0.008, 0.02); }],
     charge:  [250, () => { tone(160, 80, 0.22, 'sawtooth', 0.035); }],
     volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
@@ -11624,7 +11632,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['hit', 'kill', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['hit', 'kill', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns']);
   const WOBBLE = { hit: 0.07, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
