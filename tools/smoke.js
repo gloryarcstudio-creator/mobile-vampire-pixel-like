@@ -2316,6 +2316,36 @@ const META = {
       seen.start === 'run' && seen.up === 'guard' && seen.dusk === 'guard' && seen.down === 'dusk' && seen.back === 'guard', JSON.stringify(seen));
     await gctx.close();
   }
+  // Пороховая ночь (a trial): a fallen foe leaves a charge that bursts a moment later, hurting the hero standing in
+  // its ring and every foe in it
+  {
+    const pctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), pp = await pctx.newPage();
+    pp.on('pageerror', e => errors.push(e.message));
+    await pp.goto(PAGE);
+    await pp.evaluate(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify({ ...meta, map: 'forest', chal: ['powder'] })); }, META);
+    await pp.reload(); await pp.waitForTimeout(400);
+    await pp.click('#startBtn'); await pp.waitForTimeout(250);
+    const chip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="powder"]'); return c ? { on: c.classList.contains('on'), text: c.innerText.replace(/\s+/g, ' ') } : null; });
+    await pp.evaluate(() => document.querySelector('.pick').click()); await pp.waitForTimeout(500);
+    const boom = await pp.evaluate(async () => {
+      const S = window.__sr, g = S.game, h = g.hero, wait = ms => new Promise(r => setTimeout(r, ms));
+      S.CONFIG.omen.at = []; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9;
+      g.weapons.length = 0;   // only the burst may hurt the troll
+      for (const e of g.enemies) e.dead = true;
+      const foe = S.spawnEnemy(g, 'slime', h.x + 4, h.y), near = S.spawnEnemy(g, 'troll', h.x + 30, h.y);
+      const rng = g.rng; g.rng = () => 0;   // this foe surely leaves one
+      foe.hp = 0; foe.dead = true; S.killEnemy(g, foe);
+      g.rng = rng;
+      const charge = g.hazards.filter(z => z.kind === 'powder' && !z.dead).length;
+      h.iframes = 0; near.x = h.x + 18; near.y = h.y + 2; near.speed = 0; near.dmg = 0; const nh = near.hp;   // in the ring, not biting
+      await wait(1000);
+      return { trial: g.challenges.join(), charge, left: g.hazards.filter(z => z.kind === 'powder' && !z.dead).length, hurt: Math.round((g.hurtBy || {}).powder || 0), troll: Math.round(nh - near.hp) };
+    });
+    check('Пороховая ночь: павший враг оставляет заряд, он взрывается и ранит героя и врагов рядом',
+      chip && chip.on && /взрывается/.test(chip.text) && boom.trial === 'powder' && boom.charge === 1 && boom.left === 0 && boom.hurt > 0 && boom.troll > 0,
+      JSON.stringify({ chip, boom }));
+    await pctx.close();
+  }
   // a phone turned sideways: the level-up cards stand in one row, and every one of them is in sight without scrolling
   {
     const lctx = await browser.newContext({ ...devices['iPhone 13 landscape'], deviceScaleFactor: 1 }), lp = await lctx.newPage();

@@ -33,6 +33,11 @@ const CONFIG = {
   // Страж в ярости: wounded below `at` of its health, a map's guardian walks `speed` times faster and slams `every` times
   // as often (the wind-up stays as long, so the ring is as fair to read); its next slam may come after `soon` s
   guardRage: { at: 0.35, every: 0.65, speed: 1.3, soon: 0.8 },
+  // Пороховая ночь (a trial): a fallen foe's charge burns `fuse` s, then bursts in a ring of `r`: `dmg` to the hero
+  // standing in it, `foeDmg` (as a weapon's blow) to every foe in it, so a burst can finish the weak ones and set off the
+  // next charge. At foeDmg 25 the chains mowed the crowds down and the trial made the run easier (bot that steps out of
+  // the rings, forest 96: 84 wins against 76 without it); at 8 they only finish the wounded
+  powder: { fuse: 0.7, r: 14, dmg: 12, foeDmg: 8 },
   swarmEvery: 70,                                // seconds, ring of bats
   potionChance: 0.012,
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
@@ -899,5 +904,7 @@ const CHALLENGES = {
   // but a player who takes the evolution key early wins nearly as often as with four (57 vs 69, `mix --smart`)
   dark:   { name: 'Безлунье',         text: 'Ночь с первой минуты',              gold: 0.25, mods: { dark: 1 } },
   lone:   { name: 'Аскет',            text: 'Одно оружие, зато урон +30% и пятый предмет', gold: 0.35, mods: { weapons: 1, passives: 1, might: 0.3 } },
+  // `powder`: that share of fallen foes leave a lit charge that goes off CONFIG.powder.fuse s later (not guardians)
+  powder: { name: 'Пороховая ночь',   text: 'Каждый четвёртый враг взрывается после смерти', gold: 0.3, mods: { powder: 0.25 } },
 };
 const CHALLENGE_UNLOCK = 600;

@@ -1718,6 +1718,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
+    if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -1740,6 +1741,27 @@ function hazardSystem(s, dt) {
       }
     }
   }
+}
+
+// Пороховая ночь: a charge left by a fallen foe goes off. The hero in the ring is hurt, and every foe in it takes a
+// blow (crits and might as any weapon's), so a burst in a crowd can fell the next ones and set off their charges
+function powderBurst(s, z) {
+  const h = s.hero, P = CONFIG.powder;
+  if (h.iframes <= 0 && Math.hypot(h.x - z.x, h.y - z.y) < z.r + h.r) hurtHero(s, P.dmg, 'powder', z.x, z.y);
+  const src = s.dmgSrc; s.dmgSrc = null;
+  for (const e of s.enemies.slice()) {
+    if (e.dead || e.under || e.sleep) continue;
+    const dx = e.x - z.x, dy = e.y - z.y, d = Math.hypot(dx, dy);
+    if (d < z.r + e.r) damageEnemy(s, e, P.foeDmg, dx / (d || 1), dy / (d || 1), 60);
+  }
+  s.dmgSrc = src;
+  addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.2, c: '#ffb04a', t: 0, life: 0.4 });
+  addFx(s, { type: 'puff', x: z.x, y: z.y, r: z.r * 0.7, t: 0, life: 0.45 });
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2;
+    addFx(s, { type: 'spark', x: z.x, y: z.y - 2, vx: Math.cos(a) * 60, vy: Math.sin(a) * 40 - 25, c: i % 2 ? '#ffe890' : '#ff7a3a', t: 0, life: 0.35 });
+  }
+  s.events.push('powder');
 }
 
 function clearHazards(s, x, y, r) {
@@ -1893,6 +1915,8 @@ function killEnemy(s, e) {
     const a = s.rng() * Math.PI * 2, v = 20 + s.rng() * 50;
     addFx(s, { type: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, c: col, t: 0, life: 0.4 + s.rng() * 0.3 });
   }
+  const pw = chMod(s, 'powder', 0, (a, v) => Math.max(a, v));   // Пороховая ночь: some of the fallen leave a lit charge
+  if (pw > 0 && !e.boss && !e.swallowed && s.rng() < pw) s.hazards.push({ kind: 'powder', x: e.x, y: e.y, vx: 0, vy: 0, r: CONFIG.powder.r, dmg: 0, t: 0, life: CONFIG.powder.fuse });
   s.events.push('kill');
 }
 

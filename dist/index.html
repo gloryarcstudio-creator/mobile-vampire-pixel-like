@@ -399,7 +399,12 @@ h2.dead{color:var(--red)}
 @media (min-width:1100px) and (orientation:landscape){.panel.shrine{width:min(1040px,100%)}.slist{grid-template-columns:1fr 1fr 1fr}
   .bgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.crecs.heroes{grid-template-columns:repeat(8,minmax(0,1fr))}
   .split .maps{grid-template-columns:repeat(4,minmax(0,1fr))}.split .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .crecs{grid-template-columns:repeat(7,minmax(0,1fr))}.slist.chron{grid-template-columns:1fr 1fr}.cempty{grid-column:1/-1}}
+  .crecs{grid-template-columns:repeat(7,minmax(0,1fr))}.slist.chron{grid-template-columns:1fr 1fr}.cempty{grid-column:1/-1}
+  /* trials as one strip under maps and heroes: a seventh trial made a third row in the map column, past 720 px */
+  .split.trials{grid-template-areas:"map hero" "trial trial"}.split.trials .sleft{display:contents}
+  .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
+  .split.trials .chips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.split.trials .chip{grid-template-rows:auto 1fr auto}
+  .split.trials .hlist{max-height:calc(100vh - 354px)}}
 .hrow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px;box-shadow:inset 0 0 0 2px transparent}
 .hrow.sel{box-shadow:inset 0 0 0 2px var(--gold2)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}
@@ -477,6 +482,7 @@ h2.dead{color:var(--red)}
 .afar u{position:relative;display:block;text-align:center;text-decoration:none;font:8px/14px "Press Start 2P",monospace;color:#fff;text-shadow:0 1px 0 #000}
 .cont{margin:6px 0 2px;font-size:13px;color:var(--mute)}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.smap,.strial{display:contents}   /* run setup groups: plain flow, except on a wide screen (trials as one strip under maps and heroes) */
 .chip{display:grid;gap:3px;align-content:start;text-align:left;padding:7px 8px;border:3px solid var(--edge);background:var(--edge);box-shadow:inset 0 0 0 2px #3a2a66;color:var(--mute);font:inherit;cursor:pointer}
 .chip b{font:8px/1.4 "Press Start 2P",monospace;color:var(--ink)}
 .chip span{font-size:12px;line-height:1.25}
@@ -645,6 +651,11 @@ const CONFIG = {
   // Страж в ярости: wounded below `at` of its health, a map's guardian walks `speed` times faster and slams `every` times
   // as often (the wind-up stays as long, so the ring is as fair to read); its next slam may come after `soon` s
   guardRage: { at: 0.35, every: 0.65, speed: 1.3, soon: 0.8 },
+  // Пороховая ночь (a trial): a fallen foe's charge burns `fuse` s, then bursts in a ring of `r`: `dmg` to the hero
+  // standing in it, `foeDmg` (as a weapon's blow) to every foe in it, so a burst can finish the weak ones and set off the
+  // next charge. At foeDmg 25 the chains mowed the crowds down and the trial made the run easier (bot that steps out of
+  // the rings, forest 96: 84 wins against 76 without it); at 8 they only finish the wounded
+  powder: { fuse: 0.7, r: 14, dmg: 12, foeDmg: 8 },
   swarmEvery: 70,                                // seconds, ring of bats
   potionChance: 0.012,
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
@@ -1511,6 +1522,8 @@ const CHALLENGES = {
   // but a player who takes the evolution key early wins nearly as often as with four (57 vs 69, `mix --smart`)
   dark:   { name: 'Безлунье',         text: 'Ночь с первой минуты',              gold: 0.25, mods: { dark: 1 } },
   lone:   { name: 'Аскет',            text: 'Одно оружие, зато урон +30% и пятый предмет', gold: 0.35, mods: { weapons: 1, passives: 1, might: 0.3 } },
+  // `powder`: that share of fallen foes leave a lit charge that goes off CONFIG.powder.fuse s later (not guardians)
+  powder: { name: 'Пороховая ночь',   text: 'Каждый четвёртый враг взрывается после смерти', gold: 0.3, mods: { powder: 0.25 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -6738,6 +6751,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
+    if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -6760,6 +6774,27 @@ function hazardSystem(s, dt) {
       }
     }
   }
+}
+
+// Пороховая ночь: a charge left by a fallen foe goes off. The hero in the ring is hurt, and every foe in it takes a
+// blow (crits and might as any weapon's), so a burst in a crowd can fell the next ones and set off their charges
+function powderBurst(s, z) {
+  const h = s.hero, P = CONFIG.powder;
+  if (h.iframes <= 0 && Math.hypot(h.x - z.x, h.y - z.y) < z.r + h.r) hurtHero(s, P.dmg, 'powder', z.x, z.y);
+  const src = s.dmgSrc; s.dmgSrc = null;
+  for (const e of s.enemies.slice()) {
+    if (e.dead || e.under || e.sleep) continue;
+    const dx = e.x - z.x, dy = e.y - z.y, d = Math.hypot(dx, dy);
+    if (d < z.r + e.r) damageEnemy(s, e, P.foeDmg, dx / (d || 1), dy / (d || 1), 60);
+  }
+  s.dmgSrc = src;
+  addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.2, c: '#ffb04a', t: 0, life: 0.4 });
+  addFx(s, { type: 'puff', x: z.x, y: z.y, r: z.r * 0.7, t: 0, life: 0.45 });
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2;
+    addFx(s, { type: 'spark', x: z.x, y: z.y - 2, vx: Math.cos(a) * 60, vy: Math.sin(a) * 40 - 25, c: i % 2 ? '#ffe890' : '#ff7a3a', t: 0, life: 0.35 });
+  }
+  s.events.push('powder');
 }
 
 function clearHazards(s, x, y, r) {
@@ -6913,6 +6948,8 @@ function killEnemy(s, e) {
     const a = s.rng() * Math.PI * 2, v = 20 + s.rng() * 50;
     addFx(s, { type: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, c: col, t: 0, life: 0.4 + s.rng() * 0.3 });
   }
+  const pw = chMod(s, 'powder', 0, (a, v) => Math.max(a, v));   // Пороховая ночь: some of the fallen leave a lit charge
+  if (pw > 0 && !e.boss && !e.swallowed && s.rng() < pw) s.hazards.push({ kind: 'powder', x: e.x, y: e.y, vx: 0, vy: 0, r: CONFIG.powder.r, dmg: 0, t: 0, life: CONFIG.powder.fuse });
   s.events.push('kill');
 }
 
@@ -9539,6 +9576,23 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
+    // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'powder') continue;
+      const cx = X(z.x), cy = Y(z.y), R = z.r * PPU, k = Math.min(1, z.t / z.life);
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.fillStyle = `rgba(255,${Math.round(150 - 90 * k)},50,${(0.1 + 0.22 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R * (0.4 + 0.6 * k), R * 0.62 * (0.4 + 0.6 * k), 0, 0, Math.PI * 2); l.fill();
+      const lit = Math.floor(s.t * (8 + 22 * k)) % 2 === 0;
+      pxEllipse(l, cx, cy + 2, 4, 1.5, 'rgba(10,4,14,0.45)');   // its shadow
+      l.fillStyle = '#2a2230'; l.fillRect(cx - 3, cy - 4, 6, 5); l.fillRect(cx - 2, cy - 5, 4, 7);   // a round black charge
+      l.fillStyle = lit ? '#ff5a3a' : '#5a4a62'; l.fillRect(cx - 2, cy - 3, 1, 2);   // its glint blinks red as time runs out
+      l.fillStyle = '#8a6a4a'; l.fillRect(cx + 1, cy - 7, 1, 2);   // the fuse
+      l.fillStyle = lit ? '#ffffff' : '#ffd36a'; l.fillRect(cx + 1 + (lit ? 1 : 0), cy - 8 - (lit ? 1 : 0), 1, 1);   // and its spark
+      glow(cx + 1, cy - 8, 5, 'rgba(255,190,80,A)', 0.5);
+    }
+
     stepDeaths(s, fdt);
     drawMarks(X, Y, s);
     drawQuakes(X, Y, s);
@@ -10432,6 +10486,9 @@ function createRenderer(canvas) {
       } else if (z.kind === 'roots' && z.t < z.warn) {
         const k = Math.min(1, z.t / z.warn), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.6, '214,160,96', 0.2 + 0.45 * k, [3, 3], -s.t * 10);
+      } else if (z.kind === 'powder') {   // Пороховая ночь: where the charge will burst
+        const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
       }
     }
     if (s.cave) {
@@ -11632,6 +11689,8 @@ function createAudio() {
     rootmiss:[300, () => { tone(260, 120, 0.15, 'triangle', 0.016); }],
     unroot:  [300, () => { tone(180, 520, 0.12, 'sawtooth', 0.016); }],   // torn free
     wormwarn:[400, () => { tone(60, 110, 0.9, 'sawtooth', 0.035); tone(90, 70, 0.9, 'square', 0.015, 0.1); }],   // a rumble under the feet
+    // Пороховая ночь: a charge goes off, a dry crack and a short thump; in the busy mix, as they come in chains
+    powder:  [80,  () => { tone(240, 50, 0.2, 'square', 0.035); tone(1100, 140, 0.09, 'sawtooth', 0.012); tone(85, 40, 0.22, 'sine', 0.06); }],
     erupt:   [300, () => { tone(140, 40, 0.4, 'square', 0.06); tone(900, 200, 0.18, 'sawtooth', 0.025, 0.02); }],
     wormdive:[400, () => { tone(300, 80, 0.3, 'triangle', 0.03); }],
     mimic:   [300, () => { tone(140, 380, 0.22, 'sawtooth', 0.045); [0.05, 0.09, 0.13, 0.17].forEach(d => tone(1400, 900, 0.025, 'square', 0.014, d)); }],   // a snarl and a clatter of legs
@@ -11798,7 +11857,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['hit', 'crithit', 'kill', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns']);
   const WOBBLE = { hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -13139,14 +13198,14 @@ function showHeroes() {
   openPanel(`
     <h2>В бой</h2>
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
-    <div class="split"><div>
+    <div class="split${challengesOpen() ? ' trials' : ''}"><div class="sleft"><div class="smap">
     <p class="lbl">Карта</p>
     <div class="maps">${maps}</div>
-    <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}${mr && mr.runs ? `<span class="mrec">Лучшее <b>${fmt(mr.best)}</b> · побед <b>${mr.wins}</b> из ${mr.runs}</span>` : ''}</span>${MAPS[meta.map].desc}</p>
-    ${challengesOpen() ? `<p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
+    <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}${mr && mr.runs ? `<span class="mrec">Лучшее <b>${fmt(mr.best)}</b> · побед <b>${mr.wins}</b> из ${mr.runs}</span>` : ''}</span>${MAPS[meta.map].desc}</p></div>
+    ${challengesOpen() ? `<div class="strial"><p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
     <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
-      `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div>` : ''}
-    </div><div>
+      `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div></div>` : ''}
+    </div><div class="sright">
     <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
     </div></div>
@@ -13469,7 +13528,7 @@ function damageList() {
 
 // «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
 // marked (and kept in the list even if it took little). Map events have names and pictures of their own
-const HURT_SRC = { herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'] };
+const HURT_SRC = { herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -13481,6 +13540,7 @@ const HURT_TIP = {
   cavein: 'Свод рушится в тёмный круг под трещинами: беги из него сразу',
   funnel: 'Воронка жжёт в самой середине: держись её края',
   ember: 'Тлеющие пятна жгут, пока не погаснут: обходи их',
+  powder: 'Заряд взрывается через миг после смерти врага: отступи из красного круга',
   beetle: 'Огнежук сгорает в тлеющее пятно: не стой там, где он упал',
   tick: 'Клещи пьют здоровье, пока сидят на тебе: рывок стряхивает всех разом',
   boar: 'Вепрь бросается по красной дорожке: пока он дрожит, сойди с неё вбок',
@@ -13947,7 +14007,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, guardrage: 4, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   bossdown: ['Страж повержен! Забери сундук', 'good'],

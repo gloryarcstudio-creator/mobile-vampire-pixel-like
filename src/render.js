@@ -958,6 +958,23 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
+    // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'powder') continue;
+      const cx = X(z.x), cy = Y(z.y), R = z.r * PPU, k = Math.min(1, z.t / z.life);
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      l.fillStyle = `rgba(255,${Math.round(150 - 90 * k)},50,${(0.1 + 0.22 * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R * (0.4 + 0.6 * k), R * 0.62 * (0.4 + 0.6 * k), 0, 0, Math.PI * 2); l.fill();
+      const lit = Math.floor(s.t * (8 + 22 * k)) % 2 === 0;
+      pxEllipse(l, cx, cy + 2, 4, 1.5, 'rgba(10,4,14,0.45)');   // its shadow
+      l.fillStyle = '#2a2230'; l.fillRect(cx - 3, cy - 4, 6, 5); l.fillRect(cx - 2, cy - 5, 4, 7);   // a round black charge
+      l.fillStyle = lit ? '#ff5a3a' : '#5a4a62'; l.fillRect(cx - 2, cy - 3, 1, 2);   // its glint blinks red as time runs out
+      l.fillStyle = '#8a6a4a'; l.fillRect(cx + 1, cy - 7, 1, 2);   // the fuse
+      l.fillStyle = lit ? '#ffffff' : '#ffd36a'; l.fillRect(cx + 1 + (lit ? 1 : 0), cy - 8 - (lit ? 1 : 0), 1, 1);   // and its spark
+      glow(cx + 1, cy - 8, 5, 'rgba(255,190,80,A)', 0.5);
+    }
+
     stepDeaths(s, fdt);
     drawMarks(X, Y, s);
     drawQuakes(X, Y, s);
@@ -1851,6 +1868,9 @@ function createRenderer(canvas) {
       } else if (z.kind === 'roots' && z.t < z.warn) {
         const k = Math.min(1, z.t / z.warn), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.6, '214,160,96', 0.2 + 0.45 * k, [3, 3], -s.t * 10);
+      } else if (z.kind === 'powder') {   // Пороховая ночь: where the charge will burst
+        const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
       }
     }
     if (s.cave) {

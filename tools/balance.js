@@ -46,6 +46,11 @@ function fleeInput(S, s, altars, sidestep) {
     const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
     if (d < sl.r + 12) { fx += dx / d * 5; fy += dy / d * 5; }
   }
+  for (const z of s.hazards) {                              // step out of a charge's ring before it goes off (Пороховая ночь)
+    if (z.dead || z.kind !== 'powder') continue;
+    const dx = h.x - z.x, dy = h.y - z.y, d = Math.hypot(dx, dy) || 1;
+    if (d < z.r + 10) { fx += dx / d * 5; fy += dy / d * 5; }
+  }
   for (const e of s.enemies) {                              // step off the Dusk Lord's lane while he aims a rush
     if (e.state !== 'aim' || !S.ENEMIES[e.type].lord) continue;
     const px = h.x - e.x, py = h.y - e.y, along = px * e.cdx + py * e.cdy, side = py * e.cdx - px * e.cdy;
