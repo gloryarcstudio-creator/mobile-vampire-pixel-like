@@ -2207,6 +2207,30 @@ const META = {
       JSON.stringify({ before, ...shot }));
     await tctx.close();
   }
+  // the last minute before the Lord: as the clock runs past 14:00 a banner says so and the clock turns crimson; in the
+  // last ten seconds it beats each second; once the Lord has come it is plain again. A run reloaded after 14:00 gets no banner
+  {
+    const cctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), cp = await cctx.newPage();
+    cp.on('pageerror', e => errors.push(e.message));
+    await cp.goto(PAGE);
+    await cp.evaluate(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
+    await cp.reload(); await cp.waitForTimeout(400);
+    await cp.click('#startBtn'); await cp.waitForTimeout(250);
+    const go = await cp.$('.pick'); if (go) { await go.click(); await cp.waitForTimeout(500); }
+    const clk = await cp.evaluate(() => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = []; g.god = true; g.xpNext = 1e9; g.t = 839.6; return document.getElementById('timer').className; });
+    await cp.waitForTimeout(900);
+    const at14 = await cp.evaluate(() => ({ cls: document.getElementById('timer').className, banner: document.getElementById('banner').hidden ? '' : document.getElementById('banner').textContent }));
+    await cp.evaluate(() => { window.__sr.game.t = 894.8; });
+    await cp.waitForTimeout(400);
+    const last = await cp.evaluate(() => document.getElementById('timer').className);
+    await cp.evaluate(() => { window.__sr.game.t = 899.7; });
+    await cp.waitForTimeout(800);
+    const lord = await cp.evaluate(() => ({ fin: window.__sr.game.finale, cls: document.getElementById('timer').className }));
+    check('последняя минута до Владыки: баннер в 14:00, часы красные, последние 10 секунд бьются, с Владыкой часы обычные',
+      clk === '' && at14.cls === 'near' && at14.banner === 'Минута до Владыки сумерек' && /last near beat/.test(last) && lord.fin && lord.cls === '',
+      JSON.stringify({ clk, at14, last, lord }));
+    await cctx.close();
+  }
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();
   console.log(failed ? `\nНе прошло проверок: ${failed}` : '\nВсе проверки прошли');

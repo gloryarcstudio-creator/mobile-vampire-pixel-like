@@ -49,6 +49,11 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 @keyframes evoReady{from{box-shadow:inset 0 0 0 1px #b07cff,0 0 0 1px rgba(176,124,255,.5),0 0 2px 0 rgba(176,124,255,.4)}to{box-shadow:inset 0 0 0 2px #e8d2ff,0 0 0 1px #b07cff,0 0 11px 4px rgba(176,124,255,.95)}}
 @media (prefers-reduced-motion:reduce){.slot.new,.slot.up,.slot.up i,.slot.ready{animation:none}.slot.ready{box-shadow:inset 0 0 0 2px #e8d2ff,0 0 0 1px #b07cff,0 0 8px 3px rgba(176,124,255,.9)}}
 #timer{font:16px/1 "Press Start 2P",monospace;color:var(--ink);text-shadow:2px 2px 0 var(--edge);padding-top:4px}
+/* the last minute before the Lord: the clock turns crimson, and each of the last ten seconds it beats */
+#timer.near{color:#ff6a5a;text-shadow:2px 2px 0 #3a0c14}
+#timer.beat{animation:tbeat .45s steps(4) both}
+@keyframes tbeat{0%{transform:scale(1.4);color:#fff0d8}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#timer.beat{animation:none}}
 .mid{display:flex;flex-direction:column;align-items:center;gap:5px}
 #nightk{font:8px/1 "Press Start 2P",monospace;color:#ff8a9a;text-shadow:1px 1px 0 var(--edge);white-space:nowrap}
 #nightk.tick{animation:nightTick .9s steps(6)}
@@ -13683,6 +13688,7 @@ function updateHud() {
   if (near !== xpNearShown) { xpNearShown = near; $('xpbox').classList.toggle('near', near); }
   $('lvl').textContent = 'Ур. ' + g.level;
   $('timer').textContent = fmt(g.t);
+  lordClock(g);
   // Ночь крепнет: how much tougher the foes come than at the win, under the clock
   const nk = g.nightMin > 0 ? 'Ночь ×' + nightMul(g, 'hp').toFixed(1) : '';
   if (nk !== nightShown) { nightShown = nk; $('nightk').textContent = nk; $('nightk').hidden = !nk; }
@@ -13839,6 +13845,21 @@ let bannerTimer = 0, bannerHold = 0, bannerRank = 0, bannerWait = null, bannerWa
 const BANNER_RANK = { boss: 2, good: 1 };   // an alarm outranks good news, good news a plain word
 // a banner stays up at least 1.5 s before a lesser one takes its place: «Пробудился Каменный страж» used to give way
 // to «Звёздный осколок погас» within a second. The lesser one waits (the latest of them) and shows after
+// the last minute before the Lord: a banner as 14:00 strikes, the clock turns crimson, and in the last ten seconds it
+// beats once a second. Only a clock that runs past 14:00 raises the banner (a reload after it does not)
+let clockG = null, clockT = 0, clockMode = '', clockBeat = 0;
+function lordClock(g) {
+  const at = CONFIG.finale.at, left = at - g.t;
+  if (clockG !== g) { clockG = g; clockT = g.t; }
+  if (!g.finale && clockT < at - 60 && g.t >= at - 60 && mode === 'play') showBanner('Минута до Владыки сумерек', 'boss');
+  clockT = g.t;
+  const m = g.finale || g.over || left > 60 ? '' : left <= 10 ? 'last near' : 'near';
+  const el = $('timer');
+  if (m !== clockMode) { clockMode = m; el.className = m; }
+  const beat = m === 'last near' ? Math.ceil(left) : 0;
+  if (beat !== clockBeat) { clockBeat = beat; if (beat) { el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); } }
+}
+
 function showBanner(text, cls) {
   const b = $('banner'), now = performance.now(), rank = BANNER_RANK[cls] || 0;
   if (!b.hidden && now < bannerHold && rank < bannerRank) {
