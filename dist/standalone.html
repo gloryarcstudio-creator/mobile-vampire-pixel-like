@@ -8408,7 +8408,16 @@ function createRenderer(canvas) {
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
   let thumpAt = -1e9;
   function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
-  let beatAt = -1e9, danger = 0, fellAt = 0;
+  let beatAt = -1e9, danger = 0, fellAt = 0, heroHid = 0;   // heroHid: how far a crowd covers the hero (0..1, eased)
+  function heroBar(h, sx, sy) {   // the hero's health under his feet
+    const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
+    l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
+    l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
+    const throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
+    l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
+    l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+    if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
+  }
   // the fallen hero, turned onto his side about his feet; `k` 0..1 how far over he has toppled (it speeds up as he goes)
   function fallenHero(s, sx, sy, k) {
     const h = s.hero, hs = SP[heroSprite(s)][4], ang = k * k * Math.PI / 2;
@@ -8737,6 +8746,21 @@ function createRenderer(canvas) {
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
     return s;
+  }
+
+  // the hero's outline, for when a crowd closes over him: a 1-px warm ring round the sprite, nothing inside
+  const lineCache = new WeakMap();
+  function outlined(img) {
+    let c = lineCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width + 2; c.height = img.height + 2;
+      const g = c.getContext('2d');
+      for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(img, dx, dy);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff0b0'; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'destination-out'; g.drawImage(img, 1, 1);
+      lineCache.set(img, c);
+    }
+    return c;
   }
 
   // a crisp pixel ellipse, filled row by row
@@ -9666,6 +9690,7 @@ function createRenderer(canvas) {
     }
 
     // actors sorted by y
+    let seenHero = null;
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
@@ -9716,14 +9741,8 @@ function createRenderer(canvas) {
           l.fillStyle = '#e6f6ff';
           for (let k = 0; k < 3; k++) l.fillRect(Math.round(sx - 6 + ((s.t * 20 + k * 5) % 12)), Math.round(sy + 6 + ((k * 7 + Math.floor(s.t * 8)) % 6)), 1, 1);
         }
-        // hp bar
-        const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
-        l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
-        l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
-        const throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
-        l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
-        l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
-        if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
+        heroBar(h, sx, sy);
+        seenHero = { fr, sx, sy, blink };
         continue;
       }
       if (a.mound) {   // Обвал: the heap drops into place, lies there, and at the end sinks into the dust
@@ -10048,6 +10067,26 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
       }
     }
+
+    // a crowd in front of the hero (drawn after him, below his feet) hides him and his health: then he shows through
+    // it, half seen and ringed in warm light, his bar on top. It fades in and out, so a foe passing by doesn't flicker it
+    if (seenHero) {
+      const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
+      let over = 0;
+      for (let i = hi + 1; i < actors.length && over < 3; i++) {
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under) continue;
+        const ax = X(a.x), ay = Y(a.y);
+        if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
+        if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
+      }
+      heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Math.min(1, fdt * 9);
+      if (heroHid > 0.03) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
+        const name = heroSprite(s), list = SP[name], sp = list[fr % list.length], img = h.facing < 0 ? sp.f : sp.n;
+        if (!blink) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
+        l.globalAlpha = heroHid; l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1); l.globalAlpha = 1;
+      }
+      if (heroHid > 0.03) heroBar(h, sx, sy);
+    } else heroHid = 0;
 
     // snowballs rolling down their lanes, above the crowd they flatten
     for (const z of s.hazards) {

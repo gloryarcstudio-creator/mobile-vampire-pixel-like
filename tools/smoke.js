@@ -1673,6 +1673,23 @@ const META = {
   check('мало здоровья: бьётся сердце, чаще ближе к смерти, края наливаются красным; вылечился, и всё стихло', heart.slow >= 2 && heart.fast >= 2
     && heart.fastGap < heart.slowGap * 0.8 && heart.after === 0 && heart.red > heart.calm + 15 && heart.healed < heart.red - 15, JSON.stringify(heart));
 
+  // a crowd in front of the hero hides him: then he shows through it with a warm ring round him (and his health bar on top); alone again, it fades
+  const xray = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
+    const ring = () => { const x0 = Math.round(c.width * 0.4), d = c.getContext('2d').getImageData(x0, 0, Math.round(c.width * 0.2), c.height).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 255) < 14 && Math.abs(d[i + 1] - 240) < 14 && Math.abs(d[i + 2] - 176) < 14) n++; return n; };
+    const acc = g.spawnAcc, keep = g.weapons.slice(); g.spawnAcc = -1e9; g.weapons.length = 0; for (const e of g.enemies) e.dead = true;   // no blow knocks the crowd off him
+    await sleep(500); const clear = ring();
+    const crowd = [], spot = i => [h.x - 6 + (i % 3) * 6, h.y + 3 + Math.floor(i / 3) * 3];
+    for (let i = 0; i < 9; i++) { const e = S.spawnEnemy(g, 'troll', ...spot(i)); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6; crowd.push(e); }
+    const pin = setInterval(() => crowd.forEach((e, i) => { [e.x, e.y] = spot(i); e.kbx = e.kby = 0; }), 20);   // and they stay packed at his feet
+    await sleep(500); const hid = ring();
+    clearInterval(pin); for (const e of crowd) e.dead = true;
+    await sleep(600); const after = ring();
+    g.spawnAcc = acc; g.weapons.push(...keep);
+    return { clear, hid, after };
+  });
+  check('герой в толпе просвечивает сквозь неё с тёплым контуром, без толпы контур гаснет', xray.hid > xray.clear + 25 && xray.after < xray.clear + 8, JSON.stringify(xray));
   // a banner and a pop-up hang over the top edge: an arrow there (and its picture) steps down below them while they show, and back after
   const covered = await game(async () => {
     const g = window.__sr.game, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
