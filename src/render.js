@@ -1704,9 +1704,36 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     };
     const onScreen = (cx, cy, R) => cx > -R && cy > -R && cx < W + R && cy < H + R;
+    // and the lanes of the rushes about to come (a boar's or the Lord's charge, a yeti's ball, an angler's hook, a
+    // vulture's dive): their edges, the same way
+    const lane = (x0, y0, x1, y1, col, a, dash, off) => {
+      l.setLineDash(dash); l.lineDashOffset = off;
+      l.strokeStyle = `rgba(10,4,14,${(0.5 * a).toFixed(3)})`; l.lineWidth = 4;
+      l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+      l.strokeStyle = `rgba(${col},${a.toFixed(3)})`; l.lineWidth = 2;
+      l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+      l.setLineDash([]);
+    };
+    const edges = (ox, oy, ux, uy, from, len, half, col, a, dash, off) => {   // both sides of a lane running from (ox, oy) along (ux, uy)
+      for (const o of half ? [-half, half] : [0]) lane(ox + ux * from - uy * o, oy + uy * from + ux * o, ox + ux * len - uy * o, oy + uy * len + ux * o, col, a, dash, off);
+    };
     for (const e of s.enemies) {
       if (e.dead) continue;
       const d = ENEMIES[e.type];
+      if (e.state === 'windup' && d.charge && !d.charge.hop) {
+        const k = 1 - e.stateT / d.charge.windup, len = d.charge.speed * d.charge.dash * PPU, ex = X(e.x), ey = Y(e.y) + 5;
+        if (onScreen(ex, ey, len)) edges(ex, ey, e.cdx, e.cdy, 8, len, 0, '255,70,90', 0.3 + 0.5 * k, [3, 2], 0);
+      } else if (e.state === 'heave' && d.roll) {
+        const k = 1 - e.stateT / d.roll.windup, len = d.roll.lane * PPU, ex = X(e.x), ey = Y(e.y) + 5;
+        if (onScreen(ex, ey, len)) edges(ex, ey, e.cdx, e.cdy, 10, len, d.roll.r[1] * PPU * 0.8, '255,70,90', 0.3 + 0.5 * k, [3, 3], 0);
+      } else if (e.state === 'lure' && d.hook) {
+        const k = 1 - e.stateT / d.hook.windup, [lx, ly] = lureAt(e, d.hook), ex = X(lx), ey = Y(ly), len = d.hook.len * PPU;
+        if (onScreen(ex, ey, len)) edges(ex, ey, e.cdx, e.cdy, 6, len, 0, '255,70,90', 0.3 + 0.5 * k, [2, 3], 0);
+      } else if (e.state === 'aim' && (d.lord || d.dive)) {
+        const k = 1 - e.stateT / (d.lord ? d.lord.rush.windup : d.dive.aim), len = (d.lord ? d.lord.rush.len : e.diveLen) * PPU, ex = X(e.x), ey = Y(e.y) + 6;
+        const a = Math.atan2(e.cdy, e.cdx);
+        if (onScreen(ex, ey, len)) edges(ex, ey, Math.cos(a), Math.sin(a), 0, len, (e.r + h.r) * PPU, d.lord ? '255,90,120' : '255,170,80', 0.35 + 0.5 * k, [6, 4], -s.t * 30);
+      }
       if (e.state === 'slam' && d.slam) {
         const k = 1 - e.stateT / d.slam.windup, R = d.slam.r * PPU, cx = X(e.x), cy = Y(e.y) + 6;
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.7, '255,110,80', 0.4 + 0.5 * k, [5, 4], -s.t * 20);

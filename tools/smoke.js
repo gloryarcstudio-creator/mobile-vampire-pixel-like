@@ -1673,6 +1673,9 @@ const META = {
   check('мало здоровья: бьётся сердце, чаще ближе к смерти, края наливаются красным; вылечился, и всё стихло', heart.slow >= 2 && heart.fast >= 2
     && heart.fastGap < heart.slowGap * 0.8 && heart.after === 0 && heart.red > heart.calm + 15 && heart.healed < heart.red - 15, JSON.stringify(heart));
 
+  // the canvas checks below need a live field: no level or chest earned in between may open its cards (a stale canvas reads blank)
+  await game(() => { const g = window.__sr.game; g.xpNext = 1e9; g.pendingLevels = 0; g.pendingChests = 0; g.offer = null; g.gems.length = 0; g.pickups.length = 0;
+    if (!document.getElementById('overlay').hidden) resume(); });
   // a guardian's slam ring lies on the ground; with a crowd standing on it, its rim is drawn again over the foes
   const rims = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1693,6 +1696,28 @@ const META = {
     return { calm, winding };
   });
   check("кольцо удара стража видно и поверх толпы, стоящей на нём", rims.winding - rims.calm > 120, JSON.stringify(rims));
+  // a boar winding up its rush: the edges of its lane are drawn again over a crowd standing in it
+  const lanes = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
+    const red = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 150 && d[i + 2] < 120 && d[i] - d[i + 1] > 80) n++; return n; };
+    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext; g.spawnAcc = -1e9; g.weapons.length = 0; g.xpNext = 1e9; for (const e of g.enemies) e.dead = true;
+    const bx = h.x + 50, by = h.y - 45, boar = S.spawnEnemy(g, 'boar', bx, by); boar.dmg = 0; boar.hp = boar.maxHp = 1e7;
+    const crowd = [], at = [];
+    for (let i = 0; i < 16; i++) at.push([bx - 8 - i * 5.5, by + 3 + (i % 2) * 4]);
+    for (const [x, y] of at) { const e = S.spawnEnemy(g, 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); }
+    let wind = false, run = true;
+    const pin = () => { if (!run) return; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; });
+      boar.x = bx; boar.y = by; boar.kbx = boar.kby = 0; boar.cdx = -1; boar.cdy = 0;
+      if (wind) { boar.state = 'windup'; boar.stateT = 0.12; } else { boar.state = null; boar.actCd = 99; } requestAnimationFrame(pin); };
+    pin();
+    await sleep(400); const calm = red();
+    wind = true; await sleep(400); const winding = red();
+    run = false; boar.dead = true; for (const e of crowd) e.dead = true;
+    g.spawnAcc = acc; g.weapons.push(...keep); g.xpNext = xn;
+    return { calm, winding };
+  });
+  check('полоса рывка вепря видна и поверх толпы, стоящей на ней', lanes.winding - lanes.calm > 100, JSON.stringify(lanes));
   // a crowd in front of the hero hides him: then he shows through it with a warm ring round him (and his health bar on top); alone again, it fades
   const xray = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1709,7 +1734,7 @@ const META = {
     pin.stop(); for (const e of crowd) e.dead = true;
     await sleep(600); const after = ring();
     g.spawnAcc = acc; g.weapons.push(...keep); g.xpNext = xn;
-    return { clear, hid, after };
+    return { clear, hid, after, panel: !document.getElementById('overlay').hidden };
   });
   check('герой в толпе просвечивает сквозь неё с тёплым контуром, без толпы контур гаснет', xray.hid > xray.clear + 25 && xray.after < xray.clear + 8, JSON.stringify(xray));
   // a banner and a pop-up hang over the top edge: an arrow there (and its picture) steps down below them while they show, and back after
