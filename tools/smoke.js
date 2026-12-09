@@ -523,6 +523,30 @@ const META = {
     g.ticksShook = 8; g.chainsClean = 30; g.songsMissed = 10; checkAch(false); g.ticksShook = 0; [g.chainsClean, g.songsMissed] = keep;
     const ach = JSON.parse(localStorage.getItem('sr_meta')).ach || []; return ['shookTicks', 'headFirst', 'offKey'].filter(id => ach.includes(id)).join(); });
   check('достижения за уроки врагов: «Отряхнулся» (8 клещей), «С головы» (30 многоногов целиком), «Мимо нот» (10 песен мимо)', shookAch === 'shookTicks,headFirst,offKey', shookAch);
+  // the maps' own events count for their achievements (in states of their own, off screen): foes beaten while the bell
+  // tolls, a tide kept out of the mire (not one waded through), crystals picked up in a blizzard (counted live)
+  const evStats = await game(() => {
+    const S = window.__sr, step = s => S.stepGame(s, 1 / 60, { x: 0, y: 0 }), out = {};
+    const r = createGame(11, { map: 'ruins', god: true }); r.spawnAcc = -1e9; r.alarmT = r.t; step(r); out.alarmOn = r.alarmOn;
+    for (let i = 0; i < 5; i++) S.killEnemy(r, S.spawnEnemy(r, 'skeleton', r.hero.x + 60, r.hero.y + i * 12));
+    S.killEnemy(r, S.spawnEnemy(r, 'skeleton', r.hero.x + 60, r.hero.y - 20)); r.alarmEnd = r.t; step(r);
+    S.killEnemy(r, S.spawnEnemy(r, 'skeleton', r.hero.x + 60, r.hero.y - 40));   // after the bell: not counted
+    out.alarm = [r.alarms, r.alarmBest];
+    const m = createGame(12, { map: 'marsh', god: true }); m.spawnAcc = -1e9; m.tideT = m.t; step(m); step(m); m.tideEnd = m.t; step(m);
+    let pool = null; for (let i = -3; i <= 3 && !pool; i++) for (let j = -3; j <= 3 && !pool; j++) pool = S.bogPool(m, i, j);
+    m.tideT = m.t; step(m); m.hero.x = pool.x; m.hero.y = pool.y - S.CONFIG.bog.foot; step(m); step(m); out.wade = m.hero.wade; m.tideEnd = m.t; step(m);
+    out.tide = [m.tides, m.tidesDry];
+    const w = createGame(13, { map: 'pass', god: true }); w.spawnAcc = -1e9; w.windT = w.t; step(w);
+    for (let i = 0; i < 3; i++) w.gems.push({ x: w.hero.x, y: w.hero.y, v: 1, vx: 0, vy: 0, mag: true }); step(w);
+    out.windLive = runStats(w, {}).windBest; w.windEnd = w.t; step(w); out.wind = [w.winds, w.windBest];
+    const g = S.game, keep = [g.alarmBest, g.tidesDry, g.windBest];
+    g.alarmBest = 250; g.tidesDry = 3; g.windBest = 300; checkAch(false); [g.alarmBest, g.tidesDry, g.windBest] = keep;
+    const ach = JSON.parse(localStorage.getItem('sr_meta')).ach || []; out.ach = ['alarmReap', 'tideDry', 'windGems'].filter(id => ach.includes(id)).join();
+    return out;
+  });
+  check('события карт считаются для достижений: враги за набат, прилив без трясины, кристаллы за метель; «Под набат», «Сухие ноги», «По ветру»',
+    evStats.alarmOn && evStats.alarm.join() === '1,6' && evStats.wade && evStats.tide.join() === '2,1' && evStats.windLive === 3 && evStats.wind.join() === '1,3'
+      && evStats.ach === 'alarmReap,tideDry,windGems', JSON.stringify(evStats));
   // the XP bar: a picked crystal lights its leading edge for a moment; near the next level a light runs along it
   const xpBar = await game(() => {
     const g = window.__sr.game, xp = g.xp, ev = g.events.splice(0), tip = () => +getComputedStyle(document.getElementById('xptip')).opacity;
@@ -1774,7 +1798,7 @@ const META = {
     for (let i = 0; i < 25; i++) {
       ws.push(white()); for (const e of crowd) if (e.flash > 0) e.soft ? soft++ : hard++;
       const per = {}; for (const f of g.fx) if (f.type === 'num' && ids.has(f.foe)) per[f.foe] = (per[f.foe] || 0) + 1;
-      most = Math.max(most, ...Object.values(per), 0); crits += g.fx.filter(f => f.type === 'num' && f.crit).length;
+      most = Math.max(most, ...Object.values(per), 0); crits += g.fx.filter(f => f.type === 'num' && f.crit && crowd.some(e => Math.abs(f.x - e.x) < 1.5 && f.y < e.y - e.r - 1.5 && f.y > e.y - e.r - 17)).length;   // over a foe of the crowd, drifting up (a stray foe nearby may take a crit)
       await sleep(40);
     }
     const total = Math.max(0, ...g.fx.filter(f => f.tick && ids.has(f.foe)).map(f => f.v));

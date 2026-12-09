@@ -1352,6 +1352,10 @@ const ACHIEVEMENTS = {
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150 },
   starfall:  { name: 'Звездопад',        text: 'Подбери три звёздных осколка за один забег', stat: 'shards', goal: 3, gold: 150 },
   rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
+  // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
+  alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150 },
+  tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150 },
+  windGems:  { name: 'По ветру',         text: 'Подбери 300 кристаллов опыта за одну метель', stat: 'windBest', goal: 300,  gold: 120 },
   // the new foes' own lessons: shake the ticks off with a dash, step off a vulture's lane, keep out of the sentry's light
   shookTicks: { name: 'Отряхнулся',      text: 'Стряхни рывком 8 клещей за один забег',   stat: 'shook',      goal: 8,    gold: 100 },
   untouched: { name: 'Песчаный вихрь',   text: 'В Поющих песках продержись 10 минут, и пусть ни один гриф тебя не заденет', stat: 'untouched', goal: 600, gold: 150 },
@@ -4920,12 +4924,12 @@ function createGame(seed, opts = {}) {
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
-    alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0,   // Набат
+    alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
-    tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0,   // Прилив
-    windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0,   // Метель
+    tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
+    windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
@@ -5619,11 +5623,11 @@ function alarmSystem(s, dt) {
   const A = CONFIG.alarm;
   if (!s.alarmOn && s.t >= s.alarmT) {
     s.alarmT = s.t + A.every;
-    if (!(s.finale && !s.endless)) { s.alarmOn = true; s.alarmEnd = s.t + A.dur; s.tollT = s.t + A.toll; s.events.push('alarm'); }
+    if (!(s.finale && !s.endless)) { s.alarmOn = true; s.alarmEnd = s.t + A.dur; s.tollT = s.t + A.toll; s.alarmEv = 0; s.events.push('alarm'); }
   }
   let k = 0;
   if (s.alarmOn) {
-    if (s.t >= s.alarmEnd) { s.alarmOn = false; s.events.push('alarmend'); }
+    if (s.t >= s.alarmEnd) { s.alarmOn = false; s.alarms++; s.alarmBest = Math.max(s.alarmBest, s.alarmEv); s.events.push('alarmend'); }
     else {
       k = Math.max(0, Math.min(1, (s.t - (s.alarmEnd - A.dur)) / A.ramp, (s.alarmEnd - s.t) / A.ramp));
       if (s.t >= s.tollT) { s.tollT = s.t + A.toll; s.events.push('toll'); }
@@ -5683,7 +5687,7 @@ function tideSystem(s, dt) {
   if (!s.tideOn && s.t >= s.tideT) {
     s.tideT = s.t + T.every;
     if (!(s.finale && !s.endless)) {
-      s.tideOn = true; s.tideEnd = s.t + T.dur;
+      s.tideOn = true; s.tideEnd = s.t + T.dur; s.tideWet = !!h.wade;
       s.events.push('tide');
       if (!MAPS[s.mapId].bog) return;   // no mire here to rise from
       const B = CONFIG.bog, hx = Math.floor(h.x / B.cell), hy = Math.floor(h.y / B.cell), pools = [];
@@ -5702,8 +5706,8 @@ function tideSystem(s, dt) {
   }
   let k = 0;
   if (s.tideOn) {
-    if (s.t >= s.tideEnd) { s.tideOn = false; s.events.push('tideend'); }
-    else k = Math.max(0, Math.min(1, (s.t - (s.tideEnd - T.dur)) / T.ramp, (s.tideEnd - s.t) / T.ramp));
+    if (s.t >= s.tideEnd) { s.tideOn = false; s.tides++; if (!s.tideWet) s.tidesDry++; s.events.push('tideend'); }
+    else { k = Math.max(0, Math.min(1, (s.t - (s.tideEnd - T.dur)) / T.ramp, (s.tideEnd - s.t) / T.ramp)); if (h.wade) s.tideWet = true; }   // «Сухие ноги»
   }
   s.tide = k;
 }
@@ -5716,13 +5720,13 @@ function blizzardSystem(s, dt) {
   if (!s.windOn && s.t >= s.windT) {
     s.windT = s.t + B.every;
     if (!(s.finale && !s.endless)) {
-      s.windOn = true; s.windEnd = s.t + B.dur; s.windDir = s.rng() < 0.5 ? -1 : 1;
+      s.windOn = true; s.windEnd = s.t + B.dur; s.windDir = s.rng() < 0.5 ? -1 : 1; s.windEv = 0;
       s.events.push('blizzard');
     }
   }
   let k = 0;
   if (s.windOn) {
-    if (s.t >= s.windEnd) { s.windOn = false; s.events.push('blizzardend'); }
+    if (s.t >= s.windEnd) { s.windOn = false; s.winds++; s.windBest = Math.max(s.windBest, s.windEv); s.events.push('blizzardend'); }
     else k = Math.max(0, Math.min(1, (s.t - (s.windEnd - B.dur)) / B.ramp, (s.windEnd - s.t) / B.ramp));
   }
   s.wind = k * s.windDir;
@@ -6670,6 +6674,7 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (s.alarmOn) s.alarmEv++;   // «Под набат»
   if (s.omens.length) omenKill(s, e);
   if (e.trait) {
     if (!s.eliteKinds.includes(e.trait)) s.eliteKinds.push(e.trait);
@@ -7554,6 +7559,7 @@ function pickupSystem(s, dt) {
     if (pull(g)) {
       s.gems.splice(i, 1);
       gainXp(s, g.v * s.stats.growth);
+      if (s.windOn) s.windEv++;   // «По ветру»
       if (hasOmen(s, 'dew')) h.hp = Math.min(h.maxHp, h.hp + CONFIG.omen.dew.heal);   // Роса
       s.events.push('gem');
       const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
@@ -8204,10 +8210,11 @@ function loadRun(json) {
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
+  s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
   s.herdN = s.herdN || 0; s.herds = s.herds || 0; s.herdEv = s.herdEv || 0; s.herdBest = s.herdBest || 0; s.trampled = s.trampled || 0;
-  s.tideT = s.tideT ?? (MAPS[s.mapId].tide ? s.t + 30 : 1e9); s.tideOn = !!s.tideOn; s.tideEnd = s.tideEnd || 0; s.tide = s.tide || 0;
-  s.windT = s.windT ?? (MAPS[s.mapId].blizzard ? s.t + 30 : 1e9); s.windOn = !!s.windOn; s.windEnd = s.windEnd || 0; s.windDir = s.windDir || 1; s.wind = s.wind || 0;
+  s.tideT = s.tideT ?? (MAPS[s.mapId].tide ? s.t + 30 : 1e9); s.tideOn = !!s.tideOn; s.tideEnd = s.tideEnd || 0; s.tide = s.tide || 0; s.tides = s.tides || 0; s.tideWet = !!s.tideWet; s.tidesDry = s.tidesDry || 0;
+  s.windT = s.windT ?? (MAPS[s.mapId].blizzard ? s.t + 30 : 1e9); s.windOn = !!s.windOn; s.windEnd = s.windEnd || 0; s.windDir = s.windDir || 1; s.wind = s.wind || 0; s.winds = s.winds || 0; s.windEv = s.windEv || 0; s.windBest = s.windBest || 0;
   s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
@@ -8226,7 +8233,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
