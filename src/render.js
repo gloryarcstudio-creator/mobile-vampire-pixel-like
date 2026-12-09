@@ -12,6 +12,8 @@ function buildSprite(pixels) {
 
 // edge arrows to finds left off screen: the arrow's colour per pickup kind (the sprite of the same name sits beside it)
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
+// Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
+const LEADER_TELL = 1;
 const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff' };
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
 // two screens, gets an arrow ahead of every other find
@@ -1654,6 +1656,16 @@ function createRenderer(canvas) {
             const an = i / 8 * Math.PI * 2 + a.phase, d = (1 - k) * (T.r * PPU * 0.55) + 3;
             l.fillStyle = i % 2 ? '#ffffff' : '#ff9ad0';
             l.fillRect(Math.round(sx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.6), 2, 2);
+          }
+        } else if (tr === 'leader' && a.callCd > 0 && a.callCd < LEADER_TELL && !ice) {   // about to call its kin: green rings drawn in, the glow swelling
+          const k = 1 - a.callCd / LEADER_TELL, cy = top + dh / 2;
+          l.globalCompositeOperation = 'lighter'; glow(sx, cy, 18 + k * 12, 'rgba(154,240,108,A)', 0.2 + k * 0.4); l.globalCompositeOperation = 'source-over';
+          for (let j = 0; j < 2; j++) {   // two rings closing in on it, one after the other, brighter as they near
+            const q = (k * 2 + j * 0.5) % 1, R = dw * 1.7 * (1 - q) + dw * 0.5;
+            l.strokeStyle = `rgba(20,40,10,${(0.35 * q + 0.1).toFixed(2)})`; l.lineWidth = 3;
+            l.beginPath(); l.ellipse(sx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
+            l.strokeStyle = `rgba(170,250,120,${(0.3 + 0.6 * q).toFixed(2)})`; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(sx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
           }
         } else if (tr === 'volatile' && !ice) {   // sparks rising off it
           l.fillStyle = '#ffb24a';
