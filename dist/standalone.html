@@ -122,6 +122,17 @@ h2.dead{color:var(--red)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:58px;padding:6px 4px;font-size:10px}
 .row2 .btn.opt small{font:12px/1.1 system-ui,sans-serif;color:var(--mute)}
+/* Громкость: − pips + in a ghost box; .mute greys the pips while that sound is switched off */
+.vol{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;margin:10px 0 0;padding:5px 4px;border:3px solid var(--edge);background:var(--stone2);box-shadow:inset 0 -4px 0 var(--edge),inset 0 0 0 2px #4a3a7a}
+.vol small{font:12px/1.1 system-ui,sans-serif;color:var(--mute)}
+.vol span{display:flex;align-items:center;gap:7px}
+.vol .vb{width:34px;height:30px;padding:0;border:2px solid var(--edge);background:var(--stone);color:var(--ink);font:12px/1 "Press Start 2P",monospace;box-shadow:inset 0 -3px 0 var(--edge);cursor:pointer}
+.vol .vb:active{transform:translateY(1px)}
+.vol .vb:disabled{opacity:.35;cursor:default}
+.vol .vp{display:flex;gap:3px}
+.vol .vp i{width:8px;height:15px;background:#1c1434;box-shadow:inset 0 0 0 1px #4a3a7a}
+.vol .vp i.on{background:var(--gold);box-shadow:inset 0 -3px 0 var(--gold2)}
+.vol.mute .vp i.on{background:#6a5e8c;box-shadow:none}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .row3.tall .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 2px;min-height:68px;font-size:8px}
 .row3.tall .btn img{margin:0;width:24px;height:24px}
@@ -11148,12 +11159,18 @@ const mapMusic = (s, phase) => MUSIC[phase + '_' + s.mapId] ? phase + '_' + s.ma
 function createAudio() {
   let ctx = null, on = true, musicOn = true, vibeOn = true, bus = null, musicBus = null, noise = null;
   const last = {};
+  // Громкость: five steps for the sounds and five for the music, apart from the on/off switches (the loudest is how it
+  // always was). A step is a gain on a curve, so each one sounds about as much quieter as the one before (-3 to -9 dB)
+  const VOL_STEPS = 5, volGain = n => Math.pow(n / VOL_STEPS, 1.6);
+  let sfxLvl = VOL_STEPS, musLvl = VOL_STEPS;
   try { on = localStorage.getItem('sr_sound') !== '0'; musicOn = localStorage.getItem('sr_music') !== '0'; vibeOn = localStorage.getItem('sr_vibe') !== '0'; } catch (_) {}
+  const lvlOf = k => { try { const n = parseInt(localStorage.getItem(k), 10); return n >= 1 && n <= VOL_STEPS ? n : VOL_STEPS; } catch (_) { return VOL_STEPS; } };
+  sfxLvl = lvlOf('sr_sound_lvl'); musLvl = lvlOf('sr_music_lvl');
 
   function unlock() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ctx = null; return; }
-    bus = ctx.destination;
+    bus = ctx.createGain(); bus.gain.value = volGain(sfxLvl); bus.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(ctx.destination);
     noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = noise.getChannelData(0);
@@ -11279,7 +11296,7 @@ function createAudio() {
       nextT += sd; step = (step + 1) % (16 * T.bars.length);
     }
   }
-  function level() { return musicOn && !paused && track ? 0.7 : 0; }
+  function level() { return musicOn && !paused && track ? 0.7 * volGain(musLvl) : 0; }
   function fadeTo(v, sec) {
     if (!musicBus) return;
     const t = ctx.currentTime;
@@ -11543,6 +11560,21 @@ function createAudio() {
     fadeTo(level(), 0.25);
     return musicOn;
   }
+  // a volume step; moving it turns its sound on, if it was off
+  function setVolume(ch, n) {
+    n = Math.max(1, Math.min(VOL_STEPS, n));
+    if (ch === 'music') {
+      musLvl = n;
+      try { localStorage.setItem('sr_music_lvl', String(n)); } catch (_) {}
+      if (!musicOn) toggleMusic(); else fadeTo(level(), 0.15);
+      return n;
+    }
+    sfxLvl = n;
+    try { localStorage.setItem('sr_sound_lvl', String(n)); } catch (_) {}
+    if (!on) toggle();
+    if (bus) { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setValueAtTime(volGain(n), ctx.currentTime); }
+    return n;
+  }
   // short buzz on phones that support it (Android); has its own setting
   const lastBuzz = { t: 0 };
   const canVibe = typeof navigator !== 'undefined' && !!navigator.vibrate;
@@ -11570,8 +11602,9 @@ function createAudio() {
     rumble(ms);
   }
 
-  return { unlock, play, footfall, heartbeat, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; }, get mix() { return { ...mix }; },
-    get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; } };
+  return { unlock, play, footfall, heartbeat, toggle, toggleMusic, toggleVibe, setVolume, VOL_STEPS, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; }, get mix() { return { ...mix }; },
+    get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; },
+    get sfxLvl() { return sfxLvl; }, get musLvl() { return musLvl; }, get busGain() { return bus && bus.gain ? bus.gain.value : null; }, get musicGain() { return musicBus ? musicBus.gain.value : null; } };
 }
 // ---- title.js ----
 // title.js — the title scene over the main menu and the app icon. Browser glue, render only:
@@ -12152,8 +12185,34 @@ const soundLabel = () => 'Звук: ' + onOff(sfx.on);
 const musicLabel = () => 'Музыка: ' + onOff(sfx.musicOn);
 const vibeLabel = () => 'Вибрация: ' + onOff(sfx.vibeOn);
 function bindToggles() {
-  $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); };
-  $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); };
+  $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); volPaint(); };
+  $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); volPaint(); };
+  document.querySelectorAll('.vb').forEach(b => b.onclick = () => {
+    const ch = b.dataset.ch, now = ch === 'music' ? sfx.musLvl : sfx.sfxLvl;
+    sfx.unlock(); sfx.setVolume(ch, now + (+b.dataset.d));
+    $('soundBtn').textContent = soundLabel(); $('musicBtn').textContent = musicLabel();
+    volPaint();
+    if (ch === 'sfx') sfx.play('pick');   // a sample at the new loudness; the music is heard as it plays
+  });
+}
+// Громкость in the settings: − and + round five pips; while its sound is switched off the pips are grey
+const VOL_LABEL = { sfx: 'Громкость звуков', music: 'Громкость музыки' };
+function volBox(ch) {
+  const pips = Array.from({ length: sfx.VOL_STEPS }, () => '<i></i>').join('');
+  return `<div class="vol" data-ch="${ch}"><small>${VOL_LABEL[ch]}</small><span>` +
+    `<button class="vb" data-ch="${ch}" data-d="-1" data-opt="${ch}-" aria-label="Тише">-</button>` +
+    `<b class="vp" role="img">${pips}</b>` +
+    `<button class="vb" data-ch="${ch}" data-d="1" data-opt="${ch}+" aria-label="Громче">+</button></span></div>`;
+}
+function volPaint() {
+  document.querySelectorAll('.vol').forEach(v => {
+    const ch = v.dataset.ch, n = ch === 'music' ? sfx.musLvl : sfx.sfxLvl, live = ch === 'music' ? sfx.musicOn : sfx.on;
+    v.classList.toggle('mute', !live);
+    v.querySelectorAll('.vp i').forEach((p, i) => p.classList.toggle('on', i < n));
+    v.querySelector('.vp').setAttribute('aria-label', live ? Math.round(n / sfx.VOL_STEPS * 100) + '%' : 'выкл');
+    v.querySelector('[data-d="-1"]').disabled = n <= 1;
+    v.querySelector('[data-d="1"]').disabled = n >= sfx.VOL_STEPS && live;
+  });
 }
 
 // ---------- saved run: a phone may kill the tab while the game is in the background ----------
@@ -12574,6 +12633,7 @@ function showSettings(back) {
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
       <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
     </div>
+    <div class="row2">${volBox('sfx')}${volBox('music')}</div>
     ${sfx.canVibe || input.padSeen ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
     <p class="bsec">Управление</p>
     ${touchy() ? `<div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>` : ''}
@@ -12585,7 +12645,7 @@ function showSettings(back) {
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
   `, 'pause');
-  bindToggles();
+  bindToggles(); volPaint();
   document.querySelectorAll('.opt[data-opt]').forEach(b => b.onclick = () => {
     const k = b.dataset.opt;
     if (k === 'joy') opts.joy = opts.joy === 'follow' ? 'fixed' : 'follow';

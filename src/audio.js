@@ -87,12 +87,18 @@ const mapMusic = (s, phase) => MUSIC[phase + '_' + s.mapId] ? phase + '_' + s.ma
 function createAudio() {
   let ctx = null, on = true, musicOn = true, vibeOn = true, bus = null, musicBus = null, noise = null;
   const last = {};
+  // Громкость: five steps for the sounds and five for the music, apart from the on/off switches (the loudest is how it
+  // always was). A step is a gain on a curve, so each one sounds about as much quieter as the one before (-3 to -9 dB)
+  const VOL_STEPS = 5, volGain = n => Math.pow(n / VOL_STEPS, 1.6);
+  let sfxLvl = VOL_STEPS, musLvl = VOL_STEPS;
   try { on = localStorage.getItem('sr_sound') !== '0'; musicOn = localStorage.getItem('sr_music') !== '0'; vibeOn = localStorage.getItem('sr_vibe') !== '0'; } catch (_) {}
+  const lvlOf = k => { try { const n = parseInt(localStorage.getItem(k), 10); return n >= 1 && n <= VOL_STEPS ? n : VOL_STEPS; } catch (_) { return VOL_STEPS; } };
+  sfxLvl = lvlOf('sr_sound_lvl'); musLvl = lvlOf('sr_music_lvl');
 
   function unlock() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ctx = null; return; }
-    bus = ctx.destination;
+    bus = ctx.createGain(); bus.gain.value = volGain(sfxLvl); bus.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(ctx.destination);
     noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = noise.getChannelData(0);
@@ -218,7 +224,7 @@ function createAudio() {
       nextT += sd; step = (step + 1) % (16 * T.bars.length);
     }
   }
-  function level() { return musicOn && !paused && track ? 0.7 : 0; }
+  function level() { return musicOn && !paused && track ? 0.7 * volGain(musLvl) : 0; }
   function fadeTo(v, sec) {
     if (!musicBus) return;
     const t = ctx.currentTime;
@@ -482,6 +488,21 @@ function createAudio() {
     fadeTo(level(), 0.25);
     return musicOn;
   }
+  // a volume step; moving it turns its sound on, if it was off
+  function setVolume(ch, n) {
+    n = Math.max(1, Math.min(VOL_STEPS, n));
+    if (ch === 'music') {
+      musLvl = n;
+      try { localStorage.setItem('sr_music_lvl', String(n)); } catch (_) {}
+      if (!musicOn) toggleMusic(); else fadeTo(level(), 0.15);
+      return n;
+    }
+    sfxLvl = n;
+    try { localStorage.setItem('sr_sound_lvl', String(n)); } catch (_) {}
+    if (!on) toggle();
+    if (bus) { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setValueAtTime(volGain(n), ctx.currentTime); }
+    return n;
+  }
   // short buzz on phones that support it (Android); has its own setting
   const lastBuzz = { t: 0 };
   const canVibe = typeof navigator !== 'undefined' && !!navigator.vibrate;
@@ -509,6 +530,7 @@ function createAudio() {
     rumble(ms);
   }
 
-  return { unlock, play, footfall, heartbeat, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; }, get mix() { return { ...mix }; },
-    get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; } };
+  return { unlock, play, footfall, heartbeat, toggle, toggleMusic, toggleVibe, setVolume, VOL_STEPS, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; }, get mix() { return { ...mix }; },
+    get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; },
+    get sfxLvl() { return sfxLvl; }, get musLvl() { return musLvl; }, get busGain() { return bus && bus.gain ? bus.gain.value : null; }, get musicGain() { return musicBus ? musicBus.gain.value : null; } };
 }

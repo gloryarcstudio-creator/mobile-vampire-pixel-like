@@ -112,6 +112,20 @@ const META = {
   await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
   check('кнопку рывка можно перенести влево', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').dashLeft === true && document.getElementById('dashBtn').classList.contains('left')));
   await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);
+  // Громкость: two steps down make the music quieter (kept in sr_music_lvl, three pips lit); with the sounds switched off
+  // their pips go grey, and + turns them back on
+  await p.tap('.vb[data-opt="music-"]'); await wait(120); await p.tap('.vb[data-opt="music-"]'); await wait(350);
+  const vol = await game(() => { const a = window.__sr.sfx; return { lvl: a.musLvl, kept: localStorage.getItem('sr_music_lvl'),
+    pips: document.querySelectorAll('.vol[data-ch="music"] .vp i.on').length, gain: a.musicGain, sfx: a.sfxLvl, busGain: a.busGain }; });
+  await p.tap('#soundBtn'); await wait(150);
+  vol.greyed = await game(() => document.querySelector('.vol[data-ch="sfx"]').classList.contains('mute') && !window.__sr.sfx.on);
+  await p.tap('.vb[data-opt="sfx+"]'); await wait(150);
+  vol.back = await game(() => ({ on: window.__sr.sfx.on, lvl: window.__sr.sfx.sfxLvl, mute: document.querySelector('.vol[data-ch="sfx"]').classList.contains('mute'), label: document.getElementById('soundBtn').textContent }));
+  await p.tap('.vb[data-opt="music+"]'); await wait(120); await p.tap('.vb[data-opt="music+"]'); await wait(150);
+  vol.restored = await game(() => window.__sr.sfx.musLvl);
+  check('громкость музыки и звуков: шаги тише и громче, выбор сохраняется, «+» включает выключенный звук',
+    vol.lvl === 3 && vol.kept === '3' && vol.pips === 3 && vol.sfx === 5 && vol.busGain === 1 && (vol.gain === null || vol.gain < 0.7 * 0.5) &&
+    vol.greyed && vol.back.on && vol.back.lvl === 5 && !vol.back.mute && /вкл/.test(vol.back.label) && vol.restored === 5, JSON.stringify(vol));
   // Масштаб поля: a step bigger draws the field with bigger pixels (a smaller canvas, less world in view), kept in sr_opts;
   // two more taps (мельче: never below one screen pixel a pixel, then обычный) bring it back
   const cw0 = await game(() => document.querySelector('canvas').width);
@@ -1748,7 +1762,7 @@ const META = {
     const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
     const white = () => { const d = c.getContext('2d').getImageData(Math.round(c.width / 2 - 45), Math.round(c.height / 2 - 45), 90, 90).data; let n = 0;
       for (let i = 0; i < d.length; i += 4) if (d[i] > 245 && d[i + 1] > 245 && d[i + 2] > 245) n++; return n; };
-    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext, ifr = h.iframes; g.spawnAcc = -1e9; g.xpNext = 1e9; h.iframes = 1e9; for (const e of g.enemies) e.dead = true;
+    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext, ifr = h.iframes; g.spawnAcc = -1e9; g.xpNext = 1e9; h.iframes = 1e9; for (const e of g.enemies) e.dead = true; g.hazards = g.hazards.filter(z => z.kind !== 'snowball');   // a yeti's snowball still rolling would flatten the crowd (white, crits)
     g.weapons.length = 0; addWeapon(g, 'aura'); const w = g.weapons[0]; w.level = 5; w.st = weaponStats('aura', 5, 0);
     const hx = h.x, hy = h.y, crowd = [], at = [];
     for (let i = 0; i < 22; i++) { const a = i * 2.399, r = 13 + (i % 4) * 6; at.push([hx + Math.cos(a) * r, hy + Math.sin(a) * r * 0.8]); }
@@ -1773,7 +1787,7 @@ const META = {
   // the same for a thicket of thorns: a crowd standing in it is pricked twice a second, pale and with one number each
   const thicket = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, sleep = ms => new Promise(r => setTimeout(r, ms));
-    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext, ifr = h.iframes; g.spawnAcc = -1e9; g.xpNext = 1e9; h.iframes = 1e9; for (const e of g.enemies) e.dead = true;
+    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext, ifr = h.iframes; g.spawnAcc = -1e9; g.xpNext = 1e9; h.iframes = 1e9; for (const e of g.enemies) e.dead = true; g.hazards = g.hazards.filter(z => z.kind !== 'snowball');   // a yeti's snowball still rolling would flatten the crowd (white, crits)
     g.weapons.length = 0; addWeapon(g, 'thorns'); const w = g.weapons[0]; w.level = 5; w.st = weaponStats('thorns', 5, 0);
     const hx = h.x, hy = h.y, crowd = [], at = [];
     for (let i = 0; i < 22; i++) { const a = i * 2.399, r = 13 + (i % 4) * 8; at.push([hx + Math.cos(a) * r, hy + Math.sin(a) * r * 0.8]); }

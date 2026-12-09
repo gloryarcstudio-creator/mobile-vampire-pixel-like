@@ -310,8 +310,34 @@ const soundLabel = () => 'Звук: ' + onOff(sfx.on);
 const musicLabel = () => 'Музыка: ' + onOff(sfx.musicOn);
 const vibeLabel = () => 'Вибрация: ' + onOff(sfx.vibeOn);
 function bindToggles() {
-  $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); };
-  $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); };
+  $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); volPaint(); };
+  $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); volPaint(); };
+  document.querySelectorAll('.vb').forEach(b => b.onclick = () => {
+    const ch = b.dataset.ch, now = ch === 'music' ? sfx.musLvl : sfx.sfxLvl;
+    sfx.unlock(); sfx.setVolume(ch, now + (+b.dataset.d));
+    $('soundBtn').textContent = soundLabel(); $('musicBtn').textContent = musicLabel();
+    volPaint();
+    if (ch === 'sfx') sfx.play('pick');   // a sample at the new loudness; the music is heard as it plays
+  });
+}
+// Громкость in the settings: − and + round five pips; while its sound is switched off the pips are grey
+const VOL_LABEL = { sfx: 'Громкость звуков', music: 'Громкость музыки' };
+function volBox(ch) {
+  const pips = Array.from({ length: sfx.VOL_STEPS }, () => '<i></i>').join('');
+  return `<div class="vol" data-ch="${ch}"><small>${VOL_LABEL[ch]}</small><span>` +
+    `<button class="vb" data-ch="${ch}" data-d="-1" data-opt="${ch}-" aria-label="Тише">-</button>` +
+    `<b class="vp" role="img">${pips}</b>` +
+    `<button class="vb" data-ch="${ch}" data-d="1" data-opt="${ch}+" aria-label="Громче">+</button></span></div>`;
+}
+function volPaint() {
+  document.querySelectorAll('.vol').forEach(v => {
+    const ch = v.dataset.ch, n = ch === 'music' ? sfx.musLvl : sfx.sfxLvl, live = ch === 'music' ? sfx.musicOn : sfx.on;
+    v.classList.toggle('mute', !live);
+    v.querySelectorAll('.vp i').forEach((p, i) => p.classList.toggle('on', i < n));
+    v.querySelector('.vp').setAttribute('aria-label', live ? Math.round(n / sfx.VOL_STEPS * 100) + '%' : 'выкл');
+    v.querySelector('[data-d="-1"]').disabled = n <= 1;
+    v.querySelector('[data-d="1"]').disabled = n >= sfx.VOL_STEPS && live;
+  });
 }
 
 // ---------- saved run: a phone may kill the tab while the game is in the background ----------
@@ -732,6 +758,7 @@ function showSettings(back) {
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
       <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
     </div>
+    <div class="row2">${volBox('sfx')}${volBox('music')}</div>
     ${sfx.canVibe || input.padSeen ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
     <p class="bsec">Управление</p>
     ${touchy() ? `<div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>` : ''}
@@ -743,7 +770,7 @@ function showSettings(back) {
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
   `, 'pause');
-  bindToggles();
+  bindToggles(); volPaint();
   document.querySelectorAll('.opt[data-opt]').forEach(b => b.onclick = () => {
     const k = b.dataset.opt;
     if (k === 'joy') opts.joy = opts.joy === 'follow' ? 'fixed' : 'follow';
