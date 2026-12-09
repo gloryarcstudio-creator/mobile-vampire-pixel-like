@@ -1704,6 +1704,14 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     };
     const onScreen = (cx, cy, R) => cx > -R && cy > -R && cx < W + R && cy < H + R;
+    const arcRim = (cx, cy, r, a0, a1, col, a, dash, off) => {   // part of a ring (a song's sweep still to come)
+      l.setLineDash(dash); l.lineDashOffset = off;
+      l.strokeStyle = `rgba(10,4,14,${(0.5 * a).toFixed(3)})`; l.lineWidth = 4;
+      l.beginPath(); l.arc(cx, cy, r, a0, a1); l.stroke();
+      l.strokeStyle = `rgba(${col},${a.toFixed(3)})`; l.lineWidth = 2;
+      l.beginPath(); l.arc(cx, cy, r, a0, a1); l.stroke();
+      l.setLineDash([]);
+    };
     // and the lanes of the rushes about to come (a boar's or the Lord's charge, a yeti's ball, an angler's hook, a
     // vulture's dive): their edges, the same way
     const lane = (x0, y0, x1, y1, col, a, dash, off) => {
@@ -1743,6 +1751,15 @@ function createRenderer(canvas) {
       } else if (e.state === 'warn' && d.burrow) {
         const k = 1 - e.stateT / d.burrow.warn, R = d.burrow.r * PPU * (0.5 + 0.5 * k), cx = Math.round(X(e.wx)), cy = Math.round(Y(e.wy)) + 6;
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.55, k > 0.7 ? '255,232,144' : '255,122,36', 0.3 + 0.4 * k, [3, 3], -s.t * 16);
+      } else if (d.song && (e.state === 'wake' || e.state === 'sing') && !(s.freezeT > 0)) {
+        // a singing face: the sweep still to come, and where the song starts (waking) or both sides of the ray (singing)
+        const F = d.song, cx = X(e.x), cy = Y(e.y) + 4, len = F.len * PPU, end = e.ang0 + e.spin * F.sweep, wake = e.state === 'wake';
+        if (onScreen(cx, cy, len)) {
+          const k = wake ? 1 - e.stateT / F.wake : 1;
+          arcRim(cx, cy, len, Math.min(e.ang, end), Math.max(e.ang, end), '255,180,80', 0.35 + 0.35 * k, [3, 3], -s.t * 10 * e.spin);
+          for (const a of wake ? [e.ang] : [e.ang - F.w, e.ang + F.w])
+            lane(cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len, wake ? '255,236,160' : '255,196,80', wake ? 0.3 + 0.6 * k : 0.85, wake ? [] : [4, 3], -s.t * 40);
+        }
       }
     }
     for (const z of s.hazards) {
@@ -1758,6 +1775,14 @@ function createRenderer(canvas) {
     if (s.cave) {
       const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y);
       if (onScreen(cx, cy, R)) rim(cx, cy, R, R * C.squash, '222,204,255', (0.45 + 0.45 * k) * (0.55 + 0.45 * Math.sin(c.t * (6 + k * 22))), [5, 4], -s.t * 20);
+    }
+    if (s.herd && !s.herd.deer) {   // the stags' lane while they gather: its two edges, marching the way they will run
+      const g = s.herd, Hd = CONFIG.herd, cy = Math.round(Y(g.y)), hh = Math.round(Hd.half * PPU);
+      if (cy > -hh - 20 && cy < H + hh + 20) {
+        const k = Math.max(0, Math.min(1, 1 - (g.go - s.t) / Hd.warn)), march = Math.floor(s.t * 40) % 9;
+        const a = (0.55 + 0.4 * k) * (0.85 + 0.15 * Math.sin(s.t * (8 + k * 14)));
+        for (const y of [cy - hh + 1, cy + hh - 1]) lane(0, y, W, y, '232,224,255', a, [5, 4], g.dir > 0 ? -march : march);
+      }
     }
 
     // a crowd in front of the hero (drawn after him, below his feet) hides him and his health: then he shows through

@@ -1245,10 +1245,10 @@ const META = {
     b.x = h.x + g.view.w * 0.3; await wait(300); const growl = log.shakes.filter(a => a >= 3).length - quakeOut;
     await wait(900); const stepsIn = log.steps - stepsOut;
     b.dead = true; g.boss = keep; r.thump = th; r.shake = sh;
-    const ban = () => document.getElementById('banner').textContent;
+    const ban = () => document.getElementById('banner').textContent, finds = g.pickups.splice(0);   // no real find picked up meanwhile puts its own banner up
     showBanner('Пробудился Каменный страж', 'boss'); showBanner('Звёздный осколок погас', '');
     const held = ban(); await wait(1700); const later = ban();
-    document.getElementById('banner').hidden = true;
+    document.getElementById('banner').hidden = true; g.pickups.push(...finds);
     return { stepsOut, quakeOut, growl, stepsIn, held, later };
   });
   // an elite falls at its own size (chunks as big as it was drawn) and its crown pops off in its gift's colour
@@ -1718,6 +1718,29 @@ const META = {
     return { calm, winding };
   });
   check('полоса рывка вепря видна и поверх толпы, стоящей на ней', lanes.winding - lanes.calm > 100, JSON.stringify(lanes));
+  // a singing face waking: the line where its song will start is drawn again over a crowd standing on it
+  const song = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
+    const cream = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 180 && d[i + 2] > 100 && d[i + 2] < 190 && d[i] - d[i + 2] > 50) n++; return n; };
+    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext; g.spawnAcc = -1e9; g.weapons.length = 0; g.xpNext = 1e9; for (const e of g.enemies) e.dead = true;
+    const fx = h.x - 30, fy = h.y - 70, face = S.spawnEnemy(g, 'face', fx, fy); face.hp = face.maxHp = 1e7; face.dmg = 0;
+    const crowd = [], at = [];
+    for (let i = 0; i < 16; i++) at.push([fx + 10 + i * 4.5, fy + 2 + (i % 2) * 3]);
+    for (const [x, y] of at) { const e = S.spawnEnemy(g, 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); }
+    let wake = false, run = true;
+    const pin = () => { if (!run) return; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; });
+      face.x = fx; face.y = fy; face.spin = 1;   // the song line points away from the hero: he is never in it
+      if (wake) { face.state = 'wake'; face.stateT = 0.1; face.ang = face.ang0 = 0; } else { face.state = 'idle'; face.restT = 99; }
+      requestAnimationFrame(pin); };
+    pin();
+    await sleep(400); const calm = cream();
+    wake = true; await sleep(400); const waking = cream();
+    run = false; face.dead = true; for (const e of crowd) e.dead = true;
+    g.spawnAcc = acc; g.weapons.push(...keep); g.xpNext = xn;
+    return { calm, waking };
+  });
+  check('поющий лик просыпается: линия, откуда пойдёт песня, видна и поверх толпы', song.waking - song.calm > 120, JSON.stringify(song));
   // a crowd in front of the hero hides him: then he shows through it with a warm ring round him (and his health bar on top); alone again, it fades
   const xray = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1725,8 +1748,10 @@ const META = {
       for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 255) < 14 && Math.abs(d[i + 1] - 240) < 14 && Math.abs(d[i + 2] - 176) < 14) n++; return n; };
     const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext; g.spawnAcc = -1e9; g.weapons.length = 0; g.xpNext = 1e9; for (const e of g.enemies) e.dead = true;   // no blow knocks the crowd off him, no level opens cards
     await sleep(500); const clear = ring();
-    const hx = h.x, hy = h.y, crowd = [], spot = i => [hx - 6 + (i % 3) * 6, hy + 3 + Math.floor(i / 3) * 3];
-    for (let i = 0; i < 9; i++) { const e = S.spawnEnemy(g, 'troll', ...spot(i)); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6; crowd.push(e); }
+    // three skeletons at his feet, just far enough apart that they don't shove one another (a packed crowd jostles
+    // between the pin and the frame, more where it shares a grid cell: the check then failed only in some spots)
+    const hx = h.x, hy = h.y, crowd = [], offs = [[-5, 3], [5, 3], [0, 12]], spot = i => [hx + offs[i][0], hy + offs[i][1]];
+    for (let i = 0; i < 3; i++) { const e = S.spawnEnemy(g, 'skeleton', ...spot(i)); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6; crowd.push(e); }
     // they stay packed at his feet, and he stays put: every frame, or the crowd shoves him clear of it between pins
     let pinning = true; const pinF = () => { if (!pinning) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = spot(i); e.kbx = e.kby = 0; }); requestAnimationFrame(pinF); }; pinF();
     const pin = { stop: () => { pinning = false; } };
