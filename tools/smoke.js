@@ -449,6 +449,11 @@ const META = {
   });
   await game(() => document.getElementById('resumeBtn').click()); await wait(300);
   check('всплывашка при открытом окне не лезет ни на окно, ни на HUD', pop2.ok, JSON.stringify(pop2));
+  // the new foes' lessons pay: 8 ticks shaken off by a dash in a run is «Отряхнулся»
+  // (checked on the spot: no real time passes, so no gem or level-up lands in the checks after it)
+  const shookAch = await game(() => { const g = window.__sr.game; g.ticksShook = 8; checkAch(false); g.ticksShook = 0;
+    return (JSON.parse(localStorage.getItem('sr_meta')).ach || []).includes('shookTicks'); });
+  check('достижение «Отряхнулся»: 8 клещей, стряхнутых рывком за забег', shookAch);
   // Падающая звезда: it strikes past the edge of the view, hurts the foes there and leaves a shard; the shard taken is a
   // whole level (and a little healing); one left alone burns out. Everything goes back afterwards, the owed level too
   const fall = await game(() => {
@@ -972,7 +977,12 @@ const META = {
 
   // Огненный дождь: a shower begins on cue, marks fall around the hero, the banner names it, stones land
   // (no elites from here on: an elite falling mid-check would put its own banner over the one checked)
-  await game(() => { const g = window.__sr.game; g.nextElite = 1e9; for (const e of g.enemies) if (e.elite) e.dead = true; g.rainT = g.t; });
+  // and no level-up or chest pauses the field through the four events: gems the magnet draws in, a chest underfoot,
+  // or a level the real-time checks before have earned (its cards would hold the field still while the event is due)
+  await game(() => { const g = window.__sr.game; g.nextElite = 1e9; for (const e of g.enemies) if (e.elite) e.dead = true;
+    window.__evKeep = { xpNext: g.xpNext, finds: g.pickups.splice(0) }; g.xpNext = 1e9; g.pendingLevels = 0; g.pendingChests = 0; g.offer = null;
+    if (!document.getElementById('overlay').hidden) resume();
+    g.rainT = g.t; });
   await wait(700);
   const rain = await game(() => { const g = window.__sr.game;
     return { on: g.raining, marks: g.hazards.filter(z => z.kind === 'meteor').length, banner: document.getElementById('banner').textContent }; });
@@ -998,9 +1008,7 @@ const META = {
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
     window.__herdArms = g.weapons.splice(0);   // no blow knocks the slimes off the lane before the stags come
-    // and no level-up or chest pauses the field while we wait for them: gems the magnet draws in, a chest underfoot
-    // (a level or chest already owed from the checks before would open its panel a moment after the lane is marked)
-    window.__herdKeep = { xpNext: g.xpNext, finds: g.pickups.splice(0) }; g.xpNext = 1e9; g.pendingLevels = 0; g.pendingChests = 0; g.offer = null;
+    g.pendingLevels = 0; g.pendingChests = 0; g.offer = null;   // levels and chests stay held since the fire rain (see there)
     for (let i = 0; i < 4; i++) { const e = S.spawnEnemy(g, 'slime', h.x - 30 + i * 20, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; } });
   await wait(600);
   const lane = await game(() => { const g = window.__sr.game; return { marked: !!g.herd && !g.herd.deer, banner: document.getElementById('banner').textContent }; });
@@ -1011,7 +1019,7 @@ const META = {
       offer: !!g.offer, over: g.over, panel: !!document.querySelector('.panel:not(.hidden)'), slimes: g.enemies.filter(e => !e.dead && e.type === 'slime').map(e => [Math.round(e.x - h.x), Math.round(e.y - h.y)]),
       freeze: g.freezeT, proj: g.projectiles.length }; });
   await game(() => { const g = window.__sr.game; g.herd = null; g.herdLeft = 0; g.herdT = 1e9; g.weapons.push(...window.__herdArms);
-    g.xpNext = window.__herdKeep.xpNext; g.pickups.push(...window.__herdKeep.finds); });
+    g.xpNext = window.__evKeep.xpNext; g.pickups.push(...window.__evKeep.finds); });
   check('сумеречное стадо: полоса, бег, враги под копытами, баннер', lane.marked && trampled > 0 && /стадо/.test(lane.banner), JSON.stringify({ ...lane, trampled, herdWhy }));
 
   // Владыка сумерек: below 70% of his health he roars and starts to rush along a lane he marks first,
@@ -1480,7 +1488,8 @@ const META = {
       got: pick.kind === 'weapon' ? g.weapons.some(w => w.id === pick.id && w.level === pick.level) : pick.kind === 'passive' ? g.passives[pick.id] === pick.level : true }; }, pc.pick);
   check('геймпад: на новом уровне рамка на первой карточке, вниз и A берут вторую', pc.first === 'card0' && pc.down === 'card1' && !pc.after.offer && !pc.after.open && pc.after.got, JSON.stringify(pc));
   // the arrows and Enter on the results and in the menu; Esc goes back
-  await game(() => { const g = window.__sr.game; g.god = false; g.hero.hp = 0; window.__pad.connected = false; });
+  // (no regeneration either: a card picked above may have brought some, and it would lift the hero off 0 before the step checks for a fall)
+  await game(() => { const g = window.__sr.game; g.god = false; g.stats.regen = 0; g.hero.hp = 0; window.__pad.connected = false; });
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(150);
   const why = await game(() => { const g = window.__sr.game; return { again: !!document.getElementById('againBtn'), over: !!g.over, hp: Math.round(g.hero.hp), revives: g.stats.revives - g.revivesUsed, h2: (document.querySelector('#panel h2') || {}).textContent }; });   // said only when it misses
   await p.mouse.click(5, 5);   // a click hides the frame: the first arrow only shows it again
