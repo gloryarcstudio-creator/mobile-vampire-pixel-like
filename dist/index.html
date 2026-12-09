@@ -77,6 +77,22 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 @keyframes bannerIn{0%{opacity:0;transform:translateY(-8px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
 .xp.flash{animation:xpFlash .6s steps(6)}
 @keyframes xpFlash{0%,50%{box-shadow:0 0 0 2px #fff,0 0 12px 2px var(--gold)}100%{box-shadow:0 0 0 2px var(--gold2)}}
+/* a fresh run opens with the map's name over the field for a moment: difficulty above, hero and trials below. Between
+   the pop-ups (from 140 px down) and the hero; it never takes a touch */
+#intro{position:absolute;left:50%;top:max(26%,calc(env(safe-area-inset-top,0px) + 180px));transform:translateX(-50%);display:grid;justify-items:center;gap:6px;width:max-content;max-width:calc(100% - 24px);padding:12px 44px;background:radial-gradient(closest-side,rgba(18,10,28,.62),rgba(18,10,28,0));pointer-events:none;text-align:center;opacity:0}
+#intro i{display:flex;align-items:center;gap:4px;font:8px/1.5 "Press Start 2P",monospace;font-style:normal;color:var(--gold);text-shadow:1px 1px 0 #120a1c}
+#intro i img{width:12px;height:12px;image-rendering:pixelated}#intro i img.off{opacity:.3}
+#intro b{position:relative;font:16px/1.4 "Press Start 2P",monospace;font-weight:normal;color:var(--ink);text-shadow:2px 2px 0 #120a1c,-1px -1px 0 #120a1c,1px -1px 0 #120a1c,-1px 1px 0 #120a1c}
+#intro b::before,#intro b::after{content:"";position:absolute;top:calc(50% - 2px);width:18px;height:2px;background:var(--gold2);box-shadow:0 2px 0 #120a1c}
+#intro b::before{right:calc(100% + 10px)}#intro b::after{left:calc(100% + 10px)}
+#intro span{font-size:12px;line-height:1.3;color:var(--mute);text-shadow:1px 1px 0 #120a1c}
+#intro.show{animation:introIn 2.8s linear forwards}
+@keyframes introIn{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
+@keyframes introFade{0%{opacity:0}12%,78%{opacity:1}100%{opacity:0}}
+@media (min-width:760px) and (min-height:600px){#intro i{font-size:9px}#intro i img{width:14px;height:14px}#intro b{font-size:22px}#intro span{font-size:14px}}
+@media (max-width:420px){#intro{padding:12px 30px}#intro b{font-size:14px}}@media (max-width:360px){#intro b{font-size:13px}}
+@media (orientation:landscape) and (max-height:500px){#intro{top:20%;gap:4px;padding:8px 36px}#intro b{font-size:12px}#intro span{font-size:11px}}
+@media (prefers-reduced-motion:reduce){#intro.show{animation-name:introFade}}
 @media (prefers-reduced-motion:reduce){#banner.show,.xp.flash,#nightk.tick,.xp.near #xpfill,#gold.pop,#coinIcon.pop,.panel.over .dmg li>i,.stats .rec b{animation:none}}
 #perf{position:fixed;left:4px;bottom:4px;z-index:99;padding:3px 5px;background:rgba(0,0,0,.65);color:#9fe8ff;font:10px/1.3 monospace;pointer-events:none;max-width:calc(100% - 8px)}
 #dashBtn{-webkit-tap-highlight-color:transparent;outline:none;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:3px solid var(--edge);background:conic-gradient(rgba(8,5,18,.88) var(--cd,0deg),rgba(84,62,150,.88) 0);box-shadow:0 0 0 2px var(--gold2);pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;cursor:pointer}
@@ -609,6 +625,7 @@ h2.dead{color:var(--red)}
     <div id="banner" hidden></div>
     <button id="dashBtn" aria-label="Рывок"><img id="dashIcon" alt=""></button>
   </div>
+  <div id="intro" hidden></div>
   <div id="tip" hidden></div>
   <div id="overlay" hidden><div class="panel" id="panel"></div></div>
   <div id="toast" hidden></div>
@@ -12792,6 +12809,7 @@ function continueRun() {
   $('hud').hidden = false;
   updateHud();
   sfx.music(fieldMusic(game));
+  hideIntro();
   mode = 'play';
   showPause();   // a moment to get ready before the swarm moves again
 }
@@ -12801,6 +12819,7 @@ function showMenu() {
   ensureQuests();
   toasts.length = 0; $('toast').hidden = true;   // pop-ups left over from the run are on the results screen anyway
   sfx.music('menu'); sfx.pauseMusic(false);
+  hideIntro();
   $('hud').hidden = true; hudBand = ''; renderer.setOptions({ hudTop: 0, dashBox: null });
   const saved = savedRun();
   openPanel(`
@@ -13421,6 +13440,17 @@ function showHeroes() {
 }
 
 // o: a Вызов дня setup ({ seed, hero, map, challenges, daily, dailyBonus }); without it, the menu's choice
+// a fresh run opens with the map's name over the field for a moment (not «Продолжить»: that is no new night)
+let introT = 0;
+function showIntro(g) {
+  const el = $('intro'), m = MAPS[g.mapId] || MAPS.forest;
+  const chal = (g.challenges || []).map(id => CHALLENGES[id] && CHALLENGES[id].name).filter(Boolean);
+  el.innerHTML = `<i>${g.daily ? 'Вызов дня · ' : ''}Сложность ${skulls(m.difficulty)}</i><b>${m.name}</b><span>${HEROES[g.heroId].name}${chal.length ? ' · ' + chal.join(', ') : ''}</span>`;
+  el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(introT); introT = setTimeout(hideIntro, 2900);
+}
+function hideIntro() { clearTimeout(introT); $('intro').hidden = true; $('intro').classList.remove('show'); }
+
 function startGame(o) {
   sfx.unlock();
   abandonSavedRun();
@@ -13428,6 +13458,7 @@ function startGame(o) {
            : createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [], look: lookOn(meta.hero) ? 'alt' : null });
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
+  showIntro(game);
   input.reset();
   acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   $('banner').hidden = true; renderer.setOptions({ covers: [] });
@@ -14428,5 +14459,5 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, HEROES, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
 }</script>

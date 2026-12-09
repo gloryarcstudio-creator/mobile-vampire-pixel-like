@@ -2314,6 +2314,8 @@ const META = {
     const tr = () => gp.evaluate(() => window.__sr.musicTrack());
     const seen = { start: await tr() };
     const air = () => gp.evaluate(() => JSON.stringify(window.__sr.sfx.amb)), am = { start: await air() };   // Звуки карты, read along the way
+    const intro = () => gp.evaluate(() => { const e = document.getElementById('intro'); const g = window.__sr.game; return { on: !e.hidden && +getComputedStyle(e).opacity > 0, text: e.textContent, hero: g && e.textContent.includes(window.__sr.HEROES[g.heroId].name) }; });
+    const ttl = { start: await intro() };   // the map's name over the field as the run begins
     await gp.evaluate(() => { const g = window.__sr.game; g.god = true; window.__sr.CONFIG.omen.at = []; g.nextBoss = g.t; });
     await gp.waitForFunction(() => window.__sr.game.enemies.some(e => e.boss)); await gp.waitForTimeout(150);
     seen.up = await tr();
@@ -2342,7 +2344,7 @@ const META = {
     await gp.reload(); await gp.waitForTimeout(500);
     am.menu = await air();
     await gp.click('#contBtn'); await gp.waitForTimeout(300);
-    seen.back = await tr(); am.back = await air();
+    seen.back = await tr(); am.back = await air(); ttl.back = await intro();
     check('страж пробудился: своя музыка, пока он на поле, и после сумерек; пал, и вернулась тема карты; сохранённый забег тоже',
       seen.start === 'run' && seen.up === 'guard' && seen.dusk === 'guard' && seen.down === 'dusk' && seen.back === 'guard', JSON.stringify(seen));
     // Звуки карты: the forest's air from the first step, its dusk calls after dusk, quiet in the pause, none in the menu;
@@ -2358,10 +2360,13 @@ const META = {
     await gp.reload(); await gp.waitForTimeout(400);
     await gp.click('#startBtn'); await gp.waitForTimeout(250);
     await gp.evaluate(() => document.querySelector('.pick').click()); await gp.waitForTimeout(400); am.lifeOff = await air();
+    ttl.again = await intro(); await gp.waitForTimeout(3000); ttl.later = await intro();
     const A = k => JSON.parse(am[k] || 'null') || {};
     check('звуки карты: лес звучит с первого шага, в сумерках свои голоса, в паузе тихо, в меню и на итогах нет; выключается со звуком и с «Погодой и живностью»',
       A('start').map === 'forest' && !A('start').dusk && !A('start').paused && A('start').bed && A('dusk').dusk && A('pause').paused && am.menu === 'null'
       && A('back').map === 'forest' && A('back').paused && !A('resumed').paused && !A('mute').bed && A('unmute').bed && am.over === 'null' && am.lifeOff === 'null', JSON.stringify(am));
+    check('новый забег открывается названием карты (сложность, герой), оно гаснет само; «Продолжить» его не показывает',
+      ttl.start.on && /^Сложность.*Сумеречный лес/.test(ttl.start.text) && ttl.start.hero && ttl.again.on && !ttl.later.on && !ttl.back.on, JSON.stringify(ttl));
     await gctx.close();
   }
   // Пороховая ночь (a trial): a fallen foe leaves a charge that bursts a moment later, hurting the hero standing in

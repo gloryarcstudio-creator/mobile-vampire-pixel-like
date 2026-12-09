@@ -384,6 +384,7 @@ function continueRun() {
   $('hud').hidden = false;
   updateHud();
   sfx.music(fieldMusic(game));
+  hideIntro();
   mode = 'play';
   showPause();   // a moment to get ready before the swarm moves again
 }
@@ -393,6 +394,7 @@ function showMenu() {
   ensureQuests();
   toasts.length = 0; $('toast').hidden = true;   // pop-ups left over from the run are on the results screen anyway
   sfx.music('menu'); sfx.pauseMusic(false);
+  hideIntro();
   $('hud').hidden = true; hudBand = ''; renderer.setOptions({ hudTop: 0, dashBox: null });
   const saved = savedRun();
   openPanel(`
@@ -1013,6 +1015,17 @@ function showHeroes() {
 }
 
 // o: a Вызов дня setup ({ seed, hero, map, challenges, daily, dailyBonus }); without it, the menu's choice
+// a fresh run opens with the map's name over the field for a moment (not «Продолжить»: that is no new night)
+let introT = 0;
+function showIntro(g) {
+  const el = $('intro'), m = MAPS[g.mapId] || MAPS.forest;
+  const chal = (g.challenges || []).map(id => CHALLENGES[id] && CHALLENGES[id].name).filter(Boolean);
+  el.innerHTML = `<i>${g.daily ? 'Вызов дня · ' : ''}Сложность ${skulls(m.difficulty)}</i><b>${m.name}</b><span>${HEROES[g.heroId].name}${chal.length ? ' · ' + chal.join(', ') : ''}</span>`;
+  el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(introT); introT = setTimeout(hideIntro, 2900);
+}
+function hideIntro() { clearTimeout(introT); $('intro').hidden = true; $('intro').classList.remove('show'); }
+
 function startGame(o) {
   sfx.unlock();
   abandonSavedRun();
@@ -1020,6 +1033,7 @@ function startGame(o) {
            : createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [], look: lookOn(meta.hero) ? 'alt' : null });
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
+  showIntro(game);
   input.reset();
   acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   $('banner').hidden = true; renderer.setOptions({ covers: [] });
@@ -2020,4 +2034,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, HEROES, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
