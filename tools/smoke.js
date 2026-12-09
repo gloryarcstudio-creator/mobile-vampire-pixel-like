@@ -1770,6 +1770,27 @@ const META = {
   });
   check('толпа в святом пламени бледнеет от тиков, а не вспыхивает белым облаком', flame.soft > 20 && flame.hard === 0 && flame.max - flame.min < 1200, JSON.stringify(flame));
   check('тики пламени копятся в одно число над врагом: не больше одного числа на врага, без больших чисел двойного удара', flame.most === 1 && flame.crits === 0 && flame.total > 60, JSON.stringify(flame));
+  // the same for a thicket of thorns: a crowd standing in it is pricked twice a second, pale and with one number each
+  const thicket = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, sleep = ms => new Promise(r => setTimeout(r, ms));
+    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext, ifr = h.iframes; g.spawnAcc = -1e9; g.xpNext = 1e9; h.iframes = 1e9; for (const e of g.enemies) e.dead = true;
+    g.weapons.length = 0; addWeapon(g, 'thorns'); const w = g.weapons[0]; w.level = 5; w.st = weaponStats('thorns', 5, 0);
+    const hx = h.x, hy = h.y, crowd = [], at = [];
+    for (let i = 0; i < 22; i++) { const a = i * 2.399, r = 13 + (i % 4) * 8; at.push([hx + Math.cos(a) * r, hy + Math.sin(a) * r * 0.8]); }
+    at.forEach(([x, y], i) => { const e = S.spawnEnemy(g, i % 3 ? 'skeleton' : 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); });
+    let run = true; const pin = () => { if (!run) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; }); requestAnimationFrame(pin); }; pin();
+    await sleep(2000);
+    const ids = new Set(crowd.map(e => e.id)); let soft = 0, hard = 0, most = 0;
+    for (let i = 0; i < 20; i++) {
+      for (const e of crowd) if (e.flash > 0) e.soft ? soft++ : hard++;
+      const per = {}; for (const f of g.fx) if (f.type === 'num' && ids.has(f.foe)) per[f.foe] = (per[f.foe] || 0) + 1;
+      most = Math.max(most, ...Object.values(per), 0); await sleep(50);
+    }
+    run = false; for (const e of crowd) e.dead = true; g.projectiles = g.projectiles.filter(q => q.kind !== 'thorn');
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; g.xpNext = xn; h.iframes = ifr;
+    return { soft, hard, most };
+  });
+  check('тернии колют толпу бледно и одним числом на врага', thicket.soft > 10 && thicket.hard === 0 && thicket.most === 1, JSON.stringify(thicket));
   // a crowd in front of the hero hides him: then he shows through it with a warm ring round him (and his health bar on top); alone again, it fades
   const xray = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));

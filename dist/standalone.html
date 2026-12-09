@@ -7372,7 +7372,7 @@ function starStep(s, p, dt) {
     if (e.under || e.stepCd > 0) return;
     e.stepCd = p.tick;
     if (p.slow && !e.prop) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'star'; }
-    damageEnemy(s, e, p.dmg, 0, 0, 0);
+    s.softHit = true; damageEnemy(s, e, p.dmg, 0, 0, 0); s.softHit = false;   // a sting of the trail: a scorch, like the flame's tick
   });
 }
 
@@ -7484,7 +7484,9 @@ function projectileSystem(s, dt) {
         const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
         if (p.root) { e.slowT = Math.max(e.slowT || 0, p.root); e.slowBy = 'root'; }
         if (p.leech && !(s.t - (p.leechT ?? -1) < 0.4)) { p.leechT = s.t; h.hp = Math.min(h.maxHp, h.hp + p.leech); }
+        s.softHit = p.kind === 'thorn';   // a thicket pricks whoever stands in it twice a second: a scorch; a spinning blade is a blow
         damageEnemy(s, e, p.dmg, (e.x - h.x) / d, (e.y - h.y) / d, p.kb);
+        s.softHit = false;
         return;
       }
       if (p.hit.has(e.id) || p.pierce <= 0) return;
