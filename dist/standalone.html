@@ -11546,11 +11546,13 @@ function createAudio() {
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ctx = null; return; }
     bus = ctx.createGain(); bus.gain.value = volGain(sfxLvl); bus.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(ctx.destination);
+    ambBus = ctx.createGain(); ambBus.gain.value = ambPaused ? 0 : 1; ambBus.connect(bus);
     noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     setInterval(schedule, 30);
     if (track) startTrack(track);
+    if (amb) { ambBuild(); ambReset(); }
   }
 
   function tone(f0, f1, dur, type, vol, delay = 0, out = bus) {
@@ -11589,6 +11591,146 @@ function createAudio() {
       tone(110 - k * 12, 45, 0.08, 'sine', v, t + k * 0.075);
       tone(420, 180, 0.025, 'triangle', v * 0.25, t + k * 0.075);
     }
+  }
+
+  // ---------- ambience: each map's own air, very quiet under the fight ----------
+  // A bed (looped noise through a filter, slowly swelling; the wind's pitch wanders too) and, every few seconds, a
+  // creature or a drip: birds by day and crickets and an owl at dusk in the forest, gusts and ice cracking on the pass,
+  // embers on the ash, frogs and plops in the mire (more frogs at dusk), crows and a chain over the ruins, drips in the
+  // mines, sand hissing and a far hum on the dunes. Through the sounds' bus (their volume and switch); the game pauses
+  // it and stops it in the menu and on the results. bed: [filter, Hz, level, wind]; calls: [name, every min, max s]
+  const AMB = {
+    forest: { bed: ['lowpass', 700, 0.021], day: [['birds', 2.5, 6]], dusk: [['crickets', 0.7, 1.8], ['owl', 10, 20]] },
+    pass:   { bed: ['bandpass', 600, 0.03, 1], day: [['gust', 6, 13], ['crack', 8, 18]] },
+    ash:    { bed: ['lowpass', 160, 0.042], day: [['crackle', 1.2, 3.5], ['boom', 14, 26]] },
+    marsh:  { bed: ['lowpass', 450, 0.028], day: [['plop', 2, 5], ['frog', 4, 9]], dusk: [['frog', 1.4, 3.5], ['plop', 3, 6]] },
+    ruins:  { bed: ['bandpass', 320, 0.045, 1], day: [['crow', 7, 15], ['clink', 9, 20]] },
+    mines:  { bed: ['lowpass', 110, 0.048], day: [['drip', 1.5, 4], ['pebbles', 10, 20]] },
+    dunes:  { bed: ['highpass', 2600, 0.005, 1], day: [['sand', 5, 10], ['hum', 14, 26]] },
+  };
+  let amb = null, ambDusk = false, ambPaused = false, ambBus = null, ambBed = null, ambNoise = null, ambNext = {};
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function ambBuf() {   // three seconds of noise: the half-second one would be heard looping under a quiet wind
+    if (ambNoise && ambNoise.sampleRate === ctx.sampleRate && ambNoise._ctx === ctx) return ambNoise;
+    ambNoise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 3), ctx.sampleRate); ambNoise._ctx = ctx;
+    const d = ambNoise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return ambNoise;
+  }
+  function hiss(d, dur, type, f, vol, q = 1, attack = 0) {   // a breath of filtered noise `d` s from now
+    const t = ctx.currentTime + d, src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = ambBuf(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    g.gain.setValueAtTime(attack ? 0.0001 : vol, t);
+    if (attack) g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(fl).connect(g).connect(ambBus); src.start(t, Math.random() * 2); src.stop(t + dur + 0.05);
+  }
+  function hum(d, f, dur, vol) {   // a soft tone that swells in and out
+    const t = ctx.currentTime + d, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.99, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ambBus); o.start(t); o.stop(t + dur + 0.05);
+  }
+  const at = (d, f0, f1, dur, type, vol) => tone(f0, f1, dur, type, vol, d, ambBus);
+  const CALLS = {
+    birds: d => { const n = 2 + Math.floor(Math.random() * 3), f = rnd(2600, 3600);
+      for (let i = 0; i < n; i++) at(d + i * 0.12, f * (1 + i * 0.04), f * 1.25, 0.06, 'sine', 0.012); },
+    crickets: d => { const f = rnd(4200, 4700);
+      for (let k = 0; k < 2; k++) for (let i = 0; i < 3; i++) at(d + k * 0.32 + i * 0.045, f, f * 0.98, 0.022, 'sine', 0.006); },
+    owl: d => { at(d, 400, 380, 0.3, 'triangle', 0.016); at(d + 0.5, 400, 370, 0.22, 'triangle', 0.012); at(d + 0.78, 400, 360, 0.4, 'triangle', 0.012); },
+    gust: d => { const dur = rnd(1.8, 3); hiss(d, dur, 'bandpass', rnd(700, 1100), 0.05, 4, dur * 0.4); },
+    crack: d => { hiss(d, 0.04, 'highpass', 3000, 0.012); at(d + 0.01, 2500, 2380, 0.3, 'sine', 0.005); },
+    crackle: d => { const n = 3 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < n; i++) hiss(d + rnd(0, 0.5), 0.012, 'highpass', rnd(2000, 4000), rnd(0.008, 0.02)); },
+    boom: d => { at(d, 58, 34, 1.1, 'sine', 0.022); hiss(d, 1, 'lowpass', 220, 0.015, 0.7, 0.08); },
+    plop: d => { at(d, rnd(650, 1000), 240, 0.08, 'sine', 0.014); },
+    frog: d => { const f = rnd(110, 170), n = 4 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) { at(d + i * 0.055, f, f * 0.9, 0.04, 'square', 0.0045); at(d + i * 0.055, f * 2, f * 1.8, 0.03, 'sine', 0.006); } },
+    crow: d => { for (const o of [0, 0.32]) { at(d + o, 760, 540, 0.17, 'sawtooth', 0.005); hiss(d + o, 0.17, 'bandpass', 1300, 0.02, 3); } },
+    clink: d => { at(d, 2300, 2260, 0.14, 'triangle', 0.006); at(d + 0.09, 2650, 2600, 0.12, 'triangle', 0.005); },
+    drip: d => { const f = rnd(1300, 1800); at(d, f, f * 0.33, 0.07, 'sine', 0.016); at(d + 0.27, f, f * 0.33, 0.07, 'sine', 0.005); },
+    pebbles: d => { const n = 4 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < n; i++) hiss(d + i * 0.07 + rnd(0, 0.04), 0.015, 'bandpass', rnd(1500, 3200), 0.035 * (1 - i / (n + 2)), 2); },
+    sand: d => { const dur = rnd(1.5, 2.6); hiss(d, dur, 'highpass', rnd(3000, 4500), 0.012, 0.7, dur * 0.45); },
+    hum: d => { const f = rnd(200, 240); hum(d, f, 2.6, 0.007); hum(d + 0.35, f * 1.5, 2.3, 0.005); },
+  };
+  function bedStart(B) {
+    const t = ctx.currentTime, src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), sw = ctx.createGain(), fade = ctx.createGain();
+    src.buffer = ambBuf(); src.loop = true;
+    fl.type = B[0]; fl.frequency.value = B[1]; fl.Q.value = B[0] === 'bandpass' ? 2 : 0.7;
+    sw.gain.value = B[2];
+    const lfo = ctx.createOscillator(), lg = ctx.createGain();   // the bed breathes, slower than a phrase of the music
+    lfo.frequency.value = rnd(0.06, 0.11); lg.gain.value = B[2] * 0.45; lfo.connect(lg).connect(sw.gain);
+    const nodes = [src, lfo];
+    if (B[3]) {   // wind: its pitch wanders too
+      const l2 = ctx.createOscillator(), g2 = ctx.createGain();
+      l2.frequency.value = rnd(0.04, 0.08); g2.gain.value = B[1] * 0.4; l2.connect(g2).connect(fl.frequency); nodes.push(l2);
+    }
+    fade.gain.setValueAtTime(0.0001, t); fade.gain.exponentialRampToValueAtTime(1, t + 1.5);
+    src.connect(fl).connect(sw).connect(fade).connect(ambBus);
+    for (const n of nodes) n.start(t, n === src ? Math.random() * 2 : 0);
+    return { nodes, fade };
+  }
+  function bedStop(b, sec = 1) {
+    if (!b) return;
+    const t = ctx.currentTime;
+    b.fade.gain.cancelScheduledValues(t); b.fade.gain.setValueAtTime(Math.max(0.0001, b.fade.gain.value), t);
+    b.fade.gain.exponentialRampToValueAtTime(0.0001, t + sec);
+    for (const n of b.nodes) n.stop(t + sec + 0.05);
+  }
+  function ambCalls() { const A = AMB[amb]; return A ? (ambDusk && A.dusk) || A.day : []; }
+  function ambReset() {   // the calls start spread out, not all at once
+    ambNext = {};
+    const now = ctx ? ctx.currentTime : 0;
+    for (const [k, a, b] of ambCalls()) ambNext[k] = now + rnd(a * 0.5, b);
+  }
+  function ambBuild() {   // the bed for the current map, if it should sound now
+    bedStop(ambBed); ambBed = null;
+    if (ctx && amb && on && AMB[amb]) ambBed = bedStart(AMB[amb].bed);
+  }
+  function ambTick() {
+    if (!ctx || !amb || !on || ambPaused || !AMB[amb]) return;
+    const now = ctx.currentTime;
+    for (const [k, a, b] of ambCalls()) {
+      if (ambNext[k] === undefined) ambNext[k] = now + rnd(a, b);
+      if (now >= ambNext[k]) { if (now - ambNext[k] < 0.5) CALLS[k](0.02); ambNext[k] = now + rnd(a, b); }   // (none piled up while the tab slept)
+    }
+  }
+  function ambience(name, dusk) {
+    name = name || null; dusk = !!dusk;
+    if (name === amb && dusk === ambDusk) return;
+    const mapChange = name !== amb;
+    amb = name; ambDusk = dusk;
+    if (mapChange) ambBuild();
+    ambReset();
+  }
+  function pauseAmb(p) {
+    if (p === ambPaused) return;
+    ambPaused = p;
+    if (!ambBus) return;
+    const t = ctx.currentTime;
+    ambBus.gain.cancelScheduledValues(t); ambBus.gain.setValueAtTime(ambBus.gain.value, t); ambBus.gain.linearRampToValueAtTime(p ? 0 : 1, t + 0.3);
+    if (!p) ambReset();
+  }
+  // Plays `seconds` of a map's air into an OfflineAudioContext and resolves with its loudness (for the tests, like
+  // renderTrack): the calls come on their own timing, compressed so each sounds at least once
+  function renderAmb(name, dusk, seconds = 10, only = null) {   // only: 'bed', or one call's name
+    const A = AMB[name], OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!A || !OAC) return Promise.resolve(null);
+    const off = new OAC(1, Math.round(44100 * seconds), 44100);
+    const keep = [ctx, ambBus, ambNoise, on];
+    ctx = off; on = true; ambNoise = null; ambBus = off.createGain(); ambBus.gain.value = 1; ambBus.connect(off.destination);
+    const b = only && only !== 'bed' ? null : bedStart(A.bed);
+    const calls = ((dusk && A.dusk) || A.day).filter(([k]) => !only || only === k);
+    for (const [k, a] of calls) for (let t = 0.3; t < seconds - 1.2; t += Math.min(a, seconds / 3)) CALLS[k](t);
+    if (b) for (const n of b.nodes) n.stop(seconds);
+    [ctx, ambBus, ambNoise, on] = keep;
+    return off.startRendering().then(buf => {
+      const d = buf.getChannelData(0);
+      let sum = 0, peak = 0;
+      for (let i = 0; i < d.length; i++) { sum += d[i] * d[i]; peak = Math.max(peak, Math.abs(d[i])); }
+      return { rms: Math.sqrt(sum / d.length), peak };
+    });
   }
 
   // ---------- music ----------
@@ -11662,6 +11804,7 @@ function createAudio() {
     });
   }
   function schedule() {
+    ambTick();
     if (!ctx || !track || !musicOn) return;
     const T = MUSIC[track], sd = 60 / T.bpm / 4;
     if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;   // fell behind (tab hidden)
@@ -11940,6 +12083,7 @@ function createAudio() {
   function toggle() {
     on = !on;
     try { localStorage.setItem('sr_sound', on ? '1' : '0'); } catch (_) {}
+    if (ctx) ambBuild();   // the map's air goes quiet with the sounds, and comes back with them
     return on;
   }
   function toggleMusic() {
@@ -11991,7 +12135,8 @@ function createAudio() {
     rumble(ms);
   }
 
-  return { unlock, play, footfall, heartbeat, toggle, toggleMusic, toggleVibe, setVolume, VOL_STEPS, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; }, get mix() { return { ...mix }; },
+  return { unlock, play, footfall, heartbeat, toggle, toggleMusic, toggleVibe, setVolume, VOL_STEPS, music, pauseMusic, ambience, pauseAmb, renderAmb, buzz, canVibe, renderTrack, get track() { return track; },
+    get amb() { return amb && { map: amb, dusk: ambDusk, paused: ambPaused, bed: !!ambBed }; }, get mix() { return { ...mix }; },
     get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; },
     get sfxLvl() { return sfxLvl; }, get musLvl() { return musLvl; }, get busGain() { return bus && bus.gain ? bus.gain.value : null; }, get musicGain() { return musicBus ? musicBus.gain.value : null; } };
 }
@@ -13908,6 +14053,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') showPause();
   else if (document.hidden) persistRun();
   sfx.pauseMusic(document.hidden || mode === 'pause');
+  syncAmb();
 });
 
 // ---------- HUD ----------
@@ -14202,6 +14348,15 @@ function perfTick(now, a, b, c) {
   PERF.el.textContent = `${st.fps} к/с · сим ${st.step} мс · рисунок ${st.draw} мс · худший ${st.worst} мс · враги ${st.foes} · снаряды ${st.shots} · fx ${st.fx}`;
   PERF.n = PERF.step = PERF.draw = PERF.worst = 0; PERF.t0 = now;
 }
+// Звуки карты: the map's own air under the fight, from the first step of a run to its results (not in the menu), quiet
+// while the game is paused or hidden, and off with «Погода и живность» like the weather and the critters
+const AMB_ON = new Set(['play', 'choice', 'shop', 'pause', 'dying']);
+function syncAmb() {
+  const live = game && opts.life && AMB_ON.has(mode);
+  sfx.ambience(live ? game.mapId || 'forest' : null, live && (game.dusk || game.challenges.some(id => CHALLENGES[id] && CHALLENGES[id].mods.dark)));
+  sfx.pauseAmb(document.hidden || mode === 'pause');
+}
+
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -14256,6 +14411,7 @@ function frame(now) {
   const shown = mode === 'menu' ? demo : game, pb = PERF && performance.now();
   renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won && !game.endless ? 0.4 : 1) : dim);
   if (PERF) perfTick(now, pa, pb, performance.now());
+  syncAmb();
   requestAnimationFrame(frame);
 }
 

@@ -63,6 +63,15 @@ const META = {
   });
   const base = loud.run && loud.run.rms, off = Object.entries(loud).filter(([, r]) => !r || r.rms < base * 0.6 || r.rms > base * 1.6 || r.peak > 0.6);
   check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 15 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
+  // Звуки карты: each map's air, by day and at dusk, is heard but stays well under the music (rendered offline)
+  const air = await game(async () => {
+    const out = {};
+    for (const m of ['forest', 'pass', 'ash', 'marsh', 'ruins', 'mines', 'dunes']) for (const d of [false, true]) out[m + (d ? '/dusk' : '')] = await window.__sr.sfx.renderAmb(m, d, 8);
+    return out;
+  });
+  const airOff = Object.entries(air).filter(([, r]) => !r || r.rms < base * 0.12 || r.rms > base * 0.4 || r.peak > 0.04);
+  check('у каждой карты свой тихий фон: слышен, но заметно тише музыки', Object.keys(air).length === 14 && !airOff.length,
+    JSON.stringify(airOff.length ? airOff : Object.fromEntries(Object.entries(air).map(([k, r]) => [k, +r.rms.toFixed(4)]))));
   check('у игры свой значок', await game(() => /^data:image\/png/.test((document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '')));
   await p.tap('#shrineBtn'); await wait(200);
   await p.tap('.panel button[data-id="vigor"]'); await wait(200);   // any purchase saves the meta
@@ -2304,6 +2313,7 @@ const META = {
     await gp.evaluate(() => document.querySelector('.pick').click()); await gp.waitForTimeout(500);
     const tr = () => gp.evaluate(() => window.__sr.musicTrack());
     const seen = { start: await tr() };
+    const air = () => gp.evaluate(() => JSON.stringify(window.__sr.sfx.amb)), am = { start: await air() };   // Звуки карты, read along the way
     await gp.evaluate(() => { const g = window.__sr.game; g.god = true; window.__sr.CONFIG.omen.at = []; g.nextBoss = g.t; });
     await gp.waitForFunction(() => window.__sr.game.enemies.some(e => e.boss)); await gp.waitForTimeout(150);
     seen.up = await tr();
@@ -2321,18 +2331,37 @@ const META = {
       && /ярости/.test(rage.banner) && Math.abs(rage.next - 5 * 0.65) < 0.05, JSON.stringify(rage));
     await gp.evaluate(() => { const g = window.__sr.game; g.t = Math.max(g.t, window.__sr.CONFIG.late.from * 60 - 0.05); g.nextBoss = 1e9; g.nextElite = 1e9; });
     await gp.waitForFunction(() => window.__sr.game.dusk); await gp.waitForTimeout(150);
-    seen.dusk = await tr();
+    seen.dusk = await tr(); am.dusk = await air();
     await gp.evaluate(() => { const g = window.__sr.game, e = g.enemies.find(e => e.boss); e.hp = 0; e.dead = true; window.__sr.killEnemy(g, e); });
     await gp.waitForTimeout(400);
     seen.down = await tr();
     await gp.evaluate(() => { window.__sr.game.nextBoss = window.__sr.game.t; });
     await gp.waitForFunction(() => window.__sr.game.enemies.some(e => e.boss && !e.dead)); await gp.waitForTimeout(150);
     await gp.evaluate(() => document.getElementById('pauseBtn').click()); await gp.waitForTimeout(200);   // the pause saves the run
+    am.pause = await air();
     await gp.reload(); await gp.waitForTimeout(500);
+    am.menu = await air();
     await gp.click('#contBtn'); await gp.waitForTimeout(300);
-    seen.back = await tr();
+    seen.back = await tr(); am.back = await air();
     check('страж пробудился: своя музыка, пока он на поле, и после сумерек; пал, и вернулась тема карты; сохранённый забег тоже',
       seen.start === 'run' && seen.up === 'guard' && seen.dusk === 'guard' && seen.down === 'dusk' && seen.back === 'guard', JSON.stringify(seen));
+    // Звуки карты: the forest's air from the first step, its dusk calls after dusk, quiet in the pause, none in the menu;
+    // the sounds' switch stops its bed; the results end it; with «Погода и живность» off there is none
+    await gp.click('#resumeBtn'); await gp.waitForTimeout(200); am.resumed = await air();
+    await gp.evaluate(() => document.getElementById('pauseBtn').click()); await gp.waitForTimeout(200);
+    await gp.click('#soundBtn'); await gp.waitForTimeout(150); am.mute = await air();
+    await gp.click('#soundBtn'); await gp.waitForTimeout(150); am.unmute = await air();
+    await gp.click('#resumeBtn'); await gp.waitForTimeout(150);
+    await gp.evaluate(() => { const g = window.__sr.game; g.god = false; g.stats.regen = 0; g.stats.revives = 0; g.hero.hp = 0; });
+    await gp.waitForSelector('#againBtn', { timeout: 8000 }).catch(() => {}); am.over = await air();
+    await gp.evaluate(() => { localStorage.setItem('sr_opts', JSON.stringify({ ...JSON.parse(localStorage.getItem('sr_opts') || '{}'), life: false })); });
+    await gp.reload(); await gp.waitForTimeout(400);
+    await gp.click('#startBtn'); await gp.waitForTimeout(250);
+    await gp.evaluate(() => document.querySelector('.pick').click()); await gp.waitForTimeout(400); am.lifeOff = await air();
+    const A = k => JSON.parse(am[k] || 'null') || {};
+    check('звуки карты: лес звучит с первого шага, в сумерках свои голоса, в паузе тихо, в меню и на итогах нет; выключается со звуком и с «Погодой и живностью»',
+      A('start').map === 'forest' && !A('start').dusk && !A('start').paused && A('start').bed && A('dusk').dusk && A('pause').paused && am.menu === 'null'
+      && A('back').map === 'forest' && A('back').paused && !A('resumed').paused && !A('mute').bed && A('unmute').bed && am.over === 'null' && am.lifeOff === 'null', JSON.stringify(am));
     await gctx.close();
   }
   // Пороховая ночь (a trial): a fallen foe leaves a charge that bursts a moment later, hurting the hero standing in

@@ -1644,6 +1644,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') showPause();
   else if (document.hidden) persistRun();
   sfx.pauseMusic(document.hidden || mode === 'pause');
+  syncAmb();
 });
 
 // ---------- HUD ----------
@@ -1938,6 +1939,15 @@ function perfTick(now, a, b, c) {
   PERF.el.textContent = `${st.fps} к/с · сим ${st.step} мс · рисунок ${st.draw} мс · худший ${st.worst} мс · враги ${st.foes} · снаряды ${st.shots} · fx ${st.fx}`;
   PERF.n = PERF.step = PERF.draw = PERF.worst = 0; PERF.t0 = now;
 }
+// Звуки карты: the map's own air under the fight, from the first step of a run to its results (not in the menu), quiet
+// while the game is paused or hidden, and off with «Погода и живность» like the weather and the critters
+const AMB_ON = new Set(['play', 'choice', 'shop', 'pause', 'dying']);
+function syncAmb() {
+  const live = game && opts.life && AMB_ON.has(mode);
+  sfx.ambience(live ? game.mapId || 'forest' : null, live && (game.dusk || game.challenges.some(id => CHALLENGES[id] && CHALLENGES[id].mods.dark)));
+  sfx.pauseAmb(document.hidden || mode === 'pause');
+}
+
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -1992,6 +2002,7 @@ function frame(now) {
   const shown = mode === 'menu' ? demo : game, pb = PERF && performance.now();
   renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won && !game.endless ? 0.4 : 1) : dim);
   if (PERF) perfTick(now, pa, pb, performance.now());
+  syncAmb();
   requestAnimationFrame(frame);
 }
 
