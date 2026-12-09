@@ -396,6 +396,8 @@ h2.dead{color:var(--red)}
 .dmg.hurt li.kill{box-shadow:inset 0 0 0 2px var(--red)}
 .dmg.hurt li span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmg.hurt small{display:block;font-size:10px;line-height:1.2;color:#ff9a8a}
+.htip{margin:6px 0 0;padding:6px 8px;border-left:2px solid var(--red);background:rgba(224,67,63,.08);font-size:12px;line-height:1.35;text-align:left;color:#f0e2d0}
+.htip b{font:8px/1 "Press Start 2P",monospace;color:#ff9a8a;margin-right:7px;vertical-align:1px}
 .dmg span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmg b{position:relative;font:9px/1 "Press Start 2P",monospace;color:var(--gold)}
 .dmg em{position:relative;font-style:normal;font-size:12px;color:var(--mute);text-align:right}
@@ -13137,6 +13139,32 @@ function damageList() {
 const HURT_SRC = { herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
+// a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
+// how to keep out of its way next time. Shooters and guardians share one each; plain biters get none
+const HURT_TIP_SHARE = 0.3;
+const HURT_TIP = {
+  herd: 'Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль',
+  meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
+  cavein: 'Свод рушится в тёмный круг под трещинами: беги из него сразу',
+  funnel: 'Воронка жжёт в самой середине: держись её края',
+  ember: 'Тлеющие пятна жгут, пока не погаснут: обходи их',
+  beetle: 'Огнежук сгорает в тлеющее пятно: не стой там, где он упал',
+  tick: 'Клещи пьют здоровье, пока сидят на тебе: рывок стряхивает всех разом',
+  boar: 'Вепрь бросается по красной дорожке: пока он дрожит, сойди с неё вбок',
+  toad: 'Жаба прыгает туда, где ты стоишь: не стой на месте',
+  angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
+  yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
+  rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
+  worm: 'Червь выныривает там, где загорелись трещины: отойди и бей, пока он наверху',
+  crawler: 'Многоног кусает головой: держись сбоку и руби его с головы',
+  face: 'Песня лика идёт по кругу: уйди за круг или туда, где она уже прошла',
+  vulture: 'Гриф пикирует по полосе на песке: сойди с неё, пока он не упал',
+  scorpion: 'Скорпион жалит туда, куда ты идёшь: сверни, когда загорелся круг',
+  dusklord: 'Владыка замирает перед броском напролом: отойди вбок с его пути',
+};
+const hurtTip = k => HURT_TIP[k] || (!ENEMIES[k] ? ''
+  : ENEMIES[k].ranged ? 'Выстрел летит туда, где ты стоял: вспыхнул огонёк в руке, шагни в сторону'
+  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него' : '');
 function hurtList(fell) {
   const by = game.hurtBy || {}, all = Object.entries(by).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
   if (!all.length) return '';
@@ -13144,8 +13172,9 @@ function hurtList(fell) {
   let top = all.slice(0, 4);
   if (last && !top.some(([k]) => k === last)) top = [...top.slice(0, 3), [last, by[last]]];
   const rows = top.map(([k, v]) => `<li${k === last ? ' class="kill"' : ''} title="${hurtName(k)} · ${fmtNum(v)} · ${Math.round(v / total * 100)}%"><i style="width:${(v / total * 100).toFixed(1)}%"></i><img src="${hurtPic(k)}" alt=""><span>${hurtName(k)}${k === last ? '<small>последний удар</small>' : ''}</span><b>${fmtNum(v)}</b><em>${Math.round(v / total * 100)}%</em></li>`).join('');
+  const tip = all[0][1] / total >= HURT_TIP_SHARE ? hurtTip(all[0][0]) : '';
   return `<p class="lbl">Раны · ${fmtNum(total)} здоровья</p>
-    <ul class="dmg hurt">${rows}</ul>`;
+    <ul class="dmg hurt">${rows}</ul>${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}`;
 }
 
 function showPause() {

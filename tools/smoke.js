@@ -1919,6 +1919,16 @@ const META = {
     rows: [...document.querySelectorAll('.dmg.hurt li')].map(li => li.querySelector('span').textContent + '|' + li.querySelector('b').textContent + (li.classList.contains('kill') ? '|kill' : '')) }));
   check('итоги: «Раны» — кто сколько здоровья отнял, последний удар отмечен',
     hurtRows.lbl === 'Раны · 55 здоровья' && hurtRows.rows.join() === 'Костяной воин|40,Огненный дождь|12,Болотный слизеньпоследний удар|3|kill', JSON.stringify(hurtRows));
+  // and a word of advice under it when one foe or event with a way round it took 30% or more: shooters, guardians,
+  // map events; none for a plain biter on top (the skeleton above) or a share under 30%
+  const advice = await game(() => { const g = window.__sr.game, keep = g.hurtBy, last = g.lastHurt, tipOf = by => { g.hurtBy = by;
+      const d = document.createElement('div'); d.innerHTML = hurtList(false); const t = d.querySelector('.htip'); return t ? t.textContent : ''; };
+    const out = { shown: !!document.querySelector('#panel .htip'), shaman: tipOf({ shaman: 30, skeleton: 20 }), archer: tipOf({ archer: 9, rat: 1 }),
+      golem: tipOf({ crystalgolem: 50 }), herd: tipOf({ herd: 20, troll: 10 }), low: tipOf({ boar: 10, skeleton: 31 }), boar: tipOf({ boar: 10, skeleton: 9, troll: 9 }) };
+    g.hurtBy = keep; g.lastHurt = last; return out; });
+  check('итоги: под «Ранами» совет, как уйти от того, кто ранил больше всех (30% и больше)', !advice.shown && /^Совет.*огонёк в руке, шагни в сторону/.test(advice.shaman)
+    && advice.archer === advice.shaman && /^Совет.*загорелся круг, выйди/.test(advice.golem) && /^Совет.*пыльной полосе/.test(advice.herd) && advice.low === ''
+    && /^Совет.*Вепрь/.test(advice.boar), JSON.stringify(advice));
   // the results roll up from zero and land on the run's numbers (level, foes beaten, gold)
   const roll = await game(async () => {
     const g = window.__sr.game, nums = () => [...document.querySelectorAll('#panel .roll')].map(b => +b.textContent);
