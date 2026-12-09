@@ -222,7 +222,7 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, evs: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, evs: {}, gifts: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
@@ -230,7 +230,7 @@ try {
     ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
     beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
     wounds: m.wounds && typeof m.wounds === 'object' ? m.wounds : {}, felled: m.felled && typeof m.felled === 'object' ? m.felled : {},
-    evs: m.evs && typeof m.evs === 'object' ? m.evs : {},
+    evs: m.evs && typeof m.evs === 'object' ? m.evs : {}, gifts: m.gifts && typeof m.gifts === 'object' ? m.gifts : {},
     nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
     arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
     runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
@@ -576,14 +576,23 @@ function showBestiary(back) {
       <span>${k ? `×${fmtNum(meta.evs[id])}` : MAPS[E.map].name}</span>
     </button>`;
   }).join('');
+  const gIds = Object.keys(CONFIG.elite.traits), gMet = gIds.filter(id => meta.gifts[id]);
+  const giftCards = gIds.map(id => {
+    const k = !!meta.gifts[id];
+    return `<button class="bcard gift${k ? '' : ' unknown'}" data-gift="${id}"${k ? '' : ' disabled'}>
+      <img src="${giftPic(id, !k)}" alt="">
+      <b>${k ? CONFIG.elite.traits[id].name : '???'}</b>
+      <span>${k ? `×${fmtNum(meta.gifts[id])}` : 'дар элиты'}</span>
+    </button>`;
+  }).join('');
   openPanel(`
     <h2>Бестиарий</h2>
     <p class="sub">Открыто ${known.length} из ${ids.length}${total ? ` · побеждено всего ${fmtNum(total)}` : ''}${worst ? ` · больше всех ранил: ${ENEMIES[worst].name}` : ''}</p>
-    <div class="bgrid">${cards}<p class="bsec">События карт · ${evMet.length} из ${evIds.length}</p>${evCards}</div>
+    <div class="bgrid">${cards}<p class="bsec">События карт · ${evMet.length} из ${evIds.length}</p>${evCards}<p class="bsec">Дары элиты · ${gMet.length} из ${gIds.length}</p>${giftCards}</div>
     <button class="btn" id="beastBack">Готово</button>
   `, 'shrine');
   document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { const mark = scrollMark(), again = () => { showBestiary(back); mark(); }; sfx.play('gem');
-    if (b.dataset.ev) showMapEvent(b.dataset.ev, again); else showBeast(b.dataset.id, again); });
+    if (b.dataset.ev) showMapEvent(b.dataset.ev, again); else if (b.dataset.gift) showGift(b.dataset.gift, again); else showBeast(b.dataset.id, again); });
   $('beastBack').onclick = back;
 }
 // ---------- Летопись: totals, records of each map, the last runs ----------
@@ -693,6 +702,45 @@ function showMapEvent(id, back) {
     <p class="lore">${E.text}</p>
     <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     ${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}
+    <button class="btn" id="beastPageBack">Назад</button>
+  `, 'shrine');
+  $('beastPageBack').onclick = back;
+}
+// Дары элиты: a card per gift under the map events, dark until an elite with it has come (sr_meta.gifts: times met,
+// counted when its banner goes up); its page tells what the gift does, how to read it and how to meet it
+const GIFT_INFO = {
+  swift:    { sign: 'голубой знак »', text: 'Бегает в полтора с лишним раза быстрее обычной элиты, почти как ты, зато здоровья у неё на треть меньше. За ней тянутся следы.',
+              tip: 'Убежать не выйдет: встречай её оружием и не давай толпе зажать тебя' },
+  ward:     { sign: 'синий щит', text: 'Оберег на половину её здоровья принимает удары первым, цифры урона по нему синие. Если её три секунды не бить, оберег отрастает.',
+              tip: 'Бей без передышки, пока оберег не лопнет' },
+  volatile: { sign: 'красное пламя', text: 'Мерцает искрами, а погибая, разлетается кольцом из десяти медленных огней. Огни ранят, как сгустки шамана.',
+              tip: 'Добивай её издалека или отступи, когда у неё почти не останется здоровья' },
+  leader:   { sign: 'зелёный флажок', text: 'Вскоре после появления и потом каждые шесть секунд зовёт троих сородичей. За миг до зова к нему стягиваются зелёные кольца.',
+              tip: 'Бей вожака первым: каждый зов прибавляет троих' },
+  mend:     { sign: 'розовый крест', text: 'Если рядом есть раненый враг, копит свет и возвращает каждому раненому рядом треть здоровья. Себя и стражей не лечит.',
+              tip: 'Сначала её, потом остальных, иначе твой урон уходит впустую' },
+  frost:    { sign: 'белая снежинка', text: 'Вокруг неё на земле иней, и в нём ты идёшь на треть медленнее. Сама бьёт не сильнее других, но в её стуже от толпы не убежать.',
+              tip: 'Бей её издалека или проскочи иней рывком' },
+};
+const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
+function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now
+  if (!CONFIG.elite.traits[tr]) return;
+  const first = !meta.gifts[tr];
+  meta.gifts[tr] = (meta.gifts[tr] || 0) + 1;
+  if (!first) return;
+  toasts.push(`<img src="${giftPic(tr, false, 1)}" alt=""><span><b>${CONFIG.elite.traits[tr].name}</b><i>Новый дар в бестиарии</i></span>`);
+  if (!toastBusy) nextToast();
+}
+function showGift(id, back) {
+  const G = GIFT_INFO[id] || {}, n = meta.gifts[id] || 0;
+  const traits = [['Знак', G.sign || ''], ['Встречено', `${fmtNum(n)} ${timesWord(n)}`]];
+  openPanel(`
+    <div class="bhero"><img src="${giftPic(id, false, 4)}" alt=""></div>
+    <h2>${CONFIG.elite.traits[id].name}</h2>
+    <p class="sub">Дар элиты</p>
+    <p class="lore">${G.text || ''}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${G.tip ? `<p class="htip"><b>Совет</b>${G.tip}</p>` : ''}
     <button class="btn" id="beastPageBack">Назад</button>
   `, 'shrine');
   $('beastPageBack').onclick = back;
@@ -1838,13 +1886,14 @@ const BANNERS = {
   lorddown: ['Владыка снова пал! +150 золота', 'good'],
 };
 // the newest elite's gift names the banner: «Взрывная элита несёт сундук»
-function eliteName() {
+function newestGift() {
   for (let i = game.enemies.length - 1; i >= 0; i--) {
     const e = game.enemies[i];
-    if (e.elite && e.trait && CONFIG.elite.traits[e.trait]) return CONFIG.elite.traits[e.trait].name;
+    if (e.elite && e.trait && CONFIG.elite.traits[e.trait]) return e.trait;
   }
-  return 'Элитный враг';
+  return null;
 }
+function eliteName() { const tr = newestGift(); return tr ? CONFIG.elite.traits[tr].name : 'Элитный враг'; }
 let bannerTimer = 0, bannerHold = 0, bannerRank = 0, bannerWait = null, bannerWaitT = 0;
 const BANNER_RANK = { boss: 2, good: 1 };   // an alarm outranks good news, good news a plain word
 // a banner stays up at least 1.5 s before a lesser one takes its place: «Пробудился Каменный страж» used to give way
@@ -1902,7 +1951,7 @@ function handleEvents() {
     if (ev === 'gameover' && game.hero.hp <= 0) setTimeout(() => sfx.footfall(1), 320);   // the body hits the ground as he topples (see fallenHero)
     if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
-    else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');
+    else if (ev === 'elite') { showBanner(eliteName() + ' несёт сундук', ''); metGift(newestGift()); }
     else if (ev === 'boss') showBanner('Пробудился ' + ENEMIES[game.boss ? game.boss.type : MAPS[game.mapId].boss].name, 'boss');   // each map's own guardian
     else if (ev === 'herdend') showBanner(game.herdEv ? `Стадо умчалось. Растоптано врагов: ${game.herdEv}` : 'Стадо умчалось', game.herdEv ? 'good' : '');
     else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');

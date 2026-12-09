@@ -16,7 +16,7 @@ const TODAY = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
 const META = {
   gold: 5000, levels: { might: 1 }, wins: 2, heroes: ['warden'], hero: 'warden', maps: ['pass', 'ash'], map: 'pass',
   tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
-  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 }, wounds: { slime: 30.4, bat: 2, meteor: 12 }, felled: { slime: 2 }, evs: { rain: 3 },
+  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 }, wounds: { slime: 30.4, bat: 2, meteor: 12 }, felled: { slime: 2 }, evs: { rain: 3 }, gifts: { ward: 2 },
   daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
   nightBest: 1234, arms: { bolt: 4, starfall: 1 }, looks: { witch: true },
   runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
@@ -156,9 +156,29 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 7' && evCodex.cards === 7 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 7,Дары элиты · 1 из 6' && evCodex.cards === 7 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
+  // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
+  // an elite coming counts its gift, the first ever with a pop-up
+  const gifts = await game(async () => {
+    const pause = ms => new Promise(r => setTimeout(r, ms));
+    document.getElementById('beastBtn').click(); await pause(150);
+    const cards = document.querySelectorAll('.bcard.gift').length, dark = document.querySelectorAll('.bcard.gift.unknown').length,
+      known = [...document.querySelectorAll('.bcard.gift:not(.unknown)')].map(b => b.dataset.gift + ':' + b.querySelector('b').textContent + ':' + b.querySelector('span').textContent).join();
+    document.querySelector('.bcard.gift[data-gift="ward"]').click(); await pause(150);
+    const page = { h: document.querySelector('#panel h2').textContent, rows: [...document.querySelectorAll('.btraits dt')].map(e => e.textContent + ':' + e.nextElementSibling.textContent).join(),
+      tip: (document.querySelector('#panel .htip') || {}).textContent || '', pic: (document.querySelector('.bhero img') || {}).naturalWidth };
+    document.getElementById('beastPageBack').click(); await pause(150);
+    document.getElementById('beastBack').click(); await pause(150);
+    const S = window.__sr, Q = S.toasts, before = Q.length; metGift('frost'); metGift('frost'); metGift('nope');
+    const met = { frost: S.meta.gifts.frost, toasts: Q.length - before, named: Q.slice(before).join('').includes('Стужевая элита') || document.getElementById('toast').innerHTML.includes('Стужевая элита') };
+    delete S.meta.gifts.frost; saveMeta();
+    return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
+  });
+  check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
+    gifts.cards === 6 && gifts.dark === 5 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+      && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
       && /^Совет.*шагни в сторону/.test(beastHurt.shaman) && beastHurt.shamanRows === 5 && beastHurt.bank === '{"w":{"troll":14.3,"meteor":5},"f":{"troll":1}}' && beastHurt.menu,
@@ -378,10 +398,13 @@ const META = {
   await p.tap('.card[data-i="0"]'); await wait(300);
 
   // an elite comes with a gift, and the banner names it
-  await game(() => { const g = window.__sr.game; g.nextElite = g.t; });
+  const giftsBefore = await game(() => { const g = window.__sr.game; g.nextElite = g.t; return JSON.stringify(window.__sr.meta.gifts); });
   await wait(300);
   check('элита с даром и баннером', await game(() => { const e = window.__sr.game.enemies.find(x => x.elite);
     return !!e && !!e.trait && /элит/i.test(document.getElementById('banner').textContent); }), await game(() => document.getElementById('banner').textContent));
+  const giftSeen = await game(b => { const S = window.__sr, e = S.game.enemies.filter(x => x.elite).pop(), was = JSON.parse(b);
+    return { trait: e && e.trait, was: e && (was[e.trait] || 0), now: e && S.meta.gifts[e.trait] }; }, giftsBefore);
+  check('пришедшая элита записывает свой дар в бестиарий', giftSeen.trait && giftSeen.now === giftSeen.was + 1, JSON.stringify(giftSeen));
   // Целящая элита: gathers light, then heals the hurt around it — not itself, not a guardian, not those out of reach
   const mend = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, bossKeep = g.boss;

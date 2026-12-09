@@ -2687,6 +2687,23 @@ function createRenderer(canvas) {
     return c.toDataURL();
   }
   const spriteSize = name => ({ w: SP[name][0].w, h: SP[name][0].h });
+  // Дары элиты in the bestiary: the gift's sign under a crown, in its glow, as by an elite's crown on the field
+  // (`dark`: one flat silhouette until the gift is met)
+  function giftIconURL(tr, px = 2, dark = false) {
+    const c = document.createElement('canvas'); c.width = c.height = 22 * px;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.scale(px, px);
+    if (!dark) {
+      const g = x.createRadialGradient(11, 13, 1, 11, 13, 11);
+      g.addColorStop(0, `rgba(${ELITE_GLOW[tr]},0.65)`); g.addColorStop(1, `rgba(${ELITE_GLOW[tr]},0)`);
+      x.fillStyle = g; x.fillRect(0, 0, 22, 22);
+    }
+    x.fillStyle = '#ffd54a'; x.fillRect(8, 5, 7, 2); x.fillRect(8, 3, 1, 2); x.fillRect(11, 2, 1, 3); x.fillRect(14, 3, 1, 2);   // the crown
+    const [col, rows] = ELITE_SIGN[tr];
+    x.fillStyle = '#120a1c'; x.fillRect(5, 8, 12, 12);
+    x.fillStyle = col; rows.forEach((r, j) => { for (let i = 0; i < 5; i++) if (r[i] === '1') x.fillRect(6 + i * 2, 9 + j * 2, 2, 2); });
+    if (dark) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#4a3a72'; x.fillRect(0, 0, 22, 22); }
+    return c.toDataURL();
+  }
 
   // little postcard of a map for the picker: its ground, a drift, decor and three locals
   // `crop` [x, y, w, h]: only that part of the postcard (a map's chip on the achievements screen)
@@ -2706,5 +2723,5 @@ function createRenderer(canvas) {
 
   resize();
   const sprite = (name, f = 0) => SP[name][f % SP[name].length].n;   // a sprite frame's canvas, for scenes outside the field
-  return { draw, resize, iconURL, spriteSize, sprite, mapPreviewURL, shake, thump, beat, setOptions };
+  return { draw, resize, iconURL, giftIconURL, spriteSize, sprite, mapPreviewURL, shake, thump, beat, setOptions };
 }
