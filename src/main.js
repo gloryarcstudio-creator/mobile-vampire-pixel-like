@@ -347,7 +347,7 @@ function continueRun() {
   game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
   input.reset();
   acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
-  $('banner').hidden = true;
+  $('banner').hidden = true; renderer.setOptions({ covers: [] });
   resetTips();
   $('hud').hidden = false;
   updateHud();
@@ -647,16 +647,16 @@ let toastBusy = false, toastNow = '', toastTimer = 0;
 function nextToast() {
   const el = $('toast'), html = toasts[0];
   clearTimeout(toastTimer);
-  if (!html) { toastBusy = false; toastNow = ''; el.hidden = true; return; }
+  if (!html) { toastBusy = false; toastNow = ''; el.hidden = true; coverMark(); return; }
   el.innerHTML = html; el.hidden = true; void el.offsetWidth; el.hidden = false;
-  if (!placeToast()) { toastBusy = false; toastNow = ''; el.hidden = true; return; }
+  if (!placeToast()) { toastBusy = false; toastNow = ''; el.hidden = true; coverMark(); return; }
   toasts.shift(); toastBusy = true; toastNow = html;
   toastTimer = setTimeout(nextToast, 3000);
 }
 function parkToast() {   // a panel has just opened or grown: the pop-up moves out of its way, or waits for it
   if (!toastBusy || placeToast()) return;
   clearTimeout(toastTimer); toasts.unshift(toastNow);
-  toastBusy = false; toastNow = ''; $('toast').hidden = true;
+  toastBusy = false; toastNow = ''; $('toast').hidden = true; coverMark();
 }
 if (window.ResizeObserver) new ResizeObserver(parkToast).observe($('panel'));   // the chest scene turns into cards in place
 // a pop-up keeps clear of an open panel: just above it if there is room, else just below it, else beside it (a wide
@@ -668,7 +668,18 @@ function steadyRect(el) {
   const dy = m && m !== 'none' ? new DOMMatrixReadOnly(m).m42 : 0;
   return { top: r.top - dy, bottom: r.bottom - dy, left: r.left, right: r.right, width: r.width, height: r.height };
 }
+// the edge arrows step down from under a banner or pop-up while it shows (renderer opt.covers), top one first
+function coverMark() {
+  const covers = [];
+  if (!$('hud').hidden) for (const id of ['banner', 'toast']) if (!$(id).hidden) covers.push(steadyRect($(id)));
+  renderer.setOptions({ covers: covers.sort((a, b) => a.top - b.top) });
+}
 function placeToast() {
+  const ok = placeToastAt();
+  coverMark();
+  return ok;
+}
+function placeToastAt() {
   const el = $('toast');
   el.style.top = el.style.left = '';
   if (el.hidden) return true;
@@ -871,7 +882,7 @@ function startGame(o) {
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
   acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
-  $('banner').hidden = true;
+  $('banner').hidden = true; renderer.setOptions({ covers: [] });
   resetTips();
   wantTip('move', 0.5);
   closePanel();
@@ -1599,8 +1610,9 @@ function showBanner(text, cls) {
   b.textContent = text; b.className = cls; b.hidden = false;
   void b.offsetWidth; b.classList.add('show');
   if (!$('toast').hidden) placeToast();   // a pop-up on screen steps down below the banner
+  coverMark();
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => { b.hidden = true; }, 2600);
+  bannerTimer = setTimeout(() => { b.hidden = true; coverMark(); }, 2600);
 }
 
 function handleEvents() {

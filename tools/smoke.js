@@ -1673,6 +1673,25 @@ const META = {
   check('мало здоровья: бьётся сердце, чаще ближе к смерти, края наливаются красным; вылечился, и всё стихло', heart.slow >= 2 && heart.fast >= 2
     && heart.fastGap < heart.slowGap * 0.8 && heart.after === 0 && heart.red > heart.calm + 15 && heart.healed < heart.red - 15, JSON.stringify(heart));
 
+  // a banner and a pop-up hang over the top edge: an arrow there (and its picture) steps down below them while they show, and back after
+  const covered = await game(async () => {
+    const g = window.__sr.game, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
+    const goldRows = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, ys = []; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 207 && d[i + 2] === 90) ys.push(Math.floor(i / 4 / c.width)); return ys; };
+    const keep = g.pickups.slice(); g.pickups.length = 0;
+    const toast = document.getElementById('toast'); for (let i = 0; i < 40 && !toast.hidden; i++) nextToast();   // whatever pop-ups and banner are up go first
+    document.getElementById('banner').hidden = true; coverMark();
+    g.pickups.push({ kind: 'chest', x: g.hero.x, y: g.hero.y - 900 }); await sleep(350);
+    const top0 = Math.min(...goldRows());
+    showBanner('Метель! Ветер дует вправо', ''); achToast('survive5'); await sleep(450);
+    const k = c.height / c.getBoundingClientRect().height, t = document.getElementById('toast').getBoundingClientRect(), b = document.getElementById('banner').getBoundingClientRect();
+    const under = goldRows(), low = Math.max(t.bottom, b.bottom) * k;
+    nextToast(); document.getElementById('banner').hidden = true; coverMark(); await sleep(450);
+    const top1 = Math.min(...goldRows());
+    g.pickups.length = 0; g.pickups.push(...keep);
+    return { top0, low: Math.round(low), min: Math.min(...under), n: under.length, top1, shown: t.height > 0 && b.height > 0 };
+  });
+  check('стрелка у верхнего края уходит из-под надписи и всплывашки, пока они видны, и потом возвращается', covered.shown && covered.top0 < covered.low
+    && covered.n > 10 && covered.min > covered.low && Math.abs(covered.top1 - covered.top0) <= 3, JSON.stringify(covered));
   // the mix: hits, kills and crystals crowding in share a falling level; a sound that matters (a level) hushes them for a moment; alone again, they play full
   const mixed = await game(async () => {
     const sfx = window.__sr.sfx, sleep = ms => new Promise(r => setTimeout(r, ms));

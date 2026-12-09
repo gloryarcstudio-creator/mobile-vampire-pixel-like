@@ -21,8 +21,14 @@ function createRenderer(canvas) {
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null, alarmVig = null, bloodVig = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
-  const opt = { flash: true, nums: true, life: true, zoom: 0, hudTop: 0, dashBox: null };   // screen options from Настройки; the HUD rows and the dash button (CSS px)
-  function setOptions(o) { const z = opt.zoom; Object.assign(opt, o); if (opt.zoom !== z) resize(); }
+  const opt = { flash: true, nums: true, life: true, zoom: 0, hudTop: 0, dashBox: null, covers: [] };   // screen options from Настройки; the HUD rows, the dash button, a banner and pop-up up now (CSS px)
+  let coversWere = [], coversAt = -1e9;   // the banner and pop-up boxes before the last change, and when it came: arrows glide between
+  function setOptions(o) {
+    const z = opt.zoom, c = opt.covers;
+    Object.assign(opt, o);
+    if (o.covers && JSON.stringify(o.covers) !== JSON.stringify(c)) { coversWere = c; coversAt = performance.now(); }
+    if (opt.zoom !== z) resize();
+  }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
   let thumpAt = -1e9;
   function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
@@ -2292,6 +2298,11 @@ function createRenderer(canvas) {
           else ay = t0;
         }
       }
+      // under a banner or a pop-up (they hang below the HUD, over the top edge): step down below it while it shows,
+      // with the picture still clear of it, and glide there and back. They stack, so the lower one is looked at after the upper
+      const under = cs => { let y = ay; for (const c of cs) if (ax > c.left * k - 10 && ax < c.right * k + 10 && y > c.top * k - m && y < c.bottom * k + m) y = c.bottom * k + m; return y; };
+      const g = Math.min(1, (performance.now() - coversAt) / 220), e = g * g * (3 - 2 * g);
+      ay = e >= 1 ? under(opt.covers) : under(coversWere) + (under(opt.covers) - under(coversWere)) * e;
       return [ax, ay];
     };
     const edgeArrow = (wx, wy, col, m, pic, big = 1) => {
