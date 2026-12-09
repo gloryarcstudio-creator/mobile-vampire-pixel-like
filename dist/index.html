@@ -10067,6 +10067,47 @@ function createRenderer(canvas) {
       }
     }
 
+    // the rims of the blows about to land, again over the crowd: the marks lie on the ground and a crowd standing on
+    // them hid where a slam, a falling stone, the roof, the roots or a sting would strike. Only the edge comes up here
+    // (dark under, the warning colour over it), so the foes stay readable
+    const rim = (cx, cy, rx, ry, col, a, dash, off) => {
+      l.setLineDash(dash); l.lineDashOffset = off;
+      l.strokeStyle = `rgba(10,4,14,${(0.5 * a).toFixed(3)})`; l.lineWidth = 4;
+      l.beginPath(); l.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(${col},${a.toFixed(3)})`; l.lineWidth = 2;
+      l.beginPath(); l.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+    };
+    const onScreen = (cx, cy, R) => cx > -R && cy > -R && cx < W + R && cy < H + R;
+    for (const e of s.enemies) {
+      if (e.dead) continue;
+      const d = ENEMIES[e.type];
+      if (e.state === 'slam' && d.slam) {
+        const k = 1 - e.stateT / d.slam.windup, R = d.slam.r * PPU, cx = X(e.x), cy = Y(e.y) + 6;
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.7, '255,110,80', 0.4 + 0.5 * k, [5, 4], -s.t * 20);
+      } else if (e.state === 'sting' && d.sting) {
+        const k = 1 - e.stateT / d.sting.windup, R = d.sting.r * PPU, cx = X(e.stx), cy = Y(e.sty) + 4;
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.55, '255,90,110', 0.3 + 0.4 * k, [2, 3], 0);
+      } else if (e.state === 'warn' && d.burrow) {
+        const k = 1 - e.stateT / d.burrow.warn, R = d.burrow.r * PPU * (0.5 + 0.5 * k), cx = Math.round(X(e.wx)), cy = Math.round(Y(e.wy)) + 6;
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.55, k > 0.7 ? '255,232,144' : '255,122,36', 0.3 + 0.4 * k, [3, 3], -s.t * 16);
+      }
+    }
+    for (const z of s.hazards) {
+      if (z.dead) continue;
+      if (z.kind === 'meteor') {
+        const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(150 - 80 * k)},40`, 0.4 + 0.5 * k, [4, 3], s.t * 24);
+      } else if (z.kind === 'roots' && z.t < z.warn) {
+        const k = Math.min(1, z.t / z.warn), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.6, '214,160,96', 0.2 + 0.45 * k, [3, 3], -s.t * 10);
+      }
+    }
+    if (s.cave) {
+      const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y);
+      if (onScreen(cx, cy, R)) rim(cx, cy, R, R * C.squash, '222,204,255', (0.45 + 0.45 * k) * (0.55 + 0.45 * Math.sin(c.t * (6 + k * 22))), [5, 4], -s.t * 20);
+    }
+
     // a crowd in front of the hero (drawn after him, below his feet) hides him and his health: then he shows through
     // it, half seen and ringed in warm light, his bar on top. It fades in and out, so a foe passing by doesn't flicker it
     if (seenHero) {

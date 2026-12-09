@@ -1673,20 +1673,42 @@ const META = {
   check('мало здоровья: бьётся сердце, чаще ближе к смерти, края наливаются красным; вылечился, и всё стихло', heart.slow >= 2 && heart.fast >= 2
     && heart.fastGap < heart.slowGap * 0.8 && heart.after === 0 && heart.red > heart.calm + 15 && heart.healed < heart.red - 15, JSON.stringify(heart));
 
+  // a guardian's slam ring lies on the ground; with a crowd standing on it, its rim is drawn again over the foes
+  const rims = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
+    const red = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 150 && d[i + 2] < 120 && d[i] - d[i + 1] > 80) n++; return n; };
+    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext; g.spawnAcc = -1e9; g.weapons.length = 0; g.xpNext = 1e9; for (const e of g.enemies) e.dead = true;
+    const R = 34, gx = h.x + 30, gy = h.y - 50, golem = S.spawnEnemy(g, 'golem', gx, gy); golem.speed = 0; golem.dmg = 0; golem.hp = golem.maxHp = 1e7;
+    const crowd = [], at = [];
+    for (let i = 0; i < 26; i++) { const a = Math.PI * (0.25 + 1.5 * i / 25); at.push([gx + Math.cos(a) * R, gy + 4 + Math.sin(a) * R * 0.7]); }
+    for (const [x, y] of at) { const e = S.spawnEnemy(g, 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); }
+    let slam = false;
+    const pin = setInterval(() => { crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; }); golem.x = gx; golem.y = gy;
+      if (slam) { golem.state = 'slam'; golem.stateT = 0.5; } else { golem.state = null; golem.slamCd = 99; } }, 15);
+    await sleep(400); const calm = red();
+    slam = true; await sleep(400); const winding = red();
+    clearInterval(pin); golem.dead = true; for (const e of crowd) e.dead = true;
+    g.spawnAcc = acc; g.weapons.push(...keep); g.xpNext = xn;
+    return { calm, winding };
+  });
+  check("кольцо удара стража видно и поверх толпы, стоящей на нём", rims.winding - rims.calm > 120, JSON.stringify(rims));
   // a crowd in front of the hero hides him: then he shows through it with a warm ring round him (and his health bar on top); alone again, it fades
   const xray = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
     const ring = () => { const x0 = Math.round(c.width * 0.4), d = c.getContext('2d').getImageData(x0, 0, Math.round(c.width * 0.2), c.height).data; let n = 0;
       for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 255) < 14 && Math.abs(d[i + 1] - 240) < 14 && Math.abs(d[i + 2] - 176) < 14) n++; return n; };
-    const acc = g.spawnAcc, keep = g.weapons.slice(); g.spawnAcc = -1e9; g.weapons.length = 0; for (const e of g.enemies) e.dead = true;   // no blow knocks the crowd off him
+    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext; g.spawnAcc = -1e9; g.weapons.length = 0; g.xpNext = 1e9; for (const e of g.enemies) e.dead = true;   // no blow knocks the crowd off him, no level opens cards
     await sleep(500); const clear = ring();
-    const crowd = [], spot = i => [h.x - 6 + (i % 3) * 6, h.y + 3 + Math.floor(i / 3) * 3];
+    const hx = h.x, hy = h.y, crowd = [], spot = i => [hx - 6 + (i % 3) * 6, hy + 3 + Math.floor(i / 3) * 3];
     for (let i = 0; i < 9; i++) { const e = S.spawnEnemy(g, 'troll', ...spot(i)); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6; crowd.push(e); }
-    const pin = setInterval(() => crowd.forEach((e, i) => { [e.x, e.y] = spot(i); e.kbx = e.kby = 0; }), 20);   // and they stay packed at his feet
-    await sleep(500); const hid = ring();
-    clearInterval(pin); for (const e of crowd) e.dead = true;
+    // they stay packed at his feet, and he stays put: every frame, or the crowd shoves him clear of it between pins
+    let pinning = true; const pinF = () => { if (!pinning) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = spot(i); e.kbx = e.kby = 0; }); requestAnimationFrame(pinF); }; pinF();
+    const pin = { stop: () => { pinning = false; } };
+    let hid = 0; for (let i = 0; i < 16 && hid < clear + 40; i++) { await sleep(100); hid = Math.max(hid, ring()); }   // eased in: give it a moment (a hitch can hold the first frames)
+    pin.stop(); for (const e of crowd) e.dead = true;
     await sleep(600); const after = ring();
-    g.spawnAcc = acc; g.weapons.push(...keep);
+    g.spawnAcc = acc; g.weapons.push(...keep); g.xpNext = xn;
     return { clear, hid, after };
   });
   check('герой в толпе просвечивает сквозь неё с тёплым контуром, без толпы контур гаснет', xray.hid > xray.clear + 25 && xray.after < xray.clear + 8, JSON.stringify(xray));
