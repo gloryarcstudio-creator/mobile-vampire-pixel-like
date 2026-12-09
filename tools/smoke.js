@@ -1802,7 +1802,9 @@ const META = {
     const hx = h.x, hy = h.y, crowd = [], at = [];
     for (let i = 0; i < 22; i++) { const a = i * 2.399, r = 13 + (i % 4) * 6; at.push([hx + Math.cos(a) * r, hy + Math.sin(a) * r * 0.8]); }
     at.forEach(([x, y], i) => { const e = S.spawnEnemy(g, i % 3 ? 'skeleton' : 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); });
-    let run = true; const pin = () => { if (!run) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; }); requestAnimationFrame(pin); }; pin();
+    // only this crowd on the field: a swarm or an elite turning up (a yeti and its snowball) would strike it white
+    let run = true; const mine = new Set(crowd), pin = () => { if (!run) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; });
+      for (const e of g.enemies) if (!mine.has(e)) e.dead = true; for (const z of g.hazards) if (z.kind === 'snowball') z.dead = true; requestAnimationFrame(pin); }; pin();
     await sleep(900);
     const ws = []; let soft = 0, hard = 0, most = 0, crits = 0;
     const ids = new Set(crowd.map(e => e.id));
@@ -1827,7 +1829,9 @@ const META = {
     const hx = h.x, hy = h.y, crowd = [], at = [];
     for (let i = 0; i < 22; i++) { const a = i * 2.399, r = 13 + (i % 4) * 8; at.push([hx + Math.cos(a) * r, hy + Math.sin(a) * r * 0.8]); }
     at.forEach(([x, y], i) => { const e = S.spawnEnemy(g, i % 3 ? 'skeleton' : 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); });
-    let run = true; const pin = () => { if (!run) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; }); requestAnimationFrame(pin); }; pin();
+    // only this crowd on the field: a swarm or an elite turning up (a yeti and its snowball) would strike it white
+    let run = true; const mine = new Set(crowd), pin = () => { if (!run) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; });
+      for (const e of g.enemies) if (!mine.has(e)) e.dead = true; for (const z of g.hazards) if (z.kind === 'snowball') z.dead = true; requestAnimationFrame(pin); }; pin();
     await sleep(2000);
     const ids = new Set(crowd.map(e => e.id)); let soft = 0, hard = 0, most = 0;
     for (let i = 0; i < 20; i++) {
@@ -1901,7 +1905,7 @@ const META = {
     const lum = (x, y, bw, bh) => { const d = c.getImageData(x, y, bw, bh).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
     return { mid: lum(Math.round(w / 2) - 16, Math.round(h / 2) - 14, 32, 28), rim: [[0, 0], [w - 16, 0], [0, h - 16], [w - 16, h - 16]].reduce((a, [x, y]) => a + lum(x, y, 16, 16), 0) / 4 }; });
   const lit0 = await lightAt();
-  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
+  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hurtBy = { skeleton: 40, meteor: 12.4, slime: 3 }; g.lastHurt = 'slime'; g.hero.hp = 0; });
   // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
   const lit1 = await lightAt(), fallLight = { mid: +(lit1.mid / lit0.mid).toFixed(2), rim: +(lit1.rim / lit0.rim).toFixed(2) };
@@ -1909,6 +1913,11 @@ const META = {
     JSON.stringify({ fallLight, lit0, lit1 }));
   check('экран итогов', await game(() => !!document.getElementById('againBtn')),
     await game(() => JSON.stringify({ over: window.__sr.game && window.__sr.game.over, hp: window.__sr.game && window.__sr.game.hero.hp, cards: document.querySelectorAll('.card').length })));
+  // «Раны»: who took the health, most first, with a map event among them; the last blow is ringed and named
+  const hurtRows = await game(() => ({ lbl: [...document.querySelectorAll('#panel .lbl')].map(e => e.textContent).find(t => /^Раны/.test(t)),
+    rows: [...document.querySelectorAll('.dmg.hurt li')].map(li => li.querySelector('span').textContent + '|' + li.querySelector('b').textContent + (li.classList.contains('kill') ? '|kill' : '')) }));
+  check('итоги: «Раны» — кто сколько здоровья отнял, последний удар отмечен',
+    hurtRows.lbl === 'Раны · 55 здоровья' && hurtRows.rows.join() === 'Костяной воин|40,Огненный дождь|12,Болотный слизеньпоследний удар|3|kill', JSON.stringify(hurtRows));
   // the results roll up from zero and land on the run's numbers (level, foes beaten, gold)
   const roll = await game(async () => {
     const g = window.__sr.game, nums = () => [...document.querySelectorAll('#panel .roll')].map(b => +b.textContent);
@@ -1927,6 +1936,8 @@ const META = {
     JSON.stringify({ runs: end.runs.length, first: end.runs[0], n: end.recs.n }));
   await p.tap('#menuBtn'); await wait(300); await p.tap('#chronBtn'); await wait(300);
   check('Летопись открывается', await game(() => document.querySelectorAll('.crow').length === 3 && document.querySelectorAll('.crec').length >= 4));
+  check('Летопись: у павшего героя записано, кто его сразил', end.runs[0].by === 'slime' && await game(() => /сразил: Болотный слизень/.test(document.querySelector('.crow .ctag').textContent)),
+    JSON.stringify({ by: end.runs[0].by, tag: await game(() => (document.querySelector('.crow .ctag') || {}).textContent) }));
   const hw = end.recs.heroes && end.recs.heroes.warden;   // the old save had no hero records: they are rebuilt from the kept runs
   check('у героя свой счёт забегов и побед', hw && hw.runs === 3 && hw.wins === 1 && hw.best === 900 &&
     await game(() => document.querySelectorAll('.crec.hero').length >= 8 && /победили Владыку 1 из \d/.test(document.body.textContent) && document.querySelectorAll('.crec.hero.won').length === 1),

@@ -390,6 +390,12 @@ h2.dead{color:var(--red)}
 .stats .rec b{animation:recGlow 1.4s steps(7) infinite alternate}
 @keyframes recGlow{from{text-shadow:0 0 0 rgba(255,213,74,0)}to{text-shadow:0 0 8px rgba(255,213,74,.9);color:#fff0a0}}
 .dmg img{position:relative;width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
+/* «Раны»: on a wide screen two to a row, so the results still fit 1480×720; the last blow ringed in red */
+@media (min-width:760px) and (orientation:landscape){.dmg.hurt{grid-template-columns:1fr 1fr}.dmg.hurt li{grid-template-columns:20px minmax(0,1fr) auto;gap:6px;padding:5px 7px;font-size:13px}.dmg.hurt em{display:none}}
+.dmg.hurt li>i{background:rgba(224,67,63,.15);box-shadow:inset -2px 0 0 rgba(224,67,63,.6)}
+.dmg.hurt li.kill{box-shadow:inset 0 0 0 2px var(--red)}
+.dmg.hurt li span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmg.hurt small{display:block;font-size:10px;line-height:1.2;color:#ff9a8a}
 .dmg span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmg b{position:relative;font:9px/1 "Press Start 2P",monospace;color:var(--gold)}
 .dmg em{position:relative;font-style:normal;font-size:12px;color:var(--mute);text-align:right}
@@ -4941,6 +4947,7 @@ function createGame(seed, opts = {}) {
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
+    hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -5499,7 +5506,7 @@ function enemySystem(s, dt) {
           e.state = null; e.actCd = R.every * (0.85 + s.rng() * 0.3);
           const ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
           const ax = h.x - ox, ay = h.y - oy, al = Math.hypot(ax, ay) || 1;
-          s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false, arrow: !!R.arrow });
+          s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false, arrow: !!R.arrow, by: e.type });
           s.events.push('cast');
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) { e.state = 'cast'; e.stateT = R.windup; }
@@ -5620,7 +5627,7 @@ function enemySystem(s, dt) {
         if (e.hp <= 0) killEnemy(s, e);
       }
     } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {
-      hurtHero(s, e.dmg);
+      hurtHero(s, e.dmg, e.type);
       if (e.state === 'dive') s.diveHits = (s.diveHits || 0) + 1;   // Пустынный гриф: counted for the balance runs and «Песчаный вихрь»
     }
   }
@@ -5674,7 +5681,7 @@ function herdSystem(s, dt) {
     d.x += g.dir * H.speed * dt;
     if (g.dir * (d.x - g.x1) > 0) continue;
     left++;
-    if (!g.hit && h.iframes <= 0 && Math.abs(h.x - d.x) < H.r + h.r && Math.abs(h.y - d.y) < H.r * 0.8 + h.r) { hurtHero(s, H.hurt); g.hit = true; }
+    if (!g.hit && h.iframes <= 0 && Math.abs(h.x - d.x) < H.r + h.r && Math.abs(h.y - d.y) < H.r * 0.8 + h.r) { hurtHero(s, H.hurt, 'herd'); g.hit = true; }
     forEnemiesNear(s, d.x, d.y, H.r, e => {
       if (e.herdHit === g.id || (!e.prop && ENEMIES[e.type].thief)) return;
       e.herdHit = g.id;
@@ -5781,7 +5788,7 @@ function meteorSystem(s, dt) {
 function meteorLand(s, z) {
   const M = CONFIG.meteor, h = s.hero;
   const dx = (h.x - z.x) / (z.r + h.r * 0.5), dy = (h.y + CONFIG.bog.foot - z.y) / ((z.r + h.r * 0.5) * 0.62);
-  if (dx * dx + dy * dy < 1 && h.iframes <= 0) { hurtHero(s, z.dmg); s.rainHit = true; }
+  if (dx * dx + dy * dy < 1 && h.iframes <= 0) { hurtHero(s, z.dmg, 'meteor'); s.rainHit = true; }
   const src = s.dmgSrc;
   s.dmgSrc = null;                              // not a weapon: stays out of the damage report
   forEnemiesNear(s, z.x, z.y, z.r, e => {
@@ -5789,7 +5796,7 @@ function meteorLand(s, z) {
     damageEnemy(s, e, M.foe, (e.x - z.x) / q, (e.y - z.y) / q, 70);
   });
   s.dmgSrc = src;
-  s.hazards.push({ kind: 'ember', x: z.x, y: z.y, vx: 0, vy: 0, r: M.ember.r, dmg: M.ember.dmg, t: 0, life: M.ember.life, seed: z.seed });
+  s.hazards.push({ kind: 'ember', x: z.x, y: z.y, vx: 0, vy: 0, r: M.ember.r, dmg: M.ember.dmg, t: 0, life: M.ember.life, seed: z.seed, by: 'meteor' });
   addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.1, c: '#ffa030', t: 0, life: 0.4 });
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * Math.PI * 2 + z.seed * 6, v = 30 + s.rng() * 40;
@@ -5823,7 +5830,7 @@ function caveSystem(s, dt) {
 function caveLand(s, c) {
   const C = CONFIG.cavein, h = s.hero;
   const inside = (x, y, pad) => { const dx = (x - c.x) / (c.r + pad), dy = (y - c.y) / ((c.r + pad) * C.squash); return dx * dx + dy * dy < 1; };
-  if (inside(h.x, h.y + CONFIG.bog.foot, h.r * 0.5) && h.iframes <= 0) { hurtHero(s, C.hurt); s.caveHits++; }
+  if (inside(h.x, h.y + CONFIG.bog.foot, h.r * 0.5) && h.iframes <= 0) { hurtHero(s, C.hurt, 'cavein'); s.caveHits++; }
   const k0 = s.kills, src = s.dmgSrc;
   s.dmgSrc = null;                              // not a weapon: stays out of the damage report
   forEnemiesNear(s, c.x, c.y, c.r, e => {
@@ -5872,7 +5879,7 @@ function funnelSystem(s, dt) {
   if (h.dashT <= 0) {   // a dash skims over it
     const dx = f.x - h.x, dy = f.y - h.y - CONFIG.bog.foot, d = Math.hypot(dx, dy);
     if (d < C.r && d > 0.5) { const m = Math.min(drag(d, C.pull) * dt, d); h.x += dx / d * m; h.y += dy / d * m; }
-    if (d < C.core && k > 0.5 && h.iframes <= 0) { hurtHero(s, C.hurt); s.funnelHits++; s.events.push('funnelburn'); }
+    if (d < C.core && k > 0.5 && h.iframes <= 0) { hurtHero(s, C.hurt, 'funnel'); s.funnelHits++; s.events.push('funnelburn'); }
   }
   forEnemiesNear(s, f.x, f.y, C.r, e => {
     const def = ENEMIES[e.type];
@@ -5940,7 +5947,7 @@ function moundPush(s, o, foot, pad) {
 // A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
 function guardianSlam(s, e, S) {
   const h = s.hero;
-  if (Math.hypot(h.x - e.x, h.y - e.y) < S.r + h.r && h.iframes <= 0) hurtHero(s, e.dmg * S.mul);
+  if (Math.hypot(h.x - e.x, h.y - e.y) < S.r + h.r && h.iframes <= 0) hurtHero(s, e.dmg * S.mul, e.type);
   addFx(s, { type: 'ring', x: e.x, y: e.y, r: S.r * 1.15, c: S.ring, t: 0, life: 0.55 });
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * Math.PI * 2;
@@ -5951,7 +5958,7 @@ function guardianSlam(s, e, S) {
     const a = (i / L.n + s.rng() * 0.2) * Math.PI * 2, d = S.r * (0.5 + s.rng() * 0.4);
     const x = e.x + Math.cos(a) * d, y = e.y + 4 + Math.sin(a) * d * 0.7;
     if (L.kind === 'frost') s.hazards.push({ kind: 'frost', x, y, vx: 0, vy: 0, r: L.r, dmg: 0, t: 0, life: L.life, slow: L.slow });
-    else s.hazards.push({ kind: 'ember', x, y, vx: 0, vy: 0, r: L.r, dmg: L.dmg, t: 0, life: L.life, seed: s.rng() });
+    else s.hazards.push({ kind: 'ember', x, y, vx: 0, vy: 0, r: L.r, dmg: L.dmg, t: 0, life: L.life, seed: s.rng(), by: e.type });
   }
   const U = S.raise;
   if (U) for (let i = 0; i < U.n; i++) {   // they climb out of the mire, and they do not get up a second time
@@ -6009,7 +6016,7 @@ function tickAct(s, e, dt, dx, dy, d, vx, vy, L) {
     e.x = h.x + e.ox; e.y = h.y + e.oy; e.kbx = e.kby = 0; e.leapT = 0;
     s.latchN++; s.latchSlow += L.slow;
     const sip = L.drain * enemyDmgMul(s) * dt;   // it drinks more as the night grows
-    h.hp -= sip; s.drunk = (s.drunk || 0) + sip;
+    h.hp -= sip; s.drunk = (s.drunk || 0) + sip; s.hurtBy[e.type] = (s.hurtBy[e.type] || 0) + sip; s.lastHurt = e.type;
     if (s.firstHurt === null) s.firstHurt = s.t;
     return [0, 0];
   }
@@ -6059,7 +6066,7 @@ function faceAct(s, e, dt, dx, dy, d, F) {
     e.ang += e.spin * F.turn * dt;
     if ((e.singCd -= dt) <= 0 && h.iframes <= 0 && d < F.len + h.r && Math.abs(angDiff(Math.atan2(dy, dx), e.ang)) < F.w + Math.atan2(h.r, Math.max(d, 1))) {
       e.singCd = F.tick;
-      hurtHero(s, F.dmg * enemyDmgMul(s), e.x, e.y);
+      hurtHero(s, F.dmg * enemyDmgMul(s), e.type, e.x, e.y);
       s.songHits = (s.songHits || 0) + 1;   // counted for the balance runs
       e.songHit = true;
     }
@@ -6261,7 +6268,7 @@ function rootAct(s, e, dt, dx, dy, d, spd) {
   if (e.state === 'root') {
     if ((e.stateT -= dt) > 0) return [0, 0];
     e.state = null; e.rootCd = N.every * (0.85 + s.rng() * 0.3);
-    s.hazards.push({ kind: 'roots', x: h.x, y: h.y + CONFIG.bog.foot, vx: 0, vy: 0, r: N.r, dmg: e.dmg * N.hit, t: 0, life: N.warn + 0.7,
+    s.hazards.push({ kind: 'roots', by: e.type, x: h.x, y: h.y + CONFIG.bog.foot, vx: 0, vy: 0, r: N.r, dmg: e.dmg * N.hit, t: 0, life: N.warn + 0.7,
       warn: N.warn, hold: N.hold, sprung: false, by: e.id, seed: s.rng() });
     s.events.push('rootwarn');
     return [0, 0];
@@ -6282,7 +6289,7 @@ function rootsStep(s, z) {
   const dx = h.x - z.x, dy = h.y + CONFIG.bog.foot - z.y;
   if (dx * dx + dy * dy < (z.r + h.r * 0.5) * (z.r + h.r * 0.5) && !(h.dashT > 0)) {
     h.snareT = z.hold; h.pullT = 0;
-    if (h.iframes <= 0) hurtHero(s, z.dmg);
+    if (h.iframes <= 0) hurtHero(s, z.dmg, z.by);
     s.events.push('snared');
   } else s.events.push('rootmiss');
   addFx(s, { type: 'puff', x: z.x, y: z.y, r: 8, t: 0, life: 0.45 });
@@ -6304,7 +6311,7 @@ function wormAct(s, e, dt, dx, dy, d, spd) {
     const mx = e.wx - e.x, my = e.wy - e.y, md = Math.hypot(mx, my);
     if (e.stateT > 0) return md > 1 ? [mx / md * Math.min(spd * 3, md / Math.max(0.05, e.stateT)), my / md * Math.min(spd * 3, md / Math.max(0.05, e.stateT))] : [0, 0];
     e.x = e.wx; e.y = e.wy; e.under = false; e.state = 'up'; e.stateT = B.up;
-    if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < B.r + h.r) hurtHero(s, e.dmg * B.hit);
+    if (h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < B.r + h.r) hurtHero(s, e.dmg * B.hit, e.type);
     addFx(s, { type: 'ring', x: e.x, y: e.y, r: B.r + 6, c: '#ff7a24', t: 0, life: 0.5 });
     addFx(s, { type: 'puff', x: e.x, y: e.y + 3, r: 10, t: 0, life: 0.6 });
     for (let i = 0; i < 12; i++) {
@@ -6335,7 +6342,7 @@ function yetiAct(s, e, dt, dx, dy, d, spd) {
     if ((e.stateT -= dt) > 0) return [0, 0];
     e.state = 'toss'; e.stateT = R.rest;
     const o = e.r + R.r[0];
-    s.hazards.push({ kind: 'snowball', x: e.x + e.cdx * o, y: e.y + e.cdy * o, vx: e.cdx * R.speed, vy: e.cdy * R.speed, r: R.r[0], t: 0, life: R.life,
+    s.hazards.push({ kind: 'snowball', by: e.type, x: e.x + e.cdx * o, y: e.y + e.cdy * o, vx: e.cdx * R.speed, vy: e.cdy * R.speed, r: R.r[0], t: 0, life: R.life,
       dmg: e.dmg * R.hit, crush: R.crush * enemyHpMul(s), from: e.id, hit: [] });
     addFx(s, { type: 'puff', x: e.x + e.cdx * o, y: e.y + e.cdy * o + 3, r: 6, t: 0, life: 0.4 });
     s.events.push('roll');
@@ -6372,7 +6379,7 @@ function rollSnowball(s, z) {
   const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
   if (z.t >= z.life || (h.iframes <= 0 && dx * dx + dy * dy < rr * rr)) {
     const hit = z.t < z.life;
-    if (hit) hurtHero(s, z.dmg, z.x - z.vx * z.t, z.y - z.vy * z.t);
+    if (hit) hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);
     z.dead = true;
     addFx(s, { type: 'puff', x: z.x, y: z.y, r: z.r * 1.3, t: 0, life: 0.5 });
     for (let i = 0; i < 10; i++) {
@@ -6420,7 +6427,7 @@ function stingAct(s, e, dt, dx, dy, d, spd, vx, vy) {
   if (e.state === 'sting') {
     if ((e.stateT -= dt) > 0) return e.stateT < K.lunge ? [e.cdx * e.lungeV, e.cdy * e.lungeV] : [0, 0];   // the last instant: a lunge to the mark
     e.state = 'recoil'; e.stateT = K.rest; e.stingCd = K.every;
-    if (Math.hypot(h.x - e.stx, h.y - e.sty) < K.r + h.r && h.iframes <= 0 && h.dashT <= 0) { hurtHero(s, e.dmg * K.mul); s.events.push('stung'); }
+    if (Math.hypot(h.x - e.stx, h.y - e.sty) < K.r + h.r && h.iframes <= 0 && h.dashT <= 0) { hurtHero(s, e.dmg * K.mul, e.type); s.events.push('stung'); }
     addFx(s, { type: 'puff', x: e.stx, y: e.sty + 2, r: 5, t: 0, life: 0.4 });
     s.events.push('sting');
     return [0, 0];
@@ -6449,7 +6456,7 @@ function hookStep(s, z, dt) {
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (h.iframes <= 0 && h.dashT <= 0 && dx * dx + dy * dy < rr * rr) {
       z.mode = 'pull'; z.vx = z.vy = 0;
-      hurtHero(s, z.dmg, e.x, e.y);
+      hurtHero(s, z.dmg, e.type, e.x, e.y);
       const far = Math.hypot(e.x - h.x, e.y - h.y);
       h.pullT = far / K.pull + 0.3; h.pullBy = e.id;
       h.iframes = Math.max(h.iframes, h.pullT + 0.15);   // dragged, not mauled on the way
@@ -6509,7 +6516,7 @@ function lordAct(s, e, dt, ux, uy, d) {
   }
   const orb = (a, sp) => {
     const c = Math.cos(a), sn = Math.sin(a);
-    s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false });
+    s.hazards.push({ x: e.x + c * 12, y: e.y - 6 + sn * 12, vx: c * sp, vy: sn * sp, r: L.r, dmg: e.shotDmg, t: 0, life: L.life, dead: false, by: e.type });
   };
   const done = () => { e.state = null; e.actCd = L.every * pace; };
   const St = L.step, h = s.hero;
@@ -6583,11 +6590,13 @@ function lordAct(s, e, dt, ux, uy, d) {
   return null;
 }
 
+// `by`: who or what struck (a foe's type, or herd, meteor, cavein, funnel, ember), kept for the results.
 // `fx, fy`: where the blow came from (a shooter far off): the field marks that side of the screen for a moment
-function hurtHero(s, dmg, fx, fy) {
-  const h = s.hero;
+function hurtHero(s, dmg, by, fx, fy) {
+  const h = s.hero, d = Math.max(1, dmg - s.stats.armor);
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
-  h.hp -= Math.max(1, dmg - s.stats.armor); h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+  if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
+  h.hp -= d; h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
   if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
 }
@@ -6610,11 +6619,11 @@ function hazardSystem(s, dt) {
       continue;
     }
     if (z.kind === 'ember') {   // smouldering patch: burns while the hero stands in it (hurt frames pace the ticks)
-      if (z.t > 0.3 && h.iframes <= 0 && dx * dx + dy * dy < z.r * z.r) hurtHero(s, z.dmg);
+      if (z.t > 0.3 && h.iframes <= 0 && dx * dx + dy * dy < z.r * z.r) hurtHero(s, z.dmg, z.by || 'ember');
       continue;
     }
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
-      z.dead = true; hurtHero(s, z.dmg, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from
+      z.dead = true; hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from
       addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
     }
   }
@@ -6691,7 +6700,7 @@ function killEnemy(s, e) {
       const T = CONFIG.elite.traits.volatile, off = s.rng() * Math.PI * 2;
       for (let i = 0; i < T.orbs; i++) {
         const a = off + i / T.orbs * Math.PI * 2;
-        s.hazards.push({ x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 6, vx: Math.cos(a) * T.speed, vy: Math.sin(a) * T.speed, r: T.r, dmg: Math.round(e.dmg * T.dmg), t: 0, life: T.life, dead: false });
+        s.hazards.push({ by: e.type, x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 6, vx: Math.cos(a) * T.speed, vy: Math.sin(a) * T.speed, r: T.r, dmg: Math.round(e.dmg * T.dmg), t: 0, life: T.life, dead: false });
       }
       addFx(s, { type: 'ring', x: e.x, y: e.y, r: 30, c: '#ff6e5e', t: 0, life: 0.5 });
       s.events.push('burst');
@@ -6724,7 +6733,7 @@ function killEnemy(s, e) {
   }
   const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
   if (fr) s.hazards.push({ kind: 'frost', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: fr.r, dmg: 0, t: 0, life: fr.life, slow: fr.slow });
-  if (bu) s.hazards.push({ kind: 'ember', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: bu.r, dmg: bu.dmg, t: 0, life: bu.life, seed: s.rng() });
+  if (bu) s.hazards.push({ kind: 'ember', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: bu.r, dmg: bu.dmg, t: 0, life: bu.life, seed: s.rng(), by: e.type });
   if (sp) for (let i = 0; i < sp.n; i++) {
     const a = (i / sp.n) * Math.PI * 2 + s.rng(), c = spawnEnemy(s, sp.into, e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3);
     c.kbx = Math.cos(a) * 140; c.kby = Math.sin(a) * 140; c.flash = 0.15;
@@ -8229,6 +8238,7 @@ function loadRun(json) {
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
+  s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
@@ -8292,7 +8302,7 @@ function chronicleEntry(s, result, day, gold) {
   for (const id in s.dmgBy || {}) if (s.dmgBy[id] > most) { most = s.dmgBy[id]; top = id; }
   return { day, r: result, h: s.heroId, m: s.mapId, t: Math.round(s.t), lv: s.level, k: s.kills, g: gold,
     w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
-    n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0 };
+    n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0, by: !s.ended && (!s.won || s.endless) ? s.lastHurt || null : null };   // who struck the last blow of a fall
 }
 // runs, wins and the longest run of each hero; an older save rebuilds them from the runs it still keeps
 function heroRecs(meta) {
@@ -12481,7 +12491,8 @@ function showChronicle(back) {
     const [label, cls] = CHRON_RES[e.r] || CHRON_RES.dead, hero = HEROES[e.h] ? e.h : 'wanderer';
     const arms = (e.w || []).filter(id => WEAPONS[id]).map(id => `<img src="${armPic(id, false, 2)}" alt="${WEAPONS[id].name}"${id === e.top ? ' class="top"' : ''}>`).join('');
     const tags = [e.dy ? `<img src="${icon('iDaily')}" alt="">Вызов дня` : '', e.c && e.c.length ? `испытаний: ${e.c.length}` : '',
-      e.r === 'night' ? `ночь ${fmt(e.n)}${e.lords ? ` · Владыка пал ещё ${e.lords} ${timesWord(e.lords)}` : ''}` : ''].filter(Boolean).join(' · ');
+      e.r === 'night' ? `ночь ${fmt(e.n)}${e.lords ? ` · Владыка пал ещё ${e.lords} ${timesWord(e.lords)}` : ''}` : '',
+      e.by ? `<img src="${hurtPic(e.by)}" alt="">сразил: ${hurtName(e.by)}` : ''].filter(Boolean).join(' · ');
     return `<div class="crow ${cls}"><img class="pt" src="${portrait(hero)}" alt="">
       <div class="cmain"><b><i>${label}</i> ${fmt(e.t)}</b><span>${MAPS[e.m] ? MAPS[e.m].name : ''} · ${chronDay(e.day)}</span>${tags ? `<span class="ctag">${tags}</span>` : ''}<span class="carms">${arms}</span></div>
       <div class="cnum"><span>ур. <b>${e.lv}</b></span><span><b>${fmtNum(e.k)}</b> врагов</span><span><img src="${icon('iCoin')}" alt="">${fmtNum(e.g)}</span></div></div>`;
@@ -13120,6 +13131,22 @@ function damageList() {
     ${pas ? `<div class="pas">${pas}</div>` : ''}`;
 }
 
+// «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
+// marked (and kept in the list even if it took little). Map events have names and pictures of their own
+const HURT_SRC = { herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'] };
+const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
+const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
+function hurtList(fell) {
+  const by = game.hurtBy || {}, all = Object.entries(by).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
+  if (!all.length) return '';
+  const total = all.reduce((n, [, v]) => n + v, 0), last = fell && by[game.lastHurt] ? game.lastHurt : null;
+  let top = all.slice(0, 4);
+  if (last && !top.some(([k]) => k === last)) top = [...top.slice(0, 3), [last, by[last]]];
+  const rows = top.map(([k, v]) => `<li${k === last ? ' class="kill"' : ''} title="${hurtName(k)} · ${fmtNum(v)} · ${Math.round(v / total * 100)}%"><i style="width:${(v / total * 100).toFixed(1)}%"></i><img src="${hurtPic(k)}" alt=""><span>${hurtName(k)}${k === last ? '<small>последний удар</small>' : ''}</span><b>${fmtNum(v)}</b><em>${Math.round(v / total * 100)}%</em></li>`).join('');
+  return `<p class="lbl">Раны · ${fmtNum(total)} здоровья</p>
+    <ul class="dmg hurt">${rows}</ul>`;
+}
+
 function showPause() {
   persistRun();
   mode = 'pause';
@@ -13332,6 +13359,7 @@ function showGameOver() {
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
     ${damageList()}
+    ${hurtList(!won && !game.ended)}
     </div><div>
     ${newMapsLine(game.newMaps)}
     ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
