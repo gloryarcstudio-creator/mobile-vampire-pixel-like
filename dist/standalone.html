@@ -276,6 +276,14 @@ h2.dead{color:var(--red)}
 .tweak .btn.on{box-shadow:inset 0 -4px 0 var(--edge),inset 0 0 0 2px var(--red);color:#ffb0a8}
 .cards.banishing .card{box-shadow:inset 0 0 0 2px var(--red);background:#3a1a2e}
 .ctext{grid-column:2/4;font-size:15px;color:var(--ink)}
+/* phones held upright: the picture sits beside the name only and the text runs under both across the whole card, so a
+   line holds half as many words again. Three cards and the reroll row fit an iPhone 13; a small phone scrolls far less */
+@media (max-width:420px){
+  .panel.choice{padding:22px 12px 16px}
+  .card,.cards.four .card{grid-template-columns:36px minmax(0,1fr) auto;column-gap:10px;row-gap:4px;padding:10px}
+  .card img,.cards.four .card img{grid-row:1;width:36px;height:36px;padding:4px}
+  .card .ctext,.card .chint,.card .cnow{grid-column:1/4}
+}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
 .stats div{background:var(--edge);padding:10px 4px}
 .stats b{display:block;font:14px/1.2 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap}

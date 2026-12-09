@@ -2250,7 +2250,9 @@ const META = {
       for (let i = 0; i < 40 && (o.hidden || !o.querySelector('.card')); i++) await wait(50);
       await wait(450);   // the cards wake after a short guard
       const h = o.querySelector('h2');
-      return { st: o.scrollTop, room: o.scrollHeight - o.clientHeight, title: h ? Math.round(h.getBoundingClientRect().top) : null }; });
+      const c = o.querySelector('.card'), im = c.querySelector('img').getBoundingClientRect(), tx = c.querySelector('.ctext').getBoundingClientRect();
+      return { st: o.scrollTop, room: o.scrollHeight - o.clientHeight, title: h ? Math.round(h.getBoundingClientRect().top) : null,
+        under: Math.round(tx.left - im.left), below: Math.round(tx.top - im.bottom), textW: Math.round(tx.width) }; });
     const first = await lvl();
     await sp.evaluate(() => { document.getElementById('overlay').scrollTop = 1e4; const c = document.querySelectorAll('#overlay .card'); c[c.length - 1].click(); });
     await sp.waitForTimeout(500);
@@ -2258,6 +2260,9 @@ const META = {
     check('новое окно открывается сверху: первый уровень после прокрученного списка карт и следующий после прокрученного, а выбор карты держит место',
       keep.map && keep.low > 100 && Math.abs(keep.after - keep.low) <= 2 && first.room > 0 && first.st === 0 && first.title >= 0 && next.st === 0 && next.title >= 0,
       JSON.stringify({ keep, first, next }));
+    // a phone held upright: the card's picture sits beside the name only, the text runs under it across the whole card
+    check('карточка уровня на телефоне: картинка рядом с названием, текст под ней во всю ширину',
+      Math.abs(first.under) <= 1 && first.below >= 0 && first.textW >= 220, JSON.stringify(first));
     await sctx.close();
   }
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
