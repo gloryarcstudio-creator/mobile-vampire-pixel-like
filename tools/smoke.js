@@ -200,6 +200,10 @@ const META = {
     return { text: b.innerText.replace(/\s+/g, ' '), top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, scrolls: o.scrollHeight > o.clientHeight + 50 }; });
   check('выбор забега: «Играть» с героем и картой всегда внизу экрана телефона',
     goBar.scrolls && goBar.bottom <= goBar.vh && goBar.top > goBar.vh * 0.75 && /Латница/.test(goBar.text) && /Снежный перевал/.test(goBar.text), JSON.stringify(goBar));
+  // map records on the picker: a laurel where the Lord fell (the saved chronicle has one win on the pass), the picked map's own record line
+  const mrec = await game(() => ({ won: [...document.querySelectorAll('.mcard')].filter(c => c.querySelector('img.won')).map(c => c.dataset.id).join(),
+    line: (document.querySelector('.mdesc .mrec') || {}).textContent || '' }));
+  check('выбор карты: лавр там, где пал Владыка, и рекорд выбранной карты', mrec.won === 'pass' && mrec.line === 'Лучшее 15:00 · побед 1 из 3', JSON.stringify(mrec));
   const pickTheme = await game(() => window.__sr.musicTrack());
   // Облик победителя: only a hero who has beaten the Lord (the warden, in the saved chronicle) has a second look to pick
   const look0 = await game(() => ({ btns: [...document.querySelectorAll('.look')].map(b => b.dataset.id), src: document.querySelector('.hrow.sel .pt').src }));

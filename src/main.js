@@ -956,10 +956,11 @@ function showHeroes() {
   if (!mapUnlocked(meta, meta.map)) meta.map = 'forest';
   if (!HEROES[meta.hero] || !heroUnlocked(meta, meta.hero)) meta.hero = 'wanderer';
   sfx.music(mapMusic({ mapId: meta.map }, 'run'));   // the picked map's theme plays while choosing
+  const MR = (meta.recs && meta.recs.maps) || {}, mr = MR[meta.map];
   const maps = Object.entries(MAPS).map(([id, m]) => {
-    const open = mapUnlocked(meta, id);
+    const open = mapUnlocked(meta, id), won = MR[id] && MR[id].wins > 0;   // a laurel on a map where the Lord fell
     return `<button class="mcard${id === meta.map ? ' sel' : ''}${open ? '' : ' locked'}" data-id="${id}">
-      <img src="${mapPic(id)}" alt=""><b>${m.name}</b>
+      <img src="${mapPic(id)}" alt="">${won ? `<img class="won" src="${icon('iLaurel')}" alt="Владыка здесь повержен">` : ''}<b>${m.name}</b>
       ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost}<i>или ${Math.round(m.unlockAt / 60)} мин в забеге</i></span>`}
     </button>`;
   }).join('');
@@ -969,7 +970,7 @@ function showHeroes() {
     <div class="split"><div>
     <p class="lbl">Карта</p>
     <div class="maps">${maps}</div>
-    <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}</span>${MAPS[meta.map].desc}</p>
+    <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}${mr && mr.runs ? `<span class="mrec">Лучшее <b>${fmt(mr.best)}</b> · побед <b>${mr.wins}</b> из ${mr.runs}</span>` : ''}</span>${MAPS[meta.map].desc}</p>
     ${challengesOpen() ? `<p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
     <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
       `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div>` : ''}
