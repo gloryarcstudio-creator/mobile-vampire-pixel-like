@@ -1283,6 +1283,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  shot:   { run: true, text: 'Этот враг бьёт издали: огонёк у него в руке значит, что сейчас бросок. Выстрел летит туда, где ты стоишь, так что шагни в сторону, и он пролетит мимо' },
   tick: { run: true, text: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок стряхивает всех клещей разом', desk: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок (пробел) стряхивает всех клещей разом' },
   starfall: { run: true, text: 'Падает звезда! Беги по белой стрелке: осколок сразу даёт новый уровень, но через 30 секунд гаснет' },
   trader: { run: true, text: 'За краем экрана ждёт торговец. Подойди к нему: зелье, свиток и другое за золото этого забега' },
@@ -13525,6 +13526,8 @@ function updateTips(dt, mv) {
   if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
   if (game.hero.wade) wantTip('bog');
   if (!tipSeen('altar') && game.altar && !game.vow && Math.abs(game.altar.x - game.hero.x) < game.view.w * 0.42 && Math.abs(game.altar.y - game.hero.y) < game.view.h * 0.42) wantTip('altar', 0.3);
+  if (!tipSeen('shot') && game.enemies.some(e => e.state === 'cast' && !e.dead && ENEMIES[e.type].ranged   // while its hand glows, on screen
+    && Math.abs(e.x - game.hero.x) < game.view.w * 0.45 && Math.abs(e.y - game.hero.y) < game.view.h * 0.45)) wantTip('shot');
   if (!tipSeen('prop') && game.props.some(p => !p.dead && Math.abs(p.x - game.hero.x) < game.view.w * 0.42 && Math.abs(p.y - game.hero.y) < game.view.h * 0.42)) wantTip('prop', 0.4);
 }
 // tips that live inside a menu panel are shown once, then never again

@@ -1622,6 +1622,8 @@ function updateTips(dt, mv) {
   if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
   if (game.hero.wade) wantTip('bog');
   if (!tipSeen('altar') && game.altar && !game.vow && Math.abs(game.altar.x - game.hero.x) < game.view.w * 0.42 && Math.abs(game.altar.y - game.hero.y) < game.view.h * 0.42) wantTip('altar', 0.3);
+  if (!tipSeen('shot') && game.enemies.some(e => e.state === 'cast' && !e.dead && ENEMIES[e.type].ranged   // while its hand glows, on screen
+    && Math.abs(e.x - game.hero.x) < game.view.w * 0.45 && Math.abs(e.y - game.hero.y) < game.view.h * 0.45)) wantTip('shot');
   if (!tipSeen('prop') && game.props.some(p => !p.dead && Math.abs(p.x - game.hero.x) < game.view.w * 0.42 && Math.abs(p.y - game.hero.y) < game.view.h * 0.42)) wantTip('prop', 0.4);
 }
 // tips that live inside a menu panel are shown once, then never again

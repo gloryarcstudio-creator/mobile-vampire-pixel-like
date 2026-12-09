@@ -1798,11 +1798,12 @@ const META = {
     const white = () => { const d = c.getContext('2d').getImageData(Math.round(c.width / 2 - 45), Math.round(c.height / 2 - 45), 90, 90).data; let n = 0;
       for (let i = 0; i < d.length; i += 4) if (d[i] > 245 && d[i + 1] > 245 && d[i + 2] > 245) n++; return n; };
     const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext, ifr = h.iframes; g.spawnAcc = -1e9; g.xpNext = 1e9; h.iframes = 1e9; for (const e of g.enemies) e.dead = true; g.hazards = g.hazards.filter(z => z.kind !== 'snowball');   // a yeti's snowball still rolling would flatten the crowd (white, crits)
-    g.weapons.length = 0; addWeapon(g, 'aura'); const w = g.weapons[0]; w.level = 5; w.st = weaponStats('aura', 5, 0);
+    g.weapons.length = 0; g.projectiles.length = 0; addWeapon(g, 'aura'); const w = g.weapons[0]; w.level = 5; w.st = weaponStats('aura', 5, 0);
     const hx = h.x, hy = h.y, crowd = [], at = [];
     for (let i = 0; i < 22; i++) { const a = i * 2.399, r = 13 + (i % 4) * 6; at.push([hx + Math.cos(a) * r, hy + Math.sin(a) * r * 0.8]); }
     at.forEach(([x, y], i) => { const e = S.spawnEnemy(g, i % 3 ? 'skeleton' : 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); });
-    // only this crowd on the field: a swarm or an elite turning up (a yeti and its snowball) would strike it white
+    // only this crowd on the field: a swarm or an elite turning up (a yeti and its snowball) would strike it white,
+    // and so would runes or blades the run's own weapons left out (cleared above)
     let run = true; const mine = new Set(crowd), pin = () => { if (!run) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; });
       for (const e of g.enemies) if (!mine.has(e)) e.dead = true; for (const z of g.hazards) if (z.kind === 'snowball') z.dead = true; requestAnimationFrame(pin); }; pin();
     await sleep(900);
@@ -1825,7 +1826,7 @@ const META = {
   const thicket = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, sleep = ms => new Promise(r => setTimeout(r, ms));
     const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext, ifr = h.iframes; g.spawnAcc = -1e9; g.xpNext = 1e9; h.iframes = 1e9; for (const e of g.enemies) e.dead = true; g.hazards = g.hazards.filter(z => z.kind !== 'snowball');   // a yeti's snowball still rolling would flatten the crowd (white, crits)
-    g.weapons.length = 0; addWeapon(g, 'thorns'); const w = g.weapons[0]; w.level = 5; w.st = weaponStats('thorns', 5, 0);
+    g.weapons.length = 0; g.projectiles.length = 0; addWeapon(g, 'thorns'); const w = g.weapons[0]; w.level = 5; w.st = weaponStats('thorns', 5, 0);
     const hx = h.x, hy = h.y, crowd = [], at = [];
     for (let i = 0; i < 22; i++) { const a = i * 2.399, r = 13 + (i % 4) * 8; at.push([hx + Math.cos(a) * r, hy + Math.sin(a) * r * 0.8]); }
     at.forEach(([x, y], i) => { const e = S.spawnEnemy(g, i % 3 ? 'skeleton' : 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); });
@@ -2077,6 +2078,27 @@ const META = {
     check('новые карты одной строкой, у каждой карты свой рассвет', /Открыта новая карта: Снежный перевал!/.test(lines.one)
       && /Открыты новые карты: Снежный перевал, Пепельная пустошь и Поющие пески!/.test(lines.two) && lines.none === '' && !lines.dawn.length, JSON.stringify(lines));
     await wctx.close();
+  }
+  // a foe that shoots: the first time one winds up a throw on screen, a tip says the shot flies to where the hero
+  // stands, so a step aside makes it miss; once only
+  {
+    const TIP_IDS = new Function(require('fs').readFileSync(path.join(__dirname, '..', 'src', 'config.js'), 'utf8') + '\nreturn Object.keys(TIPS);')();
+    const tctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), tp = await tctx.newPage();
+    tp.on('pageerror', e => errors.push(e.message));
+    await tp.goto(PAGE);
+    await tp.evaluate(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, { ...META, tipsOff: false, tips: TIP_IDS.filter(id => id !== 'shot') });
+    await tp.reload(); await tp.waitForTimeout(400);
+    await tp.click('#startBtn'); await tp.waitForTimeout(250);
+    const go = await tp.$('.pick'); if (go) { await go.click(); await tp.waitForTimeout(500); }
+    const before = await tp.evaluate(() => { const t = document.getElementById('tip'); return t.hidden ? '' : t.textContent; });
+    await tp.evaluate(() => { const S = window.__sr, g = S.game, h = g.hero; g.god = true;
+      const e = S.spawnEnemy(g, 'shaman', h.x + 40, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; e.state = 'cast'; e.stateT = 30; });
+    await tp.waitForTimeout(400);
+    const shot = await tp.evaluate(() => { const t = document.getElementById('tip');
+      return { text: t.hidden ? '' : t.textContent, seen: JSON.parse(localStorage.getItem('sr_meta')).tips.includes('shot') }; });
+    check('шаман замахнулся на экране: подсказка «шагни в сторону» один раз', !/шагни в сторону/.test(before) && /огонёк у него в руке.*шагни в сторону/.test(shot.text) && shot.seen,
+      JSON.stringify({ before, ...shot }));
+    await tctx.close();
   }
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();

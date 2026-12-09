@@ -6,6 +6,7 @@
 //                                                         normal runs, first offered upgrade; --cfg overrides CONFIG;
 //                                                         --smart picks like a player: evolution key, weapon levels, damage items
 //                                                         --dash dashes on when a blow is about to land (else it never dashes)
+//                                                         --sidestep steps off foes' shots in flight (else it never does)
 //                                                         --give feather:3,might:2 starts every run with these items (idol:6 a weapon at level 6)
 //                                                         --omen dew keeps that omen whenever it is offered (else the first)
 //
@@ -24,7 +25,7 @@ function loadSim() {
   return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, createGame, stepGame, applyUpgrade, getUpgradeChoices, getChestChoices, getEvolutions, evolutionOf, enterEndless, closeShop, takeOmen, OMENS };')();
 }
 
-function fleeInput(S, s, altars) {
+function fleeInput(S, s, altars, sidestep) {
   const h = s.hero;
   let fx = 0, fy = 0;
   for (const e of s.enemies) {
@@ -67,6 +68,12 @@ function fleeInput(S, s, altars) {
     const vl = Math.hypot(z.vx, z.vy) || 1, ux = z.vx / vl, uy = z.vy / vl, px = h.x - z.x, py = h.y - z.y;
     const along = px * ux + py * uy, side = py * ux - px * uy;
     if (along > -z.r && along < vl * Math.min(1.2, z.life - z.t) && Math.abs(side) < z.r + h.r + 6) { const sg = side >= 0 ? 1 : -1; fx += -uy * sg * 4; fy += ux * sg * 4; }
+  }
+  if (sidestep) for (const z of s.hazards) {                // --sidestep: and off a shaman's orb, an imp's fire or an arrow
+    if (z.kind || z.dead) continue;                         // about to land (they fly to where the hero stood)
+    const vl = Math.hypot(z.vx, z.vy) || 1, ux = z.vx / vl, uy = z.vy / vl, px = h.x - z.x, py = h.y - z.y;
+    const along = px * ux + py * uy, side = py * ux - px * uy;
+    if (along > -z.r && along < vl * 0.8 && Math.abs(side) < z.r + h.r + 4) { const sg = side >= 0 ? 1 : -1; fx += -uy * sg * 4; fy += ux * sg * 4; }
   }
   for (const z of s.hazards) {                             // or a hook in flight
     if (z.kind !== 'hook' || z.mode !== 'out') continue;
@@ -222,7 +229,7 @@ function runJob(job) {
   let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0, mimics = 0, rings = 0, snared = 0, stings = 0, stung = 0, cuts = 0, latched = 0, shook = 0, nests = 0, dives = 0, lit = 0, hornups = 0, hornstops = 0, crawlcuts = 0;
   for (const w of s.weapons) got[base(w.id)] = 0;
   while (!s.over && s.t < job.tmax) {
-    const inp = job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars);
+    const inp = job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars, job.sidestep);
     if (job.dash) {
       const cut = cutDash(S, s);
       if (cut) { inp.x = cut.x; inp.y = cut.y; inp.dash = true; } else if (wantDash(S, s)) inp.dash = true;
@@ -246,7 +253,7 @@ function runJob(job) {
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, latched, shook, nests, dives, diveHits: s.diveHits || 0, lit, hornups, hornstops, crawlcuts, chains: s.chains || 0, faces: s.faces || 0, songHits: s.songHits || 0, songsCut: s.songsCut || 0, songsMissed: s.songsMissed || 0, crawlSplit: s.crawlSplit || 0, chainsClean: s.chainsClean || 0, songsNipped: s.songsNipped || 0, horns: s.horns || 0, tshook: s.ticksShook || 0, alarms: s.alarms || 0, alarmBest: s.alarmBest || 0, tides: s.tides || 0, tidesDry: s.tidesDry || 0, winds: s.winds || 0, windBest: s.windBest || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) && s.t >= 600 ? 1 : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) && s.t >= 600 ? 1 : 0, drunk: Math.round(s.drunk || 0), dashes: s.dashes || 0, feather: s.passives.feather || 0, boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt, omens: (s.omens || []).slice(),
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, latched, shook, nests, dives, diveHits: s.diveHits || 0, lit, hornups, hornstops, crawlcuts, chains: s.chains || 0, faces: s.faces || 0, songHits: s.songHits || 0, songsCut: s.songsCut || 0, songsMissed: s.songsMissed || 0, crawlSplit: s.crawlSplit || 0, chainsClean: s.chainsClean || 0, songsNipped: s.songsNipped || 0, horns: s.horns || 0, tshook: s.ticksShook || 0, hurtBy: s.hurtBy || {}, lastHurt: s.lastHurt || null, alarms: s.alarms || 0, alarmBest: s.alarmBest || 0, tides: s.tides || 0, tidesDry: s.tidesDry || 0, winds: s.winds || 0, windBest: s.windBest || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) && s.t >= 600 ? 1 : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) && s.t >= 600 ? 1 : 0, drunk: Math.round(s.drunk || 0), dashes: s.dashes || 0, feather: s.passives.feather || 0, boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt, omens: (s.omens || []).slice(),
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -298,7 +305,7 @@ async function solo(runs, only) {
 async function mix(runs, opts) {
   const jobs = [];
   for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1, hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee', smart: opts.smart,
-    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, ban: opts.ban, dash: opts.dash, give: opts.give, omen: opts.omen });
+    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen });
   const res = await runAll(jobs);
   if (opts.endless) {
     const n = res.filter(r => r.night !== null), ts = n.map(r => r.night);
@@ -322,6 +329,12 @@ async function mix(runs, opts) {
   if (sum('faces')) console.log(`statue heads woke ${sum('faces')}  song hits on the hero ${sum('songHits')}  songs missed ${sum('songsMissed')} (runs with 10+: ${res.filter(r => r.songsMissed >= 10).length}, most ${Math.max(...res.map(r => r.songsMissed))})  broken mid-song ${sum('songsCut')} (runs with 3+: ${res.filter(r => r.songsCut >= 3).length}, most ${Math.max(...res.map(r => r.songsCut))})`);
   const spread = k => res.map(r => r[k]).sort((a, b) => a - b).join(' ');
   if (sum('faces')) console.log(`per run, sorted: songs missed ${spread('songsMissed')}\n  broken mid-song ${spread('songsCut')}\n  broken while waking ${spread('songsNipped')}`);
+  {   // Раны: health lost per foe or map event over all runs, and who struck the last blow of the falls
+    const tot = {}, last = {}; let all = 0;
+    for (const r of res) { for (const [k, v] of Object.entries(r.hurtBy || {})) { tot[k] = (tot[k] || 0) + v; all += v; } if (!r.won && r.lastHurt) last[r.lastHurt] = (last[r.lastHurt] || 0) + 1; }
+    if (all) console.log('wounds (share of health lost): ' + Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${Math.round(v / all * 100)}%`).join('  ')
+      + '\n  last blow of the falls: ' + (Object.entries(last).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join('  ') || '-'));
+  }
   if (sum('alarms')) console.log(`alarms ${sum('alarms')}  per run, sorted: most foes beaten in one alarm ${spread('alarmBest')}`);
   if (sum('tides')) console.log(`tides ${sum('tides')}  kept out of the mire ${sum('tidesDry')}  per run, sorted: dry tides ${spread('tidesDry')}`);
   if (sum('winds')) console.log(`blizzards ${sum('winds')}  per run, sorted: most crystals picked up in one ${spread('windBest')}`);
@@ -348,7 +361,7 @@ if (argv[0] === '--job') {
 } else if (argv[0] === 'solo') {
   solo(+arg('runs', 6), (arg('weapons', '') || '').split(',').filter(Boolean));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), give: (arg('give', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
+  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
 }
