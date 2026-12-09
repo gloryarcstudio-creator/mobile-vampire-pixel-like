@@ -54,8 +54,8 @@ function navSet(b) {
   (b.closest('.hrow,.srow') || b).scrollIntoView({ block: 'nearest', inline: 'nearest' });   // a hero's «Играть» brings the whole row in sight
 }
 function navOff() { nav.on = false; if (nav.el) nav.el.classList.remove('navf'); nav.el = null; }
-// where the frame starts on a fresh panel: the first card, «Продолжить», «В бой», the picked hero's «Играть», «Ещё раз»
-const NAV_FIRST = ['.card', '#contBtn', '#startBtn', '#resumeBtn', '#againBtn', '.sel .pick', '.pick'];
+// where the frame starts on a fresh panel: the first card, «Продолжить», «В бой», «Ещё раз», the run setup's «Играть»
+const NAV_FIRST = ['.card', '#contBtn', '#startBtn', '#resumeBtn', '#againBtn', '#goBtn', '.sel .pick', '.pick'];
 function navDefault(items) {
   for (const q of NAV_FIRST) { const b = items.find(x => x.matches(q)); if (b) return b; }
   return items.find(x => x.classList.contains('btn') && !x.classList.contains('ghost')) || items[0] || null;
@@ -733,6 +733,7 @@ function showHeroes() {
     </div>`;
   }).join('');
   if (!mapUnlocked(meta, meta.map)) meta.map = 'forest';
+  if (!HEROES[meta.hero] || !heroUnlocked(meta, meta.hero)) meta.hero = 'wanderer';
   sfx.music(mapMusic({ mapId: meta.map }, 'run'));   // the picked map's theme plays while choosing
   const maps = Object.entries(MAPS).map(([id, m]) => {
     const open = mapUnlocked(meta, id);
@@ -755,7 +756,8 @@ function showHeroes() {
     <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
     </div></div>
-    <button class="btn ghost" id="heroBack">Назад</button>
+    <div class="gobar"><button class="btn ghost" id="heroBack">Назад</button>
+      <button class="btn" id="goBtn"><img src="${portrait(meta.hero, lookOn(meta.hero))}" alt=""><span>Играть<small>${HEROES[meta.hero].name} · ${MAPS[meta.map].name}</small></span></button></div>
   `, 'shrine');
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
     const id = b.dataset.id;
@@ -778,6 +780,7 @@ function showHeroes() {
     if (heroBuy(meta, b.dataset.id)) { meta.hero = b.dataset.id; saveMeta(); sfx.play('levelup'); showHeroes(); }
   });
   $('heroBack').onclick = showMenu;
+  $('goBtn').onclick = () => startGame();   // the last hero on the picked map: always in reach at the bottom of a phone
 }
 
 // o: a Вызов дня setup ({ seed, hero, map, challenges, daily, dailyBonus }); without it, the menu's choice

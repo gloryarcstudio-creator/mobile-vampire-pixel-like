@@ -104,6 +104,11 @@ const META = {
 
   // 2. a run: level-up cards, reroll, banish, taking a card
   await p.tap('#startBtn'); await wait(250);
+  // the run setup is taller than a phone: «Назад» and «Играть» (the last hero, the picked map) stay at the bottom of the screen
+  const goBar = await game(() => { const b = document.getElementById('goBtn'), r = b.getBoundingClientRect(), o = document.getElementById('overlay');
+    return { text: b.innerText.replace(/\s+/g, ' '), top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, scrolls: o.scrollHeight > o.clientHeight + 50 }; });
+  check('выбор забега: «Играть» с героем и картой всегда внизу экрана телефона',
+    goBar.scrolls && goBar.bottom <= goBar.vh && goBar.top > goBar.vh * 0.75 && /Латница/.test(goBar.text) && /Снежный перевал/.test(goBar.text), JSON.stringify(goBar));
   const pickTheme = await game(() => window.__sr.musicTrack());
   // Облик победителя: only a hero who has beaten the Lord (the warden, in the saved chronicle) has a second look to pick
   const look0 = await game(() => ({ btns: [...document.querySelectorAll('.look')].map(b => b.dataset.id), src: document.querySelector('.hrow.sel .pt').src }));
@@ -1599,12 +1604,12 @@ const META = {
   ka.menu = await game(() => !!document.getElementById('startBtn'));
   ka.start = await framed();   // the frame moves on to the menu by itself, onto «В бой»
   await p.keyboard.press('Enter'); await wait(300);
-  ka.heroes = await game(() => ({ h2: (document.querySelector('#panel h2') || {}).textContent, f: (document.querySelector('#panel .navf') || {}).className }));
+  ka.heroes = await game(() => ({ h2: (document.querySelector('#panel h2') || {}).textContent, id: (document.querySelector('#panel .navf') || {}).id }));
   await p.keyboard.press('Escape'); await wait(300);
   ka.back = await game(() => !!document.getElementById('startBtn'));
   await p.mouse.click(5, 5); ka.off = await framed();
-  check('стрелки водят рамку: на итогах с «Ещё раз» на «В меню», в меню на «В бой», Enter жмёт, Esc назад, касание прячет рамку',
-    ka.hid === null && ka.first === 'againBtn' && ka.down === 'menuBtn' && ka.menu && ka.start === 'startBtn' && ka.heroes.h2 === 'В бой' && /pick/.test(ka.heroes.f) && ka.back && ka.off === null, JSON.stringify({ ...ka, why }));
+  check('стрелки водят рамку: на итогах с «Ещё раз» на «В меню», в меню на «В бой», в выборе забега на «Играть», Enter жмёт, Esc назад, касание прячет рамку',
+    ka.hid === null && ka.first === 'againBtn' && ka.down === 'menuBtn' && ka.menu && ka.start === 'startBtn' && ka.heroes.h2 === 'В бой' && ka.heroes.id === 'goBtn' && ka.back && ka.off === null, JSON.stringify({ ...ka, why }));
 
   // a computer screen (1480×720, a mouse): the run setup puts maps and heroes side by side and fits the screen, the
   // shrine shows in three columns, and the touch joystick's settings are not offered
