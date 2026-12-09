@@ -1556,6 +1556,15 @@ const META = {
     setup.joy = await wp.evaluate(() => !!document.querySelector('[data-opt="joy"]')); setup.dash = await wp.evaluate(() => !!document.querySelector('[data-opt="dashLeft"]'));
     check('на экране компьютера: «В бой» в две колонки и помещается, Святилище в три, без настроек джойстика',
       setup.split === 2 && setup.maps === 4 && setup.h <= 720 && setup.shrine === 3 && !setup.joy && setup.dash, JSON.stringify(setup));
+    // and the results of a run sit in two columns, «Ещё раз» on screen without scrolling
+    await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
+    await wp.click('#startBtn'); await wp.waitForTimeout(250);
+    const go = await wp.$('.pick'); if (go) { await go.click(); await wp.waitForTimeout(400); }
+    await wp.evaluate(() => { const g = window.__sr.game; g.god = false; g.stats.regen = 0; g.stats.revives = 0; g.hero.hp = 0; });
+    for (let i = 0; i < 40 && !(await wp.$('#againBtn')); i++) await wp.waitForTimeout(150);
+    const over = await wp.evaluate(() => { const a = document.getElementById('againBtn'), pn = document.getElementById('panel'), q = document.querySelector('.osplit');
+      return { again: !!a, cols: q ? getComputedStyle(q).gridTemplateColumns.split(' ').length : 0, h: pn.offsetHeight, btn: a ? Math.round(a.getBoundingClientRect().bottom) : null }; });
+    check('на экране компьютера итоги забега в две колонки, «Ещё раз» видно без прокрутки', over.again && over.cols === 2 && over.h <= 720 && over.btn <= 720, JSON.stringify(over));
     await wctx.close();
   }
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));

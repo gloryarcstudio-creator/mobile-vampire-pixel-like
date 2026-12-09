@@ -1253,6 +1253,7 @@ function showGameOver() {
       : night ? `${game.ended ? '<h2>Ночь позади</h2>' : '<h2 class="dead">Ночь взяла своё</h2>'}<p class="sub">Вечная ночь: ${fmt(game.t - game.endlessFrom)} после победы${game.lordsDown ? ` · Владыка пал ещё ${game.lordsDown} ${timesWord(game.lordsDown)}` : ''}</p>`
       : game.ended ? `<h2>Забег окончен</h2><p class="sub">Золото и находки забега засчитаны</p>`
       : `<h2 class="dead">Ты пал</h2>`}
+    <div class="osplit"><div>
     <div class="stats">
       <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>
       <div><b>${game.level}</b><span>уровень</span></div>
@@ -1263,6 +1264,7 @@ function showGameOver() {
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
     ${damageList()}
+    </div><div>
     ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
     ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
@@ -1274,6 +1276,7 @@ function showGameOver() {
       <button class="btn ghost" id="shrineBtn2">Святилище${shopDot()}</button>
       <button class="btn ghost" id="menuBtn">В меню</button>
     </div>
+    </div></div>
   `, 'over');
   $('againBtn').onclick = () => game.daily ? startDaily() : startGame();
   if (won) $('nightBtn').onclick = stayForNight;

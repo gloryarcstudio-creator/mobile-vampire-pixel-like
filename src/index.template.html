@@ -237,7 +237,7 @@ h2.dead{color:var(--red)}
 /* a wide screen lays the shrine out in two or three columns, so most of it shows without scrolling */
 /* (the same wide panel holds the help, achievements, bestiary, armory, chronicle and the run setup: their grids widen
    with it, and the run setup puts maps and heroes side by side) */
-@media (min-width:760px) and (orientation:landscape){.panel.shrine{width:min(760px,100%)}.slist{grid-template-columns:1fr 1fr;max-height:min(62vh,560px)}
+@media (min-width:760px) and (orientation:landscape){.panel.shrine{width:min(760px,100%)}.panel.over{width:min(820px,100%)}.osplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.osplit>div>:first-child{margin-top:0}.slist{grid-template-columns:1fr 1fr;max-height:min(62vh,560px)}
   .bgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.crecs{grid-template-columns:repeat(4,minmax(0,1fr))}.crecs.heroes{grid-template-columns:repeat(5,minmax(0,1fr))}
   .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
   .split .maps{grid-template-columns:repeat(3,minmax(0,1fr))}.split .mcard:last-child:nth-child(odd){grid-column:auto;width:auto}
