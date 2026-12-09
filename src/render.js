@@ -961,6 +961,27 @@ function createRenderer(canvas) {
       l.restore();
     }
 
+    // Мёртвый дозорный: his lantern throws a cone of warm light on the ground ahead, brighter as his eye fills on the hero,
+    // red while he blows his horn; shuttered for a while after a call
+    for (const e of s.enemies) {
+      const Wt = !e.dead && ENEMIES[e.type].watch;
+      if (!Wt || e.restT > 0 || e.state === 'leave' || !e.state || s.freezeT > 0) continue;
+      const cx = X(e.x) + e.cdx * 4, cy = Y(e.y) + 6, len = Wt.len * PPU;
+      if (cx < -len || cy < -len || cx > W + len || cy > H + len) continue;
+      const k = e.state === 'horn' ? 1 : Math.min(1, (e.eye || 0) / Wt.spot), a0 = Math.atan2(e.cdy, e.cdx);
+      const rgb = e.state === 'horn' ? '255,90,60' : k > 0.6 ? '255,170,90' : '255,214,120';
+      const g = l.createRadialGradient(cx, cy, 2, cx, cy, len);
+      g.addColorStop(0, `rgba(${rgb},${(0.2 + 0.2 * k).toFixed(3)})`); g.addColorStop(0.75, `rgba(${rgb},${(0.1 + 0.12 * k).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`);
+      l.globalCompositeOperation = 'lighter'; l.fillStyle = g;
+      l.beginPath(); l.moveTo(cx, cy); l.arc(cx, cy, len, a0 - Wt.cone, a0 + Wt.cone); l.closePath(); l.fill();
+      l.globalCompositeOperation = 'source-over';
+      l.strokeStyle = `rgba(${rgb},${(0.3 + 0.5 * k).toFixed(3)})`; l.lineWidth = 1;   // its edges, so the light reads on pale stone
+      l.setLineDash([3, 3]); l.lineDashOffset = -s.t * 12;
+      l.beginPath();
+      for (const sg of [-1, 1]) { l.moveTo(cx, cy); l.lineTo(cx + Math.cos(a0 + sg * Wt.cone) * len, cy + Math.sin(a0 + sg * Wt.cone) * len); }
+      l.stroke(); l.setLineDash([]);
+    }
+
     // Пепельный червь about to burst out: the ash darkens under the mark, cracks run out from it and glow hotter
     for (const e of s.enemies) {
       if (e.dead || e.state !== 'warn' || !ENEMIES[e.type].burrow) continue;
@@ -1477,11 +1498,11 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : a.state ? 0 : fr;   // a vulture's slow wingbeat
+        : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       const fade = d.lord && a.state === 'fade' ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord && a.state === 'emerge' ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : null;
       if (fade !== null) {   // melting into the dark or stepping out of it: wisps rise off him
@@ -1491,7 +1512,7 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
       const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
-      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : d.sprite, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
       if (rearing) {   // venom gathers on the raised sting
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -5 : 5), sy - rear - 6, 6, 'rgba(190,255,80,A)', 0.25 + 0.4 * (1 - a.stateT / d.sting.windup));
@@ -1502,10 +1523,21 @@ function createRenderer(canvas) {
         glow(sx + jit + (flip ? 1 : -1) * Math.round(sz.w * 0.06), sy + bob - lift - Math.round(sz.h * 0.1), Math.round(sz.w * 0.4), 'rgba(120,170,255,A)', Math.min(0.55, 0.15 + a.belly * 0.015) + Math.sin(s.t * 5 + a.phase) * 0.05);
         l.globalCompositeOperation = 'source-over';
       }
-      if (d.lamp && !ice) {   // the dead miner's lamp still burns on his helmet
+      if (d.lamp && !ice) {   // the dead miner's lamp still burns on his helmet; a sentry's lantern, held low while he blows
+        const lp = d.watch && a.state === 'horn' ? [4, 7] : d.lamp, dim = a.restT > 0 ? 0.45 : 1;
         l.globalCompositeOperation = 'lighter';
-        glow(sx + jit + (flip ? -d.lamp[0] : d.lamp[0]), sy + bob - lift + d.lamp[1], 7, 'rgba(255,214,120,A)', 0.4 + Math.sin(s.t * 9 + a.phase * 6) * 0.08);
+        glow(sx + jit + (flip ? -lp[0] : lp[0]), sy + bob - lift + lp[1], 7, 'rgba(255,214,120,A)', (0.4 + Math.sin(s.t * 9 + a.phase * 6) * 0.08) * dim);
         l.globalCompositeOperation = 'source-over';
+      }
+      if (d.watch && !ice) {   // Мёртвый дозорный: an eye-bar over his hat fills while the hero stands in his light; a red «!» as he blows
+        const tx = Math.round(sx + jit), ty = Math.round(sy + bob - lift - sz.h / 2) - 4;
+        if (a.state === 'horn') {
+          if (Math.floor(s.t * 8) % 2 === 0) { l.fillStyle = '#1a1020'; l.fillRect(tx - 2, ty - 10, 4, 10); l.fillStyle = '#ff5a4a'; l.fillRect(tx - 1, ty - 9, 2, 5); l.fillRect(tx - 1, ty - 3, 2, 2); }
+        } else if (a.eye > 0) {
+          const k = Math.min(1, a.eye / d.watch.spot);
+          l.fillStyle = '#1a1020'; l.fillRect(tx - 7, ty - 4, 14, 4);
+          l.fillStyle = k > 0.6 ? '#ff8a4a' : '#ffd27a'; l.fillRect(tx - 6, ty - 3, Math.max(1, Math.round(12 * k)), 2);
+        }
       }
       if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
         const n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1, fa = Math.min(1, a.burnT / 0.4);
@@ -1741,7 +1773,11 @@ function createRenderer(canvas) {
           if (e.boss) light(X(e.x), Y(e.y), ed.final ? 44 : 34, 0.5);
           else if (e.elite) light(X(e.x), Y(e.y), 20, 0.55);
           else if (ed.float) light(X(e.x), Y(e.y), 16, 0.7);
-          else if (ed.lamp) light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
+          else if (ed.lamp) {
+            light(X(e.x), Y(e.y) + ed.lamp[1] + 4, 26, 0.75);   // a miner's lamp lights the dark around his head
+            if (ed.watch && e.state && e.state !== 'leave' && !(e.restT > 0)) for (const q of [0.3, 0.55, 0.8])   // a sentry's light cone shows in the dark
+              light(X(e.x) + e.cdx * ed.watch.len * PPU * q, Y(e.y) + 6 + e.cdy * ed.watch.len * PPU * q, ed.watch.len * PPU * Math.tan(ed.watch.cone) * q + 6, 0.55);
+          }
           else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
           else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
         }

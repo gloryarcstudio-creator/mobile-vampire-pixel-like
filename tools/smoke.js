@@ -542,6 +542,36 @@ const META = {
   });
   check('Пустынный гриф: в небе неуязвим, полоса через героя, пикирует низко и кусает, взлетает обратно, сошедшего с полосы не трогает',
     vult.sky && vult.aim && vult.low && vult.hit && vult.bit && vult.back && vult.missed, JSON.stringify(vult));
+  // Мёртвый дозорный: the hero standing in his lantern light fills his eye; full, he blows his horn and the garrison
+  // climbs out round him (worth 1 each), then his lantern is shuttered; one standing beside the light is not seen; one
+  // cut down while he blows calls nobody
+  const sentry = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number')), hx = h.x, hy = h.y, hp = h.hp;
+    const gems = g.gems.splice(0), finds = g.pickups.splice(0), keep = g.weapons.splice(0), god = g.god, crit = g.stats.crit;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.god = true; g.stats.crit = -1; g.freezeT = 0; g.starT = 1e9;
+    const ev = []; const step = (n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); ev.push(...g.events); g.events.length = 0; } };
+    const put = (ox, oy) => { const e = S.spawnEnemy(g, 'sentry', h.x + ox, h.y + oy); Object.assign(e, { state: 'walk', wx: 1, wy: 0, cdx: 1, cdy: 0, legLeft: 400, legs: 0, speed: 0 }); e.hp = e.maxHp = 1e6; return e; };
+    const live = () => g.enemies.filter(e => !e.dead && e.called);
+    const a = put(-50, 0), out = {};
+    for (let i = 0; i < 120 && a.state !== 'horn'; i++) step(1);
+    out.seen = a.state === 'horn' && ev.includes('sentrylit') && ev.includes('hornup');
+    for (let i = 0; i < 120 && a.state === 'horn'; i++) step(1);
+    const c = live(); out.called = c.length; out.kinds = [...new Set(c.map(e => e.type))].sort().join(','); out.rise = c.every(e => e.riseT > 0 && e.xp === 1);
+    out.shut = a.restT > 0 && ev.includes('horn'); step(60); out.blind = !(a.eye > 0) && a.state === 'walk';
+    for (const e of g.enemies) e.dead = true;
+    const b = put(-40, 30); step(90); out.beside = !(b.eye > 0) && b.state === 'walk'; b.dead = true;
+    const d = put(-45, 0); for (let i = 0; i < 120 && d.state !== 'horn'; i++) step(1);
+    d.hp = 1; S.damageEnemy(g, d, 50, 1, 0, 0); step(90);
+    out.stopped = d.dead && ev.includes('hornstop') && live().length === 0;
+    for (const e of g.enemies) e.dead = true;
+    Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.iframes = 0; g.god = god; g.stats.crit = crit; g.events.length = 0;
+    g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
+    return out;
+  });
+  check('Мёртвый дозорный: заметил в свете фонаря, трубит, встаёт гарнизон, фонарь гаснет; стоящего сбоку не видит; сражённый не дотрубил',
+    sentry.seen && sentry.called === 7 && sentry.kinds === 'armored,skeleton' && sentry.rise && sentry.shut && sentry.blind && sentry.beside && sentry.stopped, JSON.stringify(sentry));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
   const prism = await game(() => {

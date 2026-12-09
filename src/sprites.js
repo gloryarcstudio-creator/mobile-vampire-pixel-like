@@ -1891,6 +1891,51 @@ function mkArcher(f) {
   PF.px(p, 18, 13 + b, R.leather[1]);
   return PF.outline(p);
 }
+// Мёртвый дозорный: a skeleton in a kettle hat and the faded tabard of the outpost's watch, a lantern held out on a
+// short pole ahead of him and a horn at his hip. `horn`: he stands, lantern lowered, and blows it
+const TABARD = ['#141826', '#262e48', '#3c4a6c', '#5a6c90', '#8296b8'];
+const HORN = ['#3a2a14', '#7a5c2a', '#b89452', '#e0c88a', '#fff2c8'];
+function mkSentry(f, horn) {
+  const p = PF.create(24, 29);
+  const ph = f / 4 * Math.PI * 2, sw = horn ? 0 : Math.sin(ph) * 1.5, b = horn ? (f % 2 ? -1 : 0) : f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[8.4, -1, R.bone.slice(0, 4)], [11, 1, R.bone]]) {   // legs
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 27.3, 1.7, 1, R.leather);
+  }
+  // the horn on its strap at the back hip (raised to the mouth when he blows it)
+  if (!horn) { PF.line(p, 6, 12 + b, 5, 18 + b, R.leather[1]); PF.capsule(p, 3.4, 17.6 + b, 6.4, 19.6 + b, 0.7, 1.2, HORN); }
+  // ribs under the tabard, its hem torn; a rusted belt
+  PF.box(p, 7, 10.5 + b, 6.5, 9, R.bone.slice(0, 4), { r: 1.5 });
+  PF.poly(p, [[6.8, 10 + b], [13.8, 10 + b], [14.2, 21.5 + b], [12.6, 20 + b], [11, 22 + b], [9.2, 20.2 + b], [7.4, 21.8 + b], [6.4, 20.4 + b]], TABARD, { vShade: 0.4, bias: 0.4 });
+  PF.line(p, 10.3, 10.5 + b, 10.3, 20 + b, TABARD[4]);   // the watch's pale stripe
+  PF.line(p, 6.8, 15.5 + b, 14, 15.5 + b, RUST[2]); PF.px(p, 10, 15.5 + b, RUST[4]);
+  // the skull under a broad iron kettle hat
+  PF.ellipse(p, 10.8, 7.4 + b, 3.4, 3.2, R.bone.slice(0, 4));
+  PF.box(p, 9.6, 9.2 + b, 4.4, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.px(p, 11.2, 7 + b, R.void[0]); PF.px(p, 13.2, 7 + b, R.void[0]); PF.px(p, 13.2, 7 + b, '#ffd27a');
+  PF.ellipse(p, 10.6, 4.6 + b, 3.6, 2.8, IRON, { bias: 0.4, clip: (x, y) => y < 5.4 + b });
+  PF.line(p, 5, 5.4 + b, 16.4, 5.4 + b, IRON[1]); PF.line(p, 5.6, 5 + b, 16, 5 + b, IRON[3]);
+  if (horn) {   // the lantern hangs low at his side; the horn goes up to the jaw, its bell lifted
+    PF.capsule(p, 12.5, 11.5 + b, 15, 17 + b, 0.8, 0.7, R.bone);
+    PF.line(p, 15.4, 17 + b, 15.4, 19.5 + b, R.steel[1]);
+    PF.box(p, 14, 19.5 + b, 3, 3.4, IRON.slice(0, 4), { r: 0.5 }); PF.px(p, 15, 20.8 + b, '#ffd27a'); PF.px(p, 15.6, 21.4 + b, '#fff3b8');
+    PF.capsule(p, 9, 12 + b, 12.6, 9.6 + b, 0.8, 0.7, R.bone);
+    PF.capsule(p, 13.4, 9.6 + b, 19, 5.2 + b, 0.7, 1.6, HORN);
+    PF.ellipse(p, 19.8, 4.4 + b, 1.6, 2, HORN); PF.px(p, 20.4, 3.6 + b, HORN[4]);
+    for (const [x, y] of [[22, 2], [22.6, 4.4], [21.8, 6.6]]) PF.px(p, x, y + b + (f % 2 ? 0 : -0.6), '#fff2c8');   // the blast
+  } else {   // the near arm out ahead, the lantern swinging on its short pole
+    PF.capsule(p, 12.5, 11.5 + b, 16, 13 + b, 0.8, 0.7, R.bone);
+    PF.line(p, 15.6, 13 + b, 20.4, 10.6 + b, R.wood[2]);
+    const sway = Math.round(Math.sin(ph) * 0.6);
+    PF.line(p, 20.4, 10.6 + b, 20.4 + sway, 12.2 + b, R.steel[1]);
+    PF.box(p, 19 + sway, 12.2 + b, 3.2, 3.8, IRON.slice(0, 4), { r: 0.5 });
+    PF.px(p, 20 + sway, 13.4 + b, '#ffd27a'); PF.px(p, 20.6 + sway, 14 + b, '#fff3b8'); PF.px(p, 20 + sway, 14.4 + b, '#ffb44a');
+    PF.ellipse(p, 16.2, 13.2 + b, 1.1, 1, R.bone);
+  }
+  return PF.outline(p);
+}
 // Ржавый латник: an empty suit of rusted plate behind a dented shield; slow and hard to hurt
 function mkArmored(f) {
   const p = PF.create(26, 30);
@@ -3018,6 +3063,8 @@ const SPRITES = {
   rat:      { n: 4, make: mkRat },
   archer:   { n: 4, make: mkArcher },
   necro:    { n: 4, make: mkNecro },
+  sentry:   { n: 4, make: f => mkSentry(f) },
+  sentryHorn: { n: 2, make: f => mkSentry(f, true) },
   worm:     { n: 4, make: mkWorm },
   armored:  { n: 4, make: mkArmored },
   irongolem:{ n: 4, make: f => mkGolem(f, { stone: IRON, moss: RUST.slice(1), rune: R.ember, shard: R.stone }) },

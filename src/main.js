@@ -1381,6 +1381,8 @@ const BANNERS = {
   swarm: ['Стая налетает!', ''],
   boss: ['Пробудился Каменный страж', 'boss'],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
+  horn: ['Дозорный протрубил: встаёт гарнизон', 'boss'],
+  hornstop: ['Дозорный не дотрубил', 'good'],
   magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
   scroll: ['Громовой свиток: гром по врагам', 'good'],
   freeze: ['Ледяная печать: враги застыли', 'good'],
@@ -1468,6 +1470,7 @@ function handleEvents() {
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
+    else if (ev === 'sentrylit') wantTip('sentry', 0.1);
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'starfall') wantTip('starfall', 1.2);
