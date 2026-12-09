@@ -1329,7 +1329,7 @@ const HURT_TIP = {
 };
 const hurtTip = k => HURT_TIP[k] || (!ENEMIES[k] ? ''
   : ENEMIES[k].ranged ? 'Выстрел летит туда, где ты стоял: вспыхнул огонёк в руке, шагни в сторону'
-  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него' : '');
+  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него. Ранен до трети, он в ярости и бьёт чаще' : '');
 function hurtList(fell) {
   const by = game.hurtBy || {}, all = Object.entries(by).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
   if (!all.length) return '';
@@ -1689,7 +1689,11 @@ function updateHud() {
   }
   $('bossbar').classList.toggle('lord', !!lord);
   $('bossbar').classList.toggle('s3', !!lord && b.stage === 3);
-  if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
+  if (b && !lord && !$('bossbar').classList.contains('guard')) $('bossbar').style.setProperty('--rage', CONFIG.guardRage.at * 100 + '%');
+  $('bossbar').classList.toggle('guard', !!b && !lord);   // a guardian's bar is cut where its rage begins
+  $('bossbar').classList.toggle('rage', !!b && !lord && !!b.rage);
+  const bn = b ? ENEMIES[b.type].name + (b.rage && !lord ? ' в ярости' : '') : '';
+  if (b && $('bossname').textContent !== bn) $('bossname').textContent = bn;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
   const v = g.vow;   // Алтарь обета: kills so far / needed, and a thin gold line of the time left
   $('vowbar').hidden = !v;
@@ -1775,7 +1779,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, guardrage: 4, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
@@ -1786,6 +1790,7 @@ const BANNERS = {
   freeze: ['Ледяная печать: враги застыли', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
+  guardrage: ['Страж в ярости: бьёт чаще', 'boss'],
   revive: ['Второе дыхание!', 'good'],
   dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
   finale: ['Явился Владыка сумерек!', 'boss'],

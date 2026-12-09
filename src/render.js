@@ -1688,6 +1688,16 @@ function createRenderer(canvas) {
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
+      if (d.slam && a.rage && !ice) {   // Страж в ярости: a red heat throbs round it and cinders rise off its shoulders
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 2, sz.w * 1.3, 'rgba(255,70,40,A)', 0.34 + Math.sin(s.t * 10) * 0.1);
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 9; i++) {
+          const q = (s.t * 1.2 + i / 9 + a.phase) % 1, big = q < 0.55;
+          l.fillStyle = big ? '#ffb04a' : '#ff5a2a';
+          l.fillRect(Math.round(sx - sz.w * 0.4 + ((i * 7) % Math.max(1, Math.round(sz.w * 0.8)))), Math.round(sy - sz.h * 0.3 - q * sz.h * 0.8), big ? 2 : 1, big ? 2 : 1);
+        }
+      }
       const fade = d.lord && a.state === 'fade' ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord && a.state === 'emerge' ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : null;
       if (fade !== null) {   // melting into the dark or stepping out of it: wisps rise off him
         l.globalCompositeOperation = 'lighter'; glow(sx, sy, 30, 'rgba(150,90,230,A)', 0.3 * (1 - fade) + 0.1); l.globalCompositeOperation = 'source-over';

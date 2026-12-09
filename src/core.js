@@ -667,11 +667,16 @@ function enemySystem(s, dt) {
       }
     } else if (def.slam) {
       // a guardian near the hero raises its fists, then slams the ground
-      const S = def.slam;
+      const S = def.slam, R = CONFIG.guardRage;
       if (e.slamCd === undefined) e.slamCd = S.first;
+      if (!e.rage && e.hp <= e.maxHp * R.at) {   // Страж в ярости: wounded deep, it walks faster and slams more often
+        e.rage = true; e.speed *= R.speed; e.slamCd = Math.min(e.slamCd, R.soon);
+        addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#ff5a3a', t: 0, life: 0.6 });
+        s.events.push('guardrage');
+      }
       if (e.state === 'slam') {
         vx = vy = 0; e.stateT -= dt;
-        if (e.stateT <= 0) { e.state = null; e.slamCd = S.every; guardianSlam(s, e, S); }
+        if (e.stateT <= 0) { e.state = null; e.slamCd = S.every * (e.rage ? R.every : 1); guardianSlam(s, e, S); }
       } else if ((e.slamCd -= dt) <= 0 && d < S.r * 1.3) {
         e.state = 'slam'; e.stateT = S.windup;
         s.events.push('slamup');

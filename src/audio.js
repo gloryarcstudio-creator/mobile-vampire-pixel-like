@@ -433,6 +433,8 @@ function createAudio() {
     chestopen: [300, () => { tone(90, 50, 0.25, 'sawtooth', 0.04); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, 0.04 + i * 0.07)); [1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.02, 0.3, 'sine', 0.02, 0.4 + i * 0.05)); }],
     evoopen: [300, () => { tone(70, 40, 0.4, 'sawtooth', 0.05); [262, 392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.22, 'square', 0.04, 0.05 + i * 0.08)); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f * 1.03, 0.4, 'sine', 0.025, 0.6 + i * 0.06)); }],
     boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
+    // Страж в ярости: a stone throat rising to a roar that breaks with a crack, a rumble under it
+    guardrage:[600, () => { tone(70, 150, 0.35, 'sawtooth', 0.045); tone(150, 48, 0.6, 'sawtooth', 0.055, 0.3); tone(950, 160, 0.12, 'square', 0.018, 0.3); tone(62, 34, 0.8, 'sine', 0.08, 0.3); }],
     bossin:  [500, () => { tone(60, 95, 0.55, 'sawtooth', 0.06); tone(120, 80, 0.7, 'square', 0.03, 0.08); tone(78, 30, 0.5, 'sine', 0.1); }],   // it comes into view: a growl
     bossdown:[500, () => {   // the guardian falls: a deep boom, stone crumbling, then a rising call as the world catches up
       tone(400, 40, 0.6, 'square', 0.06); tone(95, 32, 0.9, 'sine', 0.1);
@@ -456,7 +458,7 @@ function createAudio() {
   const WOBBLE = { hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, scroll: 450, revive: 600, omen: 600, vowkept: 600,
-    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
+    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
   const mix = { level: 1, hushed: false };   // what the last small sound was played at (for the tests)

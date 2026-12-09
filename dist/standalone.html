@@ -95,6 +95,12 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #bossbar.lord div::after{left:var(--p1,70%)}
 #bossbar.s3 #bossfill{background:#b03ad0;animation:lordfill .5s steps(2) infinite}
 @keyframes lordfill{50%{background:var(--red)}}
+/* Страж в ярости: a gold cut on a guardian's bar where its rage begins (CONFIG.guardRage.at), and past it the fill flickers hot */
+#bossbar.guard div::after{content:"";position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--gold);left:var(--rage,35%)}
+#bossbar.rage span{color:#ff9a6a}
+#bossbar.rage #bossfill{background:#ff6a2a;animation:ragefill .6s steps(2) infinite}
+@keyframes ragefill{50%{background:var(--red)}}
+@media (prefers-reduced-motion:reduce){#bossbar.rage #bossfill{animation:none}}
 #vowbar{margin:10px auto 0;max-width:260px;text-align:center}
 #vowbar span{font:8px/1 "Press Start 2P",monospace;color:#d9c4ff;text-shadow:1px 1px 0 var(--edge)}
 #vowbar div{position:relative;height:6px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px #a979ff}
@@ -637,6 +643,9 @@ const CONFIG = {
                                                          // and ×(1+dmg) harder-hitting, compounding
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
   bossEvery: 180,                                // seconds
+  // Страж в ярости: wounded below `at` of its health, a map's guardian walks `speed` times faster and slams `every` times
+  // as often (the wind-up stays as long, so the ring is as fair to read); its next slam may come after `soon` s
+  guardRage: { at: 0.35, every: 0.65, speed: 1.3, soon: 0.8 },
   swarmEvery: 70,                                // seconds, ring of bats
   potionChance: 0.012,
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
@@ -5679,11 +5688,16 @@ function enemySystem(s, dt) {
       }
     } else if (def.slam) {
       // a guardian near the hero raises its fists, then slams the ground
-      const S = def.slam;
+      const S = def.slam, R = CONFIG.guardRage;
       if (e.slamCd === undefined) e.slamCd = S.first;
+      if (!e.rage && e.hp <= e.maxHp * R.at) {   // Страж в ярости: wounded deep, it walks faster and slams more often
+        e.rage = true; e.speed *= R.speed; e.slamCd = Math.min(e.slamCd, R.soon);
+        addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#ff5a3a', t: 0, life: 0.6 });
+        s.events.push('guardrage');
+      }
       if (e.state === 'slam') {
         vx = vy = 0; e.stateT -= dt;
-        if (e.stateT <= 0) { e.state = null; e.slamCd = S.every; guardianSlam(s, e, S); }
+        if (e.stateT <= 0) { e.state = null; e.slamCd = S.every * (e.rage ? R.every : 1); guardianSlam(s, e, S); }
       } else if ((e.slamCd -= dt) <= 0 && d < S.r * 1.3) {
         e.state = 'slam'; e.stateT = S.windup;
         s.events.push('slamup');
@@ -10256,6 +10270,16 @@ function createRenderer(canvas) {
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
+      if (d.slam && a.rage && !ice) {   // Страж в ярости: a red heat throbs round it and cinders rise off its shoulders
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 2, sz.w * 1.3, 'rgba(255,70,40,A)', 0.34 + Math.sin(s.t * 10) * 0.1);
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 9; i++) {
+          const q = (s.t * 1.2 + i / 9 + a.phase) % 1, big = q < 0.55;
+          l.fillStyle = big ? '#ffb04a' : '#ff5a2a';
+          l.fillRect(Math.round(sx - sz.w * 0.4 + ((i * 7) % Math.max(1, Math.round(sz.w * 0.8)))), Math.round(sy - sz.h * 0.3 - q * sz.h * 0.8), big ? 2 : 1, big ? 2 : 1);
+        }
+      }
       const fade = d.lord && a.state === 'fade' ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord && a.state === 'emerge' ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : null;
       if (fade !== null) {   // melting into the dark or stepping out of it: wisps rise off him
         l.globalCompositeOperation = 'lighter'; glow(sx, sy, 30, 'rgba(150,90,230,A)', 0.3 * (1 - fade) + 0.1); l.globalCompositeOperation = 'source-over';
@@ -11755,6 +11779,8 @@ function createAudio() {
     chestopen: [300, () => { tone(90, 50, 0.25, 'sawtooth', 0.04); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, 0.04 + i * 0.07)); [1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.02, 0.3, 'sine', 0.02, 0.4 + i * 0.05)); }],
     evoopen: [300, () => { tone(70, 40, 0.4, 'sawtooth', 0.05); [262, 392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.22, 'square', 0.04, 0.05 + i * 0.08)); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f * 1.03, 0.4, 'sine', 0.025, 0.6 + i * 0.06)); }],
     boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
+    // Страж в ярости: a stone throat rising to a roar that breaks with a crack, a rumble under it
+    guardrage:[600, () => { tone(70, 150, 0.35, 'sawtooth', 0.045); tone(150, 48, 0.6, 'sawtooth', 0.055, 0.3); tone(950, 160, 0.12, 'square', 0.018, 0.3); tone(62, 34, 0.8, 'sine', 0.08, 0.3); }],
     bossin:  [500, () => { tone(60, 95, 0.55, 'sawtooth', 0.06); tone(120, 80, 0.7, 'square', 0.03, 0.08); tone(78, 30, 0.5, 'sine', 0.1); }],   // it comes into view: a growl
     bossdown:[500, () => {   // the guardian falls: a deep boom, stone crumbling, then a rising call as the world catches up
       tone(400, 40, 0.6, 'square', 0.06); tone(95, 32, 0.9, 'sine', 0.1);
@@ -11778,7 +11804,7 @@ function createAudio() {
   const WOBBLE = { hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, scroll: 450, revive: 600, omen: 600, vowkept: 600,
-    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
+    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
   const mix = { level: 1, hushed: false };   // what the last small sound was played at (for the tests)
@@ -13472,7 +13498,7 @@ const HURT_TIP = {
 };
 const hurtTip = k => HURT_TIP[k] || (!ENEMIES[k] ? ''
   : ENEMIES[k].ranged ? 'Выстрел летит туда, где ты стоял: вспыхнул огонёк в руке, шагни в сторону'
-  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него' : '');
+  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него. Ранен до трети, он в ярости и бьёт чаще' : '');
 function hurtList(fell) {
   const by = game.hurtBy || {}, all = Object.entries(by).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
   if (!all.length) return '';
@@ -13832,7 +13858,11 @@ function updateHud() {
   }
   $('bossbar').classList.toggle('lord', !!lord);
   $('bossbar').classList.toggle('s3', !!lord && b.stage === 3);
-  if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
+  if (b && !lord && !$('bossbar').classList.contains('guard')) $('bossbar').style.setProperty('--rage', CONFIG.guardRage.at * 100 + '%');
+  $('bossbar').classList.toggle('guard', !!b && !lord);   // a guardian's bar is cut where its rage begins
+  $('bossbar').classList.toggle('rage', !!b && !lord && !!b.rage);
+  const bn = b ? ENEMIES[b.type].name + (b.rage && !lord ? ' в ярости' : '') : '';
+  if (b && $('bossname').textContent !== bn) $('bossname').textContent = bn;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
   const v = g.vow;   // Алтарь обета: kills so far / needed, and a thin gold line of the time left
   $('vowbar').hidden = !v;
@@ -13918,7 +13948,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, guardrage: 4, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
@@ -13929,6 +13959,7 @@ const BANNERS = {
   freeze: ['Ледяная печать: враги застыли', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
+  guardrage: ['Страж в ярости: бьёт чаще', 'boss'],
   revive: ['Второе дыхание!', 'good'],
   dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
   finale: ['Явился Владыка сумерек!', 'boss'],

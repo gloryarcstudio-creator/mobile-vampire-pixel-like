@@ -30,6 +30,9 @@ const CONFIG = {
                                                          // and ×(1+dmg) harder-hitting, compounding
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
   bossEvery: 180,                                // seconds
+  // Страж в ярости: wounded below `at` of its health, a map's guardian walks `speed` times faster and slams `every` times
+  // as often (the wind-up stays as long, so the ring is as fair to read); its next slam may come after `soon` s
+  guardRage: { at: 0.35, every: 0.65, speed: 1.3, soon: 0.8 },
   swarmEvery: 70,                                // seconds, ring of bats
   potionChance: 0.012,
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map

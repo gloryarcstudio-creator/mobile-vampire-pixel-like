@@ -2288,6 +2288,18 @@ const META = {
     await gp.evaluate(() => { const g = window.__sr.game; g.god = true; window.__sr.CONFIG.omen.at = []; g.nextBoss = g.t; });
     await gp.waitForFunction(() => window.__sr.game.enemies.some(e => e.boss)); await gp.waitForTimeout(150);
     seen.up = await tr();
+    // Страж в ярости: wounded below a third, the guardian walks faster and slams more often; the bar says so
+    const rage = await gp.evaluate(async () => { const S = window.__sr, g = S.game, e = g.enemies.find(e => e.boss), sp = e.speed, wait = ms => new Promise(r => setTimeout(r, ms));
+      const calm = { rage: !!e.rage, cls: document.getElementById('bossbar').className };
+      e.hp = e.maxHp * 0.3; await wait(300);
+      const out = { calm, rage: !!e.rage, speed: +(e.speed / sp).toFixed(2), name: document.getElementById('bossname').textContent, cls: document.getElementById('bossbar').className,
+        banner: document.getElementById('banner').textContent };
+      e.x = g.hero.x + 6; e.y = g.hero.y; let was = false;   // close by: it winds up and slams; how long until the next one
+      for (let i = 0; i < 600 && out.next === undefined; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; if (e.state === 'slam') was = true; else if (was) out.next = +e.slamCd.toFixed(2); }
+      return out; });
+    check('страж в ярости: ранен до трети, ходит быстрее и бьёт чаще, полоса и надпись говорят об этом',
+      !rage.calm.rage && /\bguard\b/.test(rage.calm.cls) && !/rage/.test(rage.calm.cls) && rage.rage && rage.speed === 1.3 && /в ярости$/.test(rage.name) && /\brage\b/.test(rage.cls)
+      && /ярости/.test(rage.banner) && Math.abs(rage.next - 5 * 0.65) < 0.05, JSON.stringify(rage));
     await gp.evaluate(() => { const g = window.__sr.game; g.t = Math.max(g.t, window.__sr.CONFIG.late.from * 60 - 0.05); g.nextBoss = 1e9; g.nextElite = 1e9; });
     await gp.waitForFunction(() => window.__sr.game.dusk); await gp.waitForTimeout(150);
     seen.dusk = await tr();

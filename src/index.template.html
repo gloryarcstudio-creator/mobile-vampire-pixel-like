@@ -94,6 +94,12 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #bossbar.lord div::after{left:var(--p1,70%)}
 #bossbar.s3 #bossfill{background:#b03ad0;animation:lordfill .5s steps(2) infinite}
 @keyframes lordfill{50%{background:var(--red)}}
+/* Страж в ярости: a gold cut on a guardian's bar where its rage begins (CONFIG.guardRage.at), and past it the fill flickers hot */
+#bossbar.guard div::after{content:"";position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--gold);left:var(--rage,35%)}
+#bossbar.rage span{color:#ff9a6a}
+#bossbar.rage #bossfill{background:#ff6a2a;animation:ragefill .6s steps(2) infinite}
+@keyframes ragefill{50%{background:var(--red)}}
+@media (prefers-reduced-motion:reduce){#bossbar.rage #bossfill{animation:none}}
 #vowbar{margin:10px auto 0;max-width:260px;text-align:center}
 #vowbar span{font:8px/1 "Press Start 2P",monospace;color:#d9c4ff;text-shadow:1px 1px 0 var(--edge)}
 #vowbar div{position:relative;height:6px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px #a979ff}
