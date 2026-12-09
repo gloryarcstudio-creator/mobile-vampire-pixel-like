@@ -1044,13 +1044,13 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 const MAPS = {
-  forest: { name: 'Сумеречный лес', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
+  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick'], swarm: ['bat', 'wraith'], boss: 'golem',
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Временами налетает метель.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Временами налетает метель.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true,
@@ -1058,7 +1058,7 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Время от времени с неба падает огненный дождь.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Время от времени с неба падает огненный дождь.',
     cost: 400, unlockAt: 720,
     roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm'], from: { wraith: 160, troll: 230 },
     swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true,
@@ -1066,7 +1066,7 @@ const MAPS = {
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
-  marsh: { name: 'Туманная топь', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. В прилив трясина разливается.',
+  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. В прилив трясина разливается.',
     cost: 450, unlockAt: 780, bog: true, tide: true,
     roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
@@ -1074,7 +1074,7 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Временами бьёт набат.',
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Временами бьёт набат.',
     cost: 500, unlockAt: 840, alarm: true,
     roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
@@ -1082,7 +1082,7 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
-  mines: { name: 'Хрустальные копи', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Страж копей выбивает из пола осколышей.',
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Страж копей выбивает из пола осколышей.',
     cost: 550, unlockAt: 900,
     roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler'], from: { wraith: 160, troll: 250 },
     swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true,
@@ -1090,7 +1090,7 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, а грифы пикируют с неба. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, а грифы пикируют с неба. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
     roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture'], from: { wraith: 160, troll: 250 },
     swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true,
@@ -12483,6 +12483,12 @@ function endRunNow() {
   showGameOver();
 }
 
+// a long first run can open several maps at once: one line for all of them, not a line each
+function newMapsLine(ids) {
+  if (!ids.length) return '';
+  const names = ids.map(id => MAPS[id].name), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' и ' + names[names.length - 1] : names[0];
+  return `<p class="ptip new">${names.length > 1 ? 'Открыты новые карты' : 'Открыта новая карта'}: ${list}!</p>`;
+}
 function showGameOver() {
   mode = 'over';
   sfx.music('menu');
@@ -12510,7 +12516,7 @@ function showGameOver() {
     game.banked = true; saveMeta();
   }
   openPanel(`
-    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>`
+    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, ${MAPS[game.mapId].dawn || 'светает'}.</p>`
       : night ? `${game.ended ? '<h2>Ночь позади</h2>' : '<h2 class="dead">Ночь взяла своё</h2>'}<p class="sub">Вечная ночь: ${fmt(game.t - game.endlessFrom)} после победы${game.lordsDown ? ` · Владыка пал ещё ${game.lordsDown} ${timesWord(game.lordsDown)}` : ''}</p>`
       : game.ended ? `<h2>Забег окончен</h2><p class="sub">Золото и находки забега засчитаны</p>`
       : `<h2 class="dead">Ты пал</h2>`}
@@ -12526,7 +12532,7 @@ function showGameOver() {
     ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
     ${damageList()}
     </div><div>
-    ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
+    ${newMapsLine(game.newMaps)}
     ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
@@ -12844,6 +12850,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, CONFIG, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
+window.__sr = { get game() { return game; }, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
 }</script>
 </body></html>

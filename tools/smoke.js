@@ -1565,6 +1565,11 @@ const META = {
     const over = await wp.evaluate(() => { const a = document.getElementById('againBtn'), pn = document.getElementById('panel'), q = document.querySelector('.osplit');
       return { again: !!a, cols: q ? getComputedStyle(q).gridTemplateColumns.split(' ').length : 0, h: pn.offsetHeight, btn: a ? Math.round(a.getBoundingClientRect().bottom) : null }; });
     check('на экране компьютера итоги забега в две колонки, «Ещё раз» видно без прокрутки', over.again && over.cols === 2 && over.h <= 720 && over.btn <= 720, JSON.stringify(over));
+    // a long first run opens several maps at once: one line names them all; and each map has its own dawn after the win
+    const lines = await wp.evaluate(() => ({ one: newMapsLine(['pass']), two: newMapsLine(['pass', 'ash', 'dunes']), none: newMapsLine([]),
+      dawn: Object.entries(window.__sr.MAPS).filter(([, m]) => !m.dawn).map(([id]) => id) }));
+    check('новые карты одной строкой, у каждой карты свой рассвет', /Открыта новая карта: Снежный перевал!/.test(lines.one)
+      && /Открыты новые карты: Снежный перевал, Пепельная пустошь и Поющие пески!/.test(lines.two) && lines.none === '' && !lines.dawn.length, JSON.stringify(lines));
     await wctx.close();
   }
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
