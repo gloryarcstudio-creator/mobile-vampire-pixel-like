@@ -222,13 +222,14 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
     maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
     ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
     beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
+    wounds: m.wounds && typeof m.wounds === 'object' ? m.wounds : {}, felled: m.felled && typeof m.felled === 'object' ? m.felled : {},
     nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
     arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
     runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
@@ -549,7 +550,8 @@ function showAchievements(back) {
 const speedWord = v => v < 22 ? 'медленный' : v < 35 ? 'средний' : 'быстрый';
 function showBestiary(back) {
   const ids = Object.keys(ENEMIES), known = beastsKnown(meta);
-  const total = ids.reduce((n, id) => n + (meta.beasts[id] || 0), 0);
+  const total = ids.reduce((n, id) => n + (meta.beasts[id] || 0), 0), W = meta.wounds || {};
+  const worst = ids.filter(id => known.includes(id) && W[id] >= 1).sort((a, b) => W[b] - W[a])[0];
   const cards = ids.map(id => {
     const k = known.includes(id);
     return `<button class="bcard${k ? '' : ' unknown'}${ENEMIES[id].boss ? ' boss' : ''}" data-id="${id}"${k ? '' : ' disabled'}>
@@ -560,7 +562,7 @@ function showBestiary(back) {
   }).join('');
   openPanel(`
     <h2>Бестиарий</h2>
-    <p class="sub">Открыто ${known.length} из ${ids.length}${total ? ` · побеждено всего ${fmtNum(total)}` : ''}</p>
+    <p class="sub">Открыто ${known.length} из ${ids.length}${total ? ` · побеждено всего ${fmtNum(total)}` : ''}${worst ? ` · больше всех ранил: ${ENEMIES[worst].name}` : ''}</p>
     <div class="bgrid">${cards}</div>
     <button class="btn" id="beastBack">Готово</button>
   `, 'shrine');
@@ -615,13 +617,16 @@ function showBeast(id, back) {
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', speedWord(d.speed)],
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
+    ...((meta.wounds || {})[id] >= 1 ? [['Ранил тебя', `${fmtNum(Math.round(meta.wounds[id]))} здоровья${(meta.felled || {})[id] ? `, сразил ${meta.felled[id]} ${timesWord(meta.felled[id])}` : ''}`]] : []),
   ];
+  const tip = hurtTip(id);
   openPanel(`
     <div class="bhero${C ? ' chain' : ''}">${C ? [3, 2, 1].map(f => `<img src="${renderer.iconURL(C.part, 4, f)}" alt="">`).join('') : ''}<img src="${beastPic(id, false, C ? 68 : 96)}" alt=""></div>
     <h2>${d.name}</h2>
     ${d.boss ? `<p class="sub">${d.final ? 'Владыка' : 'Страж'}</p>` : ''}
     <p class="lore">${LORE[id] || ''}</p>
     <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}
     <button class="btn" id="beastPageBack">Назад</button>
   `, 'shrine');
   $('beastPageBack').onclick = back;
@@ -1461,7 +1466,7 @@ function showGameOver() {
     if (night) { game.nightRec = game.t > (meta.nightBest || 0); meta.nightBest = Math.max(meta.nightBest || 0, game.t); }
     game.newMaps = mapsEarned(meta, game.t);
     checkAch(false);
-    bankBeasts(game, meta); game.killsBy = {};
+    bankBeasts(game, meta, !game.ended && (!game.won || game.endless)); game.killsBy = {};   // a fall, as in the chronicle entry
     bankArms(game, meta);
     const lookBefore = lookOpen(game.heroId);
     bankChronicle(game, meta, chronicleEntry(game, won ? 'win' : night ? 'night' : game.ended ? 'quit' : 'dead', dayKey(), game.earned));

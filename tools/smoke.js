@@ -16,7 +16,7 @@ const TODAY = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
 const META = {
   gold: 5000, levels: { might: 1 }, wins: 2, heroes: ['warden'], hero: 'warden', maps: ['pass', 'ash'], map: 'pass',
   tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
-  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 },
+  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 }, wounds: { slime: 30.4, bat: 2 }, felled: { slime: 2 },
   daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
   nightBest: 1234, arms: { bolt: 4, starfall: 1 }, looks: { witch: true },
   runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
@@ -112,6 +112,26 @@ const META = {
     return { before, page, after };
   });
   check('бестиарий: открыл зверя и вернулся, список на том же месте', beastScroll.before > 100 && beastScroll.page && Math.abs(beastScroll.after - beastScroll.before) < 30, JSON.stringify(beastScroll));
+  // the bestiary remembers who hurt the hero over all runs: the health taken and the falls, the worst named on top;
+  // a foe with a way round it has the advice on its page
+  const beastHurt = await game(async () => {
+    const pause = ms => new Promise(r => setTimeout(r, ms));
+    document.getElementById('beastBtn').click(); await pause(150);
+    const sub = document.querySelector('#panel .sub').textContent;
+    document.querySelector('.bcard[data-id="slime"]').click(); await pause(150);
+    const slime = [...document.querySelectorAll('.btraits dt')].map(e => e.textContent + ':' + e.nextElementSibling.textContent).slice(-3), slimeTip = !!document.querySelector('#panel .htip');
+    showBeast('shaman', showMenu); await pause(150);
+    const shaman = (document.querySelector('#panel .htip') || {}).textContent || '', shamanRows = document.querySelectorAll('.btraits dt').length;
+    document.getElementById('beastPageBack').click(); await pause(150);
+    // and banking a run: only foes count (not map events), a night after the win banks just the new part, a fall names who struck
+    const m = {}, s = { killsBy: {}, hurtBy: { troll: 10, meteor: 5 }, lastHurt: 'troll' };
+    bankBeasts(s, m, false); s.hurtBy.troll = 14.25; bankBeasts(s, m, true);
+    return { sub, slime, slimeTip, shaman, shamanRows, bank: JSON.stringify({ w: m.wounds, f: m.felled }), menu: !!document.getElementById('startBtn') };
+  });
+  check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
+    /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
+      && /^Совет.*шагни в сторону/.test(beastHurt.shaman) && beastHurt.shamanRows === 5 && beastHurt.bank === '{"w":{"troll":14.3},"f":{"troll":1}}' && beastHurt.menu,
+    JSON.stringify(beastHurt));
   // settings: a screen option is kept in sr_opts
   await p.tap('#setBtn'); await wait(200);
   await p.tap('.opt[data-opt="shake"]'); await wait(200);
