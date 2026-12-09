@@ -101,14 +101,14 @@ function createAudio() {
     if (track) startTrack(track);
   }
 
-  function tone(f0, f1, dur, type, vol, delay = 0) {
+  function tone(f0, f1, dur, type, vol, delay = 0, out = bus) {
     if (!ctx || !on) return;
     const t = ctx.currentTime + delay;
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02);
   }
 
   // a howling gust: band-passed noise that swells and fades, its pitch wandering, with a low moan under it
@@ -276,8 +276,13 @@ function createAudio() {
     snowburst:[200, () => { tone(600, 160, 0.16, 'triangle', 0.018); }],
     raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
     faceup:  [500, () => { tone(196, 262, 1.0, 'sine', 0.04); tone(294, 392, 0.9, 'triangle', 0.016, 0.15); }],   // a stone throat clears, rising
-    sing:    [800, () => { [262, 330, 392].forEach((f, i) => tone(f, f * 1.01, 2.4, 'triangle', 0.018, i * 0.04)); tone(131, 131, 2.4, 'sine', 0.03); }],   // a long, hollow chord
+    sing:    [800, () => {   // a long, hollow chord, on its own gain so a broken head can choke it
+      songBus = ctx.createGain(); songBus.connect(bus);
+      [262, 330, 392].forEach((f, i) => tone(f, f * 1.01, 2.4, 'triangle', 0.018, i * 0.04, songBus)); tone(131, 131, 2.4, 'sine', 0.03, 0, songBus);
+    }],
     singend: [400, () => { tone(392, 196, 0.5, 'sine', 0.025); }],
+    songcut: [200, () => { tone(1200, 300, 0.06, 'square', 0.025); tone(330, 233, 0.35, 'sawtooth', 0.022, 0.02); tone(98, 60, 0.3, 'triangle', 0.04); }],   // stone cracks, the note sours and drops
+    songhush:[100, () => { if (songBus) { songBus.gain.setTargetAtTime(0, ctx.currentTime, 0.04); songBus = null; } }],   // no head sings now: the chord dies at once
     crawlcut: [250, () => { tone(1500, 500, 0.05, 'square', 0.02); tone(260, 110, 0.12, 'triangle', 0.03, 0.03); }],   // a plate cracks, the next one stirs
     sentrylit: [700, () => { tone(700, 980, 0.08, 'square', 0.014); tone(980, 1180, 0.1, 'square', 0.012, 0.1); }],   // the watchman's «hm?» as his light falls on you
     hornup:  [400, () => { tone(98, 104, 1.05, 'sawtooth', 0.03); tone(147, 156, 1.0, 'triangle', 0.02, 0.05); tone(196, 208, 0.9, 'square', 0.008, 0.1); }],   // a long, cracked horn call
@@ -394,6 +399,7 @@ function createAudio() {
     gameover:[500, () => { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.25, 'square', 0.05, i * 0.2)); }],
   };
 
+  let songBus = null;
   function play(name) {
     const s = SFX[name];
     if (!s || !ctx || !on) return;

@@ -1165,8 +1165,13 @@ function faceAct(s, e, dt, dx, dy, d, F) {
       e.singCd = F.tick;
       hurtHero(s, F.dmg * enemyDmgMul(s), e.x, e.y);
       s.songHits = (s.songHits || 0) + 1;   // counted for the balance runs
+      e.songHit = true;
     }
-    if ((e.stateT -= dt) <= 0) { e.state = 'idle'; e.restT = F.rest; s.events.push('singend'); }
+    if ((e.stateT -= dt) <= 0) {
+      e.state = 'idle'; e.restT = F.rest; s.events.push('singend');
+      if (!e.songHit) s.songsMissed = (s.songsMissed || 0) + 1;   // the whole song went past the hero
+      e.songHit = false;
+    }
   } else if (!(e.restT > 0) && d < F.near && !(s.freezeT > 0)) {
     e.state = 'wake'; e.stateT = F.wake; e.spin = s.rng() < 0.5 ? -1 : 1;
     e.ang = e.ang0 = Math.atan2(dy, dx) - e.spin * F.sweep / 2;   // it sweeps across where the hero stands
@@ -1210,6 +1215,10 @@ function crawlerAct(s, e, dt, dx, dy, spd, C, parts) {
       e.lead = null; e.head = true; e.dmg /= C.bodyDmg; e.flash = 0.12;
       addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.2, c: '#56d8e2', t: 0, life: 0.35 });   // the veins flare as the new head wakes
       s.events.push('crawlcut');
+      let heads = 0;
+      for (const o of parts.values()) if (o.chain === e.chain && !o.dead && (o.head || o === e)) heads++;
+      if (heads > (s.crawlSplit || 0)) s.crawlSplit = heads;   // the most hunting pieces one многоног has been cut into
+      if (heads > 1) for (const o of parts.values()) if (o.chain === e.chain) o.split = true;
     }
     e.head = true;
     const a = Math.atan2(dy, dx) + Math.sin(s.t * C.weaveF + e.phase) * C.weave;
@@ -1776,6 +1785,14 @@ function killEnemy(s, e) {
   }
   if (ENEMIES[e.type].raise) crumbleRaised(s, e);
   if (e.state === 'horn') s.events.push('hornstop');   // Мёртвый дозорный cut down mid-blast: nobody comes
+  if (e.chain != null && !e.split && !s.enemies.some(o => o !== e && !o.dead && o.chain === e.chain)) s.chainsClean = (s.chainsClean || 0) + 1;   // a многоног cut down from the head, never in two
+  if (ENEMIES[e.type].song && (e.state === 'wake' || e.state === 'sing')) {   // Поющий лик broken before its song was done
+    s.songsCut = (s.songsCut || 0) + 1;
+    if (e.state === 'wake') s.songsNipped = (s.songsNipped || 0) + 1;   // not a note sung
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#ffd36a', t: 0, life: 0.45 });
+    s.events.push('songcut');
+    if (!s.enemies.some(o => o !== e && !o.dead && o.state === 'sing' && ENEMIES[o.type].song)) s.events.push('songhush');
+  }
   if (e.burnT > 0) spreadFire(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
@@ -3299,7 +3316,7 @@ function runStats(s, meta) {
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
-    shook: s.ticksShook || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
+    shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
 function checkAchievements(s, meta) {

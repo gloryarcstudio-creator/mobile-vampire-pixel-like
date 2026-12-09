@@ -1285,6 +1285,9 @@ const ACHIEVEMENTS = {
   shookTicks: { name: 'Отряхнулся',      text: 'Стряхни рывком 8 клещей за один забег',   stat: 'shook',      goal: 8,    gold: 100 },
   untouched: { name: 'Песчаный вихрь',   text: 'В Поющих песках продержись 10 минут, и пусть ни один гриф тебя не заденет', stat: 'untouched', goal: 600, gold: 150 },
   quiet:     { name: 'Тише тени',        text: 'На Павшей заставе продержись 10 минут, не дав дозорному дотрубить', stat: 'quiet', goal: 600, gold: 120 },
+  // chop a многоног from the head down (cut in two, it is not whole); let a singing head's song go by you
+  headFirst: { name: 'С головы',         text: 'Изруби за один забег 30 жильных многоногов с головы до хвоста (разрубленные надвое не в счёт)', stat: 'chainsClean', goal: 30, gold: 120 },
+  offKey:    { name: 'Мимо нот',         text: 'Пусть 10 песен поющих ликов пройдут мимо тебя за один забег', stat: 'songsMissed', goal: 10, gold: 150 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
 
@@ -5974,8 +5977,13 @@ function faceAct(s, e, dt, dx, dy, d, F) {
       e.singCd = F.tick;
       hurtHero(s, F.dmg * enemyDmgMul(s), e.x, e.y);
       s.songHits = (s.songHits || 0) + 1;   // counted for the balance runs
+      e.songHit = true;
     }
-    if ((e.stateT -= dt) <= 0) { e.state = 'idle'; e.restT = F.rest; s.events.push('singend'); }
+    if ((e.stateT -= dt) <= 0) {
+      e.state = 'idle'; e.restT = F.rest; s.events.push('singend');
+      if (!e.songHit) s.songsMissed = (s.songsMissed || 0) + 1;   // the whole song went past the hero
+      e.songHit = false;
+    }
   } else if (!(e.restT > 0) && d < F.near && !(s.freezeT > 0)) {
     e.state = 'wake'; e.stateT = F.wake; e.spin = s.rng() < 0.5 ? -1 : 1;
     e.ang = e.ang0 = Math.atan2(dy, dx) - e.spin * F.sweep / 2;   // it sweeps across where the hero stands
@@ -6019,6 +6027,10 @@ function crawlerAct(s, e, dt, dx, dy, spd, C, parts) {
       e.lead = null; e.head = true; e.dmg /= C.bodyDmg; e.flash = 0.12;
       addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.2, c: '#56d8e2', t: 0, life: 0.35 });   // the veins flare as the new head wakes
       s.events.push('crawlcut');
+      let heads = 0;
+      for (const o of parts.values()) if (o.chain === e.chain && !o.dead && (o.head || o === e)) heads++;
+      if (heads > (s.crawlSplit || 0)) s.crawlSplit = heads;   // the most hunting pieces one многоног has been cut into
+      if (heads > 1) for (const o of parts.values()) if (o.chain === e.chain) o.split = true;
     }
     e.head = true;
     const a = Math.atan2(dy, dx) + Math.sin(s.t * C.weaveF + e.phase) * C.weave;
@@ -6585,6 +6597,14 @@ function killEnemy(s, e) {
   }
   if (ENEMIES[e.type].raise) crumbleRaised(s, e);
   if (e.state === 'horn') s.events.push('hornstop');   // Мёртвый дозорный cut down mid-blast: nobody comes
+  if (e.chain != null && !e.split && !s.enemies.some(o => o !== e && !o.dead && o.chain === e.chain)) s.chainsClean = (s.chainsClean || 0) + 1;   // a многоног cut down from the head, never in two
+  if (ENEMIES[e.type].song && (e.state === 'wake' || e.state === 'sing')) {   // Поющий лик broken before its song was done
+    s.songsCut = (s.songsCut || 0) + 1;
+    if (e.state === 'wake') s.songsNipped = (s.songsNipped || 0) + 1;   // not a note sung
+    addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#ffd36a', t: 0, life: 0.45 });
+    s.events.push('songcut');
+    if (!s.enemies.some(o => o !== e && !o.dead && o.state === 'sing' && ENEMIES[o.type].song)) s.events.push('songhush');
+  }
   if (e.burnT > 0) spreadFire(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
   dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
@@ -8108,7 +8128,7 @@ function runStats(s, meta) {
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
-    shook: s.ticksShook || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
+    shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
 function checkAchievements(s, meta) {
@@ -10775,14 +10795,14 @@ function createAudio() {
     if (track) startTrack(track);
   }
 
-  function tone(f0, f1, dur, type, vol, delay = 0) {
+  function tone(f0, f1, dur, type, vol, delay = 0, out = bus) {
     if (!ctx || !on) return;
     const t = ctx.currentTime + delay;
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02);
   }
 
   // a howling gust: band-passed noise that swells and fades, its pitch wandering, with a low moan under it
@@ -10950,8 +10970,13 @@ function createAudio() {
     snowburst:[200, () => { tone(600, 160, 0.16, 'triangle', 0.018); }],
     raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
     faceup:  [500, () => { tone(196, 262, 1.0, 'sine', 0.04); tone(294, 392, 0.9, 'triangle', 0.016, 0.15); }],   // a stone throat clears, rising
-    sing:    [800, () => { [262, 330, 392].forEach((f, i) => tone(f, f * 1.01, 2.4, 'triangle', 0.018, i * 0.04)); tone(131, 131, 2.4, 'sine', 0.03); }],   // a long, hollow chord
+    sing:    [800, () => {   // a long, hollow chord, on its own gain so a broken head can choke it
+      songBus = ctx.createGain(); songBus.connect(bus);
+      [262, 330, 392].forEach((f, i) => tone(f, f * 1.01, 2.4, 'triangle', 0.018, i * 0.04, songBus)); tone(131, 131, 2.4, 'sine', 0.03, 0, songBus);
+    }],
     singend: [400, () => { tone(392, 196, 0.5, 'sine', 0.025); }],
+    songcut: [200, () => { tone(1200, 300, 0.06, 'square', 0.025); tone(330, 233, 0.35, 'sawtooth', 0.022, 0.02); tone(98, 60, 0.3, 'triangle', 0.04); }],   // stone cracks, the note sours and drops
+    songhush:[100, () => { if (songBus) { songBus.gain.setTargetAtTime(0, ctx.currentTime, 0.04); songBus = null; } }],   // no head sings now: the chord dies at once
     crawlcut: [250, () => { tone(1500, 500, 0.05, 'square', 0.02); tone(260, 110, 0.12, 'triangle', 0.03, 0.03); }],   // a plate cracks, the next one stirs
     sentrylit: [700, () => { tone(700, 980, 0.08, 'square', 0.014); tone(980, 1180, 0.1, 'square', 0.012, 0.1); }],   // the watchman's «hm?» as his light falls on you
     hornup:  [400, () => { tone(98, 104, 1.05, 'sawtooth', 0.03); tone(147, 156, 1.0, 'triangle', 0.02, 0.05); tone(196, 208, 0.9, 'square', 0.008, 0.1); }],   // a long, cracked horn call
@@ -11068,6 +11093,7 @@ function createAudio() {
     gameover:[500, () => { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.25, 'square', 0.05, i * 0.2)); }],
   };
 
+  let songBus = null;
   function play(name) {
     const s = SFX[name];
     if (!s || !ctx || !on) return;
@@ -12788,7 +12814,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, finale: 6, enrage: 5, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   bossdown: ['Страж повержен! Забери сундук', 'good'],

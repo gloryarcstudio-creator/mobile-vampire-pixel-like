@@ -453,9 +453,10 @@ const META = {
   check('всплывашка при открытом окне не лезет ни на окно, ни на HUD', pop2.ok, JSON.stringify(pop2));
   // the new foes' lessons pay: 8 ticks shaken off by a dash in a run is «Отряхнулся»
   // (checked on the spot: no real time passes, so no gem or level-up lands in the checks after it)
-  const shookAch = await game(() => { const g = window.__sr.game; g.ticksShook = 8; checkAch(false); g.ticksShook = 0;
-    return (JSON.parse(localStorage.getItem('sr_meta')).ach || []).includes('shookTicks'); });
-  check('достижение «Отряхнулся»: 8 клещей, стряхнутых рывком за забег', shookAch);
+  const shookAch = await game(() => { const g = window.__sr.game, keep = [g.chainsClean, g.songsMissed];
+    g.ticksShook = 8; g.chainsClean = 30; g.songsMissed = 10; checkAch(false); g.ticksShook = 0; [g.chainsClean, g.songsMissed] = keep;
+    const ach = JSON.parse(localStorage.getItem('sr_meta')).ach || []; return ['shookTicks', 'headFirst', 'offKey'].filter(id => ach.includes(id)).join(); });
+  check('достижения за уроки врагов: «Отряхнулся» (8 клещей), «С головы» (30 многоногов целиком), «Мимо нот» (10 песен мимо)', shookAch === 'shookTicks,headFirst,offKey', shookAch);
   // each map's guardian is named in its own banner (it used to say «Каменный страж» on every map)
   const bossCall = await game(() => { const g = window.__sr.game, keep = g.boss, ev = g.events.splice(0);
     g.boss = { type: 'crystalgolem' }; g.events.push('boss'); handleEvents(); const text = document.getElementById('banner').textContent;
@@ -614,16 +615,22 @@ const META = {
     out.sang = ev.includes('sing') && ev.includes('singend'); out.hit = (g.songHits || 0) - hits0; out.rest = a.restT > 0;
     out.still = Math.round(Math.hypot(a.x - a.hx, a.y - a.hy) * 10) / 10; rock.dead = true; a.dead = true;
     const b = put(50, 0); for (let i = 0; i < 30 && b.state !== 'wake'; i++) step(1);
+    const sm = g.songsMissed, sc = g.songsCut;
     h.x -= 60; const hits1 = g.songHits || 0; for (let i = 0; i < 400 && b.state !== 'idle'; i++) step(1);
-    out.missed = (g.songHits || 0) === hits1 && b.state === 'idle';
+    out.missed = (g.songHits || 0) === hits1 && b.state === 'idle' && (g.songsMissed || 0) - (sm || 0) === 1;
     h.x -= 400; step(2); out.sank = b.dead && !(g.killsBy && g.killsBy.face);
+    // broken mid-song: counted for «Оборванная песня», and the chord is choked (no other head sings)
+    const c = put(50, 0); for (let i = 0; i < 200 && c.state !== 'sing'; i++) step(1);
+    ev.length = 0; S.killEnemy(g, c); ev.push(...g.events); g.events.length = 0;
+    out.broke = c.state === 'sing' && (g.songsCut || 0) - (sc || 0) === 1 && ev.includes('songcut') && ev.includes('songhush');
+    g.songsMissed = sm; g.songsCut = sc;
     for (const e of g.enemies) e.dead = true;
     Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.iframes = 0; g.god = god; Object.assign(g.stats, { crit, armor }); g.events.length = 0;
     g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
     return out;
   });
-  check('Поющий лик: стоит на месте, рядом просыпается и поёт, песня проходит через героя и ранит; ушедшего из круга не трогает; оставшийся позади уходит в песок',
-    face.woke && face.sang && face.hit >= 1 && face.rest && face.still === 0 && face.missed && face.sank, JSON.stringify(face));
+  check('Поющий лик: стоит на месте, рядом просыпается и поёт, песня проходит через героя и ранит; ушедшего из круга не трогает (песня мимо засчитана); оставшийся позади уходит в песок; разбитый посреди песни замолкает',
+    face.woke && face.sang && face.hit >= 1 && face.rest && face.still === 0 && face.missed && face.sank && face.broke, JSON.stringify(face));
   // Жильный многоног: a head and seven parts come in a line; the parts keep close behind the one ahead as the head weaves in;
   // cut in the middle, the rear half grows a head that bites full and hunts on its own
   const crawl = await game(() => {
@@ -640,15 +647,20 @@ const META = {
     out.gaps = p.slice(1).map((e, i) => Math.round(Math.hypot(e.x - p[i].x, e.y - p[i].y)));
     const body = p[4].dmg, cutAt = p[4]; S.damageEnemy(g, cutAt, 1e6, 0, 0, 0); step(3);
     const q = parts(), nh = q.find(e => e.head && e !== head);
-    out.cut = { heads: q.filter(e => e.head).length, ev: ev.includes('crawlcut'), bite: nh ? Math.round(nh.dmg / body * 10) / 10 : 0, rear: nh ? q.indexOf(nh) : -1 };
+    out.cut = { heads: q.filter(e => e.head).length, ev: ev.includes('crawlcut'), bite: nh ? Math.round(nh.dmg / body * 10) / 10 : 0, rear: nh ? q.indexOf(nh) : -1, marked: q.every(e => e.split) };
     for (const e of g.enemies) e.dead = true;
+    // cut down from the head, ring by ring, it never splits: one «whole» for «С головы»
+    const cc = g.chainsClean, cs = g.crawlSplit, two = S.crawlerSpawn(g, 'crawler'), line = () => g.enemies.filter(e => !e.dead && e.chain === two.id);
+    for (let i = 0; i < 9 && line().length; i++) { const hd = line().find(e => e.head); if (hd) S.damageEnemy(g, hd, 1e6, 0, 0, 0); step(1); }
+    out.whole = (g.chainsClean || 0) - (cc || 0); out.split = g.crawlSplit;
+    for (const e of g.enemies) e.dead = true; g.chainsClean = cc; g.crawlSplit = cs;
     Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.iframes = 0; g.god = god; g.stats.crit = crit; g.events.length = 0;
     g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
     return out;
   });
-  check('Жильный многоног: голова и семь колец цепью ползут к герою; разрубленный посередине, он отращивает вторую голову, и та кусает в полную силу',
+  check('Жильный многоног: голова и семь колец цепью ползут к герою; разрубленный посередине, он отращивает вторую голову, и та кусает в полную силу; срубленный с головы засчитан целым',
     crawl.n === 8 && crawl.heads === 1 && crawl.headHp === 2 && crawl.closer > 20 && crawl.gaps.every(x => x >= 4 && x <= 10)
-    && crawl.cut.heads === 2 && crawl.cut.ev && crawl.cut.bite > 1.5 && crawl.cut.rear === 4, JSON.stringify(crawl));
+    && crawl.cut.heads === 2 && crawl.cut.ev && crawl.cut.bite > 1.5 && crawl.cut.rear === 4 && crawl.cut.marked && crawl.whole === 1 && crawl.split === 2, JSON.stringify(crawl));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
   const prism = await game(() => {
