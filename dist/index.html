@@ -55,7 +55,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 @keyframes bannerIn{0%{opacity:0;transform:translateY(-8px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
 .xp.flash{animation:xpFlash .6s steps(6)}
 @keyframes xpFlash{0%,50%{box-shadow:0 0 0 2px #fff,0 0 12px 2px var(--gold)}100%{box-shadow:0 0 0 2px var(--gold2)}}
-@media (prefers-reduced-motion:reduce){#banner.show,.xp.flash,#nightk.tick,.xp.near #xpfill,#gold.pop,#coinIcon.pop{animation:none}}
+@media (prefers-reduced-motion:reduce){#banner.show,.xp.flash,#nightk.tick,.xp.near #xpfill,#gold.pop,#coinIcon.pop,.panel.over .dmg li>i,.stats .rec b{animation:none}}
 #perf{position:fixed;left:4px;bottom:4px;z-index:99;padding:3px 5px;background:rgba(0,0,0,.65);color:#9fe8ff;font:10px/1.3 monospace;pointer-events:none;max-width:calc(100% - 8px)}
 #dashBtn{-webkit-tap-highlight-color:transparent;outline:none;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:3px solid var(--edge);background:conic-gradient(rgba(8,5,18,.88) var(--cd,0deg),rgba(84,62,150,.88) 0);box-shadow:0 0 0 2px var(--gold2);pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;cursor:pointer}
 #dashBtn.left{right:auto;left:max(16px,env(safe-area-inset-left,0px))}
@@ -337,6 +337,12 @@ h2.dead{color:var(--red)}
 .dmg{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:4px;text-align:left}
 .dmg li{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto 36px;gap:8px;align-items:center;background:var(--edge);padding:5px 8px;font-size:14px;overflow:hidden}
 .dmg li>i{position:absolute;left:0;top:0;bottom:0;background:rgba(255,213,74,.14);box-shadow:inset -2px 0 0 rgba(255,213,74,.55)}
+/* the results: the damage bars fill in one after another, a new record glows */
+.panel.over .dmg li>i{animation:barGrow .7s steps(7) both}
+.panel.over .dmg li:nth-child(2)>i{animation-delay:.12s}.panel.over .dmg li:nth-child(3)>i{animation-delay:.24s}.panel.over .dmg li:nth-child(4)>i{animation-delay:.36s}.panel.over .dmg li:nth-child(5)>i{animation-delay:.48s}
+@keyframes barGrow{from{width:0}}
+.stats .rec b{animation:recGlow 1.4s steps(7) infinite alternate}
+@keyframes recGlow{from{text-shadow:0 0 0 rgba(255,213,74,0)}to{text-shadow:0 0 8px rgba(255,213,74,.9);color:#fff0a0}}
 .dmg img{position:relative;width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
 .dmg span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmg b{position:relative;font:9px/1 "Press Start 2P",monospace;color:var(--gold)}
@@ -11202,6 +11208,8 @@ function createAudio() {
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
+    rolltick:[60, () => tone(1900, 1700, 0.02, 'square', 0.008)],   // the results roll up
+    rolldone:[300, () => { tone(1319, 1319, 0.08, 'triangle', 0.03); tone(1976, 1976, 0.2, 'triangle', 0.025, 0.06); }],
     elitedown: [400, () => {   // an elite falls: a crunch, then its crown rings up
       tone(320, 60, 0.28, 'square', 0.045); tone(90, 40, 0.35, 'sine', 0.07);
       [659, 784, 988].forEach((f, i) => tone(f, f, i === 2 ? 0.25 : 0.1, 'triangle', 0.035, 0.1 + i * 0.07));
@@ -12866,11 +12874,11 @@ function showGameOver() {
       : `<h2 class="dead">Ты пал</h2>`}
     <div class="osplit"><div>
     <div class="stats">
-      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>
-      <div><b>${game.level}</b><span>уровень</span></div>
-      <div><b>${game.kills}</b><span>побеждено</span></div>
+      <div${!won && (rec || night && game.nightRec) ? ' class="rec"' : ''}><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>
+      <div><b class="roll c">${game.level}</b><span>уровень</span></div>
+      <div><b class="roll c">${game.kills}</b><span>побеждено</span></div>
     </div>
-    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b class="roll">${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
     ${game.daily ? `<p class="dline"><img src="${icon('iDaily')}" alt="">Вызов дня: ${game.dailyRec ? 'рекорд дня' : `лучшее сегодня ${fmt(meta.daily.best)}`} · серия ${meta.daily.streak} ${dayWord(meta.daily.streak)}</p>` : ''}
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
@@ -12889,10 +12897,29 @@ function showGameOver() {
     </div>
     </div></div>
   `, 'over');
+  rollUp([...document.querySelectorAll('#panel .roll')]);
   $('againBtn').onclick = () => game.daily ? startDaily() : startGame();
   if (won) $('nightBtn').onclick = stayForNight;
   $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
+}
+
+// the results roll up: level, foes beaten and the run's gold count from zero with a soft tick and land with a chime
+// (each box keeps its final width, so nothing shifts). Reduced motion: the numbers stand as they are
+function rollUp(els, dur = 950) {
+  const items = els.map(el => ({ el, to: Math.round(+el.textContent) || 0 })).filter(i => i.to > 0);
+  if (!items.length || calmMotion.matches) return;
+  for (const i of items) { if (!i.el.classList.contains('c')) { i.el.style.minWidth = String(i.to).length + 'ch'; i.el.style.textAlign = 'right'; } i.el.textContent = '0'; }
+  const t0 = performance.now();
+  let tickAt = 0;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), gone = !document.contains(items[0].el);
+    if (gone) return;
+    for (const i of items) i.el.textContent = k < 1 ? Math.round(i.to * e) : i.to;
+    if (k < 1) { if (now - tickAt > 65) { tickAt = now; sfx.play('rolltick'); } requestAnimationFrame(step); }
+    else sfx.play('rolldone');
+  };
+  requestAnimationFrame(step);
 }
 
 // Вечная ночь: the won run goes on; what was banked stays banked, the rest is banked when the hero falls

@@ -395,6 +395,8 @@ function createAudio() {
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
+    rolltick:[60, () => tone(1900, 1700, 0.02, 'square', 0.008)],   // the results roll up
+    rolldone:[300, () => { tone(1319, 1319, 0.08, 'triangle', 0.03); tone(1976, 1976, 0.2, 'triangle', 0.025, 0.06); }],
     elitedown: [400, () => {   // an elite falls: a crunch, then its crown rings up
       tone(320, 60, 0.28, 'square', 0.045); tone(90, 40, 0.35, 'sine', 0.07);
       [659, 784, 988].forEach((f, i) => tone(f, f, i === 2 ? 0.25 : 0.1, 'triangle', 0.035, 0.1 + i * 0.07));

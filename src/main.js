@@ -1313,11 +1313,11 @@ function showGameOver() {
       : `<h2 class="dead">Ты пал</h2>`}
     <div class="osplit"><div>
     <div class="stats">
-      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>
-      <div><b>${game.level}</b><span>уровень</span></div>
-      <div><b>${game.kills}</b><span>побеждено</span></div>
+      <div${!won && (rec || night && game.nightRec) ? ' class="rec"' : ''}><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>
+      <div><b class="roll c">${game.level}</b><span>уровень</span></div>
+      <div><b class="roll c">${game.kills}</b><span>побеждено</span></div>
     </div>
-    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b class="roll">${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
     ${game.daily ? `<p class="dline"><img src="${icon('iDaily')}" alt="">Вызов дня: ${game.dailyRec ? 'рекорд дня' : `лучшее сегодня ${fmt(meta.daily.best)}`} · серия ${meta.daily.streak} ${dayWord(meta.daily.streak)}</p>` : ''}
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
@@ -1336,10 +1336,29 @@ function showGameOver() {
     </div>
     </div></div>
   `, 'over');
+  rollUp([...document.querySelectorAll('#panel .roll')]);
   $('againBtn').onclick = () => game.daily ? startDaily() : startGame();
   if (won) $('nightBtn').onclick = stayForNight;
   $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
+}
+
+// the results roll up: level, foes beaten and the run's gold count from zero with a soft tick and land with a chime
+// (each box keeps its final width, so nothing shifts). Reduced motion: the numbers stand as they are
+function rollUp(els, dur = 950) {
+  const items = els.map(el => ({ el, to: Math.round(+el.textContent) || 0 })).filter(i => i.to > 0);
+  if (!items.length || calmMotion.matches) return;
+  for (const i of items) { if (!i.el.classList.contains('c')) { i.el.style.minWidth = String(i.to).length + 'ch'; i.el.style.textAlign = 'right'; } i.el.textContent = '0'; }
+  const t0 = performance.now();
+  let tickAt = 0;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), gone = !document.contains(items[0].el);
+    if (gone) return;
+    for (const i of items) i.el.textContent = k < 1 ? Math.round(i.to * e) : i.to;
+    if (k < 1) { if (now - tickAt > 65) { tickAt = now; sfx.play('rolltick'); } requestAnimationFrame(step); }
+    else sfx.play('rolldone');
+  };
+  requestAnimationFrame(step);
 }
 
 // Вечная ночь: the won run goes on; what was banked stays banked, the rest is banked when the hero falls

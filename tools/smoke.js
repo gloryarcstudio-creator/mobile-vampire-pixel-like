@@ -1585,6 +1585,14 @@ const META = {
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
   check('экран итогов', await game(() => !!document.getElementById('againBtn')),
     await game(() => JSON.stringify({ over: window.__sr.game && window.__sr.game.over, hp: window.__sr.game && window.__sr.game.hero.hp, cards: document.querySelectorAll('.card').length })));
+  // the results roll up from zero and land on the run's numbers (level, foes beaten, gold)
+  const roll = await game(async () => {
+    const g = window.__sr.game, nums = () => [...document.querySelectorAll('#panel .roll')].map(b => +b.textContent);
+    const early = nums(); await new Promise(r => setTimeout(r, 1400));
+    return { early, late: nums(), want: [g.level, g.kills, g.earned] };
+  });
+  check('итоги забега считаются от нуля и встают на свои числа', roll.early.length === 3 && roll.early.some((v, i) => v < roll.want[i])
+    && roll.late.join() === roll.want.join(), JSON.stringify(roll));
   const end = await game(() => JSON.parse(localStorage.getItem('sr_meta')));
   check('золото, бестиарий и оружейная пополнены', end.gold >= saved.gold + 25 && end.beasts.slime === 14 && end.arms.axe === 2,   // the abandoned run and the new one both held the axe
     JSON.stringify({ gold: end.gold, slime: end.beasts.slime, axe: end.arms.axe }));
