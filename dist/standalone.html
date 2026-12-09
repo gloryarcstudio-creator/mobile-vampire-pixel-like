@@ -8592,6 +8592,18 @@ function createRenderer(canvas) {
     marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' || kind === 'rust' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
     if (marks.length > 80) marks.shift();
   }
+  // a spinning blade (axe, sickle) in eighth turns, with two faint ghosts a turn-step behind it: the whirl reads as a blur
+  // of motion rather than a picture jumping between angles. The ghosts trail back along its flight a little too
+  function whirled(x, y, p, img, w, h) {   // x, y: where it is on screen
+    const st = Math.PI / 4, a = Math.round(p.rot / st) * st, dir = p.spin < 0 ? -1 : 1;
+    for (let k = 2; k >= 1; k--) {
+      l.globalAlpha = k === 1 ? 0.4 : 0.17;
+      l.save(); l.translate(Math.round(x - p.vx * 0.006 * k * PPU), Math.round(y - p.vy * 0.006 * k * PPU)); l.rotate(a - dir * st * k);
+      l.drawImage(img, -Math.floor(w / 2), -Math.floor(h / 2)); l.restore();
+    }
+    l.globalAlpha = 1;
+    l.save(); l.translate(x, y); l.rotate(a); l.drawImage(img, -Math.floor(w / 2), -Math.floor(h / 2)); l.restore();
+  }
   function stepDeaths(s, fdt) {
     if (deathGame !== s) { deathGame = s; bits = []; marks = []; deathT = s.t; }
     for (const f of s.fx) if (f.type === 'die' && !f.seen) { f.seen = true; onDeath(f); }
@@ -10422,7 +10434,20 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'lighter';
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
-    for (const p of s.projectiles) if (p.kind === 'spear') glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
+    for (const p of s.projectiles) if (p.kind === 'spear') {   // an ice spear sheds rime behind it: a fading streak and a few glinting flakes
+      glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
+      const v = Math.hypot(p.vx, p.vy) || 1, nx = -p.vy / v, ny = p.vx / v, big = p.size > 1.2;
+      for (let k = 1; k <= 4; k++) {
+        l.fillStyle = `rgba(${k < 3 ? '225,245,255' : '150,210,255'},${(0.55 - k * 0.11).toFixed(2)})`;
+        const w = big && k < 3 ? 3 : 2;
+        l.fillRect(Math.round(X(p.x - p.vx * 0.011 * (k + 1))) - (w >> 1), Math.round(Y(p.y - p.vy * 0.011 * (k + 1))) - (w >> 1), w, w);
+      }
+      for (let k = 0; k < (big ? 3 : 2); k++) {   // flakes fall off to the sides, each twinkling a moment, then left behind
+        const ph = (s.t * 7 + k * 0.37 + p.x * 0.05) % 1, back = 0.03 + ph * 0.06, side = (hash(k, Math.floor(s.t * 7 + p.x * 0.05)) - 0.5) * 7;
+        l.fillStyle = `rgba(240,250,255,${(0.85 * (1 - ph)).toFixed(2)})`;
+        l.fillRect(Math.round(X(p.x - p.vx * back) + nx * side), Math.round(Y(p.y - p.vy * back) + ny * side * 0.7 + ph * 2), 1, 1);
+      }
+    }
     for (const p of s.projectiles) if (p.kind === 'dart') {   // a stone dart: a warm glint and a short streak of sparks behind it
       glow(X(p.x), Y(p.y), 6, p.gold ? 'rgba(255,200,80,A)' : 'rgba(255,130,60,A)', 0.4);
       for (let k = 1; k <= 3; k++) {
@@ -10464,13 +10489,11 @@ function createRenderer(canvas) {
       }
       else if (p.kind === 'sickle') {   // spins in eighth turns, like the axes
         const sk = SP[p.big ? 'sickleBig' : 'sickle'][0];
-        l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(Math.round(p.rot / (Math.PI / 4)) * (Math.PI / 4));
-        l.drawImage(sk.n, -Math.floor(sk.w / 2), -Math.floor(sk.h / 2)); l.restore();
+        whirled(X(p.x), Y(p.y), p, sk.n, sk.w, sk.h);
       }
       else if (p.kind === 'axe' || p.kind === 'whirl') {
         const sa = SP.axe[0];
-        l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(Math.round(p.rot / (Math.PI / 4)) * (Math.PI / 4));
-        l.drawImage(p.vx < 0 ? sa.f : sa.n, -Math.floor(sa.w / 2), -Math.floor(sa.h / 2)); l.restore();
+        whirled(X(p.x), Y(p.y), p, p.vx < 0 ? sa.f : sa.n, sa.w, sa.h);
       }
     }
 
