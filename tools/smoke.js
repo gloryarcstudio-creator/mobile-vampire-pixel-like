@@ -70,6 +70,7 @@ const META = {
   const lost = Object.keys(META).filter(k => k !== 'gold' && k !== 'levels' && JSON.stringify(saved[k]) !== JSON.stringify(META[k]));
   check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
   check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
+  check('в Святилище есть размер атак, перезарядка и длительность', await game(() => ['reach', 'tempo', 'resin'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 15));
   await p.tap('#shrineBack'); await wait(200);
   // Поручения дня: the menu shows how many are done, the panel lists the three with their progress
   const qbtn = await game(() => (document.getElementById('questBtn') || {}).textContent || '');
