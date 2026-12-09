@@ -310,6 +310,10 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].latch) { tickNest(s, type); continue; }   // Лесной клещ: a clutch lies in wait in the grass ahead
     if (ENEMIES[type].dive && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].dive.flock) continue;   // the sky holds so many
     if (ENEMIES[type].watch && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].watch.max) continue;   // so many on the rounds at once
+    if (ENEMIES[type].chain) {   // Жильный многоног: a whole chain at once, so many chains at once
+      if (new Set(s.enemies.filter(o => !o.dead && o.chain).map(o => o.chain)).size < ENEMIES[type].chain.max) crawlerSpawn(s, type);
+      continue;
+    }
     const e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
@@ -534,6 +538,7 @@ function enemySystem(s, dt) {
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
   const lures = runeLures(s);   // Руна-ловушка: armed runes draw walkers off their way
   s.latchN = 0; s.latchSlow = 0;   // Лесной клещ: counted afresh as they cling on
+  let parts = null;   // Жильный многоног: its parts by id, gathered once the first one moves
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
@@ -614,6 +619,9 @@ function enemySystem(s, dt) {
       [vx, vy] = vultureAct(s, e, dt, dx, dy, spd, def.dive);
     } else if (def.watch) {
       [vx, vy] = sentryAct(s, e, dt, dx, dy, d, spd, def.watch);
+    } else if (def.chain) {
+      parts = parts || chainParts(s);
+      [vx, vy] = crawlerAct(s, e, dt, dx, dy, spd, def.chain, parts);
     } else if (def.latch) {
       [vx, vy] = tickAct(s, e, dt, dx, dy, d, vx, vy, def.latch);
       if (e.state === 'latch') {   // it rides on the hero: no steps, no jostling
@@ -688,7 +696,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop || o.sleep) continue;
+      if (o === e || o.prop || o.sleep || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -1122,6 +1130,52 @@ function tickAct(s, e, dt, dx, dy, d, vx, vy, L) {
 }
 // Пустынный гриф: 'sky' circling out of reach → 'aim' hanging still over its lane → 'dive' along it (low: it bites and
 // can be hit) → 'rise' back up → 'sky'. Returns its velocity
+// Жильный многоног: a head and its parts in a line behind it, away from the hero; each part knows the one ahead (`lead`)
+// by id, and all of them the chain they came in (`chain`, the first head's id)
+function crawlerSpawn(s, type) {
+  const C = ENEMIES[type].chain, h = s.hero, head = spawnEnemy(s, type);
+  const ox = head.x - h.x, oy = head.y - h.y, ol = Math.hypot(ox, oy) || 1;
+  head.chain = head.id; head.head = true; head.hp = head.maxHp = head.maxHp * C.headHp; head.cdx = -ox / ol; head.cdy = -oy / ol;
+  s.chains = (s.chains || 0) + 1;   // counted for the balance runs
+  let lead = head;
+  for (let i = 1; i < C.n; i++) {
+    const e = spawnEnemy(s, type, head.x + ox / ol * C.gap * i, head.y + oy / ol * C.gap * i);
+    e.chain = head.id; e.lead = lead.id; e.head = false; e.dmg *= C.bodyDmg; e.speed = head.speed;
+    e.phase = head.phase + i * 0.55; e.cdx = head.cdx; e.cdy = head.cdy;   // the legs ripple down the line
+    lead = e;
+  }
+  return head;
+}
+function chainParts(s) {
+  const m = new Map();
+  for (const o of s.enemies) if (o.chain && !o.dead) m.set(o.id, o);
+  return m;
+}
+// The head weaves towards the hero; a part keeps `gap` behind the one ahead. A part whose front has fallen grows a head:
+// cut in the middle, the rear half hunts on its own
+function crawlerAct(s, e, dt, dx, dy, spd, C, parts) {
+  const L = e.lead != null ? parts.get(e.lead) : null;
+  if (!L || L.dead) {
+    if (e.lead != null) {
+      e.lead = null; e.head = true; e.dmg /= C.bodyDmg; e.flash = 0.12;
+      addFx(s, { type: 'puff', x: e.x + e.cdx * 4, y: e.y, r: 4, t: 0, life: 0.35 });
+      s.events.push('crawlcut');
+    }
+    e.head = true;
+    const a = Math.atan2(dy, dx) + Math.sin(s.t * C.weaveF + e.phase) * C.weave;
+    e.cdx = Math.cos(a); e.cdy = Math.sin(a);
+    return [e.cdx * spd, e.cdy * spd];
+  }
+  const lx = L.x - e.x, ly = L.y - e.y, ld = Math.hypot(lx, ly) || 1;
+  if (ld > C.gap * 5) {   // torn far apart (the head came round from behind the screen's edge): back in line behind it
+    e.x = L.x - L.cdx * C.gap; e.y = L.y - L.cdy * C.gap; e.cdx = L.cdx; e.cdy = L.cdy;
+    return [0, 0];
+  }
+  e.cdx = lx / ld; e.cdy = ly / ld;
+  const v = Math.min(spd * C.catchup, Math.max(0, ld - C.gap) * C.pull);
+  return [e.cdx * v, e.cdy * v];
+}
+
 // Мёртвый дозорный: walks his rounds in legs aimed close past the hero (`off` to one side, on `past` beyond him), turning
 // at each end; his lantern lights a cone ahead (e.cdx/e.cdy). The hero held in that light while he is on screen fills
 // his eye (e.eye); full, he stops, turns to the hero and blows his horn; done, the garrison climbs out round him and his

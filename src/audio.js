@@ -275,6 +275,7 @@ function createAudio() {
     snowhit: [200, () => { tone(700, 140, 0.2, 'triangle', 0.035); tone(130, 50, 0.22, 'sine', 0.06); }],
     snowburst:[200, () => { tone(600, 160, 0.16, 'triangle', 0.018); }],
     raiseup: [400, () => { tone(110, 220, 0.9, 'sine', 0.045); tone(165, 330, 0.8, 'triangle', 0.02, 0.12); }],   // the priest calls
+    crawlcut: [250, () => { tone(1500, 500, 0.05, 'square', 0.02); tone(260, 110, 0.12, 'triangle', 0.03, 0.03); }],   // a plate cracks, the next one stirs
     sentrylit: [700, () => { tone(700, 980, 0.08, 'square', 0.014); tone(980, 1180, 0.1, 'square', 0.012, 0.1); }],   // the watchman's «hm?» as his light falls on you
     hornup:  [400, () => { tone(98, 104, 1.05, 'sawtooth', 0.03); tone(147, 156, 1.0, 'triangle', 0.02, 0.05); tone(196, 208, 0.9, 'square', 0.008, 0.1); }],   // a long, cracked horn call
     horn:    [300, () => { tone(80, 45, 0.4, 'square', 0.04); [0, 0.06, 0.12, 0.2].forEach((d, i) => tone(900 - i * 120, 380, 0.035, 'square', 0.016, d)); }],   // stones shift, the garrison climbs out

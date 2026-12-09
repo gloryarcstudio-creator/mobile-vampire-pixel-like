@@ -1485,6 +1485,7 @@ function handleEvents() {
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'sentrylit') wantTip('sentry', 0.1);
+    else if (ev === 'crawlcut') wantTip('crawler', 0.1);
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
     else if (ev === 'starfall') wantTip('starfall', 1.2);
@@ -1578,4 +1579,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, CONFIG, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
+window.__sr = { get game() { return game; }, CONFIG, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };

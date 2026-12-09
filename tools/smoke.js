@@ -596,6 +596,31 @@ const META = {
   });
   check('Мёртвый дозорный: заметил в свете фонаря, трубит, встаёт гарнизон, фонарь гаснет; стоящего сбоку не видит; сражённый не дотрубил',
     sentry.seen && sentry.called === 7 && sentry.kinds === 'armored,skeleton' && sentry.rise && sentry.shut && sentry.blind && sentry.beside && sentry.stopped, JSON.stringify(sentry));
+  // Жильный многоног: a head and seven parts come in a line; the parts keep close behind the one ahead as the head weaves in;
+  // cut in the middle, the rear half grows a head that bites full and hunts on its own
+  const crawl = await game(() => {
+    const S = window.__sr, g = S.game, h = g.hero;
+    const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number')), hx = h.x, hy = h.y, hp = h.hp;
+    const gems = g.gems.splice(0), finds = g.pickups.splice(0), keep = g.weapons.splice(0), god = g.god, crit = g.stats.crit;
+    for (const e of g.enemies) e.dead = true;
+    g.spawnAcc = -1e9; g.god = true; g.stats.crit = -1; g.freezeT = 0; g.starT = 1e9;
+    const ev = []; const step = n => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } };
+    const head = S.crawlerSpawn(g, 'crawler'), parts = () => g.enemies.filter(e => !e.dead && e.chain === head.id);
+    const out = { n: parts().length, heads: parts().filter(e => e.head).length, headHp: Math.round(head.maxHp / parts()[1].maxHp * 10) / 10 };
+    const d0 = Math.hypot(head.x - h.x, head.y - h.y); step(90);
+    const p = parts(); out.closer = Math.round(d0 - Math.hypot(head.x - h.x, head.y - h.y));
+    out.gaps = p.slice(1).map((e, i) => Math.round(Math.hypot(e.x - p[i].x, e.y - p[i].y)));
+    const body = p[4].dmg, cutAt = p[4]; S.damageEnemy(g, cutAt, 1e6, 0, 0, 0); step(3);
+    const q = parts(), nh = q.find(e => e.head && e !== head);
+    out.cut = { heads: q.filter(e => e.head).length, ev: ev.includes('crawlcut'), bite: nh ? Math.round(nh.dmg / body * 10) / 10 : 0, rear: nh ? q.indexOf(nh) : -1 };
+    for (const e of g.enemies) e.dead = true;
+    Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.iframes = 0; g.god = god; g.stats.crit = crit; g.events.length = 0;
+    g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
+    return out;
+  });
+  check('Жильный многоног: голова и семь колец цепью ползут к герою; разрубленный посередине, он отращивает вторую голову, и та кусает в полную силу',
+    crawl.n === 8 && crawl.heads === 1 && crawl.headHp === 2 && crawl.closer > 20 && crawl.gaps.every(x => x >= 4 && x <= 10)
+    && crawl.cut.heads === 2 && crawl.cut.ev && crawl.cut.bite > 1.5 && crawl.cut.rear === 4, JSON.stringify(crawl));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
   const prism = await game(() => {

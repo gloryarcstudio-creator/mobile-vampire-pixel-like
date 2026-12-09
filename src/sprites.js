@@ -2275,6 +2275,37 @@ function mkShardling(f) {
   for (const [x, s2] of [[6, -1], [9.5, 1], [13, -1]]) PF.line(p, x, 11.5 + b, x + 1.5 + s2 * sw, 13.5, CAVE[3]);   // near legs
   return PF.outline(p, { color: '#08060c' });
 }
+// Жильный многоног: a chain of dark teal plates with cyan veins glowing in the seams and a crystal spine on each; seen from
+// the side, the head (mandibles forward, feelers swept up) leads to the right, the parts carry two pairs of thin legs each
+const VEIN = ['#0a1214', '#14262a', '#20403e', '#326056', '#4c8676'], VGLOW = ['#1f8a96', '#56d8e2', '#c6faff'];
+function crawlerLegs(p, xs, y, f, far) {
+  const sw = [1, 0.3, -1, -0.3][f];
+  xs.forEach((x, i) => { const k = (i % 2 ? sw : -sw) * 1.1; PF.line(p, x, y, x - 0.8 + k, y + 3, far ? VEIN[1] : VEIN[3]); });
+}
+function mkCrawlerSeg(f) {
+  const p = PF.create(14, 12), b = f % 2 ? 0.4 : 0;
+  crawlerLegs(p, [4.5, 9.5], 8.4 + b, f, true);
+  PF.ellipse(p, 7, 6.6 + b, 5.4, 3.4, VEIN, { bias: 0.35 });   // the plate
+  PF.line(p, 7, 4 + b, 7, 9 + b, VEIN[2]);   // a ridge across it
+  PF.line(p, 2.6, 8.6 + b, 11.4, 8.6 + b, VEIN[1]);   // its lower rim
+  PF.line(p, 11.2, 5 + b, 11.8, 8 + b, VGLOW[0]); PF.px(p, 11.4, 6 + b, VGLOW[1]);   // the glowing seam to the part ahead
+  PF.poly(p, [[5, 4.4 + b], [6, 0.8 + b], [7, 4.2 + b]], CRYST.slice(1, 4), { sideShade: -1 }); PF.px(p, 6, 1.6 + b, CRYST[4]);   // a crystal spine
+  crawlerLegs(p, [5.5, 10.5], 9 + b, (f + 2) % 4, false);
+  return PF.outline(p, { color: '#05090a' });
+}
+function mkCrawler(f) {
+  const p = PF.create(17, 13), b = f % 2 ? 0.4 : 0, m = [0, 0.6, 1, 0.6][f];
+  crawlerLegs(p, [4.5, 9], 9.4 + b, f, true);
+  PF.line(p, 12.4, 6 + b, 14, 2.4 + b, VEIN[3]); PF.line(p, 14, 2.4 + b, 16, 1.4 + b, VEIN[4]);   // a feeler swept forward
+  PF.ellipse(p, 7, 7.6 + b, 5.8, 3.8, VEIN, { bias: 0.35 });   // the head plate, broader than the parts
+  PF.line(p, 2.4, 9.8 + b, 11, 9.8 + b, VEIN[1]);
+  PF.ellipse(p, 12, 8.2 + b, 2.8, 2.6, VEIN, { bias: 0.4 });   // the snout
+  PF.px(p, 12.4, 7.2 + b, VGLOW[2]); PF.px(p, 13.4, 7.6 + b, VGLOW[1]);   // eyes glow like the veins
+  PF.line(p, 14, 9.6 + b, 16, 9.2 + b - m, '#d8eee6'); PF.line(p, 14, 10.6 + b, 16, 11.2 + b + m * 0.6, '#a8c8bc');   // pale mandibles open and close
+  PF.poly(p, [[4.6, 4.8 + b], [5.8, 0.8 + b], [7, 4.6 + b]], CRYST.slice(1, 4), { sideShade: -1 }); PF.px(p, 5.8, 1.6 + b, CRYST[4]);
+  crawlerLegs(p, [6, 10.5], 10 + b, (f + 2) % 4, false);
+  return PF.outline(p, { color: '#05090a' });
+}
 // Мёртвый рудокоп: a skeleton miner in a dented helmet with its lamp still lit, a torn leather apron, a pick over his shoulder
 function mkMiner(f) {
   const p = PF.create(22, 29);
@@ -3073,6 +3104,8 @@ const SPRITES = {
   banner:   { n: 1, make: mkBanner },
   flagstones: { n: 2, make: mkFlagstones },
   shardling: { n: 4, make: mkShardling },
+  crawler:   { n: 4, make: mkCrawler },
+  crawlerSeg:{ n: 4, make: mkCrawlerSeg },
   miner:     { n: 4, make: mkMiner },
   crystal:   { n: 2, make: mkCrystal },
   rails:     { n: 2, make: mkRails },
