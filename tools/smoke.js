@@ -438,6 +438,17 @@ const META = {
     return out;
   });
   check('всплывашка не закрывает баннер и полосу стража', pop.shown && pop.toast >= pop.banner && pop.toast >= pop.bar, JSON.stringify(pop));
+  // and with a panel open it steps out of the panel's way without climbing over the HUD (or waits for the panel)
+  await p.waitForTimeout(3200);   // the pop-up above has gone
+  await game(() => document.getElementById('pauseBtn').click()); await wait(300);
+  const pop2 = await game(() => {
+    achToast('starfall');
+    const r = q => document.querySelector(q).getBoundingClientRect(), t = r('#toast'), pn = r('#panel'), bar = r('#hud .bar');
+    const shown = !document.getElementById('toast').hidden, apart = (a, b) => a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right;
+    return { shown, ok: !shown || apart(t, pn) && apart(t, bar), toast: Math.round(t.top), panel: [Math.round(pn.top), Math.round(pn.bottom)], bar: Math.round(bar.bottom) };
+  });
+  await game(() => document.getElementById('resumeBtn').click()); await wait(300);
+  check('всплывашка при открытом окне не лезет ни на окно, ни на HUD', pop2.ok, JSON.stringify(pop2));
   // Падающая звезда: it strikes past the edge of the view, hurts the foes there and leaves a shard; the shard taken is a
   // whole level (and a little healing); one left alone burns out. Everything goes back afterwards, the owed level too
   const fall = await game(() => {

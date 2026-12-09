@@ -11758,8 +11758,10 @@ function placeToast() {
   if ($('overlay').hidden) return true;
   const p = $('panel').getBoundingClientRect();
   if (t.bottom <= p.top || t.top >= p.bottom || t.right <= p.left || t.left >= p.right) return true;   // clear of it already
+  let floor = 4;   // above the panel only where it leaves the HUD (and a boss bar or banner under it) uncovered
+  if (!$('hud').hidden) for (const b of [document.querySelector('#hud .bar'), $('bossbar'), $('vowbar'), $('banner')]) if (b && !b.hidden) floor = Math.max(floor, b.getBoundingClientRect().bottom + 6);
   const need = t.height + 8, side = t.width + 24;
-  if (p.top >= need + 4) el.style.top = Math.round(p.top - need) + 'px';
+  if (p.top - need >= floor) el.style.top = Math.round(p.top - need) + 'px';
   else if (innerHeight - p.bottom >= need + 4) el.style.top = Math.round(p.bottom + 8) + 'px';
   else if (innerWidth - p.right >= side) el.style.left = Math.round((p.right + innerWidth) / 2) + 'px';
   else if (p.left >= side) el.style.left = Math.round(p.left / 2) + 'px';
