@@ -20,7 +20,9 @@ function createRenderer(canvas) {
   const l = canvas.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null, alarmVig = null, bloodVig = null;
+  const PRINT_STEP = 6, PRINT_LIFE = 5;   // a footprint every this many world units walked; it fades over this many seconds
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
+  const prints = []; let printRun = null, printLast = null, printSide = 1;   // the hero's footprints (MAPS[id].look.prints)
   const opt = { flash: true, nums: true, life: true, zoom: 0, hudTop: 0, dashBox: null, covers: [] };   // screen options from Настройки; the HUD rows, the dash button, a banner and pop-up up now (CSS px)
   let coversWere = [], coversAt = -1e9;   // the banner and pop-up boxes before the last change, and when it came: arrows glide between
   function setOptions(o) {
@@ -775,6 +777,32 @@ function createRenderer(canvas) {
       l.strokeStyle = `rgba(150,200,180,${(0.7 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
       l.beginPath(); l.ellipse(cx, cy, 4 + k * 9, (4 + k * 9) * 0.45, 0, 0, Math.PI * 2); l.stroke();
       l.fillStyle = '#7ab0a0'; l.fillRect(cx - 2 + Math.floor(s.t * 9) % 5, cy - 1 - Math.floor(s.t * 6) % 3, 1, 1);
+    }
+
+    // footprints: on snow, ash and sand (look.prints: dent, rim) the hero's steps sink in, left and right in turn,
+    // and fade over PRINT_LIFE s of the run; only on screen, never in the sim
+    const PR = G.look.prints;
+    if (printRun !== s) { printRun = s; prints.length = 0; printLast = null; }
+    if (PR) {
+      if (!printLast) printLast = { x: h.x, y: h.y };
+      const dx = h.x - printLast.x, dy = h.y - printLast.y, d = Math.hypot(dx, dy);
+      if (d > 30 || s.t < (prints.length ? prints[prints.length - 1].t : 0)) { printLast = { x: h.x, y: h.y }; prints.length = 0; }   // a jump or a reload: afresh
+      else if (d >= PRINT_STEP) {
+        printSide = -printSide;
+        prints.push({ x: h.x - dy / d * 2.2 * printSide, y: h.y + CONFIG.bog.foot + dx / d * 2.2 * printSide, t: s.t });
+        if (prints.length > 80) prints.shift();
+        printLast = { x: h.x, y: h.y };
+      }
+      for (const p of prints) {
+        const age = s.t - p.t;
+        if (age > PRINT_LIFE) continue;
+        const cx = X(p.x), cy = Y(p.y);
+        if (cx < -4 || cy < -4 || cx > W + 4 || cy > H + 4) continue;
+        l.globalAlpha = 0.9 * Math.min(1, 1.6 * (1 - age / PRINT_LIFE));
+        l.fillStyle = PR[0]; l.fillRect(cx - 1, cy - 1, 3, 2); l.fillRect(cx, cy - 2, 1, 4);   // a small rounded dent
+        l.fillStyle = PR[1]; l.fillRect(cx - 1, cy + 2, 3, 1);   // the snow (sand, ash) pushed up behind the heel
+      }
+      l.globalAlpha = 1;
     }
 
     const al = s.altar;   // Алтарь обета: the dais, a charge ring while the hero stands on it, a pulse to draw the eye
