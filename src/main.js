@@ -154,6 +154,18 @@ function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)
 applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
 let burstT = -1, dyingT = 0;
+// Страж повержен: the world holds still for a blink, then runs slow and catches up. Level and chest cards wait for it,
+// so the fall is seen before the chest opens (only the pace of real time changes: the simulation steps as ever)
+const FALL = { hold: 0.1, len: 1.2, low: 0.25 };
+let fallT = -1;
+function fallScale(dt) {
+  if (fallT < 0) return 1;
+  fallT += dt;
+  if (fallT >= FALL.len) { fallT = -1; return 1; }
+  if (fallT < FALL.hold) return 0;
+  const k = (fallT - FALL.hold) / (FALL.len - FALL.hold);
+  return FALL.low + (1 - FALL.low) * k * k;
+}
 let game = null;
 let demo = makeDemo();
 let acc = 0, last = performance.now();
@@ -277,7 +289,7 @@ function continueRun() {
   game = d.s; game.achRun = d.ach;
   game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1;
   $('banner').hidden = true;
   resetTips();
   $('hud').hidden = false;
@@ -792,7 +804,7 @@ function startGame(o) {
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1;
   $('banner').hidden = true;
   resetTips();
   wantTip('move', 0.5);
@@ -1367,6 +1379,7 @@ function updateHud() {
     for (const id of ['bossbar', 'vowbar']) if (!$(id).hidden) top = Math.max(top, $(id).getBoundingClientRect().bottom);
     const d = $('dashBtn').getBoundingClientRect();
     renderer.setOptions({ hudTop: Math.ceil(top), dashBox: { left: d.left, right: d.right, top: d.top, bottom: d.bottom } });
+    parkToast();   // a boss bar shown under the banner pushes it down: a pop-up placed under the banner a moment ago steps down too
   }
 }
 
@@ -1487,6 +1500,7 @@ function handleEvents() {
     else if (ev === 'endless') sfx.music('finale');
     if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
+    if (ev === 'bossdown') fallT = 0;
     if (ev === 'hurt') sfx.buzz(35);
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
     if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
@@ -1550,7 +1564,7 @@ function frame(now) {
   padTick(dt);
   navCheck();
   if (mode === 'play') {
-    acc += dt;
+    acc += dt * fallScale(dt);
     const mv = input.get();
     updateTips(dt, mv);
     if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); }
@@ -1569,7 +1583,7 @@ function frame(now) {
     else if (game.pendingLevels || game.pendingChests) {
       // let the level-up shockwave play out briefly before the cards appear
       if (burstT < 0) burstT = 0.35;
-      burstT -= dt;
+      if (fallT < 0) burstT -= dt;
       if (burstT <= 0) {
         burstT = -1;
         const fresh = !game.offer, i = plainOffer(game);   // only coins and bread on the cards: taken at once, no pause

@@ -1847,6 +1847,10 @@ function killEnemy(s, e) {
   }
   addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3 });   // a funnel's catch goes under
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
+  if (e.boss) {   // a guardian falls: light breaks out of it in its own colour, and the screen flashes
+    addFx(s, { type: 'fall', x: e.x, y: e.y, c: (ENEMIES[e.type].slam || {}).ring || '#ffd27a', t: 0, life: 1.4 });
+    addFx(s, { type: 'flash', c: '255,246,220', t: 0, life: 0.08 });
+  }
   const col = ENEMY_BLOOD[e.type] || '#fff';
   for (let i = 0; i < (e.boss ? 24 : 5); i++) {
     const a = s.rng() * Math.PI * 2, v = 20 + s.rng() * 50;

@@ -1139,6 +1139,24 @@ const META = {
   await game(() => { const g = window.__sr.game; g.tideOn = false; g.tide = 0; g.tideT = 1e9; });
   check('прилив: трясина поднимается, баннер', tide.on && tide.tide > 0.2 && /Прилив/.test(tide.banner), JSON.stringify(tide));
 
+  // a guardian falls: light of its colour breaks out of it, and the world stops for a blink, runs slow, then catches up
+  const guardFall = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, wait = ms => new Promise(r => setTimeout(r, ms));
+    const keep = { kills: g.kills, bk: g.bossKills, by: { ...g.killsBy }, pk: g.pickups.length, gems: g.gems.length, fx: g.fx.length, boss: g.boss };
+    const b = S.spawnEnemy(g, 'icegolem', h.x + 2000, h.y); S.killEnemy(g, b);
+    const f = g.fx.find(x => x.type === 'fall'), ev = g.events.splice(0).filter(e => e === 'bossdown').length;
+    g.kills = keep.kills; g.bossKills = keep.bk; g.killsBy = keep.by; g.pickups.length = keep.pk; g.gems.length = keep.gems; g.fx.length = keep.fx; g.boss = keep.boss;
+    g.pendingLevels = 0; g.pendingChests = 0; g.offer = null;   // levels and chests stay held since the fire rain (see there)
+    const pace = async ms => { const t0 = g.t; await wait(ms); return +(g.t - t0).toFixed(3); };
+    const before = await pace(400);
+    g.events.push('bossdown'); handleEvents();
+    const slow = await pace(400); await wait(1000); const after = await pace(400);
+    document.getElementById('banner').hidden = true;
+    return { c: f && f.c, ev, before, slow, after };
+  });
+  check('падение стража: свет его цвета, миг тишины и замедление, потом прежний ход', guardFall.c === '#b9efff' && guardFall.ev === 1
+    && guardFall.before > 0.3 && guardFall.slow < guardFall.before * 0.5 && guardFall.after > 0.3, JSON.stringify(guardFall));
+
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
     window.__herdArms = g.weapons.splice(0);   // no blow knocks the slimes off the lane before the stags come

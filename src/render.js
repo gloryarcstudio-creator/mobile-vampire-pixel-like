@@ -1892,6 +1892,7 @@ function createRenderer(canvas) {
         }
         for (const f of s.fx) {
           if (f.type === 'zap') light(X(f.x), Y(f.y), 40, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'fall') light(X(f.x), Y(f.y), 96, 1.2 * (1 - f.t / f.life));
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
@@ -2073,6 +2074,23 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k;
         l.strokeStyle = f.c; l.lineWidth = 2;
         l.beginPath(); l.ellipse(X(f.x), Y(f.y) + 4, r, r * 0.78, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'fall') {   // a guardian falls: rays of its colour break out of it and turn slowly, a ring runs out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), grow = Math.min(1, f.t / 0.2), turn = (f.x * 7 + f.y * 3) % 6.283 + f.t * 0.45;
+        l.fillStyle = f.c; l.globalAlpha = 0.5 * (1 - k) * (1 - k);
+        for (let i = 0; i < 12; i++) {
+          const a = turn + i / 12 * Math.PI * 2, len = (i % 2 ? 58 : 96) * grow * (1 + k * 0.25), w = 0.065;
+          l.beginPath(); l.moveTo(cx, cy);
+          l.lineTo(cx + Math.cos(a - w) * len, cy + Math.sin(a - w) * len * 0.8); l.lineTo(cx + Math.cos(a + w) * len, cy + Math.sin(a + w) * len * 0.8);
+          l.closePath(); l.fill();
+        }
+        const hr = Math.round(16 * (1 - k) * grow);   // a white heart that shrinks away
+        if (hr > 0) { l.globalAlpha = 0.85 * (1 - k); l.fillStyle = '#fffbe8'; l.beginPath(); l.arc(cx, cy, hr, 0, Math.PI * 2); l.fill(); }
+        if (f.t < 0.5) {   // the blast ring, thick and quick
+          const q = f.t / 0.5, R = 12 + 84 * Math.sqrt(q);
+          l.globalAlpha = 1 - q; l.strokeStyle = f.c; l.lineWidth = 3;
+          l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.78, 0, 0, Math.PI * 2); l.stroke();
+        }
         l.globalAlpha = 1;
       }
     }

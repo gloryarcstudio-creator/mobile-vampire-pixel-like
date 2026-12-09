@@ -400,7 +400,11 @@ function createAudio() {
     chestopen: [300, () => { tone(90, 50, 0.25, 'sawtooth', 0.04); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, 0.04 + i * 0.07)); [1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.02, 0.3, 'sine', 0.02, 0.4 + i * 0.05)); }],
     evoopen: [300, () => { tone(70, 40, 0.4, 'sawtooth', 0.05); [262, 392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.22, 'square', 0.04, 0.05 + i * 0.08)); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f * 1.03, 0.4, 'sine', 0.025, 0.6 + i * 0.06)); }],
     boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
-    bossdown:[500, () => { tone(400, 40, 0.6, 'square', 0.06); }],
+    bossdown:[500, () => {   // the guardian falls: a deep boom, stone crumbling, then a rising call as the world catches up
+      tone(400, 40, 0.6, 'square', 0.06); tone(95, 32, 0.9, 'sine', 0.1);
+      [0.05, 0.13, 0.2, 0.29, 0.37].forEach((d, i) => tone(260 - i * 30, 120 - i * 15, 0.06, 'square', 0.022, d));
+      [392, 494, 587, 784].forEach((f, i) => tone(f, f, i === 3 ? 0.4 : 0.18, 'triangle', 0.045, 0.5 + i * 0.09));
+    }],
     swarm:   [500, () => { tone(600, 200, 0.4, 'triangle', 0.04); }],
     gameover:[500, () => { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.25, 'square', 0.05, i * 0.2)); }],
   };
