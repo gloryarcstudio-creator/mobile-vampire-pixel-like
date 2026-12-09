@@ -1741,4 +1741,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, renderer, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
+window.__sr = { get game() { return game; }, renderer, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };

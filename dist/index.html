@@ -10985,6 +10985,7 @@ function createAudio() {
   function tone(f0, f1, dur, type, vol, delay = 0, out = bus) {
     if (!ctx || !on) return;
     const t = ctx.currentTime + delay;
+    vol *= mixVol; f0 *= mixPitch; f1 *= mixPitch;   // play() sets these for the sound it is making
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -11301,13 +11302,36 @@ function createAudio() {
 
   let songBus = null, gemStep = 0, gemAt = -1;
   const GEM_SCALE = [880, 988, 1109, 1319, 1480, 1760, 1976, 2217];   // A major pentatonic, two octaves
+
+  // The mix. In a thick fight hits, kills, crystals and shots come 40 times a second; at full volume they turn into a
+  // buzz that buries the music and the sounds that matter. So the small ones (BUSY) are counted as they play and
+  // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
+  // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
+  // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
+  const BUSY = new Set(['hit', 'kill', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'throw', 'bite', 'leap', 'pounce',
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns']);
+  const WOBBLE = { hit: 0.07, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, scroll: 450, revive: 600, omen: 600, vowkept: 600,
+    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
+  const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
+  let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
+  const mix = { level: 1, hushed: false };   // what the last small sound was played at (for the tests)
+  function hush(ms) { hushTo = Math.max(hushTo, performance.now() + ms); }
   function play(name) {
     const s = SFX[name];
     if (!s || !ctx || !on) return;
     const now = performance.now();
     if (last[name] && now - last[name] < s[0]) return;
     last[name] = now;
-    s[1]();
+    if (BUSY.has(name)) {
+      busy = busy * Math.exp(-(now - busyAt) / CROWD_TAU) + 1; busyAt = now;
+      mix.hushed = now < hushTo;
+      mix.level = Math.max(FLOOR, Math.min(1, Math.sqrt(CROWD / busy))) * (mix.hushed ? HUSH : 1);
+      mixVol = mix.level;
+      const w = WOBBLE[name]; if (w) mixPitch = 1 + (Math.random() * 2 - 1) * w;
+    } else if (CUE[name]) hush(CUE[name]);
+    try { s[1](); } finally { mixVol = 1; mixPitch = 1; }
   }
 
   // a guardian's footfall, heard before it is seen: louder as it nears (k from 0 to 1). The square and triangle carry
@@ -11319,8 +11343,9 @@ function createAudio() {
     tone(240, 120, 0.06, 'triangle', 0.008 + 0.02 * k, 0.01);
   }
 
-  function heartbeat(k) {   // low health: lub-dub, a dull thump and a softer one, louder as health falls
+  function heartbeat(k) {   // low health: lub-dub, a dull thump and a softer one, louder as health falls; the fight hushes under it
     if (!ctx || !on) return;
+    hush(300);
     tone(64, 40, 0.16, 'sine', 0.12 + 0.1 * k);
     tone(120, 60, 0.05, 'triangle', 0.015 + 0.015 * k);
     tone(58, 38, 0.14, 'sine', 0.07 + 0.06 * k, 0.17);
@@ -11365,7 +11390,7 @@ function createAudio() {
     rumble(ms);
   }
 
-  return { unlock, play, footfall, heartbeat, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; },
+  return { unlock, play, footfall, heartbeat, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; }, get mix() { return { ...mix }; },
     get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; } };
 }
 // ---- title.js ----
@@ -13378,5 +13403,5 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, renderer, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack };
+window.__sr = { get game() { return game; }, renderer, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
 }</script>

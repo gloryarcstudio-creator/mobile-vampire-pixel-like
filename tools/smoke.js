@@ -1655,6 +1655,22 @@ const META = {
   check('мало здоровья: бьётся сердце, чаще ближе к смерти, края наливаются красным; вылечился, и всё стихло', heart.slow >= 2 && heart.fast >= 2
     && heart.fastGap < heart.slowGap * 0.8 && heart.after === 0 && heart.red > heart.calm + 15 && heart.healed < heart.red - 15, JSON.stringify(heart));
 
+  // the mix: hits, kills and crystals crowding in share a falling level; a sound that matters (a level) hushes them for a moment; alone again, they play full
+  const mixed = await game(async () => {
+    const sfx = window.__sr.sfx, sleep = ms => new Promise(r => setTimeout(r, ms));
+    if (!sfx.on) return { off: true };
+    showPause(); await sleep(1600);   // paused, the field makes no sound; what it played before has left the count
+    sfx.play('hit'); const lone = sfx.mix;
+    for (let i = 0; i < 60; i++) { sfx.play('hit'); sfx.play('kill'); sfx.play('gem'); await sleep(16); }
+    const crowd = sfx.mix;
+    sfx.play('levelup'); await sleep(60); sfx.play('kill'); const hushed = sfx.mix;
+    await sleep(1800); sfx.play('hit'); const after = sfx.mix;
+    resume();
+    return { lone, crowd, hushed, after };
+  });
+  check('звук: мелкие удары в густой битве тише вместе, важный звук на миг их приглушает, потом снова полная громкость', !mixed.off && mixed.lone.level === 1 && !mixed.lone.hushed
+    && mixed.crowd.level < 0.65 && mixed.hushed.hushed && mixed.hushed.level < mixed.crowd.level * 0.5 && mixed.after.level === 1 && !mixed.after.hushed, JSON.stringify(mixed));
+
   // how bright the field is where the hero stands and in its corners (to see the dark close in on all but him when he falls)
   const lightAt = () => game(() => { const cv = document.getElementById('screen'), c = cv.getContext('2d'), w = cv.width, h = cv.height;
     const lum = (x, y, bw, bh) => { const d = c.getImageData(x, y, bw, bh).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
