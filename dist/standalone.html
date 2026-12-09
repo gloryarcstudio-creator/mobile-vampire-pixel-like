@@ -12335,6 +12335,10 @@ function openPanel(html, cls = '') {
   $('overlay').className = cls === 'menu' ? 'low' : '';
   $('panel').innerHTML = html;
   $('overlay').hidden = false;
+  // a new screen starts at its top. The overlay kept how far the last one was scrolled, even while hidden: a phone that
+  // scrolled the map list down to «Играть» opened its first level-up at the bottom, title and first card out of sight.
+  // A screen drawn again in place puts its place back itself (redraw, scrollMark)
+  $('overlay').scrollTop = 0;
   parkToast();
 }
 // a screen drawn again in place (a purchase, a toggle) keeps its lists where they were scrolled, so a phone's list

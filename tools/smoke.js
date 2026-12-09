@@ -2231,6 +2231,35 @@ const META = {
       JSON.stringify({ clk, at14, last, lord }));
     await cctx.close();
   }
+  // a new screen opens at its top: on an iPhone SE the map list is scrolled down to «Играть», yet the first level-up
+  // shows its title; a level-up scrolled down to its last card does not hand that on to the next one. A map picked on the
+  // same screen (drawn again in place) keeps the list where it was
+  {
+    const sctx = await browser.newContext({ ...devices['iPhone SE'], deviceScaleFactor: 1 }), sp = await sctx.newPage();
+    sp.on('pageerror', e => errors.push(e.message));
+    await sp.goto(PAGE);
+    await sp.evaluate(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
+    await sp.reload(); await sp.waitForTimeout(400);
+    await sp.click('#startBtn'); await sp.waitForTimeout(250);
+    const keep = await sp.evaluate(async () => { const o = document.getElementById('overlay'); o.scrollTop = 1e4; const low = o.scrollTop;
+      const m = [...document.querySelectorAll('.mcard')].reverse().find(b => !b.classList.contains('locked') && !b.classList.contains('sel'));
+      if (m) m.click(); await new Promise(r => setTimeout(r, 150)); return { low, after: o.scrollTop, map: !!m }; });
+    await sp.evaluate(() => document.querySelector('.pick').click()); await sp.waitForTimeout(500);
+    const lvl = () => sp.evaluate(async () => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = []; g.god = true; gainXp(g, g.xpNext - g.xp);
+      const o = document.getElementById('overlay'), wait = ms => new Promise(r => setTimeout(r, ms));
+      for (let i = 0; i < 40 && (o.hidden || !o.querySelector('.card')); i++) await wait(50);
+      await wait(450);   // the cards wake after a short guard
+      const h = o.querySelector('h2');
+      return { st: o.scrollTop, room: o.scrollHeight - o.clientHeight, title: h ? Math.round(h.getBoundingClientRect().top) : null }; });
+    const first = await lvl();
+    await sp.evaluate(() => { document.getElementById('overlay').scrollTop = 1e4; const c = document.querySelectorAll('#overlay .card'); c[c.length - 1].click(); });
+    await sp.waitForTimeout(500);
+    const next = await lvl();
+    check('новое окно открывается сверху: первый уровень после прокрученного списка карт и следующий после прокрученного, а выбор карты держит место',
+      keep.map && keep.low > 100 && Math.abs(keep.after - keep.low) <= 2 && first.room > 0 && first.st === 0 && first.title >= 0 && next.st === 0 && next.title >= 0,
+      JSON.stringify({ keep, first, next }));
+    await sctx.close();
+  }
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();
   console.log(failed ? `\nНе прошло проверок: ${failed}` : '\nВсе проверки прошли');
