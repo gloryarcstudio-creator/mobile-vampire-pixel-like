@@ -594,8 +594,16 @@ if (window.ResizeObserver) new ResizeObserver(parkToast).observe($('panel'));   
 function placeToast() {
   const el = $('toast');
   el.style.top = el.style.left = '';
-  if (el.hidden || $('overlay').hidden) return true;
-  const p = $('panel').getBoundingClientRect(), t = el.getBoundingClientRect();
+  if (el.hidden) return true;
+  let t = el.getBoundingClientRect(), low = 0;   // the boss bar, a vow and a banner stack under the HUD: go below them
+  for (const id of ['bossbar', 'vowbar', 'banner']) {
+    const b = $(id); if (b.hidden || $('hud').hidden) continue;
+    const r = b.getBoundingClientRect();
+    if (r.bottom > t.top - 4 && r.right > t.left && r.left < t.right) low = Math.max(low, r.bottom);
+  }
+  if (low) { el.style.top = Math.round(low + 8) + 'px'; t = el.getBoundingClientRect(); }
+  if ($('overlay').hidden) return true;
+  const p = $('panel').getBoundingClientRect();
   if (t.bottom <= p.top || t.top >= p.bottom || t.right <= p.left || t.left >= p.right) return true;   // clear of it already
   const need = t.height + 8, side = t.width + 24;
   if (p.top >= need + 4) el.style.top = Math.round(p.top - need) + 'px';
@@ -1421,6 +1429,7 @@ function showBanner(text, cls) {
   const b = $('banner');
   b.textContent = text; b.className = cls; b.hidden = false;
   void b.offsetWidth; b.classList.add('show');
+  if (toastBusy) placeToast();   // a pop-up on screen steps down below the banner
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => { b.hidden = true; }, 2600);
 }

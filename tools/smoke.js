@@ -427,6 +427,16 @@ const META = {
       && Math.abs(stride.c - stride.a.life * 1.5) < 0.01 && Math.abs(stride.amber - stride.a.life * 1.3) < 0.01 && stride.a.ys.length === 1
       && stride.d.walked === stride.a.walked * 2 && stride.d.ys.length === 2 && Math.abs(stride.d.ys[1] - stride.d.ys[0] - stride.a.R * 1.5) <= 1,
     JSON.stringify(stride));
+  // A pop-up (achievement, new foe) keeps below the boss bar and a banner instead of covering them (a phone's HUD is
+  // two rows tall, so the boss's banner came out right where the pop-up sits)
+  const pop = await game(() => {
+    const bar = document.getElementById('bossbar'); bar.hidden = false;   // a pop-up already up steps down too
+    showBanner('Пробудился Каменный страж', 'boss'); achToast('starfall');
+    const r = id => document.getElementById(id).getBoundingClientRect(), t = r('toast'), b = r('banner'), bb = r('bossbar');
+    const out = { shown: !document.getElementById('toast').hidden, toast: Math.round(t.top), banner: Math.round(b.bottom), bar: Math.round(bb.bottom) };
+    return out;
+  });
+  check('всплывашка не закрывает баннер и полосу стража', pop.shown && pop.toast >= pop.banner && pop.toast >= pop.bar, JSON.stringify(pop));
   // Падающая звезда: it strikes past the edge of the view, hurts the foes there and leaves a shard; the shard taken is a
   // whole level (and a little healing); one left alone burns out. Everything goes back afterwards, the owed level too
   const fall = await game(() => {
