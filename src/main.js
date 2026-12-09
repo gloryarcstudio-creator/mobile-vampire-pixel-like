@@ -383,7 +383,7 @@ function continueRun() {
   resetTips();
   $('hud').hidden = false;
   updateHud();
-  sfx.music(game.finale ? 'finale' : mapMusic(game, game.dusk ? 'dusk' : 'run'));
+  sfx.music(fieldMusic(game));
   mode = 'play';
   showPause();   // a moment to get ready before the swarm moves again
 }
@@ -1859,11 +1859,16 @@ function showBanner(text, cls) {
   bannerTimer = setTimeout(() => { b.hidden = true; coverMark(); }, 2600);
 }
 
+// the theme under a fight: the Lord's once he has come (and in the endless night), the guardian's while one of the
+// map's guardians is up, else the map's day or dusk theme
+const guardUp = g => g.enemies.some(e => e.boss && !e.dead && e.hp > 0 && !ENEMIES[e.type].final);
+const fieldMusic = g => g.finale ? 'finale' : guardUp(g) ? 'guard' : mapMusic(g, g.dusk ? 'dusk' : 'run');
+
 function handleEvents() {
   for (const ev of game.events) {
     sfx.play(ev);
     if (EV_MET[ev]) metEvent(ev);
-    if (ev === 'dusk') sfx.music(mapMusic(game, 'dusk'));
+    if (ev === 'dusk' || ((ev === 'boss' || ev === 'bossdown') && !game.over && !game.won)) sfx.music(fieldMusic(game));   // a guardian up keeps its theme past dusk
     else if (ev === 'finale') sfx.music('finale');
     else if (ev === 'endless') sfx.music('finale');
     if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }

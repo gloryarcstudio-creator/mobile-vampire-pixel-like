@@ -16,6 +16,14 @@ const MUSIC = {
   finale: { bpm: 126, bars: [[45, 'm'], [45, 'm'], [46, 'M'], [40, 'M']],
             bass: [0, 2, 4, 6, 8, 10, 12, 14], arp: [0, 3, 6, 8, 11, 14], arpWave: 'sawtooth', arpOct: 2, arpVol: 0.018,
             kick: [0, 4, 8, 12], snare: [4, 12], hat: [2, 6, 10, 14], hatVol: 0.03 },
+  // Страж пробудился: while a map's guardian walks the field. A minor with the half-step above (Bb) and a chromatic Ab
+  // chord, a pumping octave saw bass, war drums under a steady march, and a square horn line that climbs and sinks
+  // back; shared by every map, like the Lord's finale, and quieter than it
+  guard:  { bpm: 116, bars: [[45, 'm'], [46, 'M'], [45, 'm'], [44, 'M']],
+            bass: [0, 2, 4, 6, 8, 10, 12, 14], bassWave: 'sawtooth', bassVol: 0.042, arp: [0, 3, 6, 8, 11, 14], arpWave: 'triangle', arpOct: 3, arpVol: 0.018,
+            lead: [[0, 69, 4], [4, 72, 4], [8, 76, 6], [14, 75, 2], [16, 74, 6], [22, 72, 2], [24, 70, 8],
+                   [32, 69, 4], [36, 72, 4], [40, 76, 4], [44, 77, 4], [48, 75, 8], [56, 72, 4], [60, 68, 4]], leadWave: 'square', leadVol: 0.022,
+            tom: [0, 3, 6, 10, 14], kick: [0, 8], snare: [4, 12], snareVol: 0.042, hat: [2, 6, 10, 14], hatVol: 0.016 },
   // Each map has its own day and dusk themes (`run_<map>`, `dusk_<map>`); the forest plays `run` and `dusk`.
   // Chords may also be 's' (sus2: open, cold). Extra parts: `pad` (a held chord, slow attack), `swing` (odd steps
   // late by that share of a step), `tom` and `drip` drums, `bassWave`/`leadWave` and their volumes.

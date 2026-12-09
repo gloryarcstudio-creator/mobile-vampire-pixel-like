@@ -58,11 +58,11 @@ const META = {
   // every map's day and dusk themes play without errors and sit level with the forest's (rendered offline)
   const loud = await game(async () => {
     const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins', 'mines', 'dunes'];
-    for (const n of ['run', 'dusk', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
+    for (const n of ['run', 'dusk', 'guard', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
     return out;
   });
   const base = loud.run && loud.run.rms, off = Object.entries(loud).filter(([, r]) => !r || r.rms < base * 0.6 || r.rms > base * 1.6 || r.peak > 0.6);
-  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 14 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
+  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 15 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
   check('у игры свой значок', await game(() => /^data:image\/png/.test((document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '')));
   await p.tap('#shrineBtn'); await wait(200);
   await p.tap('.panel button[data-id="vigor"]'); await wait(200);   // any purchase saves the meta
@@ -2272,6 +2272,37 @@ const META = {
     check('карточка уровня на телефоне: картинка рядом с названием, текст под ней во всю ширину',
       Math.abs(first.under) <= 1 && first.below >= 0 && first.textW >= 220, JSON.stringify(first));
     await sctx.close();
+  }
+  // Страж пробудился: the guardian's theme plays while one is up, past dusk too, and the map's theme comes back when it
+  // falls; a run saved with a guardian up comes back to its theme
+  {
+    const gctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), gp = await gctx.newPage();
+    gp.on('pageerror', e => errors.push(e.message));
+    await gp.goto(PAGE);
+    await gp.evaluate(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify({ ...meta, map: 'forest' })); }, META);
+    await gp.reload(); await gp.waitForTimeout(400);
+    await gp.click('#startBtn'); await gp.waitForTimeout(250);
+    await gp.evaluate(() => document.querySelector('.pick').click()); await gp.waitForTimeout(500);
+    const tr = () => gp.evaluate(() => window.__sr.musicTrack());
+    const seen = { start: await tr() };
+    await gp.evaluate(() => { const g = window.__sr.game; g.god = true; window.__sr.CONFIG.omen.at = []; g.nextBoss = g.t; });
+    await gp.waitForFunction(() => window.__sr.game.enemies.some(e => e.boss)); await gp.waitForTimeout(150);
+    seen.up = await tr();
+    await gp.evaluate(() => { const g = window.__sr.game; g.t = Math.max(g.t, window.__sr.CONFIG.late.from * 60 - 0.05); g.nextBoss = 1e9; g.nextElite = 1e9; });
+    await gp.waitForFunction(() => window.__sr.game.dusk); await gp.waitForTimeout(150);
+    seen.dusk = await tr();
+    await gp.evaluate(() => { const g = window.__sr.game, e = g.enemies.find(e => e.boss); e.hp = 0; e.dead = true; window.__sr.killEnemy(g, e); });
+    await gp.waitForTimeout(400);
+    seen.down = await tr();
+    await gp.evaluate(() => { window.__sr.game.nextBoss = window.__sr.game.t; });
+    await gp.waitForFunction(() => window.__sr.game.enemies.some(e => e.boss && !e.dead)); await gp.waitForTimeout(150);
+    await gp.evaluate(() => document.getElementById('pauseBtn').click()); await gp.waitForTimeout(200);   // the pause saves the run
+    await gp.reload(); await gp.waitForTimeout(500);
+    await gp.click('#contBtn'); await gp.waitForTimeout(300);
+    seen.back = await tr();
+    check('страж пробудился: своя музыка, пока он на поле, и после сумерек; пал, и вернулась тема карты; сохранённый забег тоже',
+      seen.start === 'run' && seen.up === 'guard' && seen.dusk === 'guard' && seen.down === 'dusk' && seen.back === 'guard', JSON.stringify(seen));
+    await gctx.close();
   }
   // a phone turned sideways: the level-up cards stand in one row, and every one of them is in sight without scrolling
   {
