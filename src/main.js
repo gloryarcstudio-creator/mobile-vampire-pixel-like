@@ -1597,6 +1597,7 @@ function handleEvents() {
     else if (ev === 'elitedown' && (fallT < 0 || fallP === FALL_ELITE)) { fallT = 0; fallP = FALL_ELITE; }   // never cuts a guardian's fall short
     if (ev === 'hurt') sfx.buzz(35);
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
+    if (ev === 'gameover' && game.hero.hp <= 0) setTimeout(() => sfx.footfall(1), 320);   // the body hits the ground as he topples (see fallenHero)
     if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
     else if (ev === 'elite') showBanner(eliteName() + ' несёт сундук', '');

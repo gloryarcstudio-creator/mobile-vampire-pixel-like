@@ -1630,9 +1630,17 @@ const META = {
   check('мало здоровья: бьётся сердце, чаще ближе к смерти, края наливаются красным; вылечился, и всё стихло', heart.slow >= 2 && heart.fast >= 2
     && heart.fastGap < heart.slowGap * 0.8 && heart.after === 0 && heart.red > heart.calm + 15 && heart.healed < heart.red - 15, JSON.stringify(heart));
 
+  // how bright the field is where the hero stands and in its corners (to see the dark close in on all but him when he falls)
+  const lightAt = () => game(() => { const cv = document.getElementById('screen'), c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    const lum = (x, y, bw, bh) => { const d = c.getImageData(x, y, bw, bh).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
+    return { mid: lum(Math.round(w / 2) - 16, Math.round(h / 2) - 14, 32, 28), rim: [[0, 0], [w - 16, 0], [0, h - 16], [w - 16, h - 16]].reduce((a, [x, y]) => a + lum(x, y, 16, 16), 0) / 4 }; });
+  const lit0 = await lightAt();
   await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
   // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
+  const lit1 = await lightAt(), fallLight = { mid: +(lit1.mid / lit0.mid).toFixed(2), rim: +(lit1.rim / lit0.rim).toFixed(2) };
+  check('герой падает: опрокидывается поверх врагов, тьма сгущается вокруг, а над ним светлее', fallLight.mid > 0.65 && fallLight.rim < 0.45 && fallLight.mid > fallLight.rim * 1.8,
+    JSON.stringify({ fallLight, lit0, lit1 }));
   check('экран итогов', await game(() => !!document.getElementById('againBtn')),
     await game(() => JSON.stringify({ over: window.__sr.game && window.__sr.game.over, hp: window.__sr.game && window.__sr.game.hero.hp, cards: document.querySelectorAll('.card').length })));
   // the results roll up from zero and land on the run's numbers (level, foes beaten, gold)
