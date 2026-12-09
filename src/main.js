@@ -174,6 +174,26 @@ function guardSteps(dt) {
   sfx.footfall(k); renderer.thump();
   if (opts.shake && k > 0.4) renderer.shake(1.2 * k);
 }
+// a picked coin flies from the hero up into the purse (six at most at once, the rest just count); the gold number
+// waits for it and jumps as it lands. With reduced motion nothing flies and the number simply changes
+const coinsFlying = new Set(), calmMotion = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+let goldShown = 0, coinPics = null;
+function flyCoin() {
+  if (calmMotion.matches || coinsFlying.size >= 6 || $('hud').hidden) return;
+  const end = $('coinIcon').getBoundingClientRect(), cv = $('screen').getBoundingClientRect(), n = coinsFlying.size;
+  const x0 = cv.left + cv.width / 2 + (n % 2 ? 1 : -1) * n * 3, y0 = cv.top + cv.height / 2 - 8;
+  const x1 = end.left + end.width / 2, y1 = end.top + end.height / 2, mx = (x0 + x1) / 2 + (x1 > x0 ? -40 : 40), my = y0 + (y1 - y0) * 0.35 - 30;
+  const el = document.createElement('img'), c = { to: game.gold };
+  coinPics = coinPics || [0, 1, 2, 3].map(f => renderer.iconURL('coin', 2, f));   // the field's own coin, each caught mid-turn
+  el.className = 'flycoin'; el.alt = ''; el.src = coinPics[n % 4]; $('app').appendChild(el); coinsFlying.add(c);
+  const land = () => { el.remove(); if (!coinsFlying.delete(c)) return; goldShown = Math.max(goldShown, c.to); $('gold').textContent = coinsFlying.size ? goldShown : game.gold; popGold(); };
+  if (!el.animate) { land(); return; }
+  const a = el.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.3)` }, { transform: `translate(${mx}px,${my}px) scale(1.5)`, offset: 0.45 },
+    { transform: `translate(${x1}px,${y1}px) scale(0.9)` }], { duration: 430 + n * 50, easing: 'cubic-bezier(.45,0,.75,.55)' });
+  a.onfinish = land; a.oncancel = land;
+  setTimeout(land, 900 + n * 50);   // a page in the background may never finish it
+}
+function popGold() { for (const id of ['gold', 'coinIcon']) { const e = $(id); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
 function fallScale(dt) {
   if (fallT < 0) return 1;
   fallT += dt;
@@ -306,7 +326,7 @@ function continueRun() {
   game = d.s; game.achRun = d.ach;
   game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   $('banner').hidden = true;
   resetTips();
   $('hud').hidden = false;
@@ -821,7 +841,7 @@ function startGame(o) {
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   $('banner').hidden = true;
   resetTips();
   wantTip('move', 0.5);
@@ -1361,7 +1381,8 @@ function updateHud() {
   const nk = g.nightMin > 0 ? 'Ночь ×' + nightMul(g, 'hp').toFixed(1) : '';
   if (nk !== nightShown) { nightShown = nk; $('nightk').textContent = nk; $('nightk').hidden = !nk; }
   $('kills').textContent = g.kills < 1e5 ? g.kills : Math.floor(g.kills / 1000) + 'к';   // a deep night's six digits shrink to «123к»
-  $('gold').textContent = g.gold;
+  if (!coinsFlying.size) goldShown = g.gold;   // while coins fly the purse shows what it held before them
+  $('gold').textContent = coinsFlying.size ? Math.min(goldShown, g.gold) : g.gold;
   if (g.buildVersion !== shownBuild) {
     shownBuild = g.buildVersion;
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
@@ -1526,6 +1547,7 @@ function handleEvents() {
     else if (ev === 'endless') sfx.music('finale');
     if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
+    if (ev === 'coin') flyCoin();
     if (ev === 'bossdown') { fallT = 0; fallP = FALL; }
     else if (ev === 'elitedown' && (fallT < 0 || fallP === FALL_ELITE)) { fallT = 0; fallP = FALL_ELITE; }   // never cuts a guardian's fall short
     if (ev === 'hurt') sfx.buzz(35);

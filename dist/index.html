@@ -42,6 +42,11 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 .right .kills{grid-column:1;justify-self:end}
 .kills{display:flex;flex:none;align-items:center;gap:4px;font:9px/1 "Press Start 2P",monospace;white-space:nowrap;text-shadow:1px 1px 0 var(--edge)}
 .kills img{width:16px;height:16px;image-rendering:pixelated}
+/* a picked coin flies up into the purse; the gold count jumps as it lands */
+.flycoin{position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;image-rendering:pixelated;pointer-events:none;z-index:4}
+#gold.pop{animation:goldPop .32s steps(4)}
+#coinIcon.pop{animation:goldPop .32s steps(4)}
+@keyframes goldPop{0%{transform:scale(1.5);color:#fff3b0}100%{transform:none}}
 #pauseBtn{pointer-events:auto;width:40px;height:40px;border:2px solid var(--edge);background:var(--stone);box-shadow:inset 0 0 0 2px var(--gold2);color:var(--gold);font:12px/1 "Press Start 2P",monospace;cursor:pointer}
 #banner{margin:14px auto 0;width:max-content;max-width:100%;padding:8px 14px;background:rgba(18,10,28,.85);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--gold2);font:9px/1.5 "Press Start 2P",monospace;color:var(--ink);text-align:center;text-shadow:1px 1px 0 var(--edge)}
 #banner.boss{box-shadow:inset 0 0 0 2px var(--red);color:#ffb0a8}
@@ -50,7 +55,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 @keyframes bannerIn{0%{opacity:0;transform:translateY(-8px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
 .xp.flash{animation:xpFlash .6s steps(6)}
 @keyframes xpFlash{0%,50%{box-shadow:0 0 0 2px #fff,0 0 12px 2px var(--gold)}100%{box-shadow:0 0 0 2px var(--gold2)}}
-@media (prefers-reduced-motion:reduce){#banner.show,.xp.flash,#nightk.tick,.xp.near #xpfill{animation:none}}
+@media (prefers-reduced-motion:reduce){#banner.show,.xp.flash,#nightk.tick,.xp.near #xpfill,#gold.pop,#coinIcon.pop{animation:none}}
 #perf{position:fixed;left:4px;bottom:4px;z-index:99;padding:3px 5px;background:rgba(0,0,0,.65);color:#9fe8ff;font:10px/1.3 monospace;pointer-events:none;max-width:calc(100% - 8px)}
 #dashBtn{-webkit-tap-highlight-color:transparent;outline:none;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:3px solid var(--edge);background:conic-gradient(rgba(8,5,18,.88) var(--cd,0deg),rgba(84,62,150,.88) 0);box-shadow:0 0 0 2px var(--gold2);pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;cursor:pointer}
 #dashBtn.left{right:auto;left:max(16px,env(safe-area-inset-left,0px))}
@@ -11722,6 +11727,26 @@ function guardSteps(dt) {
   sfx.footfall(k); renderer.thump();
   if (opts.shake && k > 0.4) renderer.shake(1.2 * k);
 }
+// a picked coin flies from the hero up into the purse (six at most at once, the rest just count); the gold number
+// waits for it and jumps as it lands. With reduced motion nothing flies and the number simply changes
+const coinsFlying = new Set(), calmMotion = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+let goldShown = 0, coinPics = null;
+function flyCoin() {
+  if (calmMotion.matches || coinsFlying.size >= 6 || $('hud').hidden) return;
+  const end = $('coinIcon').getBoundingClientRect(), cv = $('screen').getBoundingClientRect(), n = coinsFlying.size;
+  const x0 = cv.left + cv.width / 2 + (n % 2 ? 1 : -1) * n * 3, y0 = cv.top + cv.height / 2 - 8;
+  const x1 = end.left + end.width / 2, y1 = end.top + end.height / 2, mx = (x0 + x1) / 2 + (x1 > x0 ? -40 : 40), my = y0 + (y1 - y0) * 0.35 - 30;
+  const el = document.createElement('img'), c = { to: game.gold };
+  coinPics = coinPics || [0, 1, 2, 3].map(f => renderer.iconURL('coin', 2, f));   // the field's own coin, each caught mid-turn
+  el.className = 'flycoin'; el.alt = ''; el.src = coinPics[n % 4]; $('app').appendChild(el); coinsFlying.add(c);
+  const land = () => { el.remove(); if (!coinsFlying.delete(c)) return; goldShown = Math.max(goldShown, c.to); $('gold').textContent = coinsFlying.size ? goldShown : game.gold; popGold(); };
+  if (!el.animate) { land(); return; }
+  const a = el.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.3)` }, { transform: `translate(${mx}px,${my}px) scale(1.5)`, offset: 0.45 },
+    { transform: `translate(${x1}px,${y1}px) scale(0.9)` }], { duration: 430 + n * 50, easing: 'cubic-bezier(.45,0,.75,.55)' });
+  a.onfinish = land; a.oncancel = land;
+  setTimeout(land, 900 + n * 50);   // a page in the background may never finish it
+}
+function popGold() { for (const id of ['gold', 'coinIcon']) { const e = $(id); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
 function fallScale(dt) {
   if (fallT < 0) return 1;
   fallT += dt;
@@ -11854,7 +11879,7 @@ function continueRun() {
   game = d.s; game.achRun = d.ach;
   game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   $('banner').hidden = true;
   resetTips();
   $('hud').hidden = false;
@@ -12369,7 +12394,7 @@ function startGame(o) {
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   $('banner').hidden = true;
   resetTips();
   wantTip('move', 0.5);
@@ -12909,7 +12934,8 @@ function updateHud() {
   const nk = g.nightMin > 0 ? 'Ночь ×' + nightMul(g, 'hp').toFixed(1) : '';
   if (nk !== nightShown) { nightShown = nk; $('nightk').textContent = nk; $('nightk').hidden = !nk; }
   $('kills').textContent = g.kills < 1e5 ? g.kills : Math.floor(g.kills / 1000) + 'к';   // a deep night's six digits shrink to «123к»
-  $('gold').textContent = g.gold;
+  if (!coinsFlying.size) goldShown = g.gold;   // while coins fly the purse shows what it held before them
+  $('gold').textContent = coinsFlying.size ? Math.min(goldShown, g.gold) : g.gold;
   if (g.buildVersion !== shownBuild) {
     shownBuild = g.buildVersion;
     $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
@@ -13074,6 +13100,7 @@ function handleEvents() {
     else if (ev === 'endless') sfx.music('finale');
     if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
+    if (ev === 'coin') flyCoin();
     if (ev === 'bossdown') { fallT = 0; fallP = FALL; }
     else if (ev === 'elitedown' && (fallT < 0 || fallP === FALL_ELITE)) { fallT = 0; fallP = FALL_ELITE; }   // never cuts a guardian's fall short
     if (ev === 'hurt') sfx.buzz(35);

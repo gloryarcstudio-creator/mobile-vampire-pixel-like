@@ -487,6 +487,18 @@ const META = {
   });
   check('верхняя строка: пять цифр побед и четыре цифры золота не налезают ни друг на друга, ни на часы, ни на паузу; шесть цифр сжимаются',
     hudRow.ok && hudRow.kills === '12345' && hudRow.big === '123к', JSON.stringify(hudRow));
+  // a picked coin flies up into the purse; the gold count waits for it, then jumps
+  const purse = await game(async () => {
+    const g = window.__sr.game, keep = g.gold, ev = g.events.splice(0), txt = () => document.getElementById('gold').textContent;
+    updateHud(); g.gold = keep + 7; g.events.push('coin'); handleEvents(); updateHud();
+    const out = { keep, fly: document.querySelectorAll('.flycoin').length, held: txt() };
+    await new Promise(r => setTimeout(r, 1100));
+    updateHud(); out.left = document.querySelectorAll('.flycoin').length; out.after = txt();
+    g.gold = keep; g.events.push(...ev); updateHud();
+    return out;
+  });
+  check('подобранная монета летит в кошель, число золота ждёт её и прыгает', purse.fly === 1 && purse.held === String(purse.keep)
+    && purse.left === 0 && purse.after === String(purse.keep + 7), JSON.stringify(purse));
   // each map's guardian is named in its own banner (it used to say «Каменный страж» on every map)
   const bossCall = await game(() => { const g = window.__sr.game, keep = g.boss, ev = g.events.splice(0);
     g.boss = { type: 'crystalgolem' }; g.events.push('boss'); handleEvents(); const text = document.getElementById('banner').textContent;
