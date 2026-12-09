@@ -292,12 +292,14 @@ function openPanel(html, cls = '') {
 }
 // a screen drawn again in place (a purchase, a toggle) keeps its lists where they were scrolled, so a phone's list
 // does not jump back to the top after each tap
-function redraw(fn) {
-  const p = $('panel'), at = e => { const r = []; for (; e !== p; e = e.parentElement) r.unshift([...e.parentElement.children].indexOf(e)); return r; };
-  const tops = [p, ...p.querySelectorAll('*')].filter(e => e.scrollTop > 0).map(e => [at(e), e.scrollTop]);   // each scroller by its place in the panel
-  fn();
-  for (const [r, t] of tops) { let e = p; for (const i of r) e = e && e.children[i]; if (e) e.scrollTop = t; }
+// scrollMark() notes how far the overlay and each scroller in the panel are scrolled (a scroller by its place in the
+// panel) and returns a function that puts them back: also for a list left for a detail view (a beast, a weapon) and come back to
+function scrollMark() {
+  const p = $('panel'), o = $('overlay'), ot = o.scrollTop, at = e => { const r = []; for (; e !== p; e = e.parentElement) r.unshift([...e.parentElement.children].indexOf(e)); return r; };
+  const tops = [p, ...p.querySelectorAll('*')].filter(e => e.scrollTop > 0).map(e => [at(e), e.scrollTop]);
+  return () => { o.scrollTop = ot; for (const [r, t] of tops) { let e = p; for (const i of r) e = e && e.children[i]; if (e) e.scrollTop = t; } };
 }
+function redraw(fn) { const back = scrollMark(); fn(); back(); }
 function closePanel() {
   $('overlay').hidden = true; $('panel').innerHTML = ''; if (nav.el) nav.el.classList.remove('navf'); nav.el = null; nav.key = '';   // the next panel starts its frame afresh
   placeToast(); if (!toastBusy && toasts.length) nextToast();   // a pop-up that waited for the panel shows now
@@ -494,7 +496,7 @@ function showBestiary(back) {
     <div class="bgrid">${cards}</div>
     <button class="btn" id="beastBack">Готово</button>
   `, 'shrine');
-  document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { sfx.play('gem'); showBeast(b.dataset.id, () => showBestiary(back)); });
+  document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { const mark = scrollMark(); sfx.play('gem'); showBeast(b.dataset.id, () => { showBestiary(back); mark(); }); });
   $('beastBack').onclick = back;
 }
 // ---------- Летопись: totals, records of each map, the last runs ----------
@@ -575,7 +577,7 @@ function showArmory(back) {
     </div>
     <button class="btn" id="armsBack">Готово</button>
   `, 'shrine');
-  document.querySelectorAll('.bcard.arm').forEach(b => b.onclick = () => { sfx.play('gem'); showArm(b.dataset.id, () => showArmory(back)); });
+  document.querySelectorAll('.bcard.arm').forEach(b => b.onclick = () => { const mark = scrollMark(); sfx.play('gem'); showArm(b.dataset.id, () => { showArmory(back); mark(); }); });
   $('armsBack').onclick = back;
 }
 function showArm(id, back) {
@@ -738,10 +740,10 @@ function showSettings(back) {
     else if (k === 'dashLeft') opts.dashLeft = !opts.dashLeft;
     else if (k === 'zoom') opts.zoom = ZOOM_NEXT[opts.zoom];
     else opts[k] = !opts[k];
-    saveOpts(); sfx.play('gem'); showSettings(back);
+    saveOpts(); sfx.play('gem'); redraw(() => showSettings(back));
   });
   if ($('vibeBtn')) $('vibeBtn').onclick = () => { sfx.toggleVibe(); $('vibeBtn').textContent = vibeLabel(); };
-  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); showSettings(back); };
+  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); redraw(() => showSettings(back)); };
   $('tipsReset').onclick = () => {
     meta.tips = []; meta.tipsOff = false; saveMeta();
     $('tipsBtn').innerHTML = '<small>Подсказки</small>' + onOff(true);

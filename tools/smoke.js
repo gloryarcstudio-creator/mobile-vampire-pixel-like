@@ -89,6 +89,18 @@ const META = {
   await p.tap('#questBtn'); await wait(200);
   check('поручения дня: кнопка в меню и панель', /0 из 3/.test(qbtn) && await game(() => document.querySelectorAll('.qrow').length === 3 && document.querySelectorAll('.qrow .afar').length === 3), qbtn);
   await p.tap('#questBack'); await wait(200);
+  // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
+  const beastScroll = await game(async () => {
+    const pause = ms => new Promise(r => setTimeout(r, ms));
+    document.getElementById('beastBtn').click(); await pause(150);
+    const grid = () => document.querySelector('.bgrid'); grid().scrollTop = 300; const before = grid().scrollTop;
+    document.querySelector('.bcard:not(.unknown)').click(); await pause(150);
+    const page = !!document.getElementById('beastPageBack');
+    document.getElementById('beastPageBack').click(); await pause(150);
+    const after = grid().scrollTop; document.getElementById('beastBack').click(); await pause(150);
+    return { before, page, after };
+  });
+  check('бестиарий: открыл зверя и вернулся, список на том же месте', beastScroll.before > 100 && beastScroll.page && Math.abs(beastScroll.after - beastScroll.before) < 30, JSON.stringify(beastScroll));
   // settings: a screen option is kept in sr_opts
   await p.tap('#setBtn'); await wait(200);
   await p.tap('.opt[data-opt="shake"]'); await wait(200);
