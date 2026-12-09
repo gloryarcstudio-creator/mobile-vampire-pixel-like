@@ -430,14 +430,16 @@ const META = {
     JSON.stringify(stride));
   // A pop-up (achievement, new foe) keeps below the boss bar and a banner instead of covering them (a phone's HUD is
   // two rows tall, so the boss's banner came out right where the pop-up sits)
-  const pop = await game(() => {
+  // (measured once both have slid in: placed mid-slide, the pop-up came to rest touching the banner)
+  await game(() => {
     const bar = document.getElementById('bossbar'); bar.hidden = false;   // a pop-up already up steps down too
-    showBanner('Пробудился Каменный страж', 'boss'); achToast('starfall');
+    showBanner('Пробудился Каменный страж', 'boss'); achToast('starfall'); });
+  await wait(400);
+  const pop = await game(() => {
     const r = id => document.getElementById(id).getBoundingClientRect(), t = r('toast'), b = r('banner'), bb = r('bossbar');
-    const out = { shown: !document.getElementById('toast').hidden, toast: Math.round(t.top), banner: Math.round(b.bottom), bar: Math.round(bb.bottom) };
-    return out;
+    return { shown: !document.getElementById('toast').hidden, toast: Math.round(t.top), banner: Math.round(b.bottom), bar: Math.round(bb.bottom) };
   });
-  check('всплывашка не закрывает баннер и полосу стража', pop.shown && pop.toast >= pop.banner && pop.toast >= pop.bar, JSON.stringify(pop));
+  check('всплывашка не закрывает баннер и полосу стража, между ними зазор', pop.shown && pop.toast >= pop.banner + 6 && pop.toast >= pop.bar, JSON.stringify(pop));
   // and with a panel open it steps out of the panel's way without climbing over the HUD (or waits for the panel)
   await p.waitForTimeout(3200);   // the pop-up above has gone
   await game(() => document.getElementById('pauseBtn').click()); await wait(300);

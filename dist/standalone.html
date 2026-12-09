@@ -11751,22 +11751,29 @@ function parkToast() {   // a panel has just opened or grown: the pop-up moves o
 if (window.ResizeObserver) new ResizeObserver(parkToast).observe($('panel'));   // the chest scene turns into cards in place
 // a pop-up keeps clear of an open panel: just above it if there is room, else just below it, else beside it (a wide
 // screen). Returns false when the panel leaves no room for it
+// where a box rests once its slide-in is over: the banner and the pop-up both drop in from 8px higher, and measured
+// mid-slide the pop-up came to rest touching the banner instead of 8px below it
+function steadyRect(el) {
+  const r = el.getBoundingClientRect(), m = getComputedStyle(el).transform;
+  const dy = m && m !== 'none' ? new DOMMatrixReadOnly(m).m42 : 0;
+  return { top: r.top - dy, bottom: r.bottom - dy, left: r.left, right: r.right, width: r.width, height: r.height };
+}
 function placeToast() {
   const el = $('toast');
   el.style.top = el.style.left = '';
   if (el.hidden) return true;
-  let t = el.getBoundingClientRect(), low = 0;   // the boss bar, a vow and a banner stack under the HUD: go below them
+  let t = steadyRect(el), low = 0;   // the boss bar, a vow and a banner stack under the HUD: go below them
   for (const id of ['bossbar', 'vowbar', 'banner']) {
     const b = $(id); if (b.hidden || $('hud').hidden) continue;
-    const r = b.getBoundingClientRect();
+    const r = steadyRect(b);
     if (r.bottom > t.top - 4 && r.right > t.left && r.left < t.right) low = Math.max(low, r.bottom);
   }
-  if (low) { el.style.top = Math.round(low + 8) + 'px'; t = el.getBoundingClientRect(); }
+  if (low) { el.style.top = Math.round(low + 8) + 'px'; t = steadyRect(el); }
   if ($('overlay').hidden) return true;
   const p = $('panel').getBoundingClientRect();
   if (t.bottom <= p.top || t.top >= p.bottom || t.right <= p.left || t.left >= p.right) return true;   // clear of it already
   let floor = 4;   // above the panel only where it leaves the HUD (and a boss bar or banner under it) uncovered
-  if (!$('hud').hidden) for (const b of [document.querySelector('#hud .bar'), $('bossbar'), $('vowbar'), $('banner')]) if (b && !b.hidden) floor = Math.max(floor, b.getBoundingClientRect().bottom + 6);
+  if (!$('hud').hidden) for (const b of [document.querySelector('#hud .bar'), $('bossbar'), $('vowbar'), $('banner')]) if (b && !b.hidden) floor = Math.max(floor, steadyRect(b).bottom + 6);
   const need = t.height + 8, side = t.width + 24;
   if (p.top - need >= floor) el.style.top = Math.round(p.top - need) + 'px';
   else if (innerHeight - p.bottom >= need + 4) el.style.top = Math.round(p.bottom + 8) + 'px';
@@ -12597,7 +12604,7 @@ function showBanner(text, cls) {
   const b = $('banner');
   b.textContent = text; b.className = cls; b.hidden = false;
   void b.offsetWidth; b.classList.add('show');
-  if (toastBusy) placeToast();   // a pop-up on screen steps down below the banner
+  if (!$('toast').hidden) placeToast();   // a pop-up on screen steps down below the banner
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => { b.hidden = true; }, 2600);
 }
