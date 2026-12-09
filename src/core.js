@@ -3444,11 +3444,11 @@ function bankBeasts(s, meta, fell = false) {
   meta.beasts = meta.beasts || {};
   for (const [id, n] of Object.entries(s.killsBy || {})) if (ENEMIES[id]) meta.beasts[id] = (meta.beasts[id] || 0) + n;
   // the health each foe took from the hero (only what is not banked yet: a night after the win banks a second time),
-  // and, after a fall, who struck the last blow. Map events are left out: the bestiary has no page for them
+  // and, after a fall, who struck the last blow (map events too: their pages in the bestiary show it)
   const W = meta.wounds = meta.wounds || {}, done = s.hurtBanked || {};
   for (const [id, v] of Object.entries(s.hurtBy || {})) {
     const d = v - (done[id] || 0);
-    if (ENEMIES[id] && d > 0) W[id] = Math.round(((W[id] || 0) + d) * 10) / 10;
+    if (d > 0) W[id] = Math.round(((W[id] || 0) + d) * 10) / 10;
   }
   s.hurtBanked = { ...(s.hurtBy || {}) };
   if (fell && ENEMIES[s.lastHurt]) { const F = meta.felled = meta.felled || {}; F[s.lastHurt] = (F[s.lastHurt] || 0) + 1; }

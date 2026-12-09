@@ -16,7 +16,7 @@ const TODAY = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
 const META = {
   gold: 5000, levels: { might: 1 }, wins: 2, heroes: ['warden'], hero: 'warden', maps: ['pass', 'ash'], map: 'pass',
   tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
-  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 }, wounds: { slime: 30.4, bat: 2 }, felled: { slime: 2 },
+  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 }, wounds: { slime: 30.4, bat: 2, meteor: 12 }, felled: { slime: 2 }, evs: { rain: 3 },
   daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
   nightBest: 1234, arms: { bolt: 4, starfall: 1 }, looks: { witch: true },
   runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
@@ -128,9 +128,31 @@ const META = {
     bankBeasts(s, m, false); s.hurtBy.troll = 14.25; bankBeasts(s, m, true);
     return { sub, slime, slimeTip, shaman, shamanRows, bank: JSON.stringify({ w: m.wounds, f: m.felled }), menu: !!document.getElementById('startBtn') };
   });
+  // the map events have their own cards in the bestiary, dark until met: met ones open a page (what happens, times met,
+  // the health they took, advice); a map event starting in a run counts it, the first ever with a pop-up
+  const evCodex = await game(async () => {
+    const pause = ms => new Promise(r => setTimeout(r, ms));
+    document.getElementById('beastBtn').click(); await pause(150);
+    const sec = [...document.querySelectorAll('.bgrid .bsec')].map(e => e.textContent).join(), cards = document.querySelectorAll('.bcard.ev').length,
+      known = [...document.querySelectorAll('.bcard.ev:not(.unknown)')].map(b => b.dataset.ev + ':' + b.querySelector('b').textContent + ':' + b.querySelector('span').textContent).join(),
+      dark = document.querySelector('.bcard.ev.unknown span').textContent;
+    document.querySelector('.bcard.ev[data-ev="rain"]').click(); await pause(150);
+    const page = { h: document.querySelector('#panel h2').textContent, rows: [...document.querySelectorAll('.btraits dt')].map(e => e.textContent + ':' + e.nextElementSibling.textContent).join(),
+      tip: (document.querySelector('#panel .htip') || {}).textContent || '', lore: !!document.querySelector('#panel .lore').textContent };
+    document.getElementById('beastPageBack').click(); await pause(150);
+    document.getElementById('beastBack').click(); await pause(150);
+    const S = window.__sr, Q = S.toasts, before = Q.length; metEvent('caveup'); metEvent('caveup'); metEvent('kill');
+    const met = { cave: JSON.parse(JSON.stringify(S.meta.evs)), toast: Q.slice(before).join('').includes('Обвал') || document.getElementById('toast').innerHTML.includes('Обвал') };
+    delete S.meta.evs.cavein; saveMeta();
+    return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
+  });
+  check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
+    evCodex.sec === 'События карт · 1 из 7' && evCodex.cards === 7 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+      && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
+      && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
-      && /^Совет.*шагни в сторону/.test(beastHurt.shaman) && beastHurt.shamanRows === 5 && beastHurt.bank === '{"w":{"troll":14.3},"f":{"troll":1}}' && beastHurt.menu,
+      && /^Совет.*шагни в сторону/.test(beastHurt.shaman) && beastHurt.shamanRows === 5 && beastHurt.bank === '{"w":{"troll":14.3,"meteor":5},"f":{"troll":1}}' && beastHurt.menu,
     JSON.stringify(beastHurt));
   // settings: a screen option is kept in sr_opts
   await p.tap('#setBtn'); await wait(200);

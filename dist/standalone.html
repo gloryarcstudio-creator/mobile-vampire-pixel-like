@@ -197,6 +197,7 @@ h2.dead{color:var(--red)}
 .bsec{grid-column:1/-1;margin:8px 2px 0;font:9px/1.4 "Press Start 2P",monospace;color:var(--mute);text-align:left}
 .bsec:first-child{margin-top:0}
 .bcard.unknown b{color:var(--ink);opacity:.6}
+.bcard.ev.unknown span{font:11px/1.2 system-ui,sans-serif;color:var(--mute)}   /* an event not met yet: which map it waits on */
 .bcard:not(.unknown):active{transform:translateY(2px)}
 .bcard:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
 /* the frame of the arrows and the gamepad: drawn inside the button so a scrolling list does not clip it */
@@ -8350,11 +8351,11 @@ function bankBeasts(s, meta, fell = false) {
   meta.beasts = meta.beasts || {};
   for (const [id, n] of Object.entries(s.killsBy || {})) if (ENEMIES[id]) meta.beasts[id] = (meta.beasts[id] || 0) + n;
   // the health each foe took from the hero (only what is not banked yet: a night after the win banks a second time),
-  // and, after a fall, who struck the last blow. Map events are left out: the bestiary has no page for them
+  // and, after a fall, who struck the last blow (map events too: their pages in the bestiary show it)
   const W = meta.wounds = meta.wounds || {}, done = s.hurtBanked || {};
   for (const [id, v] of Object.entries(s.hurtBy || {})) {
     const d = v - (done[id] || 0);
-    if (ENEMIES[id] && d > 0) W[id] = Math.round(((W[id] || 0) + d) * 10) / 10;
+    if (d > 0) W[id] = Math.round(((W[id] || 0) + d) * 10) / 10;
   }
   s.hurtBanked = { ...(s.hurtBy || {}) };
   if (fell && ENEMIES[s.lastHurt]) { const F = meta.felled = meta.felled || {}; F[s.lastHurt] = (F[s.lastHurt] || 0) + 1; }
@@ -12137,7 +12138,7 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, evs: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
@@ -12145,6 +12146,7 @@ try {
     ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
     beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
     wounds: m.wounds && typeof m.wounds === 'object' ? m.wounds : {}, felled: m.felled && typeof m.felled === 'object' ? m.felled : {},
+    evs: m.evs && typeof m.evs === 'object' ? m.evs : {},
     nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
     arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
     runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
@@ -12475,13 +12477,23 @@ function showBestiary(back) {
       ${k ? `<span>×${fmtNum(meta.beasts[id] || 0)}</span>` : ''}
     </button>`;
   }).join('');
+  const evIds = Object.keys(MAP_EVENTS), evMet = evIds.filter(id => meta.evs[id]);
+  const evCards = evIds.map(id => {
+    const k = !!meta.evs[id], E = MAP_EVENTS[id];
+    return `<button class="bcard ev${k ? '' : ' unknown'}" data-ev="${id}"${k ? '' : ' disabled'}>
+      <img src="${evPic(id, !k)}" alt="">
+      <b>${k ? E.name : '???'}</b>
+      <span>${k ? `×${fmtNum(meta.evs[id])}` : MAPS[E.map].name}</span>
+    </button>`;
+  }).join('');
   openPanel(`
     <h2>Бестиарий</h2>
     <p class="sub">Открыто ${known.length} из ${ids.length}${total ? ` · побеждено всего ${fmtNum(total)}` : ''}${worst ? ` · больше всех ранил: ${ENEMIES[worst].name}` : ''}</p>
-    <div class="bgrid">${cards}</div>
+    <div class="bgrid">${cards}<p class="bsec">События карт · ${evMet.length} из ${evIds.length}</p>${evCards}</div>
     <button class="btn" id="beastBack">Готово</button>
   `, 'shrine');
-  document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { const mark = scrollMark(); sfx.play('gem'); showBeast(b.dataset.id, () => { showBestiary(back); mark(); }); });
+  document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { const mark = scrollMark(), again = () => { showBestiary(back); mark(); }; sfx.play('gem');
+    if (b.dataset.ev) showMapEvent(b.dataset.ev, again); else showBeast(b.dataset.id, again); });
   $('beastBack').onclick = back;
 }
 // ---------- Летопись: totals, records of each map, the last runs ----------
@@ -12540,6 +12552,55 @@ function showBeast(id, back) {
     <h2>${d.name}</h2>
     ${d.boss ? `<p class="sub">${d.final ? 'Владыка' : 'Страж'}</p>` : ''}
     <p class="lore">${LORE[id] || ''}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}
+    <button class="btn" id="beastPageBack">Назад</button>
+  `, 'shrine');
+  $('beastPageBack').onclick = back;
+}
+// События карт: each map's own event has a card under the foes, dark until met once (sr_meta.evs: times met, counted
+// in handleEvents by the event that starts it); its page tells what happens, how often it came, what it took, and advice
+const MAP_EVENTS = {
+  herd:     { name: 'Сумеречное стадо', map: 'forest', sprite: 'stag', ev: 'herd', hurt: 'herd',
+              text: 'Призрачные олени проносятся сквозь лес, три волны подряд. Сперва у края клубится пыль: по этой полосе они и побегут. Кто на ней останется, того растопчут, врагов тоже.' },
+  blizzard: { name: 'Метель', map: 'pass', sprite: 'drift', ev: 'blizzard',
+              text: 'С перевала налетает ветер и гонит снег через всё поле. По ветру бежишь быстрее, против ветра вязнешь, а кристаллы опыта ветер уносит за собой.',
+              tip: 'Иди по ветру и лови кристаллы, которые он несёт' },
+  rain:     { name: 'Огненный дождь', map: 'ash', sprite: 'meteor', ev: 'rain', hurt: 'meteor',
+              text: 'С неба падают раскалённые камни. За миг до удара на земле темнеет круг, после остаётся тлеющее пятно. Врагам от камней достаётся не меньше, чем тебе.' },
+  tide:     { name: 'Прилив', map: 'marsh', sprite: 'mire', ev: 'tide',
+              text: 'Трясина разливается, и из воды встают утопленники. В разлившейся топи вязнешь, а болотным тварям хоть бы что.',
+              tip: 'Держись суши, пока вода не спадёт' },
+  alarm:    { name: 'Набат', map: 'ruins', sprite: 'sentryHorn', ev: 'alarm',
+              text: 'Над заставой бьёт колокол. Мёртвые гарнизоны бегут на звон быстрее, зато опыта с каждого вдвое.',
+              tip: 'Самое время собирать кристаллы, только не дай толпе себя догнать' },
+  cavein:   { name: 'Обвал', map: 'mines', sprite: 'caveheap', ev: 'caveup', hurt: 'cavein',
+              text: 'Свод копей трескается там, куда ты идёшь, и в тёмный круг рушатся камни. Они ранят тебя и давят врагов, а завал потом придётся обходить.' },
+  funnel:   { name: 'Воронка', map: 'dunes', sprite: 'ripple', ev: 'funnelup', hurt: 'funnel',
+              text: 'Пески поют, и рядом открывается воронка. Она тянет к середине и глотает врагов целиком, а в самой середине жжёт и тебя.' },
+};
+const EV_MET = Object.fromEntries(Object.entries(MAP_EVENTS).map(([id, E]) => [E.ev, id]));
+function evPic(id, dark = false, box = 44) {
+  const sp = MAP_EVENTS[id].sprite, sz = renderer.spriteSize(sp), px = Math.max(1, Math.floor(box / Math.max(sz.w, sz.h)));
+  return (ICONS['^' + id + box + (dark ? 'd' : '')] ||= renderer.iconURL(sp, px, 0, dark));
+}
+function metEvent(ev) {   // a map event begins: count it; the first time ever, a pop-up says it is in the bestiary now
+  const id = EV_MET[ev];
+  if (!id) return;
+  const first = !meta.evs[id];
+  meta.evs[id] = (meta.evs[id] || 0) + 1;
+  if (!first) return;
+  toasts.push(`<img src="${evPic(id, false, 32)}" alt=""><span><b>${MAP_EVENTS[id].name}</b><i>Новое событие в бестиарии</i></span>`);
+  if (!toastBusy) nextToast();
+}
+function showMapEvent(id, back) {
+  const E = MAP_EVENTS[id], n = meta.evs[id] || 0, hurt = E.hurt && (meta.wounds || {})[E.hurt], tip = E.tip || (E.hurt && HURT_TIP[E.hurt]);
+  const traits = [['Где', MAPS[E.map].name], ['Встречено', `${fmtNum(n)} ${timesWord(n)}`], ...(hurt >= 1 ? [['Ранило тебя', `${fmtNum(Math.round(hurt))} здоровья`]] : [])];
+  openPanel(`
+    <div class="bhero"><img src="${evPic(id, false, 96)}" alt=""></div>
+    <h2>${E.name}</h2>
+    <p class="sub">Событие карты</p>
+    <p class="lore">${E.text}</p>
     <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     ${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}
     <button class="btn" id="beastPageBack">Назад</button>
@@ -13654,6 +13715,7 @@ function showBanner(text, cls) {
 function handleEvents() {
   for (const ev of game.events) {
     sfx.play(ev);
+    if (EV_MET[ev]) metEvent(ev);
     if (ev === 'dusk') sfx.music(mapMusic(game, 'dusk'));
     else if (ev === 'finale') sfx.music('finale');
     else if (ev === 'endless') sfx.music('finale');
@@ -13789,6 +13851,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, renderer, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
 }</script>
 </body></html>
