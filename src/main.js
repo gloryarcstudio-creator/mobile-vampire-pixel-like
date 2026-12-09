@@ -1006,16 +1006,25 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
     <div class="tweak" id="tweak"></div>
     ${tipHtml}
   `, 'choice');
-  let banishing = false;
+  let banishing = false, picking = false;
+  // the picked card lights up and the others drop back for a blink before the field returns, with a bright click
+  // (an evolution and a gift have sounds of their own). Reduced motion: it closes at once
   const take = (i) => {
+    if (picking) return;
+    const kind = game.offer && game.offer[i] && game.offer[i].kind;
     if (!takeOffer(game, i)) return;
     input.takeDash();   // a Space that skipped the chest scene is not a dash
-    closePanel();
-    mode = 'play';
-    last = performance.now();
+    if (kind === 'weapon' || kind === 'passive') sfx.play('pick');
+    const done = () => { closePanel(); mode = 'play'; last = performance.now(); };
+    if (calmMotion.matches) { done(); return; }
+    picking = true; $('cards').classList.remove('reveal');
+    document.querySelectorAll('#cards .card').forEach((b, j) => { b.disabled = true; b.classList.add(j === i ? 'chosen' : 'passed'); });
+    $('tweak').querySelectorAll('button').forEach(b => b.disabled = true);
+    setTimeout(done, 170);
   };
-  const draw = (guard) => {
+  const draw = (guard, anim) => {
     const offer = game.offer;
+    $('cards').classList.toggle('reveal', !!anim);   // fresh cards (a new level, a reroll) slide in one after another
     $('cards').innerHTML = offer.map((c, i) => {
       const d = describeChoice(c, game);
       return `<button class="card" data-i="${i}">
@@ -1042,17 +1051,17 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
       if (!banishing) { take(i); return; }
       banishing = false;
       if (banishOffer(game, i)) { sfx.play('banish'); persistRun(); }
-      draw(200);
+      draw(200, true);
     });
-    $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250); } };
+    $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250, true); } };
     $('banishBtn').onclick = () => { banishing = !banishing; sfx.play('gem'); draw(0); };
   };
-  if (!opening) { draw(350); return; }
+  if (!opening) { draw(350, fresh); return; }
   $('tweak').hidden = true;
   chestScene(isEvo ? describeChoice(choices[0], game).icon : null, () => {
     $('chestFx').classList.add('done');
-    $('cards').classList.remove('wait'); $('cards').classList.add('reveal');
-    draw(300);
+    $('cards').classList.remove('wait');
+    draw(300, true);
   });
 }
 

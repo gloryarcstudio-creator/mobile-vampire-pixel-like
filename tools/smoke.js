@@ -134,8 +134,13 @@ const META = {
   check('переброс сдаёт другие карточки', await game(() => window.__sr.game.offer.map(c => c.id).join()) !== before);
   await p.tap('#banishBtn'); await wait(200); await p.tap('.card[data-i="0"]'); await wait(300);
   check('изгнание', await game(() => window.__sr.game.banned.length === 1));
-  await p.tap('.card[data-i="1"]'); await wait(300);
+  const slid = await game(() => document.getElementById('cards').classList.contains('reveal'));   // the cards after a banish slide in anew
+  await p.tap('.card[data-i="1"]');
+  const lit = await game(() => ({ chosen: [...document.querySelectorAll('.card')].findIndex(b => b.classList.contains('chosen')), passed: document.querySelectorAll('.card.passed').length, open: !document.getElementById('overlay').hidden }));
+  await wait(300);
   check('карточка взята', await game(() => !window.__sr.game.offer && window.__sr.game.pendingLevels === 0));
+  check('взятая карточка вспыхивает, остальные отступают, потом поле', slid && lit.chosen === 1 && lit.passed === 2 && lit.open
+    && await game(() => document.getElementById('overlay').hidden), JSON.stringify({ slid, ...lit }));
   // Четырёхлистник: at its third level every choice deals four cards, and the hero tab shows the chance
   const cloverGate = await game(() => {   // offered only after a reroll or a banish
     const S = window.__sr, g = S.game, ru = g.rerollsUsed, bu = g.banishesUsed, seen = () => { let n = 0; for (let i = 0; i < 300; i++) n += S.getUpgradeChoices(g, 4).some(c => c.id === 'clover'); return n; };
