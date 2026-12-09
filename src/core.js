@@ -1771,7 +1771,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
   if (tick) { if (!tickNum(s, e, full, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, ward: dmg < full, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
   else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
-  s.events.push('hit');
+  s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   if (e.hp <= 0) killEnemy(s, e);
 }
 

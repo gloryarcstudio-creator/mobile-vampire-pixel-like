@@ -2017,6 +2017,14 @@ const META = {
     }
     return out;
   });
+  // Двойной удар has its own sound: a crit blow sends 'crithit' instead of 'hit'; a crit scorch (flame tick) stays a plain 'hit'
+  const crits = await game(() => {
+    const S = window.__sr, s = createGame(11, { map: 'forest', god: true }), h = s.hero; s.spawnAcc = -1e9; s.enemies.length = 0;
+    const hitOnce = (crit, soft) => { const e = spawnEnemy(s, 'troll', h.x + 40, h.y); s.stats.crit = crit; s.softHit = soft; s.events.length = 0;
+      damageEnemy(s, e, 1, 1, 0, 0); s.softHit = false; return s.events.filter(x => x === 'hit' || x === 'crithit').join(); };
+    return { crit: hitOnce(5, false), plain: hitOnce(-1, false), scorch: hitOnce(5, true) };
+  });
+  check('двойной удар звучит по-своему, обычный и тик пламени как раньше', crits.crit === 'crithit' && crits.plain === 'hit' && crits.scorch === 'hit', JSON.stringify(crits));
   check('замах стрелка слышен: шаман собирает заклятье перед броском, лучник натягивает тетиву перед выстрелом', windup.shaman === 'castup,cast' && windup.archer === 'draw,loose', JSON.stringify(windup));
   // the results roll up from zero and land on the run's numbers (level, foes beaten, gold)
   const roll = await game(async () => {

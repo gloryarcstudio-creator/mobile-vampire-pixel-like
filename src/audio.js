@@ -243,6 +243,9 @@ function createAudio() {
 
   const SFX = {
     hit:     [50,  () => tone(260, 120, 0.05, 'square', 0.025)],
+    // Двойной удар: the blow lands harder and brighter, a crack with a short high ring on top, so a crit is heard
+    // as well as seen (the big orange number); with Совиный глаз they come often, so it stays in the busy mix
+    crithit: [80,  () => { tone(420, 150, 0.06, 'square', 0.018); tone(1760, 1320, 0.09, 'triangle', 0.009, 0.012); tone(90, 50, 0.07, 'sine', 0.024); }],
     kill:    [70,  () => tone(180, 60, 0.08, 'square', 0.03)],
     gem:     [45,  () => {   // crystals picked one after another climb a pentatonic scale; a pause starts it again
       const now = ctx.currentTime;
@@ -440,9 +443,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['hit', 'kill', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['hit', 'crithit', 'kill', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns']);
-  const WOBBLE = { hit: 0.07, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
