@@ -1755,13 +1755,21 @@ const META = {
     at.forEach(([x, y], i) => { const e = S.spawnEnemy(g, i % 3 ? 'skeleton' : 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); });
     let run = true; const pin = () => { if (!run) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; }); requestAnimationFrame(pin); }; pin();
     await sleep(900);
-    const ws = []; let soft = 0, hard = 0;
-    for (let i = 0; i < 25; i++) { ws.push(white()); for (const e of crowd) if (e.flash > 0) e.soft ? soft++ : hard++; await sleep(40); }
+    const ws = []; let soft = 0, hard = 0, most = 0, crits = 0;
+    const ids = new Set(crowd.map(e => e.id));
+    for (let i = 0; i < 25; i++) {
+      ws.push(white()); for (const e of crowd) if (e.flash > 0) e.soft ? soft++ : hard++;
+      const per = {}; for (const f of g.fx) if (f.type === 'num' && ids.has(f.foe)) per[f.foe] = (per[f.foe] || 0) + 1;
+      most = Math.max(most, ...Object.values(per), 0); crits += g.fx.filter(f => f.type === 'num' && f.crit).length;
+      await sleep(40);
+    }
+    const total = Math.max(0, ...g.fx.filter(f => f.tick && ids.has(f.foe)).map(f => f.v));
     run = false; for (const e of crowd) e.dead = true;
     g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; g.xpNext = xn; h.iframes = ifr;
-    return { min: Math.min(...ws), max: Math.max(...ws), soft, hard };
+    return { min: Math.min(...ws), max: Math.max(...ws), soft, hard, most, crits, total };
   });
   check('толпа в святом пламени бледнеет от тиков, а не вспыхивает белым облаком', flame.soft > 20 && flame.hard === 0 && flame.max - flame.min < 1200, JSON.stringify(flame));
+  check('тики пламени копятся в одно число над врагом: не больше одного числа на врага, без больших чисел двойного удара', flame.most === 1 && flame.crits === 0 && flame.total > 60, JSON.stringify(flame));
   // a crowd in front of the hero hides him: then he shows through it with a warm ring round him (and his health bar on top); alone again, it fades
   const xray = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));

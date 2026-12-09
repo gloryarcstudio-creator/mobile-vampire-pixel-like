@@ -1755,9 +1755,25 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   e.hp -= dmg;
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
-  addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
+  const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
+  if (tick) { if (!tickNum(s, e, full, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, ward: dmg < full, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
+  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
   if (e.hp <= 0) killEnemy(s, e);
+}
+
+// The holy flame and burns tick every foe in the ring twice a second; a fresh number for each tick piled a cloud of
+// small digits round the hero (and, capped, crowded out the numbers of real blows). A tick adds to the number still
+// floating over that foe instead: it climbs back to the head and keeps counting while the foe keeps burning
+function tickNum(s, e, v, crit) {
+  for (let i = s.fx.length - 1, n = 0; i >= 0 && n < 300; i--, n++) {
+    const f = s.fx[i];
+    if (f.type !== 'num' || f.foe !== e.id || !f.tick) continue;
+    f.v += v; f.t = Math.min(f.t, 0.1); f.x = e.x; f.y = e.y - e.r - 3;   // fading or not, it lights up again
+    if (crit) f.hot = s.t + 0.25;
+    return true;
+  }
+  return false;
 }
 
 function killEnemy(s, e) {
