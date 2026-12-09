@@ -400,6 +400,7 @@ function createAudio() {
     chestopen: [300, () => { tone(90, 50, 0.25, 'sawtooth', 0.04); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, 0.04 + i * 0.07)); [1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.02, 0.3, 'sine', 0.02, 0.4 + i * 0.05)); }],
     evoopen: [300, () => { tone(70, 40, 0.4, 'sawtooth', 0.05); [262, 392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.22, 'square', 0.04, 0.05 + i * 0.08)); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f * 1.03, 0.4, 'sine', 0.025, 0.6 + i * 0.06)); }],
     boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
+    bossin:  [500, () => { tone(60, 95, 0.55, 'sawtooth', 0.06); tone(120, 80, 0.7, 'square', 0.03, 0.08); tone(78, 30, 0.5, 'sine', 0.1); }],   // it comes into view: a growl
     bossdown:[500, () => {   // the guardian falls: a deep boom, stone crumbling, then a rising call as the world catches up
       tone(400, 40, 0.6, 'square', 0.06); tone(95, 32, 0.9, 'sine', 0.1);
       [0.05, 0.13, 0.2, 0.29, 0.37].forEach((d, i) => tone(260 - i * 30, 120 - i * 15, 0.06, 'square', 0.022, d));
@@ -418,6 +419,15 @@ function createAudio() {
     if (last[name] && now - last[name] < s[0]) return;
     last[name] = now;
     s[1]();
+  }
+
+  // a guardian's footfall, heard before it is seen: louder as it nears (k from 0 to 1). The square and triangle carry
+  // it on a phone speaker, which drops the low thump
+  function footfall(k) {
+    if (!ctx || !on) return;
+    tone(78, 40, 0.32, 'sine', 0.05 + 0.08 * k);
+    tone(150, 70, 0.14, 'square', 0.01 + 0.025 * k);
+    tone(240, 120, 0.06, 'triangle', 0.008 + 0.02 * k, 0.01);
   }
 
   function toggle() {
@@ -459,6 +469,6 @@ function createAudio() {
     rumble(ms);
   }
 
-  return { unlock, play, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; },
+  return { unlock, play, footfall, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; },
     get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; } };
 }

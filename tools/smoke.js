@@ -1156,6 +1156,26 @@ const META = {
   });
   check('падение стража: свет его цвета, миг тишины и замедление, потом прежний ход', guardFall.c === '#b9efff' && guardFall.ev === 1
     && guardFall.before > 0.3 && guardFall.slow < guardFall.before * 0.5 && guardFall.after > 0.3, JSON.stringify(guardFall));
+  // a guardian on its way: footfalls (its edge arrow jumps) while it is out of view, a growl and a shake as it comes in;
+  // its banner is not pushed off by a lesser one in its first 1.5 s
+  const guardWalk = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, r = S.renderer, wait = ms => new Promise(res => setTimeout(res, ms)), keep = g.boss;
+    const th = r.thump, sh = r.shake, log = { steps: 0, shakes: [] };
+    r.thump = () => { log.steps++; th(); }; r.shake = a => { log.shakes.push(a); sh(a); };
+    const b = S.spawnEnemy(g, 'golem', h.x + g.view.w * 0.8, h.y); b.speed = 0; b.hp = b.maxHp = 1e6; g.boss = b;
+    g.pendingLevels = 0; g.pendingChests = 0; g.offer = null;
+    await wait(1500); const stepsOut = log.steps, quakeOut = log.shakes.filter(a => a >= 3).length;
+    b.x = h.x + g.view.w * 0.3; await wait(300); const growl = log.shakes.filter(a => a >= 3).length - quakeOut;
+    await wait(900); const stepsIn = log.steps - stepsOut;
+    b.dead = true; g.boss = keep; r.thump = th; r.shake = sh;
+    const ban = () => document.getElementById('banner').textContent;
+    showBanner('Пробудился Каменный страж', 'boss'); showBanner('Звёздный осколок погас', '');
+    const held = ban(); await wait(1700); const later = ban();
+    document.getElementById('banner').hidden = true;
+    return { stepsOut, quakeOut, growl, stepsIn, held, later };
+  });
+  check('страж на подходе: шаги слышны из-за края, у края рычит; его баннер не сбивает мелкий', guardWalk.stepsOut >= 1
+    && guardWalk.growl >= 1 && guardWalk.stepsIn <= 1 && /Пробудился/.test(guardWalk.held) && /осколок/.test(guardWalk.later), JSON.stringify(guardWalk));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;

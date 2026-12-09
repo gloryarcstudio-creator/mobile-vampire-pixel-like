@@ -158,6 +158,22 @@ let burstT = -1, dyingT = 0;
 // so the fall is seen before the chest opens (only the pace of real time changes: the simulation steps as ever)
 const FALL = { hold: 0.1, len: 1.2, low: 0.25 };
 let fallT = -1;
+// a guardian on its way: heavy steps are heard before it is seen, louder as it nears, and its edge arrow jumps with
+// each; when it comes into view it growls and the ground shakes. Only the look and sound: the march is the same
+let guard = null;
+function guardSteps(dt) {
+  const b = game.boss;
+  if (!b || b.dead || ENEMIES[b.type].final) { guard = null; return; }
+  if (!guard || guard.e !== b) guard = { e: b, t: 0.6, seen: false };
+  if (guard.seen) return;
+  const far = Math.max(Math.abs(b.x - game.hero.x) / (game.view.w / 2), Math.abs(b.y - game.hero.y) / (game.view.h / 2));   // 1 is the edge of the view
+  if (far < 0.92) { guard.seen = true; sfx.play('bossin'); if (opts.shake) renderer.shake(3); return; }
+  if ((guard.t -= dt) > 0) return;
+  guard.t = 0.85;
+  const k = Math.max(0, Math.min(1, (3 - far) / 2));   // from three half-views away up to the edge
+  sfx.footfall(k); renderer.thump();
+  if (opts.shake && k > 0.4) renderer.shake(1.2 * k);
+}
 function fallScale(dt) {
   if (fallT < 0) return 1;
   fallT += dt;
@@ -289,7 +305,7 @@ function continueRun() {
   game = d.s; game.achRun = d.ach;
   game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null;
   $('banner').hidden = true;
   resetTips();
   $('hud').hidden = false;
@@ -804,7 +820,7 @@ function startGame(o) {
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null;
   $('banner').hidden = true;
   resetTips();
   wantTip('move', 0.5);
@@ -1482,9 +1498,18 @@ function eliteName() {
   }
   return 'Элитный враг';
 }
-let bannerTimer = 0;
+let bannerTimer = 0, bannerHold = 0, bannerRank = 0, bannerWait = null, bannerWaitT = 0;
+const BANNER_RANK = { boss: 2, good: 1 };   // an alarm outranks good news, good news a plain word
+// a banner stays up at least 1.5 s before a lesser one takes its place: «Пробудился Каменный страж» used to give way
+// to «Звёздный осколок погас» within a second. The lesser one waits (the latest of them) and shows after
 function showBanner(text, cls) {
-  const b = $('banner');
+  const b = $('banner'), now = performance.now(), rank = BANNER_RANK[cls] || 0;
+  if (!b.hidden && now < bannerHold && rank < bannerRank) {
+    bannerWait = [text, cls]; clearTimeout(bannerWaitT);
+    bannerWaitT = setTimeout(() => { const w = bannerWait; bannerWait = null; if (w && !['menu', 'dying', 'over'].includes(mode)) showBanner(...w); }, bannerHold - now);
+    return;
+  }
+  bannerHold = now + 1500; bannerRank = rank;
   b.textContent = text; b.className = cls; b.hidden = false;
   void b.offsetWidth; b.classList.add('show');
   if (!$('toast').hidden) placeToast();   // a pop-up on screen steps down below the banner
@@ -1578,6 +1603,7 @@ function frame(now) {
     }
     handleEvents();
     updateHud();
+    guardSteps(dt);
     if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); dropSavedRun(); }
     else if (game.shop) showShop();
     else if (game.pendingLevels || game.pendingChests) {

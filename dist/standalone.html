@@ -8356,6 +8356,8 @@ function createRenderer(canvas) {
   const opt = { flash: true, nums: true, life: true, zoom: 0, hudTop: 0, dashBox: null };   // screen options from Настройки; the HUD rows and the dash button (CSS px)
   function setOptions(o) { const z = opt.zoom; Object.assign(opt, o); if (opt.zoom !== z) resize(); }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
+  let thumpAt = -1e9;
+  function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
 
   const SP = {};
   for (const k in SPRITES) {
@@ -10585,11 +10587,11 @@ function createRenderer(canvas) {
       }
       return [ax, ay];
     };
-    const edgeArrow = (wx, wy, col, m, pic) => {
+    const edgeArrow = (wx, wy, col, m, pic, big = 1) => {
       const bx = X(wx), by = Y(wy);
       if (bx >= 0 && by >= top && bx <= W && by <= H) return false;
       const [ax, ay] = edgeSpot(bx, by, m), a = Math.atan2(by - ay, bx - ax);
-      const pulse = 1 + Math.sin(s.t * 8) * 0.15;
+      const pulse = (1 + Math.sin(s.t * 8) * 0.15) * big;
       l.save(); l.translate(Math.round(ax), Math.round(ay)); l.rotate(a); l.scale(pulse, pulse);
       l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
       l.fillStyle = col; l.beginPath(); l.moveTo(7, 0); l.lineTo(-4, -5); l.lineTo(-1.5, 0); l.lineTo(-4, 5); l.closePath(); l.fill();
@@ -10597,7 +10599,7 @@ function createRenderer(canvas) {
       if (pic) spr(pic, 0, ax - Math.cos(a) * 20, ay - Math.sin(a) * 18 + Math.round(Math.sin(s.t * 3) * 1.5), false, false, 0.92);   // what waits there, beside the tip
       return true;
     };
-    if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 16);
+    if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 22, null, 1.4 * (1 + 0.5 * Math.exp(-(performance.now() - thumpAt) / 110)));   // bigger, and it jumps at each footfall
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
@@ -10679,7 +10681,7 @@ function createRenderer(canvas) {
 
   resize();
   const sprite = (name, f = 0) => SP[name][f % SP[name].length].n;   // a sprite frame's canvas, for scenes outside the field
-  return { draw, resize, iconURL, spriteSize, sprite, mapPreviewURL, shake, setOptions };
+  return { draw, resize, iconURL, spriteSize, sprite, mapPreviewURL, shake, thump, setOptions };
 }
 // ---- input.js ----
 // input.js — virtual joystick (touch/mouse drag anywhere) + keyboard + gamepad.
@@ -11181,6 +11183,7 @@ function createAudio() {
     chestopen: [300, () => { tone(90, 50, 0.25, 'sawtooth', 0.04); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.05, 0.04 + i * 0.07)); [1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.02, 0.3, 'sine', 0.02, 0.4 + i * 0.05)); }],
     evoopen: [300, () => { tone(70, 40, 0.4, 'sawtooth', 0.05); [262, 392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.22, 'square', 0.04, 0.05 + i * 0.08)); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f * 1.03, 0.4, 'sine', 0.025, 0.6 + i * 0.06)); }],
     boss:    [500, () => { tone(90, 50, 0.8, 'sawtooth', 0.07); tone(120, 60, 0.8, 'square', 0.04, 0.1); }],
+    bossin:  [500, () => { tone(60, 95, 0.55, 'sawtooth', 0.06); tone(120, 80, 0.7, 'square', 0.03, 0.08); tone(78, 30, 0.5, 'sine', 0.1); }],   // it comes into view: a growl
     bossdown:[500, () => {   // the guardian falls: a deep boom, stone crumbling, then a rising call as the world catches up
       tone(400, 40, 0.6, 'square', 0.06); tone(95, 32, 0.9, 'sine', 0.1);
       [0.05, 0.13, 0.2, 0.29, 0.37].forEach((d, i) => tone(260 - i * 30, 120 - i * 15, 0.06, 'square', 0.022, d));
@@ -11199,6 +11202,15 @@ function createAudio() {
     if (last[name] && now - last[name] < s[0]) return;
     last[name] = now;
     s[1]();
+  }
+
+  // a guardian's footfall, heard before it is seen: louder as it nears (k from 0 to 1). The square and triangle carry
+  // it on a phone speaker, which drops the low thump
+  function footfall(k) {
+    if (!ctx || !on) return;
+    tone(78, 40, 0.32, 'sine', 0.05 + 0.08 * k);
+    tone(150, 70, 0.14, 'square', 0.01 + 0.025 * k);
+    tone(240, 120, 0.06, 'triangle', 0.008 + 0.02 * k, 0.01);
   }
 
   function toggle() {
@@ -11240,7 +11252,7 @@ function createAudio() {
     rumble(ms);
   }
 
-  return { unlock, play, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; },
+  return { unlock, play, footfall, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; },
     get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; } };
 }
 // ---- title.js ----
@@ -11670,6 +11682,22 @@ let burstT = -1, dyingT = 0;
 // so the fall is seen before the chest opens (only the pace of real time changes: the simulation steps as ever)
 const FALL = { hold: 0.1, len: 1.2, low: 0.25 };
 let fallT = -1;
+// a guardian on its way: heavy steps are heard before it is seen, louder as it nears, and its edge arrow jumps with
+// each; when it comes into view it growls and the ground shakes. Only the look and sound: the march is the same
+let guard = null;
+function guardSteps(dt) {
+  const b = game.boss;
+  if (!b || b.dead || ENEMIES[b.type].final) { guard = null; return; }
+  if (!guard || guard.e !== b) guard = { e: b, t: 0.6, seen: false };
+  if (guard.seen) return;
+  const far = Math.max(Math.abs(b.x - game.hero.x) / (game.view.w / 2), Math.abs(b.y - game.hero.y) / (game.view.h / 2));   // 1 is the edge of the view
+  if (far < 0.92) { guard.seen = true; sfx.play('bossin'); if (opts.shake) renderer.shake(3); return; }
+  if ((guard.t -= dt) > 0) return;
+  guard.t = 0.85;
+  const k = Math.max(0, Math.min(1, (3 - far) / 2));   // from three half-views away up to the edge
+  sfx.footfall(k); renderer.thump();
+  if (opts.shake && k > 0.4) renderer.shake(1.2 * k);
+}
 function fallScale(dt) {
   if (fallT < 0) return 1;
   fallT += dt;
@@ -11801,7 +11829,7 @@ function continueRun() {
   game = d.s; game.achRun = d.ach;
   game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null;
   $('banner').hidden = true;
   resetTips();
   $('hud').hidden = false;
@@ -12316,7 +12344,7 @@ function startGame(o) {
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1;
+  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null;
   $('banner').hidden = true;
   resetTips();
   wantTip('move', 0.5);
@@ -12994,9 +13022,18 @@ function eliteName() {
   }
   return 'Элитный враг';
 }
-let bannerTimer = 0;
+let bannerTimer = 0, bannerHold = 0, bannerRank = 0, bannerWait = null, bannerWaitT = 0;
+const BANNER_RANK = { boss: 2, good: 1 };   // an alarm outranks good news, good news a plain word
+// a banner stays up at least 1.5 s before a lesser one takes its place: «Пробудился Каменный страж» used to give way
+// to «Звёздный осколок погас» within a second. The lesser one waits (the latest of them) and shows after
 function showBanner(text, cls) {
-  const b = $('banner');
+  const b = $('banner'), now = performance.now(), rank = BANNER_RANK[cls] || 0;
+  if (!b.hidden && now < bannerHold && rank < bannerRank) {
+    bannerWait = [text, cls]; clearTimeout(bannerWaitT);
+    bannerWaitT = setTimeout(() => { const w = bannerWait; bannerWait = null; if (w && !['menu', 'dying', 'over'].includes(mode)) showBanner(...w); }, bannerHold - now);
+    return;
+  }
+  bannerHold = now + 1500; bannerRank = rank;
   b.textContent = text; b.className = cls; b.hidden = false;
   void b.offsetWidth; b.classList.add('show');
   if (!$('toast').hidden) placeToast();   // a pop-up on screen steps down below the banner
@@ -13090,6 +13127,7 @@ function frame(now) {
     }
     handleEvents();
     updateHud();
+    guardSteps(dt);
     if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); dropSavedRun(); }
     else if (game.shop) showShop();
     else if (game.pendingLevels || game.pendingChests) {

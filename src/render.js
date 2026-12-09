@@ -24,6 +24,8 @@ function createRenderer(canvas) {
   const opt = { flash: true, nums: true, life: true, zoom: 0, hudTop: 0, dashBox: null };   // screen options from Настройки; the HUD rows and the dash button (CSS px)
   function setOptions(o) { const z = opt.zoom; Object.assign(opt, o); if (opt.zoom !== z) resize(); }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
+  let thumpAt = -1e9;
+  function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
 
   const SP = {};
   for (const k in SPRITES) {
@@ -2253,11 +2255,11 @@ function createRenderer(canvas) {
       }
       return [ax, ay];
     };
-    const edgeArrow = (wx, wy, col, m, pic) => {
+    const edgeArrow = (wx, wy, col, m, pic, big = 1) => {
       const bx = X(wx), by = Y(wy);
       if (bx >= 0 && by >= top && bx <= W && by <= H) return false;
       const [ax, ay] = edgeSpot(bx, by, m), a = Math.atan2(by - ay, bx - ax);
-      const pulse = 1 + Math.sin(s.t * 8) * 0.15;
+      const pulse = (1 + Math.sin(s.t * 8) * 0.15) * big;
       l.save(); l.translate(Math.round(ax), Math.round(ay)); l.rotate(a); l.scale(pulse, pulse);
       l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
       l.fillStyle = col; l.beginPath(); l.moveTo(7, 0); l.lineTo(-4, -5); l.lineTo(-1.5, 0); l.lineTo(-4, 5); l.closePath(); l.fill();
@@ -2265,7 +2267,7 @@ function createRenderer(canvas) {
       if (pic) spr(pic, 0, ax - Math.cos(a) * 20, ay - Math.sin(a) * 18 + Math.round(Math.sin(s.t * 3) * 1.5), false, false, 0.92);   // what waits there, beside the tip
       return true;
     };
-    if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 16);
+    if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 22, null, 1.4 * (1 + 0.5 * Math.exp(-(performance.now() - thumpAt) / 110)));   // bigger, and it jumps at each footfall
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
@@ -2347,5 +2349,5 @@ function createRenderer(canvas) {
 
   resize();
   const sprite = (name, f = 0) => SP[name][f % SP[name].length].n;   // a sprite frame's canvas, for scenes outside the field
-  return { draw, resize, iconURL, spriteSize, sprite, mapPreviewURL, shake, setOptions };
+  return { draw, resize, iconURL, spriteSize, sprite, mapPreviewURL, shake, thump, setOptions };
 }
