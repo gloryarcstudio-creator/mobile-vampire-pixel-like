@@ -19,13 +19,20 @@ function createRenderer(canvas) {
   // image-rendering: pixelated, so there is no full-screen blit at device resolution.
   const l = canvas.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
-  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null, alarmVig = null;
+  let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null, alarmVig = null, bloodVig = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
   const opt = { flash: true, nums: true, life: true, zoom: 0, hudTop: 0, dashBox: null };   // screen options from Настройки; the HUD rows and the dash button (CSS px)
   function setOptions(o) { const z = opt.zoom; Object.assign(opt, o); if (opt.zoom !== z) resize(); }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
   let thumpAt = -1e9;
   function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
+  let beatAt = -1e9, danger = 0;
+  function beat() { beatAt = performance.now(); }   // low health: main beats the heart, the dark red at the edges throbs with it
+  const LOW_HP = 0.3;
+  function heartPulse() {   // lub-dub: a strong throb, a softer one 0.17 s later
+    const t = (performance.now() - beatAt) / 1000;
+    return Math.min(1, Math.exp(-t / 0.12) + (t > 0.17 ? 0.6 * Math.exp(-(t - 0.17) / 0.12) : 0));
+  }
 
   const SP = {};
   for (const k in SPRITES) {
@@ -270,6 +277,10 @@ function createRenderer(canvas) {
     const av = alarmVig.getContext('2d'), ag = av.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.55);
     ag.addColorStop(0, 'rgba(200,30,20,0)'); ag.addColorStop(0.6, 'rgba(200,30,20,0.2)'); ag.addColorStop(1, 'rgba(230,40,20,0.62)');
     av.fillStyle = ag; av.fillRect(0, 0, W, H);
+    bloodVig = document.createElement('canvas'); bloodVig.width = W; bloodVig.height = H;   // low health: dark blood seeping in from the edges
+    const bv = bloodVig.getContext('2d'), bg = bv.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+    bg.addColorStop(0, 'rgba(110,0,24,0)'); bg.addColorStop(0.5, 'rgba(120,0,26,0.3)'); bg.addColorStop(1, 'rgba(150,4,30,0.8)');
+    bv.fillStyle = bg; bv.fillRect(0, 0, W, H);
     whiteout = document.createElement('canvas'); whiteout.width = W; whiteout.height = H;   // Метель: snow haze closing in from the edges
     const wv = whiteout.getContext('2d'), wg = wv.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.55);
     wg.addColorStop(0, 'rgba(226,236,252,0)'); wg.addColorStop(0.55, 'rgba(226,236,252,0.35)'); wg.addColorStop(1, 'rgba(236,244,255,0.8)');
@@ -1323,8 +1334,10 @@ function createRenderer(canvas) {
         const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
         l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
         l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
-        l.fillStyle = '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
-        l.fillStyle = '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+        const throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
+        l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
+        l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+        if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
         continue;
       }
       if (a.mound) {   // Обвал: the heap drops into place, lies there, and at the end sinks into the dust
@@ -2205,9 +2218,12 @@ function createRenderer(canvas) {
 
     // atmosphere
     l.drawImage(vignette, 0, 0);
-    if (h.hp / h.maxHp < 0.3 && !s.over) {
-      l.fillStyle = `rgba(200,20,40,${0.12 + Math.sin(s.t * 6) * 0.06})`;
-      l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
+    // low health: below 30% dark blood seeps in from the edges, deeper as it falls, and throbs at each heartbeat;
+    // healed, it drains away. Without flashes it stays still
+    const hpf = h.hp / h.maxHp, want = s.over || !(hpf < LOW_HP) ? 0 : 0.35 + 0.65 * Math.min(1, (LOW_HP - hpf) / 0.22);
+    danger += (want - danger) * Math.min(1, fdt * (want > danger ? 6 : 2.5));
+    if (danger > 0.01) {
+      l.globalAlpha = Math.min(1, danger * (opt.flash ? 0.5 + 0.5 * heartPulse() : 0.7)); l.drawImage(bloodVig, 0, 0); l.globalAlpha = 1;
     }
     if (h.hurt > 0) { l.fillStyle = 'rgba(224,67,63,0.15)'; l.fillRect(0, 0, W, H); }
     if (s.raining || (s.rainEnd && s.t - s.rainEnd < 1.5)) {   // Огненный дождь: the sky reddens and ash drifts down
@@ -2368,5 +2384,5 @@ function createRenderer(canvas) {
 
   resize();
   const sprite = (name, f = 0) => SP[name][f % SP[name].length].n;   // a sprite frame's canvas, for scenes outside the field
-  return { draw, resize, iconURL, spriteSize, sprite, mapPreviewURL, shake, thump, setOptions };
+  return { draw, resize, iconURL, spriteSize, sprite, mapPreviewURL, shake, thump, beat, setOptions };
 }

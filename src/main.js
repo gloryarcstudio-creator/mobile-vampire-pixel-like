@@ -174,6 +174,16 @@ function guardSteps(dt) {
   sfx.footfall(k); renderer.thump();
   if (opts.shake && k > 0.4) renderer.shake(1.2 * k);
 }
+// low health: below 30% the heart beats, slow at first and quicker as health falls; the renderer throbs the red edges with it
+let heartT = 0;
+function heartbeat(dt) {
+  const h = game.hero, f = h.hp / h.maxHp;
+  if (!(f < 0.3) || game.over) { heartT = 0; return; }
+  if ((heartT -= dt) > 0) return;
+  const k = Math.min(1, (0.3 - f) / 0.22);
+  heartT = 1.05 - 0.45 * k;
+  sfx.heartbeat(k); renderer.beat();
+}
 // a picked coin flies from the hero up into the purse (six at most at once, the rest just count); the gold number
 // waits for it and jumps as it lands. With reduced motion nothing flies and the number simply changes
 const coinsFlying = new Set(), calmMotion = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -1656,6 +1666,7 @@ function frame(now) {
     handleEvents();
     updateHud();
     guardSteps(dt);
+    heartbeat(dt);
     if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); dropSavedRun(); }
     else if (game.shop) showShop();
     else if (game.pendingLevels || game.pendingChests) {

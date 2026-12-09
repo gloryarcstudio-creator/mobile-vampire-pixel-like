@@ -438,6 +438,13 @@ function createAudio() {
     tone(240, 120, 0.06, 'triangle', 0.008 + 0.02 * k, 0.01);
   }
 
+  function heartbeat(k) {   // low health: lub-dub, a dull thump and a softer one, louder as health falls
+    if (!ctx || !on) return;
+    tone(64, 40, 0.16, 'sine', 0.12 + 0.1 * k);
+    tone(120, 60, 0.05, 'triangle', 0.015 + 0.015 * k);
+    tone(58, 38, 0.14, 'sine', 0.07 + 0.06 * k, 0.17);
+  }
+
   function toggle() {
     on = !on;
     try { localStorage.setItem('sr_sound', on ? '1' : '0'); } catch (_) {}
@@ -477,6 +484,6 @@ function createAudio() {
     rumble(ms);
   }
 
-  return { unlock, play, footfall, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; },
+  return { unlock, play, footfall, heartbeat, toggle, toggleMusic, toggleVibe, music, pauseMusic, buzz, canVibe, renderTrack, get track() { return track; },
     get on() { return on; }, get musicOn() { return musicOn; }, get vibeOn() { return vibeOn; } };
 }

@@ -1585,6 +1585,34 @@ const META = {
   // (a level-up card left open would pause the run, so take it and keep new ones from coming)
   if (await game(() => !!document.querySelector('.card[data-i="0"]'))) { await p.tap('.card[data-i="0"]'); await wait(300); }
   await game(() => { const g = window.__sr.game; g.pendingLevels = 0; g.pendingChests = 0; g.gems.length = 0; g.pickups.length = 0; });
+  // low health (here, at the run's end: these seconds of play would shift the timed checks above): below 30% the heart beats, quicker as health falls, and dark red throbs in from the edges; healed, it stops and drains away
+  const heart = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, r = S.renderer, wait = ms => new Promise(res => setTimeout(res, ms));
+    const keep = { god: g.god, regen: g.stats.regen, iframes: h.iframes, hp: h.hp }, log = [], peaks = [], bt = r.beat;
+    const cv = document.getElementById('screen'), corners = () => {   // how much redder than green the four corners of the field are
+      const c = cv.getContext('2d'), w = cv.width, hh = cv.height; let sum = 0, n = 0;
+      for (const [x, y] of [[0, 0], [w - 8, 0], [0, hh - 8], [w - 8, hh - 8]]) {
+        const d = c.getImageData(x, y, 8, 8).data;
+        for (let i = 0; i < d.length; i += 4) { sum += d[i] - d[i + 1]; n++; }
+      }
+      return Math.round(sum / n);
+    };
+    const most = async () => { let m = -999; for (let i = 0; i < 4; i++) { m = Math.max(m, corners()); await wait(90); } return m; };
+    r.beat = () => { log.push(performance.now()); bt(); setTimeout(() => peaks.push(corners()), 60); };   // just after the throb
+    const xn = g.xpNext; g.xpNext = 1e9;   // no level-up opens cards (they would stop the heart: it beats only in play)
+    h.iframes = 1e9; await wait(300);   // no blow lands, so no hurt tint reddens the screen
+    const calm = await most();
+    g.god = false; g.stats.regen = 0; h.hp = h.maxHp * 0.25;
+    await wait(2100); const slow = log.length, red = Math.max(...peaks.slice(1), -999);
+    h.hp = h.maxHp * 0.05; await wait(2100); const fast = log.length - slow;
+    h.hp = h.maxHp; await wait(1300); const after = log.length - slow - fast, healed = await most();
+    r.beat = bt; g.god = keep.god; g.stats.regen = keep.regen; h.iframes = keep.iframes; h.hp = keep.hp; g.xpNext = xn;
+    const gap = (a, b) => Math.round(log[b] - log[a]);
+    return { slow, fast, after, slowGap: slow > 1 ? gap(0, 1) : 0, fastGap: fast > 1 ? gap(slow + fast - 2, slow + fast - 1) : 0, calm, red, healed, peaks };
+  });
+  check('мало здоровья: бьётся сердце, чаще ближе к смерти, края наливаются красным; вылечился, и всё стихло', heart.slow >= 2 && heart.fast >= 2
+    && heart.fastGap < heart.slowGap * 0.8 && heart.after === 0 && heart.red > heart.calm + 15 && heart.healed < heart.red - 15, JSON.stringify(heart));
+
   await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hero.hp = 0; });
   // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
