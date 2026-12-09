@@ -13,6 +13,10 @@ function buildSprite(pixels) {
 // edge arrows to finds left off screen: the arrow's colour per pickup kind (the sprite of the same name sits beside it)
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff' };
+// low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
+// two screens, gets an arrow ahead of every other find
+const POTION_ARROW = '#ff6f8e';
+const wantsPotion = s => !s.over && s.hero.hp < s.hero.maxHp * TIP_LOWHP;
 
 function createRenderer(canvas) {
   // The visible canvas IS the low-res buffer; CSS upscales it by an exact integer with
@@ -873,8 +877,17 @@ function createRenderer(canvas) {
       shadow(gx, gy + 6, 5);
       spr(name, 0, gx, gy + Math.round(Math.sin(s.t * 4 + g.x) * 1));
     }
+    const thirsty = wantsPotion(s);
     for (const p of s.pickups) {
       const px = X(p.x), py = Y(p.y);
+      if (p.kind === 'potion' && thirsty) {   // a rose throb and a small cross rising off it: health is lying here
+        glow(px, py, 24, 'rgba(255,90,130,A)', 0.55 + Math.sin(s.t * 6) * 0.18);
+        const k = (s.t * 0.9 + p.x * 0.013) % 1, cx = Math.round(px + Math.sin(k * 6.283) * 2), cy = Math.round(py - 9 - k * 10);
+        l.globalAlpha = Math.min(1, (1 - k) * 2.2);
+        l.fillStyle = '#3a0c1c'; l.fillRect(cx - 2, cy - 1, 5, 3); l.fillRect(cx - 1, cy - 2, 3, 5);
+        l.fillStyle = '#ff9db4'; l.fillRect(cx - 1, cy, 3, 1); l.fillRect(cx, cy - 1, 1, 3);
+        l.globalAlpha = 1;
+      }
       if (p.kind === 'chest') glow(px, py, 22, 'rgba(255,210,90,A)', 0.35 + Math.sin(s.t * 4) * 0.1);
       if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
       if (p.kind === 'scroll') glow(px, py, 18, 'rgba(150,200,255,A)', 0.4 + Math.sin(s.t * 7) * 0.15);
@@ -2504,12 +2517,19 @@ function createRenderer(canvas) {
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
-      const h = s.hero, near = Math.max(W, H) * 2, far = [];
+      const h = s.hero, near = Math.max(W, H) * 2, far = [], thirsty = wantsPotion(s);
+      let potion = null;
       for (const p of s.pickups) {
+        if (p.kind === 'potion' && thirsty) {   // only the nearest potion, and only when it is off screen
+          const d = Math.hypot(X(p.x) - X(h.x), Y(p.y) - Y(h.y)), bx = X(p.x), by = Y(p.y);
+          if (d < near && (bx < 0 || by < top || bx > W || by > H) && (!potion || d < potion.d)) potion = { p, col: POTION_ARROW, d };
+          continue;
+        }
         const col = FIND_ARROW[p.kind]; if (!col) continue;
         const d = Math.hypot(X(p.x) - X(h.x), Y(p.y) - Y(h.y));
         if (p.kind === 'chest' || p.kind === 'starshard' || d < near) far.push({ p, col, d: p.kind === 'starshard' ? d - 2e6 : p.kind === 'chest' ? d - 1e6 : d });   // the shard, then chests
       }
+      if (potion) far.push({ ...potion, d: potion.d - 3e6 });   // health first, even before the star's shard
       far.sort((a, b) => a.d - b.d);
       let chests = 0, shown = 0;
       for (const { p, col } of far) {
