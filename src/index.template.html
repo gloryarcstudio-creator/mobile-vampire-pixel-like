@@ -31,6 +31,23 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 .slot.p{box-shadow:inset 0 0 0 1px var(--violet)}
 .slot img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
 .slot i{position:absolute;right:-3px;bottom:-4px;font:7px/1 "Press Start 2P",monospace;font-style:normal;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
+/* the slots answer a pick: a new one drops in, a levelled one flashes and its number jumps; a weapon or item at its top level
+   wears a gold chip, an evolved weapon a violet one; a weapon a chest would evolve right now glows violet */
+.slot.max i,.slot.evo i{padding:1px 1px 0;color:var(--edge);background:var(--gold);text-shadow:none;box-shadow:1px 1px 0 var(--edge)}
+.slot.evo{box-shadow:inset 0 0 0 1px #c9a2ff}
+.slot.evo i{color:#fff;background:var(--violet)}
+.slot.ready{animation:evoReady 1s steps(5) infinite alternate}
+.slot.new{animation:slotNew .5s steps(5)}
+.slot.new.evo{animation:slotEvo .7s steps(7)}
+.slot.up{animation:slotUp .45s steps(5)}
+.slot.up.ready{animation:slotUp .45s steps(5),evoReady 1s steps(5) .45s infinite alternate}
+.slot.up i{animation:slotLv .45s steps(5)}
+@keyframes slotNew{0%{transform:scale(.3);opacity:0}40%{transform:scale(1.25);opacity:1;box-shadow:inset 0 0 0 1px #fff,0 0 10px 3px var(--gold)}100%{transform:none}}
+@keyframes slotEvo{0%{transform:scale(.3);opacity:0}40%{transform:scale(1.3);opacity:1;box-shadow:inset 0 0 0 1px #fff,0 0 12px 4px #b07cff}100%{transform:none}}
+@keyframes slotUp{0%{box-shadow:inset 0 0 0 2px #fff,0 0 10px 3px var(--gold)}}
+@keyframes slotLv{0%{transform:scale(1.8);color:#fff}100%{transform:none}}
+@keyframes evoReady{from{box-shadow:inset 0 0 0 1px #b07cff,0 0 0 1px rgba(176,124,255,.5),0 0 2px 0 rgba(176,124,255,.4)}to{box-shadow:inset 0 0 0 2px #e8d2ff,0 0 0 1px #b07cff,0 0 11px 4px rgba(176,124,255,.95)}}
+@media (prefers-reduced-motion:reduce){.slot.new,.slot.up,.slot.up i,.slot.ready{animation:none}.slot.ready{box-shadow:inset 0 0 0 2px #e8d2ff,0 0 0 1px #b07cff,0 0 8px 3px rgba(176,124,255,.9)}}
 #timer{font:16px/1 "Press Start 2P",monospace;color:var(--ink);text-shadow:2px 2px 0 var(--edge);padding-top:4px}
 .mid{display:flex;flex-direction:column;align-items:center;gap:5px}
 #nightk{font:8px/1 "Press Start 2P",monospace;color:#ff8a9a;text-shadow:1px 1px 0 var(--edge);white-space:nowrap}

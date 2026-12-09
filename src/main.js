@@ -216,7 +216,7 @@ function fallScale(dt) {
 let game = null;
 let demo = makeDemo();
 let acc = 0, last = performance.now();
-let shownBuild = -1;
+let shownBuild = -1, slotSeen = null;   // slotSeen: each slot's level when the row was last drawn (null: draw it plain)
 let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
@@ -336,7 +336,7 @@ function continueRun() {
   game = d.s; game.achRun = d.ach;
   game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
+  acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   $('banner').hidden = true;
   resetTips();
   $('hud').hidden = false;
@@ -402,7 +402,7 @@ function showHelp(back) {
     ['iBolt', 'Оружие бьёт само. Твоё дело уворачиваться и не давать толпе зажать тебя.'],
     ['iFeather', 'Рывок (кнопка внизу экрана, на компьютере пробел): короткий бросок, во время которого тебя не задеть. Он вырывает из корней и стряхивает клещей.'],
     ['gemBlue', 'Кристаллы дают опыт. На новом уровне выбери одно из трёх улучшений. Слотов 4 под оружие и 4 под предметы.'],
-    ['chest', 'Элита и стражи роняют сундуки. Оружие на максимуме и нужный предмет: сундук предложит эволюцию. Чего не хватает, видно на паузе во вкладке «Эволюции».'],
+    ['chest', 'Элита и стражи роняют сундуки. Оружие на максимуме и нужный предмет: сундук предложит эволюцию. Чего не хватает, видно на паузе во вкладке «Эволюции», а готовое к эволюции оружие мерцает фиолетовым в углу экрана.'],
     ['coin', 'Зелья лечат. Золото остаётся после забега: трать его в Святилище и на новых героев.'],
     ['lantern', 'Фонари разбиваются оружием или на бегу. Внутри зелье, золото, кристалл, компас, громовой свиток или ледяная печать.'],
     ['iSkull', 'С 8-й минуты сгущаются сумерки. В 15:00 приходит Владыка сумерек. Победи его, и рубеж выстоит.'],
@@ -851,7 +851,7 @@ function startGame(o) {
   game.achRun = []; game.seenBeasts = new Set();
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
+  acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   $('banner').hidden = true;
   resetTips();
   wantTip('move', 0.5);
@@ -1421,10 +1421,17 @@ function updateHud() {
   $('kills').textContent = g.kills < 1e5 ? g.kills : Math.floor(g.kills / 1000) + 'к';   // a deep night's six digits shrink to «123к»
   if (!coinsFlying.size) goldShown = g.gold;   // while coins fly the purse shows what it held before them
   $('gold').textContent = coinsFlying.size ? Math.min(goldShown, g.gold) : g.gold;
-  if (g.buildVersion !== shownBuild) {
-    shownBuild = g.buildVersion;
-    $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
-      Object.entries(g.passives).map(([id, lv]) => `<span class="slot p"><img src="${icon(PASSIVES[id].icon)}" alt=""><i>${lv}</i></span>`).join('');
+  if (g.buildVersion !== shownBuild) {   // the slots answer a pick: a new one drops in, a levelled one flashes; top level is a gold chip,
+    shownBuild = g.buildVersion;          // an evolved weapon a violet one, and a weapon a chest would evolve now glows violet
+    const was = slotSeen, seen = slotSeen = {}, ready = new Set(getEvolutions(g).map(e => e.from));
+    const slot = (key, ic, lv, max, cls) => {
+      seen[key] = lv;
+      const k = cls + (lv >= max ? ' max' : '') + (was && !(key in was) ? ' new' : was && was[key] < lv ? ' up' : '');
+      return `<span class="slot${k}" data-k="${key}"><img src="${icon(ic)}" alt=""><i>${lv}</i></span>`;
+    };
+    $('slots').innerHTML = g.weapons.map(w => { const W = WEAPONS[w.id];
+      return slot('w:' + w.id, W.icon, w.level, W.max || 99, W.evolved ? ' evo' : ready.has(w.id) ? ' ready' : ''); }).join('') +
+      Object.entries(g.passives).map(([id, lv]) => slot('p:' + id, PASSIVES[id].icon, lv, PASSIVES[id].max || 99, ' p')).join('');
   }
   const dk = Math.max(0, g.dashCd || 0) / (g.dashMax || CONFIG.dash.cd);   // Рывок: the dark sweep shrinks as the dash comes back
   if (dk !== dashShown) { dashShown = dk; $('dashBtn').style.setProperty('--cd', (dk * 360).toFixed(0) + 'deg'); $('dashBtn').classList.toggle('ready', dk === 0); }

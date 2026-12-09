@@ -492,6 +492,23 @@ const META = {
   });
   check('верхняя строка: пять цифр побед и четыре цифры золота не налезают ни друг на друга, ни на часы, ни на паузу; шесть цифр сжимаются',
     hudRow.ok && hudRow.kills === '12345' && hudRow.big === '123к', JSON.stringify(hudRow));
+  // the slots answer a pick: a new one drops in, a levelled one flashes; top level wears a gold chip, an evolved weapon a violet one,
+  // and a weapon a chest would evolve now glows (checked on the spot with stand-in weapons: no real time passes)
+  const slots = await game(() => {
+    const g = window.__sr.game, keep = { w: g.weapons, p: g.passives }, cls = () => Object.fromEntries([...document.querySelectorAll('#slots .slot')]
+      .map(e => [e.dataset.k, ['new', 'up', 'max', 'ready', 'evo'].filter(c => e.classList.contains(c)).join('+') || '-']));
+    const draw = (w, p) => { g.weapons = w; g.passives = p; g.buildVersion++; updateHud(); return cls(); };
+    draw([{ id: 'bolt', level: 2 }], {});
+    const out = { same: draw([{ id: 'bolt', level: 2 }], {}) };
+    out.pick = draw([{ id: 'bolt', level: 3 }, { id: 'orbit', level: 1 }], {});
+    out.top = draw([{ id: 'bolt', level: 7 }, { id: 'orbit', level: 1 }], { tome: 1 });
+    out.reborn = draw([{ id: 'starfall', level: 1 }, { id: 'orbit', level: 1 }], { tome: 1 });
+    draw(keep.w, keep.p);
+    return out;
+  });
+  check('слоты отзываются на выбор: новый влетает, прокачанный вспыхивает, максимум на золотой плашке, готовое к эволюции мерцает, эволюция фиолетовая',
+    slots.same['w:bolt'] === '-' && slots.pick['w:bolt'] === 'up' && slots.pick['w:orbit'] === 'new' && slots.top['w:bolt'] === 'up+max+ready'
+    && slots.top['p:tome'] === 'new' && slots.reborn['w:starfall'] === 'new+max+evo' && slots.reborn['p:tome'] === '-', JSON.stringify(slots));
   // a picked coin flies up into the purse; the gold count waits for it, then jumps
   const purse = await game(async () => {
     const g = window.__sr.game, keep = g.gold, ev = g.events.splice(0), txt = () => document.getElementById('gold').textContent;
