@@ -278,9 +278,9 @@ function createRenderer(canvas) {
     ag.addColorStop(0, 'rgba(200,30,20,0)'); ag.addColorStop(0.6, 'rgba(200,30,20,0.2)'); ag.addColorStop(1, 'rgba(230,40,20,0.62)');
     av.fillStyle = ag; av.fillRect(0, 0, W, H);
     bloodVig = document.createElement('canvas'); bloodVig.width = W; bloodVig.height = H;   // low health: dark blood seeping in from the edges
-    const bv = bloodVig.getContext('2d'), bg = bv.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.55);
-    bg.addColorStop(0, 'rgba(110,0,24,0)'); bg.addColorStop(0.5, 'rgba(120,0,26,0.3)'); bg.addColorStop(1, 'rgba(150,4,30,0.8)');
-    bv.fillStyle = bg; bv.fillRect(0, 0, W, H);
+    const bv = bloodVig.getContext('2d'), bg = bv.createRadialGradient(0, 0, 0.6, 0, 0, 1.45);   // an ellipse the shape of the screen: every edge reddens alike
+    bg.addColorStop(0, 'rgba(110,0,24,0)'); bg.addColorStop(0.45, 'rgba(120,0,26,0.4)'); bg.addColorStop(1, 'rgba(150,4,30,0.85)');
+    bv.setTransform(W / 2, 0, 0, H / 2, W / 2, H / 2); bv.fillStyle = bg; bv.fillRect(-1, -1, 2, 2);
     whiteout = document.createElement('canvas'); whiteout.width = W; whiteout.height = H;   // Метель: snow haze closing in from the edges
     const wv = whiteout.getContext('2d'), wg = wv.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.55);
     wg.addColorStop(0, 'rgba(226,236,252,0)'); wg.addColorStop(0.55, 'rgba(226,236,252,0.35)'); wg.addColorStop(1, 'rgba(236,244,255,0.8)');
