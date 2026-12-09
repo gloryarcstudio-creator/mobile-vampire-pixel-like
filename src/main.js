@@ -632,6 +632,8 @@ function checkAch(popup) {
   if (popup) { fresh.forEach(achToast); qf.forEach(questToast); }
 }
 
+// the touch joystick's settings only where there is a touch screen (a computer with a mouse has no use for them)
+const touchy = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 function showSettings(back) {
   openPanel(`
     <h2>Настройки</h2>
@@ -642,7 +644,7 @@ function showSettings(back) {
     </div>
     ${sfx.canVibe || input.padSeen ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
     <p class="bsec">Управление</p>
-    <div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>
+    ${touchy() ? `<div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>` : ''}
     ${optBtn('dashLeft')}
     <p class="bsec">Экран</p>
     <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
@@ -732,14 +734,17 @@ function showHeroes() {
   openPanel(`
     <h2>В бой</h2>
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
+    <div class="split"><div>
     <p class="lbl">Карта</p>
     <div class="maps">${maps}</div>
     <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}</span>${MAPS[meta.map].desc}</p>
     ${challengesOpen() ? `<p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
     <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
       `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div>` : ''}
+    </div><div>
     <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
+    </div></div>
     <button class="btn ghost" id="heroBack">Назад</button>
   `, 'shrine');
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => {

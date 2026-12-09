@@ -1487,6 +1487,25 @@ const META = {
   check('стрелки водят рамку: на итогах с «Ещё раз» на «В меню», в меню на «В бой», Enter жмёт, Esc назад, касание прячет рамку',
     ka.hid === null && ka.first === 'againBtn' && ka.down === 'menuBtn' && ka.menu && ka.start === 'startBtn' && ka.heroes.h2 === 'В бой' && /pick/.test(ka.heroes.f) && ka.back && ka.off === null, JSON.stringify({ ...ka, why }));
 
+  // a computer screen (1480×720, a mouse): the run setup puts maps and heroes side by side and fits the screen, the
+  // shrine shows in three columns, and the touch joystick's settings are not offered
+  {
+    const wctx = await browser.newContext({ viewport: { width: 1480, height: 720 } }), wp = await wctx.newPage();
+    wp.on('pageerror', e => errors.push(e.message));
+    await wp.goto(PAGE); await wp.evaluate(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify({ ...meta, tipsOff: true })); }, META);
+    await wp.reload(); await wp.waitForTimeout(400);
+    const cols = sel => wp.evaluate(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : 0; }, sel);
+    await wp.click('#startBtn'); await wp.waitForTimeout(250);
+    const setup = { split: await cols('.split'), maps: await cols('.split .maps'), h: await wp.evaluate(() => document.getElementById('panel').offsetHeight) };
+    await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
+    await wp.click('#shrineBtn'); await wp.waitForTimeout(250); setup.shrine = await cols('.slist');
+    await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
+    await wp.click('#setBtn'); await wp.waitForTimeout(250);
+    setup.joy = await wp.evaluate(() => !!document.querySelector('[data-opt="joy"]')); setup.dash = await wp.evaluate(() => !!document.querySelector('[data-opt="dashLeft"]'));
+    check('на экране компьютера: «В бой» в две колонки и помещается, Святилище в три, без настроек джойстика',
+      setup.split === 2 && setup.maps === 4 && setup.h <= 720 && setup.shrine === 3 && !setup.joy && setup.dash, JSON.stringify(setup));
+    await wctx.close();
+  }
   check('нет ошибок в консоли', !errors.length, errors.slice(0, 3).join(' | '));
   await browser.close();
   console.log(failed ? `\nНе прошло проверок: ${failed}` : '\nВсе проверки прошли');
