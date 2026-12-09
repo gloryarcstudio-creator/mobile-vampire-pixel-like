@@ -1752,7 +1752,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
       if (e.ward <= 0) { e.ward = 0; addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.4, c: '#9cc8ff', t: 0, life: 0.45 }); s.events.push('wardbreak'); }
     }
   }
-  e.hp -= dmg; e.flash = 0.1;
+  e.hp -= dmg;
+  if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
   addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push('hit');
@@ -2124,6 +2125,7 @@ function weaponSystem(s, dt) {
         if (w.tick > 0) break;
         w.tick = Math.max(0.15, ws.tick);
         let burned = 0;
+        s.softHit = true;
         forEnemiesNear(s, h.x, h.y, w.radius, e => {
           const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
           damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, 25);
@@ -2131,6 +2133,7 @@ function weaponSystem(s, dt) {
           burned++;
           if (ws.burn && !e.dead) { e.burnT = ws.burn; e.burnDmg = ws.dmg * BURN.k; e.burnSrc = w.id; }   // set alight
         });
+        s.softHit = false;
         if (ws.heal && burned) h.hp = Math.min(h.maxHp, h.hp + ws.heal);
         break;
       }
@@ -2400,10 +2403,10 @@ function burnSystem(s, dt) {
     e.burnT -= dt;
     if (e.under || (e.burnAcc = (e.burnAcc || 0) + dt) < BURN.every) continue;   // a worm under the ash is out of reach
     e.burnAcc -= BURN.every;
-    s.dmgSrc = e.burnSrc || null;
+    s.dmgSrc = e.burnSrc || null; s.softHit = true;
     damageEnemy(s, e, e.burnDmg, 0, 0, 0);
   }
-  s.dmgSrc = null;
+  s.dmgSrc = null; s.softHit = false;
 }
 
 // Языки пламени: every `every` s (Песочные часы shorten it) the holy flame lashes `flares` tongues at the foes nearest

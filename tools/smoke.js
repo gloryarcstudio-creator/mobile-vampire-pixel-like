@@ -1245,10 +1245,11 @@ const META = {
     b.x = h.x + g.view.w * 0.3; await wait(300); const growl = log.shakes.filter(a => a >= 3).length - quakeOut;
     await wait(900); const stepsIn = log.steps - stepsOut;
     b.dead = true; g.boss = keep; r.thump = th; r.shake = sh;
-    const ban = () => document.getElementById('banner').textContent, finds = g.pickups.splice(0);   // no real find picked up meanwhile puts its own banner up
+    // no real banner may take the waiting slot meanwhile: no find to pick up, and no kills (a kill can drop a compass right by him)
+    const ban = () => document.getElementById('banner').textContent, finds = g.pickups.splice(0), arms = g.weapons.splice(0);
     showBanner('Пробудился Каменный страж', 'boss'); showBanner('Звёздный осколок погас', '');
     const held = ban(); await wait(1700); const later = ban();
-    document.getElementById('banner').hidden = true; g.pickups.push(...finds);
+    document.getElementById('banner').hidden = true; g.pickups.push(...finds); g.weapons.push(...arms);
     return { stepsOut, quakeOut, growl, stepsIn, held, later };
   });
   // an elite falls at its own size (chunks as big as it was drawn) and its crown pops off in its gift's colour
@@ -1741,6 +1742,26 @@ const META = {
     return { calm, waking };
   });
   check('поющий лик просыпается: линия, откуда пойдёт песня, видна и поверх толпы', song.waking - song.calm > 120, JSON.stringify(song));
+  // a crowd standing in the holy flame: its ticks and burns wash the foes pale instead of flashing them white, so the
+  // ring round the hero doesn't pulse into a white cloud (before: about half the box went white every quarter second)
+  const flame = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
+    const white = () => { const d = c.getContext('2d').getImageData(Math.round(c.width / 2 - 45), Math.round(c.height / 2 - 45), 90, 90).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 245 && d[i + 1] > 245 && d[i + 2] > 245) n++; return n; };
+    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext, ifr = h.iframes; g.spawnAcc = -1e9; g.xpNext = 1e9; h.iframes = 1e9; for (const e of g.enemies) e.dead = true;
+    g.weapons.length = 0; addWeapon(g, 'aura'); const w = g.weapons[0]; w.level = 5; w.st = weaponStats('aura', 5, 0);
+    const hx = h.x, hy = h.y, crowd = [], at = [];
+    for (let i = 0; i < 22; i++) { const a = i * 2.399, r = 13 + (i % 4) * 6; at.push([hx + Math.cos(a) * r, hy + Math.sin(a) * r * 0.8]); }
+    at.forEach(([x, y], i) => { const e = S.spawnEnemy(g, i % 3 ? 'skeleton' : 'troll', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e7; crowd.push(e); });
+    let run = true; const pin = () => { if (!run) return; h.x = hx; h.y = hy; crowd.forEach((e, i) => { [e.x, e.y] = at[i]; e.kbx = e.kby = 0; }); requestAnimationFrame(pin); }; pin();
+    await sleep(900);
+    const ws = []; let soft = 0, hard = 0;
+    for (let i = 0; i < 25; i++) { ws.push(white()); for (const e of crowd) if (e.flash > 0) e.soft ? soft++ : hard++; await sleep(40); }
+    run = false; for (const e of crowd) e.dead = true;
+    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; g.xpNext = xn; h.iframes = ifr;
+    return { min: Math.min(...ws), max: Math.max(...ws), soft, hard };
+  });
+  check('толпа в святом пламени бледнеет от тиков, а не вспыхивает белым облаком', flame.soft > 20 && flame.hard === 0 && flame.max - flame.min < 1200, JSON.stringify(flame));
   // a crowd in front of the hero hides him: then he shows through it with a warm ring round him (and his health bar on top); alone again, it fades
   const xray = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
