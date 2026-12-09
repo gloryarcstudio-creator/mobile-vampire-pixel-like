@@ -3395,7 +3395,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -3417,6 +3417,11 @@ function checkAchievements(s, meta) {
 function beastsKnown(meta, s) {
   const b = (meta && meta.beasts) || {}, run = (s && s.killsBy) || {};
   return Object.keys(ENEMIES).filter(id => b[id] || run[id]);
+}
+// Очевидец: the map events and elite gifts met over all runs (main counts both in sr_meta the moment they first come)
+function witnessed(meta) {
+  const ev = (meta && meta.evs) || {}, gf = (meta && meta.gifts) || {};
+  return Object.keys(ev).filter(id => ev[id] > 0).length + Object.keys(CONFIG.elite.traits).filter(id => gf[id] > 0).length;
 }
 // ---------- Оружейная: weapons held and evolutions made over all runs ----------
 // ids held this run; an evolution counts its base weapon too

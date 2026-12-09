@@ -1507,6 +1507,7 @@ const ACHIEVEMENTS = {
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
   wonDark:   { name: 'Свет во тьме',     text: 'Победи Владыку в испытании «Безлунье»',  stat: 'wonDark',    goal: 1,    gold: 200 },
   wonLone:   { name: 'Одним клинком',    text: 'Победи Владыку в испытании «Аскет»',     stat: 'wonLone',    goal: 1,    gold: 250 },
+  wonPowder: { name: 'Сапёр',            text: 'Победи Владыку в испытании «Пороховая ночь»', stat: 'wonPowder', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -1530,6 +1531,8 @@ const ACHIEVEMENTS = {
   // dodges makes ~20 a run and 150 in 3 of 64; one that steps aside ~40, 150 in 11 of 64 (late runs, the Lord's rings)
   windEars:  { name: 'Ветер в ушах',     text: 'Уйди от 150 выстрелов за один забег: пусть пролетят впритирку и мимо', stat: 'dodges', goal: 150, gold: 120 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
+  // the bestiary's two other sections over all runs: each map's own event (one a map) and every elite gift
+  witness:   { name: 'Очевидец',         text: 'Открой в бестиарии все события карт и все дары элиты', stat: 'witnessed', goal: Object.keys(MAPS).length + Object.keys(CONFIG.elite.traits).length, gold: 200 },
 };
 
 // Challenges: optional run modifiers for experienced players. Each adds `gold` to the run's gold
@@ -8450,7 +8453,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -8472,6 +8475,11 @@ function checkAchievements(s, meta) {
 function beastsKnown(meta, s) {
   const b = (meta && meta.beasts) || {}, run = (s && s.killsBy) || {};
   return Object.keys(ENEMIES).filter(id => b[id] || run[id]);
+}
+// Очевидец: the map events and elite gifts met over all runs (main counts both in sr_meta the moment they first come)
+function witnessed(meta) {
+  const ev = (meta && meta.evs) || {}, gf = (meta && meta.gifts) || {};
+  return Object.keys(ev).filter(id => ev[id] > 0).length + Object.keys(CONFIG.elite.traits).filter(id => gf[id] > 0).length;
 }
 // ---------- Оружейная: weapons held and evolutions made over all runs ----------
 // ids held this run; an evolution counts its base weapon too
@@ -12934,15 +12942,15 @@ function showQuests(back) {
 // goals that add up across runs show how far along they are
 const ACH_SO_FAR = {
   beasts: () => beastsKnown(meta).length, evoKinds: () => evolutionsKnown(meta).length,
-  heroesWon: () => heroesWon(meta), magpies: () => (meta.beasts && meta.beasts.magpie) || 0,
+  heroesWon: () => heroesWon(meta), magpies: () => (meta.beasts && meta.beasts.magpie) || 0, witnessed: () => witnessed(meta),
 };
 // the achievements screen in groups, each goal with a picture of what it is about: an item, a map (a chip of its
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'alarmReap', 'tideDry', 'windGems']],
-  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'headFirst', 'offKey', 'windEars', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'daily3']],
+  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'headFirst', 'offKey', 'windEars', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -12951,7 +12959,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', daily3: 'iDaily',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -12970,6 +12978,7 @@ const mapChip = id => (ICONS['%' + id] ||= renderer.mapPreviewURL(id, 2, [51, 26
 function achPic(id) {
   const p = ACH_PIC[id] || 'iTrophy';
   return p.startsWith('m:') && MAPS[p.slice(2)] ? `<img class="mp" src="${mapChip(p.slice(2))}" alt="">`
+    : p.startsWith('g:') ? `<img src="${giftPic(p.slice(2))}" alt="">`   // an elite gift's crown and sign
     : p.startsWith('s:') ? `<img src="${spritePic(p.slice(2))}" alt="">` : `<img src="${icon(p)}" alt="">`;
 }
 function showAchievements(back) {

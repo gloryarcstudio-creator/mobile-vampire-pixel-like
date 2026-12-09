@@ -108,6 +108,15 @@ const META = {
   check('достижения: четыре раздела, у каждой цели своя картинка, полученные отмечены',
     achScr.rows === achTotal && achScr.secs.length === 4 && achScr.secs.reduce((a, b) => a + b, 0) === achTotal && achScr.pics >= 30 && achScr.loaded
       && achScr.chips === 6 && achScr.done === 'survive5,win' && new RegExp('Получено 2 из ' + achTotal).test(achScr.sub), JSON.stringify({ achTotal, ...achScr }));
+  // «Очевидец» adds up the bestiary's map events and elite gifts (META knows one of each); «Сапёр» comes with a win in Пороховая ночь
+  const achNew = await game(() => {
+    const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
+    const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
+    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, alarm: 1, cavein: 1, funnel: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
+    return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
+  });
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 13' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   await p.tap('#achBack'); await wait(200);
   // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
   const beastScroll = await game(async () => {

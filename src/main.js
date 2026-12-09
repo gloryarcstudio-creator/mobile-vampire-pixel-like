@@ -491,15 +491,15 @@ function showQuests(back) {
 // goals that add up across runs show how far along they are
 const ACH_SO_FAR = {
   beasts: () => beastsKnown(meta).length, evoKinds: () => evolutionsKnown(meta).length,
-  heroesWon: () => heroesWon(meta), magpies: () => (meta.beasts && meta.beasts.magpie) || 0,
+  heroesWon: () => heroesWon(meta), magpies: () => (meta.beasts && meta.beasts.magpie) || 0, witnessed: () => witnessed(meta),
 };
 // the achievements screen in groups, each goal with a picture of what it is about: an item, a map (a chip of its
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'alarmReap', 'tideDry', 'windGems']],
-  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'headFirst', 'offKey', 'windEars', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'daily3']],
+  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'headFirst', 'offKey', 'windEars', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -508,7 +508,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', daily3: 'iDaily',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -527,6 +527,7 @@ const mapChip = id => (ICONS['%' + id] ||= renderer.mapPreviewURL(id, 2, [51, 26
 function achPic(id) {
   const p = ACH_PIC[id] || 'iTrophy';
   return p.startsWith('m:') && MAPS[p.slice(2)] ? `<img class="mp" src="${mapChip(p.slice(2))}" alt="">`
+    : p.startsWith('g:') ? `<img src="${giftPic(p.slice(2))}" alt="">`   // an elite gift's crown and sign
     : p.startsWith('s:') ? `<img src="${spritePic(p.slice(2))}" alt="">` : `<img src="${icon(p)}" alt="">`;
 }
 function showAchievements(back) {
