@@ -497,6 +497,11 @@ function createAudio() {
     propbreak: [90, () => { tone(900, 300, 0.08, 'square', 0.03); tone(1500, 700, 0.06, 'triangle', 0.025, 0.03); }],
     scroll:  [500, () => { tone(1600, 90, 0.35, 'sawtooth', 0.05); tone(120, 40, 0.5, 'square', 0.05, 0.05); }],
     freeze:  [500, () => { [1760, 1318, 1568, 2093].forEach((f, i) => tone(f, f * 1.02, 0.25, 'sine', 0.035, i * 0.06)); }],
+    drum:    [500, () => {   // Боевой барабан: a roll that quickens, a boom and a bright chord
+      [0, 0.09, 0.16, 0.22, 0.27, 0.31].forEach((d, i) => { tone(150, 60, 0.09, 'sine', 0.02 + i * 0.004, d); tone(420, 200, 0.03, 'triangle', 0.008, d); });
+      tone(110, 40, 0.4, 'sine', 0.05, 0.38); tone(220, 70, 0.22, 'square', 0.016, 0.38);
+      [392, 523, 659].forEach((f, i) => tone(f, f, 0.3, 'triangle', 0.018, 0.4 + i * 0.03)); }],
+    drumend: [500, () => { tone(130, 50, 0.2, 'sine', 0.035); tone(90, 40, 0.3, 'sine', 0.03, 0.18); }],   // and its beat dies away
     latch:   [250, () => { tone(320, 180, 0.08, 'square', 0.02); tone(90, 70, 0.12, 'sine', 0.03, 0.03); }],   // a tick takes hold: a wet little click
     tickout: [400, () => { [0, 0.04, 0.08].forEach((d, i) => tone(2600 - i * 300, 1800, 0.03, 'square', 0.008, d)); tone(700, 1100, 0.05, 'square', 0.012, 0.1); }],   // ticks spring out of the grass
     shake:   [300, () => { tone(500, 900, 0.1, 'triangle', 0.025); tone(260, 120, 0.15, 'square', 0.015, 0.05); }],   // shaken off
@@ -603,7 +608,7 @@ function createAudio() {
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns']);
   const WOBBLE = { hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
-    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, scroll: 450, revive: 600, omen: 600, vowkept: 600,
+    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;

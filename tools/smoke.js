@@ -1442,6 +1442,27 @@ const META = {
   check('страж на подходе: шаги слышны из-за края, у края рычит; его баннер не сбивает мелкий', guardWalk.stepsOut >= 1
     && guardWalk.growl >= 1 && guardWalk.stepsIn <= 1 && /Пробудился/.test(guardWalk.held) && /осколок/.test(guardWalk.later), JSON.stringify(guardWalk));
 
+  // Боевой барабан, a find in the lanterns: for 8 s every weapon's clock runs one and a half times as fast; a second drum
+  // starts the count again rather than adding to it (own states, off screen)
+  const drum = await game(() => {
+    const S = window.__sr, run = on => {
+      const g = createGame(7, {}), h = g.hero, step = n => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9;
+      if (on) g.pickups.push({ kind: 'drum', x: h.x, y: h.y });
+      step(1); const got = g.events.includes('drum'), t0 = g.drumT; g.events.length = 0;
+      const w = g.weapons[0]; w.cd = 5; step(60); const cd = w.cd;
+      if (on) { g.pickups.push({ kind: 'drum', x: h.x, y: h.y }); step(1); }
+      const again = g.drumT; let end = 0;
+      for (let i = 0; i < 60 * 9 && !end; i++) { step(1); if (g.events.includes('drumend')) end = g.t; g.events.length = 0; }
+      return { got, t0: +t0.toFixed(2), cd: +cd.toFixed(2), again: +again.toFixed(2), end: +end.toFixed(1) };
+    };
+    const g = createGame(3, {}), h = g.hero; g.rng = () => 0.95; propFind(g, h.x + 90, h.y);
+    return { on: run(true), off: run(false), lantern: g.pickups.map(p => p.kind).join(), sprite: window.__sr.renderer.sprite('drum', 0).width };
+  });
+  check('Боевой барабан из фонаря: 8 секунд оружие в полтора раза быстрее, новый барабан не копится, а начинает счёт заново',
+    drum.on.got && drum.on.t0 > 7.9 && Math.abs(drum.on.cd - 3.5) < 0.03 && Math.abs(drum.off.cd - 4) < 0.03 && drum.on.again > 7.9 && drum.on.again <= 8
+      && drum.on.end > 8.9 && drum.on.end < 9.2 && !drum.off.got && !drum.off.end && drum.lantern === 'drum' && drum.sprite > 10, JSON.stringify(drum));
+
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
     window.__herdArms = g.weapons.splice(0);   // no blow knocks the slimes off the lane before the stags come

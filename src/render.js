@@ -14,7 +14,8 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a' };
+const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
 // two screens, gets an arrow ahead of every other find
 const POTION_ARROW = '#ff6f8e';
@@ -907,6 +908,7 @@ function createRenderer(canvas) {
       if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
       if (p.kind === 'scroll') glow(px, py, 18, 'rgba(150,200,255,A)', 0.4 + Math.sin(s.t * 7) * 0.15);
       if (p.kind === 'freeze') glow(px, py, 18, 'rgba(190,235,255,A)', 0.45 + Math.sin(s.t * 4) * 0.15);
+      if (p.kind === 'drum') glow(px, py, 18, 'rgba(255,150,70,A)', 0.3 + Math.pow(1 - (s.t % DRUM_BEAT) / DRUM_BEAT, 2) * 0.3);
       if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
         const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
         l.globalCompositeOperation = 'lighter';
@@ -1460,6 +1462,12 @@ function createRenderer(canvas) {
           glow(sx, sy + 10, 12, 'rgba(150,210,255,A)', 0.5);
           l.fillStyle = '#e6f6ff';
           for (let k = 0; k < 3; k++) l.fillRect(Math.round(sx - 6 + ((s.t * 20 + k * 5) % 12)), Math.round(sy + 6 + ((k * 7 + Math.floor(s.t * 8)) % 6)), 1, 1);
+        }
+        if (s.drumT > 0 && !blink) {   // Боевой барабан: a warm beat rings out from the hero's feet, fading in its last second
+          const k = Math.min(1, s.drumT), q = (s.t % DRUM_BEAT) / DRUM_BEAT, rr = 6 + q * 12;
+          glow(sx, sy + 6, 18, 'rgba(255,140,60,A)', (0.3 + 0.35 * (1 - q)) * k);
+          l.strokeStyle = `rgba(255,190,90,${(0.95 * (1 - q) * k).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, sy + 11, rr, rr * 0.35, 0, 0, Math.PI * 2); l.stroke();
         }
         heroBar(h, sx, sy);
         seenHero = { fr, sx, sy, blink };
@@ -2559,6 +2567,11 @@ function createRenderer(canvas) {
       const k = Math.min(1, s.freezeT / 0.6);
       l.fillStyle = `rgba(170,225,255,${(0.1 * k).toFixed(3)})`; l.fillRect(0, 0, W, H);
       l.fillStyle = `rgba(220,245,255,${(0.35 * k).toFixed(3)})`;
+      l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
+    }
+    if (s.drumT > 0) {   // Боевой барабан: warm edges throb to the beat while the weapons run fast (steady with flashes off)
+      const k = Math.min(1, s.drumT), q = 1 - (s.t % DRUM_BEAT) / DRUM_BEAT;
+      l.fillStyle = `rgba(255,150,60,${((opt.flash ? 0.12 + 0.3 * q * q : 0.2) * k).toFixed(3)})`;
       l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
     }
     if (opt.flash) for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }

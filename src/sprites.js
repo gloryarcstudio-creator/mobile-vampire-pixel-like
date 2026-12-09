@@ -3077,6 +3077,18 @@ function mkScroll() {
   PF.box(p, 6, 9.5, 3, 2.2, R.red, { r: 0.8 });
   return PF.outline(p);
 }
+// Боевой барабан: a little red war drum, gold hoops, a zigzag cord, two sticks crossed over its head
+function mkDrum() {
+  const p = PF.create(15, 15);
+  PF.box(p, 2, 6, 11, 7, ['#40091a', '#6e1424', '#a52a30', '#cc3434'], { r: 0.6 });
+  PF.ellipse(p, 7.5, 12.4, 5.4, 1.4, R.gold, { rim: false });
+  PF.ellipse(p, 7.5, 6, 5.5, 2, R.gold, { rim: false });
+  PF.ellipse(p, 7.5, 5.8, 4.4, 1.3, ['#8a7556', '#d9c79e', '#f6ecd2'], { flat: 0.5, rim: false });
+  for (let x = 3; x <= 12; x++) PF.px(p, x, 8 + [0, 1, 2, 2, 1, 0][(x - 3) % 6] , x % 3 ? R.gold[2] : R.gold[3]);   // the cord, laced hoop to hoop
+  PF.line(p, 2, 1, 6, 5, R.wood[3]); PF.line(p, 13, 1, 9, 5, R.wood[3]);
+  PF.px(p, 2, 1, R.wood[4]); PF.px(p, 13, 1, R.wood[4]); PF.px(p, 3, 10, R.red[3]);
+  return PF.outline(p);
+}
 // Ледяная печать: a frozen seal with a snowflake
 function mkFreeze() {
   const p = PF.create(14, 14);
@@ -3259,6 +3271,7 @@ const SPRITES = {
   sickle:   { n: 1, make: mkSickle },
   sickleBig:{ n: 1, make: mkSickleBig },
   freeze:   { n: 1, make: mkFreeze },
+  drum:     { n: 1, make: mkDrum },
 };
 // Знамения: each omen is a round piece of night sky in a thin gold rim, with its sign on it
 const OMEN_SKY = ['#120c2c', '#1f1648', '#2e2266', '#43338c'];
