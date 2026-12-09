@@ -1382,7 +1382,7 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
         continue;
       }
-      const body = d.chain && !a.head ? 'crawlerSeg' : d.sprite;   // Жильный многоног: its parts behind the head
+      const body = d.chain && !a.head ? d.chain.part : d.sprite;   // Жильный многоног: its parts behind the head
       const sz = SP[body][0];
       const ice = frozen && !a.boss;
       if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
@@ -1514,6 +1514,9 @@ function createRenderer(canvas) {
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
       const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
       spr(heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body, a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, sx + jit, sy + bob - lift - raise - rear, flip, a.flash > 0 ? true : ice ? 'ice' : false, fade !== null ? fade : d.ghost ? 0.85 : undefined);
+      if (d.chain && a.head && !ice) {   // Жильный многоног: the head's eyes glow like its veins
+        l.globalCompositeOperation = 'lighter'; glow(sx + (flip ? -4 : 4), sy + 1, 5, 'rgba(86,216,226,A)', 0.3 + Math.sin(s.t * 7 + a.phase) * 0.1); l.globalCompositeOperation = 'source-over';
+      }
       if (rearing) {   // venom gathers on the raised sting
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -5 : 5), sy - rear - 6, 6, 'rgba(190,255,80,A)', 0.25 + 0.4 * (1 - a.stateT / d.sting.windup));
@@ -1779,6 +1782,7 @@ function createRenderer(canvas) {
             if (ed.watch && e.state && e.state !== 'leave' && !(e.restT > 0)) for (const q of [0.3, 0.55, 0.8])   // a sentry's light cone shows in the dark
               light(X(e.x) + e.cdx * ed.watch.len * PPU * q, Y(e.y) + 6 + e.cdy * ed.watch.len * PPU * q, ed.watch.len * PPU * Math.tan(ed.watch.cone) * q + 6, 0.55);
           }
+          else if (ed.chain) light(X(e.x), Y(e.y) - 1, e.head ? 16 : 9, e.head ? 0.6 : 0.3);   // Жильный многоног: its veins glow in the dark, the head's eyes most
           else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
           else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
         }

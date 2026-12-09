@@ -526,7 +526,7 @@ const ENEMIES = {
   // each part follows the one ahead (up to `catchup` × its speed). The head has `headHp` × health and bites full; a part bites
   // `bodyDmg` ×. A part whose front falls grows a head and hunts on its own: cut in the middle, it is two. `max` chains at once
   crawler:  { name: 'Жильный многоног', sprite: 'crawler', hp: 12,  speed: 27, dmg: 9,  r: 5,  xp: 1, from: 230, weight: 1.1,
-              chain: { n: 8, gap: 5.5, max: 2, weave: 0.7, weaveF: 2.4, catchup: 1.9, pull: 20, headHp: 2, bodyDmg: 0.6 } },
+              chain: { part: 'crawlerSeg', n: 8, gap: 5.5, max: 2, weave: 0.7, weaveF: 2.4, catchup: 1.9, pull: 20, headHp: 2, bodyDmg: 0.6 } },
   // Singing sands
   sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true, whirl: true },   // `whirl`: wobbles like a bat but stays on the sand, so a funnel takes it
   // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood

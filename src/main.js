@@ -471,14 +471,15 @@ function showChronicle(back) {
   $('chronBack').onclick = back;
 }
 function showBeast(id, back) {
-  const d = ENEMIES[id];
+  const d = ENEMIES[id], C = d.chain;
   const traits = [
-    ['Здоровье', d.hp], ['Урон', d.dmg || 'не кусается'], ['Скорость', speedWord(d.speed)],
+    ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
+    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', speedWord(d.speed)],
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
   ];
   openPanel(`
-    <div class="bhero"><img src="${beastPic(id, false, 96)}" alt=""></div>
+    <div class="bhero${C ? ' chain' : ''}">${C ? [3, 2, 1].map(f => `<img src="${renderer.iconURL(C.part, 4, f)}" alt="">`).join('') : ''}<img src="${beastPic(id, false, C ? 68 : 96)}" alt=""></div>
     <h2>${d.name}</h2>
     ${d.boss ? `<p class="sub">${d.final ? 'Владыка' : 'Страж'}</p>` : ''}
     <p class="lore">${LORE[id] || ''}</p>

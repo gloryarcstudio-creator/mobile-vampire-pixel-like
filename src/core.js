@@ -1158,7 +1158,7 @@ function crawlerAct(s, e, dt, dx, dy, spd, C, parts) {
   if (!L || L.dead) {
     if (e.lead != null) {
       e.lead = null; e.head = true; e.dmg /= C.bodyDmg; e.flash = 0.12;
-      addFx(s, { type: 'puff', x: e.x + e.cdx * 4, y: e.y, r: 4, t: 0, life: 0.35 });
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.2, c: '#56d8e2', t: 0, life: 0.35 });   // the veins flare as the new head wakes
       s.events.push('crawlcut');
     }
     e.head = true;
