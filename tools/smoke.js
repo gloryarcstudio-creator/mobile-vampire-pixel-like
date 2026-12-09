@@ -89,6 +89,17 @@ const META = {
   await p.tap('#questBtn'); await wait(200);
   check('поручения дня: кнопка в меню и панель', /0 из 3/.test(qbtn) && await game(() => document.querySelectorAll('.qrow').length === 3 && document.querySelectorAll('.qrow .afar').length === 3), qbtn);
   await p.tap('#questBack'); await wait(200);
+  // Достижения: in four groups, each goal with a picture of its own (a map chip, a foe, a find, an item), done ones lit
+  const achTotal = await game(() => +document.querySelector('#achBtn small').textContent.split('/')[1]);
+  await p.tap('#achBtn'); await wait(300);
+  const achScr = await game(() => { const rows = [...document.querySelectorAll('.arow')], imgs = rows.map(r => r.querySelector('img'));
+    return { rows: rows.length, secs: [...document.querySelectorAll('.asec span')].map(e => +e.textContent.split(' из ')[1]), pics: new Set(imgs.map(i => i.src)).size,
+      loaded: imgs.every(i => i.complete && i.naturalWidth > 0), chips: document.querySelectorAll('.arow img.mp').length,
+      done: rows.filter(r => r.classList.contains('done')).map(r => r.dataset.id).join(), sub: document.querySelector('.panel .sub').textContent }; });
+  check('достижения: четыре раздела, у каждой цели своя картинка, полученные отмечены',
+    achScr.rows === achTotal && achScr.secs.length === 4 && achScr.secs.reduce((a, b) => a + b, 0) === achTotal && achScr.pics >= 30 && achScr.loaded
+      && achScr.chips === 6 && achScr.done === 'survive5,win' && new RegExp('Получено 2 из ' + achTotal).test(achScr.sub), JSON.stringify({ achTotal, ...achScr }));
+  await p.tap('#achBack'); await wait(200);
   // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
   const beastScroll = await game(async () => {
     const pause = ms => new Promise(r => setTimeout(r, ms));

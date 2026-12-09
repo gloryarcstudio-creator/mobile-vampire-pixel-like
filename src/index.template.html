@@ -355,6 +355,15 @@ h2.dead{color:var(--red)}
 @media (min-width:1600px) and (min-height:900px){#hud{zoom:1.7}#toast img{width:52px;height:52px}#toast b{font-size:14px}#toast i{font-size:20px}}
 @keyframes toastIn{0%{opacity:0;transform:translate(-50%,-8px)}8%{opacity:1;transform:translateX(-50%)}85%{opacity:1}100%{opacity:0}}
 .arow:not(.done) img{filter:grayscale(1) brightness(.55)}
+/* pictures keep their own whole-number scale (a sprite, a map chip); a group's header spans the row */
+.arow{grid-template-columns:44px minmax(0,1fr) auto}
+.arow img{width:auto;height:auto;max-width:44px;max-height:44px;justify-self:center}
+.arow:not(.done) img{filter:grayscale(1) brightness(.85)}
+.arow img.mp{box-shadow:0 0 0 2px #4a3a7a}
+.arow.done img.mp{box-shadow:0 0 0 2px var(--gold2)}
+.bsec.asec{display:flex;justify-content:space-between;margin:10px 2px 2px}
+.bsec.asec:first-child{margin-top:0}
+.bsec.asec span{color:var(--gold2)}
 .arow:not(.done) .sinfo b{color:var(--ink)}
 .reward{font:9px/1 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap;padding:0 4px}
 .arow.done .reward{color:var(--teal)}

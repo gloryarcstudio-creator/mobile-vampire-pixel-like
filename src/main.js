@@ -485,18 +485,60 @@ const ACH_SO_FAR = {
   beasts: () => beastsKnown(meta).length, evoKinds: () => evolutionsKnown(meta).length,
   heroesWon: () => heroesWon(meta), magpies: () => (meta.beasts && meta.beasts.magpie) || 0,
 };
+// the achievements screen in groups, each goal with a picture of what it is about: an item, a map (a chip of its
+// postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
+const ACH_GROUPS = [
+  ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'alarmReap', 'tideDry', 'windGems']],
+  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'headFirst', 'offKey', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'daily3']],
+];
+const ACH_PIC = {
+  survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
+  level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
+  winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
+  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue',
+  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face',
+  elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', daily3: 'iDaily',
+};
+// a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
+function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
+  const key = '~' + sp + box;
+  if (ICONS[key]) return ICONS[key];
+  const c = renderer.sprite(sp, 0), w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return (ICONS[key] = icon('iTrophy'));
+  const tw = x1 - x0 + 1, th = y1 - y0 + 1, px = Math.max(1, Math.floor(box / Math.max(tw, th)));
+  const o = document.createElement('canvas'); o.width = tw * px; o.height = th * px;
+  const x = o.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, x0, y0, tw, th, 0, 0, o.width, o.height);
+  return (ICONS[key] = o.toDataURL());
+}
+const mapChip = id => (ICONS['%' + id] ||= renderer.mapPreviewURL(id, 2, [51, 26, 18, 18]));
+function achPic(id) {
+  const p = ACH_PIC[id] || 'iTrophy';
+  return p.startsWith('m:') && MAPS[p.slice(2)] ? `<img class="mp" src="${mapChip(p.slice(2))}" alt="">`
+    : p.startsWith('s:') ? `<img src="${spritePic(p.slice(2))}" alt="">` : `<img src="${icon(p)}" alt="">`;
+}
 function showAchievements(back) {
-  const rows = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
-    const done = meta.ach.includes(id), far = !done && ACH_SO_FAR[a.stat] ? Math.min(a.goal, ACH_SO_FAR[a.stat]()) : -1;
-    return `<div class="srow arow${done ? ' done' : ''}">
-      <img src="${icon('iTrophy')}" alt="">
+  const all = Object.keys(ACHIEVEMENTS), groups = ACH_GROUPS.map(([name, ids]) => [name, ids.filter(id => ACHIEVEMENTS[id])]);
+  const placed = new Set(groups.flatMap(g => g[1]));
+  groups[groups.length - 1][1].push(...all.filter(id => !placed.has(id)));
+  const row = id => {
+    const a = ACHIEVEMENTS[id], done = meta.ach.includes(id), far = !done && ACH_SO_FAR[a.stat] ? Math.min(a.goal, ACH_SO_FAR[a.stat]()) : -1;
+    return `<div class="srow arow${done ? ' done' : ''}" data-id="${id}">
+      ${achPic(id)}
       <div class="sinfo"><b>${a.name}</b><span>${a.text}</span>${far >= 0 ? `<i class="afar"><em style="width:${Math.round(100 * far / a.goal)}%"></em><u>${far} из ${a.goal}</u></i>` : ''}</div>
       <span class="reward">${done ? 'Есть' : '+' + a.gold}</span>
     </div>`;
-  }).join('');
+  };
+  const rows = groups.filter(g => g[1].length).map(([name, ids]) =>
+    `<p class="bsec asec">${name}<span>${ids.filter(id => meta.ach.includes(id)).length} из ${ids.length}</span></p>` + ids.map(row).join('')).join('');
+  const got = all.filter(id => meta.ach.includes(id)), left = all.filter(id => !meta.ach.includes(id)).reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0);
   openPanel(`
     <h2>Достижения</h2>
-    <p class="sub">Каждое приносит золото один раз</p>
+    <p class="sub">Получено ${got.length} из ${all.length}${left ? `. За остальные ещё ${fmtNum(left)} золота` : ''}</p>
     <div class="slist">${rows}</div>
     <button class="btn" id="achBack">Готово</button>
   `, 'shrine');

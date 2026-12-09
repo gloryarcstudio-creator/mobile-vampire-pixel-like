@@ -2541,10 +2541,12 @@ function createRenderer(canvas) {
   const spriteSize = name => ({ w: SP[name][0].w, h: SP[name][0].h });
 
   // little postcard of a map for the picker: its ground, a drift, decor and three locals
-  function mapPreviewURL(id, px = 2) {
-    const G = ground(id), w = 120, h = 52;
+  // `crop` [x, y, w, h]: only that part of the postcard (a map's chip on the achievements screen)
+  function mapPreviewURL(id, px = 2, crop = null) {
+    const G = ground(id), w = crop ? crop[2] : 120, h = crop ? crop[3] : 52;
     const c = document.createElement('canvas'); c.width = w * px; c.height = h * px;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.scale(px, px);
+    if (crop) x.translate(-crop[0], -crop[1]);
     x.drawImage(G.tile, 0, 0); x.drawImage(G.tile, 96, 0);
     const put = (name, fr, cx, cy) => { const sp = SP[name][fr]; x.drawImage(sp.n, Math.round(cx - sp.w / 2), Math.round(cy - sp.h / 2)); };
     put(G.look.patch, 1, 70, 34);
