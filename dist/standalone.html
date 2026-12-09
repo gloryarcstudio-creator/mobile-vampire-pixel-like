@@ -252,6 +252,9 @@ h2.dead{color:var(--red)}
 .panel.omen{box-shadow:inset 0 0 0 3px #6a32c8,inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45)}
 .panel.omen h2{color:#c99cff}
 .chint{grid-column:2/4;font-size:13px;color:var(--teal)}
+.cnow{grid-column:2/4;font-size:13px;color:var(--mute)}.cnow b{color:var(--gold);font-weight:normal}   /* an item card: this hero's stat now → after */
+.cards.four .cnow{font-size:12px}
+.ctext.cnow{font-size:15px;color:var(--ink)}.cards.four .ctext.cnow{font-size:14px}   /* the line in place of the text */
 .badge.price{display:flex;align-items:center;gap:5px;color:var(--gold);font-size:10px}
 .card .badge img{grid-row:auto;width:12px;height:12px;padding:0;background:none}
 .badge.price.short{color:#ff8a7a}
@@ -13178,7 +13181,7 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
         <img src="${icon(d.icon)}" alt="">
         <span class="cname">${d.name}</span>
         ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : c.kind === 'boon' ? 'boon' : ''}">${d.badge}</span>` : ''}
-        <span class="ctext">${d.text}</span>
+        ${statLine(c, d.text)}
         ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
     }).join('');
@@ -13377,6 +13380,36 @@ function evoList() {
   return `<p class="lbl">Оружие ${game.weapons.length} из ${wMax} · предметы ${pCount} из ${pMax}</p><ul class="evo">${rows}</ul>`;
 }
 // what the hero's stats add up to right now: shrine, hero, items and challenges together
+// what an item card changes for this hero, as the pause «Герой» tab counts it: «Скорость −12% → −2%» for the warden.
+// The after side runs the sim's own recalcStats on a copy with the item one level up, so hero, shrine, omen and challenge
+// bonuses and the caps all count. The feather (dash) has no single number and shows none. `swap`: the item's own text only
+// restates the number, so from its second level the card shows just the line, which keeps four cards on a small phone short
+const statPct = v => Math.abs(v) < 0.005 ? '0%' : (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
+const CARD_STAT = {
+  might: ['Урон', st => statPct(st.might * (game.dusk ? 1 + st.duskMight : 1) - 1), 'swap'],
+  speed: ['Скорость', st => statPct(st.speed - 1), 'swap'],
+  cd: ['Перезарядка', st => statPct(st.cd - 1), 'swap'],
+  maxHp: ['Здоровье', st => String(st.maxHp)],
+  magnet: ['Сбор', st => statPct(st.magnet - 1), 'swap'],
+  regen: ['Лечение', st => st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '0', 'swap'],
+  armor: ['Броня', st => String(st.armor), 'swap'],
+  area: ['Размер атак', st => statPct(st.area - 1), 'swap'],
+  amount: ['Снаряды', st => '+' + st.amount],
+  crit: ['Крит', st => Math.round(st.crit * 100) + '%', 'swap'],
+  dur: ['Длительность', st => statPct(st.dur - 1)],
+  luck: ['Удача', st => Math.min(100, Math.round(st.luck * 100)) + '%'],
+};
+function statLine(c, text) {
+  const row = c.kind === 'passive' && PASSIVES[c.id] && CARD_STAT[PASSIVES[c.id].stat], plain = `<span class="ctext">${text}</span>`;
+  if (!row) return plain;
+  const t = { ...game, passives: { ...game.passives, [c.id]: c.level }, hero: { ...game.hero } };
+  recalcStats(t);
+  const a = row[1](game.stats), b = row[1](t.stats);
+  if (a === b) return plain;
+  const line = `${row[0]} ${a} → <b>${b}</b>`;
+  return row[2] && c.level > 1 ? `<span class="ctext cnow">${line}</span>` : `${plain}<span class="cnow">${line}</span>`;
+}
+
 function heroStats() {
   const g = game, st = g.stats;
   const pct = v => Math.abs(v) < 0.005 ? '—' : (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';

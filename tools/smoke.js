@@ -260,6 +260,19 @@ const META = {
   await p.tap('.card[data-i="3"]'); await wait(300);
   check('Четырёхлистник: четыре карточки на выборе, и после переброса тоже', four.cards === 4 && four.offer === 4 && four2 === 4 && await game(() => !window.__sr.game.offer),
     JSON.stringify({ four, four2 }));
+  // item cards: this hero's number now → after (the sim's own recalcStats on a copy, the live stats untouched); an item whose text
+  // only restates the number shows just the line from its second level, a new one keeps its text, a weapon has no line
+  const sl = await game(() => {
+    const g = window.__sr.game, lv = id => (g.passives[id] || 0) + 1, before = JSON.stringify(g.stats), hp = g.hero.maxHp;
+    const pc = v => Math.abs(v) < 0.005 ? '0%' : (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%', sp = g.stats.speed - 1;
+    const r = { haste: statLine({ kind: 'passive', id: 'haste', level: lv('haste') }, 'T'), hasteLv: lv('haste'), want: `Скорость ${pc(sp)} → <b>${pc(sp + 0.1)}</b>`,
+      heart: statLine({ kind: 'passive', id: 'heart', level: lv('heart') }, 'T'), hp, axe: statLine({ kind: 'weapon', id: 'axe', level: 2 }, 'T') };
+    r.kept = JSON.stringify(g.stats) === before && g.hero.maxHp === hp;
+    return r;
+  });
+  check('карточка предмета: «было → станет» для этого героя, у оружия строки нет',
+    sl.haste.includes(sl.want) && sl.haste.includes('>T<') === (sl.hasteLv === 1) && sl.heart.includes(`Здоровье ${sl.hp} → <b>${sl.hp + 20}</b>`) && sl.heart.includes('>T<')
+    && sl.axe === '<span class="ctext">T</span>' && sl.kept, JSON.stringify(sl));
   // Сверх предела: with every weapon and item at its top the cards turn to boons, the bread keeps the last place
   await game(() => {
     const S = window.__sr, g = S.game, real = c => c.kind === 'weapon' || c.kind === 'passive';
