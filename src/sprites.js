@@ -3300,7 +3300,7 @@ Object.assign(ICON_MAKERS, {
 });
 
 // Сверх предела: a boon wears the icon of the item it grows, with a small gold four-point star in the upper right corner
-for (const [k, base] of [['iBoonMight', 'iMight'], ['iBoonHaste', 'iHaste'], ['iBoonTome', 'iTome'], ['iBoonHeart', 'iHeart'], ['iBoonArea', 'iArea'], ['iBoonCoin', 'iCoin']])
+for (const [k, base] of [['iBoonMight', 'iMight'], ['iBoonHaste', 'iHaste'], ['iBoonTome', 'iTome'], ['iBoonHeart', 'iHeart'], ['iBoonArea', 'iArea'], ['iBoonRegen', 'iRegen'], ['iBoonOwl', 'iOwl'], ['iBoonCoin', 'iCoin']])
   ICON_MAKERS[k] = p => {
     ICON_MAKERS[base](p);
     const star = PF.create(16, 16);

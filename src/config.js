@@ -763,6 +763,8 @@ const BOONS = {
   tempo:  { name: 'Ровное дыхание',  icon: 'iBoonTome',  stat: 'cd',     per: -0.02, max: 10, text: 'Оружие перезаряжается на 2% быстрее' },
   brawn:  { name: 'Закалённое тело', icon: 'iBoonHeart', stat: 'maxHp',  per: 6,    max: 20, text: '+6 к здоровью и лечит 6' },
   reach:  { name: 'Широкий замах',   icon: 'iBoonArea',  stat: 'area',   per: 0.03, max: 10, text: '+3% к размеру атак' },
+  spring: { name: 'Тихий родник',    icon: 'iBoonRegen', stat: 'regen',  per: 0.1,  max: 10, text: '+0.1 здоровья в секунду' },   // C84
+  knack:  { name: 'Зоркость',        icon: 'iBoonOwl',   stat: 'crit',   per: 0.02, max: 10, text: '+2% к шансу двойного удара' },
   purse:  { name: 'Горсть монет',    icon: 'iBoonCoin',  gold: 20,       text: '+20 золота' },
 };
 
