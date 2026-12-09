@@ -292,7 +292,7 @@ function showMenu() {
   ensureQuests();
   toasts.length = 0; $('toast').hidden = true;   // pop-ups left over from the run are on the results screen anyway
   sfx.music('menu'); sfx.pauseMusic(false);
-  $('hud').hidden = true;
+  $('hud').hidden = true; hudBand = ''; renderer.setOptions({ hudTop: 0, dashBox: null });
   const saved = savedRun();
   openPanel(`
     <div class="titleArt"><canvas id="titleArt" aria-hidden="true"></canvas><h1>Сумеречный<br>рубеж</h1></div>
@@ -1359,6 +1359,15 @@ function updateHud() {
     $('vowtime').style.width = Math.max(0, v.t / v.time * 100).toFixed(1) + '%';
     $('vowbar').classList.toggle('late', v.t < 6);
   }
+  // the edge arrows (boss, finds, a shot from off screen) stop below these rows and keep off the dash button
+  const band = `${!!b}|${!!v}|${nightShown}|${shownBuild}|${opts.dashLeft}|${innerWidth}x${innerHeight}`;
+  if (band !== hudBand) {
+    hudBand = band;
+    let top = document.querySelector('#hud .bar').getBoundingClientRect().bottom;
+    for (const id of ['bossbar', 'vowbar']) if (!$(id).hidden) top = Math.max(top, $(id).getBoundingClientRect().bottom);
+    const d = $('dashBtn').getBoundingClientRect();
+    renderer.setOptions({ hudTop: Math.ceil(top), dashBox: { left: d.left, right: d.right, top: d.top, bottom: d.bottom } });
+  }
 }
 
 // ---------- first-run tips ----------
@@ -1520,7 +1529,7 @@ function handleEvents() {
   game.events.length = 0;
 }
 
-let dashReq = false, dashShown = -1, nightShown = '';   // a dash asked for between steps waits for the next one
+let dashReq = false, dashShown = -1, nightShown = '', hudBand = '';   // a dash asked for between steps waits for the next one
 // ?fps in the address: a corner readout of frames per second and the ms a frame spends simulating and drawing
 const PERF = /[?&]fps\b/.test(location.search) ? { n: 0, step: 0, draw: 0, worst: 0, t0: performance.now() } : null;
 function perfTick(now, a, b, c) {

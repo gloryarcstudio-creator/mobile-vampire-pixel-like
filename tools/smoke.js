@@ -968,6 +968,23 @@ const META = {
   });
   check('стрелки к сундуку и к магниту рядом за краем экрана, к далёкому магниту нет', chestArrow.none === 0 && chestArrow.one > 10
     && chestArrow.magNear > 10 && chestArrow.magFar === 0, JSON.stringify(chestArrow));
+  // the edge arrows keep below the HUD rows (clock, kills, boss bar) and off the dash button
+  const arrowRoom = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), PPU = S.CONFIG.pixelsPerUnit;
+    const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const golds = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, pts = [];
+      for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 207 && d[i + 2] === 90) pts.push([(i / 4) % c.width, Math.floor(i / 4 / c.width)]); return pts; };
+    const k = c.width / c.getBoundingClientRect().width, keep = g.pickups.slice(); g.pickups.length = 0;
+    g.pickups.push({ kind: 'chest', x: h.x, y: h.y - 900 }); await frames(); const up = golds();
+    const top = Math.ceil(document.querySelector('#hud .bar').getBoundingClientRect().bottom * k);
+    const d = document.getElementById('dashBtn').getBoundingClientRect(), mx = (d.left + d.right) / 2 * k - c.width / 2, my = (d.top + d.bottom) / 2 * k - c.height / 2;
+    g.pickups[0] = { kind: 'chest', x: h.x + mx / PPU * 6, y: h.y + my / PPU * 6 }; await frames(); const dash = golds();
+    const under = dash.filter(([x, y]) => x >= d.left * k && x <= d.right * k && y >= d.top * k && y <= d.bottom * k).length;
+    g.pickups.length = 0; g.pickups.push(...keep);
+    return { up: up.length, upTop: Math.min(...up.map(p => p[1])), top, dash: dash.length, under };
+  });
+  check('стрелки у края не прячутся под часами, полосой босса и кнопкой рывка', arrowRoom.up > 10 && arrowRoom.upTop >= arrowRoom.top
+    && arrowRoom.dash > 10 && arrowRoom.under === 0, JSON.stringify(arrowRoom));
   // a shot from off screen: the hit remembers where it was fired from, and that edge glows red for a moment
   const shotFrom = await game(async () => {
     const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen');

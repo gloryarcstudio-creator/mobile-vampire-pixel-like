@@ -21,7 +21,7 @@ function createRenderer(canvas) {
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null, alarmVig = null;
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
-  const opt = { flash: true, nums: true, life: true, zoom: 0 };   // screen options from Настройки
+  const opt = { flash: true, nums: true, life: true, zoom: 0, hudTop: 0, dashBox: null };   // screen options from Настройки; the HUD rows and the dash button (CSS px)
   function setOptions(o) { const z = opt.zoom; Object.assign(opt, o); if (opt.zoom !== z) resize(); }
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
 
@@ -2219,13 +2219,26 @@ function createRenderer(canvas) {
     }
     if (opt.flash) for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }
 
-    // arrows toward an off-screen boss (red) and a waiting altar (violet)
+    // arrows toward an off-screen boss (red) and a waiting altar (violet). They keep below the HUD rows (clock, kills,
+    // boss and vow bars) and off the dash button: something hidden under the HUD counts as off screen too
+    const k = dpr / scale, top = Math.min(H * 0.4, Math.ceil(opt.hudTop * k)), db = opt.dashBox;
+    const edgeSpot = (bx, by, m) => {
+      const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
+      const t = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (dy < 0 ? cy - top - m : H - cy - m) / Math.abs(dy || 1e-6));
+      let ax = cx + dx * t, ay = cy + dy * t;
+      if (db) {   // under the dash button: slide along the edge, away from its corner
+        const l0 = db.left * k - 6, r0 = db.right * k + 6, t0 = db.top * k - 6, b0 = db.bottom * k + 6;
+        if (ax > l0 && ax < r0 && ay > t0 && ay < b0) {
+          if (ay > H - m - 1) ax = ax > W / 2 ? l0 : r0;
+          else ay = t0;
+        }
+      }
+      return [ax, ay];
+    };
     const edgeArrow = (wx, wy, col, m, pic) => {
       const bx = X(wx), by = Y(wy);
-      if (bx >= 0 && by >= 0 && bx <= W && by <= H) return false;
-      const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
-      const t = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
-      const ax = cx + dx * t, ay = cy + dy * t, a = Math.atan2(dy, dx);
+      if (bx >= 0 && by >= top && bx <= W && by <= H) return false;
+      const [ax, ay] = edgeSpot(bx, by, m), a = Math.atan2(by - ay, bx - ax);
       const pulse = 1 + Math.sin(s.t * 8) * 0.15;
       l.save(); l.translate(Math.round(ax), Math.round(ay)); l.rotate(a); l.scale(pulse, pulse);
       l.fillStyle = '#120a1c'; l.beginPath(); l.moveTo(9, 0); l.lineTo(-6, -7); l.lineTo(-3, 0); l.lineTo(-6, 7); l.closePath(); l.fill();
@@ -2257,10 +2270,8 @@ function createRenderer(canvas) {
     const hf = s.hurtFrom, hage = hf ? s.t - hf.t : 9;
     if (hf && hage >= 0 && hage < 0.8 && !s.over) {
       const bx = X(hf.x), by = Y(hf.y);
-      if (bx < 0 || by < 0 || bx > W || by > H) {
-        const cx = W / 2, cy = H / 2, dx = bx - cx, dy = by - cy;
-        const t = Math.min((W / 2 - 4) / Math.abs(dx || 1e-6), (H / 2 - 4) / Math.abs(dy || 1e-6));
-        const ax = cx + dx * t, ay = cy + dy * t, a = Math.atan2(dy, dx), k = 1 - hage / 0.8;
+      if (bx < 0 || by < top || bx > W || by > H) {
+        const [ax, ay] = edgeSpot(bx, by, 4), a = Math.atan2(by - ay, bx - ax), k = 1 - hage / 0.8;
         const gr = l.createRadialGradient(ax, ay, 0, ax, ay, 70);
         gr.addColorStop(0, `rgba(230,40,40,${(0.55 * k).toFixed(3)})`); gr.addColorStop(1, 'rgba(230,40,40,0)');
         l.fillStyle = gr; l.fillRect(ax - 70, ay - 70, 140, 140);
