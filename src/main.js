@@ -492,7 +492,7 @@ const ACH_SO_FAR = {
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'alarmReap', 'tideDry', 'windGems']],
-  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'headFirst', 'offKey', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary']],
+  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'headFirst', 'offKey', 'windEars', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'daily3']],
 ];
 const ACH_PIC = {
@@ -500,7 +500,7 @@ const ACH_PIC = {
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue',
-  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face',
+  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', daily3: 'iDaily',
 };

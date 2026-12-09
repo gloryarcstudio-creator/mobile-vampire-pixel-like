@@ -1384,6 +1384,9 @@ const ACHIEVEMENTS = {
   // chop a многоног from the head down (cut in two, it is not whole); let a singing head's song go by you
   headFirst: { name: 'С головы',         text: 'Изруби за один забег 30 жильных многоногов с головы до хвоста (разрубленные надвое не в счёт)', stat: 'chainsClean', goal: 30, gold: 120 },
   offKey:    { name: 'Мимо нот',         text: 'Пусть 10 песен поющих ликов пройдут мимо тебя за один забег', stat: 'songsMissed', goal: 10, gold: 150 },
+  // a shot that flies just past the hero (CONFIG.graze): goal from bots, 32 runs each on forest and mines: a bot that never
+  // dodges makes ~20 a run and 150 in 3 of 64; one that steps aside ~40, 150 in 11 of 64 (late runs, the Lord's rings)
+  windEars:  { name: 'Ветер в ушах',     text: 'Уйди от 150 выстрелов за один забег: пусть пролетят впритирку и мимо', stat: 'dodges', goal: 150, gold: 120 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
 };
 
@@ -8268,7 +8271,7 @@ function runStats(s, meta) {
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, beasts: beastsKnown(meta, s).length, evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
-    shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
+    shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
 // marks newly reached achievements in meta, pays their gold, returns their ids
 function checkAchievements(s, meta) {
@@ -12429,7 +12432,7 @@ const ACH_SO_FAR = {
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'alarmReap', 'tideDry', 'windGems']],
-  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'headFirst', 'offKey', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary']],
+  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'headFirst', 'offKey', 'windEars', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'daily3']],
 ];
 const ACH_PIC = {
@@ -12437,7 +12440,7 @@ const ACH_PIC = {
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue',
-  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face',
+  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', daily3: 'iDaily',
 };

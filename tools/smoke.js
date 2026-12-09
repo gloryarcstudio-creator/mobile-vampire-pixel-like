@@ -1982,10 +1982,11 @@ const META = {
     shot(0); const hit = run(), hurt = Math.round(s.hurtBy.shaman || 0);
     const g = S.game, keep = [g.hurtBy, g.dodges]; g.hurtBy = { shaman: 30 }; g.dodges = 21; const d = document.createElement('div'); d.innerHTML = hurtList(false);
     const lbl = d.querySelector('.lbl').textContent; [g.hurtBy, g.dodges] = keep;
-    return { near, far, hit, hurt, lbl };
+    s.dodges = 149; const ach149 = checkAchievements(s, {}).includes('windEars'); s.dodges = 150; const ach150 = checkAchievements(s, {}).includes('windEars');
+    return { near, far, hit, hurt, lbl, ach149, ach150 };
   });
-  check('выстрел впритирку мимо героя: свист, следы ветра, счёт «ушёл от N выстрелов»; дальний и попавший не в счёт',
-    graze.near.n === 1 && graze.near.ev === 1 && graze.near.fx && graze.far.n === 1 && graze.hit.n === 1 && graze.hurt > 0 && graze.lbl === 'Раны · 30 здоровья · ушёл от 21 выстрела',
+  check('выстрел впритирку мимо героя: свист, следы ветра, счёт «ушёл от N выстрелов»; дальний и попавший не в счёт; 150 за забег — «Ветер в ушах»',
+    graze.near.n === 1 && graze.near.ev === 1 && graze.near.fx && graze.far.n === 1 && graze.hit.n === 1 && graze.hurt > 0 && graze.lbl === 'Раны · 30 здоровья · ушёл от 21 выстрела' && !graze.ach149 && graze.ach150,
     JSON.stringify(graze));
   // the results roll up from zero and land on the run's numbers (level, foes beaten, gold)
   const roll = await game(async () => {
