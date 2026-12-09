@@ -1304,7 +1304,7 @@ const META = {
     g.rainT = g.t; });
   await wait(700);
   const rain = await game(() => { const g = window.__sr.game;
-    return { on: g.raining, marks: g.hazards.filter(z => z.kind === 'meteor').length, banner: document.getElementById('banner').textContent }; });
+    return { on: g.raining, marks: g.hazards.filter(z => z.kind === 'meteor').length, banner: document.getElementById('banner').textContent, bar: document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent }; });
   await wait(1200);
   const landed = await game(() => window.__sr.game.hazards.some(z => z.kind === 'ember'));
   await game(() => { const g = window.__sr.game; g.raining = false; g.rainT = 1e9; g.hazards.length = 0; });
@@ -1313,16 +1313,24 @@ const META = {
   // Метель: the wind rises on cue, the banner says which way it blows
   await game(() => { const g = window.__sr.game; g.windT = g.t; });
   await wait(1900);
-  const gust = await game(() => { const g = window.__sr.game; return { on: g.windOn, wind: g.wind, banner: document.getElementById('banner').textContent }; });
+  const gust = await game(() => { const g = window.__sr.game; return { on: g.windOn, wind: g.wind, banner: document.getElementById('banner').textContent, bar: document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent }; });
   await game(() => { const g = window.__sr.game; g.windOn = false; g.wind = 0; g.windT = 1e9; });
   check('метель: ветер поднялся, баннер с направлением', gust.on && Math.abs(gust.wind) > 0.5 && /Метель.*(вправо|влево)/.test(gust.banner), JSON.stringify(gust));
 
   // Прилив: the mire swells (bogAt reaches further) and the banner names it
   await game(() => { const g = window.__sr.game; g.tideT = g.t; });
   await wait(1600);
-  const tide = await game(() => { const g = window.__sr.game; return { on: g.tideOn, tide: g.tide, banner: document.getElementById('banner').textContent }; });
+  const tide = await game(() => { const g = window.__sr.game, f = document.getElementById('evfill').getBoundingClientRect();
+    return { on: g.tideOn, tide: g.tide, banner: document.getElementById('banner').textContent, bar: document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent,
+      fill: [Math.round(f.width), Math.round(f.height)] }; });
   await game(() => { const g = window.__sr.game; g.tideOn = false; g.tide = 0; g.tideT = 1e9; });
   check('прилив: трясина поднимается, баннер', tide.on && tide.tide > 0.2 && /Прилив/.test(tide.banner), JSON.stringify(tide));
+  // while a map event runs, a thin line under the HUD names it with the seconds left and drains; it goes once the event ends
+  await wait(150);
+  const evGone = await game(() => document.getElementById('evbar').hidden);
+  check('полоска события: название и сколько секунд осталось, после конца скрыта',
+    /^Огненный дождь · \d+ с$/.test(rain.bar) && /^Метель · \d+ с$/.test(gust.bar) && /^Прилив · \d+ с$/.test(tide.bar) && tide.fill[0] > 20 && tide.fill[1] >= 2 && evGone,
+    JSON.stringify({ rain: rain.bar, gust: gust.bar, tide: tide.bar, fill: tide.fill, evGone }));
 
   // a guardian falls: light of its colour breaks out of it, and the world stops for a blink, runs slow, then catches up
   const guardFall = await game(async () => {

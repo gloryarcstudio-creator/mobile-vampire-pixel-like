@@ -822,7 +822,7 @@ function placeToastAt() {
   el.style.top = el.style.left = '';
   if (el.hidden) return true;
   let t = steadyRect(el), low = 0;   // the boss bar, a vow and a banner stack under the HUD: go below them
-  for (const id of ['bossbar', 'vowbar', 'banner']) {
+  for (const id of ['bossbar', 'vowbar', 'evbar', 'banner']) {
     const b = $(id); if (b.hidden || $('hud').hidden) continue;
     const r = steadyRect(b);
     if (r.bottom > t.top - 4 && r.right > t.left && r.left < t.right) low = Math.max(low, r.bottom);
@@ -832,7 +832,7 @@ function placeToastAt() {
   const p = $('panel').getBoundingClientRect();
   if (t.bottom <= p.top || t.top >= p.bottom || t.right <= p.left || t.left >= p.right) return true;   // clear of it already
   let floor = 4;   // above the panel only where it leaves the HUD (and a boss bar or banner under it) uncovered
-  if (!$('hud').hidden) for (const b of [document.querySelector('#hud .bar'), $('bossbar'), $('vowbar'), $('banner')]) if (b && !b.hidden) floor = Math.max(floor, steadyRect(b).bottom + 6);
+  if (!$('hud').hidden) for (const b of [document.querySelector('#hud .bar'), $('bossbar'), $('vowbar'), $('evbar'), $('banner')]) if (b && !b.hidden) floor = Math.max(floor, steadyRect(b).bottom + 6);
   const need = t.height + 8, side = t.width + 24;
   if (p.top - need >= floor) el.style.top = Math.round(p.top - need) + 'px';
   else if (innerHeight - p.bottom >= need + 4) el.style.top = Math.round(p.bottom + 8) + 'px';
@@ -1700,12 +1700,23 @@ function updateHud() {
     $('vowtime').style.width = Math.max(0, v.t / v.time * 100).toFixed(1) + '%';
     $('vowbar').classList.toggle('late', v.t < 6);
   }
+  // a map event that runs for a while: its name and the seconds left, the line drains to its end. The banner names it
+  // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
+  const ev = g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
+    : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur] : null;
+  $('evbar').hidden = !ev;
+  if (ev) {
+    const left = Math.max(0, ev[2] - g.t), txt = `${ev[1]} · ${Math.ceil(left)} с`;
+    if ($('evtext').textContent !== txt) $('evtext').textContent = txt;
+    if ($('evbar').className !== ev[0]) $('evbar').className = ev[0];
+    $('evfill').style.width = Math.min(100, left / ev[3] * 100).toFixed(1) + '%';
+  }
   // the edge arrows (boss, finds, a shot from off screen) stop below these rows and keep off the dash button
-  const band = `${!!b}|${!!v}|${nightShown}|${shownBuild}|${opts.dashLeft}|${innerWidth}x${innerHeight}`;
+  const band = `${!!b}|${!!v}|${!!ev}|${nightShown}|${shownBuild}|${opts.dashLeft}|${innerWidth}x${innerHeight}`;
   if (band !== hudBand) {
     hudBand = band;
     let top = document.querySelector('#hud .bar').getBoundingClientRect().bottom;
-    for (const id of ['bossbar', 'vowbar']) if (!$(id).hidden) top = Math.max(top, $(id).getBoundingClientRect().bottom);
+    for (const id of ['bossbar', 'vowbar', 'evbar']) if (!$(id).hidden) top = Math.max(top, $(id).getBoundingClientRect().bottom);
     const d = $('dashBtn').getBoundingClientRect();
     renderer.setOptions({ hudTop: Math.ceil(top), dashBox: { left: d.left, right: d.right, top: d.top, bottom: d.bottom } });
     parkToast();   // a boss bar shown under the banner pushes it down: a pop-up placed under the banner a moment ago steps down too
