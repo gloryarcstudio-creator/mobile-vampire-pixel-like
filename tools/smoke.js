@@ -230,6 +230,11 @@ const META = {
   check('настройки сохраняются', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').shake === false));
   await p.tap('.opt[data-opt="shake"]'); await wait(200);
   await p.tap('.opt[data-opt="life"]'); await wait(200);
+  const lifeKinds = await game(() => { const M = window.__sr.MAPS, ids = Object.keys(M);
+    const day = ids.map(id => M[id].look.ambient).filter(Boolean), night = ids.map(id => M[id].look.glowLife).filter(Boolean);
+    return { day: day.join(), night: night.join(), dayUniq: new Set(day).size === day.length, nightUniq: new Set(night).size === night.length, ruins: M.ruins.look.ambient + '/' + M.ruins.look.glowLife }; });
+  check('у каждой карты своя живность: днём и ночью нет двух одинаковых (у заставы пух с перьями и мотыльки у жаровен)',
+    lifeKinds.dayUniq && lifeKinds.nightUniq && lifeKinds.ruins === 'thistle/moths', JSON.stringify(lifeKinds));
   check('погоду и живность можно выключить', await game(() => JSON.parse(localStorage.getItem('sr_opts') || '{}').life === false));
   await p.tap('.opt[data-opt="life"]'); await wait(200);
   await p.tap('.opt[data-opt="dashLeft"]'); await wait(200);

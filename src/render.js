@@ -526,6 +526,33 @@ function createRenderer(canvas) {
         l.fillStyle = i % 3 ? 'rgba(240,214,160,0.55)' : 'rgba(255,240,200,0.8)';
         l.fillRect(Math.round(x), Math.round(y), i % 7 === 0 ? 6 : 1 + (i % 2), 1);
       }
+    } else if (kind === 'thistle') {   // the fallen outpost: thistle down drifting over the ruins, now and then a crow's feather spinning down
+      for (let i = 0; i < 28; i++) {
+        const x = Math.round(wrap(hash(i, 71) * 1291 + t * (7 + (i % 3) * 3) + Math.sin(t * 0.7 + i * 1.9) * 10 - camX, W + 12) - 6);
+        const y = Math.round(wrap(hash(i, 73) * 1171 + Math.sin(t * 1.1 + i) * 5 + t * 1.5 - camY, H + 12) - 6);
+        const big = i % 3 === 0;
+        l.fillStyle = 'rgba(30,28,24,0.22)'; l.fillRect(x - 1, y + 9, 3, 1);   // a faint shadow on the ground below
+        l.fillStyle = 'rgba(96,82,64,0.85)'; l.fillRect(x, y + 2, 1, big ? 2 : 1);   // the seed hanging under its tuft
+        l.fillStyle = 'rgba(250,246,232,0.7)';
+        l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+        if (big) {   // a full head of down: a soft round tuft
+          l.fillStyle = 'rgba(250,246,232,0.38)';
+          l.fillRect(x - 2, y - 1, 5, 1); l.fillRect(x - 2, y + 1, 5, 1); l.fillRect(x - 1, y - 2, 3, 1); l.fillRect(x - 3, y, 1, 1); l.fillRect(x + 3, y, 1, 1);
+        }
+        l.fillStyle = 'rgba(255,255,250,0.95)'; l.fillRect(x, y, 1, 1);
+      }
+      for (let i = 0; i < 5; i++) {   // a feather sways from side to side as it falls, tipping one way then the other
+        const sw = Math.sin(t * 1.4 + i * 2.3), x = Math.round(wrap(hash(i, 79) * 1433 + t * 3 + sw * 14 - camX, W + 40) - 20);
+        const y = Math.round(wrap(hash(i, 83) * 1259 + t * (9 + i % 2 * 3) - Math.abs(sw) * 3 - camY, H + 40) - 20);
+        const a = 0.35 + sw * 0.9, dx = Math.cos(a), dy = Math.sin(a);
+        l.fillStyle = 'rgba(20,18,26,0.25)'; l.fillRect(x - 2, y + 14, 5, 1);   // its shadow on the flagstones below
+        for (let j = -4; j <= 4; j++) {
+          l.fillStyle = j === 4 ? '#8a8498' : j > 1 ? '#3e3a4a' : '#1e1b26';   // dark vane, a paler quill end
+          l.fillRect(Math.round(x + dx * j), Math.round(y + dy * j), 1, 1);
+          if (j > -4 && j < 3) { l.fillStyle = j < 0 ? '#2a2634' : '#34303f'; l.fillRect(Math.round(x + dx * j - dy), Math.round(y + dy * j + dx), 1, 1); }
+          if (j === -1) { l.fillStyle = '#5a5468'; l.fillRect(Math.round(x + dx * j + dy), Math.round(y + dy * j - dx), 1, 1); }   // a sheen on the vane
+        }
+      }
     } else if (kind === 'spores') {   // pale spores drifting low over the marsh
       for (let i = 0; i < 34; i++) {
         const x = wrap(hash(i, 23) * 1187 + t * 6 + Math.sin(t * 0.6 + i) * 9 - camX, W + 10) - 5;
@@ -536,9 +563,38 @@ function createRenderer(canvas) {
     }
   }
   // fireflies in the forest, will-o'-the-wisps over the marsh, embers in the ash: they glow as dusk deepens (k)
-  function drawGlowLife(kind, t, camX, camY, k) {
+  function moth(x, y, t, i, a) {   // a pale moth: wings open and shut quickly, a soft glow where the light catches it
+    glow(x, y, 6, 'rgba(255,236,190,A)', 0.35 * a);
+    const rx = Math.round(x), ry = Math.round(y), open = Math.floor(t * 20 + i * 3) % 2 === 0;
+    l.fillStyle = `rgba(255,246,220,${a.toFixed(3)})`;
+    if (open) { l.fillRect(rx - 2, ry, 2, 1); l.fillRect(rx + 1, ry, 2, 1); l.fillRect(rx - 1, ry - 1, 1, 1); l.fillRect(rx + 1, ry - 1, 1, 1); }
+    else { l.fillRect(rx - 1, ry - 1, 1, 2); l.fillRect(rx + 1, ry - 1, 1, 2); }
+    l.fillStyle = `rgba(150,130,110,${a.toFixed(3)})`; l.fillRect(rx, ry - 1, 1, 2);   // the body
+  }
+  function drawGlowLife(kind, t, camX, camY, k, props) {
     l.globalCompositeOperation = 'lighter';
-    if (kind === 'embers') {
+    if (kind === 'moths') {   // the fallen outpost at night: moths swarm round every burning brazier, a few flit between the columns
+      for (const p of props || []) {
+        if (p.dead) continue;
+        const fx = p.x * PPU - camX, fy = p.y * PPU - camY - 13;
+        if (fx < -30 || fy < -30 || fx > W + 30 || fy > H + 30) continue;
+        for (let i = 0; i < 4; i++) {   // erratic loops round the flame, now close, now wide
+          const ph = (p.seed || 0) * 20 + i * 1.7, a = t * (2.1 + i * 0.37) + Math.sin(t * 4.3 + ph) * 0.9 + ph;
+          const r = 9 + 5 * Math.sin(t * 2.9 + ph * 2) + (i % 2) * 3;
+          moth(fx + Math.cos(a) * r, fy + Math.sin(a) * r * 0.7 + Math.sin(t * 7 + ph) * 1.5, t, i + ph, k);
+        }
+      }
+      const P = 130;
+      for (let cx = Math.floor(camX / P) - 1; cx <= Math.floor((camX + W) / P) + 1; cx++)
+        for (let cy = Math.floor(camY / P) - 1; cy <= Math.floor((camY + H) / P) + 1; cy++) {
+          const r = hash(cx * 11 + 7, cy * 13 + 3);
+          if (r > 0.45) continue;
+          const ph = r * 60, x = cx * P + hash(cx, cy + 59) * P + Math.sin(t * 0.9 + ph) * 16 + Math.sin(t * 2.7 + ph * 2) * 4 - camX;
+          const y = cy * P + hash(cx + 61, cy) * P + Math.sin(t * 1.8 + ph) * 7 + Math.cos(t * 3.3 + ph) * 3 - camY;
+          if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
+          moth(x, y, t, ph, 0.7 * k);
+        }
+    } else if (kind === 'embers') {
       for (let i = 0; i < 36; i++) { const [x, y, a] = emberAt(i, t, camX, camY); glow(x, y, 5, 'rgba(255,140,40,A)', 0.7 * a * k); }
     } else if (kind === 'scarabs') {   // glow-beetles crawling over the cooling sand in straight slow lines, turning now and then
       const P = 110;
@@ -2465,7 +2521,7 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
       }
       const lifeK = Math.max(nightK, goldK * 0.5);
-      if (opt.life && look.glowLife && lifeK > 0.02) drawGlowLife(look.glowLife, s.t, camX, camY, lifeK);
+      if (opt.life && look.glowLife && lifeK > 0.02) drawGlowLife(look.glowLife, s.t, camX, camY, lifeK, s.props);
     }
 
     // the near roots of a sprung ring arch up in front of whoever stands in it
