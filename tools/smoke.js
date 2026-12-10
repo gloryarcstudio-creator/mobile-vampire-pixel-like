@@ -2546,6 +2546,27 @@ const META = {
     // a phone held upright: the card's picture sits beside the name only, the text runs under it across the whole card
     check('карточка уровня на телефоне: картинка рядом с названием, текст под ней во всю ширину',
       Math.abs(first.under) <= 1 && first.below >= 0 && first.textW >= 220, JSON.stringify(first));
+    // narrow phones: in the pause no weapon name, tab or hero stat is cut short (long names wrap, on the hero tab each
+    // value stands under its name); from 380 px up the hero tab keeps value and name on one line
+    await sp.evaluate(() => { const S = window.__sr, g = S.game; g.offer = null; g.pendingLevels = 0; closePanel(); resume();
+      for (const id of ['axe', 'spear', 'sling', 'gust']) S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      for (const [id, n] of [['tome', 2], ['bell', 2], ['regen', 2]]) for (let l = 1; l <= n; l++) S.applyUpgrade(g, { kind: 'passive', id, level: l });
+      g.dmgBy = { bolt: 12000, axe: 8000, spear: 7000, sling: 3000, gust: 900 }; showPause(); });
+    const narrow = {};
+    for (const [w, h] of [[320, 568], [360, 740], [375, 667], [390, 844]]) {
+      await sp.setViewportSize({ width: w, height: h }); await sp.waitForTimeout(150);
+      const r = { cut: [] };
+      for (const tab of ['dmg', 'evo', 'hero']) {
+        await sp.click(`[data-tab="${tab}"]`); await sp.waitForTimeout(120);
+        r.cut.push(...await sp.evaluate(() => [...document.querySelectorAll('#panel span, #panel b, #panel button')].filter(el => el.offsetParent && el.textContent.trim() && !el.closest('.pas')   // (an item's level badge sits off its corner on purpose)
+          && el.scrollWidth > el.clientWidth + 1 && el.children.length < 3).map(el => el.textContent.trim().slice(0, 20))));
+      }
+      r.under = await sp.evaluate(() => { const li = document.querySelector('.hstats li'), a = li.querySelector('span').getBoundingClientRect(), b = li.querySelector('b').getBoundingClientRect(); return b.top >= a.bottom - 1; });
+      narrow[w] = r;
+    }
+    await sp.setViewportSize({ width: 320, height: 568 });
+    check('узкий телефон (320, 360, 375): в паузе названия оружия, вкладки и строки героя не обрезаны; с 390 строки героя в одну линию',
+      [320, 360, 375].every(w => !narrow[w].cut.length && narrow[w].under) && !narrow[390].cut.length && !narrow[390].under, JSON.stringify(narrow));
     await sctx.close();
   }
   // Страж пробудился: the guardian's theme plays while one is up, past dusk too, and the map's theme comes back when it
