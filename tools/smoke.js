@@ -1513,6 +1513,32 @@ const META = {
   });
   check('Медный колокольчик: после раны неуязвим дольше (0,4 → 0,6 → 1 с) и звенит',
     bellT.none.i === 0.4 && !bellT.none.chime && bellT.one.i === 0.6 && bellT.one.chime && bellT.three.i === 1 && bellT.icon > 200, JSON.stringify(bellT));
+  // Ход забега: the lowest health of each 5-s stretch is kept, a dip below a quarter and back over half counts as
+  // «на волоске», a guardian waking and falling and an evolution are marked, a long night halves the detail; the
+  // results draw it: a band per fight, a picture per turning point, minute ticks and the run's own time (own states)
+  const course = await game(() => {
+    const S = window.__sr, g = createGame(4, {}), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.thiefT = 1e9; g.weapons.length = 0; g.stats.regen = 0;
+    const run = sec => { for (let i = 0; i < Math.round(sec * 60); i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; } };
+    run(3); h.hp = h.maxHp * 0.2; run(1); h.hp = h.maxHp * 0.8; run(6.5);
+    const early = JSON.stringify(g.trace), brinks = g.brinks;
+    g.nextBoss = g.t; run(0.05); const woke = g.boss && g.boss.type; if (g.boss) S.killEnemy(g, g.boss); run(0.05);
+    S.applyUpgrade(g, { kind: 'weapon', id: 'gust', level: 1 }); S.applyUpgrade(g, { kind: 'evolve', id: 'stormeye', from: 'gust' });
+    const marks = g.marks.map(m => m[1] + (m[2] ? ':' + m[2] : '')).join(' ');
+    const n = createGame(5, {}); n.trace = Array.from({ length: 239 }, (_, i) => [5 * (i + 1), i % 2 ? 90 : 40]); n.t = 1200; n.traceT = 1200; traceRun(n);
+    const box = html => { const d = document.createElement('div'); d.innerHTML = html; return d; };
+    const d = box(courseChart({ t: 610, trace: Array.from({ length: 121 }, (_, i) => [5 * (i + 1), i === 60 ? 15 : 80]), traceLow: 0.3,
+      marks: [[180, 'boss', 'golem'], [240, 'down'], [241, 'evo', 'stormeye'], [500, 'revive']], brinks: 2 }));
+    return { early, brinks, woke, marks, night: { n: n.trace.length, first: n.trace[0], every: n.traceEvery, next: n.traceT },
+      lbl: (d.querySelector('.lbl') || {}).textContent, pics: d.querySelectorAll('.cpics img').length, guard: d.querySelectorAll('rect.guard').length,
+      ticks: [...d.querySelectorAll('.cticks span')].map(x => x.textContent).join(' '), line: !!d.querySelector('path.hpl'),
+      short: courseChart({ t: 20, trace: [[5, 100], [10, 100], [15, 100]], marks: [], brinks: 0 }) };
+  });
+  check('Ход забега: худшее здоровье каждых 5 секунд, «на волоске», стражи и эволюции отмечены, график в итогах',
+    course.early === '[[5,20],[10,80]]' && course.brinks === 1 && course.woke === 'golem' && course.marks === 'boss:golem down evo:stormeye'
+    && course.night.n === 120 && course.night.first.join() === '10,40' && course.night.every === 10 && course.night.next === 1210
+    && course.lbl === 'Ход забега · на волоске 2 раза' && course.pics === 3 && course.guard === 1 && course.ticks === '0 3:00 6:00 10:10' && course.line && course.short === '',
+    JSON.stringify(course));
   // Ветряной оберег: a ring of wind blows away a foe's shot in flight (a ground patch stays), strikes and pushes each foe
   // in reach once; Око бури: the shot it blows away flies back and strikes a foe (own states, off screen)
   const windWard = await game(() => {
@@ -2411,11 +2437,12 @@ const META = {
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
     await wp.click('#startBtn'); await wp.waitForTimeout(250);
     const go = await wp.$('.pick'); if (go) { await go.click(); await wp.waitForTimeout(400); }
-    await wp.evaluate(() => { const g = window.__sr.game; g.god = false; g.stats.regen = 0; g.stats.revives = 0; g.hero.hp = 0; });
+    await wp.evaluate(() => { const g = window.__sr.game; g.god = false; g.stats.regen = 0; g.stats.revives = 0; g.hero.hp = 0;
+      g.t = 600; g.nextBoss = g.nextElite = 1e9; g.trace = Array.from({ length: 119 }, (_, i) => [5 * (i + 1), 60 + (i * 37) % 40]); g.marks = [[180, 'boss', 'golem'], [230, 'down'], [360, 'boss', 'golem'], [420, 'down']]; });   // with «Ход забега»
     for (let i = 0; i < 40 && !(await wp.$('#againBtn')); i++) await wp.waitForTimeout(150);
     const over = await wp.evaluate(() => { const a = document.getElementById('againBtn'), pn = document.getElementById('panel'), q = document.querySelector('.osplit');
-      return { again: !!a, cols: q ? getComputedStyle(q).gridTemplateColumns.split(' ').length : 0, h: pn.offsetHeight, btn: a ? Math.round(a.getBoundingClientRect().bottom) : null }; });
-    check('на экране компьютера итоги забега в две колонки, «Ещё раз» видно без прокрутки', over.again && over.cols === 2 && over.h <= 720 && over.btn <= 720, JSON.stringify(over));
+      return { again: !!a, cols: q ? getComputedStyle(q).gridTemplateColumns.split(' ').length : 0, h: pn.offsetHeight, btn: a ? Math.round(a.getBoundingClientRect().bottom) : null, course: document.querySelectorAll('.course .cpics img').length }; });
+    check('на экране компьютера итоги забега в две колонки, «Ход забега» с отметками, «Ещё раз» видно без прокрутки', over.again && over.cols === 2 && over.h <= 720 && over.btn <= 720 && over.course === 2, JSON.stringify(over));
     // a long first run opens several maps at once: one line names them all; and each map has its own dawn after the win
     const lines = await wp.evaluate(() => ({ one: newMapsLine(['pass']), two: newMapsLine(['pass', 'ash', 'dunes']), none: newMapsLine([]),
       dawn: Object.entries(window.__sr.MAPS).filter(([, m]) => !m.dawn).map(([id]) => id) }));

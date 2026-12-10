@@ -94,7 +94,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 @media (max-width:420px){#intro{padding:12px 30px}#intro b{font-size:14px}}@media (max-width:360px){#intro b{font-size:13px}}
 @media (orientation:landscape) and (max-height:500px){#intro{top:20%;gap:4px;padding:8px 36px}#intro b{font-size:12px}#intro span{font-size:11px}}
 @media (prefers-reduced-motion:reduce){#intro.show{animation-name:introFade}}
-@media (prefers-reduced-motion:reduce){#banner.show,.xp.flash,#nightk.tick,.xp.near #xpfill,#gold.pop,#coinIcon.pop,.panel.over .dmg li>i,.stats .rec b{animation:none}}
+@media (prefers-reduced-motion:reduce){#banner.show,.xp.flash,#nightk.tick,.xp.near #xpfill,#gold.pop,#coinIcon.pop,.panel.over .dmg li>i,.stats .rec b,.panel.over .course svg{animation:none}}
 #perf{position:fixed;left:4px;bottom:4px;z-index:99;padding:3px 5px;background:rgba(0,0,0,.65);color:#9fe8ff;font:10px/1.3 monospace;pointer-events:none;max-width:calc(100% - 8px)}
 #dashBtn{-webkit-tap-highlight-color:transparent;outline:none;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:3px solid var(--edge);background:conic-gradient(rgba(8,5,18,.88) var(--cd,0deg),rgba(84,62,150,.88) 0);box-shadow:0 0 0 2px var(--gold2);pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;cursor:pointer}
 #dashBtn.left{right:auto;left:max(16px,env(safe-area-inset-left,0px))}
@@ -530,6 +530,19 @@ h2.dead{color:var(--red)}
 .dmg.hurt small{display:block;font-size:10px;line-height:1.2;color:#ff9a8a}
 .htip{margin:6px 0 0;padding:6px 8px;border-left:2px solid var(--red);background:rgba(224,67,63,.08);font-size:12px;line-height:1.35;text-align:left;color:#f0e2d0}
 .htip b{font:8px/1 "Press Start 2P",monospace;color:#ff9a8a;margin-right:7px;vertical-align:1px}
+.course{position:relative;margin:2px 0 10px;padding-top:21px}
+.course svg{display:block;width:100%;height:48px;background:var(--edge);overflow:hidden}
+.course .day{fill:rgba(98,196,236,.08)}.course .night{fill:rgba(224,67,63,.12)}
+.course .guard{fill:rgba(255,213,74,.17)}.course .lord{fill:rgba(138,79,214,.34)}
+.course .pin{stroke:rgba(255,213,74,.45);stroke-width:1;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
+.course .brink{stroke:rgba(224,67,63,.55);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.course .hpa{fill:rgba(224,67,63,.3)}.course .hpl{fill:none;stroke:#ff6a5c;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:miter}
+.cpics{position:absolute;left:0;right:0;top:0;height:18px}
+.cpics img{position:absolute;top:0;width:18px;height:18px;margin-left:-9px;image-rendering:pixelated;object-fit:contain}
+.cticks{position:relative;height:9px;margin-top:5px;font:7px/1 "Press Start 2P",monospace;color:var(--mute)}
+.cticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}.cticks span:first-child{transform:none}.cticks .end{left:auto;right:0;transform:none;color:var(--ink)}
+.panel.over .course svg{animation:courseIn .9s steps(12) both}
+@keyframes courseIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .dmg span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmg b{position:relative;font:9px/1 "Press Start 2P",monospace;color:var(--gold)}
 .dmg em{position:relative;font-style:normal;font-size:12px;color:var(--mute);text-align:right}
@@ -663,6 +676,7 @@ const CONFIG = {
                                                   // His arrival scatters the small fry, and the crowd stays under `cap` while he fights
   bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
   chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
+  trace: { every: 5, max: 240, marks: 80, brink: 0.25, safe: 0.5 },   // Ход забега: the hero's lowest health every 5 s (halved past 240), turning points; «на волоске» below 25% and back over 50%
   quests: { gold: [40, 60, 90], bonus: 60, map: 300, hero: 300 },   // Поручения дня: gold by tier, for all three; 5 minutes on a map / with a hero
   thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
   endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100,   // Вечная ночь after the win: when things come back
@@ -5342,6 +5356,8 @@ function createGame(seed, opts = {}) {
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
+    trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
+    marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -5533,6 +5549,7 @@ function stepGame(s, dt, input) {
   hazardSystem(s, dt);
   pickupSystem(s, dt);
   fxSystem(s, dt);
+  traceRun(s);
 
   // cleanup
   if (s.enemies.some(e => e.dead)) s.enemies = s.enemies.filter(e => !e.dead);
@@ -5551,7 +5568,7 @@ function stepGame(s, dt, input) {
     }
     addFx(s, { type: 'ring', x: h.x, y: h.y, r: 90, c: '#ffffff', t: 0, life: 0.7 });
     clearHazards(s, h.x, h.y, 90);
-    s.events.push('revive');
+    s.events.push('revive'); markRun(s, 'revive'); s.brink = false;
   }
   if (h.hp <= 0) {
     h.hp = 0; s.over = true; s.events.push('gameover');
@@ -5561,6 +5578,28 @@ function stepGame(s, dt, input) {
       addFx(s, { type: 'spark', x: h.x, y: h.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 3 ? '#e0433f' : '#4b84e6', t: 0, life: 0.6 + s.rng() * 0.6 });
     }
   }
+}
+
+// Ход забега, for the chart in the results: the lowest share of health in each stretch of CONFIG.trace.every
+// seconds (a long night halves the detail), and how many times the hero fell below the brink and got back
+function traceRun(s) {
+  const h = s.hero, T = CONFIG.trace, pct = Math.max(0, h.hp) / h.maxHp;
+  if (pct < s.traceLow) s.traceLow = pct;
+  if (!s.brink && pct < T.brink) s.brink = true;
+  else if (s.brink && pct >= T.safe) { s.brink = false; s.brinks++; }
+  if (s.t < s.traceT) return;
+  s.trace.push([Math.round(s.t), Math.round(s.traceLow * 100)]);
+  s.traceLow = pct; s.traceT += s.traceEvery;
+  if (s.trace.length >= T.max) {
+    const out = [];
+    for (let i = 0; i < s.trace.length; i += 2) { const a = s.trace[i], b = s.trace[i + 1]; out.push(b ? [b[0], Math.min(a[1], b[1])] : a); }
+    s.trace = out; s.traceEvery *= 2; s.traceT = s.trace[s.trace.length - 1][0] + s.traceEvery;
+  }
+}
+// its turning points: a guardian wakes ('boss', with its type) and falls ('down'), the Lord comes and falls,
+// a weapon evolves (with the new id), the hero rises again
+function markRun(s, k, id) {
+  if (s.marks.length < CONFIG.trace.marks) s.marks.push(id ? [Math.round(s.t), k, id] : [Math.round(s.t), k]);
 }
 
 // ---------- spawning ----------
@@ -5599,7 +5638,7 @@ function spawnSystem(s, dt) {
   if (!s.finale && s.t >= CONFIG.finale.at) {
     s.finale = true;
     s.boss = spawnEnemy(s, 'dusklord');
-    s.events.push('finale');
+    s.events.push('finale'); markRun(s, 'lord');
     lordArrival(s);
   }
   s.spawnAcc += rate * dt;
@@ -5629,7 +5668,7 @@ function spawnSystem(s, dt) {
   if (s.endless && s.t >= s.nextLord && !s.boss) {   // the Lord rises again every few minutes of Вечная ночь
     s.nextLord = s.t + CONFIG.endless.lordEvery;
     s.boss = spawnEnemy(s, 'dusklord');
-    s.events.push('lordback');
+    s.events.push('lordback'); markRun(s, 'lord');
   }
   if (s.risers.length) {   // the drowned get up again where they sank
     for (const r of s.risers) {
@@ -5669,7 +5708,7 @@ function spawnSystem(s, dt) {
   if (s.t >= s.nextBoss) {
     s.nextBoss += CONFIG.bossEvery;
     s.boss = spawnEnemy(s, MAPS[s.mapId].boss);
-    s.events.push('boss');
+    s.events.push('boss'); markRun(s, 'boss', MAPS[s.mapId].boss);
   }
 }
 
@@ -7224,7 +7263,7 @@ function killEnemy(s, e) {
   if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
-    if (e.boss) s.bossKills++;
+    if (e.boss) { s.bossKills++; markRun(s, 'down'); }
   } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
   } else if (s.rng() < CONFIG.magnetChance) {
@@ -7267,7 +7306,7 @@ function winRun(s, lord) {
     const a = s.rng() * Math.PI * 2, v = 30 + s.rng() * 90;
     addFx(s, { type: 'spark', x: lord.x, y: lord.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 2 ? '#ffe48a' : '#c58cff', t: 0, life: 0.8 + s.rng() * 0.6 });
   }
-  s.events.push(again ? 'lorddown' : 'victory');
+  s.events.push(again ? 'lorddown' : 'victory'); markRun(s, 'lorddown');
 }
 
 // Вечная ночь: after the win the player may stay. The night turns crimson, swarms, elites and guardians
@@ -8729,7 +8768,7 @@ function applyUpgrade(s, c) {
     const w = s.weapons.find(x => x.id === c.from);
     if (w) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = []; s.buildVersion++; }
     s.evolutions++;
-    s.events.push('evolve');
+    s.events.push('evolve'); markRun(s, 'evo', c.id);
     return;
   }
   if (c.kind === 'weapon') {
@@ -8815,7 +8854,8 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
-  s.melted = s.melted || 0; s.blown = s.blown || 0; for (const g of s.gems) if (g.born === undefined) g.born = s.t;
+  s.melted = s.melted || 0; s.blown = s.blown || 0;
+  if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
@@ -14345,6 +14385,54 @@ function hurtList(fell) {
     <ul class="dmg hurt">${rows}</ul>${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}`;
 }
 
+// «Ход забега»: the hero's health through the run (the lowest of each stretch, so no wound hides between two
+// samples), a dashed line where «на волоске» begins, day lighter than dusk, the guardians' fights as gold bands and
+// the Lord's as violet ones; above it the guardian or the Lord where they came, a new weapon where one evolved and
+// an ankh where the hero rose again. Pictures that would overlap are nudged along
+const COURSE_STEPS = [1, 2, 3, 5, 10, 15, 30, 60];
+function courseChart(g) {
+  const pts = (g.trace || []).slice(), T = g.t, last = pts.length ? pts[pts.length - 1][0] : 0;
+  if (T > last + 0.5) pts.push([T, Math.round(Math.max(0, Math.min(1, g.traceLow ?? 1)) * 100)]);   // the stretch the run ended in
+  if (T < 30 || pts.length < 2) return '';
+  const X = t => Math.max(0, Math.min(1000, t / T * 1000)).toFixed(1), P = t => Math.max(0, Math.min(100, t / T * 100));
+  let line = '', prev = 0;
+  for (const [t, v] of pts) { line += `${line ? 'L' : 'M'}${X(prev)},${100 - v}L${X(t)},${100 - v}`; prev = t; }
+  const bands = [], marks = g.marks || [];
+  let guard = null, lord = null;
+  for (const [t, k] of marks) {
+    if (k === 'boss') { if (guard !== null) bands.push(['guard', guard, t]); guard = t; }
+    else if (k === 'down' && guard !== null) { bands.push(['guard', guard, t]); guard = null; }
+    else if (k === 'lord') { if (lord !== null) bands.push(['lord', lord, t]); lord = t; }
+    else if (k === 'lorddown' && lord !== null) { bands.push(['lord', lord, t]); lord = null; }
+  }
+  if (guard !== null) bands.push(['guard', guard, T]);
+  if (lord !== null) bands.push(['lord', lord, T]);
+  const dusk = CONFIG.late.from * 60, night = g.endless ? g.endlessFrom : 0;
+  const rects = (dusk > 0 ? `<rect class="day" x="0" y="0" width="${X(Math.min(dusk, T))}" height="100"/>` : '')
+    + (night && night < T ? `<rect class="night" x="${X(night)}" y="0" width="${(1000 - X(night)).toFixed(1)}" height="100"/>` : '')
+    + bands.map(([c, a, b]) => `<rect class="${c}" x="${X(a)}" y="0" width="${Math.max(2, X(b) - X(a)).toFixed(1)}" height="100"/>`).join('');
+  const pics = [];
+  for (const [t, k, id] of marks) {
+    const pic = k === 'boss' && ENEMIES[id] ? [beastPic(id, false, 32), ENEMIES[id].name + ' проснулся']
+      : k === 'lord' ? [beastPic('dusklord', false, 32), 'Пришёл Владыка сумерек']
+      : k === 'evo' && WEAPONS[id] ? [icon(WEAPONS[id].icon), 'Новое оружие: ' + WEAPONS[id].name]
+      : k === 'revive' ? [icon('iAnkh'), 'Второе дыхание'] : null;
+    if (pic) pics.push({ at: P(t), x: X(t), t, src: pic[0], title: pic[1] });
+  }
+  const GAP = 6;   // per cent of the width a picture needs
+  for (let i = 0; i < pics.length; i++) pics[i].at = Math.min(100 - GAP / 2, Math.max(GAP / 2, i ? Math.max(pics[i].at, pics[i - 1].at + GAP) : pics[i].at));
+  for (let i = pics.length - 2; i >= 0; i--) pics[i].at = Math.min(pics[i].at, pics[i + 1].at - GAP);   // pushed off the right edge: back the earlier ones up
+  const step = COURSE_STEPS.find(m => T / 60 / m <= 5) || 60, ticks = [];
+  for (let m = step; m * 60 < T * 0.86; m += step) ticks.push(m);   // the last one clear of the run's own time
+  const brink = (1 - CONFIG.trace.brink) * 100;
+  return `<p class="lbl">Ход забега${g.brinks ? ` · на волоске ${g.brinks} ${timesWord(g.brinks)}` : ''}</p>
+    <div class="course"><div class="cpics">${pics.map(p => `<img src="${p.src}" alt="" title="${p.title} · ${fmt(p.t)}" style="left:${p.at.toFixed(2)}%">`).join('')}</div>
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${rects}
+    <line class="brink" x1="0" x2="1000" y1="${brink}" y2="${brink}"/>${pics.map(p => `<line class="pin" x1="${p.x}" x2="${p.x}" y1="0" y2="100"/>`).join('')}
+    <path class="hpa" d="${line}L1000,100L0,100Z"/><path class="hpl" d="${line}"/></svg>
+    <div class="cticks"><span style="left:0">0</span>${ticks.map(m => `<span style="left:${P(m * 60).toFixed(2)}%">${m}:00</span>`).join('')}<span class="end">${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}</span></div></div>`;
+}
+
 function showPause() {
   persistRun();
   mode = 'pause';
@@ -14591,6 +14679,7 @@ function showGameOver() {
     ${damageList()}
     ${hurtList(!won && !game.ended)}
     </div><div>
+    ${courseChart(game)}
     ${newMapsLine(game.newMaps)}
     ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}

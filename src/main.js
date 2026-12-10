@@ -1408,6 +1408,54 @@ function hurtList(fell) {
     <ul class="dmg hurt">${rows}</ul>${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}`;
 }
 
+// «Ход забега»: the hero's health through the run (the lowest of each stretch, so no wound hides between two
+// samples), a dashed line where «на волоске» begins, day lighter than dusk, the guardians' fights as gold bands and
+// the Lord's as violet ones; above it the guardian or the Lord where they came, a new weapon where one evolved and
+// an ankh where the hero rose again. Pictures that would overlap are nudged along
+const COURSE_STEPS = [1, 2, 3, 5, 10, 15, 30, 60];
+function courseChart(g) {
+  const pts = (g.trace || []).slice(), T = g.t, last = pts.length ? pts[pts.length - 1][0] : 0;
+  if (T > last + 0.5) pts.push([T, Math.round(Math.max(0, Math.min(1, g.traceLow ?? 1)) * 100)]);   // the stretch the run ended in
+  if (T < 30 || pts.length < 2) return '';
+  const X = t => Math.max(0, Math.min(1000, t / T * 1000)).toFixed(1), P = t => Math.max(0, Math.min(100, t / T * 100));
+  let line = '', prev = 0;
+  for (const [t, v] of pts) { line += `${line ? 'L' : 'M'}${X(prev)},${100 - v}L${X(t)},${100 - v}`; prev = t; }
+  const bands = [], marks = g.marks || [];
+  let guard = null, lord = null;
+  for (const [t, k] of marks) {
+    if (k === 'boss') { if (guard !== null) bands.push(['guard', guard, t]); guard = t; }
+    else if (k === 'down' && guard !== null) { bands.push(['guard', guard, t]); guard = null; }
+    else if (k === 'lord') { if (lord !== null) bands.push(['lord', lord, t]); lord = t; }
+    else if (k === 'lorddown' && lord !== null) { bands.push(['lord', lord, t]); lord = null; }
+  }
+  if (guard !== null) bands.push(['guard', guard, T]);
+  if (lord !== null) bands.push(['lord', lord, T]);
+  const dusk = CONFIG.late.from * 60, night = g.endless ? g.endlessFrom : 0;
+  const rects = (dusk > 0 ? `<rect class="day" x="0" y="0" width="${X(Math.min(dusk, T))}" height="100"/>` : '')
+    + (night && night < T ? `<rect class="night" x="${X(night)}" y="0" width="${(1000 - X(night)).toFixed(1)}" height="100"/>` : '')
+    + bands.map(([c, a, b]) => `<rect class="${c}" x="${X(a)}" y="0" width="${Math.max(2, X(b) - X(a)).toFixed(1)}" height="100"/>`).join('');
+  const pics = [];
+  for (const [t, k, id] of marks) {
+    const pic = k === 'boss' && ENEMIES[id] ? [beastPic(id, false, 32), ENEMIES[id].name + ' проснулся']
+      : k === 'lord' ? [beastPic('dusklord', false, 32), 'Пришёл Владыка сумерек']
+      : k === 'evo' && WEAPONS[id] ? [icon(WEAPONS[id].icon), 'Новое оружие: ' + WEAPONS[id].name]
+      : k === 'revive' ? [icon('iAnkh'), 'Второе дыхание'] : null;
+    if (pic) pics.push({ at: P(t), x: X(t), t, src: pic[0], title: pic[1] });
+  }
+  const GAP = 6;   // per cent of the width a picture needs
+  for (let i = 0; i < pics.length; i++) pics[i].at = Math.min(100 - GAP / 2, Math.max(GAP / 2, i ? Math.max(pics[i].at, pics[i - 1].at + GAP) : pics[i].at));
+  for (let i = pics.length - 2; i >= 0; i--) pics[i].at = Math.min(pics[i].at, pics[i + 1].at - GAP);   // pushed off the right edge: back the earlier ones up
+  const step = COURSE_STEPS.find(m => T / 60 / m <= 5) || 60, ticks = [];
+  for (let m = step; m * 60 < T * 0.86; m += step) ticks.push(m);   // the last one clear of the run's own time
+  const brink = (1 - CONFIG.trace.brink) * 100;
+  return `<p class="lbl">Ход забега${g.brinks ? ` · на волоске ${g.brinks} ${timesWord(g.brinks)}` : ''}</p>
+    <div class="course"><div class="cpics">${pics.map(p => `<img src="${p.src}" alt="" title="${p.title} · ${fmt(p.t)}" style="left:${p.at.toFixed(2)}%">`).join('')}</div>
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${rects}
+    <line class="brink" x1="0" x2="1000" y1="${brink}" y2="${brink}"/>${pics.map(p => `<line class="pin" x1="${p.x}" x2="${p.x}" y1="0" y2="100"/>`).join('')}
+    <path class="hpa" d="${line}L1000,100L0,100Z"/><path class="hpl" d="${line}"/></svg>
+    <div class="cticks"><span style="left:0">0</span>${ticks.map(m => `<span style="left:${P(m * 60).toFixed(2)}%">${m}:00</span>`).join('')}<span class="end">${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}</span></div></div>`;
+}
+
 function showPause() {
   persistRun();
   mode = 'pause';
@@ -1654,6 +1702,7 @@ function showGameOver() {
     ${damageList()}
     ${hurtList(!won && !game.ended)}
     </div><div>
+    ${courseChart(game)}
     ${newMapsLine(game.newMaps)}
     ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}

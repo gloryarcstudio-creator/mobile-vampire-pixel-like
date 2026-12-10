@@ -49,6 +49,8 @@ function createGame(seed, opts = {}) {
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
+    trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
+    marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -240,6 +242,7 @@ function stepGame(s, dt, input) {
   hazardSystem(s, dt);
   pickupSystem(s, dt);
   fxSystem(s, dt);
+  traceRun(s);
 
   // cleanup
   if (s.enemies.some(e => e.dead)) s.enemies = s.enemies.filter(e => !e.dead);
@@ -258,7 +261,7 @@ function stepGame(s, dt, input) {
     }
     addFx(s, { type: 'ring', x: h.x, y: h.y, r: 90, c: '#ffffff', t: 0, life: 0.7 });
     clearHazards(s, h.x, h.y, 90);
-    s.events.push('revive');
+    s.events.push('revive'); markRun(s, 'revive'); s.brink = false;
   }
   if (h.hp <= 0) {
     h.hp = 0; s.over = true; s.events.push('gameover');
@@ -268,6 +271,28 @@ function stepGame(s, dt, input) {
       addFx(s, { type: 'spark', x: h.x, y: h.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 3 ? '#e0433f' : '#4b84e6', t: 0, life: 0.6 + s.rng() * 0.6 });
     }
   }
+}
+
+// Ход забега, for the chart in the results: the lowest share of health in each stretch of CONFIG.trace.every
+// seconds (a long night halves the detail), and how many times the hero fell below the brink and got back
+function traceRun(s) {
+  const h = s.hero, T = CONFIG.trace, pct = Math.max(0, h.hp) / h.maxHp;
+  if (pct < s.traceLow) s.traceLow = pct;
+  if (!s.brink && pct < T.brink) s.brink = true;
+  else if (s.brink && pct >= T.safe) { s.brink = false; s.brinks++; }
+  if (s.t < s.traceT) return;
+  s.trace.push([Math.round(s.t), Math.round(s.traceLow * 100)]);
+  s.traceLow = pct; s.traceT += s.traceEvery;
+  if (s.trace.length >= T.max) {
+    const out = [];
+    for (let i = 0; i < s.trace.length; i += 2) { const a = s.trace[i], b = s.trace[i + 1]; out.push(b ? [b[0], Math.min(a[1], b[1])] : a); }
+    s.trace = out; s.traceEvery *= 2; s.traceT = s.trace[s.trace.length - 1][0] + s.traceEvery;
+  }
+}
+// its turning points: a guardian wakes ('boss', with its type) and falls ('down'), the Lord comes and falls,
+// a weapon evolves (with the new id), the hero rises again
+function markRun(s, k, id) {
+  if (s.marks.length < CONFIG.trace.marks) s.marks.push(id ? [Math.round(s.t), k, id] : [Math.round(s.t), k]);
 }
 
 // ---------- spawning ----------
@@ -306,7 +331,7 @@ function spawnSystem(s, dt) {
   if (!s.finale && s.t >= CONFIG.finale.at) {
     s.finale = true;
     s.boss = spawnEnemy(s, 'dusklord');
-    s.events.push('finale');
+    s.events.push('finale'); markRun(s, 'lord');
     lordArrival(s);
   }
   s.spawnAcc += rate * dt;
@@ -336,7 +361,7 @@ function spawnSystem(s, dt) {
   if (s.endless && s.t >= s.nextLord && !s.boss) {   // the Lord rises again every few minutes of Вечная ночь
     s.nextLord = s.t + CONFIG.endless.lordEvery;
     s.boss = spawnEnemy(s, 'dusklord');
-    s.events.push('lordback');
+    s.events.push('lordback'); markRun(s, 'lord');
   }
   if (s.risers.length) {   // the drowned get up again where they sank
     for (const r of s.risers) {
@@ -376,7 +401,7 @@ function spawnSystem(s, dt) {
   if (s.t >= s.nextBoss) {
     s.nextBoss += CONFIG.bossEvery;
     s.boss = spawnEnemy(s, MAPS[s.mapId].boss);
-    s.events.push('boss');
+    s.events.push('boss'); markRun(s, 'boss', MAPS[s.mapId].boss);
   }
 }
 
@@ -1931,7 +1956,7 @@ function killEnemy(s, e) {
   if (e.boss || e.elite) {
     s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
-    if (e.boss) s.bossKills++;
+    if (e.boss) { s.bossKills++; markRun(s, 'down'); }
   } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
   } else if (s.rng() < CONFIG.magnetChance) {
@@ -1974,7 +1999,7 @@ function winRun(s, lord) {
     const a = s.rng() * Math.PI * 2, v = 30 + s.rng() * 90;
     addFx(s, { type: 'spark', x: lord.x, y: lord.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 2 ? '#ffe48a' : '#c58cff', t: 0, life: 0.8 + s.rng() * 0.6 });
   }
-  s.events.push(again ? 'lorddown' : 'victory');
+  s.events.push(again ? 'lorddown' : 'victory'); markRun(s, 'lorddown');
 }
 
 // Вечная ночь: after the win the player may stay. The night turns crimson, swarms, elites and guardians
@@ -3436,7 +3461,7 @@ function applyUpgrade(s, c) {
     const w = s.weapons.find(x => x.id === c.from);
     if (w) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = []; s.buildVersion++; }
     s.evolutions++;
-    s.events.push('evolve');
+    s.events.push('evolve'); markRun(s, 'evo', c.id);
     return;
   }
   if (c.kind === 'weapon') {
@@ -3522,7 +3547,8 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
-  s.melted = s.melted || 0; s.blown = s.blown || 0; for (const g of s.gems) if (g.born === undefined) g.born = s.t;
+  s.melted = s.melted || 0; s.blown = s.blown || 0;
+  if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
