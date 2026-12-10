@@ -1511,6 +1511,14 @@ function createRenderer(canvas) {
           l.strokeStyle = `rgba(255,190,90,${(0.95 * (1 - q) * k).toFixed(2)})`; l.lineWidth = 1;
           l.beginPath(); l.ellipse(sx, sy + 11, rr, rr * 0.35, 0, 0, Math.PI * 2); l.stroke();
         }
+        if (s.lullOn && !blink) {   // Затишье: a still pool of pale light at the hero's feet, a few motes rising slowly
+          glow(sx, sy + 8, 16, 'rgba(160,200,255,A)', 0.28);
+          l.strokeStyle = `rgba(190,220,255,${(0.55 + 0.25 * Math.sin(s.t * 3)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, sy + 11, 10, 3.5, 0, 0, Math.PI * 2); l.stroke();
+          l.fillStyle = '#e8f2ff';
+          for (let k = 0; k < 3; k++) { const t = (s.t * 0.6 + k / 3) % 1; l.globalAlpha = 1 - t; l.fillRect(Math.round(sx - 7 + k * 7), Math.round(sy + 8 - t * 16), 1, 1); }
+          l.globalAlpha = 1;
+        }
         heroBar(h, sx, sy);
         seenHero = { fr, sx, sy, blink };
         continue;

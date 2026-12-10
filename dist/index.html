@@ -785,7 +785,8 @@ const CONFIG = {
           dew: { heal: 0.25 },                         // Роса: health back for each crystal picked up
           storm: { every: 5, dmg: 60, r: 14 },          // Гроза: a bolt at the toughest foe on the screen
           wrath: { per: 100, step: 0.01, cap: 0.3 },    // Ярость: +1% damage for every 100 foes down this run
-          gleam: { dmg: 40, r: 60, heal: 5, arcs: 6 } },  // Зарница: each new level strikes every foe in `r`, `arcs` bolts to the nearest, heals `heal`
+          gleam: { dmg: 40, r: 60, heal: 5, arcs: 6 },   // Зарница: each new level strikes every foe in `r`, `arcs` bolts to the nearest, heals `heal`
+          lull: { still: 0.4, rate: 1.3 } },            // Затишье: standing still `still` s, the weapons' clocks run × `rate`
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1499,6 +1500,7 @@ const OMENS = {
   wrath: { name: 'Ярость',   icon: 'iOmenWrath', text: '+1% урона за каждые 100 поверженных врагов в забеге, до +30%' },
   moons: { name: 'Две луны', icon: 'iOmenMoons', mods: { rerolls: 2, banishes: 1 }, text: '+2 переброса и +1 изгнание карточек' },
   gleam: { name: 'Зарница',  icon: 'iOmenGleam', text: 'Каждый новый уровень зажигает зарницу: она ранит врагов вокруг и лечит 5 здоровья' },
+  lull:  { name: 'Затишье',  icon: 'iOmenLull',  text: 'Пока стоишь на месте, оружие бьёт на 30% чаще' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
@@ -5348,6 +5350,12 @@ Object.assign(ICON_MAKERS, {
     PF.line(p, 4.6, 9.6, 6.4, 8.6, '#ffffff'); PF.line(p, 9.6, 8.6, 11.6, 9.8, '#ffffff');
     PF.poly(p, [[1.5, 12.4], [4.5, 10.8], [7, 12], [10, 10.6], [14.5, 12.2], [14.5, 15], [1.5, 15]], OMEN_SKY.slice(0, 2), { rim: false, clip: inSky });
     PF.line(p, 5.6, 5.6, 8, 3.2, R.gold[3]); PF.line(p, 8, 3.2, 10.4, 5.6, R.gold[3]); PF.px(p, 8, 3, R.gold[4] || '#fff6c8'); },
+  iOmenLull: p => { omenSky(p);   // Затишье: a crescent over still water, its reflection lying unbroken below
+    const inSky = (x, y) => (x - 8) ** 2 + (y - 8) ** 2 < 6.2 ** 2;
+    crescent(p, 8.4, 5.4, 2.8, MOON, 0.62);
+    PF.ellipse(p, 8, 12.4, 7, 3.4, ['#1a2452', '#243672', '#30488e'], { rim: false, clip: (x, y) => inSky(x, y) && y >= 9.5 });
+    PF.line(p, 2.6, 9.6, 13.4, 9.6, '#a8c8ff');
+    for (const [x, y] of [[7, 10.8], [8, 10.8], [9, 11], [7.4, 12.2], [8.6, 12.2], [8, 13.4]]) PF.px(p, x, y, '#d8e6ff'); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
@@ -5455,6 +5463,7 @@ function createGame(seed, opts = {}) {
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     gathered: 0,                       // crystals Мельник's wind carried to him
+    stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
     marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
@@ -5620,6 +5629,10 @@ function stepGame(s, dt, input) {
   } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
   if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
   h.moving = il > 0.05;
+  s.stillT = h.moving || h.dashT > 0 ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still
+  const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
+  if (lull && !s.lullOn) s.events.push('lull');
+  s.lullOn = lull;
   if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
   if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
   if (h.iframes > 0) h.iframes -= dt;
@@ -5643,7 +5656,7 @@ function stepGame(s, dt, input) {
   caveSystem(s, dt);
   funnelSystem(s, dt);
   enemySystem(s, dt);
-  weaponSystem(s, s.drumT > 0 ? dt * CONFIG.props.drum.rate : dt);   // Боевой барабан: the weapons' clocks run faster
+  weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
   projectileSystem(s, dt);
   burnSystem(s, dt);
   hazardSystem(s, dt);
@@ -8984,7 +8997,7 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
-  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0;
+  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
@@ -10713,6 +10726,14 @@ function createRenderer(canvas) {
           glow(sx, sy + 6, 18, 'rgba(255,140,60,A)', (0.3 + 0.35 * (1 - q)) * k);
           l.strokeStyle = `rgba(255,190,90,${(0.95 * (1 - q) * k).toFixed(2)})`; l.lineWidth = 1;
           l.beginPath(); l.ellipse(sx, sy + 11, rr, rr * 0.35, 0, 0, Math.PI * 2); l.stroke();
+        }
+        if (s.lullOn && !blink) {   // Затишье: a still pool of pale light at the hero's feet, a few motes rising slowly
+          glow(sx, sy + 8, 16, 'rgba(160,200,255,A)', 0.28);
+          l.strokeStyle = `rgba(190,220,255,${(0.55 + 0.25 * Math.sin(s.t * 3)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, sy + 11, 10, 3.5, 0, 0, Math.PI * 2); l.stroke();
+          l.fillStyle = '#e8f2ff';
+          for (let k = 0; k < 3; k++) { const t = (s.t * 0.6 + k / 3) % 1; l.globalAlpha = 1 - t; l.fillRect(Math.round(sx - 7 + k * 7), Math.round(sy + 8 - t * 16), 1, 1); }
+          l.globalAlpha = 1;
         }
         heroBar(h, sx, sy);
         seenHero = { fr, sx, sy, blink };
@@ -12706,6 +12727,8 @@ function createAudio() {
     heal:    [100, () => { tone(500, 900, 0.15, 'sine', 0.05); }],
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
     omen:    [800, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.5, 'sine', 0.03, i * 0.12)); tone(110, 90, 0.9, 'triangle', 0.03); }],   // Знамения: a bell-like chime from the sky
+    // Затишье: the hero has stood still long enough and his weapons quicken: a soft glassy note, a fifth above it
+    lull: [700, () => { tone(880, 880, 0.35, 'sine', 0.011); tone(1320, 1320, 0.3, 'sine', 0.007, 0.07); }],
     omenTaken: [400, () => { [392, 587, 784].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.035, i * 0.06)); }],
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
     gleam:   [200, () => { tone(2400, 900, 0.16, 'sawtooth', 0.012, 0.3); tone(1600, 2400, 0.3, 'sine', 0.02, 0.3); tone(90, 60, 0.5, 'triangle', 0.025, 0.32); }],   // Зарница: after the level chime, a bright crackle and a far soft rumble

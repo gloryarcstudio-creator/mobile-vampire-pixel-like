@@ -3529,6 +3529,12 @@ Object.assign(ICON_MAKERS, {
     PF.line(p, 4.6, 9.6, 6.4, 8.6, '#ffffff'); PF.line(p, 9.6, 8.6, 11.6, 9.8, '#ffffff');
     PF.poly(p, [[1.5, 12.4], [4.5, 10.8], [7, 12], [10, 10.6], [14.5, 12.2], [14.5, 15], [1.5, 15]], OMEN_SKY.slice(0, 2), { rim: false, clip: inSky });
     PF.line(p, 5.6, 5.6, 8, 3.2, R.gold[3]); PF.line(p, 8, 3.2, 10.4, 5.6, R.gold[3]); PF.px(p, 8, 3, R.gold[4] || '#fff6c8'); },
+  iOmenLull: p => { omenSky(p);   // Затишье: a crescent over still water, its reflection lying unbroken below
+    const inSky = (x, y) => (x - 8) ** 2 + (y - 8) ** 2 < 6.2 ** 2;
+    crescent(p, 8.4, 5.4, 2.8, MOON, 0.62);
+    PF.ellipse(p, 8, 12.4, 7, 3.4, ['#1a2452', '#243672', '#30488e'], { rim: false, clip: (x, y) => inSky(x, y) && y >= 9.5 });
+    PF.line(p, 2.6, 9.6, 13.4, 9.6, '#a8c8ff');
+    for (const [x, y] of [[7, 10.8], [8, 10.8], [9, 11], [7.4, 12.2], [8.6, 12.2], [8, 13.4]]) PF.px(p, x, y, '#d8e6ff'); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });

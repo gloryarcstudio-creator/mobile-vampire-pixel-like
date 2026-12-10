@@ -1623,6 +1623,28 @@ const META = {
   check('Зарница: новый уровень ранит врагов вокруг героя, молнии бьют ближних, лечит 5 здоровья',
     gl.on.lv === 1 && gl.on.near >= 35 && gl.on.near <= 45 && gl.on.far === 0 && gl.on.hp === 55 && gl.on.ev && gl.on.bolts === 1
       && gl.off.lv === 1 && gl.off.near === 0 && gl.off.hp === 50 && !gl.off.ev && gl.icon, JSON.stringify(gl));
+  // Затишье, the tenth omen: once the hero has stood still 0.4 s his weapons quicken by 30% (13 bolts in 10 s instead of
+  // 10), with a soft note; on the move nothing changes (own states)
+  const lullT = await game(() => {
+    const S = window.__sr, run = (on, move) => {
+      const g = createGame(4, {}), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.stats.crit = -1;
+      if (on) g.omens.push('lull');
+      const e = S.spawnEnemy(g, 'troll', h.x + 30, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6;
+      let shots = 0, notes = 0, onAt = null;
+      for (let i = 0; i < 600; i++) {
+        S.stepGame(g, 1 / 60, move ? { x: Math.cos(i / 30), y: Math.sin(i / 30) } : { x: 0, y: 0 });
+        shots += g.events.filter(v => v === 'shoot').length; notes += g.events.filter(v => v === 'lull').length;
+        if (g.lullOn && onAt === null) onAt = +g.t.toFixed(2);
+        g.events.length = 0;
+      }
+      return { shots, notes, onAt };
+    };
+    return { off: run(false, false), still: run(true, false), moving: run(true, true), icon: /^data:image/.test(S.renderer.iconURL('iOmenLull', 2)) };
+  });
+  check('Затишье: стоишь на месте 0,4 секунды, и оружие бьёт на 30% чаще, звучит тихая нота; на бегу как обычно',
+    lullT.off.shots === 10 && lullT.still.shots === 13 && lullT.still.notes === 1 && lullT.still.onAt >= 0.4 && lullT.still.onAt <= 0.45
+      && lullT.moving.shots === 10 && lullT.moving.notes === 0 && lullT.moving.onAt === null && lullT.icon, JSON.stringify(lullT));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
