@@ -1731,9 +1731,10 @@ function hurtHero(s, dmg, by, fx, fy) {
   const h = s.hero, d = Math.max(1, dmg - s.stats.armor);
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
-  h.hp -= d; h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+  h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
   if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
+  if (s.stats.grace > 0) s.events.push('chime');
 }
 
 // ---------- enemy projectiles ----------

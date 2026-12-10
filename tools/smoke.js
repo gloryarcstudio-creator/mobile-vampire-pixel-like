@@ -1505,6 +1505,14 @@ const META = {
       && sling.b.id === 'lucky' && sling.b.throws === 1 && sling.b.hops === 16 && sling.b.struck >= 9 && sling.b.dmg > 900 && sling.b.dmg < 1100 && sling.icon > 400
       && sling.shep.weapon === 'sling' && sling.shep.hops === 4 && sling.shep.frames > 15 && sling.shep.alt > 15,
     JSON.stringify(sling));
+  // Медный колокольчик: after a wound the hero can't be hurt 0.15 s longer a level, and it rings (own states)
+  const bellT = await game(() => {
+    const S = window.__sr, hurt = lv => { const g = createGame(4, {}); for (let l = 1; l <= lv; l++) S.applyUpgrade(g, { kind: 'passive', id: 'bell', level: l });
+      g.events.length = 0; hurtHero(g, 5, 'slime'); return { i: +g.hero.iframes.toFixed(2), chime: g.events.includes('chime') }; };
+    return { none: hurt(0), one: hurt(1), three: hurt(3), icon: window.__sr.renderer.iconURL('iBell').length };
+  });
+  check('Медный колокольчик: после раны неуязвим дольше (0,4 → 0,6 → 1 с) и звенит',
+    bellT.none.i === 0.4 && !bellT.none.chime && bellT.one.i === 0.6 && bellT.one.chime && bellT.three.i === 1 && bellT.icon > 200, JSON.stringify(bellT));
   // Ветряной оберег: a ring of wind blows away a foe's shot in flight (a ground patch stays), strikes and pushes each foe
   // in reach once; Око бури: the shot it blows away flies back and strikes a foe (own states, off screen)
   const windWard = await game(() => {

@@ -1493,6 +1493,7 @@ const CARD_STAT = {
   crit: ['Крит', st => Math.round(st.crit * 100) + '%', 'swap'],
   dur: ['Длительность', st => statPct(st.dur - 1)],
   luck: ['Удача', st => Math.min(100, Math.round(st.luck * 100)) + '%'],
+  grace: ['Передышка', st => (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с'],   // Медный колокольчик: unhurtable after a wound
 };
 function statLine(c, text) {
   const row = c.kind === 'passive' && PASSIVES[c.id] && CARD_STAT[PASSIVES[c.id].stat], plain = `<span class="ctext">${text}</span>`;
@@ -1518,6 +1519,7 @@ function heroStats() {
     ['iMagnet', 'Сбор', pct(st.magnet - 1), st.magnet - 1],
     ['iRegen', 'Лечение', st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '—', st.regen],
     ['iArmor', 'Броня', st.armor ? String(st.armor) : '—', st.armor],
+    ...(st.grace ? [['iBell', 'Передышка', (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с', st.grace]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),

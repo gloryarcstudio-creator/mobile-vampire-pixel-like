@@ -1092,6 +1092,10 @@ const PASSIVES = {
   magnet: { name: 'Звёздный амулет',   icon: 'iMagnet', max: 5, stat: 'magnet', per: 0.40, text: 'Кристаллы опыта летят к тебе издалека' },
   regen:  { name: 'Росток жизни',      icon: 'iRegen',  max: 5, stat: 'regen',  per: 0.30, text: '+0.3 здоровья в секунду' },
   armor:  { name: 'Зачарованный щит',  icon: 'iArmor',  max: 5, stat: 'armor',  per: 1,    text: 'Каждый удар по тебе слабее на 1' },
+  // Медный колокольчик: after a wound the hero can't be hurt for `per` s longer a level (CONFIG.hero.iframes 0.4 → 1.0):
+  // in a crowd that spaces the bites out, and a second shot close behind the first goes by. With three from the start
+  // (48 forest runs): +0.15 s 39 wins, +0.2 s 41, three Зачарованный щит 43
+  bell:   { name: 'Медный колокольчик', icon: 'iBell',  max: 3, stat: 'grace',  per: 0.2,  text: 'После раны ты неуязвим дольше: +0,2 секунды' },
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
   // every weapon that throws, swings or summons several of something gets one more: an arrow, a blade, a wolf, a rune
   // (the stat `amount` is added to the weapon's `count`; Святое пламя has no count and gains nothing)
@@ -1111,7 +1115,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3336,6 +3340,14 @@ const ICON_MAKERS = {
     PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
     PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
     PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
+  iBell: p => {   // Медный колокольчик: a bronze hand bell on a red ribbon, its clapper showing under the rim, ringing
+    PF.ellipse(p, 8, 2.2, 1.7, 1.5, R.gold.slice(1), { rim: false }); PF.px(p, 8, 2, null);   // the loop
+    PF.poly(p, [[5.2, 3.5], [10.8, 3.5], [11.6, 9.5], [13.8, 12.2], [2.2, 12.2], [4.4, 9.5]], R.gold, { bias: 0.35 });
+    PF.line(p, 2, 12, 13, 12, R.gold[1]);   // the rim
+    PF.ellipse(p, 8, 13.6, 1.6, 1.4, R.rust.slice(1), { rim: false });   // the clapper
+    for (const [x, y] of [[6, 5], [6, 6], [5, 8], [5, 9]]) PF.px(p, x, y, R.gold[3]);   // the shine down its side
+    for (const [x, y] of [[10, 2], [11, 1], [12, 1], [12, 2]]) PF.px(p, x, y, R.red[2]);   // the ribbon
+    for (const [x, y] of [[0, 6], [1, 5], [15, 6], [14, 5], [0, 9], [15, 9]]) PF.px(p, x, y, '#fff3b8'); },   // its ring
   iGust: p => {   // Ветряной оберег: a whirl of wind round a pale eye, and a foe's red shot torn apart at its edge
     for (let i = 0; i < 46; i++) {   // a spiral running out from the middle, brighter towards its tip
       const t = i / 45, a = t * Math.PI * 3.4 + 0.6, r = 1.2 + t * 5.6;
@@ -7011,9 +7023,10 @@ function hurtHero(s, dmg, by, fx, fy) {
   const h = s.hero, d = Math.max(1, dmg - s.stats.armor);
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
-  h.hp -= d; h.iframes = CONFIG.hero.iframes; h.hurt = 0.2;
+  h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
   if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
+  if (s.stats.grace > 0) s.events.push('chime');
 }
 
 // ---------- enemy projectiles ----------
@@ -10485,6 +10498,13 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
+          const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
+          l.globalAlpha = 0.2 + 0.5 * k; l.strokeStyle = '#ffd27a'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, sy + 1, R, R * 0.92, 0, 0, Math.PI * 2); l.stroke();
+          l.fillStyle = '#fff3b8'; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + s.t * 3; l.fillRect(Math.round(sx + Math.cos(a) * R), Math.round(sy + 1 + Math.sin(a) * R * 0.92), 1, 1); }
+          l.globalAlpha = 1;
+        }
         if (h.snareT > 0) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains
           const tw = Math.floor(s.t * 8) % 4 === 0 ? 1 : 0;
           for (let i = 0; i < 4; i++) {
@@ -12424,6 +12444,7 @@ function createAudio() {
     prism:   [300, () => { tone(1760, 2640, 0.05, 'sine', 0.012); tone(880, 1320, 0.3, 'triangle', 0.01, 0.03); tone(2640, 2600, 0.22, 'sine', 0.005, 0.05); }],   // the crystal rings and its beam hums across
     rainbow: [400, () => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.008, i * 0.05)); tone(660, 990, 0.55, 'triangle', 0.009, 0.04); }],   // a glassy arpeggio round the circle
     sling:   [160, () => { tone(240, 520, 0.12, 'triangle', 0.012); tone(700, 1200, 0.06, 'sine', 0.006, 0.05); }],   // a sling whirls and lets go
+    chime:   [300, () => [[1, 0.55, 0.022], [2.72, 0.35, 0.009], [5.1, 0.2, 0.004]].forEach(([m, d, a]) => tone(1180 * m, 1180 * m * 0.998, d, 'sine', a))],   // Медный колокольчик rings as the hurt holds off
     gust:    [400, () => { tone(180, 620, 0.26, 'triangle', 0.016); tone(620, 300, 0.22, 'sine', 0.008, 0.06); tone(1400, 900, 0.16, 'sine', 0.003, 0.04); }],   // Ветряной оберег: a ring of wind runs out
     blowoff: [90, () => tone(1500, 600, 0.06, 'sine', 0.007)],   // a foe's shot torn apart by it
     ricochet:[70, () => { tone(1900, 1300, 0.035, 'square', 0.006); tone(700, 520, 0.05, 'triangle', 0.012); }],   // the stone cracks off a foe
@@ -14408,6 +14429,7 @@ const CARD_STAT = {
   crit: ['Крит', st => Math.round(st.crit * 100) + '%', 'swap'],
   dur: ['Длительность', st => statPct(st.dur - 1)],
   luck: ['Удача', st => Math.min(100, Math.round(st.luck * 100)) + '%'],
+  grace: ['Передышка', st => (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с'],   // Медный колокольчик: unhurtable after a wound
 };
 function statLine(c, text) {
   const row = c.kind === 'passive' && PASSIVES[c.id] && CARD_STAT[PASSIVES[c.id].stat], plain = `<span class="ctext">${text}</span>`;
@@ -14433,6 +14455,7 @@ function heroStats() {
     ['iMagnet', 'Сбор', pct(st.magnet - 1), st.magnet - 1],
     ['iRegen', 'Лечение', st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '—', st.regen],
     ['iArmor', 'Броня', st.armor ? String(st.armor) : '—', st.armor],
+    ...(st.grace ? [['iBell', 'Передышка', (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с', st.grace]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),

@@ -1466,6 +1466,13 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
+          const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
+          l.globalAlpha = 0.2 + 0.5 * k; l.strokeStyle = '#ffd27a'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, sy + 1, R, R * 0.92, 0, 0, Math.PI * 2); l.stroke();
+          l.fillStyle = '#fff3b8'; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + s.t * 3; l.fillRect(Math.round(sx + Math.cos(a) * R), Math.round(sy + 1 + Math.sin(a) * R * 0.92), 1, 1); }
+          l.globalAlpha = 1;
+        }
         if (h.snareT > 0) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains
           const tw = Math.floor(s.t * 8) % 4 === 0 ? 1 : 0;
           for (let i = 0; i < 4; i++) {

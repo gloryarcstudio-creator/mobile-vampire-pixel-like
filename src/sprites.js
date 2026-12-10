@@ -1559,6 +1559,14 @@ const ICON_MAKERS = {
     PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
     PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
     PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
+  iBell: p => {   // Медный колокольчик: a bronze hand bell on a red ribbon, its clapper showing under the rim, ringing
+    PF.ellipse(p, 8, 2.2, 1.7, 1.5, R.gold.slice(1), { rim: false }); PF.px(p, 8, 2, null);   // the loop
+    PF.poly(p, [[5.2, 3.5], [10.8, 3.5], [11.6, 9.5], [13.8, 12.2], [2.2, 12.2], [4.4, 9.5]], R.gold, { bias: 0.35 });
+    PF.line(p, 2, 12, 13, 12, R.gold[1]);   // the rim
+    PF.ellipse(p, 8, 13.6, 1.6, 1.4, R.rust.slice(1), { rim: false });   // the clapper
+    for (const [x, y] of [[6, 5], [6, 6], [5, 8], [5, 9]]) PF.px(p, x, y, R.gold[3]);   // the shine down its side
+    for (const [x, y] of [[10, 2], [11, 1], [12, 1], [12, 2]]) PF.px(p, x, y, R.red[2]);   // the ribbon
+    for (const [x, y] of [[0, 6], [1, 5], [15, 6], [14, 5], [0, 9], [15, 9]]) PF.px(p, x, y, '#fff3b8'); },   // its ring
   iGust: p => {   // Ветряной оберег: a whirl of wind round a pale eye, and a foe's red shot torn apart at its edge
     for (let i = 0; i < 46; i++) {   // a spiral running out from the middle, brighter towards its tip
       const t = i / 45, a = t * Math.PI * 3.4 + 0.6, r = 1.2 + t * 5.6;
