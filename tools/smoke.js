@@ -2282,6 +2282,30 @@ const META = {
       && riseT.after.state !== 'arrive' && !riseT.after.under && riseT.after.hit > 150 && riseT.after.come >= 2.35 && riseT.after.come <= 2.45 && riseT.still === -60
       && riseT.night.back && riseT.night.state === 'arrive' && riseT.night.dy < -35 && riseT.night.dy > -50
       && ['finale', 'lordwave', 'lordcome'].every(e => riseT.ev.includes(e)), JSON.stringify(riseT));
+  // Павший знаменосец (ruins): he holds back about 72 from the hero; a foe within his banner's reach marches 1,35 times as
+  // fast as one out of it, a guardian is not sped up; with him gone the rally fades at once (own state)
+  const bannerT = await game(() => {
+    const S = window.__sr, g = createGame(8, { map: 'ruins' }), h = g.hero, ev = [];
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.nextElite = 1e9; g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true;
+    const step = n => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } };
+    const b = S.spawnEnemy(g, 'bannerman', h.x + 130, h.y); b.speed = 0; ev.push(...g.events); g.events.length = 0;
+    const mk = (x, y) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.dmg = 0; e.hp = e.maxHp = 1e4; return e; };
+    const near = mk(b.x - 8, b.y + 6), far = mk(h.x - 130, h.y - 6), gd = S.spawnEnemy(g, 'irongolem', b.x + 6, b.y - 20);
+    const p0 = [near.x, far.x, gd.x];
+    step(30);
+    const moved = [Math.abs(near.x - p0[0]), Math.abs(far.x - p0[1])], ratio = +(moved[0] / moved[1]).toFixed(2);
+    const out = { up: ev.includes('bannerup'), ratio, guard: gd.rallyT > 0, rallied: g.rallied };
+    b.dead = true; step(20); out.after = near.rallyT > 0;
+    const g2 = createGame(9, { map: 'ruins' }), h2 = g2.hero; g2.spawnAcc = -1e9; g2.nextBoss = 1e9; g2.nextElite = 1e9; g2.propT = 1e9; g2.weapons.length = 0; g2.god = true;
+    const b1 = S.spawnEnemy(g2, 'bannerman', h2.x + 140, h2.y), b2 = S.spawnEnemy(g2, 'bannerman', h2.x - 30, h2.y);
+    for (let i = 0; i < 60 * 5; i++) S.stepGame(g2, 1 / 60, { x: 0, y: 0 });
+    out.keep = [Math.round(Math.hypot(b1.x - h2.x, b1.y - h2.y)), Math.round(Math.hypot(b2.x - h2.x, b2.y - h2.y))];
+    out.pic = S.renderer.sprite('bannerman', 0).width; out.roster = S.MAPS.ruins.roster.includes('bannerman');
+    return out;
+  });
+  check('Павший знаменосец: держится позади, у его знамени враги идут быстрее, страж нет; пал, и ускорение гаснет',
+    bannerT.up && bannerT.ratio >= 1.25 && bannerT.ratio <= 1.5 && !bannerT.guard && bannerT.rallied >= 1 && !bannerT.after
+      && bannerT.keep.every(d => d >= 50 && d <= 95) && bannerT.pic === 28 && bannerT.roster, JSON.stringify(bannerT));
   // Медальон возмездия: each wound strikes back, a ring round the hero (40 + 4 a level) hurts every foe in it by 16 a
   // level and throws it back; a foe out of the ring is not touched, and without the medallion a wound strikes nothing (own states)
   const revT = await game(() => {

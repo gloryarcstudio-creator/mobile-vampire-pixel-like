@@ -82,7 +82,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -1115,6 +1115,27 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Павший знаменосец: the reach of his banner on the ground (the ellipse the sim checks): a faint crimson wash, a dashed
+    // rim marching round, a few red sparks rising off it. Foes inside march faster (marked where they are drawn)
+    if (!(s.freezeT > 0)) for (const e of s.enemies) {
+      if (e.dead || e.under || !ENEMIES[e.type].banner) continue;
+      const B = ENEMIES[e.type].banner, cx = X(e.x), cy = Y(e.y), R = B.r * PPU, ry = R * B.flat;
+      if (cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+      const pulse = 0.5 + Math.sin(s.t * 3 + e.phase) * 0.5;
+      l.fillStyle = `rgba(200,50,50,${(0.06 + pulse * 0.03).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.fill();
+      l.setLineDash([6, 5]); l.lineDashOffset = -s.t * 14;
+      l.strokeStyle = 'rgba(40,8,14,0.4)'; l.lineWidth = 3;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(255,110,90,${(0.45 + pulse * 0.25).toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      for (let i = 0; i < 8; i++) {   // sparks rising off the rim
+        const a = i / 8 * Math.PI * 2 + e.phase, q = (s.t * 0.7 + i * 0.37 + e.phase) % 1;
+        l.fillStyle = `rgba(255,${120 + (i % 3) * 40},90,${(0.7 * (1 - q)).toFixed(3)})`;
+        l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * ry - q * 14), 1, 2);
+      }
+    }
+
     // Стужевая элита: hoarfrost on the ground round it, as far as the cold reaches (the same ellipse the sim checks),
     // a dashed rim creeping round, flakes drifting inside; brighter while the hero wades in it. Still under the seal
     if (!(s.freezeT > 0)) for (const e of s.enemies) {
@@ -1921,6 +1942,11 @@ function createRenderer(canvas) {
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
+      if (a.rallyT > 0 && !ice && !a.state) {   // rallied by a banner: crimson streaks flying off behind it as it marches
+        const bx = a.x > h.x ? 1 : -1, fy = sy + Math.round(sz.h / 2), x0 = Math.round(sx + bx * (sz.w / 2 - 1)), k = (s.t * 6 + a.phase) % 1;
+        l.fillStyle = 'rgba(255,90,70,0.75)';
+        for (const [oy, len] of [[-6, 4], [-2, 6], [2, 3]]) l.fillRect(bx > 0 ? x0 + Math.round(k * 3) : x0 - len - Math.round(k * 3), fy + oy - Math.round(sz.h * 0.25), len, 1);
+      }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
       const fr = ice ? Math.floor(a.phase) : Math.floor(aT * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)

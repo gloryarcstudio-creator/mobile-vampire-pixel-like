@@ -662,6 +662,7 @@ function showBeast(id, back) {
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
+    ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
     ...((meta.wounds || {})[id] >= 1 ? [['Ранил тебя', `${fmtNum(Math.round(meta.wounds[id]))} здоровья${(meta.felled || {})[id] ? `, сразил ${meta.felled[id]} ${timesWord(meta.felled[id])}` : ''}`]] : []),
@@ -2144,6 +2145,7 @@ function handleEvents() {
     else if (ev === 'skid') wantTip('ice', 0.2);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);
+    else if (ev === 'bannerup') wantTip('bannerman', 2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);

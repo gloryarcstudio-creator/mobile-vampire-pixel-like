@@ -532,6 +532,7 @@ function createAudio() {
     rainbow: [400, () => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.008, i * 0.05)); tone(660, 990, 0.55, 'triangle', 0.009, 0.04); }],   // a glassy arpeggio round the circle
     sling:   [160, () => { tone(240, 520, 0.12, 'triangle', 0.012); tone(700, 1200, 0.06, 'sine', 0.006, 0.05); }],   // a sling whirls and lets go
     revenge: [200, () => { tone(180, 60, 0.22, 'sawtooth', 0.04); tone(1400, 500, 0.12, 'square', 0.012, 0.01); tone(90, 45, 0.3, 'sine', 0.05); }],   // Медальон возмездия: a wound strikes back
+    bannerup:[600, () => { [0, 0.16, 0.32].forEach((d, i) => tone(110 - i * 8, 55, 0.14, 'sine', 0.06, d)); tone(147, 156, 0.55, 'sawtooth', 0.018, 0.4); }],   // Павший знаменосец: a drum, then a low call
     chime:   [300, () => [[1, 0.55, 0.022], [2.72, 0.35, 0.009], [5.1, 0.2, 0.004]].forEach(([m, d, a]) => tone(1180 * m, 1180 * m * 0.998, d, 'sine', a))],   // Медный колокольчик rings as the hurt holds off
     gust:    [400, () => { tone(180, 620, 0.26, 'triangle', 0.016); tone(620, 300, 0.22, 'sine', 0.008, 0.06); tone(1400, 900, 0.16, 'sine', 0.003, 0.04); }],   // Ветряной оберег: a ring of wind runs out
     blowoff: [90, () => tone(1500, 600, 0.06, 'sine', 0.007)],   // a foe's shot torn apart by it

@@ -50,6 +50,7 @@ function createGame(seed, opts = {}) {
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
+    rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
     revenges: 0, revengeDmg: 0,        // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -373,6 +374,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].latch) { tickNest(s, type); continue; }   // Лесной клещ: a clutch lies in wait in the grass ahead
     if (ENEMIES[type].dive && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].dive.flock) continue;   // the sky holds so many
     if (ENEMIES[type].watch && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].watch.max) continue;   // so many on the rounds at once
+    if (ENEMIES[type].banner && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].banner.max) continue;   // so many banners up at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -530,6 +532,7 @@ function spawnEnemy(s, type, x, y) {
   const shot = d.ranged || d.lord || d.quills;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
+  if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
   if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
   if (d.shield) e.shield = d.shield.hits;   // Ледяной щитоносец: shots left before the slab bursts
   s.enemies.push(e);
@@ -608,12 +611,25 @@ function forEnemiesNear(s, x, y, r, cb) {
 
 // ---------- enemies ----------
 
+// Павший знаменосец: every foe within his banner's reach (not a guardian, a false lantern or another bannerman) is
+// rallied for a moment, and marches `speed` times as fast while it lasts (enemySystem); s.rallied counts the moments
+function rally(s, b) {
+  const B = ENEMIES[b.type].banner;
+  forEnemiesNear(s, b.x, b.y, B.r, o => {
+    if (o === b || o.boss || o.prop || o.sleep || ENEMIES[o.type].banner) return;
+    const ex = (o.x - b.x) / B.r, ey = (o.y - b.y) / (B.r * B.flat);
+    if (ex * ex + ey * ey > 1) return;   // the ellipse the render draws on the ground
+    if (!(o.rallyT > 0)) s.rallied++;
+    o.rallyT = 0.25; o.rally = B.speed;
+  });
+}
 function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
   const lures = runeLures(s);   // Руна-ловушка: armed runes draw walkers off their way
   s.latchN = 0; s.latchSlow = 0;   // Лесной клещ: counted afresh as they cling on
   let parts = null;   // Жильный многоног: its parts by id, gathered once the first one moves
+  for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].banner && !(s.freezeT > 0)) rally(s, e);   // Павший знаменосец
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
@@ -641,8 +657,10 @@ function enemySystem(s, dt) {
     const def = ENEMIES[e.type];
     const slow = e.slowT > 0 ? 0.45 : 1;
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
-      * (def.shield && e.shield <= 0 ? def.shield.fast : 1);   // a shieldman with his slab gone runs
+      * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
+      * (e.rallyT > 0 ? e.rally : 1);   // by a fallen standard-bearer's banner they march faster
     if (e.slowT > 0) e.slowT -= dt;
+    if (e.rallyT > 0) e.rallyT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
     if (lure) {   // turned aside towards the glowing rune
@@ -681,6 +699,10 @@ function enemySystem(s, dt) {
       } else if (e.actCd <= 0 && d < R.keep * 1.6) {   // the windup is heard too: a shot is coming, step aside
         e.state = 'cast'; e.stateT = R.windup; s.events.push(R.arrow ? 'draw' : 'castup');
       }
+    } else if (def.banner) {   // Павший знаменосец: holds back behind the crowd, the banner up
+      const K = def.banner;
+      if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+      else if (d < K.keep * 1.15) { vx *= 0.15; vy *= 0.15; }
     } else if (def.quills) {
       [vx, vy] = hedgehogAct(s, e, dt, dx, dy, d, spd);
     } else if (def.burrow) {
@@ -2170,7 +2192,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -3829,7 +3851,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

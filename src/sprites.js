@@ -2327,6 +2327,44 @@ function mkArmored(f) {
   PF.line(p, 20, 12 + b, 20, 20 + b, R.steel[3]); PF.px(p, 18, 13 + b, R.steel[0]); PF.px(p, 22, 18 + b, R.steel[0]);
   return PF.outline(p);
 }
+// Павший знаменосец: a skeleton of the outpost's garrison in rusted mail and a crimson tabard, an iron sallet on his skull,
+// holding up the garrison's tattered crimson banner with a pale tower on it; the cloth ripples from frame to frame
+const BANNER = ['#2a0810', '#5e1420', '#962430', '#c8443e', '#f07a5e'];
+function mkBannerman(f) {
+  const p = PF.create(28, 40);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.4, b = f % 2 ? -1 : 0, w = Math.sin(ph), w2 = Math.cos(ph);
+  // the pole, its foot on the ground beside him, a gilt spike on top
+  PF.line(p, 21, 2, 21, 37, R.wood[2]); PF.line(p, 22, 3, 22, 36, R.wood[1]);
+  PF.px(p, 21, 0, R.gold[3]); PF.px(p, 21, 1, R.gold[2]); PF.px(p, 20, 1, R.gold[1]); PF.px(p, 22, 1, R.gold[1]);
+  PF.line(p, 7, 2, 21, 2, R.wood[3]);   // the crossbar the cloth hangs from
+  // the banner: flies off to the left, its torn lower edge rippling
+  const pts = [[20.5, 2.5], [7.5, 2.5], [7 + w * 0.6, 11 + w], [8.8, 12.6 + w2 * 0.6], [10.4, 11.2 - w * 0.6], [12.2, 13.6 + w2 * 0.5], [14.2, 12 + w * 0.5], [16.4, 14 - w2 * 0.4], [18.4, 12.4], [20.5, 13.4]];
+  PF.poly(p, pts, BANNER.slice(0, 4), { bias: 0.4 });
+  for (const x of [10, 15]) { const fx = Math.round(x + w * 0.8); PF.line(p, fx, 4, fx, 10, BANNER[1]); }   // folds that wander as it ripples
+  for (const [x, y] of [[13, 4], [13, 5], [12, 6], [13, 6], [14, 6], [12, 7], [13, 7], [14, 7], [12, 8], [14, 8]]) PF.px(p, x + Math.round(w * 0.6), y, x === 13 && y === 4 ? '#ffffff' : R.bone[3]);   // the pale tower
+  PF.px(p, 9, 10, R.void[0]); PF.px(p, 17, 7, R.void[0]);   // holes in the cloth
+  // legs
+  for (const [hx, s2, tone] of [[11.2, -1, R.bone.slice(0, 4)], [13.8, 1, R.bone]]) {
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 30 + b, kx, 33.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 33.5, fx, 36.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 37.3, 1.6, 0.9, tone);
+  }
+  // mail to the knees, the crimson tabard over it with the tower on the chest
+  PF.box(p, 7.5, 19 + b, 11, 12, RUST, { r: 2 });
+  for (const [x, y] of [[8, 22], [8, 26], [17, 24], [17, 28]]) PF.px(p, x, y + b, IRON[2]);
+  PF.poly(p, [[9.5, 19.5 + b], [16.5, 19.5 + b], [16.5, 30 + b], [14.6, 28.6 + b], [13, 31 + b], [11.4, 28.6 + b], [9.5, 30 + b]], BANNER.slice(0, 4));
+  for (const [x, y] of [[13, 22], [12, 23], [13, 23], [14, 23], [12, 24], [14, 24]]) PF.px(p, x, y + b, R.bone[2]);
+  PF.capsule(p, 17, 21 + b, 20.4, 18.6 + b, 0.9, 0.8, R.bone);   // the arm up to the pole
+  PF.box(p, 19.6, 17.6 + b, 2.4, 2, R.bone.slice(1), { r: 0.6 });   // the bony hand round it
+  // the skull under an iron sallet, a red glint in the sockets
+  PF.ellipse(p, 13, 15.6 + b, 3.4, 3.2, R.bone.slice(0, 4));
+  PF.box(p, 11.6, 17.4 + b, 4.4, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.ellipse(p, 13, 13.6 + b, 4.2, 2.6, IRON, { bias: 0.4, clip: (x, y) => y < 14.6 + b });
+  PF.line(p, 8.6, 14.4 + b, 17.6, 14.4 + b, IRON[1]); PF.line(p, 15, 14 + b, 18.4, 15.2 + b, IRON[1]);   // the brim, swept back
+  PF.px(p, 12, 15.6 + b, R.void[0]); PF.px(p, 14.4, 15.6 + b, R.void[0]); PF.px(p, 12, 15.6 + b, R.red[3]); PF.px(p, 14.4, 15.6 + b, R.red[2]);
+  return PF.outline(p);
+}
 // broken column: a fluted stump with a jagged top, moss at the foot
 function mkColumn() {
   const p = PF.create(14, 27);
@@ -3577,6 +3615,7 @@ const SPRITES = {
   archer:   { n: 4, make: mkArcher },
   necro:    { n: 4, make: mkNecro },
   sentry:   { n: 4, make: f => mkSentry(f) },
+  bannerman: { n: 4, make: mkBannerman },
   sentryHorn: { n: 2, make: f => mkSentry(f, true) },
   worm:     { n: 4, make: mkWorm },
   armored:  { n: 4, make: mkArmored },

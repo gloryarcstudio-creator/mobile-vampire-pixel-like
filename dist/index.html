@@ -1330,6 +1330,10 @@ const ENEMIES = {
   sentry:   { name: 'Мёртвый дозорный', sprite: 'sentry',   hp: 40,  speed: 19, dmg: 7,  r: 5,  xp: 3, from: 250, weight: 1.2, lamp: [8, -4],
               watch: { len: 80, cone: 0.4, off: 26, past: 70, turn: 0.7, legs: 4, spot: 0.6, cool: 0.6, horn: 1, rest: 9, max: 2,
                        call: [['skeleton', 5], ['armored', 2]], ring: 22, rise: 0.8, xp: 1 } },
+  // Павший знаменосец: holds back about `keep` from the hero behind the crowd, the garrison's banner up; every foe within
+  // `r` of him (not guardians, not another bannerman) marches `speed` times as fast. So many on the field at once (`max`)
+  bannerman: { name: 'Павший знаменосец', sprite: 'bannerman', hp: 50, speed: 15, dmg: 7, r: 6, xp: 6, from: 300, weight: 1.2,
+               banner: { r: 64, flat: 0.8, speed: 1.35, keep: 72, max: 2 } },
   // Crystal mines
   shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
   // a stone glutton that goes for the experience lying about rather than the hero: a gem within `range` that the hero
@@ -1445,6 +1449,7 @@ const LORE = {
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
   crawler: 'Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух.',
+  bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
   sentry: 'Стоял в дозоре, когда застава пала, и до сих пор обходит стены с фонарём. Идёт мимо, светя перед собой. Попадёшь в свет, он заметит, остановится и затрубит в рог, и из-под плит встанет гарнизон. Пока трубит, его можно успеть сразить.',
   necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
   armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
@@ -1487,9 +1492,9 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Временами бьёт набат.',
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Временами бьёт набат.',
     cost: 500, unlockAt: 840, alarm: true,
-    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry'], from: { wraith: 160, troll: 260 },
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
@@ -1637,6 +1642,7 @@ const TIPS = {
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
+  bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },
   sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
@@ -4247,6 +4253,44 @@ function mkArmored(f) {
   PF.line(p, 20, 12 + b, 20, 20 + b, R.steel[3]); PF.px(p, 18, 13 + b, R.steel[0]); PF.px(p, 22, 18 + b, R.steel[0]);
   return PF.outline(p);
 }
+// Павший знаменосец: a skeleton of the outpost's garrison in rusted mail and a crimson tabard, an iron sallet on his skull,
+// holding up the garrison's tattered crimson banner with a pale tower on it; the cloth ripples from frame to frame
+const BANNER = ['#2a0810', '#5e1420', '#962430', '#c8443e', '#f07a5e'];
+function mkBannerman(f) {
+  const p = PF.create(28, 40);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.4, b = f % 2 ? -1 : 0, w = Math.sin(ph), w2 = Math.cos(ph);
+  // the pole, its foot on the ground beside him, a gilt spike on top
+  PF.line(p, 21, 2, 21, 37, R.wood[2]); PF.line(p, 22, 3, 22, 36, R.wood[1]);
+  PF.px(p, 21, 0, R.gold[3]); PF.px(p, 21, 1, R.gold[2]); PF.px(p, 20, 1, R.gold[1]); PF.px(p, 22, 1, R.gold[1]);
+  PF.line(p, 7, 2, 21, 2, R.wood[3]);   // the crossbar the cloth hangs from
+  // the banner: flies off to the left, its torn lower edge rippling
+  const pts = [[20.5, 2.5], [7.5, 2.5], [7 + w * 0.6, 11 + w], [8.8, 12.6 + w2 * 0.6], [10.4, 11.2 - w * 0.6], [12.2, 13.6 + w2 * 0.5], [14.2, 12 + w * 0.5], [16.4, 14 - w2 * 0.4], [18.4, 12.4], [20.5, 13.4]];
+  PF.poly(p, pts, BANNER.slice(0, 4), { bias: 0.4 });
+  for (const x of [10, 15]) { const fx = Math.round(x + w * 0.8); PF.line(p, fx, 4, fx, 10, BANNER[1]); }   // folds that wander as it ripples
+  for (const [x, y] of [[13, 4], [13, 5], [12, 6], [13, 6], [14, 6], [12, 7], [13, 7], [14, 7], [12, 8], [14, 8]]) PF.px(p, x + Math.round(w * 0.6), y, x === 13 && y === 4 ? '#ffffff' : R.bone[3]);   // the pale tower
+  PF.px(p, 9, 10, R.void[0]); PF.px(p, 17, 7, R.void[0]);   // holes in the cloth
+  // legs
+  for (const [hx, s2, tone] of [[11.2, -1, R.bone.slice(0, 4)], [13.8, 1, R.bone]]) {
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 30 + b, kx, 33.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 33.5, fx, 36.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 37.3, 1.6, 0.9, tone);
+  }
+  // mail to the knees, the crimson tabard over it with the tower on the chest
+  PF.box(p, 7.5, 19 + b, 11, 12, RUST, { r: 2 });
+  for (const [x, y] of [[8, 22], [8, 26], [17, 24], [17, 28]]) PF.px(p, x, y + b, IRON[2]);
+  PF.poly(p, [[9.5, 19.5 + b], [16.5, 19.5 + b], [16.5, 30 + b], [14.6, 28.6 + b], [13, 31 + b], [11.4, 28.6 + b], [9.5, 30 + b]], BANNER.slice(0, 4));
+  for (const [x, y] of [[13, 22], [12, 23], [13, 23], [14, 23], [12, 24], [14, 24]]) PF.px(p, x, y + b, R.bone[2]);
+  PF.capsule(p, 17, 21 + b, 20.4, 18.6 + b, 0.9, 0.8, R.bone);   // the arm up to the pole
+  PF.box(p, 19.6, 17.6 + b, 2.4, 2, R.bone.slice(1), { r: 0.6 });   // the bony hand round it
+  // the skull under an iron sallet, a red glint in the sockets
+  PF.ellipse(p, 13, 15.6 + b, 3.4, 3.2, R.bone.slice(0, 4));
+  PF.box(p, 11.6, 17.4 + b, 4.4, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.ellipse(p, 13, 13.6 + b, 4.2, 2.6, IRON, { bias: 0.4, clip: (x, y) => y < 14.6 + b });
+  PF.line(p, 8.6, 14.4 + b, 17.6, 14.4 + b, IRON[1]); PF.line(p, 15, 14 + b, 18.4, 15.2 + b, IRON[1]);   // the brim, swept back
+  PF.px(p, 12, 15.6 + b, R.void[0]); PF.px(p, 14.4, 15.6 + b, R.void[0]); PF.px(p, 12, 15.6 + b, R.red[3]); PF.px(p, 14.4, 15.6 + b, R.red[2]);
+  return PF.outline(p);
+}
 // broken column: a fluted stump with a jagged top, moss at the foot
 function mkColumn() {
   const p = PF.create(14, 27);
@@ -5497,6 +5541,7 @@ const SPRITES = {
   archer:   { n: 4, make: mkArcher },
   necro:    { n: 4, make: mkNecro },
   sentry:   { n: 4, make: f => mkSentry(f) },
+  bannerman: { n: 4, make: mkBannerman },
   sentryHorn: { n: 2, make: f => mkSentry(f, true) },
   worm:     { n: 4, make: mkWorm },
   armored:  { n: 4, make: mkArmored },
@@ -5806,6 +5851,7 @@ function createGame(seed, opts = {}) {
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
+    rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
     revenges: 0, revengeDmg: 0,        // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -6129,6 +6175,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].latch) { tickNest(s, type); continue; }   // Лесной клещ: a clutch lies in wait in the grass ahead
     if (ENEMIES[type].dive && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].dive.flock) continue;   // the sky holds so many
     if (ENEMIES[type].watch && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].watch.max) continue;   // so many on the rounds at once
+    if (ENEMIES[type].banner && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].banner.max) continue;   // so many banners up at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -6286,6 +6333,7 @@ function spawnEnemy(s, type, x, y) {
   const shot = d.ranged || d.lord || d.quills;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
+  if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
   if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
   if (d.shield) e.shield = d.shield.hits;   // Ледяной щитоносец: shots left before the slab bursts
   s.enemies.push(e);
@@ -6364,12 +6412,25 @@ function forEnemiesNear(s, x, y, r, cb) {
 
 // ---------- enemies ----------
 
+// Павший знаменосец: every foe within his banner's reach (not a guardian, a false lantern or another bannerman) is
+// rallied for a moment, and marches `speed` times as fast while it lasts (enemySystem); s.rallied counts the moments
+function rally(s, b) {
+  const B = ENEMIES[b.type].banner;
+  forEnemiesNear(s, b.x, b.y, B.r, o => {
+    if (o === b || o.boss || o.prop || o.sleep || ENEMIES[o.type].banner) return;
+    const ex = (o.x - b.x) / B.r, ey = (o.y - b.y) / (B.r * B.flat);
+    if (ex * ex + ey * ey > 1) return;   // the ellipse the render draws on the ground
+    if (!(o.rallyT > 0)) s.rallied++;
+    o.rallyT = 0.25; o.rally = B.speed;
+  });
+}
 function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
   const lures = runeLures(s);   // Руна-ловушка: armed runes draw walkers off their way
   s.latchN = 0; s.latchSlow = 0;   // Лесной клещ: counted afresh as they cling on
   let parts = null;   // Жильный многоног: its parts by id, gathered once the first one moves
+  for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].banner && !(s.freezeT > 0)) rally(s, e);   // Павший знаменосец
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
@@ -6397,8 +6458,10 @@ function enemySystem(s, dt) {
     const def = ENEMIES[e.type];
     const slow = e.slowT > 0 ? 0.45 : 1;
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
-      * (def.shield && e.shield <= 0 ? def.shield.fast : 1);   // a shieldman with his slab gone runs
+      * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
+      * (e.rallyT > 0 ? e.rally : 1);   // by a fallen standard-bearer's banner they march faster
     if (e.slowT > 0) e.slowT -= dt;
+    if (e.rallyT > 0) e.rallyT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
     if (lure) {   // turned aside towards the glowing rune
@@ -6437,6 +6500,10 @@ function enemySystem(s, dt) {
       } else if (e.actCd <= 0 && d < R.keep * 1.6) {   // the windup is heard too: a shot is coming, step aside
         e.state = 'cast'; e.stateT = R.windup; s.events.push(R.arrow ? 'draw' : 'castup');
       }
+    } else if (def.banner) {   // Павший знаменосец: holds back behind the crowd, the banner up
+      const K = def.banner;
+      if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+      else if (d < K.keep * 1.15) { vx *= 0.15; vy *= 0.15; }
     } else if (def.quills) {
       [vx, vy] = hedgehogAct(s, e, dt, dx, dy, d, spd);
     } else if (def.burrow) {
@@ -7926,7 +7993,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -9585,7 +9652,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -9953,7 +10020,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -10986,6 +11053,27 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Павший знаменосец: the reach of his banner on the ground (the ellipse the sim checks): a faint crimson wash, a dashed
+    // rim marching round, a few red sparks rising off it. Foes inside march faster (marked where they are drawn)
+    if (!(s.freezeT > 0)) for (const e of s.enemies) {
+      if (e.dead || e.under || !ENEMIES[e.type].banner) continue;
+      const B = ENEMIES[e.type].banner, cx = X(e.x), cy = Y(e.y), R = B.r * PPU, ry = R * B.flat;
+      if (cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+      const pulse = 0.5 + Math.sin(s.t * 3 + e.phase) * 0.5;
+      l.fillStyle = `rgba(200,50,50,${(0.06 + pulse * 0.03).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.fill();
+      l.setLineDash([6, 5]); l.lineDashOffset = -s.t * 14;
+      l.strokeStyle = 'rgba(40,8,14,0.4)'; l.lineWidth = 3;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(255,110,90,${(0.45 + pulse * 0.25).toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      for (let i = 0; i < 8; i++) {   // sparks rising off the rim
+        const a = i / 8 * Math.PI * 2 + e.phase, q = (s.t * 0.7 + i * 0.37 + e.phase) % 1;
+        l.fillStyle = `rgba(255,${120 + (i % 3) * 40},90,${(0.7 * (1 - q)).toFixed(3)})`;
+        l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * ry - q * 14), 1, 2);
+      }
+    }
+
     // Стужевая элита: hoarfrost on the ground round it, as far as the cold reaches (the same ellipse the sim checks),
     // a dashed rim creeping round, flakes drifting inside; brighter while the hero wades in it. Still under the seal
     if (!(s.freezeT > 0)) for (const e of s.enemies) {
@@ -11792,6 +11880,11 @@ function createRenderer(canvas) {
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
+      if (a.rallyT > 0 && !ice && !a.state) {   // rallied by a banner: crimson streaks flying off behind it as it marches
+        const bx = a.x > h.x ? 1 : -1, fy = sy + Math.round(sz.h / 2), x0 = Math.round(sx + bx * (sz.w / 2 - 1)), k = (s.t * 6 + a.phase) % 1;
+        l.fillStyle = 'rgba(255,90,70,0.75)';
+        for (const [oy, len] of [[-6, 4], [-2, 6], [2, 3]]) l.fillRect(bx > 0 ? x0 + Math.round(k * 3) : x0 - len - Math.round(k * 3), fy + oy - Math.round(sz.h * 0.25), len, 1);
+      }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
       const fr = ice ? Math.floor(a.phase) : Math.floor(aT * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
@@ -13704,6 +13797,7 @@ function createAudio() {
     rainbow: [400, () => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.008, i * 0.05)); tone(660, 990, 0.55, 'triangle', 0.009, 0.04); }],   // a glassy arpeggio round the circle
     sling:   [160, () => { tone(240, 520, 0.12, 'triangle', 0.012); tone(700, 1200, 0.06, 'sine', 0.006, 0.05); }],   // a sling whirls and lets go
     revenge: [200, () => { tone(180, 60, 0.22, 'sawtooth', 0.04); tone(1400, 500, 0.12, 'square', 0.012, 0.01); tone(90, 45, 0.3, 'sine', 0.05); }],   // Медальон возмездия: a wound strikes back
+    bannerup:[600, () => { [0, 0.16, 0.32].forEach((d, i) => tone(110 - i * 8, 55, 0.14, 'sine', 0.06, d)); tone(147, 156, 0.55, 'sawtooth', 0.018, 0.4); }],   // Павший знаменосец: a drum, then a low call
     chime:   [300, () => [[1, 0.55, 0.022], [2.72, 0.35, 0.009], [5.1, 0.2, 0.004]].forEach(([m, d, a]) => tone(1180 * m, 1180 * m * 0.998, d, 'sine', a))],   // Медный колокольчик rings as the hurt holds off
     gust:    [400, () => { tone(180, 620, 0.26, 'triangle', 0.016); tone(620, 300, 0.22, 'sine', 0.008, 0.06); tone(1400, 900, 0.16, 'sine', 0.003, 0.04); }],   // Ветряной оберег: a ring of wind runs out
     blowoff: [90, () => tone(1500, 600, 0.06, 'sine', 0.007)],   // a foe's shot torn apart by it
@@ -14874,6 +14968,7 @@ function showBeast(id, back) {
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
+    ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
     ...((meta.wounds || {})[id] >= 1 ? [['Ранил тебя', `${fmtNum(Math.round(meta.wounds[id]))} здоровья${(meta.felled || {})[id] ? `, сразил ${meta.felled[id]} ${timesWord(meta.felled[id])}` : ''}`]] : []),
@@ -16356,6 +16451,7 @@ function handleEvents() {
     else if (ev === 'skid') wantTip('ice', 0.2);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);
+    else if (ev === 'bannerup') wantTip('bannerman', 2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
