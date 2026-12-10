@@ -652,6 +652,8 @@ function enemySystem(s, dt) {
       [vx, vy] = hedgehogAct(s, e, dt, dx, dy, d, spd);
     } else if (def.burrow) {
       [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.trail) {
+      [vx, vy] = salamanderAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {
       [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
     } else if (def.roll) {
@@ -1453,6 +1455,28 @@ function rootsStep(s, z) {
     s.events.push('snared');
   } else s.events.push('rootmiss');
   addFx(s, { type: 'puff', x: z.x, y: z.y, r: 8, t: 0, life: 0.45 });
+}
+
+// Огненная саламандра: near the hero it swings round him in an arc (a point running ahead along a flattened ring is
+// what it chases), dropping a small flame every `every` s behind it; then it runs in to bite. Returns its velocity
+function salamanderAct(s, e, dt, dx, dy, d, spd) {
+  const T = ENEMIES[e.type].trail, h = s.hero;
+  if (e.state !== 'arc') {
+    if (e.actCd <= 0 && d < T.near) {
+      e.state = 'arc'; e.stateT = T.lap; e.orbA = Math.atan2(-dy, -dx); e.orbDir = e.id % 2 ? 1 : -1; e.flameT = 0;
+      s.events.push('salamander');
+    }
+    return [dx / d * spd, dy / d * spd];
+  }
+  const v = spd * T.fast;
+  e.orbA += v / T.orbit * dt * e.orbDir;
+  const ox = h.x + Math.cos(e.orbA) * T.orbit - e.x, oy = h.y + Math.sin(e.orbA) * T.orbit * 0.8 - e.y, od = Math.hypot(ox, oy) || 1;
+  if ((e.flameT -= dt) <= 0) {
+    e.flameT += T.every;
+    s.hazards.push({ kind: 'ember', trail: true, x: e.x, y: e.y + 2, vx: 0, vy: 0, r: T.r, dmg: T.dmg, t: 0, life: T.life, seed: (e.id * 0.618 + s.t * 0.37) % 1, by: e.type });
+  }
+  if ((e.stateT -= dt) <= 0) { e.state = null; e.actCd = T.rest; }
+  return [ox / od * Math.min(v, od * 4), oy / od * Math.min(v, od * 4)];
 }
 
 // Пепельный червь: under the ash it creeps toward the hero; near, it marks where the hero stands (the mound slides

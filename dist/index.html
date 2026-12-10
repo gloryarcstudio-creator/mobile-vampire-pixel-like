@@ -1206,6 +1206,11 @@ const ENEMIES = {
   // within `r` (× `hit` of its bite); then it stays up `up` s to be beaten, sinks for `dive` s and burrows again
   worm:     { name: 'Пепельный червь',  sprite: 'worm',     hp: 46,  speed: 34, dmg: 8,  r: 6,  xp: 5, from: 300, weight: 1.6,
               burrow: { near: 48, warn: 0.95, r: 15, hit: 1.4, up: 2.4, dive: 0.45, under: [1.6, 3], dig: 1.5 } },   // `dig`: speed × under the ash
+  // runs at the hero; within `near` it swings round him in an arc, `orbit` away (one way or the other), at speed ×
+  // `fast` for `lap` s, dropping a small flame every `every` s behind it: each catches after 0.3 s and burns `dmg` while
+  // the hero stands in it, for `life` s. Then it runs in to bite, and after `rest` s may swing round again
+  salamander: { name: 'Огненная саламандра', sprite: 'salamander', hp: 26, speed: 34, dmg: 6, r: 5, xp: 4, from: 200, weight: 2,
+              trail: { near: 70, orbit: 46, fast: 1.6, lap: 2.6, every: 0.12, life: 2.4, r: 5, dmg: 4, rest: 2.4 } },
   // Misty marsh
   mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
@@ -1323,6 +1328,7 @@ const LORE = {
   beetle: 'Шустрый жук с раскалённым панцирем. Умирая, оставляет тлеющее пятно: в нём жжёт.',
   imp: 'Порхает поодаль и швыряет огненные шары. Перед броском шар в лапе вспыхивает.',
   worm: 'Роется в горячем пепле, и под землёй его ничем не достать. Подкравшись, выжигает под героем кольцо трещин и вырывается оттуда. Наверху он недолго: бей, пока снова не ушёл в пепел.',
+  salamander: 'Ящерица с огненным гребнем, в горячем пепле ей тепло. Забегает вокруг героя дугой, и позади неё загорается дорожка огоньков. Наступишь — обожжёт, но огоньки скоро гаснут.',
   ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
   gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
@@ -1367,9 +1373,9 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Время от времени с неба падает огненный дождь.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Время от времени с неба падает огненный дождь.',
     cost: 400, unlockAt: 720,
-    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm'], from: { wraith: 160, troll: 230 },
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander'], from: { wraith: 160, troll: 230 },
     swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
@@ -1517,6 +1523,7 @@ const TIPS = {
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
+  salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
   sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
@@ -4066,6 +4073,35 @@ function mkBeetle(f) {
   return PF.outline(p, { ink: '#0c0606' });
 }
 
+// Огненная саламандра: a long lizard low to the ground, dark red with glowing orange blotches, a warm belly and a crest of
+// small flames along its back that flicker; the tail swishes and the sprawled legs paddle in turn
+const SALA = ['#1e0806', '#4a120a', '#7e2210', '#b23a16', '#d8622a'];
+function mkSalamander(f) {
+  const p = PF.create(26, 13);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.3, tail = Math.sin(ph + 1) * 1.2;
+  PF.capsule(p, 10, 8, 9 - sw, 11.5, 0.9, 0.8, SALA.slice(0, 3));    // far legs
+  PF.capsule(p, 17, 8, 18 + sw, 11.5, 0.9, 0.8, SALA.slice(0, 3));
+  PF.capsule(p, 1.5, 6.5 + tail, 6, 7.5 + tail * 0.4, 0.6, 1.2, SALA.slice(1, 4));   // the tail, thin at the tip
+  PF.capsule(p, 5.5, 7.5 + tail * 0.4, 10, 8, 1.2, 1.9, SALA.slice(1, 4));
+  PF.ellipse(p, 13.5, 7.5, 5.6, 2.6, SALA.slice(1), { bias: 0.35 });   // body
+  PF.line(p, 10, 9.5, 17, 9.5, '#e08a40');   // warm belly
+  PF.ellipse(p, 20.5, 7, 3.2, 2.2, SALA.slice(1), { bias: 0.3 });   // head and snout
+  PF.px(p, 23, 7, SALA[3]); PF.px(p, 24, 7, SALA[2]); PF.px(p, 23, 8, SALA[2]);
+  PF.px(p, 21, 6, '#ffe890'); PF.px(p, 22, 6, '#1a0604');   // a bright eye
+  PF.line(p, 22, 8.5, 24, 8.5, '#140402');   // the mouth line
+  for (const [x, y] of [[11, 7], [14, 8], [16, 6.5], [8, 7.5], [19, 8], [4, 7]]) PF.px(p, x, Math.round(y + (x < 7 ? tail * 0.6 : 0)), '#ff8a2a');   // glowing blotches
+  const crest = [[9, 5], [11, 4.5], [13, 4.5], [15, 4.5], [17, 5], [19, 4.5]];   // flames along the back, lit in turn
+  crest.forEach(([x, y], i) => {
+    const hi = (i + f) % 3 === 0;
+    PF.px(p, x, Math.round(y), R.lava[hi ? 4 : 3]);
+    PF.px(p, x, Math.round(y) - 1, hi ? R.lava[3] : R.lava[2]);
+    if (hi) PF.px(p, x, Math.round(y) - 2, R.lava[2]);
+  });
+  PF.capsule(p, 12, 9, 11 + sw, 12, 1, 0.9, SALA.slice(0, 4));   // near legs
+  PF.capsule(p, 18.5, 9, 19.5 - sw, 12, 1, 0.9, SALA.slice(0, 4));
+  return PF.outline(p, { ink: '#0c0606' });
+}
+
 function mkImp(f) {
   const p = PF.create(23, 25);
   const w = [-2, 0, 2, 0][f], bob = f === 2 ? 1 : 0;
@@ -5095,6 +5131,7 @@ const SPRITES = {
   angler:   { n: 4, make: mkAngler },
   rootling: { n: 4, make: f => mkRootling(f, false) },
   hedgehog: { n: 4, make: mkHedgehog },
+  salamander: { n: 4, make: mkSalamander },
   hedgehogCurl: { n: 2, make: mkHedgehogCurl },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },
@@ -5958,6 +5995,8 @@ function enemySystem(s, dt) {
       [vx, vy] = hedgehogAct(s, e, dt, dx, dy, d, spd);
     } else if (def.burrow) {
       [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.trail) {
+      [vx, vy] = salamanderAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {
       [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
     } else if (def.roll) {
@@ -6759,6 +6798,28 @@ function rootsStep(s, z) {
     s.events.push('snared');
   } else s.events.push('rootmiss');
   addFx(s, { type: 'puff', x: z.x, y: z.y, r: 8, t: 0, life: 0.45 });
+}
+
+// Огненная саламандра: near the hero it swings round him in an arc (a point running ahead along a flattened ring is
+// what it chases), dropping a small flame every `every` s behind it; then it runs in to bite. Returns its velocity
+function salamanderAct(s, e, dt, dx, dy, d, spd) {
+  const T = ENEMIES[e.type].trail, h = s.hero;
+  if (e.state !== 'arc') {
+    if (e.actCd <= 0 && d < T.near) {
+      e.state = 'arc'; e.stateT = T.lap; e.orbA = Math.atan2(-dy, -dx); e.orbDir = e.id % 2 ? 1 : -1; e.flameT = 0;
+      s.events.push('salamander');
+    }
+    return [dx / d * spd, dy / d * spd];
+  }
+  const v = spd * T.fast;
+  e.orbA += v / T.orbit * dt * e.orbDir;
+  const ox = h.x + Math.cos(e.orbA) * T.orbit - e.x, oy = h.y + Math.sin(e.orbA) * T.orbit * 0.8 - e.y, od = Math.hypot(ox, oy) || 1;
+  if ((e.flameT -= dt) <= 0) {
+    e.flameT += T.every;
+    s.hazards.push({ kind: 'ember', trail: true, x: e.x, y: e.y + 2, vx: 0, vy: 0, r: T.r, dmg: T.dmg, t: 0, life: T.life, seed: (e.id * 0.618 + s.t * 0.37) % 1, by: e.type });
+  }
+  if ((e.stateT -= dt) <= 0) { e.state = null; e.actCd = T.rest; }
+  return [ox / od * Math.min(v, od * 4), oy / od * Math.min(v, od * 4)];
 }
 
 // Пепельный червь: under the ash it creeps toward the hero; near, it marks where the hero stands (the mound slides
@@ -10069,6 +10130,13 @@ function createRenderer(canvas) {
       const cx = X(z.x), cy = Y(z.y), R = z.r * PPU;
       if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
       l.globalAlpha = Math.max(0, Math.min(1, z.t / 0.2, (z.life - z.t) / 0.6));
+      if (z.trail) {   // Огненная саламандра's track: a glowing coal that catches after 0.3 s into one small flame
+        l.fillStyle = 'rgba(28,10,8,0.45)'; l.beginPath(); l.ellipse(cx, cy, R * 0.8, R * 0.48, 0, 0, Math.PI * 2); l.fill();
+        l.fillStyle = z.t < 0.3 ? '#ffa030' : '#ffe890'; l.fillRect(Math.round(cx) - 1, Math.round(cy), 2, 1);
+        if (z.t >= 0.3) spr('flame', Math.floor(s.t * 10 + z.seed * 7), cx + (z.seed - 0.5) * 3, cy - 3);
+        l.globalAlpha = 1;
+        continue;
+      }
       l.fillStyle = 'rgba(28,10,8,0.55)'; l.beginPath(); l.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.fill();
       l.fillStyle = 'rgba(232,80,26,0.32)'; l.beginPath(); l.ellipse(cx, cy, R * 0.72, R * 0.42, 0, 0, Math.PI * 2); l.fill();
       const rng = makeRng(Math.floor(z.seed * 1e6) + Math.floor(s.t * 10));
@@ -12418,6 +12486,8 @@ function createAudio() {
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
     rootup:  [400, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(70, 60, 0.4, 'square', 0.012, 0.05); }],   // Корнехват creaks, driving its roots in
     bristle: [300, () => { for (let i = 0; i < 5; i++) tone(700 + i * 260, 1100 + i * 260, 0.035, 'square', 0.008, i * 0.05); }],   // Колючий ёж curls: a dry rising rustle of quills
+    // Огненная саламандра swings round the hero: a soft rising whoosh of flame and a few crackles along its track
+    salamander: [400, () => { tone(160, 380, 0.22, 'sawtooth', 0.009); tone(320, 700, 0.2, 'triangle', 0.007, 0.03); for (let i = 0; i < 3; i++) tone(2600 - i * 300, 1900 - i * 200, 0.025, 'square', 0.004, 0.08 + i * 0.07); }],
     quills:  [200, () => { tone(2600, 1200, 0.07, 'sawtooth', 0.014); tone(1800, 900, 0.06, 'triangle', 0.012, 0.02); tone(3200, 1500, 0.05, 'square', 0.006, 0.04); }],   // the quills fly: a sharp hiss
     rootwarn:[400, () => { for (let i = 0; i < 4; i++) tone(320 + i * 60, 180, 0.05, 'square', 0.01, i * 0.18); }],   // soil cracking where the tips push up
     snared:  [300, () => { tone(220, 70, 0.18, 'sawtooth', 0.03); tone(900, 200, 0.08, 'square', 0.014, 0.02); }],   // the roots snap shut
@@ -12604,7 +12674,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff']);
   const WOBBLE = { ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -14360,6 +14430,7 @@ const HURT_TIP = {
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
+  salamander: 'Саламандра оставляет огненный след, пока бежит вокруг тебя. Не пересекай его: подожди, пока огоньки погаснут, или выйди там, где они уже гаснут',
   hedgehog: 'Ёж, которого задели, сворачивается и стреляет иглами во все стороны: пока он клубок, отойди',
   worm: 'Червь выныривает там, где загорелись трещины: отойди и бей, пока он наверху',
   crawler: 'Многоног кусает головой: держись сбоку и руби его с головы',
@@ -15003,6 +15074,7 @@ function handleEvents() {
     else if (ev === 'wormwarn') wantTip('worm', 0.3);
     else if (ev === 'rootwarn') wantTip('rootling', 0.2);
     else if (ev === 'bristle') wantTip('hedgehog', 0.2);
+    else if (ev === 'salamander') wantTip('salamander', 0.3);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);

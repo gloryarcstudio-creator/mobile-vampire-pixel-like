@@ -2271,6 +2271,35 @@ function mkBeetle(f) {
   return PF.outline(p, { ink: '#0c0606' });
 }
 
+// Огненная саламандра: a long lizard low to the ground, dark red with glowing orange blotches, a warm belly and a crest of
+// small flames along its back that flicker; the tail swishes and the sprawled legs paddle in turn
+const SALA = ['#1e0806', '#4a120a', '#7e2210', '#b23a16', '#d8622a'];
+function mkSalamander(f) {
+  const p = PF.create(26, 13);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.3, tail = Math.sin(ph + 1) * 1.2;
+  PF.capsule(p, 10, 8, 9 - sw, 11.5, 0.9, 0.8, SALA.slice(0, 3));    // far legs
+  PF.capsule(p, 17, 8, 18 + sw, 11.5, 0.9, 0.8, SALA.slice(0, 3));
+  PF.capsule(p, 1.5, 6.5 + tail, 6, 7.5 + tail * 0.4, 0.6, 1.2, SALA.slice(1, 4));   // the tail, thin at the tip
+  PF.capsule(p, 5.5, 7.5 + tail * 0.4, 10, 8, 1.2, 1.9, SALA.slice(1, 4));
+  PF.ellipse(p, 13.5, 7.5, 5.6, 2.6, SALA.slice(1), { bias: 0.35 });   // body
+  PF.line(p, 10, 9.5, 17, 9.5, '#e08a40');   // warm belly
+  PF.ellipse(p, 20.5, 7, 3.2, 2.2, SALA.slice(1), { bias: 0.3 });   // head and snout
+  PF.px(p, 23, 7, SALA[3]); PF.px(p, 24, 7, SALA[2]); PF.px(p, 23, 8, SALA[2]);
+  PF.px(p, 21, 6, '#ffe890'); PF.px(p, 22, 6, '#1a0604');   // a bright eye
+  PF.line(p, 22, 8.5, 24, 8.5, '#140402');   // the mouth line
+  for (const [x, y] of [[11, 7], [14, 8], [16, 6.5], [8, 7.5], [19, 8], [4, 7]]) PF.px(p, x, Math.round(y + (x < 7 ? tail * 0.6 : 0)), '#ff8a2a');   // glowing blotches
+  const crest = [[9, 5], [11, 4.5], [13, 4.5], [15, 4.5], [17, 5], [19, 4.5]];   // flames along the back, lit in turn
+  crest.forEach(([x, y], i) => {
+    const hi = (i + f) % 3 === 0;
+    PF.px(p, x, Math.round(y), R.lava[hi ? 4 : 3]);
+    PF.px(p, x, Math.round(y) - 1, hi ? R.lava[3] : R.lava[2]);
+    if (hi) PF.px(p, x, Math.round(y) - 2, R.lava[2]);
+  });
+  PF.capsule(p, 12, 9, 11 + sw, 12, 1, 0.9, SALA.slice(0, 4));   // near legs
+  PF.capsule(p, 18.5, 9, 19.5 - sw, 12, 1, 0.9, SALA.slice(0, 4));
+  return PF.outline(p, { ink: '#0c0606' });
+}
+
 function mkImp(f) {
   const p = PF.create(23, 25);
   const w = [-2, 0, 2, 0][f], bob = f === 2 ? 1 : 0;
@@ -3300,6 +3329,7 @@ const SPRITES = {
   angler:   { n: 4, make: mkAngler },
   rootling: { n: 4, make: f => mkRootling(f, false) },
   hedgehog: { n: 4, make: mkHedgehog },
+  salamander: { n: 4, make: mkSalamander },
   hedgehogCurl: { n: 2, make: mkHedgehogCurl },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },

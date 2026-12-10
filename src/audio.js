@@ -434,6 +434,8 @@ function createAudio() {
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
     rootup:  [400, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(70, 60, 0.4, 'square', 0.012, 0.05); }],   // Корнехват creaks, driving its roots in
     bristle: [300, () => { for (let i = 0; i < 5; i++) tone(700 + i * 260, 1100 + i * 260, 0.035, 'square', 0.008, i * 0.05); }],   // Колючий ёж curls: a dry rising rustle of quills
+    // Огненная саламандра swings round the hero: a soft rising whoosh of flame and a few crackles along its track
+    salamander: [400, () => { tone(160, 380, 0.22, 'sawtooth', 0.009); tone(320, 700, 0.2, 'triangle', 0.007, 0.03); for (let i = 0; i < 3; i++) tone(2600 - i * 300, 1900 - i * 200, 0.025, 'square', 0.004, 0.08 + i * 0.07); }],
     quills:  [200, () => { tone(2600, 1200, 0.07, 'sawtooth', 0.014); tone(1800, 900, 0.06, 'triangle', 0.012, 0.02); tone(3200, 1500, 0.05, 'square', 0.006, 0.04); }],   // the quills fly: a sharp hiss
     rootwarn:[400, () => { for (let i = 0; i < 4; i++) tone(320 + i * 60, 180, 0.05, 'square', 0.01, i * 0.18); }],   // soil cracking where the tips push up
     snared:  [300, () => { tone(220, 70, 0.18, 'sawtooth', 0.03); tone(900, 200, 0.08, 'square', 0.014, 0.02); }],   // the roots snap shut
@@ -620,7 +622,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff']);
   const WOBBLE = { ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,

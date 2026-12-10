@@ -997,6 +997,13 @@ function createRenderer(canvas) {
       const cx = X(z.x), cy = Y(z.y), R = z.r * PPU;
       if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
       l.globalAlpha = Math.max(0, Math.min(1, z.t / 0.2, (z.life - z.t) / 0.6));
+      if (z.trail) {   // Огненная саламандра's track: a glowing coal that catches after 0.3 s into one small flame
+        l.fillStyle = 'rgba(28,10,8,0.45)'; l.beginPath(); l.ellipse(cx, cy, R * 0.8, R * 0.48, 0, 0, Math.PI * 2); l.fill();
+        l.fillStyle = z.t < 0.3 ? '#ffa030' : '#ffe890'; l.fillRect(Math.round(cx) - 1, Math.round(cy), 2, 1);
+        if (z.t >= 0.3) spr('flame', Math.floor(s.t * 10 + z.seed * 7), cx + (z.seed - 0.5) * 3, cy - 3);
+        l.globalAlpha = 1;
+        continue;
+      }
       l.fillStyle = 'rgba(28,10,8,0.55)'; l.beginPath(); l.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); l.fill();
       l.fillStyle = 'rgba(232,80,26,0.32)'; l.beginPath(); l.ellipse(cx, cy, R * 0.72, R * 0.42, 0, 0, Math.PI * 2); l.fill();
       const rng = makeRng(Math.floor(z.seed * 1e6) + Math.floor(s.t * 10));

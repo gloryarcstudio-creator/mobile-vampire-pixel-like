@@ -1977,6 +1977,25 @@ const META = {
   check('Колючий ёж: от удара сворачивается, через миг стреляет иглами во все стороны, ближнего героя колет, перезаряжаясь, не сворачивается',
     hog.curl && hog.early === 0 && hog.fired === 8 && hog.sound && hog.hurt > 0 && hog.by > 0 && hog.left === 0 && hog.again === null && hog.cd > 1
       && hog.pics.every(w => w > 12), JSON.stringify(hog));
+  // Огненная саламандра (ash): near the hero it swings round him on a ring, dropping small flames that catch after
+  // 0.3 s; a hero standing in one is burnt (counted for the salamander); after its arc it comes in to bite (own state)
+  const sala = await game(() => {
+    const S = window.__sr, g = createGame(9, { map: 'ash' }), h = g.hero, step = n => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.weapons.length = 0; g.stats.regen = 0; g.rainT = 1e9;
+    const e = S.spawnEnemy(g, 'salamander', h.x + 60, h.y); e.actCd = 0; e.dmg = 0;
+    step(1); const arc = e.state === 'arc' && g.events.includes('salamander');
+    let maxR = 0, minR = 1e9; const dist = () => Math.hypot(e.x - h.x, (e.y - h.y) / 0.8);
+    for (let i = 0; i < 120; i++) { step(1); const r = dist(); if (i > 40) { maxR = Math.max(maxR, r); minR = Math.min(minR, r); } }
+    const flames = g.hazards.filter(z => z.trail && !z.dead), lit = flames.filter(z => z.t >= 0.3).length;
+    const z = flames[0]; h.x = z.x; h.y = z.y; const hp0 = h.hp; h.iframes = 0;
+    step(2); const burnt = Math.round(hp0 - h.hp), by = Math.round((g.hurtBy || {}).salamander || 0);
+    step(60);
+    return { arc, maxR: +maxR.toFixed(1), minR: +minR.toFixed(1), flames: flames.length, lit, burnt, by, after: e.state, cd: +e.actCd.toFixed(1),
+      roster: window.__sr.MAPS.ash.roster.includes('salamander'), pics: [0, 1, 2, 3].map(f => S.renderer.sprite('salamander', f).width) };
+  });
+  check('Огненная саламандра: забегает вокруг героя по кругу, позади загораются огоньки, на огоньке жжёт, потом идёт кусать',
+    sala.arc && sala.minR > 40 && sala.maxR < 52 && sala.flames >= 14 && sala.lit >= 12 && sala.burnt === 4 && sala.by === 4 && sala.after === null
+      && sala.cd > 1 && sala.cd < 2.4 && sala.roster && sala.pics.every(w => w >= 26 && w <= 28), JSON.stringify(sala));
 
   // Фонарь-обманка: asleep no weapon seeks it out; it wakes when the hero comes close or a hit lands; it spills gold
   const mimic = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
