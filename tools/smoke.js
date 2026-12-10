@@ -58,11 +58,11 @@ const META = {
   // every map's day and dusk themes play without errors and sit level with the forest's (rendered offline)
   const loud = await game(async () => {
     const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins', 'mines', 'dunes'];
-    for (const n of ['run', 'dusk', 'guard', 'night', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
+    for (const n of ['run', 'dusk', 'guard', 'night', 'dawn', 'fallen', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
     return out;
   });
   const base = loud.run && loud.run.rms, off = Object.entries(loud).filter(([, r]) => !r || r.rms < base * 0.6 || r.rms > base * 1.6 || r.peak > 0.6);
-  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 16 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
+  check('у каждой карты свои темы, громкость ровная (и у тем итогов «Рассвет» и «Павший»)', Object.keys(loud).length === 18 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
   // Звуки карты: each map's air, by day and at dusk, is heard but stays well under the music (rendered offline)
   const air = await game(async () => {
     const out = {};
@@ -2533,6 +2533,8 @@ const META = {
     JSON.stringify({ fallLight, lit0, lit1 }));
   check('экран итогов', await game(() => !!document.getElementById('againBtn')),
     await game(() => JSON.stringify({ over: window.__sr.game && window.__sr.game.over, hp: window.__sr.game && window.__sr.game.hero.hp, cards: document.querySelectorAll('.card').length })));
+  const fallenMus = await game(() => window.__sr.musicTrack());
+  check('итоги после падения играют свою тему «Павший», не меню', fallenMus === 'fallen', fallenMus);
   // «Раны»: who took the health, most first, with a map event among them; the last blow is ringed and named
   const hurtRows = await game(() => ({ lbl: [...document.querySelectorAll('#panel .lbl')].map(e => e.textContent).find(t => /^Раны/.test(t)),
     rows: [...document.querySelectorAll('.dmg.hurt li')].map(li => li.querySelector('span').textContent + '|' + li.querySelector('b').textContent + (li.classList.contains('kill') ? '|kill' : '')) }));
@@ -2655,6 +2657,7 @@ const META = {
   await game(() => { const g = window.__sr.game; g.god = true; g.xpNext = 1e9; g.pendingLevels = 0; g.t = 900; g.won = true; });
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('nightBtn'))); i++) await wait(250);
   await game(() => { for (const e of window.__sr.game.enemies) if (e.type === 'dusklord') e.dead = true; });   // as after a real win: the Lord has fallen
+  const dawnMus = [await game(() => window.__sr.musicTrack())];   // the results of a win play Рассвет
   await p.tap('#nightBtn'); await wait(300);
   // Вечная ночь plays a theme of its own; the Lord brings his back each time he rises again, and the night's returns when he falls
   const track = () => game(() => window.__sr.musicTrack());
@@ -2688,6 +2691,8 @@ const META = {
   await p.tap('#endBtn'); await wait(200);
   const endAsk = await game(() => ({ over: window.__sr.game.over, txt: document.getElementById('endBtn').textContent }));
   await p.tap('#endBtn'); await wait(400);
+  dawnMus.push(await game(() => window.__sr.musicTrack()));   // and so do those of a night ended by choice
+  check('итоги победы и ночи, завершённой по своей воле, играют «Рассвет»', dawnMus.join() === 'dawn,dawn', dawnMus.join());
   const ended = await game(() => ({ h2: (document.querySelector('#panel h2') || {}).textContent, again: !!document.getElementById('againBtn'), run: !!localStorage.getItem('sr_run'), meta: JSON.parse(localStorage.getItem('sr_meta')) }));
   check('«Завершить ночь»: второе нажатие кончает ночь экраном итогов, золото ночи и Летопись засчитаны',
     endLabel === 'Завершить ночь' && !endAsk.over && /Точно/.test(endAsk.txt) && ended.h2 === 'Ночь позади' && ended.again && !ended.run && ended.meta.gold >= nightGold + 40 && ended.meta.runs[0].r === 'night',

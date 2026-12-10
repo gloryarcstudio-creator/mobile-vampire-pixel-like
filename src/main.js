@@ -1727,7 +1727,7 @@ function newMapsLine(ids) {
 }
 function showGameOver() {
   mode = 'over';
-  sfx.music('menu');
+  sfx.music(game.won && game.hero.hp > 0 ? 'dawn' : 'fallen');   // Рассвет after a win or a night ended by choice, Павший after a fall
   const night = game.endless, won = game.won && !night;   // a fresh victory, or a fall in Вечная ночь
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }

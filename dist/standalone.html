@@ -13043,6 +13043,21 @@ const MUSIC = {
             lead: [[0, 78, 6], [6, 76, 2], [8, 74, 4], [12, 71, 4], [16, 79, 8], [24, 78, 4], [28, 74, 4],
                    [32, 76, 6], [38, 74, 2], [40, 71, 8], [48, 70, 4], [52, 73, 4], [56, 78, 8]], leadWave: 'triangle', leadVol: 0.032,
             kick: [0, 4, 8, 12], snare: [12], snareVol: 0.03, hat: [2, 6, 10, 14], hatVol: 0.018 },
+  // Рассвет: the results after a win (and after a night ended by choice). C major, slow: a warm pad swelling in, a soft
+  // sine arpeggio climbing, a hopeful triangle tune that rises to the top of the scale and comes to rest; no drums
+  dawn:   { bpm: 80, bars: [[48, 'M'], [43, 'M'], [45, 'm'], [41, 'M']],
+            bass: [0, 8], bassVol: 0.08, arp: [0, 2, 4, 6, 8, 10, 12, 14], arpWave: 'sine', arpOct: 3, arpVol: 0.03,
+            pad: true, padOct: 0, padWave: 'triangle', padVol: 0.024,
+            lead: [[0, 76, 4], [4, 79, 4], [8, 84, 6], [14, 83, 2], [16, 79, 8], [24, 74, 4], [28, 76, 4],
+                   [32, 72, 4], [36, 76, 4], [40, 81, 6], [46, 79, 2], [48, 77, 6], [54, 76, 2], [56, 72, 8]], leadWave: 'triangle', leadVol: 0.04,
+            kick: [], hat: [] },
+  // Павший: the results after a fall. A minor, slower still: long bass notes under a dark pad, a sparse bell arpeggio,
+  // a lament that falls step by step and ends on the leading note, waiting
+  fallen: { bpm: 66, bars: [[45, 'm'], [41, 'M'], [38, 'm'], [40, 'M']],
+            bass: [0], bassVol: 0.09, arp: [0, 6, 12], arpWave: 'sine', arpOct: 3, arpVol: 0.03,
+            pad: true, padOct: 0, padWave: 'triangle', padVol: 0.026,
+            lead: [[0, 76, 8], [8, 74, 4], [12, 72, 4], [16, 69, 12], [28, 72, 4], [32, 74, 6], [38, 72, 2], [40, 69, 8], [48, 68, 8], [56, 71, 8]],
+            leadWave: 'triangle', leadVol: 0.045, kick: [], hat: [] },
   // Each map has its own day and dusk themes (`run_<map>`, `dusk_<map>`); the forest plays `run` and `dusk`.
   // Chords may also be 's' (sus2: open, cold). Extra parts: `pad` (a held chord, slow attack), `swing` (odd steps
   // late by that share of a step), `tom` and `drip` drums, `bassWave`/`leadWave` and their volumes.
@@ -15761,7 +15776,7 @@ function newMapsLine(ids) {
 }
 function showGameOver() {
   mode = 'over';
-  sfx.music('menu');
+  sfx.music(game.won && game.hero.hp > 0 ? 'dawn' : 'fallen');   // Рассвет after a win or a night ended by choice, Павший after a fall
   const night = game.endless, won = game.won && !night;   // a fresh victory, or a fall in Вечная ночь
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
