@@ -1500,8 +1500,10 @@ const META = {
     b.x = h.x + g.view.w * 0.3; await wait(300); const growl = log.shakes.filter(a => a >= 3).length - quakeOut;
     await wait(900); const stepsIn = log.steps - stepsOut;
     b.dead = true; g.boss = keep; r.thump = th; r.shake = sh;
-    // no real banner may take the waiting slot meanwhile: no find to pick up, and no kills (a kill can drop a compass right by him)
+    // no real banner may take the waiting slot meanwhile: no find to pick up, and no kills (a kill can drop a compass right by him;
+    // a shot already in flight once did)
     const ban = () => document.getElementById('banner').textContent, finds = g.pickups.splice(0), arms = g.weapons.splice(0);
+    g.projectiles.length = 0;
     showBanner('Пробудился Каменный страж', 'boss'); showBanner('Звёздный осколок погас', '');
     const held = ban(); await wait(1700); const later = ban();
     document.getElementById('banner').hidden = true; g.pickups.push(...finds); g.weapons.push(...arms);
@@ -2219,6 +2221,37 @@ const META = {
   check('Огненная саламандра: забегает вокруг героя по кругу, позади загораются огоньки, на огоньке жжёт, потом идёт кусать',
     sala.arc && sala.minR > 40 && sala.maxR < 52 && sala.flames >= 14 && sala.lit >= 12 && sala.burnt === 4 && sala.by === 4 && sala.after === null
       && sala.cd > 1 && sala.cd < 2.4 && sala.roster && sala.pics.every(w => w >= 26 && w <= 28), JSON.stringify(sala));
+  // Ледяной щитоносец (pass): shots flying into his face shatter on his slab (no damage) six times, then it bursts and
+  // he runs half as fast again; a shot from the side and the holy flame round the hero get through at once (own state)
+  const shieldT = await game(() => {
+    const S = window.__sr, g = createGame(5, { map: 'pass' }), h = g.hero, step = n => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.nextSwarm = 1e9; g.nextElite = 1e9; g.stats.crit = -1; g.stats.regen = 0;
+    const e = S.spawnEnemy(g, 'shieldman', h.x + 50, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5;
+    const look = [e.spr || 'shieldman'], events = new Set();
+    let blockedHp = 1e5, t = 0;
+    while (e.shield > 0 && t < 1200) { step(1); t++; for (const v of g.events) events.add(v); g.events.length = 0; if (e.shield > 0) blockedHp = e.hp; if (e.shield === 3 && !look[1]) look.push(e.spr); }
+    look.push(e.spr);
+    const hp0 = e.hp, blocked = g.blocked; step(240); const hurtAfter = Math.round(hp0 - e.hp);
+    const side = S.spawnEnemy(g, 'shieldman', h.x, h.y + 200), sideHit = !shieldBlocks(g, side, 300, 0) && side.shield === 6, front = shieldBlocks(g, side, 0, 300) && side.shield === 5;
+    // the holy flame round the hero burns him through his slab
+    const g2 = createGame(5, { map: 'pass' }), h2 = g2.hero; g2.spawnAcc = -1e9; g2.propT = 1e9; g2.starT = 1e9; g2.nextBoss = 1e9; g2.weapons.length = 0;
+    S.applyUpgrade(g2, { kind: 'weapon', id: 'aura', level: 1 });
+    const a = S.spawnEnemy(g2, 'shieldman', h2.x + 14, h2.y); a.speed = 0; a.dmg = 0; a.hp = a.maxHp = 1e5;
+    for (let i = 0; i < 120; i++) S.stepGame(g2, 1 / 60, { x: 0, y: 0 });
+    const aura = { hurt: Math.round(1e5 - a.hp), shield: a.shield };
+    // speed: the same foe walks half as fast again once bare
+    const g3 = createGame(5, { map: 'pass' }), h3 = g3.hero; g3.spawnAcc = -1e9; g3.propT = 1e9; g3.starT = 1e9; g3.nextBoss = 1e9; g3.weapons.length = 0;
+    const m = S.spawnEnemy(g3, 'shieldman', h3.x + 120, h3.y); m.dmg = 0;
+    const walk = () => { const x0 = m.x; for (let i = 0; i < 30; i++) S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); return x0 - m.x; };
+    const slow = walk(); m.shield = 0; const fast = walk();
+    return { t, blocked, blockedHp: Math.round(1e5 - blockedHp), look, block: events.has('block'), broke: events.has('shieldbreak'), hurtAfter,
+      sideHit, front, aura, ratio: +(fast / slow).toFixed(2), roster: S.MAPS.pass.roster.includes('shieldman'),
+      pics: ['shieldman', 'shieldmanCracked', 'shieldmanBare'].map(n => [0, 1, 2, 3].map(f => S.renderer.sprite(n, f).width).join()) };
+  });
+  check('Ледяной щитоносец: выстрелы в лицо разбиваются о щит без урона, после шести щит рассыпается и он бежит в полтора раза быстрее; сбоку и кругом пламени бьют сразу',
+    shieldT.blocked === 6 && shieldT.blockedHp === 0 && shieldT.look.join() === 'shieldman,shieldmanCracked,shieldmanBare' && shieldT.block && shieldT.broke
+      && shieldT.hurtAfter > 0 && shieldT.sideHit && shieldT.front && shieldT.aura.hurt > 0 && shieldT.aura.shield === 6
+      && shieldT.ratio > 1.4 && shieldT.ratio < 1.6 && shieldT.roster && shieldT.pics.every(p => p === '26,26,26,26'), JSON.stringify(shieldT));
 
   // Фонарь-обманка: asleep no weapon seeks it out; it wakes when the hero comes close or a hit lands; it spills gold
   const mimic = await game(() => { const S = window.__sr, g = S.game, h = g.hero;

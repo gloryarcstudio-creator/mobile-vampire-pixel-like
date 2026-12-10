@@ -658,7 +658,8 @@ function showBeast(id, back) {
   const d = ENEMIES[id], C = d.chain;
   const traits = [
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
-    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', speedWord(d.speed)],
+    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
+    ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
     ...((meta.wounds || {})[id] >= 1 ? [['Ранил тебя', `${fmtNum(Math.round(meta.wounds[id]))} здоровья${(meta.felled || {})[id] ? `, сразил ${meta.felled[id]} ${timesWord(meta.felled[id])}` : ''}`]] : []),
@@ -1409,6 +1410,7 @@ const HURT_TIP = {
   toad: 'Жаба прыгает туда, где ты стоишь: не стой на месте',
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
+  shieldman: 'Щитоносец без щита бежит быстрее. Сбивай щит заранее или бей его тем, что бьёт вокруг тебя',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
   golem: 'От удара Каменного стража по земле бегут трещины, одна прямо к тебе. Сойди с неё, пока не вырвались корни, а схватили, вырвись рывком',
   salamander: 'Саламандра оставляет огненный след, пока бежит вокруг тебя. Не пересекай его: подожди, пока огоньки погаснут, или выйди там, где они уже гаснут',
@@ -1964,7 +1966,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { wellburst: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
@@ -2099,6 +2101,7 @@ function handleEvents() {
     else if (ev === 'salamander') wantTip('salamander', 0.3);
     else if (ev === 'skid') wantTip('ice', 0.2);
     else if (ev === 'heave') wantTip('yeti', 0.2);
+    else if (ev === 'block') wantTip('shieldman', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);

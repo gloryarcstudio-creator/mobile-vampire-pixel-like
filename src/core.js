@@ -49,6 +49,7 @@ function createGame(seed, opts = {}) {
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
+    blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -525,6 +526,7 @@ function spawnEnemy(s, type, x, y) {
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
+  if (d.shield) e.shield = d.shield.hits;   // Ледяной щитоносец: shots left before the slab bursts
   s.enemies.push(e);
   return e;
 }
@@ -633,7 +635,8 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     const slow = e.slowT > 0 ? 0.45 : 1;
-    const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);   // Набат: they rush
+    const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
+      * (def.shield && e.shield <= 0 ? def.shield.fast : 1);   // a shieldman with his slab gone runs
     if (e.slowT > 0) e.slowT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
@@ -2089,7 +2092,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -2720,6 +2723,26 @@ function runeStep(s, p, dt) {
 
 // Праща: the stone homes on its mark (a mark that falls first leaves it flying on straight); whoever it strikes, it
 // hops on to the nearest foe within `hop` it has not struck yet, a little harder each time (`ramp`), until its hops run out
+// Ледяной щитоносец holds his slab towards the hero: a shot flying into his face (its flight within the shield's arc
+// of straight against his way to the hero) shatters on it and does nothing. Returns true when the shot was stopped
+function shieldBlocks(s, e, vx, vy) {
+  if (!(e.shield > 0) || e.dead) return false;
+  const S = ENEMIES[e.type].shield, h = s.hero;
+  const fx = h.x - e.x, fy = h.y - e.y, fd = Math.hypot(fx, fy) || 1, v = Math.hypot(vx, vy) || 1;
+  if ((vx * fx + vy * fy) / (v * fd) > -S.arc) return false;
+  e.shield--; s.blocked++;
+  if (e.shield <= S.crack) e.spr = e.shield > 0 ? S.cracked : S.bare;   // drawn (and broken up on death) as it now looks
+  const bx = e.x + fx / fd * 5, by = e.y + fy / fd * 5 - 4;
+  if (e.shield > 0) {
+    addFx(s, { type: 'iceblock', x: bx, y: by, dx: fx / fd, dy: fy / fd, seed: e.id * 7 + e.shield, t: 0, life: 0.3 });
+    s.events.push('block');
+  } else {
+    addFx(s, { type: 'shieldbreak', x: bx, y: by, dx: fx / fd, dy: fy / fd, seed: e.id, t: 0, life: 0.6 });
+    s.events.push('shieldbreak');
+  }
+  return true;
+}
+
 function stoneStep(s, p, dt) {
   const h = s.hero, t = p.target;
   p.life -= dt;
@@ -2732,6 +2755,7 @@ function stoneStep(s, p, dt) {
   forEnemiesNear(s, p.x, p.y, p.r, e => { if (e.sleep || p.hit.has(e.id)) return; hit = e; return false; });
   if (!hit) { if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0; return; }
   p.hit.add(hit.id);
+  if (shieldBlocks(s, hit, p.vx, p.vy)) { p.life = 0; return; }   // a stone shatters on ice too
   const sp = Math.hypot(p.vx, p.vy) || 1;
   damageEnemy(s, hit, p.dmg, p.vx / sp, p.vy / sp, p.kb);
   const next = p.bounces > 0 ? nearestTo(s, p.x, p.y, p.hop, p.hit) : null;
@@ -2965,6 +2989,7 @@ function projectileSystem(s, dt) {
       }
       if (p.hit.has(e.id) || p.pierce <= 0) return;
       p.hit.add(e.id);
+      if (shieldBlocks(s, e, p.vx, p.vy)) { p.pierce = 0; return false; }   // stopped dead on the slab
       const sp = Math.hypot(p.vx, p.vy) || 1;
       if (p.slow) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'ice'; }   // (the slow's kind is only for the look)
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
@@ -3726,7 +3751,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

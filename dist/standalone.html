@@ -1262,6 +1262,12 @@ const ENEMIES = {
               roll: { range: 125, near: 20, first: 1.2, every: 9, gap: 3, windup: 1.05, rest: 0.45, speed: 76, r: [4, 9], grow: 1.6, life: 3.6,
                       hit: 0.9, crush: 26, lane: 125 } },   // heaves a snowball down the lane he shows; it grows as it rolls and flattens foes in its way too.
                                                           // `gap`: seconds between any two yetis starting a heave, so one lane shows at a time
+  // Ледяной щитоносец (pass): walks at the hero behind a slab of ice. A shot flying at his face (within `arc` of straight on:
+  // the cosine of the angle between its flight and his way to the hero, below −arc) shatters on the slab and does nothing:
+  // arrows, spears, axes, darts, sling stones. Blows round the hero, from the side or from the sky land as on anyone.
+  // After `hits` shots the slab bursts (drawn `cracked` from `crack` left on, `bare` after), and bare he walks `fast` × as fast
+  shieldman: { name: 'Ледяной щитоносец', sprite: 'shieldman', hp: 44, speed: 18, dmg: 10, r: 6, xp: 5, from: 240, weight: 1.6,
+              shield: { hits: 6, crack: 3, arc: 0.35, fast: 1.5, cracked: 'shieldmanCracked', bare: 'shieldmanBare' } },
   // Ash wastes
   cinder:   { name: 'Тлеющий уголёк',   sprite: 'cinder',   hp: 9,   speed: 21, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   beetle:   { name: 'Огнежук',          sprite: 'beetle',   hp: 16,  speed: 28, dmg: 7,  r: 5,  xp: 2, from: 60,  weight: 5,
@@ -1391,6 +1397,7 @@ const LORE = {
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  shieldman: 'Воин, вмёрзший в перевал. Идёт на героя за глыбой прозрачного льда: стрелы, копья, топоры и камни, летящие ему в лицо, разбиваются о неё. После шести таких ударов лёд трескается и рассыпается, и без щита он бежит в полтора раза быстрее. Святое пламя, Вихрь секир, Лунный серп, молнии и всё, что бьёт сбоку, его щит не держит.',
   yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
   golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. От удара по земле бегут три трещины, одна прямо к тебе, и из них рвутся корни: сойди с трещины, а схватили — вырвись рывком. Роняет сундук.',
   icegolem: 'Страж перевала, обросший льдом. Его удар оземь оставляет вокруг наледь. Приходит раз в три минуты и тоже роняет сундук.',
@@ -1435,9 +1442,9 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Временами налетает метель.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Ледяные щитоносцы закрываются щитом, и выстрелы в лицо о него разбиваются. Временами налетает метель.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti'], from: { wraith: 150, troll: 210 },
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
@@ -1601,6 +1608,7 @@ const TIPS = {
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
+  shieldman: { run: true, text: 'Ледяной щитоносец закрывается щитом: выстрелы ему в лицо разбиваются. Шесть ударов, и щит рассыпется. Бей сбоку или тем, что бьёт вокруг тебя' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
@@ -3931,6 +3939,68 @@ function mkYeti(f, heave) {
   return PF.outline(p, { ink: '#141a38', amount: 0.85 });
 }
 
+// Ледяной щитоносец: a warrior frozen into the pass, in a dark rimed coat with a white fur collar, a pale icy face with
+// glowing eyes, frost-white hair and an icicle beard, holding a tall slab of clear ice before him.
+// look 0: the whole slab; 1: cracked, a corner gone; 2: the slab burst, an ice-crusted fist out in front, a longer stride
+const FROZE = ['#121a30', '#222d4c', '#37476e', '#566a96', '#8698c0'];
+const FFACE = ['#2a3860', '#5670a0', '#94b2d8', '#d2e6fa'];
+const SLAB = ['#1c4f80', '#3584bd', '#74c2ea', '#bfeeff', '#ffffff'];
+function mkShieldman(f, look) {
+  const p = PF.create(26, 30);
+  const bare = look === 2, ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * (bare ? 2.2 : 1.2), b = f % 2 ? -1 : 0, lean = bare ? 1 : 0;
+  const T = { bias: 0.3, contrast: 0.85 };
+  // the far arm hangs behind, a fist rimed white
+  PF.capsule(p, 7.5 + lean, 12 + b, 6 - sw * 0.6, 18.5 + b, 1.7, 1.5, FROZE.slice(0, 4), T);
+  PF.ellipse(p, 6 - sw * 0.6, 19.6 + b, 1.6, 1.4, FFACE.slice(0, 3));
+  // legs in padded trousers, fur boots
+  for (const [hx, s2, tone] of [[10, -1, FROZE.slice(0, 4)], [13.5, 1, FROZE]]) {
+    const fx = hx + s2 * sw;
+    PF.capsule(p, hx + lean * 0.5, 19.5 + b, fx, 26, 1.9, 1.7, tone, T);
+    PF.ellipse(p, fx + 0.6, 27.4, 2.6, 1.5, R.wolf.slice(s2 < 0 ? 0 : 1, s2 < 0 ? 4 : 5), { bias: 0.4 });
+    PF.line(p, fx - 1.5, 26.4, fx + 2.4, 26.4, R.snow[s2 < 0 ? 1 : 2]);   // the fur turn-down of the boot
+  }
+  // the coat: long, flaring at the hem, a belt
+  PF.poly(p, [[7 + lean, 10 + b], [16 + lean, 10 + b], [17 + lean, 21.5 + b], [5.5 + lean, 21.5 + b]], FROZE, { vShade: 0.25 });
+  PF.line(p, 6.5 + lean, 17 + b, 16.5 + lean, 17 + b, R.leather[1]); PF.px(p, 13 + lean, 17 + b, R.steel[2]);
+  for (const [x, y] of [[8, 14], [14, 12], [10, 20], [15, 19]]) PF.px(p, x + lean, y + b, FROZE[4]);   // rime on the cloth
+  PF.line(p, 11.5 + lean, 11 + b, 11.5 + lean, 16 + b, FROZE[1]);
+  // the fur collar
+  PF.ellipse(p, 11.5 + lean, 10.2 + b, 5.4, 2.2, R.snow, { bias: 0.5 });
+  // the head: pale icy face, hair streaming back frost-white, an icicle beard, glowing eyes
+  const hx = 12 + lean, hy = 6 + b;
+  PF.ellipse(p, hx, hy, 3.6, 3.8, FFACE, { bias: 0.5 });
+  PF.poly(p, [[hx - 3.9, hy - 0.4], [hx - 3, hy - 4.4], [hx + 1.6, hy - 4.6], [hx + 3.4, hy - 3], [hx + 0.6, hy - 2.6], [hx - 1.6, hy - 2], [hx - 2.2, hy + 1.6], [hx - 5.6, hy + 2.8], [hx - 4.8, hy + 0.8]], R.snow, { rim: false, vShade: 0.3 });   // hair, streaming back
+  for (const [x, l] of [[0, 3], [1.4, 4.4], [2.8, 2.6]]) PF.poly(p, [[hx - 0.6 + x, hy + 2.2], [hx + 0.9 + x, hy + 2.2], [hx + 0.2 + x, hy + 2.2 + l]], R.ice.slice(1), { rim: false });   // the icicle beard
+  for (const ex of [Math.round(hx + 0.6), Math.round(hx + 2.8)]) {   // eyes glowing under a frowning brow
+    PF.px(p, ex - 1, Math.round(hy - 1), FFACE[0]); PF.px(p, ex, Math.round(hy - 1), FFACE[0]);
+    PF.px(p, ex, Math.round(hy), '#ffffff'); PF.px(p, ex - 1, Math.round(hy), '#6ae6ff');
+  }
+  if (bare) {
+    // no slab left: the near arm thrust forward, the fist crusted in ice with shards still stuck to it
+    PF.capsule(p, 14 + lean, 12 + b, 19.5 + sw * 0.5, 15 + b, 2, 1.7, FROZE, T);
+    PF.ellipse(p, 21 + sw * 0.5, 15.3 + b, 2.4, 2.2, SLAB.slice(1), { bias: 0.4 });
+    PF.poly(p, [[20 + sw * 0.5, 13.6 + b], [21.4 + sw * 0.5, 10.4 + b], [22.4 + sw * 0.5, 13.8 + b]], SLAB, { rim: false });
+    PF.poly(p, [[22.4 + sw * 0.5, 15 + b], [25 + sw * 0.5, 14 + b], [23 + sw * 0.5, 16.8 + b]], SLAB, { rim: false });
+    PF.px(p, Math.round(20.4 + sw * 0.5), Math.round(14.6 + b), SLAB[4]);
+    return PF.outline(p, { ink: '#141a38', amount: 0.8 });
+  }
+  // the slab: a tall jagged sheet of clear ice before him, his gripping hand dim through it
+  const cr = look === 1;
+  const top = cr ? [[16, 7], [18.5, 4.6], [20.6, 6.4], [21.8, 9.2], [24, 8.6], [25, 10.5]] : [[16, 7], [18.5, 4.6], [21, 6.2], [23.4, 3.6], [25, 7]];
+  PF.poly(p, [...top.map(([x, y]) => [x, y + b]), [25, 24.6 + b], [23.2, 27.4], [18, 27.6], [16, 25.4 + b]], SLAB, { flat: 0.3, rim: false, dither: 0 });
+  PF.poly(p, [[17.2, 8.6 + b], [18.8, 6.6 + b], [20.8, 8 + b], [23.6, cr ? 11.4 + b : 6.4 + b], [23.8, 23.8 + b], [22.4, 26], [18.4, 26.2], [17.2, 24.2 + b]], SLAB.slice(1, 4), { contrast: 0.5, bias: 0.55, dither: 0.12, rim: false });
+  for (const [y, c] of [[14, FFACE[1]], [15, FFACE[0]], [16, FFACE[1]]]) PF.px(p, 17, y + b, c);   // the fingers round its edge
+  PF.line(p, 18, 13 + b, 20.4, 9 + b, SLAB[4]); PF.line(p, 18.6, 22 + b, 23, 14.4 + b, SLAB[3]); PF.line(p, 19.6, 22.4 + b, 23.2, 16.4 + b, SLAB[4]);   // glints
+  PF.px(p, 21, 18 + b, SLAB[1]); PF.px(p, 19, 17 + b, SLAB[1]); PF.px(p, 22, 21 + b, SLAB[1]);   // bubbles frozen in
+  if (cr) {   // the slab cracked through, a corner knocked off
+    const k = [[21.8, 9.2], [20.6, 12], [21.6, 14.4], [19.2, 18], [20.2, 21.4], [18.6, 25]];
+    for (let i = 1; i < k.length; i++) PF.line(p, k[i - 1][0], k[i - 1][1] + b, k[i][0], k[i][1] + b, '#0f2c4c');
+    PF.line(p, 21.6, 14.4 + b, 24.4, 16.4 + b, '#0f2c4c'); PF.line(p, 19.2, 18 + b, 17.2, 19.4 + b, '#0f2c4c');
+    for (const [x, y] of [[21.4, 11.5], [22.4, 14.2], [20, 18], [21, 21]]) PF.px(p, Math.round(x), Math.round(y + b), SLAB[4]);   // a bright lip along the crack
+  }
+  return PF.outline(p, { ink: '#141a38', amount: 0.8 });
+}
+
 // ---------- Павшая застава (ruins) ----------
 const RAT = ['#1c1618', '#3a2f30', '#5c4c48', '#857066', '#ad968a'];
 const RUST = ['#22130e', '#45281b', '#6c4029', '#93613d', '#bb8858'];
@@ -5405,6 +5475,9 @@ const SPRITES = {
   vultureDive: { n: 1, make: mkVultureDive },
   rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
+  shieldman: { n: 4, make: f => mkShieldman(f, 0) },
+  shieldmanCracked: { n: 4, make: f => mkShieldman(f, 1) },
+  shieldmanBare: { n: 4, make: f => mkShieldman(f, 2) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
   spear:    { n: 1, make: () => mkSpear(false) },
@@ -5668,6 +5741,7 @@ function createGame(seed, opts = {}) {
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
+    blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -6144,6 +6218,7 @@ function spawnEnemy(s, type, x, y) {
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
+  if (d.shield) e.shield = d.shield.hits;   // Ледяной щитоносец: shots left before the slab bursts
   s.enemies.push(e);
   return e;
 }
@@ -6252,7 +6327,8 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     const slow = e.slowT > 0 ? 0.45 : 1;
-    const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);   // Набат: they rush
+    const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
+      * (def.shield && e.shield <= 0 ? def.shield.fast : 1);   // a shieldman with his slab gone runs
     if (e.slowT > 0) e.slowT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
@@ -7708,7 +7784,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -8339,6 +8415,26 @@ function runeStep(s, p, dt) {
 
 // Праща: the stone homes on its mark (a mark that falls first leaves it flying on straight); whoever it strikes, it
 // hops on to the nearest foe within `hop` it has not struck yet, a little harder each time (`ramp`), until its hops run out
+// Ледяной щитоносец holds his slab towards the hero: a shot flying into his face (its flight within the shield's arc
+// of straight against his way to the hero) shatters on it and does nothing. Returns true when the shot was stopped
+function shieldBlocks(s, e, vx, vy) {
+  if (!(e.shield > 0) || e.dead) return false;
+  const S = ENEMIES[e.type].shield, h = s.hero;
+  const fx = h.x - e.x, fy = h.y - e.y, fd = Math.hypot(fx, fy) || 1, v = Math.hypot(vx, vy) || 1;
+  if ((vx * fx + vy * fy) / (v * fd) > -S.arc) return false;
+  e.shield--; s.blocked++;
+  if (e.shield <= S.crack) e.spr = e.shield > 0 ? S.cracked : S.bare;   // drawn (and broken up on death) as it now looks
+  const bx = e.x + fx / fd * 5, by = e.y + fy / fd * 5 - 4;
+  if (e.shield > 0) {
+    addFx(s, { type: 'iceblock', x: bx, y: by, dx: fx / fd, dy: fy / fd, seed: e.id * 7 + e.shield, t: 0, life: 0.3 });
+    s.events.push('block');
+  } else {
+    addFx(s, { type: 'shieldbreak', x: bx, y: by, dx: fx / fd, dy: fy / fd, seed: e.id, t: 0, life: 0.6 });
+    s.events.push('shieldbreak');
+  }
+  return true;
+}
+
 function stoneStep(s, p, dt) {
   const h = s.hero, t = p.target;
   p.life -= dt;
@@ -8351,6 +8447,7 @@ function stoneStep(s, p, dt) {
   forEnemiesNear(s, p.x, p.y, p.r, e => { if (e.sleep || p.hit.has(e.id)) return; hit = e; return false; });
   if (!hit) { if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0; return; }
   p.hit.add(hit.id);
+  if (shieldBlocks(s, hit, p.vx, p.vy)) { p.life = 0; return; }   // a stone shatters on ice too
   const sp = Math.hypot(p.vx, p.vy) || 1;
   damageEnemy(s, hit, p.dmg, p.vx / sp, p.vy / sp, p.kb);
   const next = p.bounces > 0 ? nearestTo(s, p.x, p.y, p.hop, p.hit) : null;
@@ -8584,6 +8681,7 @@ function projectileSystem(s, dt) {
       }
       if (p.hit.has(e.id) || p.pierce <= 0) return;
       p.hit.add(e.id);
+      if (shieldBlocks(s, e, p.vx, p.vy)) { p.pierce = 0; return false; }   // stopped dead on the slab
       const sp = Math.hypot(p.vx, p.vy) || 1;
       if (p.slow) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'ice'; }   // (the slow's kind is only for the look)
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
@@ -9345,7 +9443,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -9692,7 +9790,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', sandling: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -12019,6 +12117,7 @@ function createRenderer(canvas) {
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
         d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
@@ -12192,6 +12291,42 @@ function createRenderer(canvas) {
         for (let i = 0; i < 9; i++) {   // shards flung up and out
           const a = i / 9 * 6.283 + hash(i, f.seed) * 0.5, d = R * (0.2 + 0.9 * Math.sqrt(k)) * (0.7 + hash(i + 9, f.seed) * 0.5), z = 20 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'iceblock') {   // a shot shatters on a shieldman's slab: a white flash, a brief arc of the slab lit, flecks of ice thrown back
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), a0 = Math.atan2(f.dy, f.dx);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 10, 'rgba(170,230,255,A)', 0.8 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = '#e8fbff'; l.lineWidth = 1;
+        l.beginPath(); l.arc(cx, cy, 5 + 4 * k, a0 - 0.9, a0 + 0.9); l.stroke();
+        for (let i = 0; i < 5; i++) {   // flecks fly back the way the shot came, then drop
+          const a = a0 + (hash(i, f.seed) - 0.5) * 1.8, d = 4 + 14 * Math.sqrt(k) * (0.6 + hash(i + 5, f.seed) * 0.6);
+          const qx = Math.round(cx + Math.cos(a) * d), qy = Math.round(cy + Math.sin(a) * d * 0.7 + 10 * k * k);
+          l.fillStyle = '#2b73ad'; l.fillRect(qx, qy + 1, i % 3 ? 1 : 2, 1);
+          l.fillStyle = i % 2 ? '#bfe8ff' : '#ffffff'; l.fillRect(qx, qy, i % 3 ? 1 : 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shieldbreak') {   // the slab bursts: a flash, a ring of frost, chunks of ice flung out that tumble to the ground
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), a0 = Math.atan2(f.dy, f.dx);
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.35) glow(cx, cy, 22, 'rgba(160,225,255,A)', 0.9 * (1 - k / 0.35));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k;
+        const r = 4 + 18 * Math.sqrt(k);
+        l.strokeStyle = '#3a8cc4'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy + 6, r, r * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = '#e8fbff'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 5, r, r * 0.55, 0, Math.PI * 1.05, Math.PI * 1.95); l.stroke();
+        for (let i = 0; i < 12; i++) {   // chunks: mostly towards the hero (the side the blow broke), some every way
+          const a = i < 8 ? a0 + (hash(i, f.seed) - 0.5) * 2.4 : hash(i, f.seed) * 6.283;
+          const v = 18 + 26 * hash(i + 4, f.seed), d = v * k, z = 22 * (0.5 + hash(i + 8, f.seed)) * k - 60 * k * k;
+          const px = Math.round(cx + Math.cos(a) * d), py = Math.round(cy + Math.sin(a) * d * 0.6 - Math.max(z, -8));
+          const big = i % 3 === 0, w = big ? 4 : 3, hh = big ? 3 : 2;   // a dark edge so the ice reads on snow too
+          l.fillStyle = '#1c4f80'; l.fillRect(px - 1, py - 1, w, hh + 1);
+          l.fillStyle = '#74c2ea'; l.fillRect(px, py, w - 2, hh - 1);
+          l.fillStyle = i % 2 ? '#ffffff' : '#bfeeff'; l.fillRect(px, py - 1 + 1, 1, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'shock') {   // the hammer's wave rolls through the ground past the blow's circle: a low ridge of dust
@@ -13217,6 +13352,8 @@ function createAudio() {
     blowoff: [90, () => tone(1500, 600, 0.06, 'sine', 0.007)],   // a foe's shot torn apart by it
     wellopen:[400, () => { tone(240, 70, 0.4, 'sine', 0.035); tone(700, 330, 0.3, 'triangle', 0.007, 0.03); tone(1320, 1250, 0.32, 'sine', 0.004, 0.06); }],   // Сумеречный омут: the ground gives way with a low gulp
     wellburst:[250, () => { tone(150, 40, 0.32, 'sine', 0.06); tone(95, 40, 0.2, 'square', 0.018); tone(1500, 700, 0.12, 'triangle', 0.012, 0.02); tone(2100, 1800, 0.2, 'sine', 0.005, 0.04); }],   // and closes with a thump and a glassy crack
+    block:   [80, () => { tone(2600, 2200, 0.05, 'triangle', 0.009); tone(3900, 3600, 0.07, 'sine', 0.004, 0.01); tone(420, 300, 0.04, 'square', 0.006); }],   // a shot shatters on a shieldman's slab of ice: a hard glassy clink
+    shieldbreak:[200, () => { tone(1800, 600, 0.18, 'triangle', 0.016); tone(3100, 1400, 0.22, 'sine', 0.007, 0.02); [2900, 3700, 2400, 4200].forEach((f, i) => tone(f, f * 0.94, 0.06, 'triangle', 0.005, 0.05 + i * 0.035)); tone(160, 70, 0.2, 'sine', 0.03); }],   // the slab bursts: a crash and ice tinkling down
     ricochet:[70, () => { tone(1900, 1300, 0.035, 'square', 0.006); tone(700, 520, 0.05, 'triangle', 0.012); }],   // the stone cracks off a foe
     rune:    [500, () => tone(990, 1480, 0.08, 'sine', 0.006)],   // a rune traced on the ground: a faint chime
     idol:    [400, () => { tone(90, 150, 0.22, 'triangle', 0.04); tone(55, 70, 0.3, 'sine', 0.05, 0.04); }],   // a stone idol thuds down and grinds up out of the ground
@@ -13343,7 +13480,7 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst']);
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block']);
   const WOBBLE = { ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
@@ -14372,7 +14509,8 @@ function showBeast(id, back) {
   const d = ENEMIES[id], C = d.chain;
   const traits = [
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
-    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', speedWord(d.speed)],
+    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
+    ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
     ...((meta.wounds || {})[id] >= 1 ? [['Ранил тебя', `${fmtNum(Math.round(meta.wounds[id]))} здоровья${(meta.felled || {})[id] ? `, сразил ${meta.felled[id]} ${timesWord(meta.felled[id])}` : ''}`]] : []),
@@ -15123,6 +15261,7 @@ const HURT_TIP = {
   toad: 'Жаба прыгает туда, где ты стоишь: не стой на месте',
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
+  shieldman: 'Щитоносец без щита бежит быстрее. Сбивай щит заранее или бей его тем, что бьёт вокруг тебя',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
   golem: 'От удара Каменного стража по земле бегут трещины, одна прямо к тебе. Сойди с неё, пока не вырвались корни, а схватили, вырвись рывком',
   salamander: 'Саламандра оставляет огненный след, пока бежит вокруг тебя. Не пересекай его: подожди, пока огоньки погаснут, или выйди там, где они уже гаснут',
@@ -15678,7 +15817,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { wellburst: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
@@ -15813,6 +15952,7 @@ function handleEvents() {
     else if (ev === 'salamander') wantTip('salamander', 0.3);
     else if (ev === 'skid') wantTip('ice', 0.2);
     else if (ev === 'heave') wantTip('yeti', 0.2);
+    else if (ev === 'block') wantTip('shieldman', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);

@@ -2042,6 +2042,68 @@ function mkYeti(f, heave) {
   return PF.outline(p, { ink: '#141a38', amount: 0.85 });
 }
 
+// Ледяной щитоносец: a warrior frozen into the pass, in a dark rimed coat with a white fur collar, a pale icy face with
+// glowing eyes, frost-white hair and an icicle beard, holding a tall slab of clear ice before him.
+// look 0: the whole slab; 1: cracked, a corner gone; 2: the slab burst, an ice-crusted fist out in front, a longer stride
+const FROZE = ['#121a30', '#222d4c', '#37476e', '#566a96', '#8698c0'];
+const FFACE = ['#2a3860', '#5670a0', '#94b2d8', '#d2e6fa'];
+const SLAB = ['#1c4f80', '#3584bd', '#74c2ea', '#bfeeff', '#ffffff'];
+function mkShieldman(f, look) {
+  const p = PF.create(26, 30);
+  const bare = look === 2, ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * (bare ? 2.2 : 1.2), b = f % 2 ? -1 : 0, lean = bare ? 1 : 0;
+  const T = { bias: 0.3, contrast: 0.85 };
+  // the far arm hangs behind, a fist rimed white
+  PF.capsule(p, 7.5 + lean, 12 + b, 6 - sw * 0.6, 18.5 + b, 1.7, 1.5, FROZE.slice(0, 4), T);
+  PF.ellipse(p, 6 - sw * 0.6, 19.6 + b, 1.6, 1.4, FFACE.slice(0, 3));
+  // legs in padded trousers, fur boots
+  for (const [hx, s2, tone] of [[10, -1, FROZE.slice(0, 4)], [13.5, 1, FROZE]]) {
+    const fx = hx + s2 * sw;
+    PF.capsule(p, hx + lean * 0.5, 19.5 + b, fx, 26, 1.9, 1.7, tone, T);
+    PF.ellipse(p, fx + 0.6, 27.4, 2.6, 1.5, R.wolf.slice(s2 < 0 ? 0 : 1, s2 < 0 ? 4 : 5), { bias: 0.4 });
+    PF.line(p, fx - 1.5, 26.4, fx + 2.4, 26.4, R.snow[s2 < 0 ? 1 : 2]);   // the fur turn-down of the boot
+  }
+  // the coat: long, flaring at the hem, a belt
+  PF.poly(p, [[7 + lean, 10 + b], [16 + lean, 10 + b], [17 + lean, 21.5 + b], [5.5 + lean, 21.5 + b]], FROZE, { vShade: 0.25 });
+  PF.line(p, 6.5 + lean, 17 + b, 16.5 + lean, 17 + b, R.leather[1]); PF.px(p, 13 + lean, 17 + b, R.steel[2]);
+  for (const [x, y] of [[8, 14], [14, 12], [10, 20], [15, 19]]) PF.px(p, x + lean, y + b, FROZE[4]);   // rime on the cloth
+  PF.line(p, 11.5 + lean, 11 + b, 11.5 + lean, 16 + b, FROZE[1]);
+  // the fur collar
+  PF.ellipse(p, 11.5 + lean, 10.2 + b, 5.4, 2.2, R.snow, { bias: 0.5 });
+  // the head: pale icy face, hair streaming back frost-white, an icicle beard, glowing eyes
+  const hx = 12 + lean, hy = 6 + b;
+  PF.ellipse(p, hx, hy, 3.6, 3.8, FFACE, { bias: 0.5 });
+  PF.poly(p, [[hx - 3.9, hy - 0.4], [hx - 3, hy - 4.4], [hx + 1.6, hy - 4.6], [hx + 3.4, hy - 3], [hx + 0.6, hy - 2.6], [hx - 1.6, hy - 2], [hx - 2.2, hy + 1.6], [hx - 5.6, hy + 2.8], [hx - 4.8, hy + 0.8]], R.snow, { rim: false, vShade: 0.3 });   // hair, streaming back
+  for (const [x, l] of [[0, 3], [1.4, 4.4], [2.8, 2.6]]) PF.poly(p, [[hx - 0.6 + x, hy + 2.2], [hx + 0.9 + x, hy + 2.2], [hx + 0.2 + x, hy + 2.2 + l]], R.ice.slice(1), { rim: false });   // the icicle beard
+  for (const ex of [Math.round(hx + 0.6), Math.round(hx + 2.8)]) {   // eyes glowing under a frowning brow
+    PF.px(p, ex - 1, Math.round(hy - 1), FFACE[0]); PF.px(p, ex, Math.round(hy - 1), FFACE[0]);
+    PF.px(p, ex, Math.round(hy), '#ffffff'); PF.px(p, ex - 1, Math.round(hy), '#6ae6ff');
+  }
+  if (bare) {
+    // no slab left: the near arm thrust forward, the fist crusted in ice with shards still stuck to it
+    PF.capsule(p, 14 + lean, 12 + b, 19.5 + sw * 0.5, 15 + b, 2, 1.7, FROZE, T);
+    PF.ellipse(p, 21 + sw * 0.5, 15.3 + b, 2.4, 2.2, SLAB.slice(1), { bias: 0.4 });
+    PF.poly(p, [[20 + sw * 0.5, 13.6 + b], [21.4 + sw * 0.5, 10.4 + b], [22.4 + sw * 0.5, 13.8 + b]], SLAB, { rim: false });
+    PF.poly(p, [[22.4 + sw * 0.5, 15 + b], [25 + sw * 0.5, 14 + b], [23 + sw * 0.5, 16.8 + b]], SLAB, { rim: false });
+    PF.px(p, Math.round(20.4 + sw * 0.5), Math.round(14.6 + b), SLAB[4]);
+    return PF.outline(p, { ink: '#141a38', amount: 0.8 });
+  }
+  // the slab: a tall jagged sheet of clear ice before him, his gripping hand dim through it
+  const cr = look === 1;
+  const top = cr ? [[16, 7], [18.5, 4.6], [20.6, 6.4], [21.8, 9.2], [24, 8.6], [25, 10.5]] : [[16, 7], [18.5, 4.6], [21, 6.2], [23.4, 3.6], [25, 7]];
+  PF.poly(p, [...top.map(([x, y]) => [x, y + b]), [25, 24.6 + b], [23.2, 27.4], [18, 27.6], [16, 25.4 + b]], SLAB, { flat: 0.3, rim: false, dither: 0 });
+  PF.poly(p, [[17.2, 8.6 + b], [18.8, 6.6 + b], [20.8, 8 + b], [23.6, cr ? 11.4 + b : 6.4 + b], [23.8, 23.8 + b], [22.4, 26], [18.4, 26.2], [17.2, 24.2 + b]], SLAB.slice(1, 4), { contrast: 0.5, bias: 0.55, dither: 0.12, rim: false });
+  for (const [y, c] of [[14, FFACE[1]], [15, FFACE[0]], [16, FFACE[1]]]) PF.px(p, 17, y + b, c);   // the fingers round its edge
+  PF.line(p, 18, 13 + b, 20.4, 9 + b, SLAB[4]); PF.line(p, 18.6, 22 + b, 23, 14.4 + b, SLAB[3]); PF.line(p, 19.6, 22.4 + b, 23.2, 16.4 + b, SLAB[4]);   // glints
+  PF.px(p, 21, 18 + b, SLAB[1]); PF.px(p, 19, 17 + b, SLAB[1]); PF.px(p, 22, 21 + b, SLAB[1]);   // bubbles frozen in
+  if (cr) {   // the slab cracked through, a corner knocked off
+    const k = [[21.8, 9.2], [20.6, 12], [21.6, 14.4], [19.2, 18], [20.2, 21.4], [18.6, 25]];
+    for (let i = 1; i < k.length; i++) PF.line(p, k[i - 1][0], k[i - 1][1] + b, k[i][0], k[i][1] + b, '#0f2c4c');
+    PF.line(p, 21.6, 14.4 + b, 24.4, 16.4 + b, '#0f2c4c'); PF.line(p, 19.2, 18 + b, 17.2, 19.4 + b, '#0f2c4c');
+    for (const [x, y] of [[21.4, 11.5], [22.4, 14.2], [20, 18], [21, 21]]) PF.px(p, Math.round(x), Math.round(y + b), SLAB[4]);   // a bright lip along the crack
+  }
+  return PF.outline(p, { ink: '#141a38', amount: 0.8 });
+}
+
 // ---------- Павшая застава (ruins) ----------
 const RAT = ['#1c1618', '#3a2f30', '#5c4c48', '#857066', '#ad968a'];
 const RUST = ['#22130e', '#45281b', '#6c4029', '#93613d', '#bb8858'];
@@ -3516,6 +3578,9 @@ const SPRITES = {
   vultureDive: { n: 1, make: mkVultureDive },
   rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
+  shieldman: { n: 4, make: f => mkShieldman(f, 0) },
+  shieldmanCracked: { n: 4, make: f => mkShieldman(f, 1) },
+  shieldmanBare: { n: 4, make: f => mkShieldman(f, 2) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
   spear:    { n: 1, make: () => mkSpear(false) },

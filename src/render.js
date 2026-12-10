@@ -82,7 +82,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', sandling: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -2409,6 +2409,7 @@ function createRenderer(canvas) {
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
         d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
@@ -2582,6 +2583,42 @@ function createRenderer(canvas) {
         for (let i = 0; i < 9; i++) {   // shards flung up and out
           const a = i / 9 * 6.283 + hash(i, f.seed) * 0.5, d = R * (0.2 + 0.9 * Math.sqrt(k)) * (0.7 + hash(i + 9, f.seed) * 0.5), z = 20 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'iceblock') {   // a shot shatters on a shieldman's slab: a white flash, a brief arc of the slab lit, flecks of ice thrown back
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), a0 = Math.atan2(f.dy, f.dx);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 10, 'rgba(170,230,255,A)', 0.8 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = '#e8fbff'; l.lineWidth = 1;
+        l.beginPath(); l.arc(cx, cy, 5 + 4 * k, a0 - 0.9, a0 + 0.9); l.stroke();
+        for (let i = 0; i < 5; i++) {   // flecks fly back the way the shot came, then drop
+          const a = a0 + (hash(i, f.seed) - 0.5) * 1.8, d = 4 + 14 * Math.sqrt(k) * (0.6 + hash(i + 5, f.seed) * 0.6);
+          const qx = Math.round(cx + Math.cos(a) * d), qy = Math.round(cy + Math.sin(a) * d * 0.7 + 10 * k * k);
+          l.fillStyle = '#2b73ad'; l.fillRect(qx, qy + 1, i % 3 ? 1 : 2, 1);
+          l.fillStyle = i % 2 ? '#bfe8ff' : '#ffffff'; l.fillRect(qx, qy, i % 3 ? 1 : 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shieldbreak') {   // the slab bursts: a flash, a ring of frost, chunks of ice flung out that tumble to the ground
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), a0 = Math.atan2(f.dy, f.dx);
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.35) glow(cx, cy, 22, 'rgba(160,225,255,A)', 0.9 * (1 - k / 0.35));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k;
+        const r = 4 + 18 * Math.sqrt(k);
+        l.strokeStyle = '#3a8cc4'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy + 6, r, r * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = '#e8fbff'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 5, r, r * 0.55, 0, Math.PI * 1.05, Math.PI * 1.95); l.stroke();
+        for (let i = 0; i < 12; i++) {   // chunks: mostly towards the hero (the side the blow broke), some every way
+          const a = i < 8 ? a0 + (hash(i, f.seed) - 0.5) * 2.4 : hash(i, f.seed) * 6.283;
+          const v = 18 + 26 * hash(i + 4, f.seed), d = v * k, z = 22 * (0.5 + hash(i + 8, f.seed)) * k - 60 * k * k;
+          const px = Math.round(cx + Math.cos(a) * d), py = Math.round(cy + Math.sin(a) * d * 0.6 - Math.max(z, -8));
+          const big = i % 3 === 0, w = big ? 4 : 3, hh = big ? 3 : 2;   // a dark edge so the ice reads on snow too
+          l.fillStyle = '#1c4f80'; l.fillRect(px - 1, py - 1, w, hh + 1);
+          l.fillStyle = '#74c2ea'; l.fillRect(px, py, w - 2, hh - 1);
+          l.fillStyle = i % 2 ? '#ffffff' : '#bfeeff'; l.fillRect(px, py - 1 + 1, 1, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'shock') {   // the hammer's wave rolls through the ground past the blow's circle: a low ridge of dust
