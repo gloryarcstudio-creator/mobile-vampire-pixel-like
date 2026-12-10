@@ -1800,6 +1800,27 @@ const META = {
   });
   check('Банка светлячков из фонаря: 15 секунд светлячки кружат и жалят врагов рядом, дальних не трогают',
     flies.got === 1 && flies.end >= 14.9 && flies.end <= 15.2 && flies.stings > 50 && flies.near > 500 && flies.far === 0 && flies.lantern === 'flies' && flies.sprite > 10, JSON.stringify(flies));
+  // Рябиновый оберег, a find in the lanterns: three berries, each turns one blow aside (no health lost, a short safe spell),
+  // the fourth blow hurts; a fresh one refills them; after 45 s the berries left fade (own state, weapons off)
+  const ward = await game(() => {
+    const S = window.__sr, g = createGame(4, {}), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.weapons.length = 0;
+    const ev = () => { const v = g.events.slice(); g.events.length = 0; return v; };
+    g.pickups.push({ kind: 'ward', x: h.x, y: h.y }); S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const r = { got: ev().filter(v => v === 'ward').length, n: g.wardN, blows: [] };
+    for (let k = 0; k < 4; k++) { h.iframes = 0; const hp = h.hp; hurtHero(g, 10, 'skeleton'); r.blows.push([Math.round(hp - h.hp), g.wardN, ev().filter(v => /^ward|^hurt$/.test(v)).join('+'), +h.iframes.toFixed(2)]); }
+    r.pops = g.fx.filter(f => f.type === 'wardpop').length; r.turned = g.wardBlocks; r.hurtBy = Math.round(g.hurtBy.skeleton || 0);
+    g.pickups.push({ kind: 'ward', x: h.x, y: h.y }); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev();
+    let end = 0; for (let i = 0; i < 60 * 46; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (!end && g.events.includes('wardend')) end = g.t; g.events.length = 0; }
+    r.end = +(end - 0).toFixed(1); r.after = g.wardN; h.iframes = 0; const hp = h.hp; hurtHero(g, 10, 'skeleton'); r.late = Math.round(hp - h.hp);
+    const lg = createGame(3, {}); lg.rng = () => 0.2; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    r.lantern = lg.pickups.map(p => p.kind).join(); r.sprite = S.renderer.sprite('ward', 0).width;
+    return r;
+  });
+  check('Рябиновый оберег из фонаря: три ягоды отводят три удара, четвёртый ранит, через 45 секунд оберег гаснет',
+    ward.got === 1 && ward.n === 3 && JSON.stringify(ward.blows.map(b => b.slice(0, 3))) === JSON.stringify([[0, 2, 'wardblock'], [0, 1, 'wardblock'], [0, 0, 'wardgone'], [10, 0, 'hurt']])
+      && ward.blows[0][3] >= 0.5 && ward.pops === 3 && ward.turned === 3 && ward.hurtBy === 10 && ward.end >= 44.9 && ward.end <= 45.2 && ward.after === 0 && ward.late === 10
+      && ward.lantern === 'ward' && ward.sprite > 10, JSON.stringify(ward));
 
   // Зарница, the ninth omen: each new level strikes every foe round the hero, bolts run to the nearest, and the hero heals 5
   const gl = await game(() => {

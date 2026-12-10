@@ -3603,6 +3603,18 @@ function mkFlies(f) {
   }
   return PF.outline(p);
 }
+// Рябиновый оберег: a sprig of rowan tied with a red thread loop: two leaves of little leaflets and a bunch of five glossy berries
+function mkWard() {
+  const p = PF.create(15, 15);
+  PF.line(p, 7, 1, 7, 8, R.wood[2]); PF.px(p, 6, 1, R.wood[3]);   // the stem
+  for (const [x, y, dx] of [[6, 4, -1], [8, 4, 1], [6, 6.5, -1], [8, 6.5, 1]]) {   // leaflets in pairs down the stem
+    for (let k = 0; k < (y < 5 ? 3 : 2); k++) { PF.px(p, x + dx * k * 2, y - k * 0.7, R.leaf[3 - (k % 2)]); PF.px(p, x + dx * (k * 2 + 1), y - k * 0.7, R.leaf[1 + (k % 2)]); PF.px(p, x + dx * k * 2, y + 1 - k * 0.7, R.leaf[1]); }
+  }
+  for (const [x, y] of [[5.5, 9.5], [9, 9.5], [3.8, 12.3], [7.2, 12.5], [10.7, 12.3]]) PF.ellipse(p, x, y, 1.75, 1.75, R.red.slice(0, 4), { dither: 0, bias: 0.5 });
+  for (const [x, y] of [[5, 9], [8.5, 9], [3.3, 11.8], [6.7, 12], [10.2, 11.8]]) PF.px(p, x, y, R.red[4]);
+  PF.px(p, 6, 8, R.red[3]); PF.px(p, 7, 8, R.red[2]); PF.px(p, 8, 8, R.red[3]); PF.px(p, 9, 7, R.red[2]);   // a red thread tied round the stem
+  return PF.outline(p);
+}
 // Ледяная печать: a frozen seal with a snowflake
 function mkFreeze() {
   const p = PF.create(14, 14);
@@ -3747,6 +3759,7 @@ const SPRITES = {
   pine:     { n: 1, make: mkPine },
   crag:     { n: 2, make: f => mkCrag(f % 2) },
   heelShade: { n: 1, make: () => mkHeelShade() },
+  ward:     { n: 1, make: () => mkWard() },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
   cinder:   { n: 4, make: mkCinder },

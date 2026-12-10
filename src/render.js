@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -738,6 +738,29 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
   }
+  // Рябиновый оберег: the berries circling the hero's waist, the ones behind him (`back`) drawn before his sprite and the
+  // ones in front after it; each a glossy red bead with a leaf trailing it, blinking in the last 3 s
+  function wardBerries(s, X, Y, back) {
+    if (!(s.wardN > 0 && s.wardT > 0) || (s.wardT < 3 && Math.floor(s.t * 8) % 2)) return;
+    const W = CONFIG.props.ward, hx = X(s.hero.x), hy = Y(s.hero.y - 2);
+    if (back) {   // a faint ring of rowan light along their path
+      l.fillStyle = 'rgba(255,120,90,0.32)';
+      for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + s.t * 0.5; l.fillRect(Math.round(hx + Math.cos(a) * W.r * PPU), Math.round(hy + Math.sin(a) * W.r * PPU * 0.55), 1, 1); }
+    }
+    for (let i = 0; i < s.wardN; i++) {
+      const [x, y, z] = wardPos(s, i);
+      if ((z < 0) !== back) continue;
+      const bx = Math.round(X(x)), by = Math.round(Y(y)), a = s.t * W.spin + i / W.n * Math.PI * 2;
+      l.globalCompositeOperation = 'lighter'; glow(bx, by, 9, 'rgba(255,70,50,A)', back ? 0.25 : 0.45); l.globalCompositeOperation = 'source-over';
+      const lx = Math.round(bx + Math.sin(a) * 4), ly = Math.round(by - Math.cos(a) * 2) - 2;   // a leaf trails behind along the ring
+      l.fillStyle = back ? '#2f5e28' : '#4f8f3a'; l.fillRect(lx - 1, ly, 3, 1); l.fillRect(lx, ly - 1, 1, 1);
+      l.fillStyle = back ? '#5a0e18' : '#40091a'; l.fillRect(bx - 2, by - 1, 5, 3); l.fillRect(bx - 1, by - 2, 3, 5);   // dark edge
+      l.fillStyle = back ? '#a82830' : '#e8383a'; l.fillRect(bx - 1, by - 1, 3, 3);
+      l.fillStyle = back ? '#7a1420' : '#a81c28'; l.fillRect(bx, by + 1, 2, 1); l.fillRect(bx + 1, by, 1, 1);
+      if (!back) { l.fillStyle = '#ffd0c0'; l.fillRect(bx - 1, by - 1, 1, 1); }
+    }
+  }
+
   // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
   // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
   function drawHeel(s, e, X, Y) {
@@ -1200,6 +1223,7 @@ function createRenderer(canvas) {
       if (p.kind === 'freeze') glow(px, py, 18, 'rgba(190,235,255,A)', 0.45 + Math.sin(s.t * 4) * 0.15);
       if (p.kind === 'drum') glow(px, py, 18, 'rgba(255,150,70,A)', 0.3 + Math.pow(1 - (s.t % DRUM_BEAT) / DRUM_BEAT, 2) * 0.3);
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
+      if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
         const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
         l.globalCompositeOperation = 'lighter';
@@ -1886,7 +1910,9 @@ function createRenderer(canvas) {
         }
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
+        wardBerries(s, X, Y, true);
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
           const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
           l.globalAlpha = 0.2 + 0.5 * k; l.strokeStyle = '#ffd27a'; l.lineWidth = 1;
@@ -2966,6 +2992,17 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'wardpop') {   // Рябиновый оберег: a berry bursts as it turns a blow aside, red juice and a leaf fly off, a ring flashes round the hero
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), hx = X(s.hero.x), hy = Y(s.hero.y);
+        l.strokeStyle = `rgba(255,190,170,${(0.85 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(hx, hy, 11 + k * 9, (11 + k * 9) * 0.9, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2 + 0.4, d = 2 + k * (7 + (i % 3) * 3);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#d8282a' : '#ff9a7a';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 + k * k * 6), i % 3 ? 2 : 1, i % 3 ? 2 : 1);
+        }
+        l.fillStyle = '#4f8f3a'; l.fillRect(Math.round(cx + 2 + k * 8), Math.round(cy - 3 - k * 10 + k * k * 14), 2, 1);
+        l.globalAlpha = 1;
       } else if (f.type === 'heelhit') {   // the shadow caught the hero: dark smoke bursts off him and a cold ring flies out
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 6 + k * 16;
         l.strokeStyle = `rgba(170,150,255,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;

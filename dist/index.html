@@ -769,13 +769,16 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 24], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['drum', 8], ['flies', 6]],
+           drops: [['coin', 18], ['ward', 6], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['drum', 8], ['flies', 6]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
            // Банка светлячков: for `t` s `n` fireflies circle the hero `r` away (each swinging in and out), and each stings a foe
            // within `reach` of it for `dmg` (might and crits count), then rests `hit` s; at night each is a small light
            flies: { t: 15, n: 8, r: [16, 32], spin: 1.6, dmg: 10, hit: 0.5, reach: 6 },
+           // Рябиновый оберег: for `t` s `n` rowan berries circle the hero `r` away; each turns aside one blow (any wound that
+           // goes through hurtHero: bites, shots, map events), popping, and he is safe `iframes` s after. A fresh one refills them
+           ward: { t: 45, n: 3, r: 13, spin: 2.4, iframes: 0.5 },
            mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
@@ -5555,6 +5558,18 @@ function mkFlies(f) {
   }
   return PF.outline(p);
 }
+// Рябиновый оберег: a sprig of rowan tied with a red thread loop: two leaves of little leaflets and a bunch of five glossy berries
+function mkWard() {
+  const p = PF.create(15, 15);
+  PF.line(p, 7, 1, 7, 8, R.wood[2]); PF.px(p, 6, 1, R.wood[3]);   // the stem
+  for (const [x, y, dx] of [[6, 4, -1], [8, 4, 1], [6, 6.5, -1], [8, 6.5, 1]]) {   // leaflets in pairs down the stem
+    for (let k = 0; k < (y < 5 ? 3 : 2); k++) { PF.px(p, x + dx * k * 2, y - k * 0.7, R.leaf[3 - (k % 2)]); PF.px(p, x + dx * (k * 2 + 1), y - k * 0.7, R.leaf[1 + (k % 2)]); PF.px(p, x + dx * k * 2, y + 1 - k * 0.7, R.leaf[1]); }
+  }
+  for (const [x, y] of [[5.5, 9.5], [9, 9.5], [3.8, 12.3], [7.2, 12.5], [10.7, 12.3]]) PF.ellipse(p, x, y, 1.75, 1.75, R.red.slice(0, 4), { dither: 0, bias: 0.5 });
+  for (const [x, y] of [[5, 9], [8.5, 9], [3.3, 11.8], [6.7, 12], [10.2, 11.8]]) PF.px(p, x, y, R.red[4]);
+  PF.px(p, 6, 8, R.red[3]); PF.px(p, 7, 8, R.red[2]); PF.px(p, 8, 8, R.red[3]); PF.px(p, 9, 7, R.red[2]);   // a red thread tied round the stem
+  return PF.outline(p);
+}
 // Ледяная печать: a frozen seal with a snowflake
 function mkFreeze() {
   const p = PF.create(14, 14);
@@ -5699,6 +5714,7 @@ const SPRITES = {
   pine:     { n: 1, make: mkPine },
   crag:     { n: 2, make: f => mkCrag(f % 2) },
   heelShade: { n: 1, make: () => mkHeelShade() },
+  ward:     { n: 1, make: () => mkWard() },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
   cinder:   { n: 4, make: mkCinder },
@@ -5900,7 +5916,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
-    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
@@ -6130,6 +6146,7 @@ function stepGame(s, dt, input) {
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
+  if (s.wardT > 0 && (s.wardT = Math.max(0, s.wardT - dt)) === 0) { if (s.wardN) s.events.push('wardend'); s.wardN = 0; }
 
   heelSystem(s, dt);
   spawnSystem(s, dt);
@@ -7904,6 +7921,14 @@ function lordAct(s, e, dt, ux, uy, d) {
 // `fx, fy`: where the blow came from (a shooter far off): the field marks that side of the screen for a moment
 function hurtHero(s, dmg, by, fx, fy) {
   const h = s.hero, d = Math.max(1, dmg - s.stats.armor);
+  if (s.wardN > 0 && s.wardT > 0) {   // Рябиновый оберег: a berry pops and the blow goes aside
+    const [bx, by2] = wardPos(s, --s.wardN);
+    h.iframes = Math.max(h.iframes, CONFIG.props.ward.iframes); s.wardBlocks++;
+    addFx(s, { type: 'wardpop', x: bx, y: by2, t: 0, life: 0.45 });
+    if (!s.wardN) s.wardT = 0;
+    s.events.push(s.wardN ? 'wardblock' : 'wardgone');
+    return;
+  }
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
   h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
@@ -9178,6 +9203,10 @@ function pickupSystem(s, dt) {
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 40, c: '#ff6e3a', t: 0, life: 0.35 });
         s.events.push('drum');
       }
+      if (p.kind === 'ward') {   // Рябиновый оберег: a fresh one refills the berries and starts the count again
+        s.wardT = CONFIG.props.ward.t; s.wardN = CONFIG.props.ward.n; s.wardsPicked++;
+        s.events.push('ward');
+      }
       if (p.kind === 'flies') {   // Банка светлячков: a fresh jar starts the count again
         s.fliesT = CONFIG.props.flies.t; s.fliesCd = new Array(CONFIG.props.flies.n).fill(0);
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 50, c: '#dcff8a', t: 0, life: 0.5 });
@@ -9436,6 +9465,11 @@ function breakProp(s, p) {
   s.events.push('propbreak');
 }
 
+// Рябиновый оберег: where berry `i` is now, circling the hero's waist (a flattened ring), evenly spaced
+function wardPos(s, i) {
+  const W = CONFIG.props.ward, h = s.hero, a = s.t * W.spin + i / W.n * Math.PI * 2;
+  return [h.x + Math.cos(a) * W.r, h.y - 2 + Math.sin(a) * W.r * 0.55, Math.sin(a)];
+}
 // Банка светлячков: where firefly `i` is now. They circle the hero, odd and even ones at different speeds so the swarm
 // crosses itself, each swinging in and out between the two radii (the ring flattened like the ground)
 function flyPos(s, i) {
@@ -9855,7 +9889,7 @@ function loadRun(json) {
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
-  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
@@ -10145,7 +10179,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -10869,6 +10903,29 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
   }
+  // Рябиновый оберег: the berries circling the hero's waist, the ones behind him (`back`) drawn before his sprite and the
+  // ones in front after it; each a glossy red bead with a leaf trailing it, blinking in the last 3 s
+  function wardBerries(s, X, Y, back) {
+    if (!(s.wardN > 0 && s.wardT > 0) || (s.wardT < 3 && Math.floor(s.t * 8) % 2)) return;
+    const W = CONFIG.props.ward, hx = X(s.hero.x), hy = Y(s.hero.y - 2);
+    if (back) {   // a faint ring of rowan light along their path
+      l.fillStyle = 'rgba(255,120,90,0.32)';
+      for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + s.t * 0.5; l.fillRect(Math.round(hx + Math.cos(a) * W.r * PPU), Math.round(hy + Math.sin(a) * W.r * PPU * 0.55), 1, 1); }
+    }
+    for (let i = 0; i < s.wardN; i++) {
+      const [x, y, z] = wardPos(s, i);
+      if ((z < 0) !== back) continue;
+      const bx = Math.round(X(x)), by = Math.round(Y(y)), a = s.t * W.spin + i / W.n * Math.PI * 2;
+      l.globalCompositeOperation = 'lighter'; glow(bx, by, 9, 'rgba(255,70,50,A)', back ? 0.25 : 0.45); l.globalCompositeOperation = 'source-over';
+      const lx = Math.round(bx + Math.sin(a) * 4), ly = Math.round(by - Math.cos(a) * 2) - 2;   // a leaf trails behind along the ring
+      l.fillStyle = back ? '#2f5e28' : '#4f8f3a'; l.fillRect(lx - 1, ly, 3, 1); l.fillRect(lx, ly - 1, 1, 1);
+      l.fillStyle = back ? '#5a0e18' : '#40091a'; l.fillRect(bx - 2, by - 1, 5, 3); l.fillRect(bx - 1, by - 2, 3, 5);   // dark edge
+      l.fillStyle = back ? '#a82830' : '#e8383a'; l.fillRect(bx - 1, by - 1, 3, 3);
+      l.fillStyle = back ? '#7a1420' : '#a81c28'; l.fillRect(bx, by + 1, 2, 1); l.fillRect(bx + 1, by, 1, 1);
+      if (!back) { l.fillStyle = '#ffd0c0'; l.fillRect(bx - 1, by - 1, 1, 1); }
+    }
+  }
+
   // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
   // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
   function drawHeel(s, e, X, Y) {
@@ -11331,6 +11388,7 @@ function createRenderer(canvas) {
       if (p.kind === 'freeze') glow(px, py, 18, 'rgba(190,235,255,A)', 0.45 + Math.sin(s.t * 4) * 0.15);
       if (p.kind === 'drum') glow(px, py, 18, 'rgba(255,150,70,A)', 0.3 + Math.pow(1 - (s.t % DRUM_BEAT) / DRUM_BEAT, 2) * 0.3);
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
+      if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
         const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
         l.globalCompositeOperation = 'lighter';
@@ -12017,7 +12075,9 @@ function createRenderer(canvas) {
         }
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
+        wardBerries(s, X, Y, true);
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
           const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
           l.globalAlpha = 0.2 + 0.5 * k; l.strokeStyle = '#ffd27a'; l.lineWidth = 1;
@@ -13097,6 +13157,17 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'wardpop') {   // Рябиновый оберег: a berry bursts as it turns a blow aside, red juice and a leaf fly off, a ring flashes round the hero
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), hx = X(s.hero.x), hy = Y(s.hero.y);
+        l.strokeStyle = `rgba(255,190,170,${(0.85 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(hx, hy, 11 + k * 9, (11 + k * 9) * 0.9, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2 + 0.4, d = 2 + k * (7 + (i % 3) * 3);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#d8282a' : '#ff9a7a';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 + k * k * 6), i % 3 ? 2 : 1, i % 3 ? 2 : 1);
+        }
+        l.fillStyle = '#4f8f3a'; l.fillRect(Math.round(cx + 2 + k * 8), Math.round(cy - 3 - k * 10 + k * k * 14), 2, 1);
+        l.globalAlpha = 1;
       } else if (f.type === 'heelhit') {   // the shadow caught the hero: dark smoke bursts off him and a cold ring flies out
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 6 + k * 16;
         l.strokeStyle = `rgba(170,150,255,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
@@ -14233,6 +14304,12 @@ function createAudio() {
     drumend: [500, () => { tone(130, 50, 0.2, 'sine', 0.035); tone(90, 40, 0.3, 'sine', 0.03, 0.18); }],   // and its beat dies away
     // Банка светлячков: the cork pops and a twinkle of high soft notes rises as they fly out; at the end they drift off
     flies:   [400, () => { tone(900, 500, 0.05, 'square', 0.012); [1320, 1568, 1760, 2093, 2349].forEach((f, i) => tone(f, f, 0.16, 'sine', 0.016, 0.05 + i * 0.06)); }],
+    // Рябиновый оберег: a wooden knock and three bright berry notes as it is tied on; a berry pops off a turned blow (a crisp
+    // snap and a small bell), the last one lower; the rest fade if its time runs out
+    ward:     [400, () => { tone(220, 160, 0.08, 'triangle', 0.05); [988, 1319, 1568].forEach((f, i) => tone(f, f, 0.18, 'sine', 0.02, 0.06 + i * 0.07)); }],
+    wardblock:[120, () => { tone(1800, 600, 0.05, 'square', 0.02); tone(2637, 2637, 0.22, 'sine', 0.018, 0.02); }],
+    wardgone: [200, () => { tone(1600, 500, 0.06, 'square', 0.022); tone(1760, 880, 0.35, 'sine', 0.018, 0.03); }],
+    wardend:  [500, () => { tone(1319, 988, 0.3, 'sine', 0.01); tone(988, 740, 0.35, 'sine', 0.008, 0.12); }],
     fliesend:[500, () => { tone(2093, 1568, 0.25, 'sine', 0.012); tone(1568, 1175, 0.3, 'sine', 0.009, 0.12); }],
     latch:   [250, () => { tone(320, 180, 0.08, 'square', 0.02); tone(90, 70, 0.12, 'sine', 0.03, 0.03); }],   // a tick takes hold: a wet little click
     tickout: [400, () => { [0, 0.04, 0.08].forEach((d, i) => tone(2600 - i * 300, 1800, 0.03, 'square', 0.008, d)); tone(700, 1100, 0.05, 'square', 0.012, 0.1); }],   // ticks spring out of the grass
@@ -14362,7 +14439,7 @@ function createAudio() {
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block']);
   const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
-    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
+    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, avalhit: 450, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
@@ -16756,6 +16833,7 @@ const BANNERS = {
   freeze: ['Ледяная печать: враги застыли', 'good'],
   drum: ['Боевой барабан: оружие в полтора раза быстрее', 'good'],
   flies: ['Банка светлячков: жалят врагов вокруг', 'good'],
+  ward: ['Рябиновый оберег: отведёт три удара', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
   guardrage: ['Страж в ярости: бьёт чаще', 'boss'],
