@@ -1141,7 +1141,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -1479,6 +1479,11 @@ const HEROES = {
   shepherd:  { name: 'Пастушка',      sprite: 'shepherd',  weapon: 'sling', cost: 400, alt: 200,
                perks: [['+', 'Камни пращи отскакивают на 2 раза больше'], ['+', 'Золота за забег на 20% больше'], ['-', 'Здоровья на 10 меньше']],
                mods: { slingHops: 2, greed: 0.2, maxHp: -10 } },
+  // Мельник: his wind ward carries the crystals it passes over to him (`gustGather`), and a shot it blows away flies
+  // back at the nearest foe for `gustBack` damage (on top of Око бури's own)
+  miller:    { name: 'Мельник',       sprite: 'miller',    weapon: 'gust', cost: 400, alt: 210,
+               perks: [['+', 'Ветряной оберег несёт к тебе кристаллы'], ['+', 'Сдутые выстрелы летят обратно во врагов'], ['-', 'Здоровья на 10 меньше']],
+               mods: { gustGather: 1, gustBack: 20, maxHp: -10 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -2398,6 +2403,51 @@ function mkShepherd(f) {
   PF.line(p, hx, hy - 1, sx, sy, R.leather[3]);
   PF.ellipse(p, sx, sy, 1.3, 1.1, R.leather);
   PF.px(p, sx, sy - 0.6, R.stone[3]);
+  return PF.outline(p);
+}
+
+// Мельник: a stocky miller in a soft brown cap white with flour, a bushy moustache, a brown waistcoat over a cream
+// shirt with rolled sleeves and a flour-dusted apron; the near hand holds a tall staff with a little windmill on top, its
+// four vanes (two red, two cream) spinning fast as he walks and slowly as he stands
+const FLOUR = ['#6e6858', '#b4ac96', '#ddd6c0', '#f6f2e4', '#ffffff'];
+function mkMiller(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm behind, a rolled cream sleeve
+  PF.capsule(p, 8.4, 12 + b, 7.2 - flow * 0.3, 15.8 + b, 1.4, 1.2, FLOUR.slice(1, 4));
+  PF.ellipse(p, 7 - flow * 0.3, 16.4 + b, 1.2, 1.2, R.skin);
+  // legs in dark trousers, heavy boots
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.3, 1.4, 1.3, R.pants);
+  PF.capsule(p, 12, 19 + b, 12 + sw, 23.3, 1.5, 1.4, R.pants);
+  PF.ellipse(p, 9.6 - sw, 24.6, 2.2, 1.3, R.leather);
+  PF.ellipse(p, 12.6 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  // a stout body: a brown waistcoat over the cream shirt, an apron in front dusted with flour
+  PF.poly(p, [[7.4, 10.6 + b], [14, 10.6 + b], [15, 15 + b], [14.6, 19.6 + b], [7, 19.6 + b], [6.8, 15 + b]], R.ochre.slice(0, 4), { bias: 0.4 });
+  PF.line(p, 10.6, 11 + b, 10.6, 13 + b, FLOUR[2]);   // the shirt at the open collar
+  PF.poly(p, [[10.4, 13.4 + b], [14.6, 13.4 + b], [15 + flow * 0.3, 20.6 + b], [10 - flow * 0.3, 20.6 + b]], FLOUR.slice(0, 4), { vShade: 0.4, bias: 0.5 });
+  PF.line(p, 7, 14.4 + b, 10.4, 14.4 + b, FLOUR[1]);   // the apron string round the waist
+  for (const [x, y] of [[11.6, 17], [13.6, 15.4], [12.4, 19.4], [8.4, 12.6], [9, 17.6]]) PF.px(p, x, y + b, FLOUR[4]);
+  // head: a round face, rosy cheek, a bushy dark moustache, under a soft brown cap white with flour
+  PF.ellipse(p, 12.2, 8 + b, 3.3, 3.2, R.skin, { bias: 0.45 });
+  PF.ellipse(p, 10.6, 5.2 + b, 4.4, 2.3, R.ochre.slice(1), { bias: 0.55 });
+  PF.ellipse(p, 7.4, 6 + b + flow * 0.2, 1.9, 1.4, R.ochre.slice(1, 4), { bias: 0.5 });   // the cap's droop
+  PF.line(p, 8.4, 6.8 + b, 15, 6.6 + b, R.ochre[1]);   // its band
+  for (const [x, y] of [[9, 4.2], [11.6, 3.6], [13.2, 4.6], [7, 5.6]]) PF.px(p, x, y + b, FLOUR[4]);
+  PF.px(p, 13.6, 7.8 + b, ink); PF.px(p, 12.2, 9 + b, '#e8806e');
+  PF.px(p, 15.2, 8.6 + b, R.skin[2]);   // nose
+  PF.line(p, 12.6, 10 + b, 15.4, 9.8 + b, R.leather[1]); PF.line(p, 12.4, 10.6 + b, 14.2, 10.6 + b, R.leather[1]); PF.px(p, 15.6, 10.4 + b, R.leather[1]);   // moustache
+  // the tall staff in the near hand, the windmill on top
+  const sx = 17.4, top = 4.6 + b * 0.5;
+  PF.line(p, sx, top + 1, sx, 24, R.wood[2]); PF.line(p, sx + 1, top + 2, sx + 1, 24, R.wood[1]);
+  PF.capsule(p, 13.6, 12.2 + b, 16.4, 13.6 + b, 1.4, 1.2, FLOUR.slice(1, 4));
+  PF.ellipse(p, 16.9, 13.6 + b, 1.3, 1.3, R.skin);
+  const rot = walk ? f * Math.PI / 4 : (f - 4) * Math.PI / 8;
+  for (let k = 0; k < 4; k++) {
+    const a = rot + k * Math.PI / 2, c = k % 2 ? FLOUR[3] : R.red[2];
+    const x1 = sx + Math.cos(a) * 3, y1 = top + Math.sin(a) * 2.8, x2 = sx + Math.cos(a + 0.5) * 2.6, y2 = top + Math.sin(a + 0.5) * 2.4;
+    PF.line(p, sx, top, x1, y1, c); PF.line(p, sx, top, x2, y2, c); PF.px(p, x1, y1, c);
+  }
+  PF.px(p, sx, top, R.gold[3]);   // its pin
   return PF.outline(p);
 }
 
@@ -5093,6 +5143,7 @@ const SPRITES = {
   sculptor: { n: 6, make: mkSculptor },
   pilgrim:  { n: 6, make: mkPilgrim },
   shepherd: { n: 6, make: mkShepherd },
+  miller: { n: 6, make: mkMiller },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
@@ -5403,6 +5454,7 @@ function createGame(seed, opts = {}) {
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
+    gathered: 0,                       // crystals Мельник's wind carried to him
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
     marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
@@ -7522,15 +7574,21 @@ function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blo
       const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
       damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, ws.kb);
     });
+    if (s.stats.gustGather > 0) for (const gm of s.gems) {   // Мельник: the wind carries the crystals it passes over to him
+      if (gm.mag) continue;
+      const dx = gm.x - h.x, dy = gm.y - h.y;
+      if (dx * dx + dy * dy < rr * rr) { gm.mag = true; gm.age = 0; s.gathered++; }
+    }
     for (const z of s.hazards) {
       if (!flyingShot(z)) continue;
       const dx = z.x - h.x, dy = z.y - h.y, rz = rr + z.r;
       if (dx * dx + dy * dy > rz * rz) continue;
       z.dead = true; s.blown++; s.events.push('blowoff');
       addFx(s, { type: 'blown', x: z.x, y: z.y, vx: dx, vy: dy, t: 0, life: 0.3 });
-      if (ws.reflect) {   // Око бури: the shot flies back, at the nearest foe
+      const back = (ws.reflect || 0) + (s.stats.gustBack || 0);
+      if (back > 0) {   // Око бури (and Мельник's own wind): the shot flies back, at the nearest foe
         const t = nearestTo(s, z.x, z.y, 140), a = t ? Math.atan2(t.y - z.y, t.x - z.x) : Math.atan2(dy, dx);
-        s.projectiles.push({ kind: 'gale', x: z.x, y: z.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, dmg: ws.reflect, pierce: 1, r: 3, life: 1.2,
+        s.projectiles.push({ kind: 'gale', x: z.x, y: z.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, dmg: back, pierce: 1, r: 3, life: 1.2,
           hit: new Set(), kb: 40, homing: 1, seek: 0 });
       }
     }
@@ -8926,7 +8984,7 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
-  s.melted = s.melted || 0; s.blown = s.blown || 0;
+  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
@@ -14642,6 +14700,8 @@ function heroStats() {
     ...(st.idolLure ? [['iIdol', 'Зов идолов', 'да', st.idolLure]] : []),
     ...(st.idolLife ? [['iCircle', 'Идолы стоят', pct(st.idolLife), st.idolLife]] : []),
     ...(st.trailLife ? [['iStride', 'Тропа горит', pct(st.trailLife), st.trailLife]] : []),
+    ...(st.gustGather ? [['iGust', 'Сбор ветром', 'да', st.gustGather]] : []),
+    ...(st.gustBack ? [['iStormEye', 'Ответный ветер', String(st.gustBack), st.gustBack]] : []),
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),

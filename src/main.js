@@ -1584,6 +1584,8 @@ function heroStats() {
     ...(st.idolLure ? [['iIdol', 'Зов идолов', 'да', st.idolLure]] : []),
     ...(st.idolLife ? [['iCircle', 'Идолы стоят', pct(st.idolLife), st.idolLife]] : []),
     ...(st.trailLife ? [['iStride', 'Тропа горит', pct(st.trailLife), st.trailLife]] : []),
+    ...(st.gustGather ? [['iGust', 'Сбор ветром', 'да', st.gustGather]] : []),
+    ...(st.gustBack ? [['iStormEye', 'Ответный ветер', String(st.gustBack), st.gustBack]] : []),
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),

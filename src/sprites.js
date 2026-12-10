@@ -587,6 +587,51 @@ function mkShepherd(f) {
   return PF.outline(p);
 }
 
+// Мельник: a stocky miller in a soft brown cap white with flour, a bushy moustache, a brown waistcoat over a cream
+// shirt with rolled sleeves and a flour-dusted apron; the near hand holds a tall staff with a little windmill on top, its
+// four vanes (two red, two cream) spinning fast as he walks and slowly as he stands
+const FLOUR = ['#6e6858', '#b4ac96', '#ddd6c0', '#f6f2e4', '#ffffff'];
+function mkMiller(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm behind, a rolled cream sleeve
+  PF.capsule(p, 8.4, 12 + b, 7.2 - flow * 0.3, 15.8 + b, 1.4, 1.2, FLOUR.slice(1, 4));
+  PF.ellipse(p, 7 - flow * 0.3, 16.4 + b, 1.2, 1.2, R.skin);
+  // legs in dark trousers, heavy boots
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.3, 1.4, 1.3, R.pants);
+  PF.capsule(p, 12, 19 + b, 12 + sw, 23.3, 1.5, 1.4, R.pants);
+  PF.ellipse(p, 9.6 - sw, 24.6, 2.2, 1.3, R.leather);
+  PF.ellipse(p, 12.6 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  // a stout body: a brown waistcoat over the cream shirt, an apron in front dusted with flour
+  PF.poly(p, [[7.4, 10.6 + b], [14, 10.6 + b], [15, 15 + b], [14.6, 19.6 + b], [7, 19.6 + b], [6.8, 15 + b]], R.ochre.slice(0, 4), { bias: 0.4 });
+  PF.line(p, 10.6, 11 + b, 10.6, 13 + b, FLOUR[2]);   // the shirt at the open collar
+  PF.poly(p, [[10.4, 13.4 + b], [14.6, 13.4 + b], [15 + flow * 0.3, 20.6 + b], [10 - flow * 0.3, 20.6 + b]], FLOUR.slice(0, 4), { vShade: 0.4, bias: 0.5 });
+  PF.line(p, 7, 14.4 + b, 10.4, 14.4 + b, FLOUR[1]);   // the apron string round the waist
+  for (const [x, y] of [[11.6, 17], [13.6, 15.4], [12.4, 19.4], [8.4, 12.6], [9, 17.6]]) PF.px(p, x, y + b, FLOUR[4]);
+  // head: a round face, rosy cheek, a bushy dark moustache, under a soft brown cap white with flour
+  PF.ellipse(p, 12.2, 8 + b, 3.3, 3.2, R.skin, { bias: 0.45 });
+  PF.ellipse(p, 10.6, 5.2 + b, 4.4, 2.3, R.ochre.slice(1), { bias: 0.55 });
+  PF.ellipse(p, 7.4, 6 + b + flow * 0.2, 1.9, 1.4, R.ochre.slice(1, 4), { bias: 0.5 });   // the cap's droop
+  PF.line(p, 8.4, 6.8 + b, 15, 6.6 + b, R.ochre[1]);   // its band
+  for (const [x, y] of [[9, 4.2], [11.6, 3.6], [13.2, 4.6], [7, 5.6]]) PF.px(p, x, y + b, FLOUR[4]);
+  PF.px(p, 13.6, 7.8 + b, ink); PF.px(p, 12.2, 9 + b, '#e8806e');
+  PF.px(p, 15.2, 8.6 + b, R.skin[2]);   // nose
+  PF.line(p, 12.6, 10 + b, 15.4, 9.8 + b, R.leather[1]); PF.line(p, 12.4, 10.6 + b, 14.2, 10.6 + b, R.leather[1]); PF.px(p, 15.6, 10.4 + b, R.leather[1]);   // moustache
+  // the tall staff in the near hand, the windmill on top
+  const sx = 17.4, top = 4.6 + b * 0.5;
+  PF.line(p, sx, top + 1, sx, 24, R.wood[2]); PF.line(p, sx + 1, top + 2, sx + 1, 24, R.wood[1]);
+  PF.capsule(p, 13.6, 12.2 + b, 16.4, 13.6 + b, 1.4, 1.2, FLOUR.slice(1, 4));
+  PF.ellipse(p, 16.9, 13.6 + b, 1.3, 1.3, R.skin);
+  const rot = walk ? f * Math.PI / 4 : (f - 4) * Math.PI / 8;
+  for (let k = 0; k < 4; k++) {
+    const a = rot + k * Math.PI / 2, c = k % 2 ? FLOUR[3] : R.red[2];
+    const x1 = sx + Math.cos(a) * 3, y1 = top + Math.sin(a) * 2.8, x2 = sx + Math.cos(a + 0.5) * 2.6, y2 = top + Math.sin(a + 0.5) * 2.4;
+    PF.line(p, sx, top, x1, y1, c); PF.line(p, sx, top, x2, y2, c); PF.px(p, x1, y1, c);
+  }
+  PF.px(p, sx, top, R.gold[3]);   // its pin
+  return PF.outline(p);
+}
+
 // Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
 // an auburn braid, a fang necklace, a little spirit flame over the open palm
 function mkTamer(f) {
@@ -3279,6 +3324,7 @@ const SPRITES = {
   sculptor: { n: 6, make: mkSculptor },
   pilgrim:  { n: 6, make: mkPilgrim },
   shepherd: { n: 6, make: mkShepherd },
+  miller: { n: 6, make: mkMiller },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },

@@ -48,6 +48,7 @@ function createGame(seed, opts = {}) {
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
+    gathered: 0,                       // crystals Мельник's wind carried to him
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
     marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
@@ -2167,15 +2168,21 @@ function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blo
       const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
       damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, ws.kb);
     });
+    if (s.stats.gustGather > 0) for (const gm of s.gems) {   // Мельник: the wind carries the crystals it passes over to him
+      if (gm.mag) continue;
+      const dx = gm.x - h.x, dy = gm.y - h.y;
+      if (dx * dx + dy * dy < rr * rr) { gm.mag = true; gm.age = 0; s.gathered++; }
+    }
     for (const z of s.hazards) {
       if (!flyingShot(z)) continue;
       const dx = z.x - h.x, dy = z.y - h.y, rz = rr + z.r;
       if (dx * dx + dy * dy > rz * rz) continue;
       z.dead = true; s.blown++; s.events.push('blowoff');
       addFx(s, { type: 'blown', x: z.x, y: z.y, vx: dx, vy: dy, t: 0, life: 0.3 });
-      if (ws.reflect) {   // Око бури: the shot flies back, at the nearest foe
+      const back = (ws.reflect || 0) + (s.stats.gustBack || 0);
+      if (back > 0) {   // Око бури (and Мельник's own wind): the shot flies back, at the nearest foe
         const t = nearestTo(s, z.x, z.y, 140), a = t ? Math.atan2(t.y - z.y, t.x - z.x) : Math.atan2(dy, dx);
-        s.projectiles.push({ kind: 'gale', x: z.x, y: z.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, dmg: ws.reflect, pierce: 1, r: 3, life: 1.2,
+        s.projectiles.push({ kind: 'gale', x: z.x, y: z.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, dmg: back, pierce: 1, r: 3, life: 1.2,
           hit: new Set(), kb: 40, homing: 1, seek: 0 });
       }
     }
@@ -3571,7 +3578,7 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
-  s.melted = s.melted || 0; s.blown = s.blown || 0;
+  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);

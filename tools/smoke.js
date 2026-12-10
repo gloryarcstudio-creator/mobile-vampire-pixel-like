@@ -1563,6 +1563,25 @@ const META = {
     windWard.a.id === 'gust' && windWard.a.gusts === 1 && windWard.a.blown === 1 && windWard.a.hurt === 0 && windWard.a.near >= 15 && windWard.a.near <= 21 && windWard.a.pushed > 0 && windWard.a.far === 0 && windWard.a.patch
       && windWard.b.id === 'stormeye' && windWard.b.gusts === 1 && windWard.b.blown === 1 && windWard.b.near >= 80 && windWard.b.far === 0 && windWard.icon > 400,
     JSON.stringify(windWard));
+  // Мельник: starts with the wind ward; its ring carries the crystals it passes over to him (one beyond it stays), and
+  // the shot it blows away flies back at a foe. The same ward in the Странник's hands does neither (own states)
+  const millerT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.stats.crit = -1; g.stats.magnet = 0.05;
+      if (hero !== 'miller') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'gust', level: 1 }); }
+      for (const dx of [20, 100]) { const e = S.spawnEnemy(g, 'troll', h.x + dx, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; }
+      dropGem(g, h.x - 30, h.y, 1); dropGem(g, h.x - 90, h.y + 50, 1);
+      g.hazards.push({ x: h.x, y: h.y - 30, vx: 0, vy: 30, r: 3, dmg: 5, t: 0, life: 4, dead: false, by: 'shaman' });
+      let gales = 0;
+      for (let i = 0; i < 40; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); gales = Math.max(gales, g.projectiles.filter(p => p.kind === 'gale').length); g.events.length = 0; }
+      return { weapon: g.weapons.map(w => w.id).join(), gathered: g.gathered, mags: g.gems.map(gm => !!gm.mag).join(), left: g.gems.length, blown: g.blown, gales, hp: h.maxHp };
+    };
+    return { m: run('miller'), w: run('wanderer'), frames: S.renderer.sprite('miller', 5).width, alt: S.renderer.sprite('millerAlt', 0).width };
+  });
+  check('Мельник: с Ветряным оберегом, его ветер несёт к нему кристаллы, сдутый выстрел летит обратно во врага; у Странника того же нет',
+    millerT.m.weapon === 'gust' && millerT.m.gathered === 1 && millerT.m.blown === 1 && millerT.m.gales === 1 && millerT.m.hp === 90
+      && millerT.w.gathered === 0 && millerT.w.blown === 1 && millerT.w.gales === 0 && millerT.frames > 15 && millerT.alt > 15, JSON.stringify(millerT));
 
   // Боевой барабан, a find in the lanterns: for 8 s every weapon's clock runs one and a half times as fast; a second drum
   // starts the count again rather than adding to it (own states, off screen)
