@@ -600,6 +600,14 @@ function showBestiary(back) {
 const runsWord = n => (n % 10 === 1 && n % 100 !== 11) ? 'забег' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'забега' : 'забегов';
 const chronDay = key => !key ? '' : key === dayKey() ? 'сегодня' : key === dayKey(-1) ? 'вчера' : dayLabel(key);
 const hoursLabel = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? `${h} ч ${m % 60} мин` : `${m} мин`; };
+// Рекорды (REC_KEYS in core.js): picture, caption, how the number reads, and the short name on the results screen
+const REC_INFO = {
+  k:  { pic: 'iSkull', label: 'врагов за забег', short: 'враги за забег', val: v => fmtNum(v) },
+  lv: { pic: 's:gemBlue', label: 'уровень', short: 'уровень', val: v => v },
+  g:  { pic: 'iCoin', label: 'золота за забег', short: 'золото за забег', val: v => fmtNum(v) },
+  td: { pic: 'iMight', label: 'урона одним оружием', short: 'урон одного оружия', val: v => fmtNum(v) },
+  n:  { pic: 'iEclipse', label: 'в Вечной ночи', short: 'Вечная ночь', val: fmt },
+};
 const CHRON_RES = { win: ['Победа', 'win'], night: ['Вечная ночь', 'night'], dead: ['Пал', 'dead'], quit: ['Брошен', 'quit'] };
 function showChronicle(back) {
   const R = meta.recs || {}, M = R.maps || {};
@@ -614,6 +622,13 @@ function showChronicle(back) {
     return `<div class="crec hero${open ? '' : ' locked'}${r && r.wins ? ' won' : ''}"><img src="${portrait(id)}" alt=""><b>${HEROES[id].name}</b>
       ${r && r.runs ? `<span>Лучшее <em>${fmt(r.best)}</em></span><span>Побед <em>${r.wins}</em> из ${r.runs}</span>` : `<span>${open ? 'Ещё не было забегов' : 'Герой не открыт'}</span>`}</div>`;
   }).join('');
+  const TOP = runRecords(meta), tops = REC_KEYS.map(k => {
+    const r = TOP[k], I = REC_INFO[k], w = k === 'td' && r && WEAPONS[r.w] ? r.w : null;
+    const pic = w ? armPic(w, false, 2) : I.pic.startsWith('s:') ? spritePic(I.pic.slice(2)) : icon(I.pic);
+    if (!r || !r.v) return `<div class="rtop none"><img src="${pic}" alt=""><b>—</b><span>${I.label}</span></div>`;
+    return `<div class="rtop"><img src="${pic}" alt=""><b>${I.val(r.v)}</b><span>${I.label}${w ? `: ${WEAPONS[w].name}` : ''}</span>
+      <i>${HEROES[r.h] ? HEROES[r.h].name : ''}${MAPS[r.m] ? ' · ' + MAPS[r.m].name : ''}${r.day ? ' · ' + chronDay(r.day) : ''}</i></div>`;
+  }).join('');
   const rows = (meta.runs || []).map(e => {
     const [label, cls] = CHRON_RES[e.r] || CHRON_RES.dead, hero = HEROES[e.h] ? e.h : 'wanderer';
     const arms = (e.w || []).filter(id => WEAPONS[id]).map(id => `<img src="${armPic(id, false, 2)}" alt="${WEAPONS[id].name}"${id === e.top ? ' class="top"' : ''}>`).join('');
@@ -627,6 +642,8 @@ function showChronicle(back) {
   openPanel(`
     <h2>Летопись</h2>
     <p class="sub">${R.n ? `${fmtNum(R.n)} ${runsWord(R.n)} · в бою ${hoursLabel(R.time || 0)} · побеждено ${fmtNum(R.kills || 0)}` : 'Здесь появятся твои забеги'}</p>
+    ${R.n ? `<p class="lbl">Рекорды</p>
+    <div class="rtops">${tops}</div>` : ''}
     <p class="lbl">Карты</p>
     <div class="crecs">${maps}</div>
     <p class="lbl">Герои · победили Владыку ${heroesWon(meta)} из ${Object.keys(HEROES).length}</p>
@@ -1720,10 +1737,15 @@ function showGameOver() {
     bankBeasts(game, meta, !game.ended && (!game.won || game.endless)); game.killsBy = {};   // a fall, as in the chronicle entry
     bankArms(game, meta);
     const lookBefore = lookOpen(game.heroId);
+    // Рекорды: what stood before this run (kept on the run, so a night after the win still measures against it)
+    if (!game.recBase) game.recBase = Object.fromEntries(REC_KEYS.map(k => [k, (runRecords(meta)[k] || {}).v || 0]));
     bankChronicle(game, meta, chronicleEntry(game, won ? 'win' : night ? 'night' : game.ended ? 'quit' : 'dead', dayKey(), game.earned));
+    const fe = (meta.runs || []).find(x => x.id === game.chronId) || {};
+    game.recNew = REC_KEYS.filter(k => game.recBase[k] > 0 && (fe[k] || 0) > game.recBase[k]);   // the very first run sets them all quietly
     game.newLook = !lookBefore && lookOpen(game.heroId);   // the first win with this hero opens his second look
     game.banked = true; saveMeta();
   }
+  const recNew = game.recNew || [];
   openPanel(`
     ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, ${MAPS[game.mapId].dawn || 'светает'}.</p>`
       : night ? `${game.ended ? '<h2>Ночь позади</h2>' : '<h2 class="dead">Ночь взяла своё</h2>'}<p class="sub">Вечная ночь: ${fmt(game.t - game.endlessFrom)} после победы${game.lordsDown ? ` · Владыка пал ещё ${game.lordsDown} ${timesWord(game.lordsDown)}` : ''}</p>`
@@ -1732,8 +1754,8 @@ function showGameOver() {
     <div class="osplit"><div>
     <div class="stats">
       <div${!won && (rec || night && game.nightRec) ? ' class="rec"' : ''}><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>
-      <div><b class="roll c">${game.level}</b><span>уровень</span></div>
-      <div><b class="roll c">${game.kills}</b><span>побеждено</span></div>
+      <div${recNew.includes('lv') ? ' class="rec"' : ''}><b class="roll c">${game.level}</b><span>${recNew.includes('lv') ? 'рекорд уровня' : 'уровень'}</span></div>
+      <div${recNew.includes('k') ? ' class="rec"' : ''}><b class="roll c">${game.kills}</b><span>${recNew.includes('k') ? 'рекорд врагов' : 'побеждено'}</span></div>
     </div>
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b class="roll">${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
     ${game.daily ? `<p class="dline"><img src="${icon('iDaily')}" alt="">Вызов дня: ${game.dailyRec ? 'рекорд дня' : `лучшее сегодня ${fmt(meta.daily.best)}`} · серия ${meta.daily.streak} ${dayWord(meta.daily.streak)}</p>` : ''}
@@ -1744,6 +1766,7 @@ function showGameOver() {
     </div><div>
     ${courseChart(game)}
     ${newMapsLine(game.newMaps)}
+    ${recNew.length ? `<p class="ptip new recs"><img src="${icon('iTrophy')}" alt="">${recNew.length > 1 ? 'Новые рекорды' : 'Новый рекорд'}: ${recNew.map(k => REC_INFO[k].short).join(', ')}. Все рекорды в Летописи</p>` : ''}
     ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}

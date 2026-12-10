@@ -2446,10 +2446,35 @@ const META = {
   check('сохранённый забег удалён', await game(() => !localStorage.getItem('sr_run')));
   check('забег записан в Летопись', end.runs.length === 3 && end.runs[0].r === 'dead' && end.runs[1].r === 'quit' && end.runs[0].h === 'warden' && end.recs.n === 5 && end.recs.maps.pass.runs === 5,
     JSON.stringify({ runs: end.runs.length, first: end.runs[0], n: end.recs.n }));
+  // Рекорды: the results mark a beaten level or foe count on its tile and name every new record in one line
+  const recUi = await game(() => {
+    const g = window.__sr.game, keep = g.recNew; g.recNew = ['k', 'g', 'td']; showGameOver();
+    const out = { recTiles: [...document.querySelectorAll('.stats div.rec span')].map(x => x.textContent), line: (document.querySelector('.ptip.recs') || {}).textContent || '' };
+    g.recNew = keep; showGameOver(); out.after = !!document.querySelector('.ptip.recs') === !!(keep && keep.length);
+    return out;
+  });
+  check('итоги: побитый рекорд врагов подсвечен, новые рекорды названы строкой', recUi.recTiles.includes('рекорд врагов') && !recUi.recTiles.includes('рекорд уровня')
+    && /Новые рекорды: враги за забег, золото за забег, урон одного оружия/.test(recUi.line) && recUi.after, JSON.stringify(recUi));
   await p.tap('#menuBtn'); await wait(300); await p.tap('#chronBtn'); await wait(300);
   check('Летопись открывается', await game(() => document.querySelectorAll('.crow').length === 3 && document.querySelectorAll('.crec').length >= 4));
   check('Летопись: у павшего героя записано, кто его сразил', end.runs[0].by === 'slime' && await game(() => /сразил: Болотный слизень/.test(document.querySelector('.crow .ctag').textContent)),
     JSON.stringify({ by: end.runs[0].by, tag: await game(() => (document.querySelector('.crow .ctag') || {}).textContent) }));
+  // Рекорды in the Летопись: rebuilt from the kept runs for an old save, then each run raises what it beats, with who,
+  // where and when; five rows, the strongest weapon's picture and name on its own
+  const recs = await game(() => {
+    const top = JSON.parse(localStorage.getItem('sr_meta')).recs.top || {}, runs = JSON.parse(localStorage.getItem('sr_meta')).runs;
+    const max = k => Math.max(...runs.map(e => e[k] || 0));
+    const m = { runs: [{ id: 1, r: 'dead', h: 'wanderer', m: 'forest', day: 'd1', t: 300, k: 100, lv: 10, g: 20, td: 500, top: 'bolt', n: 0 }], recs: { n: 1, maps: {} } };
+    const t0 = JSON.stringify(runRecords(m)), s = createGame(1, {}); s.kills = 150; s.level = 8; s.dmgBy = { axe: 900, bolt: 40 };
+    bankChronicle(s, m, chronicleEntry(s, 'dead', 'd2', 10));
+    const T = m.recs.top;
+    return { rows: document.querySelectorAll('.rtop').length, firstRow: (document.querySelector('.rtop') || {}).textContent || '',
+      saved: [top.k && top.k.v === max('k'), top.lv && top.lv.v === max('lv'), top.g && top.g.v === max('g')].join(), maxK: max('k'),
+      derived: t0.includes('"k":{"v":100'), k: T.k.v + T.k.day, lv: T.lv.v + T.lv.day, g: T.g.v + T.g.day, td: T.td.v + T.td.w + T.td.day };
+  });
+  check('Летопись: рекорды за все забеги (враги, уровень, золото, урон оружия, ночь) с героем, картой и днём',
+    recs.rows === 5 && recs.saved === 'true,true,true' && recs.firstRow.replace(/\s/g, '').includes(String(recs.maxK)) && recs.derived
+      && recs.k === '150d2' && recs.lv === '10d1' && recs.g === '20d1' && recs.td === '900axed2', JSON.stringify(recs));
   const hw = end.recs.heroes && end.recs.heroes.warden;   // the old save had no hero records: they are rebuilt from the kept runs
   check('у героя свой счёт забегов и побед', hw && hw.runs === 3 && hw.wins === 1 && hw.best === 900 &&
     await game(() => document.querySelectorAll('.crec.hero').length >= 8 && /победили Владыку 1 из \d/.test(document.body.textContent) && document.querySelectorAll('.crec.hero.won').length === 1),

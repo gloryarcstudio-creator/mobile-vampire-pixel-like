@@ -3740,7 +3740,7 @@ function chronicleEntry(s, result, day, gold) {
   for (const id in s.dmgBy || {}) if (s.dmgBy[id] > most) { most = s.dmgBy[id]; top = id; }
   return { day, r: result, h: s.heroId, m: s.mapId, t: Math.round(s.t), lv: s.level, k: s.kills, g: gold,
     w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
-    n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0, by: !s.ended && (!s.won || s.endless) ? s.lastHurt || null : null };   // who struck the last blow of a fall
+    td: Math.round(most), n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0, by: !s.ended && (!s.won || s.endless) ? s.lastHurt || null : null };   // who struck the last blow of a fall
 }
 // runs, wins and the longest run of each hero; an older save rebuilds them from the runs it still keeps
 function heroRecs(meta) {
@@ -3759,6 +3759,17 @@ function heroesWon(meta, s) {
   const H = meta ? heroRecs(meta) : {}, ids = new Set(Object.keys(H).filter(id => HEROES[id] && H[id].wins > 0));
   if (s && s.won) ids.add(s.heroId);
   return ids.size;
+}
+// Рекорды: the best of all runs by each measure (foes beaten, level, gold, the damage of one weapon, the length of
+// Вечная ночь), with the hero, the map and the day (meta.recs.top); an older save starts them from the runs it keeps
+const REC_KEYS = ['k', 'lv', 'g', 'td', 'n'];
+function bankRecords(top, e) {
+  for (const k of REC_KEYS) if ((e[k] || 0) > ((top[k] || {}).v || 0)) top[k] = { v: e[k], h: e.h, m: e.m, day: e.day, ...(k === 'td' && e.top ? { w: e.top } : {}) };
+}
+function runRecords(meta) {
+  const R = meta.recs = meta.recs || {};
+  if (!R.top) { R.top = {}; for (const e of (meta.runs || []).slice().reverse()) bankRecords(R.top, e); }
+  return R.top;
 }
 function bankChronicle(s, meta, e) {
   const R = meta.recs = meta.recs || {};
@@ -3779,6 +3790,7 @@ function bankChronicle(s, meta, e) {
     meta.runs.length = Math.min(meta.runs.length, CONFIG.chronicle.keep);
   }
   mr.best = Math.max(mr.best, e.t); hr.best = Math.max(hr.best, e.t);
+  bankRecords(runRecords(meta), prev || e);
 }
 function bankBeasts(s, meta, fell = false) {
   meta.beasts = meta.beasts || {};
