@@ -56,6 +56,7 @@ function createGame(seed, opts = {}) {
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
+    shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
     marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
@@ -462,14 +463,18 @@ function pickEnemyType(s) {
 }
 
 // an elite: bigger, tougher, carries a chest, and has one gift from CONFIG.elite.traits
-function makeElite(s, e) {
-  const E = CONFIG.elite, ids = Object.keys(E.traits), id = ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
+// `force`: this gift (tests). Теневая элита is not given to kinds that already go under or up on their own
+const shadeable = d => !(d.burrow || d.dive || d.latch || d.song || d.chain);
+function makeElite(s, e, force) {
+  const E = CONFIG.elite, ids = Object.keys(E.traits).filter(k => k !== 'shade' || shadeable(ENEMIES[e.type]));
+  const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
   if (id === 'swift') e.speed = Math.min(e.speed * T.speed, CONFIG.hero.speed * T.cap);
   if (id === 'ward') { e.wardMax = e.maxHp * T.ward; e.ward = e.wardMax; e.wardT = 0; }
   if (id === 'leader') e.callCd = T.first;
   if (id === 'mend') { e.mendCd = T.first; e.mendT = 0; }
+  if (id === 'shade') { e.shadeCd = T.first; e.blink = null; }
   return e;
 }
 
@@ -507,7 +512,8 @@ function eliteTrait(s, e, dt) {
       forEnemiesNear(s, e.x, e.y, T.r, m => { if (!hurt && mendable(m) && m.hp < m.maxHp * 0.9) hurt = true; });
       if (hurt) { e.mendT = T.windup; s.events.push('mendup'); } else e.mendCd = 0.5;
     }
-  } else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
+  } else if (e.trait === 'shade') shadeStep(s, e, T, dt);
+  else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
       h.chill = h.chillT > 0 ? Math.min(h.chill, T.slow) : T.slow; h.chillT = 0.25;
@@ -515,6 +521,33 @@ function eliteTrait(s, e, dt) {
     }
     e.frostIn = inside;
   }
+}
+
+// Теневая элита: sink (out of reach, going down) → hide (moved to the spot before the hero, a mark on the ground there)
+// → rise (back in reach, coming up; no steps, no bites till it is up). enemySystem skips its walking while e.blink is set
+function shadeStep(s, e, T, dt) {
+  const h = s.hero, B = e.blink;
+  if (B) {
+    B.t += dt;
+    if (B.phase === 'sink' && B.t >= T.sink) {
+      addFx(s, { type: 'shadepool', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, t: 0, life: 0.5 });   // the pool it left by closes behind it
+      B.phase = 'hide'; B.t = 0; e.x = B.tx; e.y = B.ty;
+    } else if (B.phase === 'hide' && B.t >= T.warn) {
+      B.phase = 'rise'; B.t = 0; e.under = false; s.events.push('shadeup');
+    } else if (B.phase === 'rise' && B.t >= T.rise) {
+      addFx(s, { type: 'shadepool', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, t: 0, life: 0.5 });
+      e.blink = null; e.shadeCd = T.every;
+    }
+    return;
+  }
+  if ((e.shadeCd -= dt) > 0 || e.state || e.riseT > 0) return;
+  const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy);
+  if (d < T.near || d > T.far) { e.shadeCd = 0.5; return; }
+  const ux = h.moving ? h.dirX : -dx / d, uy = h.moving ? h.dirY : -dy / d;   // ahead of a walking hero; a still one, on its side of him
+  e.blink = { phase: 'sink', t: 0, tx: h.x + ux * T.ahead, ty: h.y + uy * T.ahead * 0.8 };
+  e.under = true; e.kbx = e.kby = 0;
+  s.shadeBlinks = (s.shadeBlinks || 0) + 1;
+  s.events.push('shadedown');
 }
 
 function spawnEnemy(s, type, x, y) {
@@ -653,6 +686,7 @@ function enemySystem(s, dt) {
       continue;
     }
     if (e.trait) eliteTrait(s, e, dt);
+    if (e.blink) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
     if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put)
@@ -3892,7 +3926,7 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
-  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0;
+  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;

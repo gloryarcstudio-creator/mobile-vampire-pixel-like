@@ -759,6 +759,10 @@ const CONFIG = {
              // hoarfrost round it, `r` wide and `flat` as tall (an ellipse, as it lies on the ground): the hero inside walks
              // at `slow` of his pace, a quarter second longer after he steps out. A dash still carries him out
              frost:    { name: 'Стужевая элита', r: 40, flat: 0.62, slow: 0.65 },
+             // sinks into its shadow (`sink` s, out of reach), and `warn` s later comes up `ahead` before the hero, where he is
+             // heading (standing, between him and where it was); a dark mark shows the spot all that time. Up again (`rise` s)
+             // it neither moves nor bites. Tries every `every` s while the hero is `near`..`far` off; not burrowers, fliers, ticks
+             shade:    { name: 'Теневая элита', every: 6, first: 4, near: 60, far: 180, sink: 0.4, warn: 0.7, rise: 0.35, ahead: 45 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -5867,6 +5871,7 @@ function createGame(seed, opts = {}) {
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
+    shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
     marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
@@ -6273,14 +6278,18 @@ function pickEnemyType(s) {
 }
 
 // an elite: bigger, tougher, carries a chest, and has one gift from CONFIG.elite.traits
-function makeElite(s, e) {
-  const E = CONFIG.elite, ids = Object.keys(E.traits), id = ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
+// `force`: this gift (tests). Теневая элита is not given to kinds that already go under or up on their own
+const shadeable = d => !(d.burrow || d.dive || d.latch || d.song || d.chain);
+function makeElite(s, e, force) {
+  const E = CONFIG.elite, ids = Object.keys(E.traits).filter(k => k !== 'shade' || shadeable(ENEMIES[e.type]));
+  const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
   if (id === 'swift') e.speed = Math.min(e.speed * T.speed, CONFIG.hero.speed * T.cap);
   if (id === 'ward') { e.wardMax = e.maxHp * T.ward; e.ward = e.wardMax; e.wardT = 0; }
   if (id === 'leader') e.callCd = T.first;
   if (id === 'mend') { e.mendCd = T.first; e.mendT = 0; }
+  if (id === 'shade') { e.shadeCd = T.first; e.blink = null; }
   return e;
 }
 
@@ -6318,7 +6327,8 @@ function eliteTrait(s, e, dt) {
       forEnemiesNear(s, e.x, e.y, T.r, m => { if (!hurt && mendable(m) && m.hp < m.maxHp * 0.9) hurt = true; });
       if (hurt) { e.mendT = T.windup; s.events.push('mendup'); } else e.mendCd = 0.5;
     }
-  } else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
+  } else if (e.trait === 'shade') shadeStep(s, e, T, dt);
+  else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
       h.chill = h.chillT > 0 ? Math.min(h.chill, T.slow) : T.slow; h.chillT = 0.25;
@@ -6326,6 +6336,33 @@ function eliteTrait(s, e, dt) {
     }
     e.frostIn = inside;
   }
+}
+
+// Теневая элита: sink (out of reach, going down) → hide (moved to the spot before the hero, a mark on the ground there)
+// → rise (back in reach, coming up; no steps, no bites till it is up). enemySystem skips its walking while e.blink is set
+function shadeStep(s, e, T, dt) {
+  const h = s.hero, B = e.blink;
+  if (B) {
+    B.t += dt;
+    if (B.phase === 'sink' && B.t >= T.sink) {
+      addFx(s, { type: 'shadepool', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, t: 0, life: 0.5 });   // the pool it left by closes behind it
+      B.phase = 'hide'; B.t = 0; e.x = B.tx; e.y = B.ty;
+    } else if (B.phase === 'hide' && B.t >= T.warn) {
+      B.phase = 'rise'; B.t = 0; e.under = false; s.events.push('shadeup');
+    } else if (B.phase === 'rise' && B.t >= T.rise) {
+      addFx(s, { type: 'shadepool', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, t: 0, life: 0.5 });
+      e.blink = null; e.shadeCd = T.every;
+    }
+    return;
+  }
+  if ((e.shadeCd -= dt) > 0 || e.state || e.riseT > 0) return;
+  const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy);
+  if (d < T.near || d > T.far) { e.shadeCd = 0.5; return; }
+  const ux = h.moving ? h.dirX : -dx / d, uy = h.moving ? h.dirY : -dy / d;   // ahead of a walking hero; a still one, on its side of him
+  e.blink = { phase: 'sink', t: 0, tx: h.x + ux * T.ahead, ty: h.y + uy * T.ahead * 0.8 };
+  e.under = true; e.kbx = e.kby = 0;
+  s.shadeBlinks = (s.shadeBlinks || 0) + 1;
+  s.events.push('shadedown');
 }
 
 function spawnEnemy(s, type, x, y) {
@@ -6464,6 +6501,7 @@ function enemySystem(s, dt) {
       continue;
     }
     if (e.trait) eliteTrait(s, e, dt);
+    if (e.blink) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
     if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put)
@@ -9703,7 +9741,7 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
-  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0;
+  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
@@ -10663,6 +10701,35 @@ function createRenderer(canvas) {
     for (let i = 0; i < 6; i++) { const q = (t * 1.5 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(gy - 2 - q * 30 * e), 2, 3); }
   }
 
+  // Теневая элита (a.blink): going down into a pool of shadow, gone (a dark mark where it will come up, its eyes opening
+  // in the mark near the end), coming up out of the mark. Drawn at the elite's size, only what is above the ground
+  function shadeBlink(s, a, d, sx, sy) {
+    const T = CONFIG.elite.traits.shade, B = a.blink, t = s.t, k = eliteScale(d.sprite), list = SP[d.sprite], im = list[Math.floor(t * 5 + a.phase) % list.length];
+    const dw = Math.round(im.w * k), dh = Math.round(im.h * k), gy = Math.round(sy + dh / 2 - (k - 1) * 4) - 2;
+    const q = Math.min(1, B.t / (B.phase === 'sink' ? T.sink : B.phase === 'hide' ? T.warn : T.rise));
+    const full = Math.round(dw * 0.42) + 4, rx = Math.round(B.phase === 'sink' ? 5 + Math.min(1, q / 0.35) * (full - 5) : B.phase === 'hide' ? 3 + q * (full - 3) : full);
+    const ry = Math.max(2, Math.round(rx * 0.36)), hot = B.phase === 'hide' ? q : 1;
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, gy - 2, rx + 12, 'rgba(165,100,255,A)', 0.12 + hot * 0.25 + (B.phase === 'hide' ? Math.sin(t * 14) * 0.06 * q : 0));
+    l.globalCompositeOperation = 'source-over';
+    const lip = () => { pxEllipse(l, sx, gy, rx + 2, ry + 1, B.phase === 'hide' && q > 0.5 && Math.sin(t * 16) > 0 ? '#8a5ad0' : '#4a2678'); pxEllipse(l, sx, gy, rx, ry, '#0c0614'); };
+    lip();
+    if (B.phase === 'hide' && q > 0.5 && (t * 3 + a.phase) % 1 > 0.12) {   // two eyes look up out of the dark (a blink now and then)
+      l.fillStyle = '#ff7ad8'; l.fillRect(Math.round(sx - 4), gy - 1, 2, 1); l.fillRect(Math.round(sx + 2), gy - 1, 2, 1);
+      l.fillStyle = '#ffe0f6'; l.fillRect(Math.round(sx - 4), gy - 1, 1, 1); l.fillRect(Math.round(sx + 2), gy - 1, 1, 1);
+    }
+    if (B.phase !== 'hide') {
+      const r = B.phase === 'sink' ? 1 - q : q, e = r * r * (3 - 2 * r), flip = s.hero.x < a.x, top = Math.round(gy + 2 - dh + (1 - e) * (dh - 3));
+      l.save(); l.beginPath(); l.rect(sx - dw, gy - dh * 2, dw * 2, dh * 2); l.clip();   // only what is above the ground
+      l.globalAlpha = 0.35 + 0.65 * e; l.drawImage(flip ? im.f : im.n, Math.round(sx - dw / 2), top, dw, dh); l.globalAlpha = 1;
+      l.restore();
+      l.save(); l.beginPath(); l.rect(sx - rx - 3, gy, rx * 2 + 6, ry + 3); l.clip(); lip(); l.restore();   // the near half of the pool over it
+    }
+    l.fillStyle = '#2a1640';   // wisps of the dark rising off the pool
+    for (let i = 0; i < 5; i++) { const w = (t * 1.6 + i / 5) % 1; l.globalAlpha = 1 - w; l.fillRect(Math.round(sx - rx + 2 + ((i * 7) % (rx * 2 - 2))), Math.round(gy - 2 - w * 18 * hot), 2, 3); }
+    l.globalAlpha = 1;
+  }
+
   // a snowball: an outlined ball shaded from the upper left; flecks of packed snow roll round it as it goes (phase)
   function snowball(cx, cy, r, phase, ux, uy) {
     cx = Math.round(cx); cy = Math.round(cy);
@@ -10699,7 +10766,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -10707,6 +10774,7 @@ function createRenderer(canvas) {
     leader:   ['#9af06c', ['1....', '111..', '11111', '111..', '1....']],   // a pennant
     mend:     ['#ff9ad0', ['..1..', '..1..', '11111', '..1..', '..1..']],   // a healer's cross
     frost:    ['#dff6ff', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a snowflake
+    shade:    ['#c9a6ff', ['.111.', '11...', '11...', '11...', '.111.']],   // a crescent
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -11912,6 +11980,7 @@ function createRenderer(canvas) {
       const sz = SP[body][0];
       const ice = frozen && !a.boss;
       if (d.lord && a.state === 'arrive') { lordRise(s, a, d, sx, sy, sz); continue; }   // Явление: still rising out of the shadow
+      if (a.blink) { shadeBlink(s, a, d, sx, sy); continue; }   // Теневая элита: going into its shadow, gone, or coming up
       if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
@@ -11993,6 +12062,12 @@ function createRenderer(canvas) {
           for (const [o, al2] of [[10, 0.18], [5, 0.32]]) {
             l.globalAlpha = al2; l.drawImage(flip ? im.wf : im.wn, Math.round(sx - dw / 2 + ax / al * o), Math.round(top + ay / al * o), dw, dh);
           }
+          l.globalAlpha = 1;
+        }
+        if (tr === 'shade' && !ice) {   // its shadow pools darker under it and smokes
+          pxEllipse(l, sx, top + dh - 1, Math.round(dw * 0.36), Math.max(2, Math.round(dw * 0.12)), '#1a0e2a');
+          l.fillStyle = '#3a2258';
+          for (let i = 0; i < 4; i++) { const w = (s.t * 0.9 + i / 4 + a.phase) % 1; l.globalAlpha = 0.8 * (1 - w); l.fillRect(Math.round(sx - dw * 0.3 + ((i * 11) % Math.max(1, Math.round(dw * 0.6)))), Math.round(top + dh - 3 - w * dh * 0.7), 2, 2); }
           l.globalAlpha = 1;
         }
         if (d.ghost) l.globalAlpha = 0.85;
@@ -12748,6 +12823,13 @@ function createRenderer(canvas) {
           l.strokeStyle = i % 2 ? '#ff6e5e' : '#ffe48a'; l.lineWidth = 2;
           l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shadepool') {   // a Теневая элита's pool shuts behind it
+        const k = f.t / f.life, ek = eliteScale(f.sprite), sp = SP[f.sprite][0], cx = X(f.x), gy = Math.round(Y(f.y) + sp.h * ek / 2 - (ek - 1) * 4) - 2;
+        const rx = Math.round((sp.w * ek * 0.42 + 4) * (1 - k) * (1 - k)) + 1;
+        if (rx > 1) { pxEllipse(l, cx, gy, rx + 2, Math.max(1, rx * 0.36 + 1), '#4a2678'); pxEllipse(l, cx, gy, rx, Math.max(1, rx * 0.36), '#0c0614'); }
+        l.globalAlpha = 1 - k; l.fillStyle = '#c58cff';
+        for (let i = 0; i < 5; i++) l.fillRect(Math.round(cx - 8 + i * 4), Math.round(gy - 2 - k * (10 + (i % 3) * 6)), 1, 1);
         l.globalAlpha = 1;
       } else if (f.type === 'lordpool') {   // the pool of shadow the Lord rose out of shrinks shut, its last motes flying up
         const k = f.t / f.life, cx = X(f.x), gy = Y(f.y) + Math.round(SP.dusklord[0].h / 2) - 4, rx = Math.round(17 * (1 - k) * (1 - k)) + 1;
@@ -13929,6 +14011,9 @@ function createAudio() {
     omen:    [800, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.5, 'sine', 0.03, i * 0.12)); tone(110, 90, 0.9, 'triangle', 0.03); }],   // Знамения: a bell-like chime from the sky
     // Затишье: the hero has stood still long enough and his weapons quicken: a soft glassy note, a fifth above it
     skid: [900, () => { scrape(0.34, 0.03); tone(2700, 2000, 0.14, 'sine', 0.004, 0.04); }],   // «Гололёд»: the hero skids
+    // Теневая элита: a breathy fall as it goes down into its shadow; a dark swell and a hiss as it comes up
+    shadedown: [300, () => { tone(520, 90, 0.38, 'sine', 0.03); tone(260, 60, 0.32, 'triangle', 0.018, 0.04); }],
+    shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     lull: [700, () => { tone(880, 880, 0.35, 'sine', 0.011); tone(1320, 1320, 0.3, 'sine', 0.007, 0.07); }],
     // Загнанный зверь: health has dropped under half and the hero turns fierce: two heartbeats and a low growl
     beast: [900, () => { tone(78, 40, 0.12, 'sine', 0.07); tone(70, 38, 0.13, 'sine', 0.05, 0.17); tone(98, 70, 0.55, 'sawtooth', 0.02, 0.32); tone(196, 140, 0.45, 'square', 0.007, 0.34); }],
@@ -15090,6 +15175,8 @@ const GIFT_INFO = {
               tip: 'Сначала её, потом остальных, иначе твой урон уходит впустую' },
   frost:    { sign: 'белая снежинка', text: 'Вокруг неё на земле иней, и в нём ты идёшь на треть медленнее. Сама бьёт не сильнее других, но в её стуже от толпы не убежать.',
               tip: 'Бей её издалека или проскочи иней рывком' },
+  shade:    { sign: 'лиловый месяц', text: 'Раз в шесть секунд уходит в свою тень и через миг поднимается у тебя на пути, впереди по ходу бега. Пока она в тени, её не ранить. Где она встанет, видно заранее: на земле темнеет пятно, и из него смотрят два глаза.',
+              tip: 'Увидел тёмное пятно впереди? Сверни, и она встанет у тебя за спиной' },
 };
 const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
 function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now

@@ -628,6 +628,9 @@ function createAudio() {
     omen:    [800, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.5, 'sine', 0.03, i * 0.12)); tone(110, 90, 0.9, 'triangle', 0.03); }],   // Знамения: a bell-like chime from the sky
     // Затишье: the hero has stood still long enough and his weapons quicken: a soft glassy note, a fifth above it
     skid: [900, () => { scrape(0.34, 0.03); tone(2700, 2000, 0.14, 'sine', 0.004, 0.04); }],   // «Гололёд»: the hero skids
+    // Теневая элита: a breathy fall as it goes down into its shadow; a dark swell and a hiss as it comes up
+    shadedown: [300, () => { tone(520, 90, 0.38, 'sine', 0.03); tone(260, 60, 0.32, 'triangle', 0.018, 0.04); }],
+    shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     lull: [700, () => { tone(880, 880, 0.35, 'sine', 0.011); tone(1320, 1320, 0.3, 'sine', 0.007, 0.07); }],
     // Загнанный зверь: health has dropped under half and the hero turns fierce: two heartbeats and a low growl
     beast: [900, () => { tone(78, 40, 0.12, 'sine', 0.07); tone(70, 38, 0.13, 'sine', 0.05, 0.17); tone(98, 70, 0.55, 'sawtooth', 0.02, 0.32); tone(196, 140, 0.45, 'square', 0.007, 0.34); }],

@@ -133,7 +133,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 13' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 14' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -197,7 +197,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 8,Дары элиты · 1 из 6' && evCodex.cards === 8 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 8,Дары элиты · 1 из 7' && evCodex.cards === 8 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -218,7 +218,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 6 && gifts.dark === 5 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 7 && gifts.dark === 6 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -536,6 +536,37 @@ const META = {
   });
   check('Стужевая элита: в её стуже герой идёт медленнее, вход слышен один раз, над краем инея уже свободно',
     chill.before === 0 && chill.ins === 1 && Math.abs(chill.ratio - chill.slowAt) < 0.03 && !chill.above, JSON.stringify(chill));
+  // Теневая элита: goes down into its shadow (out of reach), comes up 45 ahead of a walking hero (a still one: on its side
+  // of him) 1.1 s later, stands while it rises, then walks again; never given to burrowers (own states)
+  const shadeT = await game(() => {
+    const S = window.__sr, run = walk => {
+      const g = createGame(7, {}), h = g.hero, inp = walk ? { x: 1, y: 0 } : { x: 0, y: 0 };
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+      const el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x - 100, h.y), 'shade'); el.shadeCd = 0;
+      const hp = h.hp;
+      S.stepGame(g, 1 / 60, inp);
+      const out = { down: g.events.includes('shadedown'), under: el.under, to: el.blink ? [Math.round(el.blink.tx - h.x), Math.round(el.blink.ty - h.y)] : null };
+      const hp0 = el.hp; S.damageEnemy(g, el, 50, 1, 0, 0); out.safe = el.hp === hp0;
+      g.events.length = 0;
+      const t0 = g.t; let x1 = null;
+      for (let i = 0; i < 100; i++) {
+        S.stepGame(g, 1 / 60, inp);
+        if (g.events.includes('shadeup') && out.up === undefined) out.up = +(g.t - t0).toFixed(2);
+        if (!el.blink && out.done === undefined) { out.done = +(g.t - t0).toFixed(2); x1 = el.x; }
+        g.events.length = 0;
+      }
+      out.hurt = Math.round(hp - h.hp); out.walks = x1 !== null && Math.abs(el.x - x1) > 3;
+      const hp1 = el.hp; S.damageEnemy(g, el, 50, 1, 0, 0); out.hitAfter = el.hp < hp1;
+      return out;
+    };
+    const kinds = type => { const g = createGame(8, { map: 'ash' }), n = {}; for (let i = 0; i < 280; i++) { const t = makeElite(g, S.spawnEnemy(g, type, 0, 0)).trait; n[t] = (n[t] || 0) + 1; } return n; };
+    return { walk: run(true), still: run(false), worm: kinds('worm').shade || 0, skel: kinds('skeleton').shade || 0,
+      sign: /^data:image/.test(S.renderer.giftIconURL('shade', 2)) };
+  });
+  check('Теневая элита: уходит в тень, где её не ранить, и через 1,1 с встаёт в 45 шагах на пути героя; поднявшись, снова идёт; червю этот дар не достаётся',
+    [shadeT.walk, shadeT.still].every(o => o.down && o.under && o.safe && o.up >= 1.05 && o.up <= 1.15 && o.done >= 1.4 && o.done <= 1.5 && o.hurt === 0 && o.walks && o.hitAfter)
+      && shadeT.walk.to[0] >= 44 && shadeT.walk.to[0] <= 46 && shadeT.walk.to[1] === 0 && shadeT.still.to[0] === -45 && shadeT.still.to[1] === 0
+      && shadeT.worm === 0 && shadeT.skel >= 20 && shadeT.sign, JSON.stringify(shadeT));
 
   // the spirit wolf hunts on its own; the owl's eye is offered only while a wolf is held
   const wolf = await game(() => {
@@ -1649,7 +1680,8 @@ const META = {
       return { id: w.id, n, at, opens, bursts, s0, s1, clump: clump.map(lost), lone: lost(lone), guard: lost(guard), moved: Math.round(Math.abs(guard.x - gx)),
         other: other.map(lost), gem: !!g.gems[0].mag, sent: g.abyssGems, opened: g.wellsOpened };
     };
-    const card = weaponLine({ kind: 'weapon', id: 'well', level: 5 });
+    const st = window.__sr.game.stats, am = st.amount; st.amount = 0;   // the card adds the live hero's extra count (a Колчан taken in the run)
+    const card = weaponLine({ kind: 'weapon', id: 'well', level: 5 }); st.amount = am;
     return { a: run(false), b: run(true), card: card && card.html.replace(/<[^>]+>/g, ''),
       icon: window.__sr.renderer.iconURL('iWell').length + window.__sr.renderer.iconURL('iAbyss').length };
   });

@@ -708,6 +708,35 @@ function createRenderer(canvas) {
     for (let i = 0; i < 6; i++) { const q = (t * 1.5 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(gy - 2 - q * 30 * e), 2, 3); }
   }
 
+  // Теневая элита (a.blink): going down into a pool of shadow, gone (a dark mark where it will come up, its eyes opening
+  // in the mark near the end), coming up out of the mark. Drawn at the elite's size, only what is above the ground
+  function shadeBlink(s, a, d, sx, sy) {
+    const T = CONFIG.elite.traits.shade, B = a.blink, t = s.t, k = eliteScale(d.sprite), list = SP[d.sprite], im = list[Math.floor(t * 5 + a.phase) % list.length];
+    const dw = Math.round(im.w * k), dh = Math.round(im.h * k), gy = Math.round(sy + dh / 2 - (k - 1) * 4) - 2;
+    const q = Math.min(1, B.t / (B.phase === 'sink' ? T.sink : B.phase === 'hide' ? T.warn : T.rise));
+    const full = Math.round(dw * 0.42) + 4, rx = Math.round(B.phase === 'sink' ? 5 + Math.min(1, q / 0.35) * (full - 5) : B.phase === 'hide' ? 3 + q * (full - 3) : full);
+    const ry = Math.max(2, Math.round(rx * 0.36)), hot = B.phase === 'hide' ? q : 1;
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, gy - 2, rx + 12, 'rgba(165,100,255,A)', 0.12 + hot * 0.25 + (B.phase === 'hide' ? Math.sin(t * 14) * 0.06 * q : 0));
+    l.globalCompositeOperation = 'source-over';
+    const lip = () => { pxEllipse(l, sx, gy, rx + 2, ry + 1, B.phase === 'hide' && q > 0.5 && Math.sin(t * 16) > 0 ? '#8a5ad0' : '#4a2678'); pxEllipse(l, sx, gy, rx, ry, '#0c0614'); };
+    lip();
+    if (B.phase === 'hide' && q > 0.5 && (t * 3 + a.phase) % 1 > 0.12) {   // two eyes look up out of the dark (a blink now and then)
+      l.fillStyle = '#ff7ad8'; l.fillRect(Math.round(sx - 4), gy - 1, 2, 1); l.fillRect(Math.round(sx + 2), gy - 1, 2, 1);
+      l.fillStyle = '#ffe0f6'; l.fillRect(Math.round(sx - 4), gy - 1, 1, 1); l.fillRect(Math.round(sx + 2), gy - 1, 1, 1);
+    }
+    if (B.phase !== 'hide') {
+      const r = B.phase === 'sink' ? 1 - q : q, e = r * r * (3 - 2 * r), flip = s.hero.x < a.x, top = Math.round(gy + 2 - dh + (1 - e) * (dh - 3));
+      l.save(); l.beginPath(); l.rect(sx - dw, gy - dh * 2, dw * 2, dh * 2); l.clip();   // only what is above the ground
+      l.globalAlpha = 0.35 + 0.65 * e; l.drawImage(flip ? im.f : im.n, Math.round(sx - dw / 2), top, dw, dh); l.globalAlpha = 1;
+      l.restore();
+      l.save(); l.beginPath(); l.rect(sx - rx - 3, gy, rx * 2 + 6, ry + 3); l.clip(); lip(); l.restore();   // the near half of the pool over it
+    }
+    l.fillStyle = '#2a1640';   // wisps of the dark rising off the pool
+    for (let i = 0; i < 5; i++) { const w = (t * 1.6 + i / 5) % 1; l.globalAlpha = 1 - w; l.fillRect(Math.round(sx - rx + 2 + ((i * 7) % (rx * 2 - 2))), Math.round(gy - 2 - w * 18 * hot), 2, 3); }
+    l.globalAlpha = 1;
+  }
+
   // a snowball: an outlined ball shaded from the upper left; flecks of packed snow roll round it as it goes (phase)
   function snowball(cx, cy, r, phase, ux, uy) {
     cx = Math.round(cx); cy = Math.round(cy);
@@ -744,7 +773,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -752,6 +781,7 @@ function createRenderer(canvas) {
     leader:   ['#9af06c', ['1....', '111..', '11111', '111..', '1....']],   // a pennant
     mend:     ['#ff9ad0', ['..1..', '..1..', '11111', '..1..', '..1..']],   // a healer's cross
     frost:    ['#dff6ff', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a snowflake
+    shade:    ['#c9a6ff', ['.111.', '11...', '11...', '11...', '.111.']],   // a crescent
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -1957,6 +1987,7 @@ function createRenderer(canvas) {
       const sz = SP[body][0];
       const ice = frozen && !a.boss;
       if (d.lord && a.state === 'arrive') { lordRise(s, a, d, sx, sy, sz); continue; }   // Явление: still rising out of the shadow
+      if (a.blink) { shadeBlink(s, a, d, sx, sy); continue; }   // Теневая элита: going into its shadow, gone, or coming up
       if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
@@ -2038,6 +2069,12 @@ function createRenderer(canvas) {
           for (const [o, al2] of [[10, 0.18], [5, 0.32]]) {
             l.globalAlpha = al2; l.drawImage(flip ? im.wf : im.wn, Math.round(sx - dw / 2 + ax / al * o), Math.round(top + ay / al * o), dw, dh);
           }
+          l.globalAlpha = 1;
+        }
+        if (tr === 'shade' && !ice) {   // its shadow pools darker under it and smokes
+          pxEllipse(l, sx, top + dh - 1, Math.round(dw * 0.36), Math.max(2, Math.round(dw * 0.12)), '#1a0e2a');
+          l.fillStyle = '#3a2258';
+          for (let i = 0; i < 4; i++) { const w = (s.t * 0.9 + i / 4 + a.phase) % 1; l.globalAlpha = 0.8 * (1 - w); l.fillRect(Math.round(sx - dw * 0.3 + ((i * 11) % Math.max(1, Math.round(dw * 0.6)))), Math.round(top + dh - 3 - w * dh * 0.7), 2, 2); }
           l.globalAlpha = 1;
         }
         if (d.ghost) l.globalAlpha = 0.85;
@@ -2793,6 +2830,13 @@ function createRenderer(canvas) {
           l.strokeStyle = i % 2 ? '#ff6e5e' : '#ffe48a'; l.lineWidth = 2;
           l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shadepool') {   // a Теневая элита's pool shuts behind it
+        const k = f.t / f.life, ek = eliteScale(f.sprite), sp = SP[f.sprite][0], cx = X(f.x), gy = Math.round(Y(f.y) + sp.h * ek / 2 - (ek - 1) * 4) - 2;
+        const rx = Math.round((sp.w * ek * 0.42 + 4) * (1 - k) * (1 - k)) + 1;
+        if (rx > 1) { pxEllipse(l, cx, gy, rx + 2, Math.max(1, rx * 0.36 + 1), '#4a2678'); pxEllipse(l, cx, gy, rx, Math.max(1, rx * 0.36), '#0c0614'); }
+        l.globalAlpha = 1 - k; l.fillStyle = '#c58cff';
+        for (let i = 0; i < 5; i++) l.fillRect(Math.round(cx - 8 + i * 4), Math.round(gy - 2 - k * (10 + (i % 3) * 6)), 1, 1);
         l.globalAlpha = 1;
       } else if (f.type === 'lordpool') {   // the pool of shadow the Lord rose out of shrinks shut, its last motes flying up
         const k = f.t / f.life, cx = X(f.x), gy = Y(f.y) + Math.round(SP.dusklord[0].h / 2) - 4, rx = Math.round(17 * (1 - k) * (1 - k)) + 1;

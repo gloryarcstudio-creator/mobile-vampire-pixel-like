@@ -70,6 +70,10 @@ const CONFIG = {
              // hoarfrost round it, `r` wide and `flat` as tall (an ellipse, as it lies on the ground): the hero inside walks
              // at `slow` of his pace, a quarter second longer after he steps out. A dash still carries him out
              frost:    { name: 'Стужевая элита', r: 40, flat: 0.62, slow: 0.65 },
+             // sinks into its shadow (`sink` s, out of reach), and `warn` s later comes up `ahead` before the hero, where he is
+             // heading (standing, between him and where it was); a dark mark shows the spot all that time. Up again (`rise` s)
+             // it neither moves nor bites. Tries every `every` s while the hero is `near`..`far` off; not burrowers, fliers, ticks
+             shade:    { name: 'Теневая элита', every: 6, first: 4, near: 60, far: 180, sink: 0.4, warn: 0.7, rise: 0.35, ahead: 45 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
