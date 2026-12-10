@@ -129,11 +129,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, alarm: 1, cavein: 1, funnel: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, alarm: 1, cavein: 1, funnel: 1, fairy: 1, avalanche: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 14' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 16' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -197,7 +197,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 8,Дары элиты · 1 из 7' && evCodex.cards === 8 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 9,Дары элиты · 1 из 7' && evCodex.cards === 9 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -567,6 +567,37 @@ const META = {
     [shadeT.walk, shadeT.still].every(o => o.down && o.under && o.safe && o.up >= 1.05 && o.up <= 1.15 && o.done >= 1.4 && o.done <= 1.5 && o.hurt === 0 && o.walks && o.hitAfter)
       && shadeT.walk.to[0] >= 44 && shadeT.walk.to[0] <= 46 && shadeT.walk.to[1] === 0 && shadeT.still.to[0] === -45 && shadeT.still.to[1] === 0
       && shadeT.worm === 0 && shadeT.skel >= 20 && shadeT.sign, JSON.stringify(shadeT));
+  // Лавина (Снежный перевал): crags stand out of the snow round the hero, 2.4 s later a wall of snow rolls down the
+  // screen. Out in the open the hero is hurt once and carried down, walkers are buried, spirits and fliers pass over,
+  // crystals ride down with it; in the lee below a crag nothing touches him; three dry ones make «Под скалой» (own states)
+  const aval = await game(() => {
+    const S = window.__sr, run = lee => {
+      const g = createGame(5, { map: 'pass' }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.windT = 1e9; g.weapons.length = 0;
+      g.avalT = 0;
+      const foes = [['skeleton', -40], ['wolf', -20], ['wraith', 20], ['wisp', 40]].map(([type, dx]) => { const e = S.spawnEnemy(g, type, h.x + dx, h.y + 40); e.speed = 0; e.dmg = 0; return e; });   // clear of the crags' lee
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0;
+      const v = g.aval, c = v.crags[0], out = { crags: v.crags.length, near: Math.round(Math.abs(c.x - h.x)), ev: [] };
+      if (lee) { h.x = c.x; h.y = c.y + 16; } else { h.x = c.x + 40; h.y = c.y + 16; }
+      const gem = { x: h.x + 8, y: h.y - 70, v: 1 }; g.gems.push(gem);
+      const hp = h.hp, gy = gem.y, t0 = g.t; let y0 = null;
+      for (let i = 0; i < 60 * 9 && g.aval; i++) {
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        for (const e of g.events) if (/^aval/.test(e)) out.ev.push(e + '@' + (g.t - t0).toFixed(1));
+        if (g.events.includes('avalhit')) y0 = h.y;
+        g.events.length = 0;
+      }
+      out.lost = Math.round(hp - h.hp); out.carried = y0 === null ? 0 : Math.round(h.y - y0); out.gem = Math.round(gem.y - gy);
+      out.dead = foes.filter(e => e.dead).map(e => e.type).join(); out.dry = g.avalDry; out.buried = g.buried; out.sink = g.fx.filter(f => f.type === 'cragsink').length;
+      return out;
+    };
+    const g3 = createGame(1, { map: 'pass' }); g3.avalDry = 3;
+    return { open: run(false), lee: run(true), ach: checkAchievements(g3, { ach: [], gold: 0 }).includes('avalDry'), pic: S.renderer.spriteSize('crag').h };
+  });
+  check('Лавина: скалы встают у героя, через 2,4 с катится снег; на открытом месте ранит и тащит вниз, хоронит пеших, духи и огоньки целы, кристаллы едут вниз; под скалой не трогает',
+    aval.open.crags === 3 && aval.open.near <= 30 && aval.open.ev[0] === 'avalgo@2.4' && aval.open.ev.some(e => /^avalhit/.test(e)) && aval.open.lost === 16 && aval.open.carried >= 15
+      && aval.open.dead === 'skeleton,wolf' && aval.open.buried === 2 && aval.open.gem > 40 && aval.open.dry === 0 && aval.open.sink === 3 && aval.open.ev[aval.open.ev.length - 1].startsWith('avalend')
+      && aval.lee.lost === 0 && aval.lee.carried === 0 && aval.lee.dry === 1 && aval.lee.ev.every(e => !/hit/.test(e)) && aval.ach && aval.pic === 26, JSON.stringify(aval));
 
   // the spirit wolf hunts on its own; the owl's eye is offered only while a wolf is held
   const wolf = await game(() => {
@@ -3010,7 +3041,7 @@ const META = {
     await sp.click('#startBtn'); await sp.waitForTimeout(250);
     const keep = await sp.evaluate(async () => { const o = document.getElementById('overlay'); o.scrollTop = 1e4; const low = o.scrollTop;
       const m = [...document.querySelectorAll('.mcard')].reverse().find(b => !b.classList.contains('locked') && !b.classList.contains('sel'));
-      if (m) m.click(); await new Promise(r => setTimeout(r, 150)); return { low, after: o.scrollTop, map: !!m }; });
+      if (m) m.click(); await new Promise(r => setTimeout(r, 150)); return { low, after: o.scrollTop, max: o.scrollHeight - o.clientHeight, map: !!m }; });   // (a shorter map text can leave less room below)
     await sp.evaluate(() => document.querySelector('.pick').click()); await sp.waitForTimeout(500);
     const lvl = () => sp.evaluate(async () => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = []; g.god = true; gainXp(g, g.xpNext - g.xp);
       const o = document.getElementById('overlay'), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -3025,7 +3056,7 @@ const META = {
     await sp.waitForTimeout(500);
     const next = await lvl();
     check('новое окно открывается сверху: первый уровень после прокрученного списка карт и следующий после прокрученного, а выбор карты держит место',
-      keep.map && keep.low > 100 && Math.abs(keep.after - keep.low) <= 2 && first.room > 0 && first.st === 0 && first.title >= 0 && next.st === 0 && next.title >= 0,
+      keep.map && keep.low > 100 && Math.abs(keep.after - Math.min(keep.low, keep.max)) <= 2 && first.room > 0 && first.st === 0 && first.title >= 0 && next.st === 0 && next.title >= 0,
       JSON.stringify({ keep, first, next }));
     // a phone held upright: the card's picture sits beside the name only, the text runs under it across the whole card
     check('карточка уровня на телефоне: картинка рядом с названием, текст под ней во всю ширину',

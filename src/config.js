@@ -102,6 +102,14 @@ const CONFIG = {
   // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
   // the hero at `push` (quicker downwind, slower against it), carries crystals at `gems` and blows floating enemies along
   blizzard: { first: 270, every: 150, dur: 14, ramp: 1.5, push: 14, gems: 6, floaters: 0.6 },
+  // Снежный перевал: Лавина. Every `every` s (from `first`) the slope above rumbles and `crags` rocks stand out of the snow
+  // `above` over the hero (one within `near` of him, the rest within `spread`); `warn` s later a wall of snow `depth`
+  // deep rolls down the whole screen at `speed`, from just above its top edge to just below its bottom (`edge` beyond
+  // the sides). Below each crag a lane `lee` wide stays clear: the snow parts round the rock. Caught in it, the hero is
+  // hurt once (`hurt`) and carried `carry` s down; walkers are buried (elites and guardians lose `elite` / `boss` of
+  // their health), fliers and spirits pass over; loose crystals ride down with it. A dash goes through unharmed
+  avalanche: { first: 330, every: 165, warn: 2.4, crags: 3, near: 30, spread: 120, above: 30, edge: 60, lee: 26, speed: 95, depth: 28,
+               hurt: 16, carry: 0.3, kb: 100, elite: 0.25, boss: 0.05 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -778,6 +786,8 @@ const LORE = {
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
+// a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'tide', 'alarm', 'cavein', 'funnel'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -785,10 +795,10 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Ледяные щитоносцы закрываются щитом, и выстрелы в лицо о него разбиваются. Временами налетает метель.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Ледяные щитоносцы закрываются щитом, и выстрелы в лицо о него разбиваются. Временами налетает метель, а со склона сходит лавина: от неё укрывают скалы.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman'], from: { wraith: 150, troll: 210 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true,
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
@@ -951,6 +961,7 @@ const TIPS = {
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
+  avalanche: { run: true, text: 'Лавина! Встань прямо под скалой, в светлую полосу: снег обойдёт скалу и тебя. Рывок тоже проносит сквозь снег' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   shieldman: { run: true, text: 'Ледяной щитоносец закрывается щитом: выстрелы ему в лицо разбиваются. Шесть ударов, и щит рассыпется. Бей сбоку или тем, что бьёт вокруг тебя' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
@@ -1045,6 +1056,7 @@ const ACHIEVEMENTS = {
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150 },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150 },
+  avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150 },
   windGems:  { name: 'По ветру',         text: 'Подбери 300 кристаллов опыта за одну метель', stat: 'windBest', goal: 300,  gold: 120 },
   // the new foes' own lessons: shake the ticks off with a dash, step off a vulture's lane, keep out of the sentry's light
   shookTicks: { name: 'Отряхнулся',      text: 'Стряхни рывком 8 клещей за один забег',   stat: 'shook',      goal: 8,    gold: 100 },
@@ -1062,7 +1074,7 @@ const ACHIEVEMENTS = {
   calm:      { name: 'Штиль',            text: 'Сдуй Ветряным оберегом 400 вражеских выстрелов за один забег', stat: 'blown', goal: 400, gold: 150 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
   // the bestiary's two other sections over all runs: each map's own event (one a map) and every elite gift
-  witness:   { name: 'Очевидец',         text: 'Открой в бестиарии все события карт и все дары элиты', stat: 'witnessed', goal: Object.keys(MAPS).length + Object.keys(CONFIG.elite.traits).length, gold: 200 },
+  witness:   { name: 'Очевидец',         text: 'Открой в бестиарии все события карт и все дары элиты', stat: 'witnessed', goal: MAP_EVENT_FLAGS.reduce((n, f) => n + Object.values(MAPS).filter(m => m[f]).length, 0) + Object.keys(CONFIG.elite.traits).length, gold: 200 },
 };
 
 // Challenges: optional run modifiers for experienced players. Each adds `gold` to the run's gold

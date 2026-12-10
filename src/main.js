@@ -499,7 +499,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'windGems']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'daily3']],
 ];
@@ -507,7 +507,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
-  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue',
+  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -700,6 +700,9 @@ const MAP_EVENTS = {
   fairy:    { name: 'Ведьмин круг', map: 'forest', sprite: 'fairyShroom', ev: 'fairyup',
               text: 'На поляне вырастает кольцо бледных грибов. Кто простоит в нём четыре секунды, пусть и урывками, тот разбудит круг: грибы загорятся один за другим, споры отбросят врагов вокруг, герой подлечится, а в середине останется сундук. Нетронутый круг через шестнадцать секунд увядает.',
               tip: 'Заходи в круг, пока толпа далеко, и кружи внутри него' },
+  avalanche: { name: 'Лавина', map: 'pass', sprite: 'crag', ev: 'avalanche', hurt: 'avalanche',
+              text: 'Склон над перевалом гудит, и из снега вокруг поднимаются скалы. Через пару секунд сверху через всё поле катится стена снега. Под скалой она расступается, а всех на открытом снегу хоронит: врагов насмерть, тебя ранит и тащит вниз. Летуны и духи проносятся над ней.',
+              tip: 'Встань прямо под скалой, в светлую полосу, и жди. Рывок тоже проносит сквозь снег' },
   funnel:   { name: 'Воронка', map: 'dunes', sprite: 'ripple', ev: 'funnelup', hurt: 'funnel',
               text: 'Пески поют, и рядом открывается воронка. Она тянет к середине и глотает врагов целиком, а в самой середине жжёт и тебя.' },
 };
@@ -1426,7 +1429,7 @@ function damageList() {
 
 // «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
 // marked (and kept in the list even if it took little). Map events have names and pictures of their own
-const HURT_SRC = { herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
+const HURT_SRC = { avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -1434,6 +1437,7 @@ const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMI
 const HURT_TIP_SHARE = 0.3;
 const HURT_TIP = {
   herd: 'Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль',
+  avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
   meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
   cavein: 'Свод рушится в тёмный круг под трещинами: беги из него сразу',
   funnel: 'Воронка жжёт в самой середине: держись её края',
@@ -2008,7 +2012,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -2038,6 +2042,8 @@ const BANNERS = {
   caveup: ['Обвал! Беги из-под трещин', 'boss'],
   funnelup: ['Пески поют! Держись края воронки', 'boss'],
   blizzardend: ['Метель утихла', ''],
+  avalanche: ['Лавина! Встань под скалой', 'boss'],
+  avalend: ['Лавина сошла', ''],
   herd: ['Сумеречное стадо! Уйди с полосы', 'boss'],
   tide: ['Прилив! Трясина разливается', 'boss'],
   tideend: ['Вода спадает', ''],
@@ -2137,6 +2143,7 @@ function handleEvents() {
     else if (ev === 'fairyup') wantTip('fairy', 0.4);
     else if (ev === 'gulp') wantTip('gemeater', 0.4);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
+    else if (ev === 'avalanche') wantTip('avalanche', 0.5);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'raiseup') wantTip('necro', 0.6);

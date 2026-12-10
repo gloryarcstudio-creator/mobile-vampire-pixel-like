@@ -708,6 +708,51 @@ function createRenderer(canvas) {
     for (let i = 0; i < 6; i++) { const q = (t * 1.5 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(gy - 2 - q * 30 * e), 2, 3); }
   }
 
+  // Лавина: a crag pushes up out of the snow (its foot at c.y), throwing snow off; `t` since the slope began to rumble
+  function drawCrag(s, c, i, t, X, Y) {
+    const sp = SP.crag[i % 2], cx = Math.round(X(c.x)), gy = Math.round(Y(c.y)) + 3;
+    if (cx < -20 || cx > W + 20 || gy < -4 || gy > H + 40) return;
+    const r = Math.min(1, t / 0.45), e = 1 - (1 - r) * (1 - r);
+    pxEllipse(l, cx, gy - 1, 11, 3, 'rgba(40,56,100,0.35)');
+    l.save(); l.beginPath(); l.rect(cx - 14, gy - 40, 28, 40); l.clip();
+    l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round((1 - e) * sp.h));
+    l.restore();
+    if (r < 1) {   // snow thrown off as it comes up
+      l.fillStyle = '#ffffff';
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI + Math.PI, d = 4 + r * 12; l.globalAlpha = 1 - r; l.fillRect(Math.round(cx + Math.cos(a) * d * 1.3), Math.round(gy - 3 + Math.sin(a) * d * 0.5 - r * 4), 2, 2); }
+      l.globalAlpha = 1;
+    }
+  }
+  // Лавина: the wall of snow rolling down the screen, column by column: haze off its back, a packed body, a rolling
+  // white front of lumps with a shadow under it, spray thrown ahead. In a crag's lee it stops at the rock
+  function avalWall(s, X, Y) {
+    const v = s.aval, A = CONFIG.avalanche, t = s.t;
+    const yb = Y(v.wy), yt = Y(v.wy - A.depth), xa = Math.max(0, Math.floor(X(v.x0))), xb = Math.min(W, Math.ceil(X(v.x1)));
+    if (yb < -14 || yt > H + 14) return;
+    const lees = v.crags.map(c => [X(c.x - A.lee / 2), X(c.x + A.lee / 2), Y(c.y) + 2]);
+    for (let x = xa; x < xb; x += 2) {
+      const n = Math.sin(x * 0.23 + t * 8) * 2.5 + Math.sin(x * 0.071 - t * 3.1) * 3.5;
+      let front = Math.round(yb + n), back = Math.round(yt + n * 0.4);
+      const cut = lees.find(([a, b, cy]) => x + 1 >= a && x <= b && cy < front);
+      if (cut) { if (cut[2] <= back) continue; front = Math.round(cut[2]); }   // the snow piles against the rock and goes round it
+      l.fillStyle = 'rgba(235,243,255,0.5)'; l.fillRect(x, back - 8, 2, 10);   // haze off its back
+      l.fillStyle = '#d2ddf2'; l.fillRect(x, back, 2, Math.max(0, front - back - 8));
+      l.fillStyle = '#aebfe0';   // lumps rolling in the body
+      for (let y = back + ((Math.floor(t * 30) + (x >> 1) * 3) % 7); y < front - 12; y += 7) l.fillRect(x, y, 2, 1);
+      l.fillStyle = '#f0f5ff'; l.fillRect(x, front - 11, 2, 8);
+      l.fillStyle = (x + Math.floor(t * 20)) % 6 < 2 ? '#ffffff' : '#f8fbff'; l.fillRect(x, front - 11, 2, 2);
+      l.fillStyle = '#7d90bb'; l.fillRect(x, front - 3, 2, 3);   // the underside of the rolling front
+      l.fillStyle = 'rgba(30,45,95,0.35)'; l.fillRect(x, front, 2, 4);   // its shadow on the snow ahead
+    }
+    l.fillStyle = '#ffffff';
+    for (let i = 0; i < 46; i++) {   // spray thrown ahead and up
+      const x = xa + hash(i, 91) * (xb - xa), q = (t * 2.2 + hash(i, 93)) % 1;
+      if (lees.some(([a, b, cy]) => x >= a && x <= b && cy < yb)) continue;
+      l.globalAlpha = 1 - q; l.fillRect(Math.round(x + Math.sin(i + t * 5) * 3), Math.round(yb - 6 + q * 10 - q * q * 22), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+    }
+    l.globalAlpha = 1;
+  }
+
   // Теневая элита (a.blink): going down into a pool of shadow, gone (a dark mark where it will come up, its eyes opening
   // in the mark near the end), coming up out of the mark. Drawn at the elite's size, only what is above the ground
   function shadeBlink(s, a, d, sx, sy) {
@@ -1686,6 +1731,20 @@ function createRenderer(canvas) {
       }
     }
 
+    // Лавина: below each crag the lee where the snow will part: a pale band down to where the wall stops, its edges
+    // marching down while the slope rumbles; it fades once the wall has gone by
+    if (s.aval) {
+      const v = s.aval, A = CONFIG.avalanche, k = Math.min(1, v.t / A.warn), hw = Math.round(A.lee / 2 * PPU), yEnd = Math.round(Y(v.y1));
+      const fade = v.wy === null ? 1 : Math.max(0, Math.min(1, (v.y1 - v.wy) / 60)), m = Math.floor(s.t * 24) % 8;
+      for (const c of v.crags) {
+        const cx = Math.round(X(c.x)), yA = Math.max(Math.round(Y(c.y)) + 2, -8), yB = Math.min(H + 8, yEnd);
+        if (cx < -hw - 4 || cx > W + hw + 4 || yB <= yA) continue;
+        l.fillStyle = `rgba(225,242,255,${(0.28 * k * fade).toFixed(3)})`; l.fillRect(cx - hw, yA, hw * 2, yB - yA);
+        l.fillStyle = `rgba(255,255,255,${((0.45 + 0.35 * Math.sin(s.t * 9)) * k * fade).toFixed(3)})`;
+        for (let y = yA - 8 + m; y < yB; y += 8) if (y >= yA) { l.fillRect(cx - hw, y, 1, 4); l.fillRect(cx + hw - 1, y, 1, 4); }
+      }
+    }
+
     // Сумеречное стадо: the lane the stags will take. While they gather, dust lines march along its edges,
     // arrows point the way and a dust cloud swells at the edge they come from; once they run, a dusty trail
     if (s.herd) {
@@ -1767,6 +1826,7 @@ function createRenderer(canvas) {
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
+    if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
@@ -1899,6 +1959,7 @@ function createRenderer(canvas) {
         spr(name, p.run ? Math.floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
         continue;
       }
+      if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
         const d = a.stag, dir = s.herd.dir, sx = X(d.x), sy = Y(d.y) - 6;
         if (sx < -40 || sy < -40 || sx > W + 40 || sy > H + 40) continue;
@@ -2313,6 +2374,19 @@ function createRenderer(canvas) {
     if (s.cave) {
       const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y);
       if (onScreen(cx, cy, R)) rim(cx, cy, R, R * C.squash, '222,204,255', (0.45 + 0.45 * k) * (0.55 + 0.45 * Math.sin(c.t * (6 + k * 22))), [5, 4], -s.t * 20);
+    }
+    if (s.aval) {   // Лавина: the wall over everything, then the crags over the wall (it parts round them)
+      const v = s.aval, A = CONFIG.avalanche;
+      if (v.wy === null) {   // the slope rumbles: snow pours over the top edge, more and more
+        const k = Math.min(1, v.t / A.warn);
+        l.fillStyle = `rgba(240,246,255,${(0.18 + 0.3 * k).toFixed(3)})`; l.fillRect(0, 0, W, Math.round(4 + 14 * k));
+        l.fillStyle = '#ffffff';
+        for (let i = 0; i < 40; i++) { const q = (s.t * (1.2 + hash(i, 97)) + hash(i, 95)) % 1; l.globalAlpha = (1 - q) * k; l.fillRect(Math.round(hash(i, 99) * W), Math.round(q * (10 + 40 * k)), 1, 2); }
+        l.globalAlpha = 1;
+      } else {
+        avalWall(s, X, Y);
+        v.crags.forEach((c, i) => drawCrag(s, c, i, v.t, X, Y));
+      }
     }
     if (s.herd && !s.herd.deer) {   // the stags' lane while they gather: its two edges, marching the way they will run
       const g = s.herd, Hd = CONFIG.herd, cy = Math.round(Y(g.y)), hh = Math.round(Hd.half * PPU);
@@ -2831,6 +2905,12 @@ function createRenderer(canvas) {
           l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'cragsink') {   // the avalanche is over: the crag settles back under the snow
+        const sp = SP.crag[f.v % 2], k = f.t / f.life, cx = Math.round(X(f.x)), gy = Math.round(Y(f.y)) + 3;
+        l.save(); l.beginPath(); l.rect(cx - 14, gy - 40, 28, 40); l.clip();
+        l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
+        l.restore();
+        pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
       } else if (f.type === 'shadepool') {   // a Теневая элита's pool shuts behind it
         const k = f.t / f.life, ek = eliteScale(f.sprite), sp = SP[f.sprite][0], cx = X(f.x), gy = Math.round(Y(f.y) + sp.h * ek / 2 - (ek - 1) * 4) - 2;
         const rx = Math.round((sp.w * ek * 0.42 + 4) * (1 - k) * (1 - k)) + 1;

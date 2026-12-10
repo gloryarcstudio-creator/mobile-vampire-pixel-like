@@ -790,6 +790,14 @@ const CONFIG = {
   // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
   // the hero at `push` (quicker downwind, slower against it), carries crystals at `gems` and blows floating enemies along
   blizzard: { first: 270, every: 150, dur: 14, ramp: 1.5, push: 14, gems: 6, floaters: 0.6 },
+  // Снежный перевал: Лавина. Every `every` s (from `first`) the slope above rumbles and `crags` rocks stand out of the snow
+  // `above` over the hero (one within `near` of him, the rest within `spread`); `warn` s later a wall of snow `depth`
+  // deep rolls down the whole screen at `speed`, from just above its top edge to just below its bottom (`edge` beyond
+  // the sides). Below each crag a lane `lee` wide stays clear: the snow parts round the rock. Caught in it, the hero is
+  // hurt once (`hurt`) and carried `carry` s down; walkers are buried (elites and guardians lose `elite` / `boss` of
+  // their health), fliers and spirits pass over; loose crystals ride down with it. A dash goes through unharmed
+  avalanche: { first: 330, every: 165, warn: 2.4, crags: 3, near: 30, spread: 120, above: 30, edge: 60, lee: 26, speed: 95, depth: 28,
+               hurt: 16, carry: 0.3, kb: 100, elite: 0.25, boss: 0.05 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -1466,6 +1474,8 @@ const LORE = {
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
+// a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'tide', 'alarm', 'cavein', 'funnel'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -1473,10 +1483,10 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Ледяные щитоносцы закрываются щитом, и выстрелы в лицо о него разбиваются. Временами налетает метель.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Ледяные щитоносцы закрываются щитом, и выстрелы в лицо о него разбиваются. Временами налетает метель, а со склона сходит лавина: от неё укрывают скалы.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman'], from: { wraith: 150, troll: 210 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true,
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
@@ -1639,6 +1649,7 @@ const TIPS = {
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
+  avalanche: { run: true, text: 'Лавина! Встань прямо под скалой, в светлую полосу: снег обойдёт скалу и тебя. Рывок тоже проносит сквозь снег' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   shieldman: { run: true, text: 'Ледяной щитоносец закрывается щитом: выстрелы ему в лицо разбиваются. Шесть ударов, и щит рассыпется. Бей сбоку или тем, что бьёт вокруг тебя' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
@@ -1733,6 +1744,7 @@ const ACHIEVEMENTS = {
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150 },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150 },
+  avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150 },
   windGems:  { name: 'По ветру',         text: 'Подбери 300 кристаллов опыта за одну метель', stat: 'windBest', goal: 300,  gold: 120 },
   // the new foes' own lessons: shake the ticks off with a dash, step off a vulture's lane, keep out of the sentry's light
   shookTicks: { name: 'Отряхнулся',      text: 'Стряхни рывком 8 клещей за один забег',   stat: 'shook',      goal: 8,    gold: 100 },
@@ -1750,7 +1762,7 @@ const ACHIEVEMENTS = {
   calm:      { name: 'Штиль',            text: 'Сдуй Ветряным оберегом 400 вражеских выстрелов за один забег', stat: 'blown', goal: 400, gold: 150 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
   // the bestiary's two other sections over all runs: each map's own event (one a map) and every elite gift
-  witness:   { name: 'Очевидец',         text: 'Открой в бестиарии все события карт и все дары элиты', stat: 'witnessed', goal: Object.keys(MAPS).length + Object.keys(CONFIG.elite.traits).length, gold: 200 },
+  witness:   { name: 'Очевидец',         text: 'Открой в бестиарии все события карт и все дары элиты', stat: 'witnessed', goal: MAP_EVENT_FLAGS.reduce((n, f) => n + Object.values(MAPS).filter(m => m[f]).length, 0) + Object.keys(CONFIG.elite.traits).length, gold: 200 },
 };
 
 // Challenges: optional run modifiers for experienced players. Each adds `gold` to the run's gold
@@ -4433,6 +4445,25 @@ function mkSnowRock(v) {
   if (v) PF.ellipse(p, 11, 5.8, 1.8, 0.8, R.snow.slice(3), { rim: false });
   return PF.outline(p, { color: '#2a3458' });
 }
+// Лавина: a crag standing out of the snow, snow on its peak and shoulders and drifted round its foot; the avalanche
+// parts round it. v: the second shape
+function mkCrag(v) {
+  const p = PF.create(20, 26);
+  const body = v ? [[2, 25], [3, 15], [5.5, 9], [8.5, 3.5], [11, 6], [13, 2], [16, 8.5], [18, 16], [18.5, 25]]
+                 : [[1.5, 25], [2.5, 17], [5, 10], [8.5, 4], [10.5, 1.5], [13, 5], [15.5, 8], [17.5, 15], [18.5, 25]];
+  PF.poly(p, body, R.stone, { vShade: 0.5 });
+  PF.poly(p, v ? [[11, 25], [11.5, 13], [13, 3], [16, 8.5], [18, 16], [18.5, 25]] : [[11, 25], [11.5, 12], [12.5, 4], [15.5, 8], [17.5, 15], [18.5, 25]],
+    R.stone.slice(0, 3), { rim: false, vShade: 0.3 });   // the side away from the light
+  PF.line(p, 6, 13, 8, 20, R.stone[0]); PF.line(p, 13.5, 14, 12.5, 21, R.stone[0]); PF.line(p, 5, 18, 6, 23, R.stone[1]);   // cracks
+  const cap = v ? [[6.5, 7.5], [8.5, 3.5], [10.5, 6], [13, 2], [15.5, 7.5], [13.5, 8], [11, 8], [9, 9]]
+                : [[6, 8], [8.5, 4], [10.5, 1.5], [13, 5], [15, 7.5], [12.5, 8.5], [10, 7.5], [8, 9]];
+  PF.poly(p, cap, R.snow.slice(2), { rim: false });
+  PF.ellipse(p, 4.6, 14.5, 2.4, 1, R.snow.slice(2), { rim: false });
+  PF.ellipse(p, 15.6, 16.5, 2.2, 1, R.snow.slice(2), { rim: false });
+  PF.ellipse(p, 10, 24.4, 9.5, 1.8, R.snow.slice(1), { rim: false });   // snow drifted round its foot
+  PF.px(p, v ? 13 : 10, v ? 3 : 2, '#ffffff'); PF.px(p, 4, 14, '#ffffff');
+  return PF.outline(p, { color: '#14243a' });
+}
 function mkPine() {
   const p = PF.create(17, 24);
   PF.box(p, 7, 18, 3, 5, R.wood, { r: 0.5 });
@@ -5645,6 +5676,7 @@ const SPRITES = {
   iceShard: { n: 1, make: mkIceShard },
   snowRock: { n: 2, make: mkSnowRock },
   pine:     { n: 1, make: mkPine },
+  crag:     { n: 2, make: f => mkCrag(f % 2) },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
   cinder:   { n: 4, make: mkCinder },
@@ -5858,6 +5890,7 @@ function createGame(seed, opts = {}) {
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
+    avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
@@ -5886,6 +5919,7 @@ function createGame(seed, opts = {}) {
   };
   if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
   if (MAPS[s.mapId].blizzard) s.windT = CONFIG.blizzard.first;
+  if (MAPS[s.mapId].avalanche) s.avalT = CONFIG.avalanche.first;
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
@@ -6080,6 +6114,7 @@ function stepGame(s, dt, input) {
   starfallSystem(s, dt);
   meteorSystem(s, dt);
   blizzardSystem(s, dt);
+  avalancheSystem(s, dt);
   tideSystem(s, dt);
   alarmSystem(s, dt);
   buildGrid(s);
@@ -6805,6 +6840,54 @@ function blizzardSystem(s, dt) {
   if (!s.wind) return;
   for (const g of s.gems) if (!g.mag) g.x += s.wind * B.gems * dt;
   for (const e of s.enemies) if (!e.boss && !e.dead && ENEMIES[e.type].float) e.x += s.wind * B.push * B.floaters * dt;
+}
+
+// Лавина (maps with `avalanche`): every CONFIG.avalanche.every seconds crags stand out of the snow round the hero, and a
+// moment later a wall of snow rolls down the whole screen; in the lee below each crag it parts. s.aval: the crags, the
+// wall's sides (x0, x1), where it starts and ends (y0, y1) and its leading edge (wy, null while it gathers).
+// Not during the Dusk Lord's finale.
+function avalancheSystem(s, dt) {
+  const A = CONFIG.avalanche, h = s.hero;
+  if (!s.aval && s.t >= s.avalT) {
+    s.avalT = s.t + A.every;
+    if (!(s.finale && !s.endless)) {
+      const xs = [h.x + (s.rng() * 2 - 1) * A.near];   // one within reach of the hero
+      const spread = Math.min(A.spread, s.view.w / 2 - 14);   // all on the screen
+      for (let tries = 0; xs.length < A.crags && tries < 24; tries++) {
+        const x = h.x + (s.rng() * 2 - 1) * spread;
+        if (xs.every(c => Math.abs(c - x) > A.lee * 2)) xs.push(x);
+      }
+      const half = s.view.w / 2 + A.edge, vh = s.view.h / 2 + 20;
+      s.aval = { id: ++s.avalN, t: 0, x0: h.x - half, x1: h.x + half, y0: h.y - vh, y1: h.y + vh, crags: xs.map(x => ({ x, y: h.y - A.above })), wy: null, hit: false, hitT: 0, ev: 0 };
+      s.events.push('avalanche');
+    }
+  }
+  const v = s.aval;
+  if (!v) return;
+  v.t += dt;
+  if (v.t < A.warn) return;
+  if (v.wy === null) { v.wy = v.y0; s.events.push('avalgo'); }
+  v.wy += A.speed * dt;
+  const top = v.wy - A.depth;
+  const inWall = (x, y) => x > v.x0 && x < v.x1 && y > top && y < v.wy && !v.crags.some(c => Math.abs(x - c.x) < A.lee / 2 && y > c.y);
+  if (v.hitT > 0) { v.hitT -= dt; h.y += A.speed * dt; }   // carried down
+  else if (!v.hit && h.iframes <= 0 && !(h.dashT > 0) && inWall(h.x, h.y + CONFIG.bog.foot)) {
+    hurtHero(s, A.hurt, 'avalanche', h.x, top); v.hit = true; v.hitT = A.carry; s.avalHits++; s.events.push('avalhit');
+  }
+  for (const g of s.gems) if (!g.mag && inWall(g.x, g.y)) g.y += A.speed * dt;   // loose crystals ride down with it
+  const src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const e of s.enemies) {
+    if (e.dead || e.under || e.sleep || e.prop || e.avalHit === v.id) continue;
+    const d = ENEMIES[e.type];
+    if (d.float || d.ghost || d.thief || !inWall(e.x, e.y)) continue;   // fliers and spirits pass over it
+    e.avalHit = v.id;
+    damageEnemy(s, e, e.boss ? e.maxHp * A.boss : e.elite ? e.maxHp * A.elite : e.hp * 2 + 50, 0, 1, A.kb);
+    if (e.dead && !e.boss && !e.elite) { s.buried++; v.ev++; }
+  }
+  s.dmgSrc = src;
+  if (top > v.y1) v.crags.forEach((c, i) => addFx(s, { type: 'cragsink', x: c.x, y: c.y, v: i, t: 0, life: 0.6 }));
+  if (top > v.y1) { s.aval = null; s.avalanches++; s.avalBest = Math.max(s.avalBest, v.ev); if (!v.hit) s.avalDry++; s.events.push('avalend'); }
 }
 
 // Огненный дождь (maps with `meteors`): a shower of burning stones every CONFIG.meteor.every seconds.
@@ -9733,6 +9816,7 @@ function loadRun(json) {
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
   s.herdN = s.herdN || 0; s.herds = s.herds || 0; s.herdEv = s.herdEv || 0; s.herdBest = s.herdBest || 0; s.trampled = s.trampled || 0;
   s.tideT = s.tideT ?? (MAPS[s.mapId].tide ? s.t + 30 : 1e9); s.tideOn = !!s.tideOn; s.tideEnd = s.tideEnd || 0; s.tide = s.tide || 0; s.tides = s.tides || 0; s.tideWet = !!s.tideWet; s.tidesDry = s.tidesDry || 0;
+  s.avalT = s.avalT ?? (MAPS[s.mapId].avalanche ? s.t + 30 : 1e9); s.aval = s.aval || null; s.avalN = s.avalN || 0; s.avalanches = s.avalanches || 0; s.avalHits = s.avalHits || 0; s.avalDry = s.avalDry || 0; s.avalBest = s.avalBest || 0; s.buried = s.buried || 0;
   s.windT = s.windT ?? (MAPS[s.mapId].blizzard ? s.t + 30 : 1e9); s.windOn = !!s.windOn; s.windEnd = s.windEnd || 0; s.windDir = s.windDir || 1; s.wind = s.wind || 0; s.winds = s.winds || 0; s.windEv = s.windEv || 0; s.windBest = s.windBest || 0;
   s.rainHit = !!s.rainHit; s.rains = s.rains || 0; s.rainsDry = s.rainsDry || 0;
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
@@ -9756,7 +9840,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -10698,6 +10782,51 @@ function createRenderer(canvas) {
     l.restore();
     l.fillStyle = '#2a1640';   // wisps of the dark rising off him
     for (let i = 0; i < 6; i++) { const q = (t * 1.5 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(gy - 2 - q * 30 * e), 2, 3); }
+  }
+
+  // Лавина: a crag pushes up out of the snow (its foot at c.y), throwing snow off; `t` since the slope began to rumble
+  function drawCrag(s, c, i, t, X, Y) {
+    const sp = SP.crag[i % 2], cx = Math.round(X(c.x)), gy = Math.round(Y(c.y)) + 3;
+    if (cx < -20 || cx > W + 20 || gy < -4 || gy > H + 40) return;
+    const r = Math.min(1, t / 0.45), e = 1 - (1 - r) * (1 - r);
+    pxEllipse(l, cx, gy - 1, 11, 3, 'rgba(40,56,100,0.35)');
+    l.save(); l.beginPath(); l.rect(cx - 14, gy - 40, 28, 40); l.clip();
+    l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round((1 - e) * sp.h));
+    l.restore();
+    if (r < 1) {   // snow thrown off as it comes up
+      l.fillStyle = '#ffffff';
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI + Math.PI, d = 4 + r * 12; l.globalAlpha = 1 - r; l.fillRect(Math.round(cx + Math.cos(a) * d * 1.3), Math.round(gy - 3 + Math.sin(a) * d * 0.5 - r * 4), 2, 2); }
+      l.globalAlpha = 1;
+    }
+  }
+  // Лавина: the wall of snow rolling down the screen, column by column: haze off its back, a packed body, a rolling
+  // white front of lumps with a shadow under it, spray thrown ahead. In a crag's lee it stops at the rock
+  function avalWall(s, X, Y) {
+    const v = s.aval, A = CONFIG.avalanche, t = s.t;
+    const yb = Y(v.wy), yt = Y(v.wy - A.depth), xa = Math.max(0, Math.floor(X(v.x0))), xb = Math.min(W, Math.ceil(X(v.x1)));
+    if (yb < -14 || yt > H + 14) return;
+    const lees = v.crags.map(c => [X(c.x - A.lee / 2), X(c.x + A.lee / 2), Y(c.y) + 2]);
+    for (let x = xa; x < xb; x += 2) {
+      const n = Math.sin(x * 0.23 + t * 8) * 2.5 + Math.sin(x * 0.071 - t * 3.1) * 3.5;
+      let front = Math.round(yb + n), back = Math.round(yt + n * 0.4);
+      const cut = lees.find(([a, b, cy]) => x + 1 >= a && x <= b && cy < front);
+      if (cut) { if (cut[2] <= back) continue; front = Math.round(cut[2]); }   // the snow piles against the rock and goes round it
+      l.fillStyle = 'rgba(235,243,255,0.5)'; l.fillRect(x, back - 8, 2, 10);   // haze off its back
+      l.fillStyle = '#d2ddf2'; l.fillRect(x, back, 2, Math.max(0, front - back - 8));
+      l.fillStyle = '#aebfe0';   // lumps rolling in the body
+      for (let y = back + ((Math.floor(t * 30) + (x >> 1) * 3) % 7); y < front - 12; y += 7) l.fillRect(x, y, 2, 1);
+      l.fillStyle = '#f0f5ff'; l.fillRect(x, front - 11, 2, 8);
+      l.fillStyle = (x + Math.floor(t * 20)) % 6 < 2 ? '#ffffff' : '#f8fbff'; l.fillRect(x, front - 11, 2, 2);
+      l.fillStyle = '#7d90bb'; l.fillRect(x, front - 3, 2, 3);   // the underside of the rolling front
+      l.fillStyle = 'rgba(30,45,95,0.35)'; l.fillRect(x, front, 2, 4);   // its shadow on the snow ahead
+    }
+    l.fillStyle = '#ffffff';
+    for (let i = 0; i < 46; i++) {   // spray thrown ahead and up
+      const x = xa + hash(i, 91) * (xb - xa), q = (t * 2.2 + hash(i, 93)) % 1;
+      if (lees.some(([a, b, cy]) => x >= a && x <= b && cy < yb)) continue;
+      l.globalAlpha = 1 - q; l.fillRect(Math.round(x + Math.sin(i + t * 5) * 3), Math.round(yb - 6 + q * 10 - q * q * 22), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+    }
+    l.globalAlpha = 1;
   }
 
   // Теневая элита (a.blink): going down into a pool of shadow, gone (a dark mark where it will come up, its eyes opening
@@ -11678,6 +11807,20 @@ function createRenderer(canvas) {
       }
     }
 
+    // Лавина: below each crag the lee where the snow will part: a pale band down to where the wall stops, its edges
+    // marching down while the slope rumbles; it fades once the wall has gone by
+    if (s.aval) {
+      const v = s.aval, A = CONFIG.avalanche, k = Math.min(1, v.t / A.warn), hw = Math.round(A.lee / 2 * PPU), yEnd = Math.round(Y(v.y1));
+      const fade = v.wy === null ? 1 : Math.max(0, Math.min(1, (v.y1 - v.wy) / 60)), m = Math.floor(s.t * 24) % 8;
+      for (const c of v.crags) {
+        const cx = Math.round(X(c.x)), yA = Math.max(Math.round(Y(c.y)) + 2, -8), yB = Math.min(H + 8, yEnd);
+        if (cx < -hw - 4 || cx > W + hw + 4 || yB <= yA) continue;
+        l.fillStyle = `rgba(225,242,255,${(0.28 * k * fade).toFixed(3)})`; l.fillRect(cx - hw, yA, hw * 2, yB - yA);
+        l.fillStyle = `rgba(255,255,255,${((0.45 + 0.35 * Math.sin(s.t * 9)) * k * fade).toFixed(3)})`;
+        for (let y = yA - 8 + m; y < yB; y += 8) if (y >= yA) { l.fillRect(cx - hw, y, 1, 4); l.fillRect(cx + hw - 1, y, 1, 4); }
+      }
+    }
+
     // Сумеречное стадо: the lane the stags will take. While they gather, dust lines march along its edges,
     // arrows point the way and a dust cloud swells at the edge they come from; once they run, a dusty trail
     if (s.herd) {
@@ -11759,6 +11902,7 @@ function createRenderer(canvas) {
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
+    if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
@@ -11891,6 +12035,7 @@ function createRenderer(canvas) {
         spr(name, p.run ? Math.floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
         continue;
       }
+      if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
         const d = a.stag, dir = s.herd.dir, sx = X(d.x), sy = Y(d.y) - 6;
         if (sx < -40 || sy < -40 || sx > W + 40 || sy > H + 40) continue;
@@ -12305,6 +12450,19 @@ function createRenderer(canvas) {
     if (s.cave) {
       const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y);
       if (onScreen(cx, cy, R)) rim(cx, cy, R, R * C.squash, '222,204,255', (0.45 + 0.45 * k) * (0.55 + 0.45 * Math.sin(c.t * (6 + k * 22))), [5, 4], -s.t * 20);
+    }
+    if (s.aval) {   // Лавина: the wall over everything, then the crags over the wall (it parts round them)
+      const v = s.aval, A = CONFIG.avalanche;
+      if (v.wy === null) {   // the slope rumbles: snow pours over the top edge, more and more
+        const k = Math.min(1, v.t / A.warn);
+        l.fillStyle = `rgba(240,246,255,${(0.18 + 0.3 * k).toFixed(3)})`; l.fillRect(0, 0, W, Math.round(4 + 14 * k));
+        l.fillStyle = '#ffffff';
+        for (let i = 0; i < 40; i++) { const q = (s.t * (1.2 + hash(i, 97)) + hash(i, 95)) % 1; l.globalAlpha = (1 - q) * k; l.fillRect(Math.round(hash(i, 99) * W), Math.round(q * (10 + 40 * k)), 1, 2); }
+        l.globalAlpha = 1;
+      } else {
+        avalWall(s, X, Y);
+        v.crags.forEach((c, i) => drawCrag(s, c, i, v.t, X, Y));
+      }
     }
     if (s.herd && !s.herd.deer) {   // the stags' lane while they gather: its two edges, marching the way they will run
       const g = s.herd, Hd = CONFIG.herd, cy = Math.round(Y(g.y)), hh = Math.round(Hd.half * PPU);
@@ -12823,6 +12981,12 @@ function createRenderer(canvas) {
           l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'cragsink') {   // the avalanche is over: the crag settles back under the snow
+        const sp = SP.crag[f.v % 2], k = f.t / f.life, cx = Math.round(X(f.x)), gy = Math.round(Y(f.y)) + 3;
+        l.save(); l.beginPath(); l.rect(cx - 14, gy - 40, 28, 40); l.clip();
+        l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
+        l.restore();
+        pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
       } else if (f.type === 'shadepool') {   // a Теневая элита's pool shuts behind it
         const k = f.t / f.life, ek = eliteScale(f.sprite), sp = SP[f.sprite][0], cx = X(f.x), gy = Math.round(Y(f.y) + sp.h * ek / 2 - (ek - 1) * 4) - 2;
         const rx = Math.round((sp.w * ek * 0.42 + 4) * (1 - k) * (1 - k)) + 1;
@@ -13550,6 +13714,17 @@ function createAudio() {
     tone(110, 160, dur * 0.8, 'sine', vol * 0.25, 0.2);
   }
 
+  // Лавина: a deep roar of snow, low-passed noise swelling and dying away
+  function roar(dur, vol, up = 0.3) {
+    if (!ctx || !on || !noise) return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; src.loop = true;
+    f.type = 'lowpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(220, t); f.frequency.linearRampToValueAtTime(760, t + dur * up); f.frequency.linearRampToValueAtTime(260, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
+  }
+
   // «Гололёд»: boots skidding on ice, a bright hiss that slides down as he slows
   function scrape(dur, vol) {
     if (!ctx || !on || !noise) return;
@@ -13965,6 +14140,10 @@ function createAudio() {
     tideend: [800, () => { tone(110, 196, 0.8, 'sine', 0.03); }],
     blizzard: [1500, () => howl(2.6, 0.12)],   // the wind rises on the pass
     blizzardend: [800, () => howl(1.4, 0.05)],
+    avalanche: [2000, () => { roar(2.4, 0.05, 0.9); tone(46, 40, 2.3, 'sawtooth', 0.03); tone(58, 50, 2, 'square', 0.012, 0.3); }],   // Лавина: the slope groans
+    avalgo: [1500, () => { roar(4, 0.15, 0.15); tone(62, 36, 2.6, 'sawtooth', 0.035); tone(90, 55, 1.4, 'square', 0.015, 0.1); }],   // and comes down roaring
+    avalhit: [400, () => { tone(120, 40, 0.35, 'square', 0.06); roar(0.6, 0.12, 0.1); }],   // buried for a moment: a thud in the snow
+    avalend: [800, () => roar(1.2, 0.03, 0.2)],
     rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain
     meteor:  [110, () => { tone(160, 40, 0.3, 'square', 0.025); tone(900, 150, 0.12, 'triangle', 0.012); }],
     gulp:    [90, () => { tone(260, 120, 0.09, 'square', 0.02); tone(1400, 2200, 0.05, 'triangle', 0.008, 0.04); }],   // Рудоед swallows a gem
@@ -14061,7 +14240,7 @@ function createAudio() {
   const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
-    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
+    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, avalhit: 450, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
   const mix = { level: 1, hushed: false };   // what the last small sound was played at (for the tests)
@@ -14927,7 +15106,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'windGems']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'daily3']],
 ];
@@ -14935,7 +15114,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
-  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue',
+  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -15128,6 +15307,9 @@ const MAP_EVENTS = {
   fairy:    { name: 'Ведьмин круг', map: 'forest', sprite: 'fairyShroom', ev: 'fairyup',
               text: 'На поляне вырастает кольцо бледных грибов. Кто простоит в нём четыре секунды, пусть и урывками, тот разбудит круг: грибы загорятся один за другим, споры отбросят врагов вокруг, герой подлечится, а в середине останется сундук. Нетронутый круг через шестнадцать секунд увядает.',
               tip: 'Заходи в круг, пока толпа далеко, и кружи внутри него' },
+  avalanche: { name: 'Лавина', map: 'pass', sprite: 'crag', ev: 'avalanche', hurt: 'avalanche',
+              text: 'Склон над перевалом гудит, и из снега вокруг поднимаются скалы. Через пару секунд сверху через всё поле катится стена снега. Под скалой она расступается, а всех на открытом снегу хоронит: врагов насмерть, тебя ранит и тащит вниз. Летуны и духи проносятся над ней.',
+              tip: 'Встань прямо под скалой, в светлую полосу, и жди. Рывок тоже проносит сквозь снег' },
   funnel:   { name: 'Воронка', map: 'dunes', sprite: 'ripple', ev: 'funnelup', hurt: 'funnel',
               text: 'Пески поют, и рядом открывается воронка. Она тянет к середине и глотает врагов целиком, а в самой середине жжёт и тебя.' },
 };
@@ -15854,7 +16036,7 @@ function damageList() {
 
 // «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
 // marked (and kept in the list even if it took little). Map events have names and pictures of their own
-const HURT_SRC = { herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
+const HURT_SRC = { avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -15862,6 +16044,7 @@ const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMI
 const HURT_TIP_SHARE = 0.3;
 const HURT_TIP = {
   herd: 'Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль',
+  avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
   meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
   cavein: 'Свод рушится в тёмный круг под трещинами: беги из него сразу',
   funnel: 'Воронка жжёт в самой середине: держись её края',
@@ -16436,7 +16619,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -16466,6 +16649,8 @@ const BANNERS = {
   caveup: ['Обвал! Беги из-под трещин', 'boss'],
   funnelup: ['Пески поют! Держись края воронки', 'boss'],
   blizzardend: ['Метель утихла', ''],
+  avalanche: ['Лавина! Встань под скалой', 'boss'],
+  avalend: ['Лавина сошла', ''],
   herd: ['Сумеречное стадо! Уйди с полосы', 'boss'],
   tide: ['Прилив! Трясина разливается', 'boss'],
   tideend: ['Вода спадает', ''],
@@ -16565,6 +16750,7 @@ function handleEvents() {
     else if (ev === 'fairyup') wantTip('fairy', 0.4);
     else if (ev === 'gulp') wantTip('gemeater', 0.4);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
+    else if (ev === 'avalanche') wantTip('avalanche', 0.5);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'raiseup') wantTip('necro', 0.6);

@@ -168,6 +168,17 @@ function createAudio() {
     tone(110, 160, dur * 0.8, 'sine', vol * 0.25, 0.2);
   }
 
+  // Лавина: a deep roar of snow, low-passed noise swelling and dying away
+  function roar(dur, vol, up = 0.3) {
+    if (!ctx || !on || !noise) return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; src.loop = true;
+    f.type = 'lowpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(220, t); f.frequency.linearRampToValueAtTime(760, t + dur * up); f.frequency.linearRampToValueAtTime(260, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
+  }
+
   // «Гололёд»: boots skidding on ice, a bright hiss that slides down as he slows
   function scrape(dur, vol) {
     if (!ctx || !on || !noise) return;
@@ -583,6 +594,10 @@ function createAudio() {
     tideend: [800, () => { tone(110, 196, 0.8, 'sine', 0.03); }],
     blizzard: [1500, () => howl(2.6, 0.12)],   // the wind rises on the pass
     blizzardend: [800, () => howl(1.4, 0.05)],
+    avalanche: [2000, () => { roar(2.4, 0.05, 0.9); tone(46, 40, 2.3, 'sawtooth', 0.03); tone(58, 50, 2, 'square', 0.012, 0.3); }],   // Лавина: the slope groans
+    avalgo: [1500, () => { roar(4, 0.15, 0.15); tone(62, 36, 2.6, 'sawtooth', 0.035); tone(90, 55, 1.4, 'square', 0.015, 0.1); }],   // and comes down roaring
+    avalhit: [400, () => { tone(120, 40, 0.35, 'square', 0.06); roar(0.6, 0.12, 0.1); }],   // buried for a moment: a thud in the snow
+    avalend: [800, () => roar(1.2, 0.03, 0.2)],
     rain:    [800, () => { tone(90, 40, 1.4, 'sawtooth', 0.03); tone(400, 120, 1.0, 'triangle', 0.02, 0.1); }],   // the sky rumbles: fire rain
     meteor:  [110, () => { tone(160, 40, 0.3, 'square', 0.025); tone(900, 150, 0.12, 'triangle', 0.012); }],
     gulp:    [90, () => { tone(260, 120, 0.09, 'square', 0.02); tone(1400, 2200, 0.05, 'triangle', 0.008, 0.04); }],   // Рудоед swallows a gem
@@ -679,7 +694,7 @@ function createAudio() {
   const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
-    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
+    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, avalhit: 450, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
   const mix = { level: 1, hushed: false };   // what the last small sound was played at (for the tests)

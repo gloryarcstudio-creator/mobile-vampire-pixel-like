@@ -2501,6 +2501,25 @@ function mkSnowRock(v) {
   if (v) PF.ellipse(p, 11, 5.8, 1.8, 0.8, R.snow.slice(3), { rim: false });
   return PF.outline(p, { color: '#2a3458' });
 }
+// Лавина: a crag standing out of the snow, snow on its peak and shoulders and drifted round its foot; the avalanche
+// parts round it. v: the second shape
+function mkCrag(v) {
+  const p = PF.create(20, 26);
+  const body = v ? [[2, 25], [3, 15], [5.5, 9], [8.5, 3.5], [11, 6], [13, 2], [16, 8.5], [18, 16], [18.5, 25]]
+                 : [[1.5, 25], [2.5, 17], [5, 10], [8.5, 4], [10.5, 1.5], [13, 5], [15.5, 8], [17.5, 15], [18.5, 25]];
+  PF.poly(p, body, R.stone, { vShade: 0.5 });
+  PF.poly(p, v ? [[11, 25], [11.5, 13], [13, 3], [16, 8.5], [18, 16], [18.5, 25]] : [[11, 25], [11.5, 12], [12.5, 4], [15.5, 8], [17.5, 15], [18.5, 25]],
+    R.stone.slice(0, 3), { rim: false, vShade: 0.3 });   // the side away from the light
+  PF.line(p, 6, 13, 8, 20, R.stone[0]); PF.line(p, 13.5, 14, 12.5, 21, R.stone[0]); PF.line(p, 5, 18, 6, 23, R.stone[1]);   // cracks
+  const cap = v ? [[6.5, 7.5], [8.5, 3.5], [10.5, 6], [13, 2], [15.5, 7.5], [13.5, 8], [11, 8], [9, 9]]
+                : [[6, 8], [8.5, 4], [10.5, 1.5], [13, 5], [15, 7.5], [12.5, 8.5], [10, 7.5], [8, 9]];
+  PF.poly(p, cap, R.snow.slice(2), { rim: false });
+  PF.ellipse(p, 4.6, 14.5, 2.4, 1, R.snow.slice(2), { rim: false });
+  PF.ellipse(p, 15.6, 16.5, 2.2, 1, R.snow.slice(2), { rim: false });
+  PF.ellipse(p, 10, 24.4, 9.5, 1.8, R.snow.slice(1), { rim: false });   // snow drifted round its foot
+  PF.px(p, v ? 13 : 10, v ? 3 : 2, '#ffffff'); PF.px(p, 4, 14, '#ffffff');
+  return PF.outline(p, { color: '#14243a' });
+}
 function mkPine() {
   const p = PF.create(17, 24);
   PF.box(p, 7, 18, 3, 5, R.wood, { r: 0.5 });
@@ -3713,6 +3732,7 @@ const SPRITES = {
   iceShard: { n: 1, make: mkIceShard },
   snowRock: { n: 2, make: mkSnowRock },
   pine:     { n: 1, make: mkPine },
+  crag:     { n: 2, make: f => mkCrag(f % 2) },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
   cinder:   { n: 4, make: mkCinder },
