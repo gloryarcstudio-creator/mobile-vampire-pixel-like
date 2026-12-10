@@ -1299,6 +1299,36 @@ function createRenderer(canvas) {
       } else rootArches(z, cx, cy, R, up, false);   // sprung: the far roots arch up behind whoever stands there
       l.globalAlpha = 1;
     }
+    // Каменный страж's cracks: the split runs out from the blow, its lip glowing while the roots are still to come; behind
+    // the front the roots burst up along it, lean this way and that, and sink back
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'rootline') continue;
+      const STEP = 6, crack = Math.min(z.len, z.t * z.speed), n = Math.floor(crack / STEP);
+      const ox = X(z.x), oy = Y(z.y), ex = X(z.x + z.dx * crack), ey = Y(z.y + z.dy * crack);
+      if (Math.max(ox, ex) < -20 || Math.min(ox, ex) > W + 20 || Math.max(oy, ey) < -10 || Math.min(oy, ey) > H + 30 || n < 1) continue;
+      const nx = -z.dy, ny = z.dx;
+      const pt = j => { const d = j * STEP, w = j ? Math.sin(j * 2.3 + z.seed * 17) * 1.4 : 0; return [Math.round(X(z.x + z.dx * d + nx * w)), Math.round(Y(z.y + z.dy * d + ny * w))]; };
+      l.globalAlpha = Math.max(0, Math.min(1, (z.life - z.t) / 0.35));
+      const lit = z.t < z.warn + z.len / z.speed ? 0.35 + 0.35 * Math.abs(Math.sin(s.t * 9)) : 0.2;
+      for (const [ink, lw, dy] of [['#1a1008', 3, 0], [`rgba(214,160,96,${lit.toFixed(3)})`, 1, 1.5]]) {
+        l.strokeStyle = ink; l.lineWidth = lw; l.beginPath();
+        for (let j = 0; j <= n; j++) { const [x, y] = pt(j); if (j) l.lineTo(x, y + dy); else l.moveTo(x, y + dy); }
+        l.stroke();
+      }
+      for (let j = 1; j <= n; j++) {
+        const u = (z.t - z.warn - j * STEP / z.speed) / z.up;
+        if (u <= 0 || u >= 1) continue;
+        const [bx, by] = pt(j), hgt = Math.round(Math.sin(Math.PI * Math.min(1, u * 1.4)) * (12 + (j % 3) * 4)), lean = (j % 2 ? 1 : -1) * hgt * 0.3;
+        if (u < 0.25) { l.fillStyle = '#5a4630'; l.fillRect(bx - 3, by - 1, 2, 1); l.fillRect(bx + 2, by - 2, 2, 1); }   // soil thrown up
+        for (const [pass, col] of [[1, '#1a1008'], [0, null]]) for (let k = 0; k < hgt; k++) {
+          const q = k / Math.max(1, hgt), x = Math.round(bx + lean * q * q), y = by - k, w = q < 0.3 ? 4 : q < 0.6 ? 3 : q < 0.85 ? 2 : 1;
+          l.fillStyle = col || (q < 0.4 ? '#40261a' : q < 0.75 ? '#64402a' : '#8c6040');
+          l.fillRect(x - 1 - pass, y - pass, w + pass * 2, 1 + pass);
+        }
+        if (j % 4 === 0 && hgt > 6) { l.fillStyle = '#3a8a48'; l.fillRect(Math.round(bx + lean * 0.3) + 2, by - Math.round(hgt * 0.55), 2, 1); }   // a leaf on a root
+      }
+      l.globalAlpha = 1;
+    }
 
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {

@@ -1833,6 +1833,28 @@ const META = {
     hp = m.hp; S.damageEnemy(g, m, 1, 0, 0, 0); const one = hp - m.hp;     // the lightest blow still gets through
     g.stats.crit = c; g.stats.might = mi; m.dead = true; return { two, one }; });
   check('Хрустальный страж выбивает трёх осколышей, каска рудокопа гасит единицу урона', shards === 3 && helm.two === 1 && helm.one === 1, JSON.stringify({ shards, ...helm }));
+  // Каменный страж: his slam sends three cracks out, one straight at the hero; the roots burst along them `warn` s
+  // behind the front and catch a hero who stayed on the crack (hurt 8, held 0.9 s), not one who stepped off it
+  const rootT = await game(() => {
+    const S = window.__sr, run = move => {
+      const g = createGame(5, {}), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.weapons.length = 0; g.nextBoss = g.nextElite = g.nextSwarm = 1e9;
+      const e = S.spawnEnemy(g, 'golem', h.x + 40, h.y); e.speed = 0;
+      let slamAt = null, caught = null, crack = 0, lines = 0, held = 0; const hp0 = h.hp;
+      for (let i = 0; i < 600; i++) {
+        S.stepGame(g, 1 / 60, move && slamAt !== null ? { x: 0, y: 1 } : { x: 0, y: 0 });
+        for (const v of g.events) { if (v === 'slam' && slamAt === null) slamAt = g.t; if (v === 'snared' && caught === null) caught = +(g.t - slamAt).toFixed(2); if (v === 'rootcrack') crack++; }
+        lines = Math.max(lines, g.hazards.filter(z => z.kind === 'rootline' && !z.dead).length); held = Math.max(held, h.snareT || 0);
+        g.events.length = 0;
+        if (slamAt !== null && g.t > slamAt + 1.6) break;
+      }
+      return { crack, lines, caught, lost: Math.round(hp0 - h.hp), held: +held.toFixed(2) };
+    };
+    return { still: run(false), off: run(true) };
+  });
+  check('Каменный страж: от удара бегут три трещины, корни хватают того, кто остался на трещине, и не трогают сошедшего',
+    rootT.still.crack === 1 && rootT.still.lines === 3 && rootT.still.caught > 0.7 && rootT.still.caught < 1 && rootT.still.lost === 8 && rootT.still.held === 0.9
+      && rootT.off.crack === 1 && rootT.off.caught === null && rootT.off.lost === 0, JSON.stringify(rootT));
   // Барханный скорпион: close up he rears his tail and marks the sand where the hero will be if he keeps going (under
   // him if he stands); the sting falls there after the windup and hurts harder than his bite. A hero who stepped off
   // the mark is not touched; one who walks on into it is.

@@ -440,6 +440,8 @@ function createAudio() {
     rootwarn:[400, () => { for (let i = 0; i < 4; i++) tone(320 + i * 60, 180, 0.05, 'square', 0.01, i * 0.18); }],   // soil cracking where the tips push up
     snared:  [300, () => { tone(220, 70, 0.18, 'sawtooth', 0.03); tone(900, 200, 0.08, 'square', 0.014, 0.02); }],   // the roots snap shut
     rootmiss:[300, () => { tone(260, 120, 0.15, 'triangle', 0.016); }],
+    // Каменный страж: the ground splits away from the blow, a run of dry cracks going off and a low groan of roots
+    rootcrack:[400, () => { for (let i = 0; i < 6; i++) tone(520 - i * 50, 160, 0.045, 'square', 0.011, 0.05 + i * 0.08); tone(70, 45, 0.7, 'sawtooth', 0.02, 0.45); }],
     unroot:  [300, () => { tone(180, 520, 0.12, 'sawtooth', 0.016); }],   // torn free
     wormwarn:[400, () => { tone(60, 110, 0.9, 'sawtooth', 0.035); tone(90, 70, 0.9, 'square', 0.015, 0.1); }],   // a rumble under the feet
     // Пороховая ночь: a charge goes off, a dry crack and a short thump; in the busy mix, as they come in chains

@@ -1114,6 +1114,16 @@ function guardianSlam(s, e, S) {
     if (L.kind === 'frost') s.hazards.push({ kind: 'frost', x, y, vx: 0, vy: 0, r: L.r, dmg: 0, t: 0, life: L.life, slow: L.slow });
     else s.hazards.push({ kind: 'ember', x, y, vx: 0, vy: 0, r: L.r, dmg: L.dmg, t: 0, life: L.life, seed: s.rng(), by: e.type });
   }
+  const RL = S.roots;
+  if (RL) {   // Каменный страж: cracks race out from the blow, one straight at the hero, and the roots burst along them
+    const a0 = Math.atan2(h.y - e.y, h.x - e.x);
+    for (let i = 0; i < RL.n; i++) {
+      const a = a0 + i / RL.n * Math.PI * 2;
+      s.hazards.push({ kind: 'rootline', x: e.x, y: e.y + CONFIG.bog.foot, vx: 0, vy: 0, dx: Math.cos(a), dy: Math.sin(a), r: RL.w, len: RL.len, speed: RL.speed,
+        warn: RL.warn, up: RL.up, dmg: RL.dmg, hold: RL.hold, t: 0, life: RL.warn + RL.len / RL.speed + RL.up, seed: (e.id * 0.618 + i * 0.371) % 1, by: e.type });
+    }
+    s.events.push('rootcrack');
+  }
   const U = S.raise;
   if (U) for (let i = 0; i < U.n; i++) {   // they climb out of the mire, and they do not get up a second time
     const a = s.rng() * Math.PI * 2, c = spawnEnemy(s, U.type, e.x + Math.cos(a) * S.r * 0.7, e.y + Math.sin(a) * S.r * 0.5);
@@ -1464,6 +1474,22 @@ function rootsStep(s, z) {
   addFx(s, { type: 'puff', x: z.x, y: z.y, r: 8, t: 0, life: 0.45 });
 }
 
+// a Каменный страж's crack: its front runs out at `speed`; `warn` s behind it the roots burst and stand `up` s. The hero's
+// feet on the burst stretch (within `r` across it): hurt and held, once a crack. A dash slips through, as with the ring
+function rootlineStep(s, z) {
+  const h = s.hero;
+  if (z.hit || z.t < z.warn) return;
+  const front = Math.min(z.len, (z.t - z.warn) * z.speed), back = Math.max(0, (z.t - z.warn - z.up) * z.speed);
+  if (front <= back) return;
+  const px = h.x - z.x, py = h.y + CONFIG.bog.foot - z.y, along = px * z.dx + py * z.dy, across = Math.abs(py * z.dx - px * z.dy);
+  if (along < back - 2 || along > front + 2 || across >= z.r + h.r * 0.5 || h.dashT > 0) return;
+  z.hit = true;
+  h.snareT = Math.max(h.snareT || 0, z.hold); h.pullT = 0;
+  if (h.iframes <= 0) hurtHero(s, z.dmg, z.by, z.x, z.y);
+  addFx(s, { type: 'puff', x: h.x, y: h.y + 6, r: 7, t: 0, life: 0.45 });
+  s.events.push('snared');
+}
+
 // Огненная саламандра: near the hero it swings round him in an arc (a point running ahead along a flattened ring is
 // what it chases), dropping a small flame every `every` s behind it; then it runs in to bite. Returns its velocity
 function salamanderAct(s, e, dt, dx, dy, d, spd) {
@@ -1804,6 +1830,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
+    if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;

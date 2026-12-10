@@ -630,7 +630,10 @@ const ENEMIES = {
   // guardians: every few seconds near the hero they raise their fists and slam the ground (`slam`):
   // a telegraphed ring that hurts whoever stays inside; each guardian leaves something of its land behind
   golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
-              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffd27a' } },
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffd27a',
+                      // the forest's own: `n` cracks race out (one at the hero) at `speed`; `warn` s behind each crack's front
+                      // the roots burst from it and stand `up` s; whoever they catch is hurt `dmg` and held `hold` s, as by a Корнехват
+                      roots: { n: 3, len: 120, speed: 150, warn: 0.6, up: 0.5, w: 5, dmg: 8, hold: 0.9 } } },
   icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#b9efff', leave: { kind: 'frost', n: 4, r: 13, life: 5, slow: 0.55 } } },
   ashgolem: { name: 'Пепельный исполин', sprite: 'ashgolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
@@ -674,7 +677,7 @@ const LORE = {
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
   yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
-  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. Роняет сундук.',
+  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. От удара по земле бегут три трещины, одна прямо к тебе, и из них рвутся корни: сойди с трещины, а схватили — вырвись рывком. Роняет сундук.',
   icegolem: 'Страж перевала, обросший льдом. Его удар оземь оставляет вокруг наледь. Приходит раз в три минуты и тоже роняет сундук.',
   cinder: 'Тлеющий комок угля с огоньком на макушке. Медленный, но в пустоши их всегда много.',
   beetle: 'Шустрый жук с раскалённым панцирем. Умирая, оставляет тлеющее пятно: в нём жжёт.',

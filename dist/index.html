@@ -1306,7 +1306,10 @@ const ENEMIES = {
   // guardians: every few seconds near the hero they raise their fists and slam the ground (`slam`):
   // a telegraphed ring that hurts whoever stays inside; each guardian leaves something of its land behind
   golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
-              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffd27a' } },
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffd27a',
+                      // the forest's own: `n` cracks race out (one at the hero) at `speed`; `warn` s behind each crack's front
+                      // the roots burst from it and stand `up` s; whoever they catch is hurt `dmg` and held `hold` s, as by a Корнехват
+                      roots: { n: 3, len: 120, speed: 150, warn: 0.6, up: 0.5, w: 5, dmg: 8, hold: 0.9 } } },
   icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
               slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#b9efff', leave: { kind: 'frost', n: 4, r: 13, life: 5, slow: 0.55 } } },
   ashgolem: { name: 'Пепельный исполин', sprite: 'ashgolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
@@ -1350,7 +1353,7 @@ const LORE = {
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
   yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
-  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. Роняет сундук.',
+  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. От удара по земле бегут три трещины, одна прямо к тебе, и из них рвутся корни: сойди с трещины, а схватили — вырвись рывком. Роняет сундук.',
   icegolem: 'Страж перевала, обросший льдом. Его удар оземь оставляет вокруг наледь. Приходит раз в три минуты и тоже роняет сундук.',
   cinder: 'Тлеющий комок угля с огоньком на макушке. Медленный, но в пустоши их всегда много.',
   beetle: 'Шустрый жук с раскалённым панцирем. Умирая, оставляет тлеющее пятно: в нём жжёт.',
@@ -6557,6 +6560,16 @@ function guardianSlam(s, e, S) {
     if (L.kind === 'frost') s.hazards.push({ kind: 'frost', x, y, vx: 0, vy: 0, r: L.r, dmg: 0, t: 0, life: L.life, slow: L.slow });
     else s.hazards.push({ kind: 'ember', x, y, vx: 0, vy: 0, r: L.r, dmg: L.dmg, t: 0, life: L.life, seed: s.rng(), by: e.type });
   }
+  const RL = S.roots;
+  if (RL) {   // Каменный страж: cracks race out from the blow, one straight at the hero, and the roots burst along them
+    const a0 = Math.atan2(h.y - e.y, h.x - e.x);
+    for (let i = 0; i < RL.n; i++) {
+      const a = a0 + i / RL.n * Math.PI * 2;
+      s.hazards.push({ kind: 'rootline', x: e.x, y: e.y + CONFIG.bog.foot, vx: 0, vy: 0, dx: Math.cos(a), dy: Math.sin(a), r: RL.w, len: RL.len, speed: RL.speed,
+        warn: RL.warn, up: RL.up, dmg: RL.dmg, hold: RL.hold, t: 0, life: RL.warn + RL.len / RL.speed + RL.up, seed: (e.id * 0.618 + i * 0.371) % 1, by: e.type });
+    }
+    s.events.push('rootcrack');
+  }
   const U = S.raise;
   if (U) for (let i = 0; i < U.n; i++) {   // they climb out of the mire, and they do not get up a second time
     const a = s.rng() * Math.PI * 2, c = spawnEnemy(s, U.type, e.x + Math.cos(a) * S.r * 0.7, e.y + Math.sin(a) * S.r * 0.5);
@@ -6907,6 +6920,22 @@ function rootsStep(s, z) {
   addFx(s, { type: 'puff', x: z.x, y: z.y, r: 8, t: 0, life: 0.45 });
 }
 
+// a Каменный страж's crack: its front runs out at `speed`; `warn` s behind it the roots burst and stand `up` s. The hero's
+// feet on the burst stretch (within `r` across it): hurt and held, once a crack. A dash slips through, as with the ring
+function rootlineStep(s, z) {
+  const h = s.hero;
+  if (z.hit || z.t < z.warn) return;
+  const front = Math.min(z.len, (z.t - z.warn) * z.speed), back = Math.max(0, (z.t - z.warn - z.up) * z.speed);
+  if (front <= back) return;
+  const px = h.x - z.x, py = h.y + CONFIG.bog.foot - z.y, along = px * z.dx + py * z.dy, across = Math.abs(py * z.dx - px * z.dy);
+  if (along < back - 2 || along > front + 2 || across >= z.r + h.r * 0.5 || h.dashT > 0) return;
+  z.hit = true;
+  h.snareT = Math.max(h.snareT || 0, z.hold); h.pullT = 0;
+  if (h.iframes <= 0) hurtHero(s, z.dmg, z.by, z.x, z.y);
+  addFx(s, { type: 'puff', x: h.x, y: h.y + 6, r: 7, t: 0, life: 0.45 });
+  s.events.push('snared');
+}
+
 // Огненная саламандра: near the hero it swings round him in an arc (a point running ahead along a flattened ring is
 // what it chases), dropping a small flame every `every` s behind it; then it runs in to bite. Returns its velocity
 function salamanderAct(s, e, dt, dx, dy, d, spd) {
@@ -7247,6 +7276,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
+    if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
@@ -10554,6 +10584,36 @@ function createRenderer(canvas) {
       } else rootArches(z, cx, cy, R, up, false);   // sprung: the far roots arch up behind whoever stands there
       l.globalAlpha = 1;
     }
+    // Каменный страж's cracks: the split runs out from the blow, its lip glowing while the roots are still to come; behind
+    // the front the roots burst up along it, lean this way and that, and sink back
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'rootline') continue;
+      const STEP = 6, crack = Math.min(z.len, z.t * z.speed), n = Math.floor(crack / STEP);
+      const ox = X(z.x), oy = Y(z.y), ex = X(z.x + z.dx * crack), ey = Y(z.y + z.dy * crack);
+      if (Math.max(ox, ex) < -20 || Math.min(ox, ex) > W + 20 || Math.max(oy, ey) < -10 || Math.min(oy, ey) > H + 30 || n < 1) continue;
+      const nx = -z.dy, ny = z.dx;
+      const pt = j => { const d = j * STEP, w = j ? Math.sin(j * 2.3 + z.seed * 17) * 1.4 : 0; return [Math.round(X(z.x + z.dx * d + nx * w)), Math.round(Y(z.y + z.dy * d + ny * w))]; };
+      l.globalAlpha = Math.max(0, Math.min(1, (z.life - z.t) / 0.35));
+      const lit = z.t < z.warn + z.len / z.speed ? 0.35 + 0.35 * Math.abs(Math.sin(s.t * 9)) : 0.2;
+      for (const [ink, lw, dy] of [['#1a1008', 3, 0], [`rgba(214,160,96,${lit.toFixed(3)})`, 1, 1.5]]) {
+        l.strokeStyle = ink; l.lineWidth = lw; l.beginPath();
+        for (let j = 0; j <= n; j++) { const [x, y] = pt(j); if (j) l.lineTo(x, y + dy); else l.moveTo(x, y + dy); }
+        l.stroke();
+      }
+      for (let j = 1; j <= n; j++) {
+        const u = (z.t - z.warn - j * STEP / z.speed) / z.up;
+        if (u <= 0 || u >= 1) continue;
+        const [bx, by] = pt(j), hgt = Math.round(Math.sin(Math.PI * Math.min(1, u * 1.4)) * (12 + (j % 3) * 4)), lean = (j % 2 ? 1 : -1) * hgt * 0.3;
+        if (u < 0.25) { l.fillStyle = '#5a4630'; l.fillRect(bx - 3, by - 1, 2, 1); l.fillRect(bx + 2, by - 2, 2, 1); }   // soil thrown up
+        for (const [pass, col] of [[1, '#1a1008'], [0, null]]) for (let k = 0; k < hgt; k++) {
+          const q = k / Math.max(1, hgt), x = Math.round(bx + lean * q * q), y = by - k, w = q < 0.3 ? 4 : q < 0.6 ? 3 : q < 0.85 ? 2 : 1;
+          l.fillStyle = col || (q < 0.4 ? '#40261a' : q < 0.75 ? '#64402a' : '#8c6040');
+          l.fillRect(x - 1 - pass, y - pass, w + pass * 2, 1 + pass);
+        }
+        if (j % 4 === 0 && hgt > 6) { l.fillStyle = '#3a8a48'; l.fillRect(Math.round(bx + lean * 0.3) + 2, by - Math.round(hgt * 0.55), 2, 1); }   // a leaf on a root
+      }
+      l.globalAlpha = 1;
+    }
 
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
@@ -12622,6 +12682,8 @@ function createAudio() {
     rootwarn:[400, () => { for (let i = 0; i < 4; i++) tone(320 + i * 60, 180, 0.05, 'square', 0.01, i * 0.18); }],   // soil cracking where the tips push up
     snared:  [300, () => { tone(220, 70, 0.18, 'sawtooth', 0.03); tone(900, 200, 0.08, 'square', 0.014, 0.02); }],   // the roots snap shut
     rootmiss:[300, () => { tone(260, 120, 0.15, 'triangle', 0.016); }],
+    // Каменный страж: the ground splits away from the blow, a run of dry cracks going off and a low groan of roots
+    rootcrack:[400, () => { for (let i = 0; i < 6; i++) tone(520 - i * 50, 160, 0.045, 'square', 0.011, 0.05 + i * 0.08); tone(70, 45, 0.7, 'sawtooth', 0.02, 0.45); }],
     unroot:  [300, () => { tone(180, 520, 0.12, 'sawtooth', 0.016); }],   // torn free
     wormwarn:[400, () => { tone(60, 110, 0.9, 'sawtooth', 0.035); tone(90, 70, 0.9, 'square', 0.015, 0.1); }],   // a rumble under the feet
     // Пороховая ночь: a charge goes off, a dry crack and a short thump; in the busy mix, as they come in chains
@@ -14569,6 +14631,7 @@ const HURT_TIP = {
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
+  golem: 'От удара Каменного стража по земле бегут трещины, одна прямо к тебе. Сойди с неё, пока не вырвались корни, а схватили, вырвись рывком',
   salamander: 'Саламандра оставляет огненный след, пока бежит вокруг тебя. Не пересекай его: подожди, пока огоньки погаснут, или выйди там, где они уже гаснут',
   hedgehog: 'Ёж, которого задели, сворачивается и стреляет иглами во все стороны: пока он клубок, отойди',
   worm: 'Червь выныривает там, где загорелись трещины: отойди и бей, пока он наверху',
