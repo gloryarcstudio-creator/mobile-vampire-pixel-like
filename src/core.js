@@ -33,7 +33,7 @@ function createGame(seed, opts = {}) {
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0,   // breakable lanterns, Ледяная печать, Боевой барабан
-    trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0,   // Странствующий торговец
+    trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
@@ -135,6 +135,7 @@ function recalcStats(s) {
   for (const id of s.omens) { const o = OMENS[id]; if (o.mods) for (const k in o.mods) st[k] += o.mods[k]; omenHp *= o.hpMul || 1; }
   if (hasOmen(s, 'wrath')) { const W = CONFIG.omen.wrath; st.might += Math.min(W.cap, Math.floor(s.kills / W.per) * W.step); }
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
+  st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
   st.cd = Math.max(0.4, st.cd);
   s.stats = st;
@@ -3059,8 +3060,15 @@ function traderLeaves(s) {
   s.trader = null; s.shop = null; s.traderT = s.t + CONFIG.trader.every;
 }
 function openShop(s) {
-  s.shop = { wares: Object.keys(CONFIG.trader.wares), sold: [] };
+  s.shop = { wares: traderWares(s.bogSeed, s.trader ? s.trader.n : s.traderN), sold: [] };
   s.events.push('shop');
+}
+// what he brings this visit: the potion, and `offer` − 1 of the other wares, picked by the run's bog hash and the
+// visit's number (no rng, so bot runs stay the same), shown in the order of the list
+function traderWares(seed, n) {
+  const all = Object.keys(CONFIG.trader.wares), rest = all.slice(1);
+  const pick = rest.map((id, k) => [bogHash(seed, 600 + n, k), id]).sort((a, b) => a[0] - b[0]).slice(0, CONFIG.trader.offer - 1).map(p => p[1]);
+  return all.filter((id, k) => k === 0 || pick.includes(id));
 }
 const warePrice = (s, id) => { const w = CONFIG.trader.wares[id]; return Math.round(w.base + w.perMin * s.t / 60); };
 // buys one ware with this run's gold; false when there is no shop, it is sold out or the purse is short
@@ -3077,6 +3085,8 @@ function buyWare(s, id) {
     for (const g of s.gems) { g.mag = true; g.age = 0; }
     for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
   }
+  else if (id === 'whet') { s.whets++; recalcStats(s); }   // Точильный камень: damage up to the end of the run
+  else if (id === 'casket') s.pickups.push({ kind: 'chest', x: h.x + 4, y: h.y + 3 });   // Запертый ларец: at his feet, opened as the shop closes
   s.events.push('buy');
   return true;
 }
@@ -3565,7 +3575,7 @@ function loadRun(json) {
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
-  s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0;
+  s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;

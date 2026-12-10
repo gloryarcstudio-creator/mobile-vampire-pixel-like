@@ -315,6 +315,18 @@ h2.dead{color:var(--red)}
   .card,.cards.four .card{grid-template-columns:36px minmax(0,1fr) auto;column-gap:10px;row-gap:4px;padding:10px}
   .card img,.cards.four .card img{grid-row:1;width:36px;height:36px;padding:4px}
   .card .ctext,.card .chint,.card .cnow{grid-column:1/4}
+  /* the merchant's wares sit closer, the names on one line, so his four wares and «Уйти» fit an iPhone SE unscrolled */
+  #wares{gap:8px}
+  .card.ware{padding:8px 10px;row-gap:3px}
+  .ware .cname{font-size:15px;line-height:1.15}
+  .ware .ctext{font-size:14px;line-height:1.3}
+  .ware .cnow{font-size:12px}
+  #shopSub{font-size:14px;line-height:1.35;margin-bottom:10px}
+}
+@media (orientation:portrait) and (max-height:600px){
+  #overlay:has(#wares){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  .panel.choice:has(#wares){padding:16px 12px 12px}
+  .card.ware{padding:7px 10px}
 }
 /* a phone turned sideways (a short landscape screen): the cards stand side by side in one row, the name beside the
    picture with its badge under it and the text across the card, so three or four cards and the reroll row are in sight
@@ -779,7 +791,10 @@ const CONFIG = {
       tome:   { name: 'Свиток знаний',  icon: 'iBook',   text: 'Сразу новый уровень', base: 40, perMin: 6 },
       dice:   { name: 'Кость удачи',    icon: 'iDice',   text: '+1 переброс и +1 изгнание карточек', base: 30, perMin: 0 },
       dust:   { name: 'Звёздная пыль',  icon: 'iMagnet', text: 'Все кристаллы и монеты летят к тебе', base: 15, perMin: 1 },
-    } },
+      whet:   { name: 'Точильный камень', icon: 'iWhet', text: 'Урон +6% до конца забега', base: 30, perMin: 5, per: 0.06 },   // stacks visit after visit
+      casket: { name: 'Запертый ларец', icon: 'iCasket', text: 'Сундук у твоих ног: улучшение или эволюция', base: 40, perMin: 7 },
+    },
+    offer: 4 },   // wares a visit: the potion always, and `offer` − 1 of the rest, a different set each visit
   // Знамения (OMENS): at these times the sky gives a sign, and of `offer` omens the hero keeps one to the end of the run
   omen: { at: [300, 600], offer: 3, early: 90,          // Звездочёт: one more at `early`, and one more omen to pick from
           reap: { every: 20, dmg: 30, r: 28 },          // Жатва: every 20th foe down bursts and hurts all round it
@@ -3547,6 +3562,20 @@ const ICON_MAKERS = {
     PF.box(p, 1, 6, 10, 10, R.bone, { r: 1, flat: 0.75, dither: 0 }); PF.line(p, 2, 15, 10, 15, R.bone[1]); PF.line(p, 10, 7, 10, 15, R.bone[1]);
     for (const [x, y] of [[3, 8], [8, 8], [5.5, 10.5], [3, 13], [8, 13]]) PF.px(p, x, y, R.red[1]);
     PF.px(p, 2, 7, '#ffffff'); },
+  // Точильный камень from the merchant: a grey whetstone with a blade drawn along it and sparks off the edge
+  iWhet: p => { PF.box(p, 1.5, 10.5, 13, 4.5, R.stone, { r: 1, flat: 0.55 });
+    PF.line(p, 2.5, 11, 13.5, 11, R.stone[4]); PF.line(p, 2.5, 14.5, 13.5, 14.5, R.stone[1]);
+    PF.poly(p, [[4, 10.2], [11.6, 3.6], [12.8, 4.8], [5.2, 11]], R.steel, { sideShade: -0.6, rim: false });
+    PF.line(p, 4.6, 10, 11.8, 3.9, R.steel[4]);
+    PF.line(p, 10.8, 3, 13.6, 5.8, R.gold[2]); PF.px(p, 10.8, 3, R.gold[3]);
+    PF.line(p, 13, 3.4, 14.8, 1.6, R.leather[2]); PF.px(p, 15, 1.2, R.gold[2]);
+    for (const [x, y, c] of [[2.2, 8.6, '#ffffff'], [1.2, 7.4, R.gold[3]], [3.2, 7, R.gold[2]], [0.8, 9.6, R.gold[2]]]) PF.px(p, x, y, c); },
+  // Запертый ларец: a small iron-bound chest with a gold padlock
+  iCasket: p => { PF.box(p, 1.5, 7.5, 13, 7, R.wood, { r: 1 }); PF.box(p, 1.5, 3, 13, 5, R.wood, { r: 2 });
+    for (const x of [3.5, 12.5]) PF.box(p, x - 0.9, 3, 1.9, 11.5, R.steel, { r: 0.4 });
+    PF.line(p, 2.5, 7.5, 13.5, 7.5, R.wood[0]);
+    PF.ellipse(p, 8, 7.2, 1.9, 2, R.gold, { rim: false }); PF.ellipse(p, 8, 7.4, 0.9, 1.1, R.wood.slice(1, 2), { rim: false });
+    PF.box(p, 6, 8, 4, 3.6, R.gold, { r: 0.6 }); PF.px(p, 8, 9.4, R.wood[0]); PF.px(p, 8, 10.4, R.wood[0]); PF.px(p, 6.6, 8.4, R.gold[4] || '#fff3c0'); },
   iSeal: p => { for (let a = 0; a < 8; a++) PF.ellipse(p, 8 + Math.cos(a * 0.785) * 5.6, 8.5 + Math.sin(a * 0.785) * 5.6, 1.8, 1.8, R.red, { rim: false });
     PF.ellipse(p, 8, 8.5, 6, 6, R.red, { bias: 0.4 }); PF.ellipse(p, 8, 8.5, 3.8, 3.8, R.red.slice(0, 3), { flat: 0.6, rim: false });
     PF.line(p, 5.5, 6, 10.5, 11, R.gold[2]); PF.line(p, 10.5, 6, 5.5, 11, R.gold[2]); PF.px(p, 8, 8.5, R.gold[3]); PF.px(p, 5, 4, R.red[4] || '#ffb0a0'); },
@@ -5448,7 +5477,7 @@ function createGame(seed, opts = {}) {
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0,   // breakable lanterns, Ледяная печать, Боевой барабан
-    trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0,   // Странствующий торговец
+    trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
@@ -5550,6 +5579,7 @@ function recalcStats(s) {
   for (const id of s.omens) { const o = OMENS[id]; if (o.mods) for (const k in o.mods) st[k] += o.mods[k]; omenHp *= o.hpMul || 1; }
   if (hasOmen(s, 'wrath')) { const W = CONFIG.omen.wrath; st.might += Math.min(W.cap, Math.floor(s.kills / W.per) * W.step); }
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
+  st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
   st.cd = Math.max(0.4, st.cd);
   s.stats = st;
@@ -8474,8 +8504,15 @@ function traderLeaves(s) {
   s.trader = null; s.shop = null; s.traderT = s.t + CONFIG.trader.every;
 }
 function openShop(s) {
-  s.shop = { wares: Object.keys(CONFIG.trader.wares), sold: [] };
+  s.shop = { wares: traderWares(s.bogSeed, s.trader ? s.trader.n : s.traderN), sold: [] };
   s.events.push('shop');
+}
+// what he brings this visit: the potion, and `offer` − 1 of the other wares, picked by the run's bog hash and the
+// visit's number (no rng, so bot runs stay the same), shown in the order of the list
+function traderWares(seed, n) {
+  const all = Object.keys(CONFIG.trader.wares), rest = all.slice(1);
+  const pick = rest.map((id, k) => [bogHash(seed, 600 + n, k), id]).sort((a, b) => a[0] - b[0]).slice(0, CONFIG.trader.offer - 1).map(p => p[1]);
+  return all.filter((id, k) => k === 0 || pick.includes(id));
 }
 const warePrice = (s, id) => { const w = CONFIG.trader.wares[id]; return Math.round(w.base + w.perMin * s.t / 60); };
 // buys one ware with this run's gold; false when there is no shop, it is sold out or the purse is short
@@ -8492,6 +8529,8 @@ function buyWare(s, id) {
     for (const g of s.gems) { g.mag = true; g.age = 0; }
     for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
   }
+  else if (id === 'whet') { s.whets++; recalcStats(s); }   // Точильный камень: damage up to the end of the run
+  else if (id === 'casket') s.pickups.push({ kind: 'chest', x: h.x + 4, y: h.y + 3 });   // Запертый ларец: at his feet, opened as the shop closes
   s.events.push('buy');
   return true;
 }
@@ -8980,7 +9019,7 @@ function loadRun(json) {
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
-  s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0;
+  s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
@@ -14332,6 +14371,13 @@ function chestScene(evoIcon, done) {
 }
 
 // Странствующий торговец: the run waits while his wares are open; gold spent here never reaches the purse
+// Точильный камень: what one more stone makes of this hero's damage, counted like an item card's «было → станет»
+function whetLine() {
+  const t = { ...game, whets: (game.whets || 0) + 1, hero: { ...game.hero } };
+  recalcStats(t);
+  const row = CARD_STAT.might;
+  return `<span class="cnow">${row[0]} ${row[1](game.stats)} → <b>${row[1](t.stats)}</b></span>`;
+}
 function showShop() {
   mode = 'shop';
   input.reset();
@@ -14352,7 +14398,7 @@ function showShop() {
         <img src="${icon(w.icon)}" alt="">
         <span class="cname">${w.name}</span>
         <span class="badge price${short ? ' short' : ''}">${sold ? 'Куплено' : `<img src="${icon('iCoin')}" alt="">${price}`}</span>
-        <span class="ctext">${w.text}</span>
+        <span class="ctext">${w.text}</span>${id === 'whet' && !sold ? whetLine() : ''}
       </button>`;
     }).join('');
     const cards = [...document.querySelectorAll('.ware')];

@@ -1192,6 +1192,13 @@ function chestScene(evoIcon, done) {
 }
 
 // Странствующий торговец: the run waits while his wares are open; gold spent here never reaches the purse
+// Точильный камень: what one more stone makes of this hero's damage, counted like an item card's «было → станет»
+function whetLine() {
+  const t = { ...game, whets: (game.whets || 0) + 1, hero: { ...game.hero } };
+  recalcStats(t);
+  const row = CARD_STAT.might;
+  return `<span class="cnow">${row[0]} ${row[1](game.stats)} → <b>${row[1](t.stats)}</b></span>`;
+}
 function showShop() {
   mode = 'shop';
   input.reset();
@@ -1212,7 +1219,7 @@ function showShop() {
         <img src="${icon(w.icon)}" alt="">
         <span class="cname">${w.name}</span>
         <span class="badge price${short ? ' short' : ''}">${sold ? 'Куплено' : `<img src="${icon('iCoin')}" alt="">${price}`}</span>
-        <span class="ctext">${w.text}</span>
+        <span class="ctext">${w.text}</span>${id === 'whet' && !sold ? whetLine() : ''}
       </button>`;
     }).join('');
     const cards = [...document.querySelectorAll('.ware')];

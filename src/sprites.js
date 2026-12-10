@@ -1725,6 +1725,20 @@ const ICON_MAKERS = {
     PF.box(p, 1, 6, 10, 10, R.bone, { r: 1, flat: 0.75, dither: 0 }); PF.line(p, 2, 15, 10, 15, R.bone[1]); PF.line(p, 10, 7, 10, 15, R.bone[1]);
     for (const [x, y] of [[3, 8], [8, 8], [5.5, 10.5], [3, 13], [8, 13]]) PF.px(p, x, y, R.red[1]);
     PF.px(p, 2, 7, '#ffffff'); },
+  // Точильный камень from the merchant: a grey whetstone with a blade drawn along it and sparks off the edge
+  iWhet: p => { PF.box(p, 1.5, 10.5, 13, 4.5, R.stone, { r: 1, flat: 0.55 });
+    PF.line(p, 2.5, 11, 13.5, 11, R.stone[4]); PF.line(p, 2.5, 14.5, 13.5, 14.5, R.stone[1]);
+    PF.poly(p, [[4, 10.2], [11.6, 3.6], [12.8, 4.8], [5.2, 11]], R.steel, { sideShade: -0.6, rim: false });
+    PF.line(p, 4.6, 10, 11.8, 3.9, R.steel[4]);
+    PF.line(p, 10.8, 3, 13.6, 5.8, R.gold[2]); PF.px(p, 10.8, 3, R.gold[3]);
+    PF.line(p, 13, 3.4, 14.8, 1.6, R.leather[2]); PF.px(p, 15, 1.2, R.gold[2]);
+    for (const [x, y, c] of [[2.2, 8.6, '#ffffff'], [1.2, 7.4, R.gold[3]], [3.2, 7, R.gold[2]], [0.8, 9.6, R.gold[2]]]) PF.px(p, x, y, c); },
+  // Запертый ларец: a small iron-bound chest with a gold padlock
+  iCasket: p => { PF.box(p, 1.5, 7.5, 13, 7, R.wood, { r: 1 }); PF.box(p, 1.5, 3, 13, 5, R.wood, { r: 2 });
+    for (const x of [3.5, 12.5]) PF.box(p, x - 0.9, 3, 1.9, 11.5, R.steel, { r: 0.4 });
+    PF.line(p, 2.5, 7.5, 13.5, 7.5, R.wood[0]);
+    PF.ellipse(p, 8, 7.2, 1.9, 2, R.gold, { rim: false }); PF.ellipse(p, 8, 7.4, 0.9, 1.1, R.wood.slice(1, 2), { rim: false });
+    PF.box(p, 6, 8, 4, 3.6, R.gold, { r: 0.6 }); PF.px(p, 8, 9.4, R.wood[0]); PF.px(p, 8, 10.4, R.wood[0]); PF.px(p, 6.6, 8.4, R.gold[4] || '#fff3c0'); },
   iSeal: p => { for (let a = 0; a < 8; a++) PF.ellipse(p, 8 + Math.cos(a * 0.785) * 5.6, 8.5 + Math.sin(a * 0.785) * 5.6, 1.8, 1.8, R.red, { rim: false });
     PF.ellipse(p, 8, 8.5, 6, 6, R.red, { bias: 0.4 }); PF.ellipse(p, 8, 8.5, 3.8, 3.8, R.red.slice(0, 3), { flat: 0.6, rim: false });
     PF.line(p, 5.5, 6, 10.5, 11, R.gold[2]); PF.line(p, 10.5, 6, 5.5, 11, R.gold[2]); PF.px(p, 8, 8.5, R.gold[3]); PF.px(p, 5, 4, R.red[4] || '#ffb0a0'); },

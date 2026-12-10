@@ -114,7 +114,10 @@ const CONFIG = {
       tome:   { name: 'Свиток знаний',  icon: 'iBook',   text: 'Сразу новый уровень', base: 40, perMin: 6 },
       dice:   { name: 'Кость удачи',    icon: 'iDice',   text: '+1 переброс и +1 изгнание карточек', base: 30, perMin: 0 },
       dust:   { name: 'Звёздная пыль',  icon: 'iMagnet', text: 'Все кристаллы и монеты летят к тебе', base: 15, perMin: 1 },
-    } },
+      whet:   { name: 'Точильный камень', icon: 'iWhet', text: 'Урон +6% до конца забега', base: 30, perMin: 5, per: 0.06 },   // stacks visit after visit
+      casket: { name: 'Запертый ларец', icon: 'iCasket', text: 'Сундук у твоих ног: улучшение или эволюция', base: 40, perMin: 7 },
+    },
+    offer: 4 },   // wares a visit: the potion always, and `offer` − 1 of the rest, a different set each visit
   // Знамения (OMENS): at these times the sky gives a sign, and of `offer` omens the hero keeps one to the end of the run
   omen: { at: [300, 600], offer: 3, early: 90,          // Звездочёт: one more at `early`, and one more omen to pick from
           reap: { every: 20, dmg: 30, r: 28 },          // Жатва: every 20th foe down bursts and hurts all round it

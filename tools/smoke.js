@@ -1713,6 +1713,18 @@ const META = {
   const t0 = await game(() => window.__sr.game.t);
   await wait(300);
   const paused = await game(t0 => window.__sr.game.t === t0, t0);
+  // the four wares and «Уйти» fit an iPhone SE unscrolled, the whetstone shows what it makes of the damage
+  let seFit = null;
+  if (shopOpen) {
+    await game(() => { window.__sr.game.shop.wares = ['potion', 'tome', 'whet', 'casket']; showShop(); });
+    await p.setViewportSize({ width: 320, height: 568 }); await wait(250);
+    seFit = await game(() => { const pn = document.querySelector('.panel').getBoundingClientRect(), lb = document.getElementById('leaveBtn').getBoundingClientRect(), ov = document.getElementById('overlay');
+      const names = [...document.querySelectorAll('.ware .cname')].map(n => Math.round(n.getBoundingClientRect().height));
+      return { bottom: Math.round(pn.bottom), leave: Math.round(lb.bottom), vh: innerHeight, scroll: ov.scrollHeight - ov.clientHeight, names, line: (document.querySelector('.ware[data-id="whet"] .cnow') || {}).textContent || '' }; });
+    await p.setViewportSize({ width: 390, height: 664 }); await wait(400);
+  }
+  check('лавка торговца на iPhone SE видна целиком, у точильного камня строка «Урон было → станет»', seFit && seFit.bottom <= seFit.vh && seFit.leave <= seFit.vh && seFit.scroll <= 0
+    && /^Урон .+ → .+%$/.test(seFit.line), JSON.stringify(seFit));
   const price = await game(() => window.__sr.warePrice(window.__sr.game, 'potion')), gold0 = await game(() => window.__sr.game.gold);   // coins picked up on the way count too
   if (shopOpen) { await p.tap('.ware[data-id="potion"]'); await wait(250); }
   const bought = await game(() => { const g = window.__sr.game; return { gold: g.gold, sold: g.shop ? g.shop.sold.join() : '', buys: g.traderBuys }; });
@@ -1722,6 +1734,28 @@ const META = {
   await clearCards();   // a bought Свиток знаний leaves level-up cards behind
   check('торговец: лавка на паузе, покупка за золото забега, уходит', shopOpen && paused && bought.gold === gold0 - price && bought.sold === 'potion' && gone,
     JSON.stringify({ shopOpen, paused, price, gold0, ...bought, gone }));
+
+  // the merchant's wares: the potion and three of the other five, a different set each visit; Точильный камень adds 6% damage
+  // to the end of the run, one a visit, and stacks over visits; Запертый ларец sets a chest at his feet, opened once he leaves
+  const wareT = await game(() => {
+    const S = window.__sr, g = createGame(9, {}), h = g.hero, sets = [], seen = new Set();
+    for (let n = 1; n <= 8; n++) { const w = traderWares(g.bogSeed, n); sets.push(w.join()); w.forEach(x => seen.add(x)); }
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.gold = 1000; g.trader = { x: h.x + 30, y: h.y, age: 0, charge: 0, n: 1 };
+    const m0 = g.stats.might;
+    g.shop = { wares: ['potion', 'whet', 'casket', 'tome'], sold: [] };
+    const p1 = S.warePrice(g, 'whet'), b1 = S.buyWare(g, 'whet'), b2 = S.buyWare(g, 'whet'), m1 = g.stats.might, spent = 1000 - g.gold;
+    g.shop = { wares: ['potion', 'whet', 'casket', 'tome'], sold: [] };
+    S.buyWare(g, 'whet'); const m2 = g.stats.might;
+    S.buyWare(g, 'casket'); S.closeShop(g);
+    let chest = 0;
+    for (let i = 0; i < 20; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); chest += g.events.filter(v => v === 'chest').length; g.events.length = 0; }
+    return { four: sets.every(w => w.split(',').length === 4 && w.startsWith('potion,')), seen: seen.size, kinds: new Set(sets).size,
+      b1, b2, spent, p1, m: [m0, +m1.toFixed(2), +m2.toFixed(2)], whets: g.whets, chest, pending: g.pendingChests,
+      icons: ['iWhet', 'iCasket'].every(n => /^data:image/.test(S.renderer.iconURL(n, 2))) };
+  });
+  check('торговец: каждый визит отвар и три из пяти товаров; точильный камень +6% урона до конца забега, ларец даёт сундук',
+    wareT.four && wareT.seen === 6 && wareT.kinds >= 4 && wareT.b1 && !wareT.b2 && wareT.spent === wareT.p1 && wareT.m[0] === 1 && wareT.m[1] === 1.06 && wareT.m[2] === 1.12
+      && wareT.whets === 2 && wareT.chest === 1 && wareT.pending === 1 && wareT.icons, JSON.stringify(wareT));
 
   // Набат: the bell tolls, foes rush, an armored knight's plate soaks small hits, a kill drops double experience
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.alarmT = g.t;

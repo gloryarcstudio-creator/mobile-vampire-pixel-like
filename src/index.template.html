@@ -314,6 +314,18 @@ h2.dead{color:var(--red)}
   .card,.cards.four .card{grid-template-columns:36px minmax(0,1fr) auto;column-gap:10px;row-gap:4px;padding:10px}
   .card img,.cards.four .card img{grid-row:1;width:36px;height:36px;padding:4px}
   .card .ctext,.card .chint,.card .cnow{grid-column:1/4}
+  /* the merchant's wares sit closer, the names on one line, so his four wares and «Уйти» fit an iPhone SE unscrolled */
+  #wares{gap:8px}
+  .card.ware{padding:8px 10px;row-gap:3px}
+  .ware .cname{font-size:15px;line-height:1.15}
+  .ware .ctext{font-size:14px;line-height:1.3}
+  .ware .cnow{font-size:12px}
+  #shopSub{font-size:14px;line-height:1.35;margin-bottom:10px}
+}
+@media (orientation:portrait) and (max-height:600px){
+  #overlay:has(#wares){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  .panel.choice:has(#wares){padding:16px 12px 12px}
+  .card.ware{padding:7px 10px}
 }
 /* a phone turned sideways (a short landscape screen): the cards stand side by side in one row, the name beside the
    picture with its badge under it and the text across the card, so three or four cards and the reroll row are in sight
