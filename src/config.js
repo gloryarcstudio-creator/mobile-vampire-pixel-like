@@ -931,6 +931,7 @@ const ACHIEVEMENTS = {
   wonDark:   { name: 'Свет во тьме',     text: 'Победи Владыку в испытании «Безлунье»',  stat: 'wonDark',    goal: 1,    gold: 200 },
   wonLone:   { name: 'Одним клинком',    text: 'Победи Владыку в испытании «Аскет»',     stat: 'wonLone',    goal: 1,    gold: 250 },
   wonPowder: { name: 'Сапёр',            text: 'Победи Владыку в испытании «Пороховая ночь»', stat: 'wonPowder', goal: 1, gold: 200 },
+  wonMelt:   { name: 'Ни крошки',        text: 'Победи Владыку в испытании «Тающие кристаллы»', stat: 'wonMelt', goal: 1, gold: 250 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -946,6 +947,8 @@ const ACHIEVEMENTS = {
   // the new foes' own lessons: shake the ticks off with a dash, step off a vulture's lane, keep out of the sentry's light
   shookTicks: { name: 'Отряхнулся',      text: 'Стряхни рывком 8 клещей за один забег',   stat: 'shook',      goal: 8,    gold: 100 },
   untouched: { name: 'Песчаный вихрь',   text: 'В Поющих песках продержись 10 минут, и пусть ни один гриф тебя не заденет', stat: 'untouched', goal: 600, gold: 150 },
+  // Колючий ёж: bites and quills alike (forest bot: 2 runs of 32 reach 10:00 without a hedgehog wound)
+  unpricked: { name: 'Ежовые рукавицы',  text: 'В Сумеречном лесу продержись 10 минут, и пусть ни один колючий ёж тебя не ранит', stat: 'unpricked', goal: 600, gold: 120 },
   quiet:     { name: 'Тише тени',        text: 'На Павшей заставе продержись 10 минут, не дав дозорному дотрубить', stat: 'quiet', goal: 600, gold: 120 },
   // chop a многоног from the head down (cut in two, it is not whole); let a singing head's song go by you
   headFirst: { name: 'С головы',         text: 'Изруби за один забег 30 жильных многоногов с головы до хвоста (разрубленные надвое не в счёт)', stat: 'chainsClean', goal: 30, gold: 120 },
@@ -953,6 +956,8 @@ const ACHIEVEMENTS = {
   // a shot that flies just past the hero (CONFIG.graze): goal from bots, 32 runs each on forest and mines: a bot that never
   // dodges makes ~20 a run and 150 in 3 of 64; one that steps aside ~40, 150 in 11 of 64 (late runs, the Lord's rings)
   windEars:  { name: 'Ветер в ушах',     text: 'Уйди от 150 выстрелов за один забег: пусть пролетят впритирку и мимо', stat: 'dodges', goal: 150, gold: 120 },
+  // Ветряной оберег: shots it blew away in one run (forest bot: ~450 a run with it from the first second, ~420 when picked up)
+  calm:      { name: 'Штиль',            text: 'Сдуй Ветряным оберегом 400 вражеских выстрелов за один забег', stat: 'blown', goal: 400, gold: 150 },
   bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
   // the bestiary's two other sections over all runs: each map's own event (one a map) and every elite gift
   witness:   { name: 'Очевидец',         text: 'Открой в бестиарии все события карт и все дары элиты', stat: 'witnessed', goal: Object.keys(MAPS).length + Object.keys(CONFIG.elite.traits).length, gold: 200 },

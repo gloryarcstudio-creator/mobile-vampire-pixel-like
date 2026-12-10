@@ -134,6 +134,20 @@ const META = {
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
   check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 13' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
+  // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
+  const ach105 = await game(() => {
+    const got = (g, id) => checkAchievements(g, { ach: [], gold: 0 }).includes(id);
+    const mk = (o, f) => { const g = createGame(1, o); f(g); return g; };
+    const pics = ['wonMelt', 'calm', 'unpricked'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
+    return { pics: pics.join(),
+      melt: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonMelt'), meltNo: got(mk({ challenges: ['melt'] }, () => {}), 'wonMelt'),
+      calm: got(mk({}, g => { g.blown = 400; }), 'calm'), calmNo: got(mk({}, g => { g.blown = 399; }), 'calm'),
+      prick: got(mk({ map: 'forest' }, g => { g.t = 600; }), 'unpricked'), pricked: got(mk({ map: 'forest' }, g => { g.t = 600; g.hurtBy.hedgehog = 6; }), 'unpricked'),
+      other: got(mk({ map: 'pass' }, g => { g.t = 600; }), 'unpricked') };
+  });
+  check('достижения «Ни крошки», «Штиль» и «Ежовые рукавицы»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.calm && !ach105.calmNo
+    && ach105.prick && !ach105.pricked && !ach105.other, JSON.stringify(ach105));
   await p.tap('#achBack'); await wait(200);
   // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
   const beastScroll = await game(async () => {
