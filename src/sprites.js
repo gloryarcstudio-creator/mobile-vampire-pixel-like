@@ -541,6 +541,50 @@ function mkPilgrim(f) {
   return PF.outline(p);
 }
 
+// Перевозчица: a ferrywoman of the dusk waters in a long hooded cloak of dark teal, its hem soaked darker and dripping,
+// a fare coin on a cord at her throat; the near hand holds a tall punt pole with a little lantern hung from its top,
+// a violet flame in it that swings as she walks
+const FERRY = ['#081a1e', '#11313a', '#1d4d55', '#2f7270', '#5ea39a'];
+function mkFerry(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2, ink = '#0c0a12';
+  // the far hand low behind
+  PF.capsule(p, 8, 12.6 + b, 6.6 - flow * 0.4, 16 + b, 1.2, 1.1, FERRY.slice(0, 4));
+  PF.ellipse(p, 6.2 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  // dark boots under the hem
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long cloak, flaring as she walks, its hem soaked dark and ragged
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], FERRY, { vShade: 0.5, bias: 0.4 });
+  for (let x = 7; x <= 15; x++) PF.px(p, x + (x < 11 ? -flow * 0.5 : flow * 0.5), 22.4 + (x % 2 ? 0.8 : 0), FERRY[0]);
+  for (const [x, y] of [[8.4, 19.6], [12.8, 18.4], [10.6, 21]]) PF.px(p, x, y + b, FERRY[4]);   // the wet cloth catching the light
+  // drops of the dark water falling off the hem in turn
+  PF.px(p, 7.4 - flow * 0.5, 24 + f % 3, R.arcane[2]); PF.px(p, 15 + flow * 0.5, 24.4 + (f + 1) % 3, R.arcane[1]);
+  // a rope belt, and the fare coin at her throat
+  PF.line(p, 7.8, 15.6 + b, 14.2, 15.6 + b, R.wood[3]); PF.px(p, 8.6, 16.4 + b, R.wood[3]);
+  PF.px(p, 11.4, 12.2 + b, R.gold[2]); PF.px(p, 12.4, 12.2 + b, R.gold[3]); PF.px(p, 11.8, 11.4 + b, R.wood[3]);
+  // the near arm forward, holding the tall punt pole, a little brass lantern on its top with a violet flame flickering in it
+  const ax = walk ? -sw * 0.3 : 0, lx = 17.4 + ax, ly = 2.4 + b;
+  PF.line(p, 17 + ax, 4 + b, 16.2 + ax, 25, R.wood[2]); PF.line(p, 17.6 + ax, 4.4 + b, 16.8 + ax, 25, R.wood[1]);
+  PF.box(p, lx - 1.5, ly - 1.6, 3, 3.4, R.gold.slice(0, 3), { r: 0, rim: false, flat: 0.55 });
+  PF.px(p, lx, ly - 2.2, R.gold[1]);   // its cap
+  PF.px(p, lx, ly, fl ? '#ffffff' : R.arcane[3]); PF.px(p, lx, ly + 1, R.arcane[2]); PF.px(p, lx - 0.8, ly + 0.6, fl ? R.arcane[2] : R.arcane[1]);   // the flame
+  PF.capsule(p, 13, 12 + b, 15.6 + ax, 13.2 + b, 1.4, 1.2, FERRY.slice(0, 4));
+  PF.ellipse(p, 16.6 + ax, 13 + b, 1.2, 1.2, R.skin);
+  // head: long dark hair down to the shoulders, a pale calm face lit violet from the lantern side, under a wide flat
+  // boatman's hat with a violet band
+  const HAIR = ['#120a12', '#2a1a26', '#3e2638', '#5a3a50'];
+  PF.capsule(p, 9.6, 6.6 + b, 8.4 - flow * 0.3, 11.8 + b, 2.2, 1.6, HAIR, { bias: 0.4 });
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.5, rim: false });
+  PF.px(p, 13.2, 7.4 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]);   // eye, nose, mouth
+  PF.px(p, 14.4, 6.8 + b, '#e2ccff');   // the lantern's light on her cheek
+  PF.ellipse(p, 10.8, 3.4 + b, 2.9, 1.9, R.leather, { bias: 0.5 });   // the hat's crown
+  PF.ellipse(p, 11, 5 + b, 6.2, 1.2, R.leather, { bias: 0.55 });   // its wide brim
+  PF.line(p, 8.2, 4.2 + b, 13.4, 4.2 + b, R.arcane[1]); PF.px(p, 9.4, 4.2 + b, R.arcane[2]);   // the band
+  PF.line(p, 5.4, 5.6 + b, 16.4, 5.6 + b, R.leather[0]);   // the brim's shadow edge
+  return PF.outline(p);
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -3414,6 +3458,7 @@ const SPRITES = {
   pilgrim:  { n: 6, make: mkPilgrim },
   shepherd: { n: 6, make: mkShepherd },
   miller: { n: 6, make: mkMiller },
+  ferry:  { n: 6, make: mkFerry },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
@@ -3671,7 +3716,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { stargazer: [...R.gold, ...R.leather] };
+const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };

@@ -1196,7 +1196,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -1542,6 +1542,11 @@ const HEROES = {
   miller:    { name: 'Мельник',       sprite: 'miller',    weapon: 'gust', cost: 400, alt: 210,
                perks: [['+', 'Ветряной оберег несёт к тебе кристаллы'], ['+', 'Сдутые выстрелы летят обратно во врагов'], ['-', 'Здоровья на 10 меньше']],
                mods: { gustGather: 1, gustBack: 20, maxHp: -10 } },
+  // Перевозчица: as her pool of dusk closes, she mends `wellHeal` for each foe the burst catches (WELL.healMax at most a
+  // burst), and the foes it catches wade slowly for `wellSlow` s, wet through with the dark water
+  ferry:     { name: 'Перевозчица',   sprite: 'ferry',     weapon: 'well', cost: 400, alt: 150,
+               perks: [['+', 'Взрыв омута лечит: 0,5 за врага, до 3'], ['+', 'Задетые взрывом вязнут 0,8 секунды'], ['-', 'Здоровья на 20 меньше']],
+               mods: { wellHeal: 0.5, wellSlow: 0.8, maxHp: -20 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -2422,6 +2427,50 @@ function mkPilgrim(f) {
   PF.px(p, 13.2, 7.2 + b, ink); PF.px(p, 14.6, 8 + b, R.skin[2]); PF.px(p, 13.4, 9.6 + b, R.skin[1]);   // eye, nose, mouth
   PF.px(p, 8.6, 4.4 + b, R.starG[3]);   // a star pinned to the hood
   if (walk && fl) { PF.px(p, 6 - sw, 25.6, '#ffffff'); PF.px(p, 4.6 - sw, 24.8, R.ice[3]); }   // stars off her heels
+  return PF.outline(p);
+}
+
+// Перевозчица: a ferrywoman of the dusk waters in a long hooded cloak of dark teal, its hem soaked darker and dripping,
+// a fare coin on a cord at her throat; the near hand holds a tall punt pole with a little lantern hung from its top,
+// a violet flame in it that swings as she walks
+const FERRY = ['#081a1e', '#11313a', '#1d4d55', '#2f7270', '#5ea39a'];
+function mkFerry(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2, ink = '#0c0a12';
+  // the far hand low behind
+  PF.capsule(p, 8, 12.6 + b, 6.6 - flow * 0.4, 16 + b, 1.2, 1.1, FERRY.slice(0, 4));
+  PF.ellipse(p, 6.2 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  // dark boots under the hem
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long cloak, flaring as she walks, its hem soaked dark and ragged
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], FERRY, { vShade: 0.5, bias: 0.4 });
+  for (let x = 7; x <= 15; x++) PF.px(p, x + (x < 11 ? -flow * 0.5 : flow * 0.5), 22.4 + (x % 2 ? 0.8 : 0), FERRY[0]);
+  for (const [x, y] of [[8.4, 19.6], [12.8, 18.4], [10.6, 21]]) PF.px(p, x, y + b, FERRY[4]);   // the wet cloth catching the light
+  // drops of the dark water falling off the hem in turn
+  PF.px(p, 7.4 - flow * 0.5, 24 + f % 3, R.arcane[2]); PF.px(p, 15 + flow * 0.5, 24.4 + (f + 1) % 3, R.arcane[1]);
+  // a rope belt, and the fare coin at her throat
+  PF.line(p, 7.8, 15.6 + b, 14.2, 15.6 + b, R.wood[3]); PF.px(p, 8.6, 16.4 + b, R.wood[3]);
+  PF.px(p, 11.4, 12.2 + b, R.gold[2]); PF.px(p, 12.4, 12.2 + b, R.gold[3]); PF.px(p, 11.8, 11.4 + b, R.wood[3]);
+  // the near arm forward, holding the tall punt pole, a little brass lantern on its top with a violet flame flickering in it
+  const ax = walk ? -sw * 0.3 : 0, lx = 17.4 + ax, ly = 2.4 + b;
+  PF.line(p, 17 + ax, 4 + b, 16.2 + ax, 25, R.wood[2]); PF.line(p, 17.6 + ax, 4.4 + b, 16.8 + ax, 25, R.wood[1]);
+  PF.box(p, lx - 1.5, ly - 1.6, 3, 3.4, R.gold.slice(0, 3), { r: 0, rim: false, flat: 0.55 });
+  PF.px(p, lx, ly - 2.2, R.gold[1]);   // its cap
+  PF.px(p, lx, ly, fl ? '#ffffff' : R.arcane[3]); PF.px(p, lx, ly + 1, R.arcane[2]); PF.px(p, lx - 0.8, ly + 0.6, fl ? R.arcane[2] : R.arcane[1]);   // the flame
+  PF.capsule(p, 13, 12 + b, 15.6 + ax, 13.2 + b, 1.4, 1.2, FERRY.slice(0, 4));
+  PF.ellipse(p, 16.6 + ax, 13 + b, 1.2, 1.2, R.skin);
+  // head: long dark hair down to the shoulders, a pale calm face lit violet from the lantern side, under a wide flat
+  // boatman's hat with a violet band
+  const HAIR = ['#120a12', '#2a1a26', '#3e2638', '#5a3a50'];
+  PF.capsule(p, 9.6, 6.6 + b, 8.4 - flow * 0.3, 11.8 + b, 2.2, 1.6, HAIR, { bias: 0.4 });
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.5, rim: false });
+  PF.px(p, 13.2, 7.4 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]);   // eye, nose, mouth
+  PF.px(p, 14.4, 6.8 + b, '#e2ccff');   // the lantern's light on her cheek
+  PF.ellipse(p, 10.8, 3.4 + b, 2.9, 1.9, R.leather, { bias: 0.5 });   // the hat's crown
+  PF.ellipse(p, 11, 5 + b, 6.2, 1.2, R.leather, { bias: 0.55 });   // its wide brim
+  PF.line(p, 8.2, 4.2 + b, 13.4, 4.2 + b, R.arcane[1]); PF.px(p, 9.4, 4.2 + b, R.arcane[2]);   // the band
+  PF.line(p, 5.4, 5.6 + b, 16.4, 5.6 + b, R.leather[0]);   // the brim's shadow edge
   return PF.outline(p);
 }
 
@@ -5298,6 +5347,7 @@ const SPRITES = {
   pilgrim:  { n: 6, make: mkPilgrim },
   shepherd: { n: 6, make: mkShepherd },
   miller: { n: 6, make: mkMiller },
+  ferry:  { n: 6, make: mkFerry },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
@@ -5555,7 +5605,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { stargazer: [...R.gold, ...R.leather] };
+const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };
@@ -5617,7 +5667,7 @@ function createGame(seed, opts = {}) {
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
-    wellsOpened: 0, abyssGems: 0,      // pools the Сумеречный омут opened; crystals the Бездна sent to the hero
+    wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -7818,7 +7868,7 @@ function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blo
 
 // Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
 // the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
-const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24 };
+const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24, healMax: 3 };   // `healMax`: the most Перевозчица mends a burst
 // where a pool opens: on a foe on screen within `range` of the hero with the most others within reach of it (the nearer
 // of two alike), not on a pool already open (`avoid`)
 function wellSpot(s, R, range, avoid) {
@@ -7845,10 +7895,19 @@ function wellAct(s, w, ws, dt) {
   for (let i = w.wells.length - 1; i >= 0; i--) {
     const p = w.wells[i], k = Math.min(1, (p.t += dt) / WELL.open);
     if (p.t >= p.life) {   // it closes: a burst on everyone in it
+      let caught = 0;
       forEnemiesNear(s, p.x, p.y, p.R, e => {
         const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
         damageEnemy(s, e, ws.burst, dx / d, dy / d, WELL.kb);
+        if (e.prop) return;
+        caught++;
+        if (st.wellSlow > 0 && !e.dead) { e.slowT = Math.max(e.slowT || 0, st.wellSlow); e.slowBy = 'dusk'; }   // Перевозчица: wet through, they wade
       });
+      if (st.wellHeal > 0 && caught) {   // Перевозчица: the dark water gives back a little
+        const h = s.hero, hp0 = h.hp;
+        h.hp = Math.min(h.maxHp, h.hp + Math.min(WELL.healMax, caught * st.wellHeal));
+        if (h.hp > hp0) { s.wellHealed += h.hp - hp0; if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 }); }
+      }
       if (ws.gems) for (const g of s.gems) if (!g.mag && Math.hypot(g.x - p.x, g.y - p.y) < p.R * 1.2) { g.mag = true; g.age = 0; s.abyssGems++; }   // Бездна
       addFx(s, { type: 'wellburst', x: p.x, y: p.y, r: p.R, t: 0, life: 0.45, deep: !!ws.gems, seed: Math.floor(s.rng() * 1e6) });
       s.events.push('wellburst');
@@ -9286,7 +9345,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -9927,15 +9986,15 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     const pal = SLOW_SPECKS[a.slowBy];
     if (!pal) return;
     for (let i = 0; i < 4; i++) {
       const q = (t * (a.slowBy === 'star' ? 0.9 : 0.7) + i / 4 + a.phase * 0.37) % 1, ox = Math.round((hash(i, Math.floor(a.phase * 97)) - 0.5) * w);
       let x = sx + ox, y;
-      if (a.slowBy === 'ice') y = sy - hgt / 2 + q * hgt;   // flakes fall past it
+      if (a.slowBy === 'ice' || a.slowBy === 'dusk') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
       else if (a.slowBy === 'rune') y = sy + hgt / 2 - q * hgt;   // sparks rise off it
       else { y = sy + hgt / 2 - 1 - Math.round(Math.abs(Math.sin(q * Math.PI)) * 3); x += Math.round(Math.sin(q * 6.28 + i) * 2); }   // dust at its feet
       if (a.slowBy === 'star' && (q * 7 + i) % 1 > 0.6) continue;   // a twinkle, not a steady glow
@@ -15298,6 +15357,8 @@ function heroStats() {
     ...(st.trailLife ? [['iStride', 'Тропа горит', pct(st.trailLife), st.trailLife]] : []),
     ...(st.gustGather ? [['iGust', 'Сбор ветром', 'да', st.gustGather]] : []),
     ...(st.gustBack ? [['iStormEye', 'Ответный ветер', String(st.gustBack), st.gustBack]] : []),
+    ...(st.wellHeal ? [['iWell', 'Лечит взрыв', '+' + String(st.wellHeal).replace('.', ','), st.wellHeal]] : []),
+    ...(st.wellSlow ? [['iAbyss', 'Вязнут', String(st.wellSlow).replace('.', ',') + ' с', st.wellSlow]] : []),
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),

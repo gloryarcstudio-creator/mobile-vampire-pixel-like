@@ -48,7 +48,7 @@ function createGame(seed, opts = {}) {
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
-    wellsOpened: 0, abyssGems: 0,      // pools the Сумеречный омут opened; crystals the Бездна sent to the hero
+    wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -2249,7 +2249,7 @@ function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blo
 
 // Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
 // the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
-const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24 };
+const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24, healMax: 3 };   // `healMax`: the most Перевозчица mends a burst
 // where a pool opens: on a foe on screen within `range` of the hero with the most others within reach of it (the nearer
 // of two alike), not on a pool already open (`avoid`)
 function wellSpot(s, R, range, avoid) {
@@ -2276,10 +2276,19 @@ function wellAct(s, w, ws, dt) {
   for (let i = w.wells.length - 1; i >= 0; i--) {
     const p = w.wells[i], k = Math.min(1, (p.t += dt) / WELL.open);
     if (p.t >= p.life) {   // it closes: a burst on everyone in it
+      let caught = 0;
       forEnemiesNear(s, p.x, p.y, p.R, e => {
         const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
         damageEnemy(s, e, ws.burst, dx / d, dy / d, WELL.kb);
+        if (e.prop) return;
+        caught++;
+        if (st.wellSlow > 0 && !e.dead) { e.slowT = Math.max(e.slowT || 0, st.wellSlow); e.slowBy = 'dusk'; }   // Перевозчица: wet through, they wade
       });
+      if (st.wellHeal > 0 && caught) {   // Перевозчица: the dark water gives back a little
+        const h = s.hero, hp0 = h.hp;
+        h.hp = Math.min(h.maxHp, h.hp + Math.min(WELL.healMax, caught * st.wellHeal));
+        if (h.hp > hp0) { s.wellHealed += h.hp - hp0; if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 }); }
+      }
       if (ws.gems) for (const g of s.gems) if (!g.mag && Math.hypot(g.x - p.x, g.y - p.y) < p.R * 1.2) { g.mag = true; g.age = 0; s.abyssGems++; }   // Бездна
       addFx(s, { type: 'wellburst', x: p.x, y: p.y, r: p.R, t: 0, life: 0.45, deep: !!ws.gems, seed: Math.floor(s.rng() * 1e6) });
       s.events.push('wellburst');
@@ -3717,7 +3726,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

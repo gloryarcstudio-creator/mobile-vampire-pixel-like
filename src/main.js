@@ -1643,6 +1643,8 @@ function heroStats() {
     ...(st.trailLife ? [['iStride', 'Тропа горит', pct(st.trailLife), st.trailLife]] : []),
     ...(st.gustGather ? [['iGust', 'Сбор ветром', 'да', st.gustGather]] : []),
     ...(st.gustBack ? [['iStormEye', 'Ответный ветер', String(st.gustBack), st.gustBack]] : []),
+    ...(st.wellHeal ? [['iWell', 'Лечит взрыв', '+' + String(st.wellHeal).replace('.', ','), st.wellHeal]] : []),
+    ...(st.wellSlow ? [['iAbyss', 'Вязнут', String(st.wellSlow).replace('.', ',') + ' с', st.wellSlow]] : []),
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),

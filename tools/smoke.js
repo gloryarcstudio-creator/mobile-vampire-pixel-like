@@ -1671,6 +1671,29 @@ const META = {
   check('Мельник: с Ветряным оберегом, его ветер несёт к нему кристаллы, сдутый выстрел летит обратно во врага; у Странника того же нет',
     millerT.m.weapon === 'gust' && millerT.m.gathered === 1 && millerT.m.blown === 1 && millerT.m.gales === 1 && millerT.m.hp === 90
       && millerT.w.gathered === 0 && millerT.w.blown === 1 && millerT.w.gales === 0 && millerT.frames > 15 && millerT.alt > 15, JSON.stringify(millerT));
+  // Перевозчица: starts with the Сумеречный омут; as it closes, she mends 0,5 for each foe it caught (3 at most) and the
+  // foes it caught wade slowly; in the Странник's hands the same pool does neither (own states)
+  const ferryT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.stats.crit = -1;
+      if (hero !== 'ferry') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'well', level: 1 }); }
+      const foes = (n, x0) => Array.from({ length: n }, (_, i) => { const e = S.spawnEnemy(g, 'skeleton', h.x + x0 + (i % 2) * 8, h.y + (i >> 1) * 8 - 8); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; return e; });
+      const two = foes(2, 50);
+      h.hp = 40;
+      const w = g.weapons[0]; w.cd = 0;
+      for (let i = 0; i < 160; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; }   // 2.67 s: just past the burst
+      const r = { weapon: g.weapons.map(x => x.id).join(), maxHp: h.maxHp, healed: +g.wellHealed.toFixed(2), slow: two.map(e => e.slowBy === 'dusk' ? +e.slowT.toFixed(1) : 0) };
+      const six = foes(6, -60); w.cd = 0; w.wells.length = 0;
+      for (let i = 0; i < 160; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; }
+      r.healed6 = +(g.wellHealed - r.healed).toFixed(2);
+      return r;
+    };
+    return { f: run('ferry'), w: run('wanderer'), frames: S.renderer.sprite('ferry', 5).width, alt: S.renderer.sprite('ferryAlt', 0).width };
+  });
+  check('Перевозчица: с Сумеречным омутом, его взрыв лечит её (0,5 за врага, до 3), задетые враги вязнут; у Странника того же нет',
+    ferryT.f.weapon === 'well' && ferryT.f.maxHp === 80 && ferryT.f.healed === 1 && ferryT.f.slow.every(v => v > 0.6 && v <= 0.8) && ferryT.f.healed6 === 3
+      && ferryT.w.healed === 0 && ferryT.w.slow.every(v => v === 0) && ferryT.w.healed6 === 0 && ferryT.frames > 15 && ferryT.alt > 15, JSON.stringify(ferryT));
 
   // Боевой барабан, a find in the lanterns: for 8 s every weapon's clock runs one and a half times as fast; a second drum
   // starts the count again rather than adding to it (own states, off screen)
