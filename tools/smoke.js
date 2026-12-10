@@ -1491,6 +1491,30 @@ const META = {
       && sling.b.id === 'lucky' && sling.b.throws === 1 && sling.b.hops === 16 && sling.b.struck >= 9 && sling.b.dmg > 900 && sling.b.dmg < 1100 && sling.icon > 400
       && sling.shep.weapon === 'sling' && sling.shep.hops === 4 && sling.shep.frames > 15 && sling.shep.alt > 15,
     JSON.stringify(sling));
+  // Ветряной оберег: a ring of wind blows away a foe's shot in flight (a ground patch stays), strikes and pushes each foe
+  // in reach once; Око бури: the shot it blows away flies back and strikes a foe (own states, off screen)
+  const windWard = await game(() => {
+    const S = window.__sr, run = evo => {
+      const g = createGame(4, {}), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.weapons.length = 0;
+      for (let l = 1; l <= (evo ? 7 : 1); l++) S.applyUpgrade(g, { kind: 'weapon', id: 'gust', level: l });
+      if (evo) S.applyUpgrade(g, { kind: 'evolve', id: 'stormeye', from: 'gust' });
+      g.stats.crit = -1; g.stats.might = 1;
+      const foe = (dx, dy) => { const e = S.spawnEnemy(g, 'troll', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; return e; };
+      const near = foe(20, 0), far = foe(-100, 0), x0 = near.x;
+      g.hazards.push({ x: h.x, y: h.y - 30, vx: 0, vy: 30, r: 3, dmg: 5, t: 0, life: 4, dead: false, by: 'shaman' });   // a shot coming at him
+      g.hazards.push({ kind: 'frost', x: h.x + 10, y: h.y + 10, vx: 0, vy: 0, r: 10, dmg: 0, t: 0, life: 4, dead: false, slow: 0.5 });   // an ice slick
+      let gusts = 0;
+      for (let i = 0; i < 90; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); gusts += g.events.filter(v => v === 'gust').length; g.events.length = 0; }
+      return { id: g.weapons[0].id, gusts, blown: g.blown, hurt: Math.round(h.maxHp - h.hp), near: Math.round(near.maxHp - near.hp), pushed: Math.round(near.x - x0),
+        far: Math.round(far.maxHp - far.hp), patch: g.hazards.some(z => z.kind === 'frost' && !z.dead) };
+    };
+    return { a: run(false), b: run(true), icon: window.__sr.renderer.iconURL('iGust').length + window.__sr.renderer.iconURL('iStormEye').length };
+  });
+  check('Ветряной оберег: кольцо ветра сдувает выстрел, ранит и отталкивает врага рядом; «Око бури» отбрасывает выстрел во врага',
+    windWard.a.id === 'gust' && windWard.a.gusts === 1 && windWard.a.blown === 1 && windWard.a.hurt === 0 && windWard.a.near >= 15 && windWard.a.near <= 21 && windWard.a.pushed > 0 && windWard.a.far === 0 && windWard.a.patch
+      && windWard.b.id === 'stormeye' && windWard.b.gusts === 1 && windWard.b.blown === 1 && windWard.b.near >= 80 && windWard.b.far === 0 && windWard.icon > 400,
+    JSON.stringify(windWard));
 
   // Боевой барабан, a find in the lanterns: for 8 s every weapon's clock runs one and a half times as fast; a second drum
   // starts the count again rather than adding to it (own states, off screen)

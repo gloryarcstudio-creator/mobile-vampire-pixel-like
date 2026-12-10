@@ -1559,6 +1559,22 @@ const ICON_MAKERS = {
     PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
     PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
     PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
+  iGust: p => {   // Ветряной оберег: a whirl of wind round a pale eye, and a foe's red shot torn apart at its edge
+    for (let i = 0; i < 46; i++) {   // a spiral running out from the middle, brighter towards its tip
+      const t = i / 45, a = t * Math.PI * 3.4 + 0.6, r = 1.2 + t * 5.6;
+      PF.px(p, Math.round(7.5 + Math.cos(a) * r), Math.round(8 + Math.sin(a) * r * 0.9), t > 0.75 ? '#ffffff' : t > 0.4 ? R.ice[3] : R.ice[2]);
+    }
+    PF.px(p, 7, 8, '#ffffff'); PF.px(p, 8, 8, R.ice[3]);
+    for (const [x, y] of [[1, 3], [3, 1]]) PF.px(p, x, y, R.ice[3]);   // a gust trailing off
+    for (const [x, y, c] of [[14, 2, R.red[3]], [15, 1, R.red[2]], [13, 4, R.red[2]], [15, 4, R.red[3]]]) PF.px(p, x, y, c); },   // the shot, in bits
+  iStormEye: p => {   // Око бури: a dark storm swirling round a bright gold eye, a spark flung back out of it
+    PF.ellipse(p, 7.5, 8, 7, 6.6, R.hood.slice(0, 3), { bias: 0.5, rim: false });
+    for (let i = 0; i < 40; i++) {
+      const t = i / 39, a = t * Math.PI * 3 + 2.2, r = 1.6 + t * 4.6;
+      PF.px(p, Math.round(7.5 + Math.cos(a) * r), Math.round(8 + Math.sin(a) * r * 0.9), t > 0.6 ? R.ice[3] : R.hood[4]);
+    }
+    PF.ellipse(p, 7.5, 8, 1.8, 1.6, R.starG.slice(2), { rim: false }); PF.px(p, 7, 7, '#ffffff');
+    for (const [x, y, c] of [[13, 2, R.starG[2]], [14, 1, R.starG[3]], [15, 0, '#ffffff'], [12, 3, R.ice[3]]]) PF.px(p, x, y, c); },
   iHorseshoe: p => {   // Подкова (Святилище): an iron horseshoe opening upward, six nail holes, a gold glint of luck at its heel
     PF.ellipse(p, 8, 9, 6.7, 6.2, R.steel.slice(1, 4), { bias: 0.45, contrast: 0.35, rim: false });
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {

@@ -330,6 +330,22 @@ const WEAPONS = {
       { text: '+2 отскока и +10 урона', mod: { bounces: 2, dmg: 10 } },
     ],
   },
+  // Ветряной оберег: every `cd` s (once a foe or a foe's shot is near) a ring of wind runs out from the hero to `r` in
+  // `dur` s: it blows away every foe's shot it meets (one in flight, not a ground patch), strikes each foe once and pushes
+  // it back by `kb`. No count, so the mirror gives it nothing; the area stat widens the ring
+  gust: {
+    name: 'Ветряной оберег', icon: 'iGust', kind: 'gust', max: 7,
+    desc: 'Кольцо ветра расходится от героя: сдувает вражеские выстрелы, ранит и отталкивает врагов.',
+    base: { dmg: 18, cd: 2.4, r: 40, dur: 0.35, kb: 60 },
+    levels: [
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: 'Кольцо шире на 20%', mod: { r: 8 } },
+      { text: 'Порывы чаще', mod: { cd: -0.4 } },
+      { text: '+10 урона, отталкивает сильнее', mod: { dmg: 10, kb: 30 } },
+      { text: 'Кольцо шире на 20%', mod: { r: 8 } },
+      { text: '+14 урона, порывы чаще', mod: { dmg: 14, cd: -0.4 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -417,6 +433,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Счастливый камень', icon: 'iLucky', kind: 'sling', from: 'sling', needs: 'clover', evolved: true, max: 1,
     desc: 'Два зелёных камня скачут от врага к врагу по восемь раз, и каждый отскок бьёт сильнее прежнего.',
     base: { dmg: 30, cd: 0.9, count: 2, bounces: 8, hop: 70, speed: 250, ramp: 0.15 },
+  },
+  // `reflect`: each shot the storm blows away flies back as a dart of this damage at the nearest foe
+  stormeye: {
+    name: 'Око бури', icon: 'iStormEye', kind: 'gust', from: 'gust', needs: 'feather', evolved: true, max: 1,
+    desc: 'Вихрь рвётся от героя куда дальше и чаще, а каждый сдутый выстрел летит обратно во врагов.',
+    base: { dmg: 60, cd: 1.3, r: 66, dur: 0.4, kb: 110, reflect: 40 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

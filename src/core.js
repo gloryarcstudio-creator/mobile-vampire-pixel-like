@@ -47,6 +47,7 @@ function createGame(seed, opts = {}) {
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
+    blown: 0,                          // foes' shots the Ветряной оберег blew away
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
@@ -2098,6 +2099,46 @@ function nearestEnemies(s, n) {
   return list.slice(0, n).map(p => p[1]);
 }
 
+// Ветряной оберег: a foe's shot in flight (a plain one: arrows, fire, quills, orbs; not a ground patch or a rolling snowball)
+const flyingShot = z => !z.dead && !z.kind && (z.vx || z.vy);
+const GUST_FADE = 0.12;   // s the ring lingers at its full size after it has run out (no new blows then)
+
+function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blows the foes' shots away, strikes and pushes each foe once
+  const h = s.hero, g = w.gust;
+  w.cd -= dt;
+  if (g) {
+    g.t += dt;
+    if (g.t >= ws.dur + GUST_FADE) { w.gust = null; return; }
+    if (g.t > ws.dur) return;
+    const rr = g.R * Math.min(1, g.t / ws.dur);
+    forEnemiesNear(s, h.x, h.y, rr, e => {
+      if (g.hit.has(e.id)) return;
+      g.hit.add(e.id);
+      const d = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+      damageEnemy(s, e, ws.dmg, (e.x - h.x) / d, (e.y - h.y) / d, ws.kb);
+    });
+    for (const z of s.hazards) {
+      if (!flyingShot(z)) continue;
+      const dx = z.x - h.x, dy = z.y - h.y, rz = rr + z.r;
+      if (dx * dx + dy * dy > rz * rz) continue;
+      z.dead = true; s.blown++; s.events.push('blowoff');
+      addFx(s, { type: 'blown', x: z.x, y: z.y, vx: dx, vy: dy, t: 0, life: 0.3 });
+      if (ws.reflect) {   // Око бури: the shot flies back, at the nearest foe
+        const t = nearestTo(s, z.x, z.y, 140), a = t ? Math.atan2(t.y - z.y, t.x - z.x) : Math.atan2(dy, dx);
+        s.projectiles.push({ kind: 'gale', x: z.x, y: z.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, dmg: ws.reflect, pierce: 1, r: 3, life: 1.2,
+          hit: new Set(), kb: 40, homing: 1, seek: 0 });
+      }
+    }
+    return;
+  }
+  if (w.cd > 0) return;
+  const R = ws.r * s.stats.area;
+  if (!nearestTo(s, h.x, h.y, R) && !s.hazards.some(z => flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < R * 1.6)) { w.cd = 0.1; return; }
+  w.cd = ws.cd * s.stats.cd;
+  w.gust = { t: 0, R, hit: new Set() };
+  s.events.push('gust');
+}
+
 function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
@@ -2322,6 +2363,7 @@ function weaponSystem(s, dt) {
         s.events.push('sling');
         break;
       }
+      case 'gust': gustAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -3446,7 +3488,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; }
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -3479,7 +3521,7 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
-  s.melted = s.melted || 0; for (const g of s.gems) if (g.born === undefined) g.born = s.t;
+  s.melted = s.melted || 0; s.blown = s.blown || 0; for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);

@@ -878,6 +878,21 @@ function createRenderer(canvas) {
       }
     }
 
+    // Ветряной оберег: a ring of wind runs out over the ground, pale arcs whirling along it, and lingers a moment at its edge
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'gust' && w.gust && !s.over) {
+      const g = w.gust, dur = w.st.dur, eye = !!w.st.reflect, k = Math.min(1, g.t / dur), R = Math.max(2, g.R * k * PPU), cx = X(h.x), cy = Y(h.y) + 6;
+      const a = g.t <= dur ? 1 : Math.max(0, 1 - (g.t - dur) / GUST_FADE);
+      l.fillStyle = eye ? `rgba(110,150,255,${0.12 * a})` : `rgba(215,240,255,${0.09 * a})`;
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.78, 0, 0, Math.PI * 2); l.fill();
+      l.lineWidth = 2; l.strokeStyle = eye ? `rgba(170,200,255,${0.75 * a})` : `rgba(235,250,255,${0.7 * a})`;
+      l.beginPath(); l.ellipse(cx, cy, R, R * 0.78, 0, 0, Math.PI * 2); l.stroke();
+      l.lineWidth = 1; l.strokeStyle = eye ? `rgba(255,236,160,${0.8 * a})` : `rgba(255,255,255,${0.8 * a})`;
+      for (let i = 0; i < 6; i++) {   // the whirl: short arcs racing round inside the ring
+        const a0 = i / 6 * Math.PI * 2 + g.t * 9, r = R * (0.7 + 0.12 * (i % 2));
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.78, 0, a0, a0 + 0.55); l.stroke();
+      }
+    }
+
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
       if (s.over) break;
@@ -2113,6 +2128,12 @@ function createRenderer(canvas) {
         l.fillStyle = '#ffe890'; l.fillRect(tx - 1, ty - 1, 2, 2);
         l.globalAlpha = 1;
       }
+      else if (p.kind === 'gale') {   // Око бури: a blown shot thrown back at the foes, a pale gold spark with a streak of wind behind
+        const v = Math.hypot(p.vx, p.vy) || 1, sx = Math.round(X(p.x)), sy = Math.round(Y(p.y));
+        l.fillStyle = '#cfe6ff';
+        for (let k = 1; k <= 3; k++) { l.globalAlpha = 0.6 - k * 0.15; l.fillRect(Math.round(sx - p.vx / v * k * 3), Math.round(sy - p.vy / v * k * 3), 2, 1); }
+        l.globalAlpha = 1; l.fillStyle = '#ffd54a'; l.fillRect(sx - 1, sy - 1, 3, 3); l.fillStyle = '#ffffff'; l.fillRect(sx, sy, 1, 1);
+      }
       else if (p.kind === 'stone') {   // Праща: a pebble with a short fading tail back along its flight
         const sp = SP[p.lucky ? 'pebbleLucky' : 'pebble'][0], v = Math.hypot(p.vx, p.vy) || 1, sx = X(p.x), sy = Y(p.y);
         l.fillStyle = p.lucky ? '#9cf07a' : '#d8d0c0';
@@ -2330,6 +2351,11 @@ function createRenderer(canvas) {
         const dw = Math.round(sp.w * (1 + k * 0.5)), dh = Math.max(1, Math.round(sp.h * (1 - k)));
         l.globalAlpha = 1 - k;
         l.drawImage(f.flip ? sp.wf : sp.wn, X(f.x) - Math.floor(dw / 2), Y(f.y) + Math.floor(sp.h / 2) - dh, dw, dh);
+        l.globalAlpha = 1;
+      } else if (f.type === 'blown') {   // Ветряной оберег: a foe's shot torn apart, its bits flung outward on the wind
+        const k = f.t / f.life, d = Math.hypot(f.vx, f.vy) || 1, ux = f.vx / d, uy = f.vy / d, cx = X(f.x), cy = Y(f.y);
+        l.globalAlpha = 1 - k; l.fillStyle = '#eef8ff';
+        for (let i = 0; i < 3; i++) { const o = (i - 1) * 3, r = 2 + k * 12 + i * 2; l.fillRect(Math.round(cx + ux * r - uy * o), Math.round(cy + uy * r + ux * o), 2, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'melt') {   // Тающие кристаллы: the crystal runs into a puddle of its colour that soaks away
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 5, w = Math.round(2 + k * 5);
