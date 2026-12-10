@@ -1281,7 +1281,7 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
         <img src="${icon(d.icon)}" alt="">
         <span class="cname">${d.name}</span>
         ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : c.kind === 'boon' ? 'boon' : ''}">${d.badge}</span>` : ''}
-        ${statLine(c, d.text)}
+        ${(wl => wl && wl.swap ? wl.html : statLine(c, d.text) + (wl ? wl.html : ''))(weaponLine(c))}
         ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
     }).join('');
@@ -1560,6 +1560,35 @@ function statLine(c, text) {
   if (a === b) return plain;
   const line = `${row[0]} ${a} → <b>${b}</b>`;
   return row[2] && c.level > 1 ? `<span class="ctext cnow">${line}</span>` : `${plain}<span class="cnow">${line}</span>`;
+}
+
+// what a weapon card's next level changes, in the weapon's own numbers (before the hero's might, cooldown and area):
+// «Урон 15 → 20», «Перезарядка 1 → 0,8 с», «Круг 33 → 39», so «Круг шире» and «Жжёт чаще» say by how much. When the
+// numbers say all the level does, they stand in place of its text, so the cards grow no taller; a level that does more
+// than its numbers (the holy flame's lashing tongue, the hammer's blow behind) keeps its text with the numbers under it.
+// Counts include Зеркало-двойник and the dancer's extra blade, as the weapon really gets them. A new weapon and an
+// evolution show none. Labels by weapon, then the shared ones; '' or no label leaves a number out
+const W_NUM = { count: 'Количество', dmg: 'Урон', cd: 'Перезарядка', pierce: 'Пробивает', radius: 'Радиус',
+  splash: 'Взрыв', slow: 'Замедляет на', size: 'Размер', life: 'Длится', range: 'Дальность', r: 'Радиус', bounces: 'Отскоки', kb: 'Отбрасывание' };
+const W_NUM_BY = {
+  bolt: { count: 'Стрелы' }, orbit: { count: 'Клинки' }, aura: { radius: 'Круг', tick: 'Жжёт раз в' }, lightning: { count: 'Молнии' },
+  axe: { count: 'Топоры' }, spear: { count: 'Копья' }, thorns: { count: 'Заросли', radius: 'Заросль шириной', life: 'Растут' },
+  sickle: { count: 'Серпы' }, hammer: { count: '', radius: 'Круг удара' }, spirit: { count: 'Волки', cd: 'Кусает раз в', range: 'Бегает на' },
+  rune: { count: 'Руны', radius: 'Взрыв', cd: 'Чертит раз в' }, prism: { count: 'Лучи', len: 'Длина луча', width: 'Ширина луча' },
+  idol: { count: 'Идолы', rate: 'Мечет раз в', life: 'Стоит' }, stride: { tick: 'Жалит раз в', life: 'Горят', r: 'Тропа шириной' },
+  sling: { count: 'Камни' }, gust: { r: 'Кольцо', cd: 'Порыв раз в' },
+};
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
+const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»
+const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };
+function weaponLine(c) {
+  const def = c.kind === 'weapon' && WEAPONS[c.id];
+  if (!def || !def.levels || c.level < 2 || !def.levels[c.level - 2]) return null;
+  const ex = extraCount(game, c.id), a = weaponStats(c.id, c.level - 1, ex), b = weaponStats(c.id, c.level, ex), keys = Object.keys(def.levels[c.level - 2].mod);
+  const parts = keys.filter(k => wLabel(c.id, k) && a[k] !== b[k]).map(k => `${wLabel(c.id, k)} ${wNum(k, a[k])} → <b>${wNum(k, b[k], true)}</b>`);
+  if (!parts.length) return null;
+  const all = parts.length === keys.length;
+  return { swap: all, html: `<span class="${all ? 'ctext ' : ''}cnow wnum">${parts.join(' · ')}</span>` };
 }
 
 function heroStats() {

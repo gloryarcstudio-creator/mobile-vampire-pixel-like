@@ -339,9 +339,31 @@ const META = {
     r.kept = JSON.stringify(g.stats) === before && g.hero.maxHp === hp;
     return r;
   });
-  check('карточка предмета: «было → станет» для этого героя, у оружия строки нет',
+  check('карточка предмета: «было → станет» для этого героя (у оружия свои числа, не эти)',
     sl.haste.includes(sl.want) && sl.haste.includes('>T<') === (sl.hasteLv === 1) && sl.heart.includes(`Здоровье ${sl.hp} → <b>${sl.hp + 20}</b>`) && sl.heart.includes('>T<')
     && sl.axe === '<span class="ctext">T</span>' && sl.kept, JSON.stringify(sl));
+  // weapon cards: the next level in the weapon's own numbers. Where they say all the level does they stand in place of
+  // its text; the holy flame's tongue and the prism's sweep keep the text over the numbers; the hammer's blow behind
+  // keeps only its text. 82 levels of 16 weapons: 79 lines alone, 2 under the text. Counts include the mirror
+  const wl = await game(() => {
+    const g = window.__sr.game, W = (id, level) => weaponLine({ kind: 'weapon', id, level }), txt = w => w && w.html.replace(/<[^>]+>/g, '');
+    let swap = 0, under = 0, none = [], bad = [];
+    for (const id of ['bolt', 'orbit', 'aura', 'lightning', 'axe', 'spear', 'thorns', 'sickle', 'hammer', 'spirit', 'rune', 'prism', 'idol', 'stride', 'sling', 'gust'])
+      for (let L = 2; L <= 9; L++) { const w = W(id, L); if (w) { w.swap ? swap++ : under++; if (/undefined|NaN|null/.test(w.html)) bad.push(id + L); } else if (L <= 6) none.push(id + L); }
+    const amt = g.stats.amount; g.stats.amount = 1; const mirror = txt(W('bolt', 2)); g.stats.amount = amt;
+    return { swap, under, none, bad, bolt4: txt(W('bolt', 4)), aura4: txt(W('aura', 4)), aura6: W('aura', 6), mirror, first: W('bolt', 1), evo: weaponLine({ kind: 'evolve', id: 'bolt', level: 1 }) };
+  });
+  check('карточка оружия: «Перезарядка 1 → 0,8 с», «Жжёт раз в 0,5 → 0,4 с»; где числа говорят всё, они вместо текста',
+    wl.swap === 79 && wl.under === 2 && wl.none.join() === 'hammer5' && !wl.bad.length && wl.bolt4 === 'Перезарядка 1 → 0,8 с' && wl.aura4 === 'Жжёт раз в 0,5 → 0,4 с'
+      && wl.aura6 && !wl.aura6.swap && wl.mirror === 'Стрелы 2 → 3' && wl.first === null && wl.evo === null, JSON.stringify(wl));
+  // and on the card itself: the line in place of the text, in the text's own style; a heal card closes the cards unchanged
+  await game(() => { const g = window.__sr.game; g.offer = [{ kind: 'weapon', id: 'axe', level: 4 }, { kind: 'heal' }, { kind: 'weapon', id: 'aura', level: 6 }]; g.pendingLevels = 1; });
+  let wCard = null;
+  for (let i = 0; i < 20 && !wCard; i++) { await wait(150); wCard = await game(() => { const c = document.querySelectorAll('.card'); if (c.length !== 3) return null;
+    return { axe: [...c[0].querySelectorAll('.ctext')].map(e => e.className + ':' + e.textContent), aura: [...c[2].querySelectorAll('.ctext,.cnow')].map(e => e.className) }; }); }
+  if (wCard) { await wait(500); await p.tap('.card[data-i="1"]'); await wait(300); }
+  check('карточка оружия на экране: «Перезарядка 1,7 → 1,4 с» вместо «Перезарядка быстрее»', wCard && wCard.axe.join() === 'ctext cnow wnum:Перезарядка 1,7 → 1,4 с'
+    && wCard.aura.join() === 'ctext,cnow wnum' && await game(() => !window.__sr.game.offer && !document.querySelector('.card')), JSON.stringify(wCard));
   // Сверх предела: with every weapon and item at its top the cards turn to boons, the bread keeps the last place
   await game(() => {
     const S = window.__sr, g = S.game, real = c => c.kind === 'weapon' || c.kind === 'passive';
