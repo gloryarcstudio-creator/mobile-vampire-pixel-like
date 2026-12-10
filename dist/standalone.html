@@ -834,7 +834,8 @@ const CONFIG = {
           storm: { every: 5, dmg: 60, r: 14 },          // Гроза: a bolt at the toughest foe on the screen
           wrath: { per: 100, step: 0.01, cap: 0.3 },    // Ярость: +1% damage for every 100 foes down this run
           gleam: { dmg: 40, r: 60, heal: 5, arcs: 6 },   // Зарница: each new level strikes every foe in `r`, `arcs` bolts to the nearest, heals `heal`
-          lull: { still: 0.4, rate: 1.3 } },            // Затишье: standing still `still` s, the weapons' clocks run × `rate`
+          lull: { still: 0.4, rate: 1.3 },              // Затишье: standing still `still` s, the weapons' clocks run × `rate`
+          beast: { below: 0.5, might: 0.3, speed: 0.1, cue: 4 } },   // Загнанный зверь: under half health, damage and speed up; the growl at most once in `cue` s
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1597,6 +1598,7 @@ const OMENS = {
   moons: { name: 'Две луны', icon: 'iOmenMoons', mods: { rerolls: 2, banishes: 1 }, text: '+2 переброса и +1 изгнание карточек' },
   gleam: { name: 'Зарница',  icon: 'iOmenGleam', text: 'Каждый новый уровень зажигает зарницу: она ранит врагов вокруг и лечит 5 здоровья' },
   lull:  { name: 'Затишье',  icon: 'iOmenLull',  text: 'Пока стоишь на месте, оружие бьёт на 30% чаще' },
+  beast: { name: 'Загнанный зверь', icon: 'iOmenBeast', text: 'Пока здоровья меньше половины, урон +30% и бег на 10% быстрее' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
@@ -5744,6 +5746,13 @@ Object.assign(ICON_MAKERS, {
     PF.ellipse(p, 8, 12.4, 7, 3.4, ['#1a2452', '#243672', '#30488e'], { rim: false, clip: (x, y) => inSky(x, y) && y >= 9.5 });
     PF.line(p, 2.6, 9.6, 13.4, 9.6, '#a8c8ff');
     for (const [x, y] of [[7, 10.8], [8, 10.8], [9, 11], [7.4, 12.2], [8.6, 12.2], [8, 13.4]]) PF.px(p, x, y, '#d8e6ff'); },
+  iOmenBeast: p => { omenSky(p);   // Загнанный зверь: three claw marks torn down the night sky, the middle one longest
+    for (const [x0, from, to] of [[7, 4, 9], [11, 3, 12], [15, 6, 12]])
+      for (let y = from; y <= to; y++) {
+        const x = x0 - Math.floor(y / 2), mid = Math.abs(y - (from + to) / 2) / ((to - from) / 2);   // 0 in the middle, 1 at the ends
+        PF.px(p, x + 1, y, R.red[mid < 0.9 ? 1 : 0]);   // the dark depth of the tear
+        PF.px(p, x, y, mid < 0.35 ? R.red[4] : mid < 0.8 ? R.red[3] : R.red[2]);
+      } },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
@@ -5857,6 +5866,7 @@ function createGame(seed, opts = {}) {
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
+    beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
     marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
@@ -5999,7 +6009,12 @@ function stepGame(s, dt, input) {
   if (il > 1) { ix /= il; iy /= il; }
   if (h.chillT > 0) h.chillT -= dt;
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
-  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0));   // Лесной клещ: ticks weigh him down
+  const B = CONFIG.omen.beast, beast = hasOmen(s, 'beast') && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
+  if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.push('beast'); }   // the growl, not again while health hovers at the line
+  s.beastOn = beast;
+  if (beast) s.beastT += dt;
+  const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
+    * (beast ? 1 + B.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
   const grip = iceGrip(s);
   let puller = null;
@@ -7814,6 +7829,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
+    * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
@@ -9687,7 +9703,7 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
-  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn;
+  s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
@@ -11738,6 +11754,25 @@ function createRenderer(canvas) {
           l.beginPath(); l.ellipse(sx, sy + 11, 10, 3.5, 0, 0, Math.PI * 2); l.stroke();
           l.fillStyle = '#e8f2ff';
           for (let k = 0; k < 3; k++) { const t = (s.t * 0.6 + k / 3) % 1; l.globalAlpha = 1 - t; l.fillRect(Math.round(sx - 7 + k * 7), Math.round(sy + 8 - t * 16), 1, 1); }
+          l.globalAlpha = 1;
+        }
+        if (s.beastOn && !blink) {   // Загнанный зверь: a crimson glow at his feet throbs like a racing heart, each beat sends a ring out, red sparks fly up off him
+          const q = s.t % 0.7, beat = opt.flash ? Math.min(1, Math.exp(-q / 0.09) + (q > 0.16 ? 0.6 * Math.exp(-(q - 0.16) / 0.09) : 0)) : 0.4;
+          l.globalCompositeOperation = 'lighter';
+          glow(sx, sy + 4, 22, 'rgba(255,40,40,A)', 0.22 + 0.3 * beat);
+          l.globalCompositeOperation = 'source-over';
+          l.strokeStyle = `rgba(255,70,60,${(0.5 + 0.45 * beat).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, sy + 11, 10 + 2 * beat, 3.6 + beat * 0.7, 0, 0, Math.PI * 2); l.stroke();
+          if (opt.flash && q < 0.45) {   // the beat's ring runs out over the ground and fades
+            const k = q / 0.45;
+            l.strokeStyle = `rgba(255,110,90,${(0.75 * (1 - k)).toFixed(2)})`;
+            l.beginPath(); l.ellipse(sx, sy + 11, 11 + k * 14, 3.9 + k * 5, 0, 0, Math.PI * 2); l.stroke();
+          }
+          for (let k = 0; k < 6; k++) {
+            const t = (s.t * 1.4 + k / 6) % 1, side = k % 2 ? 1 : -1;
+            l.globalAlpha = 1 - t * t; l.fillStyle = t < 0.35 ? '#ffd0b0' : '#ff4a3a';
+            l.fillRect(Math.round(sx + side * (4 + (k % 3) * 2) + side * t * 4), Math.round(sy - 2 - t * 16), 1, 2);
+          }
           l.globalAlpha = 1;
         }
         heroBar(h, sx, sy);
@@ -13895,6 +13930,8 @@ function createAudio() {
     // Затишье: the hero has stood still long enough and his weapons quicken: a soft glassy note, a fifth above it
     skid: [900, () => { scrape(0.34, 0.03); tone(2700, 2000, 0.14, 'sine', 0.004, 0.04); }],   // «Гололёд»: the hero skids
     lull: [700, () => { tone(880, 880, 0.35, 'sine', 0.011); tone(1320, 1320, 0.3, 'sine', 0.007, 0.07); }],
+    // Загнанный зверь: health has dropped under half and the hero turns fierce: two heartbeats and a low growl
+    beast: [900, () => { tone(78, 40, 0.12, 'sine', 0.07); tone(70, 38, 0.13, 'sine', 0.05, 0.17); tone(98, 70, 0.55, 'sawtooth', 0.02, 0.32); tone(196, 140, 0.45, 'square', 0.007, 0.34); }],
     omenTaken: [400, () => { [392, 587, 784].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.035, i * 0.06)); }],
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
     gleam:   [200, () => { tone(2400, 900, 0.16, 'sawtooth', 0.012, 0.3); tone(1600, 2400, 0.3, 'sine', 0.02, 0.3); tone(90, 60, 0.5, 'triangle', 0.025, 0.32); }],   // Зарница: after the level chime, a bright crackle and a far soft rumble

@@ -629,6 +629,8 @@ function createAudio() {
     // Затишье: the hero has stood still long enough and his weapons quicken: a soft glassy note, a fifth above it
     skid: [900, () => { scrape(0.34, 0.03); tone(2700, 2000, 0.14, 'sine', 0.004, 0.04); }],   // «Гололёд»: the hero skids
     lull: [700, () => { tone(880, 880, 0.35, 'sine', 0.011); tone(1320, 1320, 0.3, 'sine', 0.007, 0.07); }],
+    // Загнанный зверь: health has dropped under half and the hero turns fierce: two heartbeats and a low growl
+    beast: [900, () => { tone(78, 40, 0.12, 'sine', 0.07); tone(70, 38, 0.13, 'sine', 0.05, 0.17); tone(98, 70, 0.55, 'sawtooth', 0.02, 0.32); tone(196, 140, 0.45, 'square', 0.007, 0.34); }],
     omenTaken: [400, () => { [392, 587, 784].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.035, i * 0.06)); }],
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
     gleam:   [200, () => { tone(2400, 900, 0.16, 'sawtooth', 0.012, 0.3); tone(1600, 2400, 0.3, 'sine', 0.02, 0.3); tone(90, 60, 0.5, 'triangle', 0.025, 0.32); }],   // Зарница: after the level chime, a bright crackle and a far soft rumble

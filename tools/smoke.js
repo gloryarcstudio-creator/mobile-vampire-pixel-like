@@ -1778,6 +1778,34 @@ const META = {
   check('Затишье: стоишь на месте 0,4 секунды, и оружие бьёт на 30% чаще, звучит тихая нота; на бегу как обычно',
     lullT.off.shots === 10 && lullT.still.shots === 13 && lullT.still.notes === 1 && lullT.still.onAt >= 0.4 && lullT.still.onAt <= 0.45
       && lullT.moving.shots === 10 && lullT.moving.notes === 0 && lullT.moving.onAt === null && lullT.icon, JSON.stringify(lullT));
+  // Загнанный зверь, the eleventh omen: under half health the hero hits 30% harder and runs 10% faster, with a growl when
+  // it wakes (not again within 4 s while health hovers at the line); above half, or without the omen, nothing changes
+  const beastT = await game(() => {
+    const S = window.__sr, run = (on, frac) => {
+      const g = createGame(6, {}), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.stats.crit = -1; g.weapons.length = 0;
+      if (on) g.omens.push('beast');
+      const e = S.spawnEnemy(g, 'troll', h.x + 200, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6;
+      h.hp = h.maxHp * frac;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const growls = g.events.filter(v => v === 'beast').length; g.events.length = 0;
+      let dmg = 0; for (let i = 0; i < 400; i++) { const hp0 = e.hp; S.damageEnemy(g, e, 20, 1, 0, 0); dmg += hp0 - e.hp; }
+      const x0 = h.x; for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 1, y: 0 });
+      const out = { growls, on: g.beastOn, dmg: Math.round(dmg / 400 * 10) / 10, dx: +(h.x - x0).toFixed(2) };
+      if (on && frac < 0.5) {   // up over half: off; down again at once: no second growl; 5 s later: it growls again
+        g.events.length = 0; h.hp = h.maxHp * 0.6; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); out.up = g.beastOn;
+        h.hp = h.maxHp * 0.4; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); out.again = g.events.filter(v => v === 'beast').length;
+        h.hp = h.maxHp * 0.6; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.t += 5;
+        h.hp = h.maxHp * 0.4; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); out.later = g.events.filter(v => v === 'beast').length;
+      }
+      return out;
+    };
+    return { off: run(false, 0.4), high: run(true, 0.6), low: run(true, 0.4), icon: /^data:image/.test(S.renderer.iconURL('iOmenBeast', 2)) };
+  });
+  check('Загнанный зверь: меньше половины здоровья, и урон +30%, бег +10%, рык один раз; выше половины как обычно',
+    beastT.off.growls === 0 && !beastT.off.on && beastT.high.growls === 0 && !beastT.high.on && Math.abs(beastT.high.dmg - beastT.off.dmg) < 0.01 && beastT.high.dx === beastT.off.dx
+      && beastT.low.growls === 1 && beastT.low.on && beastT.low.dmg / beastT.off.dmg > 1.27 && beastT.low.dmg / beastT.off.dmg < 1.33
+      && Math.abs(beastT.low.dx / beastT.off.dx - 1.1) < 0.005 && beastT.low.up === false && beastT.low.again === 0 && beastT.low.later === 1 && beastT.icon, JSON.stringify(beastT));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;

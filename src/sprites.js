@@ -3817,6 +3817,13 @@ Object.assign(ICON_MAKERS, {
     PF.ellipse(p, 8, 12.4, 7, 3.4, ['#1a2452', '#243672', '#30488e'], { rim: false, clip: (x, y) => inSky(x, y) && y >= 9.5 });
     PF.line(p, 2.6, 9.6, 13.4, 9.6, '#a8c8ff');
     for (const [x, y] of [[7, 10.8], [8, 10.8], [9, 11], [7.4, 12.2], [8.6, 12.2], [8, 13.4]]) PF.px(p, x, y, '#d8e6ff'); },
+  iOmenBeast: p => { omenSky(p);   // Загнанный зверь: three claw marks torn down the night sky, the middle one longest
+    for (const [x0, from, to] of [[7, 4, 9], [11, 3, 12], [15, 6, 12]])
+      for (let y = from; y <= to; y++) {
+        const x = x0 - Math.floor(y / 2), mid = Math.abs(y - (from + to) / 2) / ((to - from) / 2);   // 0 in the middle, 1 at the ends
+        PF.px(p, x + 1, y, R.red[mid < 0.9 ? 1 : 0]);   // the dark depth of the tear
+        PF.px(p, x, y, mid < 0.35 ? R.red[4] : mid < 0.8 ? R.red[3] : R.red[2]);
+      } },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });

@@ -1801,6 +1801,25 @@ function createRenderer(canvas) {
           for (let k = 0; k < 3; k++) { const t = (s.t * 0.6 + k / 3) % 1; l.globalAlpha = 1 - t; l.fillRect(Math.round(sx - 7 + k * 7), Math.round(sy + 8 - t * 16), 1, 1); }
           l.globalAlpha = 1;
         }
+        if (s.beastOn && !blink) {   // Загнанный зверь: a crimson glow at his feet throbs like a racing heart, each beat sends a ring out, red sparks fly up off him
+          const q = s.t % 0.7, beat = opt.flash ? Math.min(1, Math.exp(-q / 0.09) + (q > 0.16 ? 0.6 * Math.exp(-(q - 0.16) / 0.09) : 0)) : 0.4;
+          l.globalCompositeOperation = 'lighter';
+          glow(sx, sy + 4, 22, 'rgba(255,40,40,A)', 0.22 + 0.3 * beat);
+          l.globalCompositeOperation = 'source-over';
+          l.strokeStyle = `rgba(255,70,60,${(0.5 + 0.45 * beat).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, sy + 11, 10 + 2 * beat, 3.6 + beat * 0.7, 0, 0, Math.PI * 2); l.stroke();
+          if (opt.flash && q < 0.45) {   // the beat's ring runs out over the ground and fades
+            const k = q / 0.45;
+            l.strokeStyle = `rgba(255,110,90,${(0.75 * (1 - k)).toFixed(2)})`;
+            l.beginPath(); l.ellipse(sx, sy + 11, 11 + k * 14, 3.9 + k * 5, 0, 0, Math.PI * 2); l.stroke();
+          }
+          for (let k = 0; k < 6; k++) {
+            const t = (s.t * 1.4 + k / 6) % 1, side = k % 2 ? 1 : -1;
+            l.globalAlpha = 1 - t * t; l.fillStyle = t < 0.35 ? '#ffd0b0' : '#ff4a3a';
+            l.fillRect(Math.round(sx + side * (4 + (k % 3) * 2) + side * t * 4), Math.round(sy - 2 - t * 16), 1, 2);
+          }
+          l.globalAlpha = 1;
+        }
         heroBar(h, sx, sy);
         seenHero = { fr, sx, sy, blink };
         continue;
