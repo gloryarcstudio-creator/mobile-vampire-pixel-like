@@ -28,6 +28,9 @@ const CONFIG = {
                                                   // His arrival scatters the small fry, and the crowd stays under `cap` while he fights
   bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
   chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
+  // Мастерство оружия: foes each weapon has beaten over all runs (its evolution counts for it); at each step it earns
+  // a rank (бронза, серебро, золото) and gold for the shrine, banked with the run
+  mastery: { steps: [1000, 5000, 20000], gold: [50, 100, 200], names: ['бронза', 'серебро', 'золото'], of: ['бронзы', 'серебра', 'золота'] },
   trace: { every: 5, max: 240, marks: 80, brink: 0.25, safe: 0.5 },   // Ход забега: the hero's lowest health every 5 s (halved past 240), turning points; «на волоске» below 25% and back over 50%
   quests: { gold: [40, 60, 90], bonus: 60, map: 300, hero: 300 },   // Поручения дня: gold by tier, for all three; 5 minutes on a map / with a hero
   thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка

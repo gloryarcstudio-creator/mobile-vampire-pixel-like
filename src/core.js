@@ -59,6 +59,7 @@ function createGame(seed, opts = {}) {
     marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
+    killsW: {}, killsWBanked: {},      // Мастерство оружия: kills per weapon id (the blow that beat the foe), and what is banked of it
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
     dusk: false,                       // late game has begun (minute CONFIG.late.from)
     finale: false, won: false,         // the Dusk Lord has come / has been beaten
@@ -2041,6 +2042,7 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (s.dmgSrc && WEAPONS[s.dmgSrc]) s.killsW[s.dmgSrc] = (s.killsW[s.dmgSrc] || 0) + 1;   // Мастерство оружия
   if (s.alarmOn) s.alarmEv++;   // «Под набат»
   if (s.omens.length) omenKill(s, e);
   if (e.trait) {
@@ -3835,7 +3837,7 @@ function loadRun(json) {
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
-  s.killsBy = s.killsBy || {};
+  s.killsBy = s.killsBy || {}; s.killsW = s.killsW || {}; s.killsWBanked = s.killsWBanked || {};
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
@@ -3919,6 +3921,26 @@ function bankArms(s, meta) {
     if (!WEAPONS[id] || s.armsBanked.includes(id)) continue;
     meta.arms[id] = (meta.arms[id] || 0) + 1; s.armsBanked.push(id);
   }
+}
+// Мастерство оружия: a weapon's kills over all runs, its evolution's counted for it (armBase), give it ranks at
+// CONFIG.mastery.steps. bankMastery adds what this run has not banked yet (a night after the win banks again), pays
+// each rank's gold into meta.gold and returns the new ranks [{ id, rank, gold }]
+function armBase(id) { return (WEAPONS[id] && WEAPONS[id].from) || id; }
+function masteryRank(n) { return CONFIG.mastery.steps.filter(st => n >= st).length; }
+function masteryOfRun(s, meta) {   // what each base weapon would stand at if the run were banked now
+  const K = (meta && meta.armKills) || {}, B = s.killsWBanked || {}, out = {};
+  for (const id in s.killsW || {}) { const b = armBase(id); out[b] = (b in out ? out[b] : K[b] || 0) + s.killsW[id] - (B[id] || 0); }
+  return out;
+}
+function bankMastery(s, meta) {
+  const K = meta.armKills = meta.armKills || {}, M = CONFIG.mastery, now = masteryOfRun(s, meta), out = [];
+  for (const b in now) {
+    const r0 = masteryRank(K[b] || 0), r1 = masteryRank(now[b]);
+    K[b] = now[b];
+    for (let r = r0 + 1; r <= r1; r++) { meta.gold += M.gold[r - 1]; out.push({ id: b, rank: r, gold: M.gold[r - 1] }); }
+  }
+  s.killsWBanked = { ...s.killsW };
+  return out;
 }
 function evolutionsKnown(meta, s) {
   const a = (meta && meta.arms) || {}, run = s ? armsOfRun(s) : [];

@@ -18,7 +18,7 @@ const META = {
   tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
   ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 }, wounds: { slime: 30.4, bat: 2, meteor: 12 }, felled: { slime: 2 }, evs: { rain: 3 }, gifts: { ward: 2 },
   daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
-  nightBest: 1234, arms: { bolt: 4, starfall: 1 }, looks: { witch: true },
+  nightBest: 1234, arms: { bolt: 4, starfall: 1 }, armKills: { bolt: 1200, axe: 4990 }, looks: { witch: true },
   runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
   recs: { n: 3, time: 1500, kills: 3000, maps: { pass: { runs: 3, wins: 1, best: 900 } } },
   quests: { day: TODAY, bonus: false, list: [   // today's Поручения дня: an easy one the run will reach, two it will not
@@ -2661,6 +2661,35 @@ const META = {
   });
   check('итоги: побитый рекорд врагов подсвечен, новые рекорды названы строкой', recUi.recTiles.includes('рекорд врагов') && !recUi.recTiles.includes('рекорд уровня')
     && /Новые рекорды: враги за забег, золото за забег, урон одного оружия/.test(recUi.line) && recUi.after, JSON.stringify(recUi));
+  // Мастерство оружия: each weapon's kills (its evolution's too) add up over the runs; 1 000, 5 000 and 20 000 give bronze,
+  // silver and gold with 50, 100 and 200 gold; a night after the win banks only what is new; the run just banked its kills
+  // (META started at bolt 1200, axe 4990); the results name new ranks, the armory shows the medal and the way to the next
+  const mast = await game(() => {
+    const S = window.__sr, s = createGame(12, { map: 'forest' }), m = { gold: 0, armKills: { axe: 4990 } };
+    s.killsW = { axe: 20, bolt: 900, starfall: 200 };
+    const run = masteryOfRun(s, m), first = bankMastery(s, m), gold1 = m.gold;
+    s.killsW.starfall += 4000; const again = bankMastery(s, m), none = bankMastery(s, m);
+    const e = S.spawnEnemy(s, 'slime', s.hero.x + 30, s.hero.y); e.hp = 1; s.dmgSrc = 'axe'; S.damageEnemy(s, e, 50, 1, 0, 0);
+    const e2 = S.spawnEnemy(s, 'slime', s.hero.x + 30, s.hero.y); e2.hp = 1; s.dmgSrc = null; S.damageEnemy(s, e2, 50, 1, 0, 0);
+    const K = JSON.parse(localStorage.getItem('sr_meta')).armKills || {};
+    const g = window.__sr.game, keep = g.mastNew; g.mastNew = [{ id: 'axe', rank: 2, gold: 100 }, { id: 'bolt', rank: 1, gold: 50 }, { id: 'bolt', rank: 2, gold: 100 }]; showGameOver();
+    const line = (document.querySelector('.ptip.mast') || {}).textContent || '';
+    g.mastNew = keep;
+    showArmory(showGameOver);
+    const medals = [...document.querySelectorAll('.bcard.arm')].filter(b => b.querySelector('img.mast')).map(b => b.dataset.id + ':' + b.querySelector('img.mast').alt);
+    showArm('axe', showGameOver);
+    const row = [...document.querySelectorAll('.btraits dt')].map(d => d.textContent + ':' + d.nextElementSibling.textContent).filter(t => /Сражено|Мастерство/.test(t));
+    showGameOver();
+    const want = Object.keys(K).filter(id => K[id] >= 1000).map(id => id + ':' + S.CONFIG.mastery.names[masteryRank(K[id]) - 1]).sort();
+    const axeRow = masteryRank(K.axe) >= 3 ? 'золото' : 'до ' + S.CONFIG.mastery.of[masteryRank(K.axe)] + ' ещё';
+    return { want, axeRow, run, first, gold1, again, none: none.length, w: s.killsW.axe || 0, plain: Object.values(s.killsW).reduce((a, b) => a + b, 0), K, line, medals, row };
+  });
+  check('Мастерство оружия: победы оружия копятся через забеги, бронза, серебро и золото с наградой; итоги называют новый ранг, в Оружейной медаль',
+    mast.run.axe === 5010 && mast.run.bolt === 1100 && JSON.stringify(mast.first) === '[{"id":"axe","rank":2,"gold":100},{"id":"bolt","rank":1,"gold":50}]' && mast.gold1 === 150
+      && JSON.stringify(mast.again) === '[{"id":"bolt","rank":2,"gold":100}]' && mast.none === 0 && mast.w === 21 && mast.plain === 5121
+      && mast.K.bolt >= 1200 && mast.K.axe > 4990 && /Мастерство оружия: «Метательный топор» — серебро, «Чародейская стрела» — серебро · \+250 золота/.test(mast.line)
+      && mast.medals.sort().join() === mast.want.join() && mast.want.length >= 2
+      && mast.row.some(r => r.startsWith('Мастерство:') && r.includes(mast.axeRow)) && mast.row.some(r => r.startsWith('Сражено:')), JSON.stringify(mast));
   await p.tap('#menuBtn'); await wait(300); await p.tap('#chronBtn'); await wait(300);
   check('Летопись открывается', await game(() => document.querySelectorAll('.crow').length === 3 && document.querySelectorAll('.crec').length >= 4));
   check('Летопись: у павшего героя записано, кто его сразил', end.runs[0].by === 'slime' && await game(() => /сразил: Болотный слизень/.test(document.querySelector('.crow .ctag').textContent)),

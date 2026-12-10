@@ -222,7 +222,7 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, evs: {}, gifts: {}, nightBest: 0, arms: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, evs: {}, gifts: {}, nightBest: 0, arms: {}, armKills: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
@@ -232,7 +232,7 @@ try {
     wounds: m.wounds && typeof m.wounds === 'object' ? m.wounds : {}, felled: m.felled && typeof m.felled === 'object' ? m.felled : {},
     evs: m.evs && typeof m.evs === 'object' ? m.evs : {}, gifts: m.gifts && typeof m.gifts === 'object' ? m.gifts : {},
     nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
-    arms: m.arms && typeof m.arms === 'object' ? m.arms : {},
+    arms: m.arms && typeof m.arms === 'object' ? m.arms : {}, armKills: m.armKills && typeof m.armKills === 'object' ? m.armKills : {},
     runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
     daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) },
     quests: m.quests && Array.isArray(m.quests.list) && m.quests.list.every(q => QUESTS[q.k]) ? m.quests : null,
@@ -377,6 +377,8 @@ function continueRun() {
   sfx.unlock();
   game = d.s; game.achRun = d.ach;
   game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
+  const mNow = masteryOfRun(game, meta);   // ranks this run reached before the reload were announced already
+  for (const b in mNow) for (let r = 1; r <= masteryRank(mNow[b]); r++) game.seenBeasts.add('#' + b + r);
   input.reset();
   acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   $('banner').hidden = true; renderer.setOptions({ covers: [] });
@@ -771,15 +773,15 @@ function showGift(id, back) {
 const armPic = (id, dark = false, px = 3) => (ICONS['%' + id + px + (dark ? 'd' : '')] ||= renderer.iconURL((WEAPONS[id] || PASSIVES[id]).icon, px, 0, dark));
 function showArmory(back) {
   const base = Object.keys(WEAPONS).filter(id => !WEAPONS[id].evolved), evos = Object.keys(WEAPONS_EVOLVED), known = evolutionsKnown(meta);
-  const arms = meta.arms || {};
-  const card = (id, dark, label, count) => `<button class="bcard arm${dark ? ' unknown dim' : ''}" data-id="${id}">
-      <img src="${armPic(id, dark)}" alt=""><b>${label}</b>${count ? `<span>×${fmtNum(count)}</span>` : ''}</button>`;
+  const arms = meta.arms || {}, K = meta.armKills || {};
+  const card = (id, dark, label, count, rank = 0) => `<button class="bcard arm${dark ? ' unknown dim' : ''}" data-id="${id}">
+      <img src="${armPic(id, dark)}" alt="">${rank ? `<img class="mast" src="${icon(MAST_ICON[rank])}" alt="${mastName(rank)}">` : ''}<b>${label}</b>${count ? `<span>×${fmtNum(count)}</span>` : ''}</button>`;
   openPanel(`
     <h2>Оружейная</h2>
     <p class="sub">Эволюций открыто ${known.length} из ${evos.length}</p>
     <div class="bgrid tall">
       <p class="bsec">Оружие</p>
-      ${base.map(id => card(id, false, WEAPONS[id].name, arms[id])).join('')}
+      ${base.map(id => card(id, false, WEAPONS[id].name, arms[id], masteryRank(K[id] || 0))).join('')}
       <p class="bsec">Эволюции</p>
       ${evos.map(id => known.includes(id) ? card(id, false, WEAPONS[id].name, arms[id]) : card(id, true, '???', 0)).join('')}
       <p class="bsec">Предметы</p>
@@ -818,6 +820,7 @@ function showArm(id, back) {
     traits = W.levels.map((l, i) => ['Ур. ' + (i + 2), l.text]);
     if (ev) traits.push(['Эволюция', `${evKnown ? `«${ev.name}»` : '???'}: максимум + «${PASSIVES[ev.needs].name}»`]);
     traits.push(['Забегов', fmtNum(arms[id] || 0)]);
+    traits.push(['Сражено', fmtNum((meta.armKills || {})[id] || 0)], ['Мастерство', mastText((meta.armKills || {})[id] || 0)]);
   }
   const dark = W && W.evolved && !evolutionsKnown(meta).includes(id);
   openPanel(`
@@ -838,6 +841,32 @@ function checkNewArms() {
     toasts.push(`<img src="${armPic(id, false, 2)}" alt=""><span><b>${WEAPONS[id].name}</b><i>Новая эволюция в Оружейной</i></span>`);
     if (!toastBusy) nextToast();
   }
+}
+// Мастерство оружия: a weapon that reaches a rank mid-run gets a pop-up (the rank and its gold are banked with the run)
+const MAST_ICON = ['', 'iMedal1', 'iMedal2', 'iMedal3'];
+const mastName = r => CONFIG.mastery.names[r - 1];
+function checkMastery() {
+  const now = masteryOfRun(game, meta), K = meta.armKills || {};
+  for (const b in now) {
+    const r = masteryRank(now[b]), key = '#' + b + r;
+    if (r <= masteryRank(K[b] || 0) || game.seenBeasts.has(key)) continue;
+    game.seenBeasts.add(key);
+    toasts.push(`<img src="${icon(MAST_ICON[r])}" alt=""><span><b>${WEAPONS[b].name}: ${mastName(r)}</b><i>Мастерство оружия · +${CONFIG.mastery.gold[r - 1]} золота после забега</i></span>`);
+    if (!toastBusy) nextToast();
+  }
+}
+// a weapon page's «Мастерство» row: the rank with its medal and how many foes to the next («до серебра ещё 3 412 · +100 золота»)
+function mastText(n) {
+  const M = CONFIG.mastery, r = masteryRank(n);
+  const now = r ? `<img class="mdl" src="${icon(MAST_ICON[r])}" alt="">${mastName(r)}` : '';
+  if (r >= M.steps.length) return now;
+  return `${now}${r ? ' · ' : ''}до ${M.of[r]} ещё ${fmtNum(M.steps[r] - n)} · +${M.gold[r]} золота`;
+}
+function mastLine(list) {
+  if (!list || !list.length) return '';
+  const best = {}; for (const m of list) if (!best[m.id] || m.rank > best[m.id]) best[m.id] = m.rank;   // two ranks at once: name the higher
+  const ids = Object.keys(best), top = Math.max(...ids.map(id => best[id]));
+  return `<p class="ptip new mast"><img src="${icon(MAST_ICON[top])}" alt="">Мастерство оружия: ${ids.map(id => `«${WEAPONS[id].name}» — ${mastName(best[id])}`).join(', ')} · +${list.reduce((n, m) => n + m.gold, 0)} золота</p>`;
 }
 // the first kill of a type the bestiary has never seen gets a pop-up
 function checkNewBeasts() {
@@ -1751,6 +1780,7 @@ function showGameOver() {
     checkAch(false);
     bankBeasts(game, meta, !game.ended && (!game.won || game.endless)); game.killsBy = {};   // a fall, as in the chronicle entry
     bankArms(game, meta);
+    game.mastNew = bankMastery(game, meta);   // Мастерство оружия: new ranks, their gold paid in
     const lookBefore = lookOpen(game.heroId);
     // Рекорды: what stood before this run (kept on the run, so a night after the win still measures against it)
     if (!game.recBase) game.recBase = Object.fromEntries(REC_KEYS.map(k => [k, (runRecords(meta)[k] || {}).v || 0]));
@@ -1783,6 +1813,7 @@ function showGameOver() {
     ${newMapsLine(game.newMaps)}
     ${recNew.length ? `<p class="ptip new recs"><img src="${icon('iTrophy')}" alt="">${recNew.length > 1 ? 'Новые рекорды' : 'Новый рекорд'}: ${recNew.map(k => REC_INFO[k].short).join(', ')}. Все рекорды в Летописи</p>` : ''}
     ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
+    ${mastLine(game.mastNew)}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
     ${won ? `<button class="btn night" id="nightBtn"><img src="${icon('iEclipse')}" alt="">Остаться в ночи</button>
@@ -2164,7 +2195,7 @@ function frame(now) {
     acc += dt * fallScale(dt);
     const mv = input.get();
     updateTips(dt, mv);
-    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); }
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); checkMastery(); }
     if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
     if (input.takeDash()) dashReq = true;
     while (acc >= STEP) {

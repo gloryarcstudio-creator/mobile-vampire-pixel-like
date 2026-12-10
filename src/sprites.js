@@ -1663,6 +1663,20 @@ function mkPatch(v) {
 // ---------- 16x16 UI icons ----------
 
 function mkIcon(draw) { const p = PF.create(16, 16); draw(p); return PF.outline(p); }
+// Мастерство оружия: a medal on a ribbon, bronze on green, silver on blue, gold on red; the gold one has a laurel spray
+const BRONZE = ['#4a2412', '#8a4a22', '#c47a3a', '#f0b070'];
+function medal(p, metal, ribbon, laurel) {
+  PF.poly(p, [[3, 0], [7, 0], [9.2, 7], [6.4, 8]], ribbon.slice(0, 3), { flat: 0.4 });
+  PF.poly(p, [[9, 0], [13, 0], [9.6, 8], [6.8, 7]], ribbon.slice(0, 3), { flat: 0.4 });
+  PF.line(p, 5, 0, 7.6, 7, ribbon[3]);   // a light stripe down each band
+  PF.line(p, 11, 0, 8.4, 7, ribbon[3]);
+  PF.ellipse(p, 8, 10.6, 5, 5, metal, { rim: false });
+  PF.ellipse(p, 8, 10.6, 3.3, 3.3, [metal[0], metal[1]], { rim: false });   // the sunk face, dark so the star stands out
+  for (const [x, y] of [[8, 8], [7, 9], [8, 9], [9, 9], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10], [7, 11], [8, 11], [9, 11], [7, 12], [9, 12]]) PF.px(p, x, y, metal[3]);   // a star
+  PF.px(p, 8, 10, '#ffffff');
+  for (const [x, y] of [[4, 9], [4, 10], [5, 8]]) PF.px(p, x, y, metal[3]);   // light on the rim
+  if (laurel) for (const [x, y] of [[2, 11], [2, 13], [3, 14], [14, 11], [14, 13], [13, 14]]) PF.px(p, x, y, R.leaf ? R.leaf[2] : '#6abe30');
+}
 
 const ICON_MAKERS = {
   iSpirit: p => { PF.poly(p, [[2.5, 7], [3.5, 0.5], [7, 4.5]], SPIRIT.slice(0, 4)); PF.poly(p, [[9, 4.5], [12.5, 0.5], [13.5, 7]], SPIRIT.slice(0, 4));
@@ -1692,6 +1706,9 @@ const ICON_MAKERS = {
     PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
     PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
     PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
+  iMedal1: p => medal(p, BRONZE, R.green),
+  iMedal2: p => medal(p, R.steel.slice(0, 4), R.blue),
+  iMedal3: p => medal(p, R.gold, R.red, true),
   iRevenge: p => {   // Медальон возмездия: a bronze medallion with a red gem like an angry eye, steel spikes standing out round its rim
     for (let i = 0; i < 8; i++) {   // the spikes, between the compass points so the round face reads first
       const a = (i + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
