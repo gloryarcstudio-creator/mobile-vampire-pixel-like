@@ -229,7 +229,7 @@ function runJob(job) {
   } else {
     pick = () => S.getUpgradeChoices(s, 3)[0];
   }
-  const got = {}, marks = {};
+  const got = {}, marks = {}, qmarks = {};   // qmarks: Поручения дня counts at 5:00 and 10:00
   let boonAt = null;   // Сверх предела: when the first boon card was taken
   let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0, mimics = 0, rings = 0, snared = 0, stings = 0, stung = 0, cuts = 0, latched = 0, shook = 0, nests = 0, dives = 0, lit = 0, hornups = 0, hornstops = 0, crawlcuts = 0;
   for (const w of s.weapons) got[base(w.id)] = 0;
@@ -252,13 +252,14 @@ function runJob(job) {
     if (s.omenOffer) S.takeOmen(s, job.omen ? Math.max(0, s.omenOffer.indexOf(job.omen)) : 0);   // Знамения: the first, or --omen id when offered
     for (const w of s.weapons) if (got[base(w.id)] === undefined) got[base(w.id)] = s.t;
     for (const m of [300, 900]) if (marks[m] === undefined && s.t >= m) marks[m] = s.kills;
+    for (const m of [300, 600]) if (qmarks[m] === undefined && s.t >= m) qmarks[m] = { props: s.propsBroken || 0, dodges: s.dodges || 0, gifts: (s.eliteKinds || []).length };
     s.events.length = 0;
   }
   const dmg = {};
   for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
   const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
   return {
-    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, latched, shook, nests, dives, diveHits: s.diveHits || 0, lit, hornups, hornstops, crawlcuts, chains: s.chains || 0, faces: s.faces || 0, songHits: s.songHits || 0, songsCut: s.songsCut || 0, songsMissed: s.songsMissed || 0, crawlSplit: s.crawlSplit || 0, chainsClean: s.chainsClean || 0, songsNipped: s.songsNipped || 0, horns: s.horns || 0, tshook: s.ticksShook || 0, dodges: s.dodges || 0, hurtBy: s.hurtBy || {}, lastHurt: s.lastHurt || null, alarms: s.alarms || 0, alarmBest: s.alarmBest || 0, tides: s.tides || 0, tidesDry: s.tidesDry || 0, winds: s.winds || 0, windBest: s.windBest || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) && s.t >= 600 ? 1 : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) && s.t >= 600 ? 1 : 0, drunk: Math.round(s.drunk || 0), dashes: s.dashes || 0, feather: s.passives.feather || 0, boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt, omens: (s.omens || []).slice(),
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], qmarks, props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, latched, shook, nests, dives, diveHits: s.diveHits || 0, lit, hornups, hornstops, crawlcuts, chains: s.chains || 0, faces: s.faces || 0, songHits: s.songHits || 0, songsCut: s.songsCut || 0, songsMissed: s.songsMissed || 0, crawlSplit: s.crawlSplit || 0, chainsClean: s.chainsClean || 0, songsNipped: s.songsNipped || 0, horns: s.horns || 0, tshook: s.ticksShook || 0, dodges: s.dodges || 0, hurtBy: s.hurtBy || {}, lastHurt: s.lastHurt || null, alarms: s.alarms || 0, alarmBest: s.alarmBest || 0, tides: s.tides || 0, tidesDry: s.tidesDry || 0, winds: s.winds || 0, windBest: s.windBest || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) && s.t >= 600 ? 1 : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) && s.t >= 600 ? 1 : 0, drunk: Math.round(s.drunk || 0), dashes: s.dashes || 0, feather: s.passives.feather || 0, boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt, omens: (s.omens || []).slice(),
     weapons: s.weapons.map(w => {
       const b = base(w.id);
       return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]) };
@@ -334,6 +335,12 @@ async function mix(runs, opts) {
   if (sum('faces')) console.log(`statue heads woke ${sum('faces')}  song hits on the hero ${sum('songHits')}  songs missed ${sum('songsMissed')} (runs with 10+: ${res.filter(r => r.songsMissed >= 10).length}, most ${Math.max(...res.map(r => r.songsMissed))})  broken mid-song ${sum('songsCut')} (runs with 3+: ${res.filter(r => r.songsCut >= 3).length}, most ${Math.max(...res.map(r => r.songsCut))})`);
   const spread = k => res.map(r => r[k]).sort((a, b) => a - b).join(' ');
   if (sum('dodges')) console.log(`near misses (shots flown just past the hero) per run, sorted: ${spread('dodges')}`);
+  {   // Поручения дня: the median count by 5:00 and 10:00 (runs that got there) and the share of runs that reached each goal by 10:00
+    const at = (m, k) => res.filter(r => r.qmarks && r.qmarks[m]).map(r => r.qmarks[m][k]);
+    const line = (k, goals) => { const a5 = at(300, k), a10 = at(600, k);
+      return `${k} ${a5.length ? median(a5) : '-'} / ${a10.length ? median(a10) : '-'} (by 10:00 ${goals.map(g => `${g}+ in ${a10.filter(v => v >= g).length}`).join(', ')})`; };
+    console.log(`quests, median by 5:00 / 10:00: ${line('props', [5, 10, 15])}  ${line('dodges', [5, 20])}  ${line('gifts', [2, 3, 4])}`);
+  }
   if (sum('faces')) console.log(`per run, sorted: songs missed ${spread('songsMissed')}\n  broken mid-song ${spread('songsCut')}\n  broken while waking ${spread('songsNipped')}`);
   {   // Раны: health lost per foe or map event over all runs, and who struck the last blow of the falls
     const tot = {}, last = {}; let all = 0;

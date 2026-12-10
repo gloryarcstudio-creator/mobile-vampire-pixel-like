@@ -98,6 +98,17 @@ const META = {
   await p.tap('#questBtn'); await wait(200);
   check('поручения дня: кнопка в меню и панель', /0 из 3/.test(qbtn) && await game(() => document.querySelectorAll('.qrow').length === 3 && document.querySelectorAll('.qrow .afar').length === 3), qbtn);
   await p.tap('#questBack'); await wait(200);
+  // three newer kinds: lanterns broken, shots dodged (near misses), elite gifts beaten; each day still has three different kinds
+  const qn = await game(() => {
+    const seen = {}; let bad = 0;
+    for (let i = 0; i < 500; i++) { const plan = questPlan('2027-day-' + i, window.__sr.meta), ks = plan.list.map(q => q.k);
+      ks.forEach(k => { seen[k] = (seen[k] || 0) + 1; }); if (new Set(ks).size !== 3 || plan.list.some((q, j) => q.tier !== j)) bad++; }
+    const s = { propsBroken: 11, dodges: 27, eliteKinds: ['frost', 'ward', 'swift'] }, v = k => questValue({ k }, s);
+    return { bad, seen: ['lantern', 'dodge', 'gifts'].map(k => seen[k] || 0), v: ['lantern', 'dodge', 'gifts'].map(v).join(),
+      none: ['lantern', 'dodge', 'gifts'].map(k => questValue({ k }, {})).join(), icons: ['lantern', 'hex', 'chestOpen'].every(n => /^data:image/.test(window.__sr.renderer.iconURL(n))) };
+  });
+  check('поручения дня: фонари, выстрелы мимо и дары элиты; в каждом дне три разных вида',
+    qn.bad === 0 && qn.seen.every(n => n > 10) && qn.v === '11,27,3' && qn.none === '0,0,0' && qn.icons, JSON.stringify(qn));
   // Достижения: in four groups, each goal with a picture of its own (a map chip, a foe, a find, an item), done ones lit
   const achTotal = await game(() => +document.querySelector('#achBtn small').textContent.split('/')[1]);
   await p.tap('#achBtn'); await wait(300);

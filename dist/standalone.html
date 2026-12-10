@@ -1503,6 +1503,9 @@ const QUESTS = {
   trader:   { icon: 'iDice', by: 'traderBuys', goals: [[1, 0, 'Купи что-нибудь у торговца']] },
   vow:      { icon: 'iSeal', by: 'vows', goals: [[1, 1, 'Исполни обет алтаря']] },
   shard:    { icon: 'starshard', by: 'shards', goals: [[1, 0, 'Подбери звёздный осколок'], [2, 1, 'Подбери два звёздных осколка за забег']] },
+  lantern:  { icon: 'lantern', by: 'props', goals: [[5, 0, 'Разбей 5 фонарей за забег'], [10, 1, 'Разбей 10 фонарей за забег'], [15, 2, 'Разбей 15 фонарей за забег']] },
+  dodge:    { icon: 'hex', by: 'dodges', goals: [[5, 0, 'Уйди от 5 выстрелов за забег'], [20, 1, 'Уйди от 20 выстрелов за забег']] },
+  gifts:    { icon: 'chestOpen', by: 'eliteKinds', goals: [[2, 0, 'Победи элиту с двумя разными дарами за забег'], [3, 1, 'Победи элиту с тремя разными дарами за забег'], [4, 2, 'Победи элиту с четырьмя разными дарами за забег']] },
   map:      { icon: 'iDaily', by: 'map', goals: [] },
   hero:     { icon: 'iLaurel', by: 'hero', goals: [] },
 };
@@ -8779,6 +8782,9 @@ function questValue(q, s) {
     case 'traderBuys': return s.traderBuys || 0;
     case 'vows': return s.vowsKept || 0;
     case 'shards': return s.shards || 0;
+    case 'props': return s.propsBroken || 0;   // lanterns broken (a false lantern woken is not one)
+    case 'dodges': return s.dodges || 0;   // near misses
+    case 'eliteKinds': return (s.eliteKinds || []).length;   // different elite gifts beaten
     case 'beast': return (s.killsBy && s.killsBy[Q.type]) || 0;
     case 'map': return s.mapId === q.arg ? s.t : 0;
     case 'hero': return s.heroId === q.arg ? s.t : 0;

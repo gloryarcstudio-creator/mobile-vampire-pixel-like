@@ -3606,6 +3606,9 @@ function questValue(q, s) {
     case 'traderBuys': return s.traderBuys || 0;
     case 'vows': return s.vowsKept || 0;
     case 'shards': return s.shards || 0;
+    case 'props': return s.propsBroken || 0;   // lanterns broken (a false lantern woken is not one)
+    case 'dodges': return s.dodges || 0;   // near misses
+    case 'eliteKinds': return (s.eliteKinds || []).length;   // different elite gifts beaten
     case 'beast': return (s.killsBy && s.killsBy[Q.type]) || 0;
     case 'map': return s.mapId === q.arg ? s.t : 0;
     case 'hero': return s.heroId === q.arg ? s.t : 0;
