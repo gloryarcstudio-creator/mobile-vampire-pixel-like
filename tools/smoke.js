@@ -2255,6 +2255,33 @@ const META = {
       && fairyT.woke.end === 'done' && fairyT.woke.done === 1 && fairyT.woke.lit === 12 && fairyT.woke.stung >= 25 && fairyT.woke.stung <= 30 && fairyT.woke.pushed > 30 && fairyT.woke.hp === 65
       && fairyT.woke.chest && fairyT.woke.burst && fairyT.gone1 && fairyT.wither.end === 'gone' && fairyT.wither.gone && fairyT.wither.cleared && fairyT.wither.done === 0
       && !fairyT.wither.chest && fairyT.finale === null && fairyT.ash === 1e9 && fairyT.pics.every(w => w === 10), JSON.stringify(fairyT));
+  // Явление Владыки: at 15:00 he no longer walks in from past the edge: a pool of shadow opens 60 ahead of the hero
+  // (where he walks, or where he faces when he stands) and the Lord rises out of it, out of reach, for 2.4 s; then
+  // 'lordcome' and he can be hurt. In Вечная ночь he comes back the same way (own states)
+  const riseT = await game(() => {
+    const S = window.__sr;
+    const mk = () => { const g = createGame(4, { map: 'forest' }); g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.herdT = 1e9; g.fairyT = 1e9; g.weapons.length = 0; g.god = true; return g; };
+    const run = (g, n, mv, ev) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, mv); for (const v of g.events) ev.push([v, g.t]); g.events.length = 0; } };
+    const g = mk(), h = g.hero, ev = []; g.t = S.CONFIG.finale.at - 0.01;
+    run(g, 2, { x: 1, y: 0 }, ev);
+    const L = g.enemies.find(e => e.type === 'dusklord'), at = { dx: Math.round(L.x - h.x), dy: Math.round(L.y - h.y), state: L.state, under: L.under };
+    const hp0 = L.hp; S.damageEnemy(g, L, 200, 1, 0, 80); const hitUnder = hp0 - L.hp;
+    run(g, 60 * 2.3, { x: 0, y: 0 }, ev); const mid = { state: L.state, moved: Math.round(Math.hypot(L.x - h.x - at.dx, L.y - h.y - at.dy)) };
+    run(g, 12, { x: 0, y: 0 }, ev);
+    const come = ev.find(e => e[0] === 'lordcome'), fin = ev.find(e => e[0] === 'finale'), hp1 = L.hp; S.damageEnemy(g, L, 200, 1, 0, 0);
+    const after = { state: L.state, under: L.under, hit: Math.round(hp1 - L.hp), come: come && fin ? +(come[1] - fin[1]).toFixed(2) : null };
+    const g2 = mk(); g2.hero.facing = -1; g2.t = S.CONFIG.finale.at - 0.01; run(g2, 2, { x: 0, y: 0 }, []);
+    const L2 = g2.enemies.find(e => e.type === 'dusklord'), still = Math.round(L2.x - g2.hero.x);
+    const g3 = mk(), ev3 = []; g3.finale = true; g3.endless = true; g3.endlessFrom = g3.t; g3.nextLord = g3.t; g3.boss = null;
+    run(g3, 2, { x: 0, y: -1 }, ev3);
+    const L3 = g3.enemies.find(e => e.type === 'dusklord'), night = { back: ev3.some(e => e[0] === 'lordback'), state: L3 && L3.state, dy: L3 && Math.round(L3.y - g3.hero.y) };
+    return { at, hitUnder, mid, after, still, night, ev: [...new Set(ev.map(e => e[0]).filter(e => /^lord|finale/.test(e)))] };
+  });
+  check('Явление Владыки: в 15:00 поднимается из лужи тени в 60 шагах перед героем, 2,4 с неуязвим, потом бой; в Вечной ночи так же',
+    riseT.at.dx >= 57 && riseT.at.dx <= 60 && riseT.at.dy === 0 && riseT.at.state === 'arrive' && riseT.at.under && riseT.hitUnder === 0 && riseT.mid.state === 'arrive' && riseT.mid.moved <= 1
+      && riseT.after.state !== 'arrive' && !riseT.after.under && riseT.after.hit > 150 && riseT.after.come >= 2.35 && riseT.after.come <= 2.45 && riseT.still === -60
+      && riseT.night.back && riseT.night.state === 'arrive' && riseT.night.dy < -35 && riseT.night.dy > -50
+      && ['finale', 'lordwave', 'lordcome'].every(e => riseT.ev.includes(e)), JSON.stringify(riseT));
   // Ледяной щитоносец (pass): shots flying into his face shatter on his slab (no damage) six times, then it bursts and
   // he runs half as fast again; a shot from the side and the holy flame round the hero get through at once (own state)
   const shieldT = await game(() => {

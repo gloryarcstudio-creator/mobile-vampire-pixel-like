@@ -359,7 +359,7 @@ function spawnSystem(s, dt) {
   if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
   if (!s.finale && s.t >= CONFIG.finale.at) {
     s.finale = true;
-    s.boss = spawnEnemy(s, 'dusklord');
+    s.boss = spawnEnemy(s, 'dusklord'); lordEnter(s, s.boss);
     s.events.push('finale'); markRun(s, 'lord');
     lordArrival(s);
   }
@@ -389,7 +389,7 @@ function spawnSystem(s, dt) {
   }
   if (s.endless && s.t >= s.nextLord && !s.boss) {   // the Lord rises again every few minutes of Вечная ночь
     s.nextLord = s.t + CONFIG.endless.lordEvery;
-    s.boss = spawnEnemy(s, 'dusklord');
+    s.boss = spawnEnemy(s, 'dusklord'); lordEnter(s, s.boss);
     s.events.push('lordback'); markRun(s, 'lord');
   }
   if (s.risers.length) {   // the drowned get up again where they sank
@@ -1771,7 +1771,22 @@ function crumbleRaised(s, e) {
 // The Dusk Lord fights in three stages by health (L.phases). Left far behind, he steps through the shadows to the hero. 1: rings of orbs and wraith summons.
 // 2: adds a rush along a lane he shows first, ending in a burst of orbs. 3 (enraged): double rings, a spinning spiral of orbs, quicker
 // summons. A stage change stops him for a roar. Returns the velocity he moves at, or null to walk as usual.
+// Явление: the Dusk Lord rises out of a pool of shadow ahead of the hero (where he is walking, or where he faces),
+// out of reach till he stands; lordAct lets him go once `arrive.time` is up
+function lordEnter(s, e) {
+  const A = ENEMIES[e.type].lord.arrive, h = s.hero, a = h.moving ? Math.atan2(h.dirY, h.dirX) : (h.facing || 1) < 0 ? Math.PI : 0;
+  e.x = h.x + Math.cos(a) * A.dist; e.y = h.y + Math.sin(a) * A.dist * 0.7;
+  e.state = 'arrive'; e.stateT = A.time; e.under = true; e.actCd = Math.max(e.actCd, A.time + 0.8);
+}
 function lordAct(s, e, dt, ux, uy, d) {
+  if (e.state === 'arrive') {   // still rising out of the shadow; once he stands, the fight begins
+    if ((e.stateT -= dt) <= 0) {
+      e.state = null; e.under = false; s.events.push('lordcome');
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: 70, c: '#c58cff', t: 0, life: 0.9 });
+      addFx(s, { type: 'lordpool', x: e.x, y: e.y, t: 0, life: 0.7 });   // the shadow he came out of closes behind him
+    }
+    return [0, 0];
+  }
   const L = ENEMIES[e.type].lord, frac = e.hp / e.maxHp;
   const stage = frac < L.phases[1] ? 3 : frac < L.phases[0] ? 2 : 1;
   if (!e.stage) e.stage = 1;

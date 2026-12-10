@@ -515,11 +515,12 @@ function createAudio() {
     lordstep:[400, () => { tone(60, 180, 0.3, 'sawtooth', 0.04); tone(700, 300, 0.2, 'triangle', 0.025, 0.05); }],
     lordspin:[400, () => { [660, 880, 990, 1320].forEach((f, i) => tone(f, f * 0.7, 0.4, 'triangle', 0.025, i * 0.12)); }],
     enrage:  [500, () => { tone(110, 55, 0.7, 'sawtooth', 0.06); tone(165, 80, 0.6, 'square', 0.035, 0.08); }],
-    finale:  [500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); }],
+    finale:  [500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); tone(41, 82, 2.3, 'sawtooth', 0.025, 0.1); }],   // and a growl rising with him out of the shadow
     victory: [800, () => { [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, f, i === 6 ? 0.6 : 0.16, 'square', 0.05, i * 0.11)); }],
     endless: [500, () => { [196, 185, 165, 147].forEach((f, i) => tone(f, f * 0.97, 0.45, 'sawtooth', 0.04, i * 0.16)); tone(73, 55, 1.2, 'sine', 0.06, 0.1); }],
     nightgrow:[500, () => { tone(73, 62, 0.9, 'sine', 0.05); tone(147, 139, 0.6, 'sawtooth', 0.02, 0.05); }],   // Ночь крепнет: a low toll each minute
-    lordback:[500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); }],
+    lordback:[500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); tone(41, 82, 2.3, 'sawtooth', 0.025, 0.1); }],
+    lordcome:[500, () => { tone(70, 28, 0.7, 'sine', 0.09); tone(150, 55, 0.4, 'sawtooth', 0.04, 0.02); [220, 262, 330].forEach((f, i) => tone(f, f * 0.98, 0.8, 'triangle', 0.025, 0.06 + i * 0.05)); }],   // risen: a thud and a dark chord
     lorddown:[500, () => { tone(400, 40, 0.6, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'square', 0.04, 0.3 + i * 0.1)); }],
     dusk:    [500, () => { [330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.5, 'triangle', 0.04, i * 0.18)); }],
     revive:  [500, () => { [392, 523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.06, i * 0.09)); }],

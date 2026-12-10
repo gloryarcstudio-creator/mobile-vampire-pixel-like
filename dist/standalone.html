@@ -1378,6 +1378,9 @@ const ENEMIES = {
                       summonEvery: 12, summonN: 5, summon: 'wraith', summonMax: 12,
                       // the hero farther than `far` for `wait` s: he melts into the dark and steps out `dist` from the hero
                       step: { far: 150, wait: 2, fade: 0.6, emerge: 0.5, dist: 60 },
+                      // Явление: he does not walk in from past the edge; a pool of shadow opens `dist` ahead of the hero and he
+                      // rises out of it over `time` s, out of reach meanwhile (at 15:00 and each time he comes back in the night)
+                      arrive: { dist: 60, time: 2.4 },
                       // three stages by health: below phases[0] he starts to rush, below phases[1] he is enraged
                       phases: [0.7, 0.4], roar: 0.8, pace: [1, 0.8, 0.65],
                       plans: [['ring'], ['ring', 'rush'], ['ring', 'rush', 'spin']],
@@ -1435,7 +1438,7 @@ const LORE = {
   armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
   irongolem: 'Страж заставы, окованный железом. Ударом оземь поднимает из-под плит двух скелетов. Приходит раз в три минуты и роняет сундук.',
   boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
-  dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов. Раненый бросается напролом по прямой, а на последней трети сил впадает в ярость и крутит спираль из сгустков.',
+  dusklord: 'Хозяин сумерек. В 15:00 поднимается из лужи тени прямо на пути героя и, пока встаёт, неуязвим. Бросает кольца сгустков и зовёт духов. Раненый бросается напролом по прямой, а на последней трети сил впадает в ярость и крутит спираль из сгустков.',
 };
 
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.
@@ -6073,7 +6076,7 @@ function spawnSystem(s, dt) {
   if (!s.dusk && minutes >= CONFIG.late.from) { s.dusk = true; s.events.push('dusk'); }
   if (!s.finale && s.t >= CONFIG.finale.at) {
     s.finale = true;
-    s.boss = spawnEnemy(s, 'dusklord');
+    s.boss = spawnEnemy(s, 'dusklord'); lordEnter(s, s.boss);
     s.events.push('finale'); markRun(s, 'lord');
     lordArrival(s);
   }
@@ -6103,7 +6106,7 @@ function spawnSystem(s, dt) {
   }
   if (s.endless && s.t >= s.nextLord && !s.boss) {   // the Lord rises again every few minutes of Вечная ночь
     s.nextLord = s.t + CONFIG.endless.lordEvery;
-    s.boss = spawnEnemy(s, 'dusklord');
+    s.boss = spawnEnemy(s, 'dusklord'); lordEnter(s, s.boss);
     s.events.push('lordback'); markRun(s, 'lord');
   }
   if (s.risers.length) {   // the drowned get up again where they sank
@@ -7485,7 +7488,22 @@ function crumbleRaised(s, e) {
 // The Dusk Lord fights in three stages by health (L.phases). Left far behind, he steps through the shadows to the hero. 1: rings of orbs and wraith summons.
 // 2: adds a rush along a lane he shows first, ending in a burst of orbs. 3 (enraged): double rings, a spinning spiral of orbs, quicker
 // summons. A stage change stops him for a roar. Returns the velocity he moves at, or null to walk as usual.
+// Явление: the Dusk Lord rises out of a pool of shadow ahead of the hero (where he is walking, or where he faces),
+// out of reach till he stands; lordAct lets him go once `arrive.time` is up
+function lordEnter(s, e) {
+  const A = ENEMIES[e.type].lord.arrive, h = s.hero, a = h.moving ? Math.atan2(h.dirY, h.dirX) : (h.facing || 1) < 0 ? Math.PI : 0;
+  e.x = h.x + Math.cos(a) * A.dist; e.y = h.y + Math.sin(a) * A.dist * 0.7;
+  e.state = 'arrive'; e.stateT = A.time; e.under = true; e.actCd = Math.max(e.actCd, A.time + 0.8);
+}
 function lordAct(s, e, dt, ux, uy, d) {
+  if (e.state === 'arrive') {   // still rising out of the shadow; once he stands, the fight begins
+    if ((e.stateT -= dt) <= 0) {
+      e.state = null; e.under = false; s.events.push('lordcome');
+      addFx(s, { type: 'ring', x: e.x, y: e.y, r: 70, c: '#c58cff', t: 0, life: 0.9 });
+      addFx(s, { type: 'lordpool', x: e.x, y: e.y, t: 0, life: 0.7 });   // the shadow he came out of closes behind him
+    }
+    return [0, 0];
+  }
   const L = ENEMIES[e.type].lord, frac = e.hp / e.maxHp;
   const stage = frac < L.phases[1] ? 3 : frac < L.phases[0] ? 2 : 1;
   if (!e.stage) e.stage = 1;
@@ -10448,6 +10466,39 @@ function createRenderer(canvas) {
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
   }
 
+  // Явление Владыки: a pool of shadow opens on the ground (violet lip, glow, motes drawn in), then he rises out of it,
+  // clipped at the ground line and fading in, the pool's front lip over his hem; it shrinks shut as he stands
+  function lordRise(s, a, d, sx, sy, sz) {
+    const T = d.lord.arrive.time, k = Math.max(0, Math.min(1, 1 - a.stateT / T)), gy = sy + Math.round(sz.h / 2) - 4;
+    const open = Math.min(1, k / 0.25), close = k > 0.9 ? 1 - (k - 0.9) / 0.1 * 0.35 : 1;   // ends at 17 px across: lordpool takes it from there
+    const rx = Math.round((5 + open * 21) * close), ry = Math.max(2, Math.round(rx * 0.34)), t = s.t;
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, gy - 4, rx + 20, 'rgba(165,90,255,A)', 0.22 + open * 0.3 + Math.sin(t * 9) * 0.05);
+    l.globalCompositeOperation = 'source-over';
+    pxEllipse(l, sx, gy, rx + 3, ry + 1.5, '#4a2678', k * 7);   // a ragged violet lip
+    pxEllipse(l, sx, gy, rx + 1, ry + 0.5, '#24123a', k * 7 + 1);
+    pxEllipse(l, sx, gy, rx - 1, ry - 0.5, '#0c0614');
+    for (let i = 0; i < 12; i++) {   // motes drawn into the dark from all round
+      const q = (t * 0.8 + i / 12 + (i % 3) * 0.13) % 1, an = i / 12 * Math.PI * 2 + i * 0.9, dd = rx + 4 + (1 - q) * 30;
+      l.globalAlpha = Math.min(1, q * 2) * (0.35 + open * 0.65);
+      l.fillStyle = i % 3 ? '#c58cff' : '#f4e8ff';
+      const m = i % 2 ? 2 : 1;
+      l.fillRect(Math.round(sx + Math.cos(an) * dd), Math.round(gy - 3 + Math.sin(an) * dd * 0.42), m, m);
+    }
+    l.globalAlpha = 1;
+    const r = Math.max(0, Math.min(1, (k - 0.22) / 0.7)), e = r * r * (3 - 2 * r);
+    if (r <= 0) return;
+    l.save(); l.beginPath(); l.rect(sx - 60, gy - 140, 120, 140); l.clip();   // only what has come up above the ground
+    spr(d.sprite, Math.floor(t * 5), sx, sy + Math.round((1 - e) * (sz.h - 6)), s.hero.x < a.x, false, 0.3 + 0.7 * e);
+    l.restore();
+    l.save(); l.beginPath(); l.rect(sx - rx - 4, gy, rx * 2 + 8, ry + 4); l.clip();   // the front half of the lip over his hem
+    pxEllipse(l, sx, gy, rx + 3, ry + 1.5, '#4a2678', k * 7);
+    pxEllipse(l, sx, gy, rx + 1, ry + 0.5, '#24123a', k * 7 + 1);
+    l.restore();
+    l.fillStyle = '#2a1640';   // wisps of the dark rising off him
+    for (let i = 0; i < 6; i++) { const q = (t * 1.5 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(gy - 2 - q * 30 * e), 2, 3); }
+  }
+
   // a snowball: an outlined ball shaded from the upper left; flecks of packed snow roll round it as it goes (phase)
   function snowball(cx, cy, r, phase, ux, uy) {
     cx = Math.round(cx); cy = Math.round(cy);
@@ -11656,6 +11707,7 @@ function createRenderer(canvas) {
       const body = d.chain && !a.head ? d.chain.part : d.sprite;   // Жильный многоног: its parts behind the head
       const sz = SP[body][0];
       const ice = frozen && !a.boss;
+      if (d.lord && a.state === 'arrive') { lordRise(s, a, d, sx, sy, sz); continue; }   // Явление: still rising out of the shadow
       if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
@@ -12469,6 +12521,18 @@ function createRenderer(canvas) {
           const a = i / 24 * 6.283 + hash(i, Math.floor(f.seed * 1e4)) * 0.3, d = R * (0.85 + hash(i + 3, 7) * 0.3);
           l.fillStyle = i % 3 ? '#e8ffe0' : '#9af0b0';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - 6 * k), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'lordpool') {   // the pool of shadow the Lord rose out of shrinks shut, its last motes flying up
+        const k = f.t / f.life, cx = X(f.x), gy = Y(f.y) + Math.round(SP.dusklord[0].h / 2) - 4, rx = Math.round(17 * (1 - k) * (1 - k)) + 1;
+        if (rx > 1) {
+          pxEllipse(l, cx, gy, rx + 3, Math.max(1, rx * 0.34 + 1.5), '#4a2678');
+          pxEllipse(l, cx, gy, rx, Math.max(1, rx * 0.34), '#0c0614');
+        }
+        l.globalAlpha = 1 - k;
+        for (let i = 0; i < 8; i++) {
+          l.fillStyle = i % 3 ? '#c58cff' : '#f4e8ff';
+          l.fillRect(Math.round(cx - 14 + i * 4 + Math.sin(i * 2.3) * 2), Math.round(gy - 2 - k * (16 + (i % 3) * 8)), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'iceblock') {   // a shot shatters on a shieldman's slab: a white flash, a brief arc of the slab lit, flecks of ice thrown back
@@ -13526,11 +13590,12 @@ function createAudio() {
     lordstep:[400, () => { tone(60, 180, 0.3, 'sawtooth', 0.04); tone(700, 300, 0.2, 'triangle', 0.025, 0.05); }],
     lordspin:[400, () => { [660, 880, 990, 1320].forEach((f, i) => tone(f, f * 0.7, 0.4, 'triangle', 0.025, i * 0.12)); }],
     enrage:  [500, () => { tone(110, 55, 0.7, 'sawtooth', 0.06); tone(165, 80, 0.6, 'square', 0.035, 0.08); }],
-    finale:  [500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); }],
+    finale:  [500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); tone(41, 82, 2.3, 'sawtooth', 0.025, 0.1); }],   // and a growl rising with him out of the shadow
     victory: [800, () => { [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, f, i === 6 ? 0.6 : 0.16, 'square', 0.05, i * 0.11)); }],
     endless: [500, () => { [196, 185, 165, 147].forEach((f, i) => tone(f, f * 0.97, 0.45, 'sawtooth', 0.04, i * 0.16)); tone(73, 55, 1.2, 'sine', 0.06, 0.1); }],
     nightgrow:[500, () => { tone(73, 62, 0.9, 'sine', 0.05); tone(147, 139, 0.6, 'sawtooth', 0.02, 0.05); }],   // Ночь крепнет: a low toll each minute
-    lordback:[500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); }],
+    lordback:[500, () => { [98, 92, 87, 82].forEach((f, i) => tone(f, f * 0.95, 0.5, 'sawtooth', 0.05, i * 0.22)); tone(41, 82, 2.3, 'sawtooth', 0.025, 0.1); }],
+    lordcome:[500, () => { tone(70, 28, 0.7, 'sine', 0.09); tone(150, 55, 0.4, 'sawtooth', 0.04, 0.02); [220, 262, 330].forEach((f, i) => tone(f, f * 0.98, 0.8, 'triangle', 0.025, 0.06 + i * 0.05)); }],   // risen: a thud and a dark chord
     lorddown:[500, () => { tone(400, 40, 0.6, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.16, 'square', 0.04, 0.3 + i * 0.1)); }],
     dusk:    [500, () => { [330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.5, 'triangle', 0.04, i * 0.18)); }],
     revive:  [500, () => { [392, 523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.06, i * 0.09)); }],
@@ -16018,7 +16083,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -16036,7 +16101,7 @@ const BANNERS = {
   guardrage: ['Страж в ярости: бьёт чаще', 'boss'],
   revive: ['Второе дыхание!', 'good'],
   dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
-  finale: ['Явился Владыка сумерек!', 'boss'],
+  finale: ['Из тени поднимается Владыка сумерек!', 'boss'],
   lordrise: ['Владыка бросается напролом!', 'boss'],
   enrage: ['Владыка в ярости!', 'boss'],
   victory: ['Рассвет! Рубеж выстоял', 'good'],
@@ -16060,7 +16125,7 @@ const BANNERS = {
   vowkept: ['Обет исполнен! Сундук твой', 'good'],
   vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
   endless: ['Вечная ночь: враги не кончатся и крепнут с каждой минутой', 'boss'],
-  lordback: ['Владыка сумерек вернулся!', 'boss'],
+  lordback: ['Владыка сумерек вновь встаёт из тени!', 'boss'],
   nightdeep: ['Ночь крепнет: враги сильнее с каждой минутой', 'boss'],
   lorddown: ['Владыка снова пал! +150 золота', 'good'],
 };

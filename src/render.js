@@ -675,6 +675,39 @@ function createRenderer(canvas) {
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
   }
 
+  // Явление Владыки: a pool of shadow opens on the ground (violet lip, glow, motes drawn in), then he rises out of it,
+  // clipped at the ground line and fading in, the pool's front lip over his hem; it shrinks shut as he stands
+  function lordRise(s, a, d, sx, sy, sz) {
+    const T = d.lord.arrive.time, k = Math.max(0, Math.min(1, 1 - a.stateT / T)), gy = sy + Math.round(sz.h / 2) - 4;
+    const open = Math.min(1, k / 0.25), close = k > 0.9 ? 1 - (k - 0.9) / 0.1 * 0.35 : 1;   // ends at 17 px across: lordpool takes it from there
+    const rx = Math.round((5 + open * 21) * close), ry = Math.max(2, Math.round(rx * 0.34)), t = s.t;
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, gy - 4, rx + 20, 'rgba(165,90,255,A)', 0.22 + open * 0.3 + Math.sin(t * 9) * 0.05);
+    l.globalCompositeOperation = 'source-over';
+    pxEllipse(l, sx, gy, rx + 3, ry + 1.5, '#4a2678', k * 7);   // a ragged violet lip
+    pxEllipse(l, sx, gy, rx + 1, ry + 0.5, '#24123a', k * 7 + 1);
+    pxEllipse(l, sx, gy, rx - 1, ry - 0.5, '#0c0614');
+    for (let i = 0; i < 12; i++) {   // motes drawn into the dark from all round
+      const q = (t * 0.8 + i / 12 + (i % 3) * 0.13) % 1, an = i / 12 * Math.PI * 2 + i * 0.9, dd = rx + 4 + (1 - q) * 30;
+      l.globalAlpha = Math.min(1, q * 2) * (0.35 + open * 0.65);
+      l.fillStyle = i % 3 ? '#c58cff' : '#f4e8ff';
+      const m = i % 2 ? 2 : 1;
+      l.fillRect(Math.round(sx + Math.cos(an) * dd), Math.round(gy - 3 + Math.sin(an) * dd * 0.42), m, m);
+    }
+    l.globalAlpha = 1;
+    const r = Math.max(0, Math.min(1, (k - 0.22) / 0.7)), e = r * r * (3 - 2 * r);
+    if (r <= 0) return;
+    l.save(); l.beginPath(); l.rect(sx - 60, gy - 140, 120, 140); l.clip();   // only what has come up above the ground
+    spr(d.sprite, Math.floor(t * 5), sx, sy + Math.round((1 - e) * (sz.h - 6)), s.hero.x < a.x, false, 0.3 + 0.7 * e);
+    l.restore();
+    l.save(); l.beginPath(); l.rect(sx - rx - 4, gy, rx * 2 + 8, ry + 4); l.clip();   // the front half of the lip over his hem
+    pxEllipse(l, sx, gy, rx + 3, ry + 1.5, '#4a2678', k * 7);
+    pxEllipse(l, sx, gy, rx + 1, ry + 0.5, '#24123a', k * 7 + 1);
+    l.restore();
+    l.fillStyle = '#2a1640';   // wisps of the dark rising off him
+    for (let i = 0; i < 6; i++) { const q = (t * 1.5 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(gy - 2 - q * 30 * e), 2, 3); }
+  }
+
   // a snowball: an outlined ball shaded from the upper left; flecks of packed snow roll round it as it goes (phase)
   function snowball(cx, cy, r, phase, ux, uy) {
     cx = Math.round(cx); cy = Math.round(cy);
@@ -1883,6 +1916,7 @@ function createRenderer(canvas) {
       const body = d.chain && !a.head ? d.chain.part : d.sprite;   // Жильный многоног: its parts behind the head
       const sz = SP[body][0];
       const ice = frozen && !a.boss;
+      if (d.lord && a.state === 'arrive') { lordRise(s, a, d, sx, sy, sz); continue; }   // Явление: still rising out of the shadow
       if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
@@ -2696,6 +2730,18 @@ function createRenderer(canvas) {
           const a = i / 24 * 6.283 + hash(i, Math.floor(f.seed * 1e4)) * 0.3, d = R * (0.85 + hash(i + 3, 7) * 0.3);
           l.fillStyle = i % 3 ? '#e8ffe0' : '#9af0b0';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - 6 * k), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'lordpool') {   // the pool of shadow the Lord rose out of shrinks shut, its last motes flying up
+        const k = f.t / f.life, cx = X(f.x), gy = Y(f.y) + Math.round(SP.dusklord[0].h / 2) - 4, rx = Math.round(17 * (1 - k) * (1 - k)) + 1;
+        if (rx > 1) {
+          pxEllipse(l, cx, gy, rx + 3, Math.max(1, rx * 0.34 + 1.5), '#4a2678');
+          pxEllipse(l, cx, gy, rx, Math.max(1, rx * 0.34), '#0c0614');
+        }
+        l.globalAlpha = 1 - k;
+        for (let i = 0; i < 8; i++) {
+          l.fillStyle = i % 3 ? '#c58cff' : '#f4e8ff';
+          l.fillRect(Math.round(cx - 14 + i * 4 + Math.sin(i * 2.3) * 2), Math.round(gy - 2 - k * (16 + (i % 3) * 8)), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'iceblock') {   // a shot shatters on a shieldman's slab: a white flash, a brief arc of the slab lit, flecks of ice thrown back

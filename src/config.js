@@ -692,6 +692,9 @@ const ENEMIES = {
                       summonEvery: 12, summonN: 5, summon: 'wraith', summonMax: 12,
                       // the hero farther than `far` for `wait` s: he melts into the dark and steps out `dist` from the hero
                       step: { far: 150, wait: 2, fade: 0.6, emerge: 0.5, dist: 60 },
+                      // Явление: he does not walk in from past the edge; a pool of shadow opens `dist` ahead of the hero and he
+                      // rises out of it over `time` s, out of reach meanwhile (at 15:00 and each time he comes back in the night)
+                      arrive: { dist: 60, time: 2.4 },
                       // three stages by health: below phases[0] he starts to rush, below phases[1] he is enraged
                       phases: [0.7, 0.4], roar: 0.8, pace: [1, 0.8, 0.65],
                       plans: [['ring'], ['ring', 'rush'], ['ring', 'rush', 'spin']],
@@ -749,7 +752,7 @@ const LORE = {
   armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
   irongolem: 'Страж заставы, окованный железом. Ударом оземь поднимает из-под плит двух скелетов. Приходит раз в три минуты и роняет сундук.',
   boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
-  dusklord: 'Хозяин сумерек. Приходит в 15:00, бросает кольца сгустков и зовёт духов. Раненый бросается напролом по прямой, а на последней трети сил впадает в ярость и крутит спираль из сгустков.',
+  dusklord: 'Хозяин сумерек. В 15:00 поднимается из лужи тени прямо на пути героя и, пока встаёт, неуязвим. Бросает кольца сгустков и зовёт духов. Раненый бросается напролом по прямой, а на последней трети сил впадает в ярость и крутит спираль из сгустков.',
 };
 
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.
