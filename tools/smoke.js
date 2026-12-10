@@ -197,7 +197,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 7,Дары элиты · 1 из 6' && evCodex.cards === 7 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 8,Дары элиты · 1 из 6' && evCodex.cards === 8 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -2221,6 +2221,35 @@ const META = {
   check('Огненная саламандра: забегает вокруг героя по кругу, позади загораются огоньки, на огоньке жжёт, потом идёт кусать',
     sala.arc && sala.minR > 40 && sala.maxR < 52 && sala.flames >= 14 && sala.lit >= 12 && sala.burnt === 4 && sala.by === 4 && sala.after === null
       && sala.cd > 1 && sala.cd < 2.4 && sala.roster && sala.pics.every(w => w >= 26 && w <= 28), JSON.stringify(sala));
+  // Ведьмин круг (forest): a ring of mushrooms grows near the hero; standing in it 4 s in all (a step out doesn't reset
+  // it) lights its 12 mushrooms and wakes it: foes round it are thrown back and stung, the hero mends, a chest is left;
+  // a ring nobody stands in withers after 16 s; none in the finale nor on other maps (own states)
+  const fairyT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.fairy, foot = S.CONFIG.bog.foot;
+    const mk = map => { const g = createGame(3, { map }); g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.herdT = 1e9; g.weapons.length = 0; g.stats.regen = 0; return g; };
+    const step = (g, n, ev) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) ev.push(v); g.events.length = 0; } };
+    const g = mk('forest'), h = g.hero, ev = [], first = g.fairyT;
+    g.fairyT = g.t; step(g, 1, ev); const f = g.fairy, dist = Math.round(Math.hypot(f.x - h.x, f.y - h.y - foot));
+    const foe = S.spawnEnemy(g, 'skeleton', f.x + 30, f.y - foot); foe.speed = 0; foe.dmg = 0; foe.hp = foe.maxHp = 1e4;
+    const put = inside => { h.x = f.x + (inside ? 0 : 60); h.y = f.y - foot; };
+    h.hp = 50; put(true); step(g, 120, ev); const half = f.lit;
+    put(false); step(g, 60, ev); const kept = +f.charge.toFixed(2);
+    put(true); step(g, 132, ev);
+    const woke = { end: f.end, done: g.fairyDone, lit: ev.filter(v => v === 'fairylit').length, stung: Math.round(1e4 - foe.hp), pushed: Math.round(foe.x - f.x),
+      hp: Math.round(h.hp), chest: g.pickups.some(p => p.kind === 'chest') || g.pendingChests > 0, burst: ev.includes('fairydone') };
+    step(g, 90, ev); const gone1 = g.fairy === null;
+    const g2 = mk('forest'), ev2 = []; g2.fairyT = g2.t; step(g2, 1, ev2);
+    step(g2, Math.ceil(C.life * 60) + 2, ev2); const wither = { end: g2.fairy && g2.fairy.end, gone: ev2.includes('fairygone') };
+    step(g2, 80, ev2); wither.cleared = g2.fairy === null; wither.done = g2.fairyDone; wither.chest = g2.pickups.some(p => p.kind === 'chest');
+    const g3 = mk('forest'); g3.finale = true; g3.fairyT = g3.t; step(g3, 2, []);
+    return { first, dist, up: ev.includes('fairyup'), half, kept, woke, gone1, wither, finale: g3.fairy, ash: mk('ash').fairyT,
+      pics: [0, 1].map(fr => S.renderer.sprite('fairyShroom', fr).width) };
+  });
+  check('Ведьмин круг: грибы растут у героя, четыре секунды в круге (можно урывками) зажигают все 12, круг отбрасывает врагов, лечит и оставляет сундук; нетронутый увядает',
+    fairyT.first === 300 && fairyT.dist >= 56 && fairyT.dist <= 100 && fairyT.up && fairyT.half >= 5 && fairyT.half <= 6 && fairyT.kept >= 2 && fairyT.kept < 2.1
+      && fairyT.woke.end === 'done' && fairyT.woke.done === 1 && fairyT.woke.lit === 12 && fairyT.woke.stung >= 25 && fairyT.woke.stung <= 30 && fairyT.woke.pushed > 30 && fairyT.woke.hp === 65
+      && fairyT.woke.chest && fairyT.woke.burst && fairyT.gone1 && fairyT.wither.end === 'gone' && fairyT.wither.gone && fairyT.wither.cleared && fairyT.wither.done === 0
+      && !fairyT.wither.chest && fairyT.finale === null && fairyT.ash === 1e9 && fairyT.pics.every(w => w === 10), JSON.stringify(fairyT));
   // Ледяной щитоносец (pass): shots flying into his face shatter on his slab (no damage) six times, then it bursts and
   // he runs half as fast again; a shot from the side and the holy flame round the hero get through at once (own state)
   const shieldT = await game(() => {

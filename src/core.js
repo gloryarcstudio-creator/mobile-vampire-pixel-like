@@ -39,6 +39,7 @@ function createGame(seed, opts = {}) {
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
+    fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
@@ -71,6 +72,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
+  if (MAPS[s.mapId].fairy) s.fairyT = CONFIG.fairy.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   addWeapon(s, HEROES[s.heroId].weapon);
   s.hero.hp = s.hero.maxHp;
@@ -260,6 +262,7 @@ function stepGame(s, dt, input) {
   herdSystem(s, dt);
   caveSystem(s, dt);
   funnelSystem(s, dt);
+  fairySystem(s, dt);
   enemySystem(s, dt);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
   if (s.fliesT > 0) fliesSystem(s, dt);
@@ -1026,6 +1029,45 @@ function caveLand(s, c) {
     addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 3 ? '#6a6480' : '#c8a8ff', t: 0, life: 0.5 + s.rng() * 0.3 });
   }
   s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
+}
+
+// Ведьмин круг (maps with `fairy`): a ring of mushrooms grows near the hero; standing in it `need` s in all lights its
+// mushrooms one by one and wakes it: spores throw the foes round it back, the hero mends, a chest lies in its middle.
+// Placed by a hash of the run's seed, not s.rng, so a run that never wakes one plays out exactly as before
+function fairySystem(s, dt) {
+  const C = CONFIG.fairy, h = s.hero;
+  if (!s.fairy && s.t >= s.fairyT) {
+    s.fairyT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.fairyGrown, u = j => bogHash(s.bogSeed, 900 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.fairy = { x: h.x + Math.cos(a) * d, y: h.y + CONFIG.bog.foot + Math.sin(a) * d * 0.8, t: 0, charge: 0, lit: 0, seed: u(3), end: null, endT: 0 };
+    s.events.push('fairyup');
+  }
+  const f = s.fairy;
+  if (!f) return;
+  f.t += dt;
+  if (f.end) { if ((f.endT += dt) >= C.wither) s.fairy = null; return; }
+  if (f.t >= C.life) { f.end = 'gone'; s.events.push('fairygone'); return; }
+  const qx = (h.x - f.x) / C.r, qy = (h.y + CONFIG.bog.foot - f.y) / (C.r * C.flat);
+  if (qx * qx + qy * qy >= 1) return;
+  f.charge += dt;
+  const lit = Math.min(C.n, Math.floor(f.charge / C.need * C.n));
+  if (lit > f.lit) { f.lit = lit; s.events.push('fairylit'); }   // one more mushroom lights up
+  if (f.charge < C.need) return;
+  f.end = 'done'; s.fairyDone++;
+  s.events.push('fairydone');
+  addFx(s, { type: 'fairyburst', x: f.x, y: f.y, r: C.burst, seed: f.seed, t: 0, life: 0.9 });
+  const src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, f.x, f.y, C.burst, e => {
+    if (e.boss || e.prop || e.sleep || e.dead) return;
+    const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy) || 1;
+    if (d < C.burst) damageEnemy(s, e, C.dmg, dx / d, dy / d, C.kb);
+  });
+  s.dmgSrc = src;
+  const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + C.heal);
+  if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+  s.pickups.push({ kind: 'chest', x: f.x, y: f.y - CONFIG.bog.foot });
 }
 
 // Воронка (maps with `funnel`): the sand sings, then a funnel opens near the hero and drags walkers to its middle,
@@ -3771,6 +3813,7 @@ function loadRun(json) {
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
@@ -3800,7 +3843,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

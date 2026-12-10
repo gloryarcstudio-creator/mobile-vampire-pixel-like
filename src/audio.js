@@ -582,6 +582,10 @@ function createAudio() {
     swallow: [120, () => { tone(220, 70, 0.16, 'triangle', 0.035); tone(110, 50, 0.14, 'sine', 0.025, 0.04); }],   // one more goes under
     funnelburn: [300, () => { tone(900, 300, 0.12, 'sawtooth', 0.02); }],
     funnelshut: [400, () => { tone(70, 110, 0.5, 'triangle', 0.035); }],
+    fairyup: [900, () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, f * 1.004, 0.32, 'sine', 0.009, i * 0.09)); tone(180, 260, 0.1, 'triangle', 0.018); tone(240, 330, 0.1, 'triangle', 0.012, 0.12); }],   // Ведьмин круг: mushrooms pop up with a soft rising chime
+    fairylit: [60, () => { tone(1568, 1576, 0.14, 'sine', 0.007); tone(3136, 3130, 0.08, 'sine', 0.002, 0.01); }],   // one more mushroom lights: a tiny bell
+    fairydone: [500, () => { [523, 659, 784, 1047].forEach(f => tone(f, f * 1.002, 0.7, 'sine', 0.008)); tone(260, 1300, 0.35, 'triangle', 0.016, 0.02); for (let i = 0; i < 6; i++) tone(2400 + i * 260, 2300 + i * 260, 0.06, 'sine', 0.004, 0.08 + i * 0.05); }],   // the ring wakes: a bright chord, a rush of spores, sparkles
+    fairygone: [400, () => { tone(392, 262, 0.6, 'sine', 0.01); tone(294, 196, 0.6, 'sine', 0.006, 0.1); }],   // a ring left alone withers: a soft falling sigh
     meteornear: [110, () => { tone(130, 30, 0.45, 'square', 0.06); tone(70, 25, 0.5, 'sawtooth', 0.04, 0.02); }],
     slam:    [300, () => { tone(140, 30, 0.45, 'square', 0.07); tone(90, 20, 0.6, 'sawtooth', 0.05, 0.02); tone(1200, 200, 0.15, 'triangle', 0.02); }],
     sink:    [200, () => { tone(320, 90, 0.22, 'sine', 0.04); tone(180, 60, 0.18, 'triangle', 0.025, 0.06); }],   // a gulp into the mire
@@ -649,7 +653,7 @@ function createAudio() {
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block']);
-  const WOBBLE = { ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };

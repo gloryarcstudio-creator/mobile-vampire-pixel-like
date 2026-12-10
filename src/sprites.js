@@ -1611,6 +1611,19 @@ function mkMushrooms() {
   }
   return PF.outline(p, { color: '#1c3426' });
 }
+// Ведьмин круг: a tuft of two pale mushrooms with spotted caps; lit (frame 0), the caps glow mint and the spots shine
+const FAIRY_DIM = ['#3c3552', '#6e6690', '#aaa3c8', '#dcd6ee'];
+const FAIRY_LIT = ['#2c5a48', '#5fae86', '#a8f0c4', '#eafff2'];
+function mkFairyShroom(lit) {
+  const p = PF.create(10, 11), cap = lit ? FAIRY_LIT : FAIRY_DIM;
+  for (const [x, y, r, h] of [[3.5, 4, 3, 10], [7.6, 6.6, 2, 10]]) {
+    PF.box(p, x - 0.7, y, 1.6, h - y, lit ? ['#7ab89a', '#c8f0dc', '#f4fff8'] : R.bone.slice(0, 4), { r: 0.4 });
+    PF.ellipse(p, x, y, r, r * 0.75, cap, { clip: (px, py) => py <= y + 0.5, bias: 0.5 });
+    PF.px(p, Math.round(x - r * 0.45), Math.round(y - r * 0.35), lit ? '#ffffff' : '#c8f0d8');
+    if (r > 2.5) { PF.px(p, Math.round(x + 1), Math.round(y - 1), lit ? '#ffffff' : '#c8f0d8'); PF.px(p, Math.round(x - 2), Math.round(y), lit ? '#eaffb0' : '#9ad8b0'); }
+  }
+  return PF.outline(p, { color: lit ? '#16382c' : '#1c1a2c' });
+}
 function mkBones() {
   const p = PF.create(14, 7);
   PF.capsule(p, 2, 5, 11, 2, 0.8, 0.8, R.bone);
@@ -3625,6 +3638,7 @@ const SPRITES = {
   flowerW:  { n: 1, make: () => mkFlower(R.petalW) },
   stone:    { n: 2, make: mkStone },
   mushroom: { n: 1, make: mkMushrooms },
+  fairyShroom: { n: 2, make: f => mkFairyShroom(f === 0) },
   bones:    { n: 1, make: mkBones },
   bush:     { n: 1, make: mkBush },
   stump:    { n: 1, make: mkStump },

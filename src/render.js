@@ -1505,6 +1505,47 @@ function createRenderer(canvas) {
       }
     }
 
+    // Ведьмин круг: pale mushrooms pop up in turn round a faint glade; standing in it lights them one by one from the top,
+    // a thin line of light runs round as far as it has charged, spores drift up while the hero is inside. A woken ring's
+    // mushrooms puff into spore clouds; one left alone blinks in its last seconds and sinks into the grass
+    if (s.fairy) {
+      const f = s.fairy, C = CONFIG.fairy, R = C.r * PPU, ry = R * C.flat, cx = X(f.x), cy = Y(f.y);
+      if (cx > -R - 12 && cy > -ry - 16 && cx < W + R + 12 && cy < H + ry + 16) {
+        const grow = Math.min(1, f.t / 0.7), endK = f.end ? Math.min(1, f.endT / C.wither) : 0, q = Math.min(1, f.charge / C.need);
+        const h = s.hero, hx = (h.x - f.x) / C.r, hy = (h.y + CONFIG.bog.foot - f.y) / (C.r * C.flat), inside = !f.end && hx * hx + hy * hy < 1;
+        const late = !f.end && f.t > C.life - 3, blink = late && Math.floor(f.t * 6) % 2 === 1;
+        l.globalAlpha = (0.08 + 0.16 * q + (inside ? 0.05 : 0)) * grow * (1 - endK);   // the glade: a soft mint wash, brighter as it charges
+        l.fillStyle = '#b8ffd0'; l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.fill();
+        l.globalAlpha = 1;
+        if (q > 0 && !f.end) {   // how far round it has charged
+          l.strokeStyle = 'rgba(214,255,190,0.85)'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy, R, ry, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
+        }
+        for (let i = 0; i < C.n; i++) {
+          const a = -Math.PI / 2 + i / C.n * Math.PI * 2, mx = cx + Math.cos(a) * R, my = cy + Math.sin(a) * ry - 3;
+          if (f.end === 'done') {   // a puff of spores where each mushroom stood
+            const r = 2 + endK * 7;
+            l.globalAlpha = 0.7 * (1 - endK); l.fillStyle = '#dcffe6';
+            l.beginPath(); l.arc(mx, my - endK * 6, r, 0, Math.PI * 2); l.fill();
+            l.globalAlpha = 1;
+            continue;
+          }
+          const up = Math.max(0, Math.min(1, grow * 1.8 - i / C.n * 0.8)), lit = i < f.lit;
+          if (up <= 0) continue;
+          if (lit) { l.globalCompositeOperation = 'lighter'; glow(mx, my - 1, 7, 'rgba(150,255,170,A)', 0.45 * (1 - endK)); l.globalCompositeOperation = 'source-over'; }
+          const sink = f.end === 'gone' ? endK * 6 : (1 - up) * 4;
+          l.save(); l.beginPath(); l.rect(mx - 8, my - 12, 16, 17); l.clip();   // they rise out of the grass and sink back into it
+          spr('fairyShroom', lit ? 0 : 1, mx, my + sink, i % 2 === 1, false, (blink ? 0.45 : 1) * (1 - endK * 0.6) * Math.min(1, up * 1.5));
+          l.restore();
+        }
+        if (inside) for (let g = 0; g < 8; g++) {   // spores drifting up from the glade while the hero stands in it
+          const u = (s.t * 0.7 + g / 8) % 1, a = f.seed * 9 + g * 2.4;
+          l.fillStyle = `rgba(220,255,200,${(0.8 * (1 - u)).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * R * 0.7), Math.round(cy + Math.sin(a) * ry * 0.7 - u * 22), 1, 1);
+        }
+      }
+    }
+
     // Сумеречное стадо: the lane the stags will take. While they gather, dust lines march along its edges,
     // arrows point the way and a dust cloud swells at the edge they come from; once they run, a dusty trail
     if (s.herd) {
@@ -2380,6 +2421,7 @@ function createRenderer(canvas) {
           else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
+        if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
         for (const m of s.mounds) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
@@ -2409,6 +2451,7 @@ function createRenderer(canvas) {
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
@@ -2583,6 +2626,20 @@ function createRenderer(canvas) {
         for (let i = 0; i < 9; i++) {   // shards flung up and out
           const a = i / 9 * 6.283 + hash(i, f.seed) * 0.5, d = R * (0.2 + 0.9 * Math.sqrt(k)) * (0.7 + hash(i + 9, f.seed) * 0.5), z = 20 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'fairyburst') {   // a woken ring: a flash in its middle and a ring of spores blown out past it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * Math.sqrt(k);
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.35) glow(cx, cy - 2, 30, 'rgba(170,255,190,A)', 0.8 * (1 - k / 0.35));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = 'rgba(200,255,210,0.9)'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 24; i++) {   // spores riding the ring out
+          const a = i / 24 * 6.283 + hash(i, Math.floor(f.seed * 1e4)) * 0.3, d = R * (0.85 + hash(i + 3, 7) * 0.3);
+          l.fillStyle = i % 3 ? '#e8ffe0' : '#9af0b0';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - 6 * k), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'iceblock') {   // a shot shatters on a shieldman's slab: a white flash, a brief arc of the slab lit, flecks of ice thrown back
@@ -2903,6 +2960,7 @@ function createRenderer(canvas) {
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 22, null, 1.4 * (1 + 0.5 * Math.exp(-(performance.now() - thumpAt) / 110)));   // bigger, and it jumps at each footfall
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
+    if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
       const h = s.hero, near = Math.max(W, H) * 2, far = [], thirsty = wantsPotion(s);
