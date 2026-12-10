@@ -571,6 +571,7 @@ function createAudio() {
     omen:    [800, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.5, 'sine', 0.03, i * 0.12)); tone(110, 90, 0.9, 'triangle', 0.03); }],   // Знамения: a bell-like chime from the sky
     omenTaken: [400, () => { [392, 587, 784].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.035, i * 0.06)); }],
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
+    gleam:   [200, () => { tone(2400, 900, 0.16, 'sawtooth', 0.012, 0.3); tone(1600, 2400, 0.3, 'sine', 0.02, 0.3); tone(90, 60, 0.5, 'triangle', 0.025, 0.32); }],   // Зарница: after the level chime, a bright crackle and a far soft rumble
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
     pick:    [150, () => { tone(880, 880, 0.05, 'square', 0.03); tone(1319, 1319, 0.12, 'triangle', 0.035, 0.04); }],   // a card is taken

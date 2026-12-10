@@ -754,7 +754,8 @@ const CONFIG = {
           reap: { every: 20, dmg: 30, r: 28 },          // Жатва: every 20th foe down bursts and hurts all round it
           dew: { heal: 0.25 },                         // Роса: health back for each crystal picked up
           storm: { every: 5, dmg: 60, r: 14 },          // Гроза: a bolt at the toughest foe on the screen
-          wrath: { per: 100, step: 0.01, cap: 0.3 } },  // Ярость: +1% damage for every 100 foes down this run
+          wrath: { per: 100, step: 0.01, cap: 0.3 },    // Ярость: +1% damage for every 100 foes down this run
+          gleam: { dmg: 40, r: 60, heal: 5, arcs: 6 } },  // Зарница: each new level strikes every foe in `r`, `arcs` bolts to the nearest, heals `heal`
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1423,6 +1424,7 @@ const OMENS = {
   dusk:  { name: 'Сумрак',   icon: 'iOmenDusk',  mods: { duskMight: 0.25 }, text: 'С 8:00 и до конца забега урон +25%' },
   wrath: { name: 'Ярость',   icon: 'iOmenWrath', text: '+1% урона за каждые 100 поверженных врагов в забеге, до +30%' },
   moons: { name: 'Две луны', icon: 'iOmenMoons', mods: { rerolls: 2, banishes: 1 }, text: '+2 переброса и +1 изгнание карточек' },
+  gleam: { name: 'Зарница',  icon: 'iOmenGleam', text: 'Каждый новый уровень зажигает зарницу: она ранит врагов вокруг и лечит 5 здоровья' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
@@ -5105,6 +5107,13 @@ Object.assign(ICON_MAKERS, {
     PF.ellipse(p, 8, 10.6, 1.9, 2.1, R.red.slice(3), { rim: false }); PF.px(p, 8, 8, R.red[3]); },
   iOmenMoons: p => { omenSky(p);   // two crescent moons, a pale one and a violet one
     crescent(p, 6.6, 7, 4.4, MOON, 0.62); crescent(p, 10.6, 10.2, 2.9, R.arcane.slice(2), 0.6); },
+  iOmenGleam: p => { omenSky(p);   // Зарница: a cloud bank lit from within over dark hills, a small gold «level up» chevron above
+    const inSky = (x, y) => (x - 8) ** 2 + (y - 8) ** 2 < 6.2 ** 2;
+    PF.ellipse(p, 8, 9.4, 5.8, 2.9, R.ice.slice(1), { bias: 0.3, rim: false, clip: inSky });
+    PF.ellipse(p, 8, 9.2, 3.4, 1.5, ['#d8f0ff', '#ffffff'], { rim: false });
+    PF.line(p, 4.6, 9.6, 6.4, 8.6, '#ffffff'); PF.line(p, 9.6, 8.6, 11.6, 9.8, '#ffffff');
+    PF.poly(p, [[1.5, 12.4], [4.5, 10.8], [7, 12], [10, 10.6], [14.5, 12.2], [14.5, 15], [1.5, 15]], OMEN_SKY.slice(0, 2), { rim: false, clip: inSky });
+    PF.line(p, 5.6, 5.6, 8, 3.2, R.gold[3]); PF.line(p, 8, 3.2, 10.4, 5.6, R.gold[3]); PF.px(p, 8, 3, R.gold[4] || '#fff6c8'); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
@@ -8239,7 +8248,27 @@ function gainXp(s, v) {
     s.pendingLevels++;
     s.events.push('levelup');
     levelUpWave(s);
+    if (hasOmen(s, 'gleam')) gleam(s);
   }
+}
+
+// Зарница: each new level lights the sky round the hero: every foe in reach is struck (the wave has already pushed them;
+// they are hit where they stood), bolts run out to the nearest few, and the hero heals a little
+function gleam(s) {
+  const G = CONFIG.omen.gleam, h = s.hero, r = G.r * s.stats.area, src = s.dmgSrc, hit = [];
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, h.x, h.y, r, e => {
+    if (e.prop || e.sleep) return;   // lanterns and a sleeping mimic are left to the weapons
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    hit.push([d, e.x, e.y]);
+    damageEnemy(s, e, G.dmg, dx / d, dy / d, 0);
+  });
+  s.dmgSrc = src;
+  hit.sort((a, b) => a[0] - b[0]);
+  hit.slice(0, G.arcs).forEach(([, x, y], i) => addFx(s, { type: 'zap', x, y, fromX: h.x, fromY: h.y - 6, t: 0, life: 0.32, seed: s.level * 131 + i * 17 }));
+  addFx(s, { type: 'ring', x: h.x, y: h.y, r, c: '#bfe4ff', t: 0, life: 0.55 });
+  h.hp = Math.min(h.maxHp, h.hp + G.heal);
+  s.events.push('gleam');
 }
 
 // a burst that shoves nearby enemies away, so a level-up is a breather, not a trap
@@ -12224,6 +12253,7 @@ function createAudio() {
     omen:    [800, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.5, 'sine', 0.03, i * 0.12)); tone(110, 90, 0.9, 'triangle', 0.03); }],   // Знамения: a bell-like chime from the sky
     omenTaken: [400, () => { [392, 587, 784].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.035, i * 0.06)); }],
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
+    gleam:   [200, () => { tone(2400, 900, 0.16, 'sawtooth', 0.012, 0.3); tone(1600, 2400, 0.3, 'sine', 0.02, 0.3); tone(90, 60, 0.5, 'triangle', 0.025, 0.32); }],   // Зарница: after the level chime, a bright crackle and a far soft rumble
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
     pick:    [150, () => { tone(880, 880, 0.05, 'square', 0.03); tone(1319, 1319, 0.12, 'triangle', 0.035, 0.04); }],   // a card is taken

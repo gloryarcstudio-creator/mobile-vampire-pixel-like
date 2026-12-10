@@ -1496,6 +1496,26 @@ const META = {
     drum.on.got && drum.on.t0 > 7.9 && Math.abs(drum.on.cd - 3.5) < 0.03 && Math.abs(drum.off.cd - 4) < 0.03 && drum.on.again > 7.9 && drum.on.again <= 8
       && drum.on.end > 8.9 && drum.on.end < 9.2 && !drum.off.got && !drum.off.end && drum.lantern === 'drum' && drum.sprite > 10, JSON.stringify(drum));
 
+  // Зарница, the ninth omen: each new level strikes every foe round the hero, bolts run to the nearest, and the hero heals 5
+  const gl = await game(() => {
+    const S = window.__sr, run = on => {
+      const g = createGame(5, {}), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.stats.might = 1; g.stats.crit = -1;
+      if (on) g.omens.push('gleam');
+      const put = dx => { const e = S.spawnEnemy(g, 'troll', h.x + dx, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; };
+      const near = put(30), far = put(150);
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; g.fx.length = 0;
+      h.hp = 50; const lv = g.level;
+      gainXp(g, g.xpNext - g.xp);
+      return { lv: g.level - lv, near: Math.round(1e4 - near.hp), far: Math.round(1e4 - far.hp), hp: h.hp, ev: g.events.includes('gleam'),
+        bolts: g.fx.filter(f => f.type === 'zap' && f.fromX !== undefined).length };
+    };
+    return { on: run(true), off: run(false), icon: /^data:image/.test(S.renderer.iconURL('iOmenGleam', 2)) };
+  });
+  check('Зарница: новый уровень ранит врагов вокруг героя, молнии бьют ближних, лечит 5 здоровья',
+    gl.on.lv === 1 && gl.on.near >= 35 && gl.on.near <= 45 && gl.on.far === 0 && gl.on.hp === 55 && gl.on.ev && gl.on.bolts === 1
+      && gl.off.lv === 1 && gl.off.near === 0 && gl.off.hp === 50 && !gl.off.ev && gl.icon, JSON.stringify(gl));
+
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
     window.__herdArms = g.weapons.splice(0);   // no blow knocks the slimes off the lane before the stags come

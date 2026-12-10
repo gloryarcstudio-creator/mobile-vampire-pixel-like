@@ -3076,7 +3076,27 @@ function gainXp(s, v) {
     s.pendingLevels++;
     s.events.push('levelup');
     levelUpWave(s);
+    if (hasOmen(s, 'gleam')) gleam(s);
   }
+}
+
+// Зарница: each new level lights the sky round the hero: every foe in reach is struck (the wave has already pushed them;
+// they are hit where they stood), bolts run out to the nearest few, and the hero heals a little
+function gleam(s) {
+  const G = CONFIG.omen.gleam, h = s.hero, r = G.r * s.stats.area, src = s.dmgSrc, hit = [];
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, h.x, h.y, r, e => {
+    if (e.prop || e.sleep) return;   // lanterns and a sleeping mimic are left to the weapons
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    hit.push([d, e.x, e.y]);
+    damageEnemy(s, e, G.dmg, dx / d, dy / d, 0);
+  });
+  s.dmgSrc = src;
+  hit.sort((a, b) => a[0] - b[0]);
+  hit.slice(0, G.arcs).forEach(([, x, y], i) => addFx(s, { type: 'zap', x, y, fromX: h.x, fromY: h.y - 6, t: 0, life: 0.32, seed: s.level * 131 + i * 17 }));
+  addFx(s, { type: 'ring', x: h.x, y: h.y, r, c: '#bfe4ff', t: 0, life: 0.55 });
+  h.hp = Math.min(h.maxHp, h.hp + G.heal);
+  s.events.push('gleam');
 }
 
 // a burst that shoves nearby enemies away, so a level-up is a breather, not a trap
