@@ -1932,10 +1932,12 @@ function showBanner(text, cls) {
   bannerTimer = setTimeout(() => { b.hidden = true; coverMark(); }, 2600);
 }
 
-// the theme under a fight: the Lord's once he has come (and in the endless night), the guardian's while one of the
+// the theme under a fight: the Lord's once he has come, the guardian's while one of the
 // map's guardians is up, else the map's day or dusk theme
 const guardUp = g => g.enemies.some(e => e.boss && !e.dead && e.hp > 0 && !ENEMIES[e.type].final);
-const fieldMusic = g => g.finale ? 'finale' : guardUp(g) ? 'guard' : mapMusic(g, g.dusk ? 'dusk' : 'run');
+const lordUp = g => g.enemies.some(e => !e.dead && e.hp > 0 && ENEMIES[e.type].final);
+// Вечная ночь has a theme of its own; the Lord's comes back with him each time he rises again
+const fieldMusic = g => g.endless ? (lordUp(g) ? 'finale' : 'night') : g.finale ? 'finale' : guardUp(g) ? 'guard' : mapMusic(g, g.dusk ? 'dusk' : 'run');
 
 function handleEvents() {
   for (const ev of game.events) {
@@ -1943,7 +1945,7 @@ function handleEvents() {
     if (EV_MET[ev]) metEvent(ev);
     if (ev === 'dusk' || ((ev === 'boss' || ev === 'bossdown') && !game.over && !game.won)) sfx.music(fieldMusic(game));   // a guardian up keeps its theme past dusk
     else if (ev === 'finale') sfx.music('finale');
-    else if (ev === 'endless') sfx.music('finale');
+    else if (game.endless && (ev === 'endless' || ev === 'lordback' || ev === 'lorddown')) sfx.music(fieldMusic(game));
     if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
     if (ev === 'coin') flyCoin();

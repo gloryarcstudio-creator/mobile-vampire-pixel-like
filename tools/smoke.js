@@ -58,11 +58,11 @@ const META = {
   // every map's day and dusk themes play without errors and sit level with the forest's (rendered offline)
   const loud = await game(async () => {
     const out = {}, maps = ['pass', 'ash', 'marsh', 'ruins', 'mines', 'dunes'];
-    for (const n of ['run', 'dusk', 'guard', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
+    for (const n of ['run', 'dusk', 'guard', 'night', ...maps.flatMap(m => ['run_' + m, 'dusk_' + m])]) out[n] = await window.__sr.renderMusic(n, 6);
     return out;
   });
   const base = loud.run && loud.run.rms, off = Object.entries(loud).filter(([, r]) => !r || r.rms < base * 0.6 || r.rms > base * 1.6 || r.peak > 0.6);
-  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 15 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
+  check('у каждой карты свои темы, громкость ровная', Object.keys(loud).length === 16 && base > 0.005 && !off.length, JSON.stringify(off.length ? off : loud));
   // Звуки карты: each map's air, by day and at dusk, is heard but stays well under the music (rendered offline)
   const air = await game(async () => {
     const out = {};
@@ -2248,7 +2248,18 @@ const META = {
   check('клавиатура: R перебрасывает карточки, 2 берёт вторую', kb1.used === 1 && kb1.ids !== kb0 && !kb2.offer && kb2.pend === 0 && !kb2.open && kb2.got, JSON.stringify({ kb0, kb1, kb2 }));
   await game(() => { const g = window.__sr.game; g.god = true; g.xpNext = 1e9; g.pendingLevels = 0; g.t = 900; g.won = true; });
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('nightBtn'))); i++) await wait(250);
+  await game(() => { for (const e of window.__sr.game.enemies) if (e.type === 'dusklord') e.dead = true; });   // as after a real win: the Lord has fallen
   await p.tap('#nightBtn'); await wait(300);
+  // Вечная ночь plays a theme of its own; the Lord brings his back each time he rises again, and the night's returns when he falls
+  const track = () => game(() => window.__sr.musicTrack());
+  const nightMus = [await track()];
+  await game(() => { const g = window.__sr.game; g.nextLord = g.t - 1; g.boss = null; });
+  for (let i = 0; i < 20 && (await track()) !== 'finale'; i++) await wait(100);
+  nightMus.push(await track());
+  await game(() => { const S = window.__sr, g = S.game, L = g.enemies.find(e => e.type === 'dusklord' && !e.dead); if (L) S.killEnemy(g, L); g.nextLord = g.t + 1e6; });
+  for (let i = 0; i < 20 && (await track()) !== 'night'; i++) await wait(100);
+  nightMus.push(await track());
+  check('Вечная ночь: своя музыка, с возвращением Владыки его тема, а когда он пал, снова ночная', nightMus.join() === 'night,finale,night', nightMus.join());
   // Ночь крепнет: three minutes into the night the foes start to grow; five minutes after that a foe comes about
   // two and a half times as tough (×1.2 a minute) as at the win, a toll sounds at each full minute, and the HUD shows the factor
   const grow = await game(async () => {
