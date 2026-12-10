@@ -691,7 +691,12 @@ const CONFIG = {
   targetViewWidth: 300,        // render pixels across the short side of the screen
   wideView: 0.79,              // a wide (desk) screen: its height × this counts as the short side (720 px tall → ×2)
   pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
-  hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
+  hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4,
+          // Медальон возмездия: each wound strikes back, per level of the medallion: every foe within r + rPer × level
+          // (× area) takes dmg × level (× might, so crits and the smith's bonus count) and is thrown back. Most of the bot's
+          // wounds are the shamans' shots, with no one near: three medallions (48 forest runs) won 28 at dmg 12 r 34, 31 at
+          // dmg 16 r 40; three Зачарованный щит 35, nothing given 32
+          revenge: { dmg: 16, r: 40, rPer: 4, kb: 170 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1199,10 +1204,12 @@ const PASSIVES = {
   amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride'],
             text: '+15% к длительности: тернии, руны, идолы и звёзды на тропе держатся дольше' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
+  // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
+  revenge: { name: 'Медальон возмездия', icon: 'iRevenge', max: 5, stat: 'revenge', per: 1, text: 'Каждая рана бьёт в ответ: волна вокруг тебя ранит и отбрасывает врагов' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3600,6 +3607,16 @@ const ICON_MAKERS = {
     PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
     PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
     PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
+  iRevenge: p => {   // Медальон возмездия: a bronze medallion with a red gem like an angry eye, steel spikes standing out round its rim
+    for (let i = 0; i < 8; i++) {   // the spikes, between the compass points so the round face reads first
+      const a = (i + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      PF.line(p, 7.5 + c * 5, 7.5 + sn * 5, 7.5 + c * 7.4, 7.5 + sn * 7.4, i < 4 ? R.steel[2] : R.steel[3]);
+    }
+    PF.ellipse(p, 7.5, 7.5, 5.4, 5.4, R.gold, { rim: false });
+    PF.ellipse(p, 7.5, 7.5, 3.6, 3.6, [R.gold[0], R.gold[1]], { rim: false });   // the sunk face
+    PF.ellipse(p, 7.5, 7.5, 2.2, 2.2, R.red.slice(1, 4), { rim: false });   // the gem
+    PF.px(p, 6, 6, R.red[4]); PF.px(p, 7, 6, '#ffffff');   // its glint
+    for (const [x, y] of [[4, 3], [3, 4], [3, 5]]) PF.px(p, x, y, R.gold[3]); },   // light on the rim
   iBell: p => {   // Медный колокольчик: a bronze hand bell on a red ribbon, its clapper showing under the rim, ringing
     PF.ellipse(p, 8, 2.2, 1.7, 1.5, R.gold.slice(1), { rim: false }); PF.px(p, 8, 2, null);   // the loop
     PF.poly(p, [[5.2, 3.5], [10.8, 3.5], [11.6, 9.5], [13.8, 12.2], [2.2, 12.2], [4.4, 9.5]], R.gold, { bias: 0.35 });
@@ -5767,6 +5784,7 @@ function createGame(seed, opts = {}) {
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
+    revenges: 0, revengeDmg: 0,        // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
@@ -7612,6 +7630,24 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
   if (s.stats.grace > 0) s.events.push('chime');
+  if (s.stats.revenge > 0) revengeBurst(s);
+}
+// Медальон возмездия: the wound strikes back, a ring round the hero hurts and throws back every foe in it. Not a weapon:
+// it stays out of the damage report and is counted on its own (s.revengeDmg, s.revenges)
+function revengeBurst(s) {
+  const h = s.hero, V = CONFIG.hero.revenge, L = s.stats.revenge, R = (V.r + V.rPer * L) * s.stats.area, src = s.dmgSrc;
+  s.dmgSrc = null;
+  const hit = [];
+  forEnemiesNear(s, h.x, h.y, R, e => { if (!e.prop && !e.sleep && !e.dead) hit.push(e); });
+  for (const e of hit) {
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, hp = e.hp;
+    damageEnemy(s, e, V.dmg * L, dx / d, dy / d, V.kb);
+    s.revengeDmg += Math.max(0, hp - Math.max(0, e.hp));
+  }
+  s.dmgSrc = src;
+  s.revenges++;
+  addFx(s, { type: 'revenge', x: h.x, y: h.y, r: R, n: hit.length, t: 0, life: 0.45 });
+  s.events.push('revenge');
 }
 
 // ---------- enemy projectiles ----------
@@ -9525,7 +9561,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -12333,6 +12369,7 @@ function createRenderer(canvas) {
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
@@ -12521,6 +12558,22 @@ function createRenderer(canvas) {
           const a = i / 24 * 6.283 + hash(i, Math.floor(f.seed * 1e4)) * 0.3, d = R * (0.85 + hash(i + 3, 7) * 0.3);
           l.fillStyle = i % 3 ? '#e8ffe0' : '#9af0b0';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - 6 * k), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'revenge') {   // Медальон возмездия: a wound strikes back, a bronze-red ring with spikes flies out to its reach
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, R = f.r * PPU * (0.35 + 0.65 * Math.sqrt(k)), e = 1 - k;
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.4) glow(cx, cy - 4, 16 + 10 * k, 'rgba(255,90,60,A)', 0.7 * (1 - k / 0.4));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = e;
+        l.strokeStyle = '#7a1a22'; l.lineWidth = 3;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.7, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = '#ffb04a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.7, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 12; i++) {   // spikes standing out of the ring, pointing away
+          const a = i / 12 * Math.PI * 2 + 0.26, c = Math.cos(a), sn = Math.sin(a) * 0.7, px = cx + c * R, py = cy + sn * R;
+          l.strokeStyle = i % 2 ? '#ff6e5e' : '#ffe48a'; l.lineWidth = 2;
+          l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
         l.globalAlpha = 1;
       } else if (f.type === 'lordpool') {   // the pool of shadow the Lord rose out of shrinks shut, its last motes flying up
@@ -13606,6 +13659,7 @@ function createAudio() {
     prism:   [300, () => { tone(1760, 2640, 0.05, 'sine', 0.012); tone(880, 1320, 0.3, 'triangle', 0.01, 0.03); tone(2640, 2600, 0.22, 'sine', 0.005, 0.05); }],   // the crystal rings and its beam hums across
     rainbow: [400, () => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.008, i * 0.05)); tone(660, 990, 0.55, 'triangle', 0.009, 0.04); }],   // a glassy arpeggio round the circle
     sling:   [160, () => { tone(240, 520, 0.12, 'triangle', 0.012); tone(700, 1200, 0.06, 'sine', 0.006, 0.05); }],   // a sling whirls and lets go
+    revenge: [200, () => { tone(180, 60, 0.22, 'sawtooth', 0.04); tone(1400, 500, 0.12, 'square', 0.012, 0.01); tone(90, 45, 0.3, 'sine', 0.05); }],   // Медальон возмездия: a wound strikes back
     chime:   [300, () => [[1, 0.55, 0.022], [2.72, 0.35, 0.009], [5.1, 0.2, 0.004]].forEach(([m, d, a]) => tone(1180 * m, 1180 * m * 0.998, d, 'sine', a))],   // Медный колокольчик rings as the hurt holds off
     gust:    [400, () => { tone(180, 620, 0.26, 'triangle', 0.016); tone(620, 300, 0.22, 'sine', 0.008, 0.06); tone(1400, 900, 0.16, 'sine', 0.003, 0.04); }],   // Ветряной оберег: a ring of wind runs out
     blowoff: [90, () => tone(1500, 600, 0.06, 'sine', 0.007)],   // a foe's shot torn apart by it
@@ -15689,7 +15743,11 @@ const CARD_STAT = {
   dur: ['Длительность', st => statPct(st.dur - 1)],
   luck: ['Удача', st => Math.min(100, Math.round(st.luck * 100)) + '%'],
   grace: ['Передышка', st => (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с'],   // Медный колокольчик: unhurtable after a wound
+  revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
 };
+// Медальон возмездия, as cards and the «Герой» tab show it: the damage each wound strikes back with (with might). The
+// ring's reach stays out: «32 на 48» did not fit the tab's row on a 390-px phone
+function revengeText(st) { return st.revenge ? String(Math.round(CONFIG.hero.revenge.dmg * st.revenge * st.might)) : '0'; }
 function statLine(c, text) {
   const row = c.kind === 'passive' && PASSIVES[c.id] && CARD_STAT[PASSIVES[c.id].stat], plain = `<span class="ctext">${text}</span>`;
   if (!row) return plain;
@@ -15745,6 +15803,7 @@ function heroStats() {
     ['iRegen', 'Лечение', st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '—', st.regen],
     ['iArmor', 'Броня', st.armor ? String(st.armor) : '—', st.armor],
     ...(st.grace ? [['iBell', 'Передышка', (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с', st.grace]] : []),
+    ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
@@ -16083,7 +16142,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],

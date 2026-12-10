@@ -50,6 +50,7 @@ function createGame(seed, opts = {}) {
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
+    revenges: 0, revengeDmg: 0,        // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
@@ -1895,6 +1896,24 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (s.firstHurt === null) s.firstHurt = s.t;
   s.events.push('hurt');
   if (s.stats.grace > 0) s.events.push('chime');
+  if (s.stats.revenge > 0) revengeBurst(s);
+}
+// Медальон возмездия: the wound strikes back, a ring round the hero hurts and throws back every foe in it. Not a weapon:
+// it stays out of the damage report and is counted on its own (s.revengeDmg, s.revenges)
+function revengeBurst(s) {
+  const h = s.hero, V = CONFIG.hero.revenge, L = s.stats.revenge, R = (V.r + V.rPer * L) * s.stats.area, src = s.dmgSrc;
+  s.dmgSrc = null;
+  const hit = [];
+  forEnemiesNear(s, h.x, h.y, R, e => { if (!e.prop && !e.sleep && !e.dead) hit.push(e); });
+  for (const e of hit) {
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, hp = e.hp;
+    damageEnemy(s, e, V.dmg * L, dx / d, dy / d, V.kb);
+    s.revengeDmg += Math.max(0, hp - Math.max(0, e.hp));
+  }
+  s.dmgSrc = src;
+  s.revenges++;
+  addFx(s, { type: 'revenge', x: h.x, y: h.y, r: R, n: hit.length, t: 0, life: 0.45 });
+  s.events.push('revenge');
 }
 
 // ---------- enemy projectiles ----------
@@ -3808,7 +3827,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

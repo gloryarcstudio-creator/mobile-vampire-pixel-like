@@ -2282,6 +2282,27 @@ const META = {
       && riseT.after.state !== 'arrive' && !riseT.after.under && riseT.after.hit > 150 && riseT.after.come >= 2.35 && riseT.after.come <= 2.45 && riseT.still === -60
       && riseT.night.back && riseT.night.state === 'arrive' && riseT.night.dy < -35 && riseT.night.dy > -50
       && ['finale', 'lordwave', 'lordcome'].every(e => riseT.ev.includes(e)), JSON.stringify(riseT));
+  // Медальон возмездия: each wound strikes back, a ring round the hero (40 + 4 a level) hurts every foe in it by 16 a
+  // level and throws it back; a foe out of the ring is not touched, and without the medallion a wound strikes nothing (own states)
+  const revT = await game(() => {
+    const S = window.__sr;
+    const mk = () => { const g = createGame(6, { map: 'forest' }); g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.herdT = 1e9; g.fairyT = 1e9; g.weapons.length = 0; return g; };
+    const foes = g => { const h = g.hero; return [[25, 0], [-20, 15], [0, -30], [120, 0]].map(([dx, dy]) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; }); };
+    const g = mk(); S.applyUpgrade(g, { kind: 'passive', id: 'revenge', level: 1 }); S.applyUpgrade(g, { kind: 'passive', id: 'revenge', level: 2 });
+    const f = foes(g); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0;
+    const x0 = f.map(e => e.x); hurtHero(g, 10, 'skeleton');
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const lost = f.map(e => Math.round(1e4 - e.hp)), pushed = f.map((e, i) => Math.round((e.x - x0[i]) * Math.sign(x0[i] - g.hero.x || 1)));
+    const fx = g.fx.find(x => x.type === 'revenge');
+    const out = { lv: g.stats.revenge, lost, pushed: pushed[0], rings: g.revenges, dealt: Math.round(g.revengeDmg), ev: g.events.includes('revenge'), r: fx && Math.round(fx.r), text: revengeText(g.stats) };
+    const g2 = mk(), f2 = foes(g2); S.stepGame(g2, 1 / 60, { x: 0, y: 0 }); hurtHero(g2, 10, 'skeleton');
+    out.plain = f2.map(e => Math.round(1e4 - e.hp)).reduce((a, b) => a + b, 0) + g2.revenges;
+    out.pic = S.renderer.sprite('iRevenge', 0).width; out.offered = S.getUpgradeChoices(mk(), 99).some(c => c.id === 'revenge');
+    return out;
+  });
+  check('Медальон возмездия: рана бьёт в ответ волной вокруг героя, ранит и отбрасывает ближних, дальнего не трогает; без медальона ничего',
+    revT.lv === 2 && revT.lost.slice(0, 3).every(v => v >= 28 && v <= 71) && revT.lost[3] === 0 && revT.pushed > 1 && revT.rings === 1 && revT.ev && revT.dealt === revT.lost.reduce((a, b) => a + b, 0)
+      && revT.r === 48 && revT.text === '32' && revT.plain === 0 && revT.pic === 16 && revT.offered, JSON.stringify(revT));
   // Ледяной щитоносец (pass): shots flying into his face shatter on his slab (no damage) six times, then it bursts and
   // he runs half as fast again; a shot from the side and the holy flame round the hero get through at once (own state)
   const shieldT = await game(() => {

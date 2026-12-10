@@ -1692,6 +1692,16 @@ const ICON_MAKERS = {
     PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
     PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
     PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
+  iRevenge: p => {   // Медальон возмездия: a bronze medallion with a red gem like an angry eye, steel spikes standing out round its rim
+    for (let i = 0; i < 8; i++) {   // the spikes, between the compass points so the round face reads first
+      const a = (i + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      PF.line(p, 7.5 + c * 5, 7.5 + sn * 5, 7.5 + c * 7.4, 7.5 + sn * 7.4, i < 4 ? R.steel[2] : R.steel[3]);
+    }
+    PF.ellipse(p, 7.5, 7.5, 5.4, 5.4, R.gold, { rim: false });
+    PF.ellipse(p, 7.5, 7.5, 3.6, 3.6, [R.gold[0], R.gold[1]], { rim: false });   // the sunk face
+    PF.ellipse(p, 7.5, 7.5, 2.2, 2.2, R.red.slice(1, 4), { rim: false });   // the gem
+    PF.px(p, 6, 6, R.red[4]); PF.px(p, 7, 6, '#ffffff');   // its glint
+    for (const [x, y] of [[4, 3], [3, 4], [3, 5]]) PF.px(p, x, y, R.gold[3]); },   // light on the rim
   iBell: p => {   // Медный колокольчик: a bronze hand bell on a red ribbon, its clapper showing under the rim, ringing
     PF.ellipse(p, 8, 2.2, 1.7, 1.5, R.gold.slice(1), { rim: false }); PF.px(p, 8, 2, null);   // the loop
     PF.poly(p, [[5.2, 3.5], [10.8, 3.5], [11.6, 9.5], [13.8, 12.2], [2.2, 12.2], [4.4, 9.5]], R.gold, { bias: 0.35 });

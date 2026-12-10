@@ -2542,6 +2542,7 @@ function createRenderer(canvas) {
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
@@ -2730,6 +2731,22 @@ function createRenderer(canvas) {
           const a = i / 24 * 6.283 + hash(i, Math.floor(f.seed * 1e4)) * 0.3, d = R * (0.85 + hash(i + 3, 7) * 0.3);
           l.fillStyle = i % 3 ? '#e8ffe0' : '#9af0b0';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - 6 * k), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'revenge') {   // Медальон возмездия: a wound strikes back, a bronze-red ring with spikes flies out to its reach
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, R = f.r * PPU * (0.35 + 0.65 * Math.sqrt(k)), e = 1 - k;
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.4) glow(cx, cy - 4, 16 + 10 * k, 'rgba(255,90,60,A)', 0.7 * (1 - k / 0.4));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = e;
+        l.strokeStyle = '#7a1a22'; l.lineWidth = 3;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.7, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = '#ffb04a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.7, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 12; i++) {   // spikes standing out of the ring, pointing away
+          const a = i / 12 * Math.PI * 2 + 0.26, c = Math.cos(a), sn = Math.sin(a) * 0.7, px = cx + c * R, py = cy + sn * R;
+          l.strokeStyle = i % 2 ? '#ff6e5e' : '#ffe48a'; l.lineWidth = 2;
+          l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
         l.globalAlpha = 1;
       } else if (f.type === 'lordpool') {   // the pool of shadow the Lord rose out of shrinks shut, its last motes flying up
