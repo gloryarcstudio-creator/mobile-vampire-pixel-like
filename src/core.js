@@ -26,7 +26,7 @@ function createGame(seed, opts = {}) {
     daily: opts.daily || null, dailyBonus: !!opts.dailyBonus,   // date key of a Вызов дня run, first run of that day
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
-            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0 },
+            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
@@ -85,6 +85,8 @@ function chMod(s, key, base, fold) {
 }
 // «Тающие кристаллы»: seconds a crystal lies on the ground before it melts (0: never)
 function gemMelt(s) { return chMod(s, 'gemLife', 0, (a, v) => a ? Math.min(a, v) : v); }
+// «Гололёд»: how fast the hero's speed eases toward the stick (0 = at once, the usual footing)
+function iceGrip(s) { return chMod(s, 'grip', 0, (a, v) => a ? Math.min(a, v) : v); }
 function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
 // gold a run banks per coin picked up: challenges, plus the first daily run of the day
 function runGoldMul(s) { return goldMultiplier(s.challenges) * (s.dailyBonus ? CONFIG.daily.bonus : 1); }
@@ -190,6 +192,7 @@ function stepGame(s, dt, input) {
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0));   // Лесной клещ: ticks weigh him down
   if (s.dashCd > 0) s.dashCd -= dt;
+  const grip = iceGrip(s);
   let puller = null;
   if (h.pullT > 0) {   // on a marsh angler's line: a dash tears free, and so does his death
     puller = s.enemies.find(e => e.id === h.pullBy && !e.dead);
@@ -208,15 +211,28 @@ function stepGame(s, dt, input) {
     if (Math.abs(px) > 1) h.facing = px > 0 ? 1 : -1;
     if (pd - step <= P.to + 0.5) h.pullT = 0;
     if (Math.floor(h.pullT / 0.06) !== Math.floor((h.pullT + dt) / 0.06)) addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 3, t: 0, life: 0.35 });
+    if (grip) h.vx = h.vy = h.slip = 0;
   } else if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
     const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
+    if (grip) { h.vx = h.dashX * sp; h.vy = h.dashY * sp; h.slip = 0; }   // on ice the dash goes on as a skid
     if (s.stats.feather > 0) dashCut(s, h);
     if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
-  } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
+  } else if (!(h.snareT > 0)) {
+    let vx = ix * sp, vy = iy * sp;
+    if (grip) {   // «Гололёд»: the speed eases toward the stick; `slip` is how hard he skids (fast, and not where he is steered)
+      const go = vx * h.vx + vy * h.vy >= h.vx * h.vx + h.vy * h.vy;   // the stick asks for more of the same way
+      const k = 1 - Math.exp(-(go ? chMod(s, 'gripGo', grip, Math.max) : grip) * dt), base = CONFIG.hero.speed * st.speed;
+      h.vx += (vx - h.vx) * k; h.vy += (vy - h.vy) * k;
+      h.slip = Math.min(Math.hypot(h.vx, h.vy), Math.hypot(h.vx - vx, h.vy - vy)) / base;
+      if (h.slip > 0.5 && !(s.t - (s.skidAt ?? -9) < 1)) { s.skidAt = s.t; s.events.push('skid'); }
+      vx = h.vx; vy = h.vy;
+    }
+    h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
+  } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
   if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
   h.moving = il > 0.05;
-  s.stillT = h.moving || h.dashT > 0 ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still
+  s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
   const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
   if (lull && !s.lullOn) s.events.push('lull');
   s.lullOn = lull;
@@ -3652,7 +3668,7 @@ function loadRun(json) {
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
-  s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
+  s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
@@ -3668,7 +3684,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

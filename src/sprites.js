@@ -1733,6 +1733,16 @@ const ICON_MAKERS = {
     PF.line(p, 10.8, 3, 13.6, 5.8, R.gold[2]); PF.px(p, 10.8, 3, R.gold[3]);
     PF.line(p, 13, 3.4, 14.8, 1.6, R.leather[2]); PF.px(p, 15, 1.2, R.gold[2]);
     for (const [x, y, c] of [[2.2, 8.6, '#ffffff'], [1.2, 7.4, R.gold[3]], [3.2, 7, R.gold[2]], [0.8, 9.6, R.gold[2]]]) PF.px(p, x, y, c); },
+  // Гололёд: a skate's boot over a glassy plate of ice, its blade leaving two bright scratches
+  iIce: p => { PF.ellipse(p, 8, 13.5, 7.4, 2.4, R.ice.slice(1), { flat: 0.6, rim: false });
+    for (const [x, y] of [[1.5, 13.5], [3, 14.5]]) PF.line(p, x, y, x + 4, y, R.ice[4]);
+    PF.line(p, 9, 14.6, 11, 14, R.ice[0]); PF.line(p, 11, 14, 12.5, 14.8, R.ice[0]);
+    PF.box(p, 5, 1.5, 5.5, 8, R.leather, { r: 1 }); PF.box(p, 5, 6.5, 9.5, 3.5, R.leather, { r: 1.2 });
+    for (const y of [3, 5]) PF.line(p, 6, y, 9.5, y, R.bone[2]);
+    PF.line(p, 5.5, 10, 14, 10, R.leather[0]);
+    for (const x of [6.5, 12.5]) PF.line(p, x, 10.5, x, 11, R.steel[1]);
+    PF.line(p, 4.5, 11.5, 15, 11.5, R.steel[2]); PF.line(p, 5, 12, 14.5, 12, R.steel[0]); PF.px(p, 15.2, 11, R.steel[2]);
+    PF.px(p, 13.5, 2, '#ffffff'); PF.px(p, 12.5, 1, R.ice[3]); PF.px(p, 14.5, 1, R.ice[3]); PF.px(p, 12.5, 3, R.ice[3]); PF.px(p, 14.5, 3, R.ice[3]); },
   // Запертый ларец: a small iron-bound chest with a gold padlock
   iCasket: p => { PF.box(p, 1.5, 7.5, 13, 7, R.wood, { r: 1 }); PF.box(p, 1.5, 3, 13, 5, R.wood, { r: 2 });
     for (const x of [3.5, 12.5]) PF.box(p, x - 0.9, 3, 1.9, 11.5, R.steel, { r: 0.4 });

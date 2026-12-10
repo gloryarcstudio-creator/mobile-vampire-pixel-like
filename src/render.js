@@ -31,6 +31,8 @@ function createRenderer(canvas) {
   const PRINT_STEP = 6, PRINT_LIFE = 5;   // a footprint every this many world units walked; it fades over this many seconds
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
   const prints = []; let printRun = null, printLast = null, printSide = 1;   // the hero's footprints (MAPS[id].look.prints)
+  const skids = []; let skidLast = null;   // «Гололёд»: the hero's skid marks while he slides (h.slip), like the prints
+  const SKID_STEP = 3, SKID_LIFE = 1.8;
   const opt = { flash: true, nums: true, life: true, zoom: 0, hudTop: 0, dashBox: null, covers: [] };   // screen options from Настройки; the HUD rows, the dash button, a banner and pop-up up now (CSS px)
   let coversWere = [], coversAt = -1e9;   // the banner and pop-up boxes before the last change, and when it came: arrows glide between
   function setOptions(o) {
@@ -771,6 +773,34 @@ function createRenderer(canvas) {
         const [name, fr] = DECOR[Math.floor(hash(cy, cx) * DECOR.length)];
         spr(name, fr, cx * C + r * 80 - camX, cy * C + hash(cx + 9, cy) * C - camY);
       }
+    if (iceGrip(s)) {   // «Гололёд»: a cold film over the whole field, glassy plates with a bright rim, a crack and a glint
+      l.fillStyle = 'rgba(176,218,255,0.12)'; l.fillRect(0, 0, W, H);
+      const IC = 90;
+      for (let cx = Math.floor(camX / IC) - 1; cx <= Math.floor((camX + W) / IC) + 1; cx++)
+        for (let cy = Math.floor(camY / IC) - 1; cy <= Math.floor((camY + H) / IC) + 1; cy++) {
+          const r = hash(cx * 7 + 3, cy * 11 + 5);
+          if (r > 0.75) continue;
+          const px = Math.round(cx * IC + hash(cx + 5, cy + 1) * IC - camX), py = Math.round(cy * IC + hash(cx + 1, cy + 9) * IC - camY);
+          const rx = 18 + Math.round(r * 30), ry = Math.round(rx * 0.42);
+          if (px < -rx - 4 || px > W + rx + 4 || py < -ry - 4 || py > H + ry + 4) continue;
+          pxEllipse(l, px, py + 1, rx, ry, 'rgba(28,70,112,0.18)', r * 9);   // the lower edge, a shade darker
+          pxEllipse(l, px, py, rx, ry, 'rgba(196,234,255,0.26)', r * 9);
+          pxEllipse(l, px - rx * 0.15, py - ry * 0.2, rx * 0.62, ry * 0.5, 'rgba(240,250,255,0.16)');
+          l.fillStyle = 'rgba(255,255,255,0.45)';   // the rim catches the light along the top left
+          for (let a = Math.PI * 1.02; a < Math.PI * 1.62; a += 0.07) l.fillRect(Math.round(px + Math.cos(a) * (rx - 1)), Math.round(py + Math.sin(a) * (ry - 1)), 1, 1);
+          l.fillStyle = 'rgba(255,255,255,0.5)';   // the shine: two short slanted streaks
+          for (let i = 0; i < 6; i++) l.fillRect(px - Math.round(rx * 0.5) + i * 2, py - Math.round(ry * 0.15) - i, 2, 1);
+          for (let i = 0; i < 3; i++) l.fillRect(px - Math.round(rx * 0.5) + 5 + i * 2, py - Math.round(ry * 0.15) + 2 - i, 2, 1);
+          l.fillStyle = 'rgba(40,92,140,0.38)';   // a crack, a few kinked pixel steps
+          let qx = px + Math.round(rx * 0.12), qy = py - Math.round(ry * 0.2);
+          for (let i = 0; i < 9; i++) { l.fillRect(qx, qy, 1, 1); qx += hash(cx + i, cy - i) < 0.5 ? 1 : 2; qy += hash(cx - i, cy + i) < 0.35 ? 0 : 1; }
+          const tw = (s.t * 0.7 + r * 13) % 1;   // the glint flares now and then
+          if (tw < 0.14) {
+            const gx = px + Math.round((hash(cx, cy + 3) - 0.5) * rx), gy = py + Math.round((hash(cx + 4, cy) - 0.5) * ry), a = tw < 0.07 ? 1 : 0.6;
+            l.fillStyle = `rgba(255,255,255,${a})`; l.fillRect(gx, gy, 1, 1); l.fillRect(gx - 2, gy, 2, 1); l.fillRect(gx + 1, gy, 2, 1); l.fillRect(gx, gy - 2, 1, 2); l.fillRect(gx, gy + 1, 1, 2);
+          }
+        }
+    }
     if (MAPS[s.mapId || 'forest'].bog) {   // pools of mire, laid out per run by bogPool in core.js
       const B = CONFIG.bog, CW = B.cell * PPU;
       for (let cx = Math.floor(camX / CW) - 1; cx <= Math.floor((camX + W) / CW) + 1; cx++)
@@ -811,7 +841,7 @@ function createRenderer(canvas) {
     // footprints: on snow, ash and sand (look.prints: dent, rim) the hero's steps sink in, left and right in turn,
     // and fade over PRINT_LIFE s of the run; only on screen, never in the sim
     const PR = G.look.prints;
-    if (printRun !== s) { printRun = s; prints.length = 0; printLast = null; }
+    if (printRun !== s) { printRun = s; prints.length = 0; printLast = null; skids.length = 0; skidLast = null; }
     if (PR) {
       if (!printLast) printLast = { x: h.x, y: h.y };
       const dx = h.x - printLast.x, dy = h.y - printLast.y, d = Math.hypot(dx, dy);
@@ -832,6 +862,28 @@ function createRenderer(canvas) {
         l.fillStyle = PR[1]; l.fillRect(cx - 1, cy + 2, 3, 1);   // the snow (sand, ash) pushed up behind the heel
       }
       l.globalAlpha = 1;
+    }
+    if (printRun === s && iceGrip(s)) {   // «Гололёд»: two pale scratches from the boots while he skids, fading over SKID_LIFE s
+      const sp = Math.hypot(h.vx || 0, h.vy || 0);
+      if (!skidLast || s.t < skidLast.t || Math.hypot(h.x - skidLast.x, h.y - skidLast.y) > 30) { skidLast = { x: h.x, y: h.y, t: s.t }; skids.length = 0; }
+      else if (Math.hypot(h.x - skidLast.x, h.y - skidLast.y) >= SKID_STEP) {
+        if ((h.slip || 0) > 0.3 && sp > 1) skids.push({ x: h.x, y: h.y + CONFIG.bog.foot, ux: h.vx / sp, uy: h.vy / sp, t: s.t, k: Math.min(1, h.slip) });
+        if (skids.length > 120) skids.shift();
+        skidLast = { x: h.x, y: h.y, t: s.t };
+      }
+      for (const m of skids) {
+        const age = s.t - m.t;
+        if (age > SKID_LIFE || age < 0) continue;
+        const a = (0.35 + 0.5 * m.k) * Math.min(1, 1.5 * (1 - age / SKID_LIFE));
+        for (const side of [-1, 1]) {
+          const bx = X(m.x - m.uy * 2.2 * side), by = Y(m.y + m.ux * 1.4 * side);
+          if (bx < -6 || by < -6 || bx > W + 6 || by > H + 6) continue;
+          l.fillStyle = `rgba(40,86,128,${(a * 0.5).toFixed(3)})`;
+          for (let i = 0; i < 6; i++) l.fillRect(Math.round(bx - m.ux * i * 1.2), Math.round(by - m.uy * i * 1.2) + 1, 1, 1);
+          l.fillStyle = `rgba(240,250,255,${a.toFixed(3)})`;
+          for (let i = 0; i < 6; i++) l.fillRect(Math.round(bx - m.ux * i * 1.2), Math.round(by - m.uy * i * 1.2), 1, 1);
+        }
+      }
     }
 
     const al = s.altar;   // Алтарь обета: the dais, a charge ring while the hero stands on it, a pulse to draw the eye

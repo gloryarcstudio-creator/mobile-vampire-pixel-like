@@ -435,8 +435,9 @@ h2.dead{color:var(--red)}
   .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
   .split.trials .chips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.split.trials .chip{grid-template-rows:auto 1fr auto}
   .split.trials .hlist{max-height:calc(100vh - 354px)}
-  /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines */
-  .panel.shrine:has(.split.trials){width:min(1240px,100%)}}
+  /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines;
+     a ninth (Гололёд): wider still where the screen allows, the chip text a size smaller, so 1280×720 still fits */
+  .panel.shrine:has(.split.trials){width:min(1400px,100%)}.split.trials .chip span{font-size:11px}.split.trials .chip:last-child{grid-column:auto}}
 .hrow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px;box-shadow:inset 0 0 0 2px transparent}
 .hrow.sel{box-shadow:inset 0 0 0 2px var(--gold2)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}
@@ -519,6 +520,7 @@ h2.dead{color:var(--red)}
 .chip b{font:8px/1.4 "Press Start 2P",monospace;color:var(--ink)}
 .chip span{font-size:12px;line-height:1.25}
 .chip i{font:7px/1.3 "Press Start 2P",monospace;font-style:normal;color:var(--gold)}
+.chip:last-child:nth-child(odd){grid-column:1/-1}   /* an odd trial out spans the row (two columns on a phone) */
 .chip.on{box-shadow:inset 0 0 0 2px var(--red);background:#2c1432}
 .chip.on b{color:#ffb0a8}
 .sub.chal{color:#ffb0a8;margin-top:-10px}
@@ -1563,6 +1565,7 @@ const TIPS = {
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
+  ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
@@ -1636,6 +1639,7 @@ const ACHIEVEMENTS = {
   wonLone:   { name: 'Одним клинком',    text: 'Победи Владыку в испытании «Аскет»',     stat: 'wonLone',    goal: 1,    gold: 250 },
   wonPowder: { name: 'Сапёр',            text: 'Победи Владыку в испытании «Пороховая ночь»', stat: 'wonPowder', goal: 1, gold: 200 },
   wonMelt:   { name: 'Ни крошки',        text: 'Победи Владыку в испытании «Тающие кристаллы»', stat: 'wonMelt', goal: 1, gold: 250 },
+  wonIce:    { name: 'Конькобежец',      text: 'Победи Владыку в испытании «Гололёд»', stat: 'wonIce', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -1684,6 +1688,10 @@ const CHALLENGES = {
   // `gemLife`: a crystal of experience left on the ground melts away after this many seconds (not one already flying
   // to the hero). A more frequent elite was tried first: its chests made the run easier (76–80 wins of 96 against 72)
   melt:   { name: 'Тающие кристаллы', text: 'Кристаллы тают через 10 секунд', gold: 0.4, mods: { gemLife: 10 } },
+  // `grip`: the ground is ice; the hero's speed eases toward the stick at this rate a second (1 − e^(−grip·t)), so he
+  // stops and turns with a slide, and a dash carries on as a skid; `gripGo`, the rate while he only speeds up along his
+  // way (from a stand too), so a start is not sluggish. Foes keep their footing
+  ice:    { name: 'Гололёд',          text: 'Лёд под ногами: героя заносит', gold: 0.3, mods: { grip: 2.5, gripGo: 6 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -3575,6 +3583,16 @@ const ICON_MAKERS = {
     PF.line(p, 10.8, 3, 13.6, 5.8, R.gold[2]); PF.px(p, 10.8, 3, R.gold[3]);
     PF.line(p, 13, 3.4, 14.8, 1.6, R.leather[2]); PF.px(p, 15, 1.2, R.gold[2]);
     for (const [x, y, c] of [[2.2, 8.6, '#ffffff'], [1.2, 7.4, R.gold[3]], [3.2, 7, R.gold[2]], [0.8, 9.6, R.gold[2]]]) PF.px(p, x, y, c); },
+  // Гололёд: a skate's boot over a glassy plate of ice, its blade leaving two bright scratches
+  iIce: p => { PF.ellipse(p, 8, 13.5, 7.4, 2.4, R.ice.slice(1), { flat: 0.6, rim: false });
+    for (const [x, y] of [[1.5, 13.5], [3, 14.5]]) PF.line(p, x, y, x + 4, y, R.ice[4]);
+    PF.line(p, 9, 14.6, 11, 14, R.ice[0]); PF.line(p, 11, 14, 12.5, 14.8, R.ice[0]);
+    PF.box(p, 5, 1.5, 5.5, 8, R.leather, { r: 1 }); PF.box(p, 5, 6.5, 9.5, 3.5, R.leather, { r: 1.2 });
+    for (const y of [3, 5]) PF.line(p, 6, y, 9.5, y, R.bone[2]);
+    PF.line(p, 5.5, 10, 14, 10, R.leather[0]);
+    for (const x of [6.5, 12.5]) PF.line(p, x, 10.5, x, 11, R.steel[1]);
+    PF.line(p, 4.5, 11.5, 15, 11.5, R.steel[2]); PF.line(p, 5, 12, 14.5, 12, R.steel[0]); PF.px(p, 15.2, 11, R.steel[2]);
+    PF.px(p, 13.5, 2, '#ffffff'); PF.px(p, 12.5, 1, R.ice[3]); PF.px(p, 14.5, 1, R.ice[3]); PF.px(p, 12.5, 3, R.ice[3]); PF.px(p, 14.5, 3, R.ice[3]); },
   // Запертый ларец: a small iron-bound chest with a gold padlock
   iCasket: p => { PF.box(p, 1.5, 7.5, 13, 7, R.wood, { r: 1 }); PF.box(p, 1.5, 3, 13, 5, R.wood, { r: 2 });
     for (const x of [3.5, 12.5]) PF.box(p, x - 0.9, 3, 1.9, 11.5, R.steel, { r: 0.4 });
@@ -5490,7 +5508,7 @@ function createGame(seed, opts = {}) {
     daily: opts.daily || null, dailyBonus: !!opts.dailyBonus,   // date key of a Вызов дня run, first run of that day
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
-            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0 },
+            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
@@ -5549,6 +5567,8 @@ function chMod(s, key, base, fold) {
 }
 // «Тающие кристаллы»: seconds a crystal lies on the ground before it melts (0: never)
 function gemMelt(s) { return chMod(s, 'gemLife', 0, (a, v) => a ? Math.min(a, v) : v); }
+// «Гололёд»: how fast the hero's speed eases toward the stick (0 = at once, the usual footing)
+function iceGrip(s) { return chMod(s, 'grip', 0, (a, v) => a ? Math.min(a, v) : v); }
 function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
 // gold a run banks per coin picked up: challenges, plus the first daily run of the day
 function runGoldMul(s) { return goldMultiplier(s.challenges) * (s.dailyBonus ? CONFIG.daily.bonus : 1); }
@@ -5654,6 +5674,7 @@ function stepGame(s, dt, input) {
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0));   // Лесной клещ: ticks weigh him down
   if (s.dashCd > 0) s.dashCd -= dt;
+  const grip = iceGrip(s);
   let puller = null;
   if (h.pullT > 0) {   // on a marsh angler's line: a dash tears free, and so does his death
     puller = s.enemies.find(e => e.id === h.pullBy && !e.dead);
@@ -5672,15 +5693,28 @@ function stepGame(s, dt, input) {
     if (Math.abs(px) > 1) h.facing = px > 0 ? 1 : -1;
     if (pd - step <= P.to + 0.5) h.pullT = 0;
     if (Math.floor(h.pullT / 0.06) !== Math.floor((h.pullT + dt) / 0.06)) addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 3, t: 0, life: 0.35 });
+    if (grip) h.vx = h.vy = h.slip = 0;
   } else if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
     const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
+    if (grip) { h.vx = h.dashX * sp; h.vy = h.dashY * sp; h.slip = 0; }   // on ice the dash goes on as a skid
     if (s.stats.feather > 0) dashCut(s, h);
     if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
-  } else if (!(h.snareT > 0)) { h.x += ix * sp * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += iy * sp * dt; }   // Метель blows the hero along
+  } else if (!(h.snareT > 0)) {
+    let vx = ix * sp, vy = iy * sp;
+    if (grip) {   // «Гололёд»: the speed eases toward the stick; `slip` is how hard he skids (fast, and not where he is steered)
+      const go = vx * h.vx + vy * h.vy >= h.vx * h.vx + h.vy * h.vy;   // the stick asks for more of the same way
+      const k = 1 - Math.exp(-(go ? chMod(s, 'gripGo', grip, Math.max) : grip) * dt), base = CONFIG.hero.speed * st.speed;
+      h.vx += (vx - h.vx) * k; h.vy += (vy - h.vy) * k;
+      h.slip = Math.min(Math.hypot(h.vx, h.vy), Math.hypot(h.vx - vx, h.vy - vy)) / base;
+      if (h.slip > 0.5 && !(s.t - (s.skidAt ?? -9) < 1)) { s.skidAt = s.t; s.events.push('skid'); }
+      vx = h.vx; vy = h.vy;
+    }
+    h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
+  } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
   if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
   h.moving = il > 0.05;
-  s.stillT = h.moving || h.dashT > 0 ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still
+  s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
   const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
   if (lull && !s.lullOn) s.events.push('lull');
   s.lullOn = lull;
@@ -9116,7 +9150,7 @@ function loadRun(json) {
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
-  s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
+  s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
@@ -9132,7 +9166,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -9368,6 +9402,8 @@ function createRenderer(canvas) {
   const PRINT_STEP = 6, PRINT_LIFE = 5;   // a footprint every this many world units walked; it fades over this many seconds
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
   const prints = []; let printRun = null, printLast = null, printSide = 1;   // the hero's footprints (MAPS[id].look.prints)
+  const skids = []; let skidLast = null;   // «Гололёд»: the hero's skid marks while he slides (h.slip), like the prints
+  const SKID_STEP = 3, SKID_LIFE = 1.8;
   const opt = { flash: true, nums: true, life: true, zoom: 0, hudTop: 0, dashBox: null, covers: [] };   // screen options from Настройки; the HUD rows, the dash button, a banner and pop-up up now (CSS px)
   let coversWere = [], coversAt = -1e9;   // the banner and pop-up boxes before the last change, and when it came: arrows glide between
   function setOptions(o) {
@@ -10108,6 +10144,34 @@ function createRenderer(canvas) {
         const [name, fr] = DECOR[Math.floor(hash(cy, cx) * DECOR.length)];
         spr(name, fr, cx * C + r * 80 - camX, cy * C + hash(cx + 9, cy) * C - camY);
       }
+    if (iceGrip(s)) {   // «Гололёд»: a cold film over the whole field, glassy plates with a bright rim, a crack and a glint
+      l.fillStyle = 'rgba(176,218,255,0.12)'; l.fillRect(0, 0, W, H);
+      const IC = 90;
+      for (let cx = Math.floor(camX / IC) - 1; cx <= Math.floor((camX + W) / IC) + 1; cx++)
+        for (let cy = Math.floor(camY / IC) - 1; cy <= Math.floor((camY + H) / IC) + 1; cy++) {
+          const r = hash(cx * 7 + 3, cy * 11 + 5);
+          if (r > 0.75) continue;
+          const px = Math.round(cx * IC + hash(cx + 5, cy + 1) * IC - camX), py = Math.round(cy * IC + hash(cx + 1, cy + 9) * IC - camY);
+          const rx = 18 + Math.round(r * 30), ry = Math.round(rx * 0.42);
+          if (px < -rx - 4 || px > W + rx + 4 || py < -ry - 4 || py > H + ry + 4) continue;
+          pxEllipse(l, px, py + 1, rx, ry, 'rgba(28,70,112,0.18)', r * 9);   // the lower edge, a shade darker
+          pxEllipse(l, px, py, rx, ry, 'rgba(196,234,255,0.26)', r * 9);
+          pxEllipse(l, px - rx * 0.15, py - ry * 0.2, rx * 0.62, ry * 0.5, 'rgba(240,250,255,0.16)');
+          l.fillStyle = 'rgba(255,255,255,0.45)';   // the rim catches the light along the top left
+          for (let a = Math.PI * 1.02; a < Math.PI * 1.62; a += 0.07) l.fillRect(Math.round(px + Math.cos(a) * (rx - 1)), Math.round(py + Math.sin(a) * (ry - 1)), 1, 1);
+          l.fillStyle = 'rgba(255,255,255,0.5)';   // the shine: two short slanted streaks
+          for (let i = 0; i < 6; i++) l.fillRect(px - Math.round(rx * 0.5) + i * 2, py - Math.round(ry * 0.15) - i, 2, 1);
+          for (let i = 0; i < 3; i++) l.fillRect(px - Math.round(rx * 0.5) + 5 + i * 2, py - Math.round(ry * 0.15) + 2 - i, 2, 1);
+          l.fillStyle = 'rgba(40,92,140,0.38)';   // a crack, a few kinked pixel steps
+          let qx = px + Math.round(rx * 0.12), qy = py - Math.round(ry * 0.2);
+          for (let i = 0; i < 9; i++) { l.fillRect(qx, qy, 1, 1); qx += hash(cx + i, cy - i) < 0.5 ? 1 : 2; qy += hash(cx - i, cy + i) < 0.35 ? 0 : 1; }
+          const tw = (s.t * 0.7 + r * 13) % 1;   // the glint flares now and then
+          if (tw < 0.14) {
+            const gx = px + Math.round((hash(cx, cy + 3) - 0.5) * rx), gy = py + Math.round((hash(cx + 4, cy) - 0.5) * ry), a = tw < 0.07 ? 1 : 0.6;
+            l.fillStyle = `rgba(255,255,255,${a})`; l.fillRect(gx, gy, 1, 1); l.fillRect(gx - 2, gy, 2, 1); l.fillRect(gx + 1, gy, 2, 1); l.fillRect(gx, gy - 2, 1, 2); l.fillRect(gx, gy + 1, 1, 2);
+          }
+        }
+    }
     if (MAPS[s.mapId || 'forest'].bog) {   // pools of mire, laid out per run by bogPool in core.js
       const B = CONFIG.bog, CW = B.cell * PPU;
       for (let cx = Math.floor(camX / CW) - 1; cx <= Math.floor((camX + W) / CW) + 1; cx++)
@@ -10148,7 +10212,7 @@ function createRenderer(canvas) {
     // footprints: on snow, ash and sand (look.prints: dent, rim) the hero's steps sink in, left and right in turn,
     // and fade over PRINT_LIFE s of the run; only on screen, never in the sim
     const PR = G.look.prints;
-    if (printRun !== s) { printRun = s; prints.length = 0; printLast = null; }
+    if (printRun !== s) { printRun = s; prints.length = 0; printLast = null; skids.length = 0; skidLast = null; }
     if (PR) {
       if (!printLast) printLast = { x: h.x, y: h.y };
       const dx = h.x - printLast.x, dy = h.y - printLast.y, d = Math.hypot(dx, dy);
@@ -10169,6 +10233,28 @@ function createRenderer(canvas) {
         l.fillStyle = PR[1]; l.fillRect(cx - 1, cy + 2, 3, 1);   // the snow (sand, ash) pushed up behind the heel
       }
       l.globalAlpha = 1;
+    }
+    if (printRun === s && iceGrip(s)) {   // «Гололёд»: two pale scratches from the boots while he skids, fading over SKID_LIFE s
+      const sp = Math.hypot(h.vx || 0, h.vy || 0);
+      if (!skidLast || s.t < skidLast.t || Math.hypot(h.x - skidLast.x, h.y - skidLast.y) > 30) { skidLast = { x: h.x, y: h.y, t: s.t }; skids.length = 0; }
+      else if (Math.hypot(h.x - skidLast.x, h.y - skidLast.y) >= SKID_STEP) {
+        if ((h.slip || 0) > 0.3 && sp > 1) skids.push({ x: h.x, y: h.y + CONFIG.bog.foot, ux: h.vx / sp, uy: h.vy / sp, t: s.t, k: Math.min(1, h.slip) });
+        if (skids.length > 120) skids.shift();
+        skidLast = { x: h.x, y: h.y, t: s.t };
+      }
+      for (const m of skids) {
+        const age = s.t - m.t;
+        if (age > SKID_LIFE || age < 0) continue;
+        const a = (0.35 + 0.5 * m.k) * Math.min(1, 1.5 * (1 - age / SKID_LIFE));
+        for (const side of [-1, 1]) {
+          const bx = X(m.x - m.uy * 2.2 * side), by = Y(m.y + m.ux * 1.4 * side);
+          if (bx < -6 || by < -6 || bx > W + 6 || by > H + 6) continue;
+          l.fillStyle = `rgba(40,86,128,${(a * 0.5).toFixed(3)})`;
+          for (let i = 0; i < 6; i++) l.fillRect(Math.round(bx - m.ux * i * 1.2), Math.round(by - m.uy * i * 1.2) + 1, 1, 1);
+          l.fillStyle = `rgba(240,250,255,${a.toFixed(3)})`;
+          for (let i = 0; i < 6; i++) l.fillRect(Math.round(bx - m.ux * i * 1.2), Math.round(by - m.uy * i * 1.2), 1, 1);
+        }
+      }
     }
 
     const al = s.altar;   // Алтарь обета: the dais, a charge ring while the hero stands on it, a pulse to draw the eye
@@ -12458,6 +12544,17 @@ function createAudio() {
     tone(110, 160, dur * 0.8, 'sine', vol * 0.25, 0.2);
   }
 
+  // «Гололёд»: boots skidding on ice, a bright hiss that slides down as he slows
+  function scrape(dur, vol) {
+    if (!ctx || !on || !noise) return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; src.loop = true;
+    f.type = 'bandpass'; f.Q.value = 2.5;
+    f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(2200, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
+  }
+
   // drumming hooves: gallop triplets that swell from v0 to v1 over `dur` seconds
   function hooves(dur, v0, v1) {
     if (!ctx || !on) return;
@@ -12895,6 +12992,7 @@ function createAudio() {
     levelup: [200, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, 'square', 0.04, i * 0.07)); }],
     omen:    [800, () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.5, 'sine', 0.03, i * 0.12)); tone(110, 90, 0.9, 'triangle', 0.03); }],   // Знамения: a bell-like chime from the sky
     // Затишье: the hero has stood still long enough and his weapons quicken: a soft glassy note, a fifth above it
+    skid: [900, () => { scrape(0.34, 0.03); tone(2700, 2000, 0.14, 'sine', 0.004, 0.04); }],   // «Гололёд»: the hero skids
     lull: [700, () => { tone(880, 880, 0.35, 'sine', 0.011); tone(1320, 1320, 0.3, 'sine', 0.007, 0.07); }],
     omenTaken: [400, () => { [392, 587, 784].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.035, i * 0.06)); }],
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
@@ -13805,7 +13903,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'alarmReap', 'tideDry', 'windGems']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -13814,7 +13912,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -15375,6 +15473,7 @@ function handleEvents() {
     else if (ev === 'rootwarn') wantTip('rootling', 0.2);
     else if (ev === 'bristle') wantTip('hedgehog', 0.2);
     else if (ev === 'salamander') wantTip('salamander', 0.3);
+    else if (ev === 'skid') wantTip('ice', 0.2);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);

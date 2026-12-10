@@ -139,14 +139,15 @@ const META = {
   const ach105 = await game(() => {
     const got = (g, id) => checkAchievements(g, { ach: [], gold: 0 }).includes(id);
     const mk = (o, f) => { const g = createGame(1, o); f(g); return g; };
-    const pics = ['wonMelt', 'calm', 'unpricked'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
+    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
     return { pics: pics.join(),
       melt: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonMelt'), meltNo: got(mk({ challenges: ['melt'] }, () => {}), 'wonMelt'),
+      ice: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonIce'), iceNo: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonIce'),
       calm: got(mk({}, g => { g.blown = 400; }), 'calm'), calmNo: got(mk({}, g => { g.blown = 399; }), 'calm'),
       prick: got(mk({ map: 'forest' }, g => { g.t = 600; }), 'unpricked'), pricked: got(mk({ map: 'forest' }, g => { g.t = 600; g.hurtBy.hedgehog = 6; }), 'unpricked'),
       other: got(mk({ map: 'pass' }, g => { g.t = 600; }), 'unpricked') };
   });
-  check('достижения «Ни крошки», «Штиль» и «Ежовые рукавицы»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.calm && !ach105.calmNo
+  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы» и «Конькобежец»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.calm && !ach105.calmNo
     && ach105.prick && !ach105.pricked && !ach105.other, JSON.stringify(ach105));
   await p.tap('#achBack'); await wait(200);
   // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
@@ -2577,14 +2578,17 @@ const META = {
     const cols = sel => wp.evaluate(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : 0; }, sel);
     await wp.click('#startBtn'); await wp.waitForTimeout(250);
     const setup = { split: await cols('.split'), maps: await cols('.split .maps'), h: await wp.evaluate(() => document.getElementById('panel').offsetHeight) };
+    await wp.setViewportSize({ width: 1280, height: 720 }); await wp.waitForTimeout(150);   // a smaller laptop: the nine trial chips still fit
+    setup.h1280 = await wp.evaluate(() => document.getElementById('panel').offsetHeight);
+    await wp.setViewportSize({ width: 1480, height: 720 }); await wp.waitForTimeout(150);
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
     await wp.click('#shrineBtn'); await wp.waitForTimeout(250); setup.shrine = await cols('.slist');
     setup.shrineFit = await wp.evaluate(() => { const l = document.querySelector('.slist'); return l.scrollHeight <= l.clientHeight + 1 && document.getElementById('panel').getBoundingClientRect().bottom <= innerHeight; });
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
     await wp.click('#setBtn'); await wp.waitForTimeout(250);
     setup.joy = await wp.evaluate(() => !!document.querySelector('[data-opt="joy"]')); setup.dash = await wp.evaluate(() => !!document.querySelector('[data-opt="dashLeft"]'));
-    check('на экране компьютера: «В бой» в две колонки и помещается, Святилище в четыре без прокрутки, без настроек джойстика',
-      setup.split === 2 && setup.maps === 4 && setup.h <= 720 && setup.shrine === 4 && setup.shrineFit && !setup.joy && setup.dash, JSON.stringify(setup));
+    check('на экране компьютера: «В бой» в две колонки и помещается (и на 1280×720), Святилище в четыре без прокрутки, без настроек джойстика',
+      setup.split === 2 && setup.maps === 4 && setup.h <= 720 && setup.h1280 <= 720 && setup.shrine === 4 && setup.shrineFit && !setup.joy && setup.dash, JSON.stringify(setup));
     // and the results of a run sit in two columns, «Ещё раз» on screen without scrolling
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
     await wp.click('#startBtn'); await wp.waitForTimeout(250);
@@ -2781,6 +2785,7 @@ const META = {
     await pp.click('#startBtn'); await pp.waitForTimeout(250);
     const chip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="powder"]'); return c ? { on: c.classList.contains('on'), text: c.innerText.replace(/\s+/g, ' ') } : null; });
     const meltChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="melt"]'); return c ? c.innerText.replace(/\s+/g, ' ') : null; });
+    const iceChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="ice"]'); return c ? { text: c.innerText.replace(/\s+/g, ' '), wide: c.getBoundingClientRect().width > c.parentElement.getBoundingClientRect().width * 0.9 } : null; });
     await pp.evaluate(() => document.querySelector('.pick').click()); await pp.waitForTimeout(500);
     const boom = await pp.evaluate(async () => {
       const S = window.__sr, g = S.game, h = g.hero, wait = ms => new Promise(r => setTimeout(r, ms));
@@ -2811,6 +2816,28 @@ const META = {
     melt.chip = meltChip;
     check('Тающие кристаллы: кристалл на земле тает через 10 секунд (без испытания лежит)',
       /Тающие кристаллы.*тают через 10 секунд/.test(melt.chip) && melt.on.seen === '100' && melt.on.melted >= 1 && melt.on.puddle && melt.off.seen === '111' && melt.off.melted === 0, JSON.stringify(melt));
+    // Гололёд (a trial): the hero gathers speed a little slower, slides on when let go and when turned about, a dash
+    // ends in a skid, roots still hold him fast; a skid sounds. Without the trial he starts and stops at once
+    const ice = await pp.evaluate(() => {
+      const S = window.__sr;
+      const run = ch => {
+        const g = createGame(4, { challenges: ch }), h = g.hero; g.god = true; g.xpNext = 1e9; g.spawnAcc = -1e9; g.propT = g.starT = 1e9; g.weapons.length = 0;
+        let skid = 0; const st = (n, inp) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); skid += g.events.filter(e => e === 'skid').length; g.events.length = 0; } };
+        const x0 = h.x; st(15, { x: 1, y: 0 }); const start = h.x - x0; st(45, { x: 1, y: 0 });
+        const x1 = h.x; st(120, { x: 0, y: 0 }); const slide = h.x - x1;
+        st(90, { x: 1, y: 0 }); const xm = h.x; let over = 0; for (let i = 0; i < 60; i++) { st(1, { x: -1, y: 0 }); over = Math.max(over, h.x - xm); }
+        st(120, { x: 0, y: 0 }); g.dashCd = 0; st(1, { x: 0, y: 1, dash: true }); st(9, { x: 0, y: 0 }); const y1 = h.y; st(120, { x: 0, y: 0 }); const dash = h.y - y1;
+        st(60, { x: 1, y: 0 }); h.snareT = 0.5; const x3 = h.x; st(20, { x: 0, y: 0 }); const held = h.x - x3;
+        const r = v => Math.round(v * 10) / 10;
+        return { start: r(start), slide: r(slide), over: r(over), dash: r(dash), held: r(held), skid };
+      };
+      return { on: run(['ice']), off: run([]) };
+    });
+    ice.chip = iceChip;
+    check('Гололёд: героя заносит при остановке, развороте и после рывка, корни держат, без испытания стоп сразу',
+      ice.chip && /Гололёд.*заносит/.test(ice.chip.text) && ice.chip.wide && ice.on.start >= ice.off.start * 0.4 && ice.on.start < ice.off.start * 0.7
+        && ice.on.slide > 15 && ice.on.over > 4 && ice.on.dash > 10 && ice.on.held === 0 && ice.on.skid >= 2
+        && ice.off.slide === 0 && ice.off.over === 0 && ice.off.dash === 0 && ice.off.skid === 0, JSON.stringify(ice));
     await pctx.close();
   }
   // a phone turned sideways: the level-up cards stand in one row, and every one of them is in sight without scrolling
