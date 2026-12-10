@@ -2887,6 +2887,42 @@ function mkAngler(f) {
 
 // Корнехват: an old stump walking on its roots, moss on its crown and two amber knot-eyes; `cast` — it stands with
 // its twig arms and roots driven deep into the soil
+// Колючий ёж: a low dome of quills (dark roots, pale tips) over a tan face with a pointed snout, four short legs;
+// curled (`hedgehogCurl`), a round ball bristling all over, the quills standing longer on the second frame
+const QUILL = ['#22160f', '#3e2b1d', '#5e4530', '#8a6c4c', '#cdb894'], URCHIN = ['#5a3c26', '#9a714a', '#cfa57a', '#ecd2b0'];
+function quillTufts(p, cx, cy, rx, ry, from, to, len, step) {
+  for (let a = from; a <= to + 1e-6; a += step) {
+    const c = Math.cos(a), sn = Math.sin(a), x0 = cx + c * rx * 0.75, y0 = cy + sn * ry * 0.75, x1 = cx + c * (rx + len), y1 = cy + sn * (ry + len);
+    PF.line(p, x0, y0, x1, y1, QUILL[1]); PF.px(p, Math.round(x1), Math.round(y1), QUILL[4]);
+  }
+}
+function mkHedgehog(f) {
+  const p = PF.create(24, 16);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 0.5 : 0;
+  PF.capsule(p, 7, 11, 7 + sw, 14.5, 1, 0.9, URCHIN.slice(0, 3));    // far legs
+  PF.capsule(p, 14, 11, 14 - sw, 14.5, 1, 0.9, URCHIN.slice(0, 3));
+  PF.ellipse(p, 11.5, 11.5 + b, 6, 2.6, URCHIN.slice(1), { rim: false });   // belly
+  PF.ellipse(p, 10, 8.5 + b, 8.2, 5.4, QUILL.slice(0, 4), { bias: 0.25 });   // the dome of quills
+  quillTufts(p, 10, 8.5 + b, 7.4, 4.8, Math.PI * 0.95, Math.PI * 2.05, 1.6, 0.34);
+  for (const [x, y] of [[6, 6], [9, 5], [12, 6], [8, 8], [11, 8], [14, 8]]) PF.px(p, x, Math.round(y + b), QUILL[4]);
+  PF.poly(p, [[15, 7.5 + b], [22.5, 10.8 + b], [15.5, 13 + b]], URCHIN, { flat: 0.55, rim: false });   // face and snout
+  PF.ellipse(p, 16.5, 10 + b, 2.4, 2.6, URCHIN, { bias: 0.3, rim: false });
+  PF.px(p, 22, 10 + Math.round(b), '#120a08'); PF.px(p, 23, 11 + Math.round(b), '#120a08');   // nose
+  PF.px(p, 18, 9 + Math.round(b), '#120a08'); PF.px(p, 17, 8 + Math.round(b), URCHIN[3]);     // eye, brow
+  PF.px(p, 16, 7 + Math.round(b), URCHIN[0]);   // ear
+  PF.capsule(p, 9, 12, 8.5 - sw, 15, 1.1, 1, URCHIN.slice(0, 3));   // near legs
+  PF.capsule(p, 15.5, 12, 16 + sw, 15, 1.1, 1, URCHIN.slice(0, 3));
+  return PF.outline(p);
+}
+function mkHedgehogCurl(f) {
+  const p = PF.create(20, 18), len = f ? 2.8 : 1.6;
+  PF.ellipse(p, 10, 10, 6.4, 5.8, QUILL.slice(0, 4), { bias: 0.3 });
+  quillTufts(p, 10, 10, 5.6, 5, 0, Math.PI * 2 - 0.3, len, Math.PI / 8);
+  for (const [x, y] of [[7, 7], [10, 6], [13, 8], [8, 11], [12, 12], [10, 9]]) PF.px(p, x, y, QUILL[4]);
+  PF.px(p, 14, 12, '#120a08');   // the tip of a nose tucked in
+  return PF.outline(p);
+}
+
 function mkRootling(f, cast) {
   const p = PF.create(24, 26);
   const ph = f / 4 * Math.PI * 2, b = cast ? 1 : f % 2 ? 1 : 0, sw = cast ? 0 : Math.sin(ph) * 1.6;
@@ -3230,6 +3266,8 @@ const SPRITES = {
   wisp:     { n: 4, make: mkWisp },
   angler:   { n: 4, make: mkAngler },
   rootling: { n: 4, make: f => mkRootling(f, false) },
+  hedgehog: { n: 4, make: mkHedgehog },
+  hedgehogCurl: { n: 2, make: mkHedgehogCurl },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },
   vultureDive: { n: 1, make: mkVultureDive },

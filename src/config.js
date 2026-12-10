@@ -499,6 +499,11 @@ const ENEMIES = {
   tick:     { name: 'Лесной клещ',      sprite: 'tick',     hp: 16,  speed: 34, dmg: 0,  r: 4,  xp: 1, from: 210, weight: 1,
               latch: { nest: 3, nests: 2, ahead: 110, cone: 1.2, hide: 25, wake: 46, drain: 2.5, slow: 0.1, max: 4, fling: 170, stun: 0.8,
                        leap: 50, jump: 9, air: 0.3, every: 1.8 } },
+  // Колючий ёж (forest): ambles up like any biter. Struck (and not reloading, `every` s), it curls into a ball for `tell` s
+  // with its quills up, then fires `n` quills evenly all round: each flies `speed` for `life` s (its reach) and pricks
+  // for `dmg` (grows with the night like a bite). A hero who keeps off it while it is curled is never touched
+  hedgehog: { name: 'Колючий ёж',       sprite: 'hedgehog', hp: 36,  speed: 22, dmg: 7,  r: 6,  xp: 4, from: 180, weight: 2,
+              quills: { n: 8, every: 2.6, tell: 0.45, speed: 75, life: 0.75, r: 2, dmg: 6 } },
   rootling: { name: 'Корнехват',        sprite: 'rootling', hp: 34,  speed: 15, dmg: 7,  r: 6,  xp: 5, from: 240, weight: 1.2,
               snare: { near: 70, windup: 0.4, warn: 0.95, r: 13, hold: 1.2, hit: 0.5, first: 2, every: 6.5, gap: 2.5 } },
   // Snow pass
@@ -627,6 +632,7 @@ const LORE = {
   boar: 'Замирает, дрожит и бросается рывком по прямой. Красная дорожка показывает, куда.',
   frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
   tick: 'Бурый клещ с собаку величиной. Выводок сидит в траве у тропы, и выдаёт его только дрожащий пучок. Сам не кусает: прыгает, цепляется и пьёт кровь, и чем больше их на тебе, тем тяжелее идти. Рывок стряхивает всех разом.',
+  hedgehog: 'Лесной ёж ростом с барсука, иглы у него как вязальные спицы. Сам по себе неспешен, но стоит его задеть, сворачивается в колючий клубок, иглы встают дыбом, и через миг он выстреливает ими во все стороны. Пока он клубок, держись подальше.',
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
@@ -668,7 +674,7 @@ const LORE = {
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
-    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick'], swarm: ['bat', 'wraith'], boss: 'golem',
+    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem',
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -829,6 +835,7 @@ const TIPS = {
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
+  hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },

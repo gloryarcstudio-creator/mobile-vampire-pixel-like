@@ -467,7 +467,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord;
+  const shot = d.ranged || d.lord || d.quills;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
@@ -619,6 +619,8 @@ function enemySystem(s, dt) {
       } else if (e.actCd <= 0 && d < R.keep * 1.6) {   // the windup is heard too: a shot is coming, step aside
         e.state = 'cast'; e.stateT = R.windup; s.events.push(R.arrow ? 'draw' : 'castup');
       }
+    } else if (def.quills) {
+      [vx, vy] = hedgehogAct(s, e, dt, dx, dy, d, spd);
     } else if (def.burrow) {
       [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {
@@ -1395,6 +1397,21 @@ function rootAct(s, e, dt, dx, dy, d, spd) {
   }
   return [dx / d * spd, dy / d * spd];
 }
+// Колючий ёж: walks up like a biter; curled (a blow set e.state 'curl', see damageEnemy) it stands still for `tell` s,
+// then fires `n` quills evenly all round, the first one at its own angle (e.phase: no rng)
+function hedgehogAct(s, e, dt, dx, dy, d, spd) {
+  const Q = ENEMIES[e.type].quills;
+  if (e.quillCd > 0) e.quillCd -= dt;
+  if (e.state !== 'curl') return [dx / d * spd, dy / d * spd];
+  if ((e.stateT -= dt) > 0) return [0, 0];
+  e.state = null;
+  for (let i = 0; i < Q.n; i++) {
+    const a = e.phase + i / Q.n * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+    s.hazards.push({ x: e.x + c * 5, y: e.y - 3 + sn * 5, vx: c * Q.speed, vy: sn * Q.speed, r: Q.r, dmg: e.shotDmg, t: 0, life: Q.life, dead: false, quill: true, by: e.type });
+  }
+  s.events.push('quills');
+  return [0, 0];
+}
 // a ring of root tips: after `warn` s the roots shoot up and hold a hero still standing in it (a dashing one slips by)
 function rootsStep(s, z) {
   const h = s.hero;
@@ -1808,6 +1825,10 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   if (e.hp <= 0) killEnemy(s, e);
+  else if (ENEMIES[e.type].quills && !e.state && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up
+    e.state = 'curl'; e.stateT = ENEMIES[e.type].quills.tell; e.quillCd = ENEMIES[e.type].quills.every;
+    s.events.push('bristle');
+  }
 }
 
 // The holy flame and burns tick every foe in the ring twice a second; a fresh number for each tick piled a cloud of

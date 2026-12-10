@@ -1134,6 +1134,11 @@ const ENEMIES = {
   tick:     { name: 'Лесной клещ',      sprite: 'tick',     hp: 16,  speed: 34, dmg: 0,  r: 4,  xp: 1, from: 210, weight: 1,
               latch: { nest: 3, nests: 2, ahead: 110, cone: 1.2, hide: 25, wake: 46, drain: 2.5, slow: 0.1, max: 4, fling: 170, stun: 0.8,
                        leap: 50, jump: 9, air: 0.3, every: 1.8 } },
+  // Колючий ёж (forest): ambles up like any biter. Struck (and not reloading, `every` s), it curls into a ball for `tell` s
+  // with its quills up, then fires `n` quills evenly all round: each flies `speed` for `life` s (its reach) and pricks
+  // for `dmg` (grows with the night like a bite). A hero who keeps off it while it is curled is never touched
+  hedgehog: { name: 'Колючий ёж',       sprite: 'hedgehog', hp: 36,  speed: 22, dmg: 7,  r: 6,  xp: 4, from: 180, weight: 2,
+              quills: { n: 8, every: 2.6, tell: 0.45, speed: 75, life: 0.75, r: 2, dmg: 6 } },
   rootling: { name: 'Корнехват',        sprite: 'rootling', hp: 34,  speed: 15, dmg: 7,  r: 6,  xp: 5, from: 240, weight: 1.2,
               snare: { near: 70, windup: 0.4, warn: 0.95, r: 13, hold: 1.2, hit: 0.5, first: 2, every: 6.5, gap: 2.5 } },
   // Snow pass
@@ -1262,6 +1267,7 @@ const LORE = {
   boar: 'Замирает, дрожит и бросается рывком по прямой. Красная дорожка показывает, куда.',
   frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
   tick: 'Бурый клещ с собаку величиной. Выводок сидит в траве у тропы, и выдаёт его только дрожащий пучок. Сам не кусает: прыгает, цепляется и пьёт кровь, и чем больше их на тебе, тем тяжелее идти. Рывок стряхивает всех разом.',
+  hedgehog: 'Лесной ёж ростом с барсука, иглы у него как вязальные спицы. Сам по себе неспешен, но стоит его задеть, сворачивается в колючий клубок, иглы встают дыбом, и через миг он выстреливает ими во все стороны. Пока он клубок, держись подальше.',
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
@@ -1303,7 +1309,7 @@ const LORE = {
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо.', cost: 0, herd: true,
-    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick'], swarm: ['bat', 'wraith'], boss: 'golem',
+    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem',
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -1464,6 +1470,7 @@ const TIPS = {
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
+  hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
@@ -4622,6 +4629,42 @@ function mkAngler(f) {
 
 // Корнехват: an old stump walking on its roots, moss on its crown and two amber knot-eyes; `cast` — it stands with
 // its twig arms and roots driven deep into the soil
+// Колючий ёж: a low dome of quills (dark roots, pale tips) over a tan face with a pointed snout, four short legs;
+// curled (`hedgehogCurl`), a round ball bristling all over, the quills standing longer on the second frame
+const QUILL = ['#22160f', '#3e2b1d', '#5e4530', '#8a6c4c', '#cdb894'], URCHIN = ['#5a3c26', '#9a714a', '#cfa57a', '#ecd2b0'];
+function quillTufts(p, cx, cy, rx, ry, from, to, len, step) {
+  for (let a = from; a <= to + 1e-6; a += step) {
+    const c = Math.cos(a), sn = Math.sin(a), x0 = cx + c * rx * 0.75, y0 = cy + sn * ry * 0.75, x1 = cx + c * (rx + len), y1 = cy + sn * (ry + len);
+    PF.line(p, x0, y0, x1, y1, QUILL[1]); PF.px(p, Math.round(x1), Math.round(y1), QUILL[4]);
+  }
+}
+function mkHedgehog(f) {
+  const p = PF.create(24, 16);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 0.5 : 0;
+  PF.capsule(p, 7, 11, 7 + sw, 14.5, 1, 0.9, URCHIN.slice(0, 3));    // far legs
+  PF.capsule(p, 14, 11, 14 - sw, 14.5, 1, 0.9, URCHIN.slice(0, 3));
+  PF.ellipse(p, 11.5, 11.5 + b, 6, 2.6, URCHIN.slice(1), { rim: false });   // belly
+  PF.ellipse(p, 10, 8.5 + b, 8.2, 5.4, QUILL.slice(0, 4), { bias: 0.25 });   // the dome of quills
+  quillTufts(p, 10, 8.5 + b, 7.4, 4.8, Math.PI * 0.95, Math.PI * 2.05, 1.6, 0.34);
+  for (const [x, y] of [[6, 6], [9, 5], [12, 6], [8, 8], [11, 8], [14, 8]]) PF.px(p, x, Math.round(y + b), QUILL[4]);
+  PF.poly(p, [[15, 7.5 + b], [22.5, 10.8 + b], [15.5, 13 + b]], URCHIN, { flat: 0.55, rim: false });   // face and snout
+  PF.ellipse(p, 16.5, 10 + b, 2.4, 2.6, URCHIN, { bias: 0.3, rim: false });
+  PF.px(p, 22, 10 + Math.round(b), '#120a08'); PF.px(p, 23, 11 + Math.round(b), '#120a08');   // nose
+  PF.px(p, 18, 9 + Math.round(b), '#120a08'); PF.px(p, 17, 8 + Math.round(b), URCHIN[3]);     // eye, brow
+  PF.px(p, 16, 7 + Math.round(b), URCHIN[0]);   // ear
+  PF.capsule(p, 9, 12, 8.5 - sw, 15, 1.1, 1, URCHIN.slice(0, 3));   // near legs
+  PF.capsule(p, 15.5, 12, 16 + sw, 15, 1.1, 1, URCHIN.slice(0, 3));
+  return PF.outline(p);
+}
+function mkHedgehogCurl(f) {
+  const p = PF.create(20, 18), len = f ? 2.8 : 1.6;
+  PF.ellipse(p, 10, 10, 6.4, 5.8, QUILL.slice(0, 4), { bias: 0.3 });
+  quillTufts(p, 10, 10, 5.6, 5, 0, Math.PI * 2 - 0.3, len, Math.PI / 8);
+  for (const [x, y] of [[7, 7], [10, 6], [13, 8], [8, 11], [12, 12], [10, 9]]) PF.px(p, x, y, QUILL[4]);
+  PF.px(p, 14, 12, '#120a08');   // the tip of a nose tucked in
+  return PF.outline(p);
+}
+
 function mkRootling(f, cast) {
   const p = PF.create(24, 26);
   const ph = f / 4 * Math.PI * 2, b = cast ? 1 : f % 2 ? 1 : 0, sw = cast ? 0 : Math.sin(ph) * 1.6;
@@ -4965,6 +5008,8 @@ const SPRITES = {
   wisp:     { n: 4, make: mkWisp },
   angler:   { n: 4, make: mkAngler },
   rootling: { n: 4, make: f => mkRootling(f, false) },
+  hedgehog: { n: 4, make: mkHedgehog },
+  hedgehogCurl: { n: 2, make: mkHedgehogCurl },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },
   vultureDive: { n: 1, make: mkVultureDive },
@@ -5642,7 +5687,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord;
+  const shot = d.ranged || d.lord || d.quills;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
@@ -5794,6 +5839,8 @@ function enemySystem(s, dt) {
       } else if (e.actCd <= 0 && d < R.keep * 1.6) {   // the windup is heard too: a shot is coming, step aside
         e.state = 'cast'; e.stateT = R.windup; s.events.push(R.arrow ? 'draw' : 'castup');
       }
+    } else if (def.quills) {
+      [vx, vy] = hedgehogAct(s, e, dt, dx, dy, d, spd);
     } else if (def.burrow) {
       [vx, vy] = wormAct(s, e, dt, dx, dy, d, spd);
     } else if (def.raise) {
@@ -6570,6 +6617,21 @@ function rootAct(s, e, dt, dx, dy, d, spd) {
   }
   return [dx / d * spd, dy / d * spd];
 }
+// Колючий ёж: walks up like a biter; curled (a blow set e.state 'curl', see damageEnemy) it stands still for `tell` s,
+// then fires `n` quills evenly all round, the first one at its own angle (e.phase: no rng)
+function hedgehogAct(s, e, dt, dx, dy, d, spd) {
+  const Q = ENEMIES[e.type].quills;
+  if (e.quillCd > 0) e.quillCd -= dt;
+  if (e.state !== 'curl') return [dx / d * spd, dy / d * spd];
+  if ((e.stateT -= dt) > 0) return [0, 0];
+  e.state = null;
+  for (let i = 0; i < Q.n; i++) {
+    const a = e.phase + i / Q.n * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+    s.hazards.push({ x: e.x + c * 5, y: e.y - 3 + sn * 5, vx: c * Q.speed, vy: sn * Q.speed, r: Q.r, dmg: e.shotDmg, t: 0, life: Q.life, dead: false, quill: true, by: e.type });
+  }
+  s.events.push('quills');
+  return [0, 0];
+}
 // a ring of root tips: after `warn` s the roots shoot up and hold a hero still standing in it (a dashing one slips by)
 function rootsStep(s, z) {
   const h = s.hero;
@@ -6983,6 +7045,10 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   if (e.hp <= 0) killEnemy(s, e);
+  else if (ENEMIES[e.type].quills && !e.state && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up
+    e.state = 'curl'; e.stateT = ENEMIES[e.type].quills.tell; e.quillCd = ENEMIES[e.type].quills.every;
+    s.events.push('bristle');
+  }
 }
 
 // The holy flame and burns tick every foe in the ring twice a second; a fresh number for each tick piled a cloud of
@@ -8942,6 +9008,14 @@ function createRenderer(canvas) {
       if (i >= 8) { l.fillStyle = '#d8cfbe'; l.fillRect(Math.round(x - dx * i + dy * 1.4), Math.round(y - dy * i - dx * 1.4), 1, 1); l.fillRect(Math.round(x - dx * i - dy * 1.4), Math.round(y - dy * i + dx * 1.4), 1, 1); }
     }
   }
+  function drawQuill(x, y, vx, vy) {   // a hedgehog's quill: a bright point and a dark shaft two pixels thick, a faint streak behind
+    const v = Math.hypot(vx, vy) || 1, dx = vx / v, dy = vy / v;
+    for (let i = 0; i <= 8; i++) {
+      const w = i < 6 ? 2 : 1;
+      l.fillStyle = i < 2 ? '#fff4dc' : i < 3 ? '#cdb894' : i < 6 ? '#3e2b1d' : 'rgba(255,236,200,0.3)';
+      l.fillRect(Math.round(x - dx * i) - (w > 1 ? 1 : 0), Math.round(y - dy * i) - (w > 1 ? 1 : 0), w, w);
+    }
+  }
   function onDeath(f) {
     const kind = f.how || DEATH_KIND[f.sprite] || (ENEMIES[f.sprite] ? 'stain' : 'debris');
     if (kind === 'sink' || kind === 'fade') return;   // these keep the old squash
@@ -10596,8 +10670,19 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
       const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
-      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
-      const pfr = a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, py = sy + bob - lift - raise - rear;
+      const curled = d.quills && a.state === 'curl' && !ice;   // Колючий ёж: rays mark where each quill will fly, growing out to their reach
+      if (curled) {
+        const Q = d.quills, k = Math.min(1, 1 - a.stateT / Q.tell), reach = Q.speed * Q.life * PPU, oy = sy - 3 * PPU;
+        for (let i = 0; i < Q.n; i++) {
+          const an = a.phase + i / Q.n * Math.PI * 2, c = Math.cos(an), sn = Math.sin(an);
+          for (let r = 9; r < 9 + (reach - 9) * k; r += 7) {
+            l.fillStyle = `rgba(255,${150 - Math.round(r / reach * 60)},90,${0.55 - 0.3 * r / reach})`;
+            l.fillRect(Math.round(sx + c * r) - 1, Math.round(oy + sn * r) - 1, 2, 2);
+          }
+        }
+      }
+      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pfr = a.state === 'slam' ? 0 : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : undefined;
       spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
@@ -11081,6 +11166,7 @@ function createRenderer(canvas) {
       const zx = X(z.x), zy = Y(z.y);
       if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
       if (z.arrow) { glow(zx, zy, 7, 'rgba(255,210,140,A)', 0.3); continue; }
+      if (z.quill) continue;
       glow(zx, zy, 10 + Math.sin(s.t * 12 + z.x) * 1.5, 'rgba(255,50,100,A)', 0.55);
       for (let k = 1; k <= 3; k++) {
         l.fillStyle = `rgba(255,90,140,${0.5 - k * 0.13})`;
@@ -11090,6 +11176,7 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
+      else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
       else spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
     }
 
@@ -12113,6 +12200,8 @@ function createAudio() {
     volley:  [300, () => { tone(300, 900, 0.18, 'triangle', 0.035); tone(200, 600, 0.2, 'sine', 0.03, 0.04); }],
     summon:  [400, () => { tone(600, 200, 0.35, 'sine', 0.04); }],
     rootup:  [400, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(70, 60, 0.4, 'square', 0.012, 0.05); }],   // Корнехват creaks, driving its roots in
+    bristle: [300, () => { for (let i = 0; i < 5; i++) tone(700 + i * 260, 1100 + i * 260, 0.035, 'square', 0.008, i * 0.05); }],   // Колючий ёж curls: a dry rising rustle of quills
+    quills:  [200, () => { tone(2600, 1200, 0.07, 'sawtooth', 0.014); tone(1800, 900, 0.06, 'triangle', 0.012, 0.02); tone(3200, 1500, 0.05, 'square', 0.006, 0.04); }],   // the quills fly: a sharp hiss
     rootwarn:[400, () => { for (let i = 0; i < 4; i++) tone(320 + i * 60, 180, 0.05, 'square', 0.01, i * 0.18); }],   // soil cracking where the tips push up
     snared:  [300, () => { tone(220, 70, 0.18, 'sawtooth', 0.03); tone(900, 200, 0.08, 'square', 0.014, 0.02); }],   // the roots snap shut
     rootmiss:[300, () => { tone(260, 120, 0.15, 'triangle', 0.016); }],
@@ -14051,6 +14140,7 @@ const HURT_TIP = {
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
+  hedgehog: 'Ёж, которого задели, сворачивается и стреляет иглами во все стороны: пока он клубок, отойди',
   worm: 'Червь выныривает там, где загорелись трещины: отойди и бей, пока он наверху',
   crawler: 'Многоног кусает головой: держись сбоку и руби его с головы',
   face: 'Песня лика идёт по кругу: уйди за круг или туда, где она уже прошла',
@@ -14639,6 +14729,7 @@ function handleEvents() {
     else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'wormwarn') wantTip('worm', 0.3);
     else if (ev === 'rootwarn') wantTip('rootling', 0.2);
+    else if (ev === 'bristle') wantTip('hedgehog', 0.2);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);

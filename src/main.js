@@ -1384,6 +1384,7 @@ const HURT_TIP = {
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
+  hedgehog: 'Ёж, которого задели, сворачивается и стреляет иглами во все стороны: пока он клубок, отойди',
   worm: 'Червь выныривает там, где загорелись трещины: отойди и бей, пока он наверху',
   crawler: 'Многоног кусает головой: держись сбоку и руби его с головы',
   face: 'Песня лика идёт по кругу: уйди за круг или туда, где она уже прошла',
@@ -1972,6 +1973,7 @@ function handleEvents() {
     else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'wormwarn') wantTip('worm', 0.3);
     else if (ev === 'rootwarn') wantTip('rootling', 0.2);
+    else if (ev === 'bristle') wantTip('hedgehog', 0.2);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);

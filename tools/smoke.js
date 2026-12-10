@@ -1880,6 +1880,26 @@ const META = {
   check('Корнехват опутывает корнями, рывок вырывает, а сошедшего с круга не хватает', roots.up && roots.ring && roots.snared && roots.hurt > 0 && roots.held === 0 && roots.freed && roots.moved > 20 && roots.missed && !roots.snared2,
     JSON.stringify(roots));
 
+  // Колючий ёж (forest): a blow curls it up; after its tell it fires its quills all round, and one flying at a hero close by
+  // pricks him; struck again while it reloads, it stays as it is (own state, weapons off)
+  const hog = await game(() => {
+    const S = window.__sr, g = createGame(9, {}), h = g.hero, step = n => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.weapons.length = 0; g.stats.might = 1;
+    const e = S.spawnEnemy(g, 'hedgehog', h.x + 20, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; e.phase = 0;
+    step(1); g.events.length = 0;
+    damageEnemy(g, e, 5, 0, 0, 0);
+    const curl = e.state === 'curl' && g.events.includes('bristle');
+    const quills = () => g.hazards.filter(z => z.quill && !z.dead).length;
+    step(20); const early = quills();
+    step(10); const fired = quills(), sound = g.events.includes('quills'), hp0 = h.hp;
+    step(45); const hurt = Math.round(hp0 - h.hp), by = Math.round((g.hurtBy || {}).hedgehog || 0), left = quills();
+    damageEnemy(g, e, 5, 0, 0, 0); const again = e.state;
+    return { curl, early, fired, sound, hurt, by, left, again, cd: +e.quillCd.toFixed(1), pics: ['hedgehog', 'hedgehogCurl'].map(n => S.renderer.sprite(n, 1).width) };
+  });
+  check('Колючий ёж: от удара сворачивается, через миг стреляет иглами во все стороны, ближнего героя колет, перезаряжаясь, не сворачивается',
+    hog.curl && hog.early === 0 && hog.fired === 8 && hog.sound && hog.hurt > 0 && hog.by > 0 && hog.left === 0 && hog.again === null && hog.cd > 1
+      && hog.pics.every(w => w > 12), JSON.stringify(hog));
+
   // Фонарь-обманка: asleep no weapon seeks it out; it wakes when the hero comes close or a hit lands; it spills gold
   const mimic = await game(() => { const S = window.__sr, g = S.game, h = g.hero;
     for (const e of g.enemies) e.dead = true;

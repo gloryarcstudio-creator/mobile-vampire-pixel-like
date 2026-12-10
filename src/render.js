@@ -101,6 +101,14 @@ function createRenderer(canvas) {
       if (i >= 8) { l.fillStyle = '#d8cfbe'; l.fillRect(Math.round(x - dx * i + dy * 1.4), Math.round(y - dy * i - dx * 1.4), 1, 1); l.fillRect(Math.round(x - dx * i - dy * 1.4), Math.round(y - dy * i + dx * 1.4), 1, 1); }
     }
   }
+  function drawQuill(x, y, vx, vy) {   // a hedgehog's quill: a bright point and a dark shaft two pixels thick, a faint streak behind
+    const v = Math.hypot(vx, vy) || 1, dx = vx / v, dy = vy / v;
+    for (let i = 0; i <= 8; i++) {
+      const w = i < 6 ? 2 : 1;
+      l.fillStyle = i < 2 ? '#fff4dc' : i < 3 ? '#cdb894' : i < 6 ? '#3e2b1d' : 'rgba(255,236,200,0.3)';
+      l.fillRect(Math.round(x - dx * i) - (w > 1 ? 1 : 0), Math.round(y - dy * i) - (w > 1 ? 1 : 0), w, w);
+    }
+  }
   function onDeath(f) {
     const kind = f.how || DEATH_KIND[f.sprite] || (ENEMIES[f.sprite] ? 'stain' : 'debris');
     if (kind === 'sink' || kind === 'fade') return;   // these keep the old squash
@@ -1755,8 +1763,19 @@ function createRenderer(canvas) {
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
       const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
-      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
-      const pfr = a.state === 'slam' ? 0 : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, py = sy + bob - lift - raise - rear;
+      const curled = d.quills && a.state === 'curl' && !ice;   // Колючий ёж: rays mark where each quill will fly, growing out to their reach
+      if (curled) {
+        const Q = d.quills, k = Math.min(1, 1 - a.stateT / Q.tell), reach = Q.speed * Q.life * PPU, oy = sy - 3 * PPU;
+        for (let i = 0; i < Q.n; i++) {
+          const an = a.phase + i / Q.n * Math.PI * 2, c = Math.cos(an), sn = Math.sin(an);
+          for (let r = 9; r < 9 + (reach - 9) * k; r += 7) {
+            l.fillStyle = `rgba(255,${150 - Math.round(r / reach * 60)},90,${0.55 - 0.3 * r / reach})`;
+            l.fillRect(Math.round(sx + c * r) - 1, Math.round(oy + sn * r) - 1, 2, 2);
+          }
+        }
+      }
+      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pfr = a.state === 'slam' ? 0 : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : undefined;
       spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
@@ -2240,6 +2259,7 @@ function createRenderer(canvas) {
       const zx = X(z.x), zy = Y(z.y);
       if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
       if (z.arrow) { glow(zx, zy, 7, 'rgba(255,210,140,A)', 0.3); continue; }
+      if (z.quill) continue;
       glow(zx, zy, 10 + Math.sin(s.t * 12 + z.x) * 1.5, 'rgba(255,50,100,A)', 0.55);
       for (let k = 1; k <= 3; k++) {
         l.fillStyle = `rgba(255,90,140,${0.5 - k * 0.13})`;
@@ -2249,6 +2269,7 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
+      else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
       else spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
     }
 
