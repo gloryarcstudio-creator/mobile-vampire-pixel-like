@@ -2035,6 +2035,7 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'lighter';
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
+    for (const p of s.projectiles) if (p.kind === 'stone' && p.lucky) glow(X(p.x), Y(p.y), 9, 'rgba(150,240,120,A)', 0.45);   // Счастливый камень
     for (const p of s.projectiles) if (p.kind === 'spear') {   // an ice spear sheds rime behind it: a fading streak and a few glinting flakes
       glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
       const v = Math.hypot(p.vx, p.vy) || 1, nx = -p.vy / v, ny = p.vx / v, big = p.size > 1.2;
@@ -2087,6 +2088,13 @@ function createRenderer(canvas) {
         }
         l.fillStyle = '#ffe890'; l.fillRect(tx - 1, ty - 1, 2, 2);
         l.globalAlpha = 1;
+      }
+      else if (p.kind === 'stone') {   // Праща: a pebble with a short fading tail back along its flight
+        const sp = SP[p.lucky ? 'pebbleLucky' : 'pebble'][0], v = Math.hypot(p.vx, p.vy) || 1, sx = X(p.x), sy = Y(p.y);
+        l.fillStyle = p.lucky ? '#9cf07a' : '#d8d0c0';
+        for (let k = 1; k <= 3; k++) { l.globalAlpha = 0.5 - k * 0.13; l.fillRect(Math.round(sx - p.vx / v * k * 3) - 1, Math.round(sy - p.vy / v * k * 3) - 1, 2, 2); }
+        l.globalAlpha = 1;
+        l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - sp.h / 2));
       }
       else if (p.kind === 'sickle') {   // spins in eighth turns, like the axes
         const sk = SP[p.big ? 'sickleBig' : 'sickle'][0];
@@ -2187,6 +2195,7 @@ function createRenderer(canvas) {
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
           else if (p.kind === 'thorn') light(X(p.x), Y(p.y), p.r * PPU, 0.15);
           else if (p.kind === 'sickle') light(X(p.x), Y(p.y), p.big ? 22 : 14, 0.6);
+          else if (p.kind === 'stone' && p.lucky) light(X(p.x), Y(p.y), 12, 0.5);
           else if (p.kind === 'crack') light(X(p.x), Y(p.y) + 4, 18, 0.7);
           else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
           else if (p.kind === 'idol') light(X(p.x), Y(p.y) - 5, p.gold ? 16 : 13, p.flash > 0 ? 0.6 : 0.3);   // the embers in its eyes

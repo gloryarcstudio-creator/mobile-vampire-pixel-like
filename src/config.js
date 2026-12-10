@@ -315,6 +315,20 @@ const WEAPONS = {
       { text: '+7 урона, тропа шире', mod: { dmg: 7, r: 1.5 } },
     ],
   },
+  // Праща: a stone flies at the nearest foe and, striking it, hops on to the nearest foe within `hop` (× area) it has not
+  // struck yet, `bounces` times. Good against a crowd spread thin, where a straight shot finds one foe at a time
+  sling: {
+    name: 'Праща', icon: 'iSling', kind: 'sling', max: 6,
+    desc: 'Камень летит в ближайшего врага и отскакивает от него к следующему.',
+    base: { dmg: 14, cd: 1.4, count: 1, bounces: 2, hop: 55, speed: 210 },
+    levels: [
+      { text: '+1 отскок', mod: { bounces: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: '+1 камень', mod: { count: 1 } },
+      { text: 'Бросает чаще', mod: { cd: -0.3 } },
+      { text: '+2 отскока и +10 урона', mod: { bounces: 2, dmg: 10 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -396,6 +410,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Млечный путь', icon: 'iMilky', kind: 'trail', from: 'stride', needs: 'amber', evolved: true, max: 1,
     desc: 'Тропа становится рекой звёзд: шире, горит дольше и жалит сильнее, а враги в ней вязнут.',
     base: { dmg: 22, tick: 0.35, life: 5, r: 16, gap: 6, slow: 0.5, rows: 1 },
+  },
+  // `ramp`: each hop strikes that much harder than the one before
+  lucky: {
+    name: 'Счастливый камень', icon: 'iLucky', kind: 'sling', from: 'sling', needs: 'clover', evolved: true, max: 1,
+    desc: 'Два зелёных камня скачут от врага к врагу по восемь раз, и каждый отскок бьёт сильнее прежнего.',
+    base: { dmg: 30, cd: 0.9, count: 2, bounces: 8, hop: 70, speed: 250, ramp: 0.15 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

@@ -1442,6 +1442,31 @@ const META = {
   check('страж на подходе: шаги слышны из-за края, у края рычит; его баннер не сбивает мелкий', guardWalk.stepsOut >= 1
     && guardWalk.growl >= 1 && guardWalk.stepsIn <= 1 && /Пробудился/.test(guardWalk.held) && /осколок/.test(guardWalk.later), JSON.stringify(guardWalk));
 
+  // Праща: a stone flies at the nearest foe and hops on to the nearest one it has not struck, `bounces` times;
+  // Счастливый камень: two stones, eight hops each, every strike 15% harder than the one before (own states, off screen)
+  const sling = await game(() => {
+    const S = window.__sr, run = evo => {
+      const g = createGame(4, {}), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.weapons.length = 0;
+      for (let l = 1; l <= (evo ? 6 : 1); l++) S.applyUpgrade(g, { kind: 'weapon', id: 'sling', level: l });
+      if (evo) S.applyUpgrade(g, { kind: 'evolve', id: 'lucky', from: 'sling' });
+      g.stats.crit = -1; g.stats.might = 1;
+      const foes = [];
+      for (let i = 0; i < 10; i++) { const e = S.spawnEnemy(g, 'troll', h.x + 30 + i * 14, h.y + (i % 2) * 10); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; foes.push(e); }
+      let throws = 0, hops = 0;
+      for (let i = 0; i < 50; i++) {   // under 0.9 s: one throw each
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        throws += g.events.filter(v => v === 'sling').length; hops += g.events.filter(v => v === 'ricochet').length; g.events.length = 0;
+      }
+      return { id: g.weapons[0].id, throws, hops, struck: foes.filter(e => e.hp < e.maxHp).length, dmg: Math.round(foes.reduce((n, e) => n + e.maxHp - e.hp, 0)) };
+    };
+    return { a: run(false), b: run(true), icon: window.__sr.renderer.iconURL('iSling').length + window.__sr.renderer.iconURL('iLucky').length };
+  });
+  check('Праща: камень отскакивает к следующему врагу; «Счастливый камень»: два камня по восемь отскоков, удар крепнет',
+    sling.a.id === 'sling' && sling.a.throws === 1 && sling.a.hops === 2 && sling.a.struck === 3 && sling.a.dmg === 42
+      && sling.b.id === 'lucky' && sling.b.throws === 1 && sling.b.hops === 16 && sling.b.struck >= 9 && sling.b.dmg > 900 && sling.b.dmg < 1100 && sling.icon > 400,
+    JSON.stringify(sling));
+
   // Боевой барабан, a find in the lanterns: for 8 s every weapon's clock runs one and a half times as fast; a second drum
   // starts the count again rather than adding to it (own states, off screen)
   const drum = await game(() => {

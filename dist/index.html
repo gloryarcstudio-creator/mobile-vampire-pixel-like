@@ -950,6 +950,20 @@ const WEAPONS = {
       { text: '+7 урона, тропа шире', mod: { dmg: 7, r: 1.5 } },
     ],
   },
+  // Праща: a stone flies at the nearest foe and, striking it, hops on to the nearest foe within `hop` (× area) it has not
+  // struck yet, `bounces` times. Good against a crowd spread thin, where a straight shot finds one foe at a time
+  sling: {
+    name: 'Праща', icon: 'iSling', kind: 'sling', max: 6,
+    desc: 'Камень летит в ближайшего врага и отскакивает от него к следующему.',
+    base: { dmg: 14, cd: 1.4, count: 1, bounces: 2, hop: 55, speed: 210 },
+    levels: [
+      { text: '+1 отскок', mod: { bounces: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: '+1 камень', mod: { count: 1 } },
+      { text: 'Бросает чаще', mod: { cd: -0.3 } },
+      { text: '+2 отскока и +10 урона', mod: { bounces: 2, dmg: 10 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1031,6 +1045,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Млечный путь', icon: 'iMilky', kind: 'trail', from: 'stride', needs: 'amber', evolved: true, max: 1,
     desc: 'Тропа становится рекой звёзд: шире, горит дольше и жалит сильнее, а враги в ней вязнут.',
     base: { dmg: 22, tick: 0.35, life: 5, r: 16, gap: 6, slow: 0.5, rows: 1 },
+  },
+  // `ramp`: each hop strikes that much harder than the one before
+  lucky: {
+    name: 'Счастливый камень', icon: 'iLucky', kind: 'sling', from: 'sling', needs: 'clover', evolved: true, max: 1,
+    desc: 'Два зелёных камня скачут от врага к врагу по восемь раз, и каждый отскок бьёт сильнее прежнего.',
+    base: { dmg: 30, cd: 0.9, count: 2, bounces: 8, hop: 70, speed: 250, ramp: 0.15 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -3067,6 +3087,15 @@ function mkDart(evo) {
   return PF.outline(p, { ink: '#141424', amount: 0.55 });
 }
 
+// Праща's stone: a round grey pebble; Счастливый камень's is green with a gold fleck (it is drawn spinning, so round)
+function mkPebble(lucky) {
+  const p = PF.create(7, 7);
+  PF.ellipse(p, 3.5, 3.5, 2.9, 2.6, lucky ? R.green.slice(0, 4) : R.stone.slice(1), { bias: 0.4 });
+  PF.px(p, 2, 2, lucky ? R.green[4] : R.stone[4]);
+  if (lucky) { PF.px(p, 4, 4, R.gold[3]); PF.px(p, 3, 4, R.gold[2]); }
+  return PF.outline(p, { ink: '#141424', amount: 0.55 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -3200,6 +3229,17 @@ const ICON_MAKERS = {
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
+  iSling: p => {   // a leather sling: two cords from the finger loop at the upper left down to the pouch, a stone in it, a whoosh behind
+    PF.line(p, 2, 2, 3, 10, R.leather[3]); PF.line(p, 2, 2, 11, 7, R.leather[2]);
+    PF.ellipse(p, 2, 2, 1.6, 1.6, R.leather, { rim: false }); PF.px(p, 2, 2, R.leather[0]);
+    PF.ellipse(p, 7.5, 10.5, 4.6, 3, R.leather, { bias: 0.45 });
+    PF.ellipse(p, 8, 8.6, 2.7, 2.5, R.stone.slice(1), { bias: 0.4 }); PF.px(p, 7, 7, R.stone[4]);
+    for (const [x, y] of [[14, 3], [15, 5], [14, 13], [15, 11], [13, 15]]) PF.px(p, x, y, '#cfd6ea'); },
+  iLucky: p => {   // a green stone with a clover leaf in gold, bouncing between three marks
+    for (const [x, y] of [[2, 13], [5, 9], [8, 12]]) PF.px(p, x, y, R.green[4]);
+    PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
+    PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
+    PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
   iClover: p => {   // a four-leaf clover: four heart leaves on the diagonals, parted by seams, the stem down between the lower two
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {   // each leaf drawn in place, so all four take the light from the same side
       const X = v => 8 + sx * v, Y = v => 8 + sy * v;
@@ -4886,6 +4926,8 @@ const SPRITES = {
   prismRainbow: { n: 4, make: f => mkPrism(f, true) },
   idol:     { n: 2, make: f => mkIdol(f, false) },
   idolGold: { n: 2, make: f => mkIdol(f, true) },
+  pebble:   { n: 1, make: () => mkPebble(false) },
+  pebbleLucky: { n: 1, make: () => mkPebble(true) },
   dart:     { n: 1, make: () => mkDart(false) },
   dartGold: { n: 1, make: () => mkDart(true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
@@ -7354,6 +7396,21 @@ function weaponSystem(s, dt) {
         s.events.push('rune');
         break;
       }
+      case 'sling': {   // Праща: a stone at each of the nearest foes (stoneStep hops it on from one to the next)
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const targets = nearestEnemies(s, ws.count);
+        if (!targets.length) { w.cd = 0.1; break; }
+        w.cd = ws.cd * st.cd;
+        for (let i = 0; i < ws.count; i++) {
+          const t = targets[i % targets.length], a = Math.atan2(t.y - h.y, t.x - h.x);
+          s.projectiles.push({ kind: 'stone', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, speed: ws.speed, target: t,
+            dmg: ws.dmg, r: 2.5, life: 2, bounces: ws.bounces, hop: ws.hop * st.area, ramp: ws.ramp || 0, hit: new Set(), pierce: 1e9, kb: 30,
+            lucky: !!WEAPONS[w.id].evolved, rot: 0 });
+        }
+        s.events.push('sling');
+        break;
+      }
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -7521,6 +7578,29 @@ function runeStep(s, p, dt) {
   addFx(s, { type: 'runeburst', x: p.x, y: p.y, r: p.R, gold: p.gold, t: 0, life: 0.5, seed: Math.floor(s.rng() * 1e6) });
   s.events.push('runeburst');
   if (--p.charges > 0) { p.arm = p.rearm; p.flash = 0.25; } else p.life = 0;
+}
+
+// Праща: the stone homes on its mark (a mark that falls first leaves it flying on straight); whoever it strikes, it
+// hops on to the nearest foe within `hop` it has not struck yet, a little harder each time (`ramp`), until its hops run out
+function stoneStep(s, p, dt) {
+  const h = s.hero, t = p.target;
+  p.life -= dt;
+  if (t && !t.dead && !t.under) {
+    const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1;
+    p.vx = dx / d * p.speed; p.vy = dy / d * p.speed;
+  } else p.target = null;
+  p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 20;
+  let hit = null;
+  forEnemiesNear(s, p.x, p.y, p.r, e => { if (e.sleep || p.hit.has(e.id)) return; hit = e; return false; });
+  if (!hit) { if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0; return; }
+  p.hit.add(hit.id);
+  const sp = Math.hypot(p.vx, p.vy) || 1;
+  damageEnemy(s, hit, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+  const next = p.bounces > 0 ? nearestTo(s, p.x, p.y, p.hop, p.hit) : null;
+  if (!next) { p.life = 0; addFx(s, { type: 'spark', x: p.x, y: p.y, vx: p.vx * 0.15, vy: -25, c: p.lucky ? '#9cf07a' : '#c8c0b4', t: 0, life: 0.3 }); return; }
+  p.bounces--; p.target = next; p.dmg *= 1 + p.ramp; p.life = 2;
+  addFx(s, { type: 'ring', x: p.x, y: p.y, r: 6, c: p.lucky ? '#9cf07a' : '#e8e0d0', t: 0, life: 0.18 });
+  s.events.push('ricochet');
 }
 
 // Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
@@ -7692,6 +7772,7 @@ function projectileSystem(s, dt) {
     if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
     if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
     if (p.kind === 'star') { starStep(s, p, dt); continue; }
+    if (p.kind === 'stone') { stoneStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -10710,6 +10791,7 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'lighter';
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
+    for (const p of s.projectiles) if (p.kind === 'stone' && p.lucky) glow(X(p.x), Y(p.y), 9, 'rgba(150,240,120,A)', 0.45);   // Счастливый камень
     for (const p of s.projectiles) if (p.kind === 'spear') {   // an ice spear sheds rime behind it: a fading streak and a few glinting flakes
       glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
       const v = Math.hypot(p.vx, p.vy) || 1, nx = -p.vy / v, ny = p.vx / v, big = p.size > 1.2;
@@ -10762,6 +10844,13 @@ function createRenderer(canvas) {
         }
         l.fillStyle = '#ffe890'; l.fillRect(tx - 1, ty - 1, 2, 2);
         l.globalAlpha = 1;
+      }
+      else if (p.kind === 'stone') {   // Праща: a pebble with a short fading tail back along its flight
+        const sp = SP[p.lucky ? 'pebbleLucky' : 'pebble'][0], v = Math.hypot(p.vx, p.vy) || 1, sx = X(p.x), sy = Y(p.y);
+        l.fillStyle = p.lucky ? '#9cf07a' : '#d8d0c0';
+        for (let k = 1; k <= 3; k++) { l.globalAlpha = 0.5 - k * 0.13; l.fillRect(Math.round(sx - p.vx / v * k * 3) - 1, Math.round(sy - p.vy / v * k * 3) - 1, 2, 2); }
+        l.globalAlpha = 1;
+        l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - sp.h / 2));
       }
       else if (p.kind === 'sickle') {   // spins in eighth turns, like the axes
         const sk = SP[p.big ? 'sickleBig' : 'sickle'][0];
@@ -10862,6 +10951,7 @@ function createRenderer(canvas) {
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
           else if (p.kind === 'thorn') light(X(p.x), Y(p.y), p.r * PPU, 0.15);
           else if (p.kind === 'sickle') light(X(p.x), Y(p.y), p.big ? 22 : 14, 0.6);
+          else if (p.kind === 'stone' && p.lucky) light(X(p.x), Y(p.y), 12, 0.5);
           else if (p.kind === 'crack') light(X(p.x), Y(p.y) + 4, 18, 0.7);
           else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
           else if (p.kind === 'idol') light(X(p.x), Y(p.y) - 5, p.gold ? 16 : 13, p.flash > 0 ? 0.6 : 0.3);   // the embers in its eyes
@@ -12002,6 +12092,8 @@ function createAudio() {
     bladeswing: [300, () => { tone(520, 1240, 0.16, 'triangle', 0.014); tone(1240, 700, 0.2, 'sine', 0.01, 0.16); }],   // the rune blades fling out and back
     prism:   [300, () => { tone(1760, 2640, 0.05, 'sine', 0.012); tone(880, 1320, 0.3, 'triangle', 0.01, 0.03); tone(2640, 2600, 0.22, 'sine', 0.005, 0.05); }],   // the crystal rings and its beam hums across
     rainbow: [400, () => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.008, i * 0.05)); tone(660, 990, 0.55, 'triangle', 0.009, 0.04); }],   // a glassy arpeggio round the circle
+    sling:   [160, () => { tone(240, 520, 0.12, 'triangle', 0.012); tone(700, 1200, 0.06, 'sine', 0.006, 0.05); }],   // a sling whirls and lets go
+    ricochet:[70, () => { tone(1900, 1300, 0.035, 'square', 0.006); tone(700, 520, 0.05, 'triangle', 0.012); }],   // the stone cracks off a foe
     rune:    [500, () => tone(990, 1480, 0.08, 'sine', 0.006)],   // a rune traced on the ground: a faint chime
     idol:    [400, () => { tone(90, 150, 0.22, 'triangle', 0.04); tone(55, 70, 0.3, 'sine', 0.05, 0.04); }],   // a stone idol thuds down and grinds up out of the ground
     idolshot:[140, () => { tone(1100, 500, 0.05, 'square', 0.006); tone(260, 180, 0.04, 'triangle', 0.01); }],   // a dart flicks off the stone
@@ -12118,8 +12210,8 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns']);
-  const WOBBLE = { hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns']);
+  const WOBBLE = { ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };

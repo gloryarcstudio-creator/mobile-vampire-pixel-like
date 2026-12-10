@@ -2283,6 +2283,21 @@ function weaponSystem(s, dt) {
         s.events.push('rune');
         break;
       }
+      case 'sling': {   // Праща: a stone at each of the nearest foes (stoneStep hops it on from one to the next)
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const targets = nearestEnemies(s, ws.count);
+        if (!targets.length) { w.cd = 0.1; break; }
+        w.cd = ws.cd * st.cd;
+        for (let i = 0; i < ws.count; i++) {
+          const t = targets[i % targets.length], a = Math.atan2(t.y - h.y, t.x - h.x);
+          s.projectiles.push({ kind: 'stone', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, speed: ws.speed, target: t,
+            dmg: ws.dmg, r: 2.5, life: 2, bounces: ws.bounces, hop: ws.hop * st.area, ramp: ws.ramp || 0, hit: new Set(), pierce: 1e9, kb: 30,
+            lucky: !!WEAPONS[w.id].evolved, rot: 0 });
+        }
+        s.events.push('sling');
+        break;
+      }
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -2450,6 +2465,29 @@ function runeStep(s, p, dt) {
   addFx(s, { type: 'runeburst', x: p.x, y: p.y, r: p.R, gold: p.gold, t: 0, life: 0.5, seed: Math.floor(s.rng() * 1e6) });
   s.events.push('runeburst');
   if (--p.charges > 0) { p.arm = p.rearm; p.flash = 0.25; } else p.life = 0;
+}
+
+// Праща: the stone homes on its mark (a mark that falls first leaves it flying on straight); whoever it strikes, it
+// hops on to the nearest foe within `hop` it has not struck yet, a little harder each time (`ramp`), until its hops run out
+function stoneStep(s, p, dt) {
+  const h = s.hero, t = p.target;
+  p.life -= dt;
+  if (t && !t.dead && !t.under) {
+    const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1;
+    p.vx = dx / d * p.speed; p.vy = dy / d * p.speed;
+  } else p.target = null;
+  p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 20;
+  let hit = null;
+  forEnemiesNear(s, p.x, p.y, p.r, e => { if (e.sleep || p.hit.has(e.id)) return; hit = e; return false; });
+  if (!hit) { if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0; return; }
+  p.hit.add(hit.id);
+  const sp = Math.hypot(p.vx, p.vy) || 1;
+  damageEnemy(s, hit, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+  const next = p.bounces > 0 ? nearestTo(s, p.x, p.y, p.hop, p.hit) : null;
+  if (!next) { p.life = 0; addFx(s, { type: 'spark', x: p.x, y: p.y, vx: p.vx * 0.15, vy: -25, c: p.lucky ? '#9cf07a' : '#c8c0b4', t: 0, life: 0.3 }); return; }
+  p.bounces--; p.target = next; p.dmg *= 1 + p.ramp; p.life = 2;
+  addFx(s, { type: 'ring', x: p.x, y: p.y, r: 6, c: p.lucky ? '#9cf07a' : '#e8e0d0', t: 0, life: 0.18 });
+  s.events.push('ricochet');
 }
 
 // Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
@@ -2621,6 +2659,7 @@ function projectileSystem(s, dt) {
     if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
     if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
     if (p.kind === 'star') { starStep(s, p, dt); continue; }
+    if (p.kind === 'stone') { stoneStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;

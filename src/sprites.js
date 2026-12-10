@@ -1360,6 +1360,15 @@ function mkDart(evo) {
   return PF.outline(p, { ink: '#141424', amount: 0.55 });
 }
 
+// Праща's stone: a round grey pebble; Счастливый камень's is green with a gold fleck (it is drawn spinning, so round)
+function mkPebble(lucky) {
+  const p = PF.create(7, 7);
+  PF.ellipse(p, 3.5, 3.5, 2.9, 2.6, lucky ? R.green.slice(0, 4) : R.stone.slice(1), { bias: 0.4 });
+  PF.px(p, 2, 2, lucky ? R.green[4] : R.stone[4]);
+  if (lucky) { PF.px(p, 4, 4, R.gold[3]); PF.px(p, 3, 4, R.gold[2]); }
+  return PF.outline(p, { ink: '#141424', amount: 0.55 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -1493,6 +1502,17 @@ const ICON_MAKERS = {
   iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
     for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
     PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
+  iSling: p => {   // a leather sling: two cords from the finger loop at the upper left down to the pouch, a stone in it, a whoosh behind
+    PF.line(p, 2, 2, 3, 10, R.leather[3]); PF.line(p, 2, 2, 11, 7, R.leather[2]);
+    PF.ellipse(p, 2, 2, 1.6, 1.6, R.leather, { rim: false }); PF.px(p, 2, 2, R.leather[0]);
+    PF.ellipse(p, 7.5, 10.5, 4.6, 3, R.leather, { bias: 0.45 });
+    PF.ellipse(p, 8, 8.6, 2.7, 2.5, R.stone.slice(1), { bias: 0.4 }); PF.px(p, 7, 7, R.stone[4]);
+    for (const [x, y] of [[14, 3], [15, 5], [14, 13], [15, 11], [13, 15]]) PF.px(p, x, y, '#cfd6ea'); },
+  iLucky: p => {   // a green stone with a clover leaf in gold, bouncing between three marks
+    for (const [x, y] of [[2, 13], [5, 9], [8, 12]]) PF.px(p, x, y, R.green[4]);
+    PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
+    PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
+    PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
   iClover: p => {   // a four-leaf clover: four heart leaves on the diagonals, parted by seams, the stem down between the lower two
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {   // each leaf drawn in place, so all four take the light from the same side
       const X = v => 8 + sx * v, Y = v => 8 + sy * v;
@@ -3179,6 +3199,8 @@ const SPRITES = {
   prismRainbow: { n: 4, make: f => mkPrism(f, true) },
   idol:     { n: 2, make: f => mkIdol(f, false) },
   idolGold: { n: 2, make: f => mkIdol(f, true) },
+  pebble:   { n: 1, make: () => mkPebble(false) },
+  pebbleLucky: { n: 1, make: () => mkPebble(true) },
   dart:     { n: 1, make: () => mkDart(false) },
   dartGold: { n: 1, make: () => mkDart(true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
