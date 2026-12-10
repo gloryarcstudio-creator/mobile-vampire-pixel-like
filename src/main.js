@@ -501,7 +501,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -510,7 +510,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -1429,7 +1429,7 @@ function damageList() {
 
 // «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
 // marked (and kept in the list even if it took little). Map events have names and pictures of their own
-const HURT_SRC = { avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
+const HURT_SRC = { heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -1438,6 +1438,7 @@ const HURT_TIP_SHARE = 0.3;
 const HURT_TIP = {
   herd: 'Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль',
   avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
+  heels: 'Тень идёт твоей же тропой: не стой на месте дольше трёх секунд, а повернув назад, обходи её сбоку',
   meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
   cavein: 'Свод рушится в тёмный круг под трещинами: беги из него сразу',
   funnel: 'Воронка жжёт в самой середине: держись её края',
@@ -2012,7 +2013,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -2152,6 +2153,7 @@ function handleEvents() {
     else if (ev === 'bristle') wantTip('hedgehog', 0.2);
     else if (ev === 'salamander') wantTip('salamander', 0.3);
     else if (ev === 'skid') wantTip('ice', 0.2);
+    else if (ev === 'heelrise' || ev === 'heelnear') wantTip('heels', 0.3);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);
     else if (ev === 'bannerup') wantTip('bannerman', 2);

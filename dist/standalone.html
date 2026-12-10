@@ -444,7 +444,7 @@ h2.dead{color:var(--red)}
   .split.trials{grid-template-areas:"map hero" "trial trial"}.split.trials .sleft{display:contents}
   .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
   .split.trials .chips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.split.trials .chip{grid-template-rows:auto 1fr auto}
-  .split.trials .hlist{max-height:calc(100vh - 354px)}
+  .split.trials .hlist{max-height:calc(100vh - 368px)}   /* the tenth trial makes the strip a line taller at 1280 px: the hero list gives way */
   /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines;
      a ninth (Гололёд): wider still where the screen allows, the chip text a size smaller, so 1280×720 still fits */
   .panel.shrine:has(.split.trials){width:min(1400px,100%)}.split.trials .chip span{font-size:11px}.split.trials .chip:last-child{grid-column:auto}}
@@ -799,6 +799,10 @@ const CONFIG = {
   // their health), fliers and spirits pass over; loose crystals ride down with it. A dash goes through unharmed
   avalanche: { first: 330, every: 165, warn: 2.4, crags: 3, near: 30, spread: 120, above: 30, edge: 60, lee: 26, speed: 95, depth: 28,
                hurt: 16, carry: 0.3, kb: 100, elite: 0.25, boss: 0.05 },
+  // Испытание «Тень по пятам»: the hero's own shadow walks his path `delay` s behind him (the trial's `heels` mod; the path
+  // is kept a sample every `step` s). It rises `rise` s after the run starts; meeting it hurts (`dmg`). Standing still
+  // brings it to him: `warn` s before it arrives a ring closes in at his feet. A dash goes through it
+  heels: { step: 0.05, rise: 0.6, r: 9, dmg: 10, warn: 1.2 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -1656,6 +1660,7 @@ const TIPS = {
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
+  heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
@@ -1733,6 +1738,7 @@ const ACHIEVEMENTS = {
   wonPowder: { name: 'Сапёр',            text: 'Победи Владыку в испытании «Пороховая ночь»', stat: 'wonPowder', goal: 1, gold: 200 },
   wonMelt:   { name: 'Ни крошки',        text: 'Победи Владыку в испытании «Тающие кристаллы»', stat: 'wonMelt', goal: 1, gold: 250 },
   wonIce:    { name: 'Конькобежец',      text: 'Победи Владыку в испытании «Гололёд»', stat: 'wonIce', goal: 1, gold: 200 },
+  wonHeels:  { name: 'Быстрее тени',     text: 'Победи Владыку в испытании «Тень по пятам»', stat: 'wonHeels', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -1787,6 +1793,8 @@ const CHALLENGES = {
   // stops and turns with a slide, and a dash carries on as a skid; `gripGo`, the rate while he only speeds up along his
   // way (from a stand too), so a start is not sluggish. Foes keep their footing
   ice:    { name: 'Гололёд',          text: 'Лёд под ногами: героя заносит', gold: 0.3, mods: { grip: 2.5, gripGo: 6 } },
+  // `heels`: the hero's shadow follows his path that many seconds behind and hurts him when they meet (CONFIG.heels)
+  heels:  { name: 'Тень по пятам',    text: 'Тень идёт по твоим следам: не стой на месте', gold: 0.35, mods: { heels: 3 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -2057,6 +2065,19 @@ function mkHero(f) {
   for (const [x, y] of [[10, 5], [10, 6], [10, 7], [10, 8], [10, 9], [11, 10], [11, 4]]) PF.px(p, x, y + b, R.gold[1]);
   PF.px(p, 11, 5 + b, R.hood[0]);
   return PF.outline(p);
+}
+
+// «Тень по пятам»: the Странник's own shadow, for the wound list and the trial's achievement: his shape gone near-black,
+// darker low down, a cold lilac edge where light falls from above, two pale eyes in the hood
+function mkHeelShade() {
+  const src = mkHero(4), p = PF.create(src.w, src.h), D = ['#0d0918', '#141026', '#1d1734'];
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
+    if (!PF.get(src, x, y)) continue;
+    PF.set(p, x, y, !PF.get(src, x, y - 1) ? '#9a8ee0' : D[y < 11 ? 2 : y < 19 ? 1 : 0]);
+  }
+  for (const [x, y] of [[2, 23], [1, 21], [3, 25], [17, 22]]) PF.set(p, x, y, '#1d1734');   // wisps of the dark off its hem
+  for (const x of [12, 14]) { PF.set(p, x, 8, '#f0ecff'); PF.set(p, x, 9, '#6a5cb4'); }
+  return p;
 }
 
 // shared gait for the heroes: 0-3 walk, 4-5 idle breathing
@@ -5678,6 +5699,7 @@ const SPRITES = {
   snowRock: { n: 2, make: mkSnowRock },
   pine:     { n: 1, make: mkPine },
   crag:     { n: 2, make: f => mkCrag(f % 2) },
+  heelShade: { n: 1, make: () => mkHeelShade() },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
   cinder:   { n: 4, make: mkCinder },
@@ -5905,6 +5927,7 @@ function createGame(seed, opts = {}) {
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
+    trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
     marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
@@ -5945,6 +5968,8 @@ function chMod(s, key, base, fold) {
 function gemMelt(s) { return chMod(s, 'gemLife', 0, (a, v) => a ? Math.min(a, v) : v); }
 // «Гололёд»: how fast the hero's speed eases toward the stick (0 = at once, the usual footing)
 function iceGrip(s) { return chMod(s, 'grip', 0, (a, v) => a ? Math.min(a, v) : v); }
+// «Тень по пятам»: how many seconds behind the hero his shadow walks (0: no shadow)
+function heelLag(s) { return chMod(s, 'heels', 0, (a, v) => a ? Math.min(a, v) : v); }
 function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
 // gold a run banks per coin picked up: challenges, plus the first daily run of the day
 function runGoldMul(s) { return goldMultiplier(s.challenges) * (s.dailyBonus ? CONFIG.daily.bonus : 1); }
@@ -6107,6 +6132,7 @@ function stepGame(s, dt, input) {
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
 
+  heelSystem(s, dt);
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
@@ -6889,6 +6915,34 @@ function avalancheSystem(s, dt) {
   s.dmgSrc = src;
   if (top > v.y1) v.crags.forEach((c, i) => addFx(s, { type: 'cragsink', x: c.x, y: c.y, v: i, t: 0, life: 0.6 }));
   if (top > v.y1) { s.aval = null; s.avalanches++; s.avalBest = Math.max(s.avalBest, v.ev); if (!v.hit) s.avalDry++; s.events.push('avalend'); }
+}
+
+// «Тень по пятам»: the path the hero walked is kept a sample every `step` s; his shadow is where he was `lag` s ago, so
+// it goes everywhere he went, at his pace, and stops where he stopped. It sets out (rises) `lag` s after the run starts,
+// or after the clock jumped (a test or a loaded run); meeting it hurts unless he is dashing. `heelWarn`: he has stood
+// still long enough that it is `warn` s from reaching him (a ring closes in at his feet, 'heelnear' once a stand)
+function heelSystem(s, dt) {
+  const lag = heelLag(s);
+  if (!lag) return;
+  const C = CONFIG.heels, h = s.hero, tr = s.trail, last = tr[tr.length - 1];
+  if (!last || last[0] > s.t || s.t - last[0] > 1) { s.trail = [[s.t, h.x, h.y]]; s.heelFrom = s.t; s.heel = null; return; }
+  if (s.t - last[0] >= C.step - 1e-9) tr.push([s.t, h.x, h.y]);
+  const T = s.t - lag;
+  while (tr.length > 2 && tr[1][0] <= T) tr.shift();
+  if (T < s.heelFrom) { s.heel = null; return; }
+  const a = tr[0], b = tr[1] || a, k = b[0] > a[0] ? Math.max(0, Math.min(1, (T - a[0]) / (b[0] - a[0]))) : 0;
+  const x = a[1] + (b[1] - a[1]) * k, y = a[2] + (b[2] - a[2]) * k, o = s.heel;
+  const dx = o ? x - o.x : 0, moving = Math.hypot(dx, o ? y - o.y : 0) > 2 * dt;
+  if (!o) s.events.push('heelrise');
+  s.heel = { x, y, age: T - s.heelFrom, face: Math.abs(dx) > 1e-4 ? Math.sign(dx) : o ? o.face : 1, moving };
+  const still = !h.moving && !(h.dashT > 0);
+  if (!still || s.stillT < lag - C.warn) s.heelWarn = false;
+  else if (!s.heelWarn) { s.heelWarn = true; s.events.push('heelnear'); }
+  if (s.heel.age < C.rise || h.iframes > 0 || h.dashT > 0 || h.hp <= 0) return;
+  if (Math.hypot(h.x - x, h.y - y) < C.r) {
+    hurtHero(s, C.dmg, 'heels', x, y); s.heelHits++; s.events.push('heelhit');
+    addFx(s, { type: 'heelhit', x: h.x, y: h.y, t: 0, life: 0.5 });
+  }
 }
 
 // Огненный дождь (maps with `meteors`): a shower of burning stones every CONFIG.meteor.every seconds.
@@ -9826,6 +9880,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
+  s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
@@ -9840,7 +9895,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -10451,6 +10506,21 @@ function createRenderer(canvas) {
     }
     return c;
   }
+  // «Тень по пятам»: the hero's own shadow, his sprite gone near-black with a cold lilac edge along its top rows
+  const shadyCache = new WeakMap();
+  function shady(img) {
+    let c = shadyCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'), d = document.createElement('canvas'); d.width = img.width; d.height = img.height;
+      const dg = d.getContext('2d');
+      dg.drawImage(img, 0, 0); dg.globalCompositeOperation = 'source-in'; dg.fillStyle = '#0d0918'; dg.fillRect(0, 0, d.width, d.height);
+      g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#9a8ee0'; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'source-atop'; g.drawImage(d, 0, 1); g.drawImage(d, -1, 1);   // dark all through but the rows lit from above
+      shadyCache.set(img, c);
+    }
+    return c;
+  }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
   const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'] };
@@ -10797,6 +10867,32 @@ function createRenderer(canvas) {
     if (r < 1) {   // snow thrown off as it comes up
       l.fillStyle = '#ffffff';
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI + Math.PI, d = 4 + r * 12; l.globalAlpha = 1 - r; l.fillRect(Math.round(cx + Math.cos(a) * d * 1.3), Math.round(gy - 3 + Math.sin(a) * d * 0.5 - r * 4), 2, 2); }
+      l.globalAlpha = 1;
+    }
+  }
+  // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
+  // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
+  function drawHeel(s, e, X, Y) {
+    const sx = Math.round(X(e.x)), sy = Math.round(Y(e.y));
+    if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 40) return;
+    const C = CONFIG.heels, up = Math.min(1, e.age / C.rise), lag = heelLag(s), tt = s.t - lag;
+    const list = SP[heroSprite(s)], sp = list[(e.moving ? Math.floor(tt * 9) % 4 : 4 + Math.floor(tt * 1.6) % 2) % list.length];
+    const img = shady(e.face < 0 ? sp.f : sp.n), gy = sy + Math.round(sp.h / 2), hgt = Math.max(1, Math.round(sp.h * (1 - (1 - up) * (1 - up))));
+    const flare = s.heelWarn ? 0.5 + 0.5 * Math.sin(s.t * 14) : 0;
+    pxEllipse(l, sx, gy - 1, 7 + 4 * up, 2.2 + up, 'rgba(6,3,14,0.6)');
+    glow(sx, sy, 16, 'rgba(140,120,255,A)', up < 1 ? 0.12 + 0.3 * (1 - up) : 0.12 + 0.22 * flare);
+    l.globalAlpha = 0.86;
+    l.drawImage(img, 0, 0, sp.w, hgt, sx - Math.round(sp.w / 2), gy - hgt, sp.w, hgt);   // the head comes up first
+    l.globalAlpha = 1;
+    l.fillStyle = '#1c1530';   // dark smoke curling up off it
+    for (let i = 0; i < 5; i++) {
+      const q = (s.t * 0.9 + i / 5) % 1, x = sx - 6 + ((i * 7) % 13) + Math.round(Math.sin(q * 6 + i) * 2);
+      l.globalAlpha = 0.7 * (1 - q) * up; l.fillRect(x, Math.round(gy - 6 - q * (sp.h + 4)), 2, 2);
+    }
+    l.globalAlpha = 1;
+    if (up < 1) {   // rising: the ground gives way round it
+      l.fillStyle = '#8f84d8';
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; l.globalAlpha = 1 - up; l.fillRect(Math.round(sx + Math.cos(a) * (6 + up * 8)), Math.round(gy - 1 + Math.sin(a) * (2 + up * 3)), 1, 1); }
       l.globalAlpha = 1;
     }
   }
@@ -11904,6 +12000,7 @@ function createRenderer(canvas) {
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
+    if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });   // just behind the hero when they stand on one spot
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
@@ -11987,6 +12084,17 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+        if (s.heelWarn && s.heel && !blink) {   // «Тень по пятам»: he has stood too long, his shadow is nearly on him; a cold ring closes in
+          const W2 = CONFIG.heels.warn, k = Math.max(0, Math.min(1, (s.stillT - (heelLag(s) - W2)) / W2)), R = 22 - 12 * k;
+          pxEllipse(l, sx, sy + 11, R, R * 0.36, `rgba(20,10,40,${(0.18 + 0.3 * k).toFixed(2)})`);
+          l.lineWidth = 1;
+          for (const [o, c] of [[0, '196,180,255'], [1.5, '110,90,220']]) {
+            l.strokeStyle = `rgba(${c},${(0.55 + 0.45 * k).toFixed(2)})`;
+            l.beginPath(); l.ellipse(sx, sy + 11, R + o, (R + o) * 0.36, 0, 0, Math.PI * 2); l.stroke();
+          }
+          l.fillStyle = '#efeaff';
+          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.t * 2; l.fillRect(Math.round(sx + Math.cos(a) * R), Math.round(sy + 11 + Math.sin(a) * R * 0.36) - 1, 1, 2); }
+        }
         heroBar(h, sx, sy);
         seenHero = { fr, sx, sy, blink };
         continue;
@@ -12036,6 +12144,7 @@ function createRenderer(canvas) {
         spr(name, p.run ? Math.floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
         continue;
       }
+      if (a.heel) { drawHeel(s, a.heel, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
         const d = a.stag, dir = s.herd.dir, sx = X(d.x), sy = Y(d.y) - 6;
@@ -12723,6 +12832,7 @@ function createRenderer(canvas) {
         }
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        if (s.heel) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
         if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
         for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
         for (const e of s.enemies) {
@@ -12988,6 +13098,16 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'heelhit') {   // the shadow caught the hero: dark smoke bursts off him and a cold ring flies out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 6 + k * 16;
+        l.strokeStyle = `rgba(170,150,255,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 6, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + 0.3, d = 3 + k * (10 + (i % 3) * 4);
+          l.globalAlpha = 0.85 * (1 - k); l.fillStyle = i % 3 ? '#140e24' : '#4a3a86';
+          l.fillRect(Math.round(cx + Math.cos(a) * d) - 1, Math.round(cy + Math.sin(a) * d * 0.7 - k * 6) - 1, 3, 3);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'shadepool') {   // a Теневая элита's pool shuts behind it
         const k = f.t / f.life, ek = eliteScale(f.sprite), sp = SP[f.sprite][0], cx = X(f.x), gy = Math.round(Y(f.y) + sp.h * ek / 2 - (ek - 1) * 4) - 2;
         const rx = Math.round((sp.w * ek * 0.42 + 4) * (1 - k) * (1 - k)) + 1;
@@ -14193,6 +14313,9 @@ function createAudio() {
     // Теневая элита: a breathy fall as it goes down into its shadow; a dark swell and a hiss as it comes up
     shadedown: [300, () => { tone(520, 90, 0.38, 'sine', 0.03); tone(260, 60, 0.32, 'triangle', 0.018, 0.04); }],
     shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
+    // «Тень по пятам»: the shadow is nearly on a hero who stands still: a cold falling whisper; when it catches him, a hollow thud and a sigh
+    heelnear: [1500, () => { tone(660, 330, 0.5, 'sine', 0.012); tone(990, 470, 0.45, 'triangle', 0.006, 0.05); tone(110, 82, 0.6, 'sine', 0.03, 0.1); }],
+    heelhit: [350, () => { tone(140, 50, 0.2, 'sine', 0.08); tone(300, 120, 0.3, 'sawtooth', 0.015, 0.02); tone(820, 260, 0.35, 'triangle', 0.008, 0.06); }],
     lull: [700, () => { tone(880, 880, 0.35, 'sine', 0.011); tone(1320, 1320, 0.3, 'sine', 0.007, 0.07); }],
     // Загнанный зверь: health has dropped under half and the hero turns fierce: two heartbeats and a low growl
     beast: [900, () => { tone(78, 40, 0.12, 'sine', 0.07); tone(70, 38, 0.13, 'sine', 0.05, 0.17); tone(98, 70, 0.55, 'sawtooth', 0.02, 0.32); tone(196, 140, 0.45, 'square', 0.007, 0.34); }],
@@ -15109,7 +15232,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -15118,7 +15241,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -16037,7 +16160,7 @@ function damageList() {
 
 // «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
 // marked (and kept in the list even if it took little). Map events have names and pictures of their own
-const HURT_SRC = { avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
+const HURT_SRC = { heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -16046,6 +16169,7 @@ const HURT_TIP_SHARE = 0.3;
 const HURT_TIP = {
   herd: 'Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль',
   avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
+  heels: 'Тень идёт твоей же тропой: не стой на месте дольше трёх секунд, а повернув назад, обходи её сбоку',
   meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
   cavein: 'Свод рушится в тёмный круг под трещинами: беги из него сразу',
   funnel: 'Воронка жжёт в самой середине: держись её края',
@@ -16620,7 +16744,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -16760,6 +16884,7 @@ function handleEvents() {
     else if (ev === 'bristle') wantTip('hedgehog', 0.2);
     else if (ev === 'salamander') wantTip('salamander', 0.3);
     else if (ev === 'skid') wantTip('ice', 0.2);
+    else if (ev === 'heelrise' || ev === 'heelnear') wantTip('heels', 0.3);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);
     else if (ev === 'bannerup') wantTip('bannerman', 2);

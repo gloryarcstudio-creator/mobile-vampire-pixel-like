@@ -443,7 +443,7 @@ h2.dead{color:var(--red)}
   .split.trials{grid-template-areas:"map hero" "trial trial"}.split.trials .sleft{display:contents}
   .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
   .split.trials .chips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.split.trials .chip{grid-template-rows:auto 1fr auto}
-  .split.trials .hlist{max-height:calc(100vh - 354px)}
+  .split.trials .hlist{max-height:calc(100vh - 368px)}   /* the tenth trial makes the strip a line taller at 1280 px: the hero list gives way */
   /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines;
      a ninth (Гололёд): wider still where the screen allows, the chip text a size smaller, so 1280×720 still fits */
   .panel.shrine:has(.split.trials){width:min(1400px,100%)}.split.trials .chip span{font-size:11px}.split.trials .chip:last-child{grid-column:auto}}

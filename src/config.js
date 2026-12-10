@@ -110,6 +110,10 @@ const CONFIG = {
   // their health), fliers and spirits pass over; loose crystals ride down with it. A dash goes through unharmed
   avalanche: { first: 330, every: 165, warn: 2.4, crags: 3, near: 30, spread: 120, above: 30, edge: 60, lee: 26, speed: 95, depth: 28,
                hurt: 16, carry: 0.3, kb: 100, elite: 0.25, boss: 0.05 },
+  // Испытание «Тень по пятам»: the hero's own shadow walks his path `delay` s behind him (the trial's `heels` mod; the path
+  // is kept a sample every `step` s). It rises `rise` s after the run starts; meeting it hurts (`dmg`). Standing still
+  // brings it to him: `warn` s before it arrives a ring closes in at his feet. A dash goes through it
+  heels: { step: 0.05, rise: 0.6, r: 9, dmg: 10, warn: 1.2 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -967,6 +971,7 @@ const TIPS = {
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
+  heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
@@ -1044,6 +1049,7 @@ const ACHIEVEMENTS = {
   wonPowder: { name: 'Сапёр',            text: 'Победи Владыку в испытании «Пороховая ночь»', stat: 'wonPowder', goal: 1, gold: 200 },
   wonMelt:   { name: 'Ни крошки',        text: 'Победи Владыку в испытании «Тающие кристаллы»', stat: 'wonMelt', goal: 1, gold: 250 },
   wonIce:    { name: 'Конькобежец',      text: 'Победи Владыку в испытании «Гололёд»', stat: 'wonIce', goal: 1, gold: 200 },
+  wonHeels:  { name: 'Быстрее тени',     text: 'Победи Владыку в испытании «Тень по пятам»', stat: 'wonHeels', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -1098,5 +1104,7 @@ const CHALLENGES = {
   // stops and turns with a slide, and a dash carries on as a skid; `gripGo`, the rate while he only speeds up along his
   // way (from a stand too), so a start is not sluggish. Foes keep their footing
   ice:    { name: 'Гололёд',          text: 'Лёд под ногами: героя заносит', gold: 0.3, mods: { grip: 2.5, gripGo: 6 } },
+  // `heels`: the hero's shadow follows his path that many seconds behind and hurts him when they meet (CONFIG.heels)
+  heels:  { name: 'Тень по пятам',    text: 'Тень идёт по твоим следам: не стой на месте', gold: 0.35, mods: { heels: 3 } },
 };
 const CHALLENGE_UNLOCK = 600;

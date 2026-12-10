@@ -58,6 +58,7 @@ function createGame(seed, opts = {}) {
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
+    trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
     marks: [], brinks: 0, brink: false,   // and its turning points [time, kind, id]; times the hero came back from the brink
@@ -98,6 +99,8 @@ function chMod(s, key, base, fold) {
 function gemMelt(s) { return chMod(s, 'gemLife', 0, (a, v) => a ? Math.min(a, v) : v); }
 // «Гололёд»: how fast the hero's speed eases toward the stick (0 = at once, the usual footing)
 function iceGrip(s) { return chMod(s, 'grip', 0, (a, v) => a ? Math.min(a, v) : v); }
+// «Тень по пятам»: how many seconds behind the hero his shadow walks (0: no shadow)
+function heelLag(s) { return chMod(s, 'heels', 0, (a, v) => a ? Math.min(a, v) : v); }
 function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
 // gold a run banks per coin picked up: challenges, plus the first daily run of the day
 function runGoldMul(s) { return goldMultiplier(s.challenges) * (s.dailyBonus ? CONFIG.daily.bonus : 1); }
@@ -260,6 +263,7 @@ function stepGame(s, dt, input) {
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
 
+  heelSystem(s, dt);
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
@@ -1042,6 +1046,34 @@ function avalancheSystem(s, dt) {
   s.dmgSrc = src;
   if (top > v.y1) v.crags.forEach((c, i) => addFx(s, { type: 'cragsink', x: c.x, y: c.y, v: i, t: 0, life: 0.6 }));
   if (top > v.y1) { s.aval = null; s.avalanches++; s.avalBest = Math.max(s.avalBest, v.ev); if (!v.hit) s.avalDry++; s.events.push('avalend'); }
+}
+
+// «Тень по пятам»: the path the hero walked is kept a sample every `step` s; his shadow is where he was `lag` s ago, so
+// it goes everywhere he went, at his pace, and stops where he stopped. It sets out (rises) `lag` s after the run starts,
+// or after the clock jumped (a test or a loaded run); meeting it hurts unless he is dashing. `heelWarn`: he has stood
+// still long enough that it is `warn` s from reaching him (a ring closes in at his feet, 'heelnear' once a stand)
+function heelSystem(s, dt) {
+  const lag = heelLag(s);
+  if (!lag) return;
+  const C = CONFIG.heels, h = s.hero, tr = s.trail, last = tr[tr.length - 1];
+  if (!last || last[0] > s.t || s.t - last[0] > 1) { s.trail = [[s.t, h.x, h.y]]; s.heelFrom = s.t; s.heel = null; return; }
+  if (s.t - last[0] >= C.step - 1e-9) tr.push([s.t, h.x, h.y]);
+  const T = s.t - lag;
+  while (tr.length > 2 && tr[1][0] <= T) tr.shift();
+  if (T < s.heelFrom) { s.heel = null; return; }
+  const a = tr[0], b = tr[1] || a, k = b[0] > a[0] ? Math.max(0, Math.min(1, (T - a[0]) / (b[0] - a[0]))) : 0;
+  const x = a[1] + (b[1] - a[1]) * k, y = a[2] + (b[2] - a[2]) * k, o = s.heel;
+  const dx = o ? x - o.x : 0, moving = Math.hypot(dx, o ? y - o.y : 0) > 2 * dt;
+  if (!o) s.events.push('heelrise');
+  s.heel = { x, y, age: T - s.heelFrom, face: Math.abs(dx) > 1e-4 ? Math.sign(dx) : o ? o.face : 1, moving };
+  const still = !h.moving && !(h.dashT > 0);
+  if (!still || s.stillT < lag - C.warn) s.heelWarn = false;
+  else if (!s.heelWarn) { s.heelWarn = true; s.events.push('heelnear'); }
+  if (s.heel.age < C.rise || h.iframes > 0 || h.dashT > 0 || h.hp <= 0) return;
+  if (Math.hypot(h.x - x, h.y - y) < C.r) {
+    hurtHero(s, C.dmg, 'heels', x, y); s.heelHits++; s.events.push('heelhit');
+    addFx(s, { type: 'heelhit', x: h.x, y: h.y, t: 0, life: 0.5 });
+  }
 }
 
 // Огненный дождь (maps with `meteors`): a shower of burning stones every CONFIG.meteor.every seconds.
@@ -3979,6 +4011,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
+  s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
@@ -3993,7 +4026,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

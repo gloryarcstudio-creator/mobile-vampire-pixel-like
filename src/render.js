@@ -374,6 +374,21 @@ function createRenderer(canvas) {
     }
     return c;
   }
+  // «Тень по пятам»: the hero's own shadow, his sprite gone near-black with a cold lilac edge along its top rows
+  const shadyCache = new WeakMap();
+  function shady(img) {
+    let c = shadyCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'), d = document.createElement('canvas'); d.width = img.width; d.height = img.height;
+      const dg = d.getContext('2d');
+      dg.drawImage(img, 0, 0); dg.globalCompositeOperation = 'source-in'; dg.fillStyle = '#0d0918'; dg.fillRect(0, 0, d.width, d.height);
+      g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#9a8ee0'; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'source-atop'; g.drawImage(d, 0, 1); g.drawImage(d, -1, 1);   // dark all through but the rows lit from above
+      shadyCache.set(img, c);
+    }
+    return c;
+  }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
   const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'] };
@@ -720,6 +735,32 @@ function createRenderer(canvas) {
     if (r < 1) {   // snow thrown off as it comes up
       l.fillStyle = '#ffffff';
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI + Math.PI, d = 4 + r * 12; l.globalAlpha = 1 - r; l.fillRect(Math.round(cx + Math.cos(a) * d * 1.3), Math.round(gy - 3 + Math.sin(a) * d * 0.5 - r * 4), 2, 2); }
+      l.globalAlpha = 1;
+    }
+  }
+  // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
+  // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
+  function drawHeel(s, e, X, Y) {
+    const sx = Math.round(X(e.x)), sy = Math.round(Y(e.y));
+    if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 40) return;
+    const C = CONFIG.heels, up = Math.min(1, e.age / C.rise), lag = heelLag(s), tt = s.t - lag;
+    const list = SP[heroSprite(s)], sp = list[(e.moving ? Math.floor(tt * 9) % 4 : 4 + Math.floor(tt * 1.6) % 2) % list.length];
+    const img = shady(e.face < 0 ? sp.f : sp.n), gy = sy + Math.round(sp.h / 2), hgt = Math.max(1, Math.round(sp.h * (1 - (1 - up) * (1 - up))));
+    const flare = s.heelWarn ? 0.5 + 0.5 * Math.sin(s.t * 14) : 0;
+    pxEllipse(l, sx, gy - 1, 7 + 4 * up, 2.2 + up, 'rgba(6,3,14,0.6)');
+    glow(sx, sy, 16, 'rgba(140,120,255,A)', up < 1 ? 0.12 + 0.3 * (1 - up) : 0.12 + 0.22 * flare);
+    l.globalAlpha = 0.86;
+    l.drawImage(img, 0, 0, sp.w, hgt, sx - Math.round(sp.w / 2), gy - hgt, sp.w, hgt);   // the head comes up first
+    l.globalAlpha = 1;
+    l.fillStyle = '#1c1530';   // dark smoke curling up off it
+    for (let i = 0; i < 5; i++) {
+      const q = (s.t * 0.9 + i / 5) % 1, x = sx - 6 + ((i * 7) % 13) + Math.round(Math.sin(q * 6 + i) * 2);
+      l.globalAlpha = 0.7 * (1 - q) * up; l.fillRect(x, Math.round(gy - 6 - q * (sp.h + 4)), 2, 2);
+    }
+    l.globalAlpha = 1;
+    if (up < 1) {   // rising: the ground gives way round it
+      l.fillStyle = '#8f84d8';
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; l.globalAlpha = 1 - up; l.fillRect(Math.round(sx + Math.cos(a) * (6 + up * 8)), Math.round(gy - 1 + Math.sin(a) * (2 + up * 3)), 1, 1); }
       l.globalAlpha = 1;
     }
   }
@@ -1827,6 +1868,7 @@ function createRenderer(canvas) {
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
+    if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });   // just behind the hero when they stand on one spot
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
@@ -1910,6 +1952,17 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+        if (s.heelWarn && s.heel && !blink) {   // «Тень по пятам»: he has stood too long, his shadow is nearly on him; a cold ring closes in
+          const W2 = CONFIG.heels.warn, k = Math.max(0, Math.min(1, (s.stillT - (heelLag(s) - W2)) / W2)), R = 22 - 12 * k;
+          pxEllipse(l, sx, sy + 11, R, R * 0.36, `rgba(20,10,40,${(0.18 + 0.3 * k).toFixed(2)})`);
+          l.lineWidth = 1;
+          for (const [o, c] of [[0, '196,180,255'], [1.5, '110,90,220']]) {
+            l.strokeStyle = `rgba(${c},${(0.55 + 0.45 * k).toFixed(2)})`;
+            l.beginPath(); l.ellipse(sx, sy + 11, R + o, (R + o) * 0.36, 0, 0, Math.PI * 2); l.stroke();
+          }
+          l.fillStyle = '#efeaff';
+          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.t * 2; l.fillRect(Math.round(sx + Math.cos(a) * R), Math.round(sy + 11 + Math.sin(a) * R * 0.36) - 1, 1, 2); }
+        }
         heroBar(h, sx, sy);
         seenHero = { fr, sx, sy, blink };
         continue;
@@ -1959,6 +2012,7 @@ function createRenderer(canvas) {
         spr(name, p.run ? Math.floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
         continue;
       }
+      if (a.heel) { drawHeel(s, a.heel, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
         const d = a.stag, dir = s.herd.dir, sx = X(d.x), sy = Y(d.y) - 6;
@@ -2646,6 +2700,7 @@ function createRenderer(canvas) {
         }
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        if (s.heel) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
         if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
         for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
         for (const e of s.enemies) {
@@ -2911,6 +2966,16 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'heelhit') {   // the shadow caught the hero: dark smoke bursts off him and a cold ring flies out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 6 + k * 16;
+        l.strokeStyle = `rgba(170,150,255,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 6, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + 0.3, d = 3 + k * (10 + (i % 3) * 4);
+          l.globalAlpha = 0.85 * (1 - k); l.fillStyle = i % 3 ? '#140e24' : '#4a3a86';
+          l.fillRect(Math.round(cx + Math.cos(a) * d) - 1, Math.round(cy + Math.sin(a) * d * 0.7 - k * 6) - 1, 3, 3);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'shadepool') {   // a Теневая элита's pool shuts behind it
         const k = f.t / f.life, ek = eliteScale(f.sprite), sp = SP[f.sprite][0], cx = X(f.x), gy = Math.round(Y(f.y) + sp.h * ek / 2 - (ek - 1) * 4) - 2;
         const rx = Math.round((sp.w * ek * 0.42 + 4) * (1 - k) * (1 - k)) + 1;

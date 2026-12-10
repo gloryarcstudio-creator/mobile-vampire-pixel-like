@@ -139,15 +139,16 @@ const META = {
   const ach105 = await game(() => {
     const got = (g, id) => checkAchievements(g, { ach: [], gold: 0 }).includes(id);
     const mk = (o, f) => { const g = createGame(1, o); f(g); return g; };
-    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
+    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
     return { pics: pics.join(),
       melt: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonMelt'), meltNo: got(mk({ challenges: ['melt'] }, () => {}), 'wonMelt'),
       ice: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonIce'), iceNo: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonIce'),
+      heels: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonHeels'), heelsNo: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonHeels'),
       calm: got(mk({}, g => { g.blown = 400; }), 'calm'), calmNo: got(mk({}, g => { g.blown = 399; }), 'calm'),
       prick: got(mk({ map: 'forest' }, g => { g.t = 600; }), 'unpricked'), pricked: got(mk({ map: 'forest' }, g => { g.t = 600; g.hurtBy.hedgehog = 6; }), 'unpricked'),
       other: got(mk({ map: 'pass' }, g => { g.t = 600; }), 'unpricked') };
   });
-  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы» и «Конькобежец»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.calm && !ach105.calmNo
+  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы», «Конькобежец» и «Быстрее тени»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.heels && !ach105.heelsNo && ach105.calm && !ach105.calmNo
     && ach105.prick && !ach105.pricked && !ach105.other, JSON.stringify(ach105));
   await p.tap('#achBack'); await wait(200);
   // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
@@ -1869,6 +1870,28 @@ const META = {
     beastT.off.growls === 0 && !beastT.off.on && beastT.high.growls === 0 && !beastT.high.on && Math.abs(beastT.high.dmg - beastT.off.dmg) < 0.01 && beastT.high.dx === beastT.off.dx
       && beastT.low.growls === 1 && beastT.low.on && beastT.low.dmg / beastT.off.dmg > 1.27 && beastT.low.dmg / beastT.off.dmg < 1.33
       && Math.abs(beastT.low.dx / beastT.off.dx - 1.1) < 0.005 && beastT.low.up === false && beastT.low.again === 0 && beastT.low.later === 1 && beastT.icon, JSON.stringify(beastT));
+  // Тень по пятам: the shadow walks the hero's path 3 s behind; it rises 3 s into the run; standing still brings it to
+  // him (the warning a second before, then a blow); walking back the way he came meets it; a dash goes through; no trial, no shadow
+  const heelT = await game(() => {
+    const S = window.__sr, mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0; return g; };
+    const walk = (g, n, x, y) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x, y }); };
+    const ev = (g, n, x, y) => { const out = []; for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); out.push(...g.events.map(v => v + '@' + Math.round(g.t * 100) / 100)); } return out; };
+    const a = mk(['heels']), h = a.hero, x0 = h.x;
+    walk(a, 150, 1, 0); const early = a.heel;
+    walk(a, 90, 1, 0); const lagX = +(h.x - a.heel.x).toFixed(1), riseAge = +a.heel.age.toFixed(2);
+    const t0 = a.t, stand = ev(a, 200, 0, 0), near = stand.find(v => v.startsWith('heelnear')), hit = stand.find(v => v.startsWith('heelhit'));
+    const r = { early, lagX, riseAge, near: near && +(+near.split('@')[1] - t0).toFixed(2), hit: hit && +(+hit.split('@')[1] - t0).toFixed(2), hp: Math.round(h.hp), hurt: Math.round(a.hurtBy.heels || 0), hits: a.heelHits };
+    const b = mk(['heels']); b.god = true; walk(b, 300, 1, 0); b.events.length = 0; const backT = b.t;
+    const back = ev(b, 150, -1, 0).find(v => v.startsWith('heelhit')); r.back = back && +(+back.split('@')[1] - backT).toFixed(2);
+    const c = mk(['heels']); c.god = true; walk(c, 300, 1, 0);
+    let dashHits = 0; for (let i = 0; i < 120; i++) { c.events.length = 0; S.stepGame(c, 1 / 60, { x: -1, y: 0, dash: i === 80 }); if (c.events.includes('heelhit')) dashHits++; }
+    r.dashHits = dashHits; r.passed = +(c.hero.x - c.heel.x).toFixed(1);
+    const d = mk([]); walk(d, 300, 1, 0); walk(d, 240, 0, 0); r.none = d.heel === null && d.heelHits === 0 && d.trail.length === 0;
+    return r;
+  });
+  check('Тень по пятам: тень идёт следом в 3 секундах, стоишь на месте — сперва кольцо, потом удар; назад той же тропой — встреча, рывок проносит сквозь неё; без испытания тени нет',
+    heelT.early === null && Math.abs(heelT.lagX - 174) < 3 && heelT.riseAge > 0.9 && heelT.riseAge < 1.1 && heelT.near > 1.7 && heelT.near < 1.9 && heelT.hit > 2.75 && heelT.hit < 3.05
+      && heelT.hurt >= 10 && heelT.hits >= 1 && heelT.back > 1.3 && heelT.back < 1.6 && heelT.dashHits === 0 && heelT.passed < -20 && heelT.none, JSON.stringify(heelT));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
@@ -2956,7 +2979,7 @@ const META = {
     const cols = sel => wp.evaluate(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : 0; }, sel);
     await wp.click('#startBtn'); await wp.waitForTimeout(250);
     const setup = { split: await cols('.split'), maps: await cols('.split .maps'), h: await wp.evaluate(() => document.getElementById('panel').offsetHeight) };
-    await wp.setViewportSize({ width: 1280, height: 720 }); await wp.waitForTimeout(150);   // a smaller laptop: the nine trial chips still fit
+    await wp.setViewportSize({ width: 1280, height: 720 }); await wp.waitForTimeout(150);   // a smaller laptop: the ten trial chips still fit
     setup.h1280 = await wp.evaluate(() => document.getElementById('panel').offsetHeight);
     await wp.setViewportSize({ width: 1480, height: 720 }); await wp.waitForTimeout(150);
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
@@ -3163,7 +3186,10 @@ const META = {
     await pp.click('#startBtn'); await pp.waitForTimeout(250);
     const chip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="powder"]'); return c ? { on: c.classList.contains('on'), text: c.innerText.replace(/\s+/g, ' ') } : null; });
     const meltChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="melt"]'); return c ? c.innerText.replace(/\s+/g, ' ') : null; });
-    const iceChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="ice"]'); return c ? { text: c.innerText.replace(/\s+/g, ' '), wide: c.getBoundingClientRect().width > c.parentElement.getBoundingClientRect().width * 0.9 } : null; });
+    // ten trials fill five rows of two: the last, «Тень по пятам», sits beside «Гололёд» (an odd last one would span the row)
+    const iceChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="ice"]'), d = document.querySelector('.chip[data-id="heels"]'); if (!c || !d) return null;
+      const r = c.getBoundingClientRect(), q = d.getBoundingClientRect(), pw = c.parentElement.getBoundingClientRect().width;
+      return { text: c.innerText.replace(/\s+/g, ' '), heels: d.innerText.replace(/\s+/g, ' '), pair: Math.abs(r.top - q.top) < 2 && r.width < pw * 0.6 && q.width < pw * 0.6 }; });
     await pp.evaluate(() => document.querySelector('.pick').click()); await pp.waitForTimeout(500);
     const boom = await pp.evaluate(async () => {
       const S = window.__sr, g = S.game, h = g.hero, wait = ms => new Promise(r => setTimeout(r, ms));
@@ -3213,7 +3239,7 @@ const META = {
     });
     ice.chip = iceChip;
     check('Гололёд: героя заносит при остановке, развороте и после рывка, корни держат, без испытания стоп сразу',
-      ice.chip && /Гололёд.*заносит/.test(ice.chip.text) && ice.chip.wide && ice.on.start >= ice.off.start * 0.4 && ice.on.start < ice.off.start * 0.7
+      ice.chip && /Гололёд.*заносит/.test(ice.chip.text) && /Тень по пятам.*не стой на месте.*\+35% золота/.test(ice.chip.heels) && ice.chip.pair && ice.on.start >= ice.off.start * 0.4 && ice.on.start < ice.off.start * 0.7
         && ice.on.slide > 15 && ice.on.over > 4 && ice.on.dash > 10 && ice.on.held === 0 && ice.on.skid >= 2
         && ice.off.slide === 0 && ice.off.over === 0 && ice.off.dash === 0 && ice.off.skid === 0, JSON.stringify(ice));
     await pctx.close();

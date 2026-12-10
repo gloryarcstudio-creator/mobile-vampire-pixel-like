@@ -114,6 +114,19 @@ function mkHero(f) {
   return PF.outline(p);
 }
 
+// «Тень по пятам»: the Странник's own shadow, for the wound list and the trial's achievement: his shape gone near-black,
+// darker low down, a cold lilac edge where light falls from above, two pale eyes in the hood
+function mkHeelShade() {
+  const src = mkHero(4), p = PF.create(src.w, src.h), D = ['#0d0918', '#141026', '#1d1734'];
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
+    if (!PF.get(src, x, y)) continue;
+    PF.set(p, x, y, !PF.get(src, x, y - 1) ? '#9a8ee0' : D[y < 11 ? 2 : y < 19 ? 1 : 0]);
+  }
+  for (const [x, y] of [[2, 23], [1, 21], [3, 25], [17, 22]]) PF.set(p, x, y, '#1d1734');   // wisps of the dark off its hem
+  for (const x of [12, 14]) { PF.set(p, x, 8, '#f0ecff'); PF.set(p, x, 9, '#6a5cb4'); }
+  return p;
+}
+
 // shared gait for the heroes: 0-3 walk, 4-5 idle breathing
 function heroGait(f) {
   const walk = f < 4, ph = f / 4 * Math.PI * 2;
@@ -3733,6 +3746,7 @@ const SPRITES = {
   snowRock: { n: 2, make: mkSnowRock },
   pine:     { n: 1, make: mkPine },
   crag:     { n: 2, make: f => mkCrag(f % 2) },
+  heelShade: { n: 1, make: () => mkHeelShade() },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
   cinder:   { n: 4, make: mkCinder },
