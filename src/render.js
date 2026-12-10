@@ -16,6 +16,7 @@ function buildSprite(pixels) {
 const LEADER_TELL = 1;
 const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
+const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
 // two screens, gets an arrow ahead of every other find
 const POTION_ARROW = '#ff6f8e';
@@ -894,12 +895,16 @@ function createRenderer(canvas) {
     }
 
     // pickups
+    const melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
     for (const g of s.gems) {
       const name = g.v >= 10 ? 'gemRed' : g.v >= 3 ? 'gemGreen' : 'gemBlue';
       const gx = X(g.x), gy = Y(g.y);
       if (gx < -10 || gy < -10 || gx > W + 10 || gy > H + 10) continue;
       shadow(gx, gy + 6, 5);
+      const left = melt && !g.mag ? melt - (s.t - g.born) : 1e9;
+      if (left < MELT_WARN) l.globalAlpha = 0.3 + 0.7 * Math.abs(Math.cos(s.t * (left < 1 ? 13 : 6)));
       spr(name, 0, gx, gy + Math.round(Math.sin(s.t * 4 + g.x) * 1));
+      l.globalAlpha = 1;
     }
     const thirsty = wantsPotion(s);
     for (const p of s.pickups) {
@@ -2325,6 +2330,12 @@ function createRenderer(canvas) {
         const dw = Math.round(sp.w * (1 + k * 0.5)), dh = Math.max(1, Math.round(sp.h * (1 - k)));
         l.globalAlpha = 1 - k;
         l.drawImage(f.flip ? sp.wf : sp.wn, X(f.x) - Math.floor(dw / 2), Y(f.y) + Math.floor(sp.h / 2) - dh, dw, dh);
+        l.globalAlpha = 1;
+      } else if (f.type === 'melt') {   // Тающие кристаллы: the crystal runs into a puddle of its colour that soaks away
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 5, w = Math.round(2 + k * 5);
+        l.globalAlpha = 0.8 * (1 - k); l.fillStyle = f.c;
+        l.fillRect(cx - w, cy, w * 2 + 1, 1); l.fillRect(cx - w + 2, cy - 1, Math.max(1, w * 2 - 3), 1);
+        for (let i = 0; i < 3; i++) l.fillRect(cx - 3 + i * 3, Math.round(cy - 8 + k * 7 + (i % 2) * 2), 1, 2);
         l.globalAlpha = 1;
       } else if (f.type === 'puff') {
         const k = f.t / f.life, r = f.r * PPU * (0.6 + k);

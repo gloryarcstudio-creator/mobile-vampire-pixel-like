@@ -950,5 +950,8 @@ const CHALLENGES = {
   lone:   { name: 'Аскет',            text: 'Одно оружие, зато урон +30% и пятый предмет', gold: 0.35, mods: { weapons: 1, passives: 1, might: 0.3 } },
   // `powder`: that share of fallen foes leave a lit charge that goes off CONFIG.powder.fuse s later (not guardians)
   powder: { name: 'Пороховая ночь',   text: 'Каждый четвёртый враг взрывается после смерти', gold: 0.3, mods: { powder: 0.25 } },
+  // `gemLife`: a crystal of experience left on the ground melts away after this many seconds (not one already flying
+  // to the hero). A more frequent elite was tried first: its chests made the run easier (76–80 wins of 96 against 72)
+  melt:   { name: 'Тающие кристаллы', text: 'Кристаллы тают через 10 секунд', gold: 0.4, mods: { gemLife: 10 } },
 };
 const CHALLENGE_UNLOCK = 600;

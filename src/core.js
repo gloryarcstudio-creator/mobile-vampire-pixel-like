@@ -47,6 +47,7 @@ function createGame(seed, opts = {}) {
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
+    melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -77,6 +78,8 @@ function chMod(s, key, base, fold) {
   for (const id of s.challenges || []) { const m = CHALLENGES[id].mods; if (m[key] !== undefined) v = fold(v, m[key]); }
   return v;
 }
+// «Тающие кристаллы»: seconds a crystal lies on the ground before it melts (0: never)
+function gemMelt(s) { return chMod(s, 'gemLife', 0, (a, v) => a ? Math.min(a, v) : v); }
 function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
 // gold a run banks per coin picked up: challenges, plus the first daily run of the day
 function runGoldMul(s) { return goldMultiplier(s.challenges) * (s.dailyBonus ? CONFIG.daily.bonus : 1); }
@@ -2757,10 +2760,10 @@ function dropGem(s, x, y, v) {
       const d = Math.abs(g.x - s.hero.x) + Math.abs(g.y - s.hero.y);
       if (d > fd) { fd = d; far = g; }
     }
-    far.v += v;
+    far.v += v; far.born = s.t;   // a crystal that grew starts to melt anew
     return far;
   }
-  const g = { x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false };
+  const g = { x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false, born: s.t };
   s.gems.push(g);
   return g;
 }
@@ -2777,8 +2780,14 @@ function pickupSystem(s, dt) {
     }
     return d < 7;
   };
+  const melt = gemMelt(s);
   for (let i = s.gems.length - 1; i >= 0; i--) {
     const g = s.gems[i];
+    if (melt && !g.mag && s.t - g.born >= melt) {   // Тающие кристаллы: one left lying too long is gone
+      s.gems.splice(i, 1); s.melted++;
+      addFx(s, { type: 'melt', x: g.x, y: g.y, c: g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff', t: 0, life: 0.5 });
+      continue;
+    }
     if (pull(g)) {
       s.gems.splice(i, 1);
       gainXp(s, g.v * s.stats.growth);
@@ -3470,6 +3479,7 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
+  s.melted = s.melted || 0; for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);

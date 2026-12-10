@@ -2534,6 +2534,7 @@ const META = {
     await pp.reload(); await pp.waitForTimeout(400);
     await pp.click('#startBtn'); await pp.waitForTimeout(250);
     const chip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="powder"]'); return c ? { on: c.classList.contains('on'), text: c.innerText.replace(/\s+/g, ' ') } : null; });
+    const meltChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="melt"]'); return c ? c.innerText.replace(/\s+/g, ' ') : null; });
     await pp.evaluate(() => document.querySelector('.pick').click()); await pp.waitForTimeout(500);
     const boom = await pp.evaluate(async () => {
       const S = window.__sr, g = S.game, h = g.hero, wait = ms => new Promise(r => setTimeout(r, ms));
@@ -2552,6 +2553,18 @@ const META = {
     check('Пороховая ночь: павший враг оставляет заряд, он взрывается и ранит героя и врагов рядом',
       chip && chip.on && /взрывается/.test(chip.text) && boom.trial === 'powder' && boom.charge === 1 && boom.left === 0 && boom.hurt > 0 && boom.troll > 0,
       JSON.stringify({ chip, boom }));
+    // Тающие кристаллы (a trial): a crystal left on the ground melts away after 10 s; without the trial it stays
+    const melt = await pp.evaluate(() => {
+      const S = window.__sr;
+      const run = ch => { const g = createGame(9, { challenges: ch }); g.god = true; g.xpNext = 1e9; const h = g.hero, gem = dropGem(g, h.x + 120, h.y, 1), seen = [];
+        let puddle = false;
+        for (let i = 1; i <= 60 * 12; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (i === 590 || i === 610 || i === 720) seen.push(g.gems.includes(gem) ? 1 : 0); if (i === 610) puddle = g.fx.some(f => f.type === 'melt'); }
+        return { seen: seen.join(''), melted: g.melted, puddle }; };
+      return { on: run(['melt']), off: run([]) };
+    });
+    melt.chip = meltChip;
+    check('Тающие кристаллы: кристалл на земле тает через 10 секунд (без испытания лежит)',
+      /Тающие кристаллы.*тают через 10 секунд/.test(melt.chip) && melt.on.seen === '100' && melt.on.melted >= 1 && melt.on.puddle && melt.off.seen === '111' && melt.off.melted === 0, JSON.stringify(melt));
     await pctx.close();
   }
   // a phone turned sideways: the level-up cards stand in one row, and every one of them is in sight without scrolling

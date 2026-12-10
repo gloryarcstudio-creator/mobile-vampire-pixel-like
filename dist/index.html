@@ -422,7 +422,9 @@ h2.dead{color:var(--red)}
   .split.trials{grid-template-areas:"map hero" "trial trial"}.split.trials .sleft{display:contents}
   .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
   .split.trials .chips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.split.trials .chip{grid-template-rows:auto 1fr auto}
-  .split.trials .hlist{max-height:calc(100vh - 354px)}}
+  .split.trials .hlist{max-height:calc(100vh - 354px)}
+  /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines */
+  .panel.shrine:has(.split.trials){width:min(1240px,100%)}}
 .hrow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px;box-shadow:inset 0 0 0 2px transparent}
 .hrow.sel{box-shadow:inset 0 0 0 2px var(--gold2)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}
@@ -1587,6 +1589,9 @@ const CHALLENGES = {
   lone:   { name: 'Аскет',            text: 'Одно оружие, зато урон +30% и пятый предмет', gold: 0.35, mods: { weapons: 1, passives: 1, might: 0.3 } },
   // `powder`: that share of fallen foes leave a lit charge that goes off CONFIG.powder.fuse s later (not guardians)
   powder: { name: 'Пороховая ночь',   text: 'Каждый четвёртый враг взрывается после смерти', gold: 0.3, mods: { powder: 0.25 } },
+  // `gemLife`: a crystal of experience left on the ground melts away after this many seconds (not one already flying
+  // to the hero). A more frequent elite was tried first: its chests made the run easier (76–80 wins of 96 against 72)
+  melt:   { name: 'Тающие кристаллы', text: 'Кристаллы тают через 10 секунд', gold: 0.4, mods: { gemLife: 10 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -5279,6 +5284,7 @@ function createGame(seed, opts = {}) {
     kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
+    melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     dmgBy: {}, dmgSrc: null,           // damage dealt per weapon id, for the run summary
     killsBy: {},                       // kills per enemy type, banked into the bestiary
     spawnAcc: 0, nextBoss: CONFIG.bossEvery, nextElite: CONFIG.elite.first, nextSwarm: CONFIG.swarmEvery,
@@ -5309,6 +5315,8 @@ function chMod(s, key, base, fold) {
   for (const id of s.challenges || []) { const m = CHALLENGES[id].mods; if (m[key] !== undefined) v = fold(v, m[key]); }
   return v;
 }
+// «Тающие кристаллы»: seconds a crystal lies on the ground before it melts (0: never)
+function gemMelt(s) { return chMod(s, 'gemLife', 0, (a, v) => a ? Math.min(a, v) : v); }
 function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
 // gold a run banks per coin picked up: challenges, plus the first daily run of the day
 function runGoldMul(s) { return goldMultiplier(s.challenges) * (s.dailyBonus ? CONFIG.daily.bonus : 1); }
@@ -7989,10 +7997,10 @@ function dropGem(s, x, y, v) {
       const d = Math.abs(g.x - s.hero.x) + Math.abs(g.y - s.hero.y);
       if (d > fd) { fd = d; far = g; }
     }
-    far.v += v;
+    far.v += v; far.born = s.t;   // a crystal that grew starts to melt anew
     return far;
   }
-  const g = { x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false };
+  const g = { x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false, born: s.t };
   s.gems.push(g);
   return g;
 }
@@ -8009,8 +8017,14 @@ function pickupSystem(s, dt) {
     }
     return d < 7;
   };
+  const melt = gemMelt(s);
   for (let i = s.gems.length - 1; i >= 0; i--) {
     const g = s.gems[i];
+    if (melt && !g.mag && s.t - g.born >= melt) {   // Тающие кристаллы: one left lying too long is gone
+      s.gems.splice(i, 1); s.melted++;
+      addFx(s, { type: 'melt', x: g.x, y: g.y, c: g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff', t: 0, life: 0.5 });
+      continue;
+    }
     if (pull(g)) {
       s.gems.splice(i, 1);
       gainXp(s, g.v * s.stats.growth);
@@ -8702,6 +8716,7 @@ function loadRun(json) {
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
+  s.melted = s.melted || 0; for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
@@ -8935,6 +8950,7 @@ function buildSprite(pixels) {
 const LEADER_TELL = 1;
 const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
+const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
 // two screens, gets an arrow ahead of every other find
 const POTION_ARROW = '#ff6f8e';
@@ -9813,12 +9829,16 @@ function createRenderer(canvas) {
     }
 
     // pickups
+    const melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
     for (const g of s.gems) {
       const name = g.v >= 10 ? 'gemRed' : g.v >= 3 ? 'gemGreen' : 'gemBlue';
       const gx = X(g.x), gy = Y(g.y);
       if (gx < -10 || gy < -10 || gx > W + 10 || gy > H + 10) continue;
       shadow(gx, gy + 6, 5);
+      const left = melt && !g.mag ? melt - (s.t - g.born) : 1e9;
+      if (left < MELT_WARN) l.globalAlpha = 0.3 + 0.7 * Math.abs(Math.cos(s.t * (left < 1 ? 13 : 6)));
       spr(name, 0, gx, gy + Math.round(Math.sin(s.t * 4 + g.x) * 1));
+      l.globalAlpha = 1;
     }
     const thirsty = wantsPotion(s);
     for (const p of s.pickups) {
@@ -11244,6 +11264,12 @@ function createRenderer(canvas) {
         const dw = Math.round(sp.w * (1 + k * 0.5)), dh = Math.max(1, Math.round(sp.h * (1 - k)));
         l.globalAlpha = 1 - k;
         l.drawImage(f.flip ? sp.wf : sp.wn, X(f.x) - Math.floor(dw / 2), Y(f.y) + Math.floor(sp.h / 2) - dh, dw, dh);
+        l.globalAlpha = 1;
+      } else if (f.type === 'melt') {   // Тающие кристаллы: the crystal runs into a puddle of its colour that soaks away
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 5, w = Math.round(2 + k * 5);
+        l.globalAlpha = 0.8 * (1 - k); l.fillStyle = f.c;
+        l.fillRect(cx - w, cy, w * 2 + 1, 1); l.fillRect(cx - w + 2, cy - 1, Math.max(1, w * 2 - 3), 1);
+        for (let i = 0; i < 3; i++) l.fillRect(cx - 3 + i * 3, Math.round(cy - 8 + k * 7 + (i % 2) * 2), 1, 2);
         l.globalAlpha = 1;
       } else if (f.type === 'puff') {
         const k = f.t / f.life, r = f.r * PPU * (0.6 + k);
