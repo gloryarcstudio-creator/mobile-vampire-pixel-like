@@ -743,10 +743,13 @@ const CONFIG = {
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 30], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['drum', 8]],
+           drops: [['coin', 24], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['drum', 8], ['flies', 6]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
+           // Банка светлячков: for `t` s `n` fireflies circle the hero `r` away (each swinging in and out), and each stings a foe
+           // within `reach` of it for `dmg` (might and crits count), then rests `hit` s; at night each is a small light
+           flies: { t: 15, n: 8, r: [16, 32], spin: 1.6, dmg: 10, hit: 0.5, reach: 6 },
            mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
@@ -5152,6 +5155,20 @@ function mkDrum() {
   PF.px(p, 2, 1, R.wood[4]); PF.px(p, 13, 1, R.wood[4]); PF.px(p, 3, 10, R.red[3]);
   return PF.outline(p);
 }
+// Банка светлячков: a stoppered glass jar, dark inside, with fireflies glowing yellow-green that move between the two frames
+function mkFlies(f) {
+  const p = PF.create(13, 16);
+  PF.box(p, 1.5, 5, 10, 10.5, ['#122418', '#1c3a24', '#26502e'], { r: 2.2, rim: false });
+  PF.box(p, 2.5, 3.6, 8, 2, R.glass, { r: 0.5, rim: false });   // the neck
+  PF.box(p, 3, 0.8, 7, 3.2, R.wood, { r: 0.8 });                  // the cork
+  PF.line(p, 2.5, 7, 2.5, 13, R.glass[2]); PF.px(p, 2.5, 6.4, R.glass[3]); PF.px(p, 3.5, 14.4, R.glass[1]);   // light on the glass
+  PF.line(p, 10.5, 7, 10.5, 12, R.glass[1]);
+  for (const [x, y] of f ? [[5, 8], [8, 11], [6, 13], [8.5, 7.5]] : [[7, 8.5], [5, 11.5], [8.5, 13], [5.5, 7]]) {
+    PF.px(p, x - 1, y, '#6f9a3a'); PF.px(p, x + 1, y, '#6f9a3a'); PF.px(p, x, y - 1, '#6f9a3a'); PF.px(p, x, y + 1, '#6f9a3a');
+    PF.px(p, x, y, '#f4ffa8');
+  }
+  return PF.outline(p);
+}
 // Ледяная печать: a frozen seal with a snowflake
 function mkFreeze() {
   const p = PF.create(14, 14);
@@ -5342,6 +5359,7 @@ const SPRITES = {
   sickleBig:{ n: 1, make: mkSickleBig },
   freeze:   { n: 1, make: mkFreeze },
   drum:     { n: 1, make: mkDrum },
+  flies:    { n: 2, make: mkFlies },
 };
 // Знамения: each omen is a round piece of night sky in a thin gold rim, with its sign on it
 const OMEN_SKY = ['#120c2c', '#1f1648', '#2e2266', '#43338c'];
@@ -5479,7 +5497,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
-    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0,   // breakable lanterns, Ледяная печать, Боевой барабан
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
@@ -5691,6 +5709,7 @@ function stepGame(s, dt, input) {
   funnelSystem(s, dt);
   enemySystem(s, dt);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
+  if (s.fliesT > 0) fliesSystem(s, dt);
   projectileSystem(s, dt);
   burnSystem(s, dt);
   hazardSystem(s, dt);
@@ -8410,6 +8429,11 @@ function pickupSystem(s, dt) {
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 40, c: '#ff6e3a', t: 0, life: 0.35 });
         s.events.push('drum');
       }
+      if (p.kind === 'flies') {   // Банка светлячков: a fresh jar starts the count again
+        s.fliesT = CONFIG.props.flies.t; s.fliesCd = new Array(CONFIG.props.flies.n).fill(0);
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 50, c: '#dcff8a', t: 0, life: 0.5 });
+        s.events.push('flies');
+      }
       if (p.kind === 'magnet') {
         for (const g of s.gems) { g.mag = true; g.age = 0; }
         for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
@@ -8661,6 +8685,34 @@ function breakProp(s, p) {
     addFx(s, { type: 'spark', x: p.x, y: p.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 35, c: chips[i % chips.length], t: 0, life: 0.45 + s.rng() * 0.3 });
   }
   s.events.push('propbreak');
+}
+
+// Банка светлячков: where firefly `i` is now. They circle the hero, odd and even ones at different speeds so the swarm
+// crosses itself, each swinging in and out between the two radii (the ring flattened like the ground)
+function flyPos(s, i) {
+  const F = CONFIG.props.flies, h = s.hero, a = s.fliesA * (i % 2 ? 1 : 1.3) + i / F.n * Math.PI * 2;
+  const rr = F.r[0] + (F.r[1] - F.r[0]) * (0.5 + 0.5 * Math.sin(s.fliesA * 1.7 + i * 1.3));
+  return [h.x + Math.cos(a) * rr, h.y - 4 + Math.sin(a) * rr * 0.8];
+}
+// each rested firefly stings the first foe within its reach (not a lantern, not a sleeping Фонарь-обманка); out of the
+// weapons' damage report, like the omens
+function fliesSystem(s, dt) {
+  const F = CONFIG.props.flies, src = s.dmgSrc;
+  s.fliesA += dt * F.spin;
+  s.dmgSrc = null;
+  for (let i = 0; i < F.n; i++) {
+    if ((s.fliesCd[i] = (s.fliesCd[i] || 0) - dt) > 0) continue;
+    const [x, y] = flyPos(s, i);
+    let hit = null;
+    forEnemiesNear(s, x, y, F.reach, e => { if (!hit && !e.prop && !e.sleep) hit = e; });
+    if (!hit) continue;
+    s.fliesCd[i] = F.hit; s.flyStings++;
+    const d = Math.hypot(hit.x - x, hit.y - y) || 1;
+    damageEnemy(s, hit, F.dmg, (hit.x - x) / d, (hit.y - y) / d, 0);
+    addFx(s, { type: 'spark', x, y, vx: (hit.x - x) / d * 40, vy: (hit.y - y) / d * 40 - 10, c: '#f2ffb0', t: 0, life: 0.25 });
+  }
+  s.dmgSrc = src;
+  if ((s.fliesT = Math.max(0, s.fliesT - dt)) === 0) s.events.push('fliesend');
 }
 
 // Громовой свиток: lightning on every non-boss enemy on screen
@@ -9046,7 +9098,7 @@ function loadRun(json) {
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
-  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
@@ -9300,7 +9352,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -10223,6 +10275,7 @@ function createRenderer(canvas) {
       if (p.kind === 'scroll') glow(px, py, 18, 'rgba(150,200,255,A)', 0.4 + Math.sin(s.t * 7) * 0.15);
       if (p.kind === 'freeze') glow(px, py, 18, 'rgba(190,235,255,A)', 0.45 + Math.sin(s.t * 4) * 0.15);
       if (p.kind === 'drum') glow(px, py, 18, 'rgba(255,150,70,A)', 0.3 + Math.pow(1 - (s.t % DRUM_BEAT) / DRUM_BEAT, 2) * 0.3);
+      if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
         const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
         l.globalCompositeOperation = 'lighter';
@@ -10236,7 +10289,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, 12);
-      spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
+      spr(p.kind, p.kind === 'flies' ? Math.floor(s.t * 3) % 2 : 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -11544,6 +11597,7 @@ function createRenderer(canvas) {
         }
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
         for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
         for (const e of s.enemies) {
           const ed = ENEMIES[e.type];
@@ -11628,6 +11682,15 @@ function createRenderer(canvas) {
       for (let k = 1; k <= 3; k++) {
         l.fillStyle = `rgba(255,90,140,${0.5 - k * 0.13})`;
         l.fillRect(Math.round(X(z.x - z.vx * 0.04 * k)) - 1, Math.round(Y(z.y - z.vy * 0.04 * k)) - 1, 3 - (k > 1), 3 - (k > 1));
+      }
+    }
+    if (s.fliesT > 0) {   // Банка светлячков: soft yellow-green glows circling the hero, each blinking on its own beat
+      const F = CONFIG.props.flies, fade = Math.min(1, s.fliesT / 1.5);
+      for (let i = 0; i < F.n; i++) {
+        const [x, y] = flyPos(s, i), fx = Math.round(X(x)), fy = Math.round(Y(y)), b = 0.55 + 0.45 * Math.sin(s.t * 7 + i * 2.1);
+        glow(fx, fy, 9, 'rgba(210,255,110,A)', 0.7 * b * fade);
+        l.fillStyle = `rgba(200,255,110,${(0.35 * b * fade).toFixed(3)})`; l.fillRect(fx - 2, fy - 1, 4, 2); l.fillRect(fx - 1, fy - 2, 2, 4);
+        l.fillStyle = `rgba(250,255,215,${((0.6 + 0.4 * b) * fade).toFixed(3)})`; l.fillRect(fx - 1, fy - 1, 2, 2);
       }
     }
     l.globalCompositeOperation = 'source-over';
@@ -12764,6 +12827,9 @@ function createAudio() {
       tone(110, 40, 0.4, 'sine', 0.05, 0.38); tone(220, 70, 0.22, 'square', 0.016, 0.38);
       [392, 523, 659].forEach((f, i) => tone(f, f, 0.3, 'triangle', 0.018, 0.4 + i * 0.03)); }],
     drumend: [500, () => { tone(130, 50, 0.2, 'sine', 0.035); tone(90, 40, 0.3, 'sine', 0.03, 0.18); }],   // and its beat dies away
+    // Банка светлячков: the cork pops and a twinkle of high soft notes rises as they fly out; at the end they drift off
+    flies:   [400, () => { tone(900, 500, 0.05, 'square', 0.012); [1320, 1568, 1760, 2093, 2349].forEach((f, i) => tone(f, f, 0.16, 'sine', 0.016, 0.05 + i * 0.06)); }],
+    fliesend:[500, () => { tone(2093, 1568, 0.25, 'sine', 0.012); tone(1568, 1175, 0.3, 'sine', 0.009, 0.12); }],
     latch:   [250, () => { tone(320, 180, 0.08, 'square', 0.02); tone(90, 70, 0.12, 'sine', 0.03, 0.03); }],   // a tick takes hold: a wet little click
     tickout: [400, () => { [0, 0.04, 0.08].forEach((d, i) => tone(2600 - i * 300, 1800, 0.03, 'square', 0.008, d)); tone(700, 1100, 0.05, 'square', 0.012, 0.1); }],   // ticks spring out of the grass
     shake:   [300, () => { tone(500, 900, 0.1, 'triangle', 0.025); tone(260, 120, 0.15, 'square', 0.015, 0.05); }],   // shaken off
@@ -12873,7 +12939,7 @@ function createAudio() {
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff']);
   const WOBBLE = { ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
-    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, scroll: 450, revive: 600, omen: 600, vowkept: 600,
+    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
@@ -15187,6 +15253,7 @@ const BANNERS = {
   scroll: ['Громовой свиток: гром по врагам', 'good'],
   freeze: ['Ледяная печать: враги застыли', 'good'],
   drum: ['Боевой барабан: оружие в полтора раза быстрее', 'good'],
+  flies: ['Банка светлячков: жалят врагов вокруг', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
   guardrage: ['Страж в ярости: бьёт чаще', 'boss'],

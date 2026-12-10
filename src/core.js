@@ -32,7 +32,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
-    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0,   // breakable lanterns, Ледяная печать, Боевой барабан
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
@@ -244,6 +244,7 @@ function stepGame(s, dt, input) {
   funnelSystem(s, dt);
   enemySystem(s, dt);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
+  if (s.fliesT > 0) fliesSystem(s, dt);
   projectileSystem(s, dt);
   burnSystem(s, dt);
   hazardSystem(s, dt);
@@ -2963,6 +2964,11 @@ function pickupSystem(s, dt) {
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 40, c: '#ff6e3a', t: 0, life: 0.35 });
         s.events.push('drum');
       }
+      if (p.kind === 'flies') {   // Банка светлячков: a fresh jar starts the count again
+        s.fliesT = CONFIG.props.flies.t; s.fliesCd = new Array(CONFIG.props.flies.n).fill(0);
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 50, c: '#dcff8a', t: 0, life: 0.5 });
+        s.events.push('flies');
+      }
       if (p.kind === 'magnet') {
         for (const g of s.gems) { g.mag = true; g.age = 0; }
         for (const c of s.pickups) if (c.kind === 'coin') { c.mag = true; c.age = 0; }
@@ -3214,6 +3220,34 @@ function breakProp(s, p) {
     addFx(s, { type: 'spark', x: p.x, y: p.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 35, c: chips[i % chips.length], t: 0, life: 0.45 + s.rng() * 0.3 });
   }
   s.events.push('propbreak');
+}
+
+// Банка светлячков: where firefly `i` is now. They circle the hero, odd and even ones at different speeds so the swarm
+// crosses itself, each swinging in and out between the two radii (the ring flattened like the ground)
+function flyPos(s, i) {
+  const F = CONFIG.props.flies, h = s.hero, a = s.fliesA * (i % 2 ? 1 : 1.3) + i / F.n * Math.PI * 2;
+  const rr = F.r[0] + (F.r[1] - F.r[0]) * (0.5 + 0.5 * Math.sin(s.fliesA * 1.7 + i * 1.3));
+  return [h.x + Math.cos(a) * rr, h.y - 4 + Math.sin(a) * rr * 0.8];
+}
+// each rested firefly stings the first foe within its reach (not a lantern, not a sleeping Фонарь-обманка); out of the
+// weapons' damage report, like the omens
+function fliesSystem(s, dt) {
+  const F = CONFIG.props.flies, src = s.dmgSrc;
+  s.fliesA += dt * F.spin;
+  s.dmgSrc = null;
+  for (let i = 0; i < F.n; i++) {
+    if ((s.fliesCd[i] = (s.fliesCd[i] || 0) - dt) > 0) continue;
+    const [x, y] = flyPos(s, i);
+    let hit = null;
+    forEnemiesNear(s, x, y, F.reach, e => { if (!hit && !e.prop && !e.sleep) hit = e; });
+    if (!hit) continue;
+    s.fliesCd[i] = F.hit; s.flyStings++;
+    const d = Math.hypot(hit.x - x, hit.y - y) || 1;
+    damageEnemy(s, hit, F.dmg, (hit.x - x) / d, (hit.y - y) / d, 0);
+    addFx(s, { type: 'spark', x, y, vx: (hit.x - x) / d * 40, vy: (hit.y - y) / d * 40 - 10, c: '#f2ffb0', t: 0, life: 0.25 });
+  }
+  s.dmgSrc = src;
+  if ((s.fliesT = Math.max(0, s.fliesT - dt)) === 0) s.events.push('fliesend');
 }
 
 // Громовой свиток: lightning on every non-boss enemy on screen
@@ -3599,7 +3633,7 @@ function loadRun(json) {
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
-  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;

@@ -66,10 +66,13 @@ const CONFIG = {
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 30], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['drum', 8]],
+           drops: [['coin', 24], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['drum', 8], ['flies', 6]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
+           // Банка светлячков: for `t` s `n` fireflies circle the hero `r` away (each swinging in and out), and each stings a foe
+           // within `reach` of it for `dmg` (might and crits count), then rests `hit` s; at night each is a small light
+           flies: { t: 15, n: 8, r: [16, 32], spin: 1.6, dmg: 10, hit: 0.5, reach: 6 },
            mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the

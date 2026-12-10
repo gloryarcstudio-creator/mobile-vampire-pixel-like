@@ -3312,6 +3312,20 @@ function mkDrum() {
   PF.px(p, 2, 1, R.wood[4]); PF.px(p, 13, 1, R.wood[4]); PF.px(p, 3, 10, R.red[3]);
   return PF.outline(p);
 }
+// Банка светлячков: a stoppered glass jar, dark inside, with fireflies glowing yellow-green that move between the two frames
+function mkFlies(f) {
+  const p = PF.create(13, 16);
+  PF.box(p, 1.5, 5, 10, 10.5, ['#122418', '#1c3a24', '#26502e'], { r: 2.2, rim: false });
+  PF.box(p, 2.5, 3.6, 8, 2, R.glass, { r: 0.5, rim: false });   // the neck
+  PF.box(p, 3, 0.8, 7, 3.2, R.wood, { r: 0.8 });                  // the cork
+  PF.line(p, 2.5, 7, 2.5, 13, R.glass[2]); PF.px(p, 2.5, 6.4, R.glass[3]); PF.px(p, 3.5, 14.4, R.glass[1]);   // light on the glass
+  PF.line(p, 10.5, 7, 10.5, 12, R.glass[1]);
+  for (const [x, y] of f ? [[5, 8], [8, 11], [6, 13], [8.5, 7.5]] : [[7, 8.5], [5, 11.5], [8.5, 13], [5.5, 7]]) {
+    PF.px(p, x - 1, y, '#6f9a3a'); PF.px(p, x + 1, y, '#6f9a3a'); PF.px(p, x, y - 1, '#6f9a3a'); PF.px(p, x, y + 1, '#6f9a3a');
+    PF.px(p, x, y, '#f4ffa8');
+  }
+  return PF.outline(p);
+}
 // Ледяная печать: a frozen seal with a snowflake
 function mkFreeze() {
   const p = PF.create(14, 14);
@@ -3502,6 +3516,7 @@ const SPRITES = {
   sickleBig:{ n: 1, make: mkSickleBig },
   freeze:   { n: 1, make: mkFreeze },
   drum:     { n: 1, make: mkDrum },
+  flies:    { n: 2, make: mkFlies },
 };
 // Знамения: each omen is a round piece of night sky in a thin gold rim, with its sign on it
 const OMEN_SKY = ['#120c2c', '#1f1648', '#2e2266', '#43338c'];

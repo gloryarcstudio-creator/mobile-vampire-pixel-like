@@ -1619,12 +1619,26 @@ const META = {
       for (let i = 0; i < 60 * 9 && !end; i++) { step(1); if (g.events.includes('drumend')) end = g.t; g.events.length = 0; }
       return { got, t0: +t0.toFixed(2), cd: +cd.toFixed(2), again: +again.toFixed(2), end: +end.toFixed(1) };
     };
-    const g = createGame(3, {}), h = g.hero; g.rng = () => 0.95; propFind(g, h.x + 90, h.y);
+    const g = createGame(3, {}), h = g.hero; g.rng = () => 0.9; propFind(g, h.x + 90, h.y);
     return { on: run(true), off: run(false), lantern: g.pickups.map(p => p.kind).join(), sprite: window.__sr.renderer.sprite('drum', 0).width };
   });
   check('Боевой барабан из фонаря: 8 секунд оружие в полтора раза быстрее, новый барабан не копится, а начинает счёт заново',
     drum.on.got && drum.on.t0 > 7.9 && Math.abs(drum.on.cd - 3.5) < 0.03 && Math.abs(drum.off.cd - 4) < 0.03 && drum.on.again > 7.9 && drum.on.again <= 8
       && drum.on.end > 8.9 && drum.on.end < 9.2 && !drum.off.got && !drum.off.end && drum.lantern === 'drum' && drum.sprite > 10, JSON.stringify(drum));
+  // Банка светлячков, a find in the lanterns: for 15 s eight fireflies circle the hero and sting the foes they pass (a troll
+  // 24 away is stung again and again, one 90 away never); the end is heard (own state, weapons off)
+  const flies = await game(() => {
+    const S = window.__sr, g = createGame(4, {}), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+    const mk = dx => { const e = S.spawnEnemy(g, 'troll', h.x + dx, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6; return e; }, near = mk(24), far = mk(90);
+    g.pickups.push({ kind: 'flies', x: h.x, y: h.y });
+    let got = 0, end = 0;
+    for (let i = 0; i < 60 * 17; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (g.events.includes('flies')) got++; if (!end && g.events.includes('fliesend')) end = g.t; g.events.length = 0; }
+    const lg = createGame(3, {}); lg.rng = () => 0.97; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    return { got, end: +end.toFixed(1), stings: g.flyStings, near: Math.round(1e6 - near.hp), far: Math.round(1e6 - far.hp), lantern: lg.pickups.map(p => p.kind).join(), sprite: S.renderer.sprite('flies', 1).width };
+  });
+  check('Банка светлячков из фонаря: 15 секунд светлячки кружат и жалят врагов рядом, дальних не трогают',
+    flies.got === 1 && flies.end >= 14.9 && flies.end <= 15.2 && flies.stings > 50 && flies.near > 500 && flies.far === 0 && flies.lantern === 'flies' && flies.sprite > 10, JSON.stringify(flies));
 
   // Зарница, the ninth omen: each new level strikes every foe round the hero, bolts run to the nearest, and the hero heals 5
   const gl = await game(() => {

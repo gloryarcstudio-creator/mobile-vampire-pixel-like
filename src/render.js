@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -937,6 +937,7 @@ function createRenderer(canvas) {
       if (p.kind === 'scroll') glow(px, py, 18, 'rgba(150,200,255,A)', 0.4 + Math.sin(s.t * 7) * 0.15);
       if (p.kind === 'freeze') glow(px, py, 18, 'rgba(190,235,255,A)', 0.45 + Math.sin(s.t * 4) * 0.15);
       if (p.kind === 'drum') glow(px, py, 18, 'rgba(255,150,70,A)', 0.3 + Math.pow(1 - (s.t % DRUM_BEAT) / DRUM_BEAT, 2) * 0.3);
+      if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
         const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
         l.globalCompositeOperation = 'lighter';
@@ -950,7 +951,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, 12);
-      spr(p.kind, 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
+      spr(p.kind, p.kind === 'flies' ? Math.floor(s.t * 3) % 2 : 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -2258,6 +2259,7 @@ function createRenderer(canvas) {
         }
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
         for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
         for (const e of s.enemies) {
           const ed = ENEMIES[e.type];
@@ -2342,6 +2344,15 @@ function createRenderer(canvas) {
       for (let k = 1; k <= 3; k++) {
         l.fillStyle = `rgba(255,90,140,${0.5 - k * 0.13})`;
         l.fillRect(Math.round(X(z.x - z.vx * 0.04 * k)) - 1, Math.round(Y(z.y - z.vy * 0.04 * k)) - 1, 3 - (k > 1), 3 - (k > 1));
+      }
+    }
+    if (s.fliesT > 0) {   // Банка светлячков: soft yellow-green glows circling the hero, each blinking on its own beat
+      const F = CONFIG.props.flies, fade = Math.min(1, s.fliesT / 1.5);
+      for (let i = 0; i < F.n; i++) {
+        const [x, y] = flyPos(s, i), fx = Math.round(X(x)), fy = Math.round(Y(y)), b = 0.55 + 0.45 * Math.sin(s.t * 7 + i * 2.1);
+        glow(fx, fy, 9, 'rgba(210,255,110,A)', 0.7 * b * fade);
+        l.fillStyle = `rgba(200,255,110,${(0.35 * b * fade).toFixed(3)})`; l.fillRect(fx - 2, fy - 1, 4, 2); l.fillRect(fx - 1, fy - 2, 2, 4);
+        l.fillStyle = `rgba(250,255,215,${((0.6 + 0.4 * b) * fade).toFixed(3)})`; l.fillRect(fx - 1, fy - 1, 2, 2);
       }
     }
     l.globalCompositeOperation = 'source-over';
