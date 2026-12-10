@@ -79,7 +79,13 @@ const META = {
   const lost = Object.keys(META).filter(k => k !== 'gold' && k !== 'levels' && JSON.stringify(saved[k]) !== JSON.stringify(META[k]));
   check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
   check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
-  check('в Святилище есть размер атак, перезарядка и длительность', await game(() => ['reach', 'tempo', 'resin'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 15));
+  check('в Святилище есть размер атак, перезарядка, длительность и подкова', await game(() => ['reach', 'tempo', 'resin', 'horseshoe'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 16));
+  // Подкова: each level of it is +10% to the chance of a fourth card on a level-up (own states: a roll of 0.25 is under 30%, not under 0%)
+  const shoe = await game(() => {
+    const S = window.__sr, n = (lv, r) => { const g = createGame(4, { meta: lv ? { horseshoe: lv } : {} }); g.pendingLevels = 1; g.rng = () => r; return { luck: +g.stats.luck.toFixed(2), cards: S.currentOffer(g).length }; };
+    return { none: n(0, 0.25), three: n(3, 0.25), miss: n(3, 0.35) };
+  });
+  check('Подкова в Святилище: +10% за уровень к шансу четвёртой карточки', shoe.none.luck === 0 && shoe.none.cards === 3 && shoe.three.luck === 0.3 && shoe.three.cards === 4 && shoe.miss.cards === 3, JSON.stringify(shoe));
   // a purchase low in the list: the list stays where it was scrolled, the row flashes, its new pip pops, the purse jumps
   const metaRaw = await game(() => localStorage.getItem('sr_meta'));   // put back afterwards: the extra purchase must not change later checks
   const buyLow = await game(async () => {
@@ -2338,11 +2344,12 @@ const META = {
     const setup = { split: await cols('.split'), maps: await cols('.split .maps'), h: await wp.evaluate(() => document.getElementById('panel').offsetHeight) };
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
     await wp.click('#shrineBtn'); await wp.waitForTimeout(250); setup.shrine = await cols('.slist');
+    setup.shrineFit = await wp.evaluate(() => { const l = document.querySelector('.slist'); return l.scrollHeight <= l.clientHeight + 1 && document.getElementById('panel').getBoundingClientRect().bottom <= innerHeight; });
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
     await wp.click('#setBtn'); await wp.waitForTimeout(250);
     setup.joy = await wp.evaluate(() => !!document.querySelector('[data-opt="joy"]')); setup.dash = await wp.evaluate(() => !!document.querySelector('[data-opt="dashLeft"]'));
-    check('на экране компьютера: «В бой» в две колонки и помещается, Святилище в три, без настроек джойстика',
-      setup.split === 2 && setup.maps === 4 && setup.h <= 720 && setup.shrine === 3 && !setup.joy && setup.dash, JSON.stringify(setup));
+    check('на экране компьютера: «В бой» в две колонки и помещается, Святилище в четыре без прокрутки, без настроек джойстика',
+      setup.split === 2 && setup.maps === 4 && setup.h <= 720 && setup.shrine === 4 && setup.shrineFit && !setup.joy && setup.dash, JSON.stringify(setup));
     // and the results of a run sit in two columns, «Ещё раз» on screen without scrolling
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
     await wp.click('#startBtn'); await wp.waitForTimeout(250);

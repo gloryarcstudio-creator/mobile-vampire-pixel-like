@@ -975,7 +975,7 @@ function showShrine(back) {
     <h2>Святилище</h2>
     <p class="sub">Постоянные улучшения для всех будущих забегов</p>
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
-    <div class="slist">${rows}</div>
+    <div class="slist shrinelist">${rows}</div>
     <button class="btn" id="shrineBack">Готово</button>
   `, 'shrine');
   document.querySelectorAll('.buy').forEach(b => b.onclick = () => {

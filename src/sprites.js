@@ -1559,6 +1559,15 @@ const ICON_MAKERS = {
     PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
     PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
     PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
+  iHorseshoe: p => {   // Подкова (Святилище): an iron horseshoe opening upward, six nail holes, a gold glint of luck at its heel
+    PF.ellipse(p, 8, 9, 6.7, 6.2, R.steel.slice(1, 4), { bias: 0.45, contrast: 0.35, rim: false });
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if ((x + 0.5 - 8) ** 2 / 3.3 ** 2 + (y + 0.5 - 9.6) ** 2 / 3.5 ** 2 < 1) PF.px(p, x, y, null);   // the hollow (pixel centres, as PF draws)
+      if (y <= 6 && x >= 6 && x <= 9) PF.px(p, x, y, null);                                   // the open top between the arms
+    }
+    for (const [x, y] of [[2, 7], [2, 10], [4, 13], [13, 7], [13, 10], [11, 13]]) PF.px(p, x, y, R.steel[0]);   // nail holes
+    for (const [x, y] of [[3, 4], [12, 4]]) PF.px(p, x, y, R.steel[3]);   // the heels catch the light
+    PF.px(p, 14, 1, R.gold[3]); PF.px(p, 13, 1, R.gold[2]); PF.px(p, 15, 1, R.gold[2]); PF.px(p, 14, 0, R.gold[2]); PF.px(p, 14, 2, R.gold[2]); },
   iClover: p => {   // a four-leaf clover: four heart leaves on the diagonals, parted by seams, the stem down between the lower two
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {   // each leaf drawn in place, so all four take the light from the same side
       const X = v => 8 + sx * v, Y = v => 8 + sy * v;

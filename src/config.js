@@ -469,6 +469,7 @@ const SHRINE = {
   resin:   { name: 'Вековой янтарь',    icon: 'iAmber',  max: 3, stat: 'dur',     per: 0.05, text: '+5% к длительности: тернии, руны, идолы, звёзды', base: 30 },
   dice:    { name: 'Кости судьбы',      icon: 'iDice',   max: 3, stat: 'rerolls', per: 1,    text: '+1 переброс карточек за забег', base: 40 },
   oblivion: { name: 'Печать забвения',  icon: 'iSeal',   max: 3, stat: 'banishes', per: 1,   text: '+1 изгнание за забег',  base: 50 },
+  horseshoe: { name: 'Подкова',        icon: 'iHorseshoe', max: 3, stat: 'luck', per: 0.1, text: 'Шанс +10%, что на выборе выпадет четвёртая карточка', base: 60 },
   revive:  { name: 'Второе дыхание',    icon: 'iAnkh',   max: 1, stat: 'revives', per: 1,    text: 'Один раз за забег встаёшь с половиной здоровья', base: 150 },
 };
 const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));

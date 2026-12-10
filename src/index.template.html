@@ -413,6 +413,8 @@ h2.dead{color:var(--red)}
   .split .maps{grid-template-columns:repeat(3,minmax(0,1fr))}.split .mcard:last-child:nth-child(odd){grid-column:auto;width:auto}
   .split .hlist{grid-template-columns:1fr;max-height:calc(100vh - 232px)}}
 @media (min-width:1100px) and (orientation:landscape){.panel.shrine{width:min(1040px,100%)}.slist{grid-template-columns:1fr 1fr 1fr}
+  /* the Святилище itself in four columns on a wider panel: sixteen upgrades in four full rows, no scrolling at 720 px */
+  .panel.shrine:has(.shrinelist){width:min(1240px,100%)}.slist.shrinelist{grid-template-columns:repeat(4,minmax(0,1fr))}
   .bgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.crecs.heroes{grid-template-columns:repeat(8,minmax(0,1fr))}
   .split .maps{grid-template-columns:repeat(4,minmax(0,1fr))}.split .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
   .crecs{grid-template-columns:repeat(7,minmax(0,1fr))}.slist.chron{grid-template-columns:1fr 1fr}.cempty{grid-column:1/-1}
