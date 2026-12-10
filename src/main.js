@@ -1114,11 +1114,11 @@ function startGame(o) {
 // so it stays pixel art. The chest rattles, light leaks from under the lid, then the lid flies open: a flash,
 // turning rays, a spray of coins and sparks. From an evolution chest the reborn weapon rises in violet light.
 // `done` is called once the scene has played (about a second) or when the player taps it.
-function chestScene(evoIcon, done) {
+function chestScene(evoIcon, done, big = false) {   // `big`: Сундук стража, a bigger chest and more gold flying
   const cv = $('chestCv'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
   c.imageSmoothingEnabled = false;
   const OPEN = 0.55, END = 1.25, cx = W / 2, cy = H - 30;
-  const closed = renderer.sprite('chest'), open = renderer.sprite('chestOpen'), item = evoIcon ? renderer.sprite(evoIcon) : null;
+  const closed = renderer.sprite(big ? 'chestBig' : 'chest'), open = renderer.sprite(big ? 'chestBigOpen' : 'chestOpen'), item = evoIcon ? renderer.sprite(evoIcon) : null;
   const ray = evoIcon ? ['169,121,255', '255,213,74'] : ['255,213,74', '255,240,190'];
   const bits = [];
   let t0 = performance.now(), opened = false, over = false;
@@ -1128,7 +1128,7 @@ function chestScene(evoIcon, done) {
   function burst() {
     opened = true;
     sfx.play(evoIcon ? 'evoopen' : 'chestopen');
-    const coins = evoIcon ? 6 : 11;
+    const coins = evoIcon ? 6 : big ? 18 : 11;
     for (let i = 0; i < coins; i++) bits.push({ coin: true, x: cx, y: cy - 6, vx: (Math.random() - 0.5) * 90, vy: -70 - Math.random() * 55, f: Math.random() * 4, t: 0 });
     for (let i = 0; i < 26; i++) {
       const a = Math.random() * Math.PI * 2, v = 25 + Math.random() * 60;
@@ -1255,18 +1255,20 @@ function showShop() {
 
 function showChoice(fresh = !game.offer) {   // a reload shows the same cards again without the opening scene
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
+  const ck = isChest ? chestTurn(game) : null, big = ck === 'big', more = ck === 'more';   // Сундук стража: two rewards, one scene
   const choices = currentOffer(game);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
   persistRun();
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
   const beyond = choices.some(c => c.kind === 'boon') && !choices.some(c => c.kind === 'weapon' || c.kind === 'passive');   // Сверх предела
-  const sub = isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
-  const opening = isChest && fresh;
+  const sub = isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары'
+    : more ? 'Вторая награда из сундука стража' : big ? 'В сундуке стража две награды. Выбери первую' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
+  const opening = isChest && fresh && !more;
   mode = 'choice';
   input.reset();
   openPanel(`
-    <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
+    <h2>${isEvo ? 'Эволюция!' : big || more ? 'Сундук стража!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
     <p class="sub" id="choiceSub">${sub}</p>
     ${opening ? '<div class="chestfx" id="chestFx"><canvas id="chestCv" width="120" height="84"></canvas><b id="chestGold"></b></div>' : ''}
     <div class="cards${opening ? ' wait' : ''}" id="cards"></div>
@@ -1329,7 +1331,7 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
     $('chestFx').classList.add('done');
     $('cards').classList.remove('wait');
     draw(300, true);
-  });
+  }, big);
 }
 
 // Знамения: of three omens the hero keeps one to the end of the run

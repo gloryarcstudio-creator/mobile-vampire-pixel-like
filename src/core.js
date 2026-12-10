@@ -44,7 +44,7 @@ function createGame(seed, opts = {}) {
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
-    kills: 0, pendingLevels: 0, pendingChests: 0, bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
+    kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
@@ -2029,7 +2029,7 @@ function killEnemy(s, e) {
   if (e.boss || e.elite) s.pickups.push({ kind: 'coin', x: e.x + 8, y: e.y + 4, v: e.boss ? G.boss : G.elite });
   else if (s.rng() < G.coinChance) s.pickups.push({ kind: 'coin', x: e.x + 3, y: e.y, v: G.coinMin + Math.floor(s.rng() * (G.coinMax - G.coinMin + 1)) });
   if (e.boss || e.elite) {
-    s.pickups.push({ kind: 'chest', x: e.x, y: e.y });
+    s.pickups.push(e.boss ? { kind: 'chest', big: true, x: e.x, y: e.y } : { kind: 'chest', x: e.x, y: e.y });   // a guardian's is the big one
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
     if (e.boss) { s.bossKills++; markRun(s, 'down'); }
   } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
@@ -2953,8 +2953,11 @@ function pickupSystem(s, dt) {
       s.pickups.splice(i, 1);
       if (p.kind === 'potion') { h.hp = Math.min(h.maxHp, h.hp + 30); s.events.push('heal'); }
       if (p.kind === 'chest') {
-        s.pendingChests++; s.events.push('chest');
-        const [a, b] = CONFIG.gold.chest, had = s.gold;
+        const B = p.big ? CONFIG.guardChest : null, n = B ? B.picks : 1;
+        chestTurn(s);   // drop what the queue still holds of chests taken elsewhere
+        s.chestQ.push(B ? 'big' : 'plain'); for (let k = 1; k < n; k++) s.chestQ.push('more');
+        s.pendingChests += n; s.events.push('chest'); if (B) s.events.push('bigchest');
+        const [a, b] = B ? B.gold : CONFIG.gold.chest, had = s.gold;
         addGold(s, a + Math.floor(s.rng() * (b - a + 1)));
         s.chestGold = s.gold - had;   // shown when the chest is opened
       }
@@ -3486,6 +3489,13 @@ const offerSize = s => s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3;
 // ---------- the cards on screen: Переброс and Изгнание ----------
 // The cards of a level-up or chest stay in s.offer until one is taken, so a reload shows the same ones.
 const isChestTurn = s => s.pendingChests > 0 && s.pendingLevels === 0;
+// what the chest now being opened is: 'big' (a guardian's, its first reward), 'more' (the same chest's next one, no
+// scene) or 'plain'. s.chestQ holds one entry per pending chest reward; whatever took chests off without it is trimmed
+function chestTurn(s) {
+  if (!Array.isArray(s.chestQ)) s.chestQ = [];
+  if (s.chestQ.length > s.pendingChests) s.chestQ.splice(0, s.chestQ.length - s.pendingChests);
+  return s.chestQ.length === s.pendingChests ? s.chestQ[0] || 'plain' : 'plain';
+}
 function currentOffer(s) {
   if (!s.offer) { const n = offerSize(s); s.offer = isChestTurn(s) ? getChestChoices(s, n) : getUpgradeChoices(s, n); }
   return s.offer;
@@ -3509,7 +3519,7 @@ function takeOffer(s, i) {
   if (!c) return false;
   applyUpgrade(s, c);
   s.offer = null;
-  if (s.pendingLevels > 0) s.pendingLevels--; else if (s.pendingChests > 0) s.pendingChests--;
+  if (s.pendingLevels > 0) s.pendingLevels--; else if (s.pendingChests > 0) { chestTurn(s); s.pendingChests--; s.chestQ.shift(); }
   return true;
 }
 // a fresh set of cards, other than the ones just shown while the pool allows it
@@ -3672,6 +3682,7 @@ function loadRun(json) {
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
+  if (!Array.isArray(s.chestQ)) s.chestQ = [];
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);

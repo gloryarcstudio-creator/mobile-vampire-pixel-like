@@ -984,7 +984,12 @@ function createRenderer(canvas) {
         l.fillStyle = '#ff9db4'; l.fillRect(cx - 1, cy, 3, 1); l.fillRect(cx, cy - 1, 1, 3);
         l.globalAlpha = 1;
       }
-      if (p.kind === 'chest') glow(px, py, 22, 'rgba(255,210,90,A)', 0.35 + Math.sin(s.t * 4) * 0.1);
+      if (p.kind === 'chest') glow(px, py, p.big ? 30 : 22, 'rgba(255,210,90,A)', (p.big ? 0.45 : 0.35) + Math.sin(s.t * 4) * 0.1);
+      if (p.big) {   // Сундук стража: a slow green pulse from the rune on its lock, and a ring of gold motes going round it
+        glow(px, py - 1, 16, 'rgba(110,255,140,A)', 0.18 + Math.sin(s.t * 2.5) * 0.08);
+        l.fillStyle = '#ffe48a';
+        for (let i = 0; i < 5; i++) { const a = s.t * 1.4 + i * 1.2566, rr = 17; l.fillRect(Math.round(px + Math.cos(a) * rr), Math.round(py + 2 + Math.sin(a) * rr * 0.45), 1, 1); }
+      }
       if (p.kind === 'magnet') glow(px, py, 18, 'rgba(120,190,255,A)', 0.4 + Math.sin(s.t * 5) * 0.15);
       if (p.kind === 'scroll') glow(px, py, 18, 'rgba(150,200,255,A)', 0.4 + Math.sin(s.t * 7) * 0.15);
       if (p.kind === 'freeze') glow(px, py, 18, 'rgba(190,235,255,A)', 0.45 + Math.sin(s.t * 4) * 0.15);
@@ -1002,8 +1007,8 @@ function createRenderer(canvas) {
         continue;
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
-      shadow(px, py + 8, 12);
-      spr(p.kind, p.kind === 'flies' ? Math.floor(s.t * 3) % 2 : 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
+      shadow(px, py + 8, p.big ? 15 : 12);
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' ? Math.floor(s.t * 3) % 2 : 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end

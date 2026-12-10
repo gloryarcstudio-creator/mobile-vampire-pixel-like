@@ -459,6 +459,31 @@ const META = {
   check('алтарь: обет исполнен, сундук открылся сценой, потом карточки', await game(() => window.__sr.game.vowsKept === 1 && !window.__sr.game.vow && document.querySelectorAll('.card').length > 0) && scene && !early,
     JSON.stringify({ scene, early }));
   await p.tap('.card[data-i="0"]'); await wait(300);
+  // Сундук стража: a guardian leaves the big chest (an elite the plain one); it holds two rewards: the scene plays once,
+  // then the cards, and right after the first pick the second set with no scene
+  const bigSim = await game(() => {
+    const S = window.__sr, g = createGame(4, {}), h = g.hero; g.spawnAcc = -1e9; g.propT = g.starT = 1e9; g.xpNext = 1e9;
+    const b = S.spawnEnemy(g, 'golem', h.x + 10, h.y); b.dead = true; S.killEnemy(g, b);
+    const big = g.pickups.find(c => c.kind === 'chest'), gold0 = g.gold, ev = [];
+    const coins = g.pickups.filter(c => c.kind === 'coin').reduce((n, c) => n + c.v, 0);
+    for (let i = 0; i < 90; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(e => /chest/.test(e))); g.events.length = 0; }
+    const out = { big: !!(big && big.big), pend: g.pendingChests, q: g.chestQ.join(), ev: ev.join(), chestGold: g.gold - gold0 - coins };
+    const e = S.spawnEnemy(g, 'troll', h.x - 10, h.y); e.elite = true; e.dead = true; S.killEnemy(g, e);
+    out.elite = g.pickups.filter(c => c.kind === 'chest').map(c => !!c.big).join();
+    return out;
+  });
+  await game(() => { const g = window.__sr.game, h = g.hero; g.pickups.push({ kind: 'chest', big: true, x: h.x, y: h.y }); });
+  const bigScene = await p.waitForSelector('#chestFx', { timeout: 3000 }).then(() => true, () => false);
+  await p.waitForSelector('.card', { timeout: 4000 }).catch(() => {});
+  const big1 = await game(() => ({ h2: document.querySelector('#panel h2').textContent, sub: document.getElementById('choiceSub').textContent, cards: document.querySelectorAll('.card').length, pend: window.__sr.game.pendingChests }));
+  await p.tap('.card[data-i="0"]'); await wait(700);
+  const big2 = await game(() => ({ sub: (document.getElementById('choiceSub') || {}).textContent || '', scene: !!document.getElementById('chestFx'), cards: document.querySelectorAll('.card').length, pend: window.__sr.game.pendingChests }));
+  if (big2.cards) { await p.tap('.card[data-i="0"]'); await wait(300); }
+  const big3 = await game(() => ({ pend: window.__sr.game.pendingChests, open: !!document.querySelector('.card') }));
+  check('сундук стража: большой, две награды подряд, сцена одна, золота больше; у элиты обычный',
+    bigSim.big && bigSim.pend === 2 && bigSim.q === 'big,more' && bigSim.ev === 'chest,bigchest' && bigSim.chestGold >= 30 && bigSim.chestGold <= 50 && bigSim.elite === 'false'
+      && bigScene && big1.h2 === 'Сундук стража!' && /две награды/.test(big1.sub) && big1.cards >= 3 && big1.pend === 2
+      && /Вторая награда/.test(big2.sub) && !big2.scene && big2.cards >= 3 && big2.pend === 1 && big3.pend === 0 && !big3.open, JSON.stringify({ bigSim, bigScene, big1, big2, big3 }));
 
   // an elite comes with a gift, and the banner names it
   const giftsBefore = await game(() => { const g = window.__sr.game; g.nextElite = g.t; return JSON.stringify(window.__sr.meta.gifts); });

@@ -1270,6 +1270,37 @@ function mkChestOpen() {
   return PF.outline(p);
 }
 
+// Сундук стража: a broader chest of dark oak bound in iron, gold corner caps, studs on the bands, a heavy gold lock
+// with a green guardian's rune glowing on it
+function mkChestBig() {
+  const p = PF.create(24, 18), oak = ['#1a0e08', '#3a2010', '#5c3418', '#82512a', '#a8723c'];
+  PF.box(p, 1, 7, 22, 10, oak, { r: 1 });
+  PF.box(p, 1, 1, 22, 7, oak, { r: 3 });
+  PF.line(p, 2, 8, 22, 8, oak[0]);
+  for (const x of [4, 12, 20]) { PF.box(p, x - 1.2, 1, 2.6, 16, R.steel, { r: 0.5 }); for (const y of [3, 11, 15]) PF.px(p, x, y, R.steel[4]); }
+  for (const [x, y] of [[1.5, 14.5], [21.5, 14.5], [1.5, 2.5], [21.5, 2.5]]) PF.box(p, x - 1, y - 1.5, 2.5, 3, R.gold, { r: 0.6 });
+  PF.line(p, 2, 12.5, 22, 12.5, oak[1]);
+  PF.box(p, 9.5, 5.5, 5, 6, R.gold, { r: 1 });
+  PF.px(p, 12, 8, '#7cff8a'); PF.px(p, 12, 9, '#2fbb4c'); PF.px(p, 11, 8, '#2fbb4c'); PF.px(p, 13, 8, '#2fbb4c'); PF.px(p, 12, 7, '#2fbb4c');
+  PF.px(p, 10, 6, R.gold[3]);
+  return PF.outline(p);
+}
+function mkChestBigOpen() {
+  const p = PF.create(24, 22), oak = ['#1a0e08', '#3a2010', '#5c3418', '#82512a', '#a8723c'];
+  PF.box(p, 1.5, 1, 21, 7, oak.slice(0, 3), { r: 2 });   // the lid, seen from below
+  PF.line(p, 3, 6.5, 21, 6.5, oak[0]);
+  for (const x of [4, 12, 20]) PF.box(p, x - 1.2, 1, 2.6, 7, R.steel.slice(0, 3), { r: 0.5 });
+  PF.box(p, 1, 10, 22, 11, oak, { r: 1 });   // the body
+  PF.ellipse(p, 12, 10.4, 9.4, 3.4, R.gold, { bias: 0.45 });   // a heap of gold over the brim
+  for (const [x, y] of [[6, 9], [9, 8], [14, 8], [17, 10], [11, 10], [7, 11], [15, 11]]) PF.px(p, x, y, R.gold[3]);
+  PF.px(p, 12, 7, '#ffffff'); PF.px(p, 16, 9, R.gold[0]); PF.px(p, 8, 10, R.gold[1]);
+  for (const x of [4, 12, 20]) { PF.box(p, x - 1.2, 11, 2.6, 10, R.steel, { r: 0.5 }); PF.px(p, x, 18, R.steel[4]); }
+  for (const x of [1.5, 21.5]) PF.box(p, x - 1, 17, 2.5, 3, R.gold, { r: 0.6 });
+  PF.line(p, 2, 16, 22, 16, oak[1]);
+  PF.box(p, 9.5, 13, 5, 5, R.gold, { r: 1 }); PF.px(p, 12, 15, '#2fbb4c'); PF.px(p, 12, 14.5, '#7cff8a');
+  return PF.outline(p);
+}
+
 function mkCompass() {
   const p = PF.create(14, 14);
   PF.ellipse(p, 7, 7, 6.2, 6.2, R.gold);
@@ -3442,6 +3473,8 @@ const SPRITES = {
   starshard:{ n: 1, make: mkStarShard },
   chest:    { n: 1, make: mkChest },
   chestOpen:{ n: 1, make: mkChestOpen },
+  chestBig: { n: 1, make: mkChestBig },
+  chestBigOpen: { n: 1, make: mkChestBigOpen },
   magnet:   { n: 1, make: mkCompass },
   coin:     { n: 4, make: mkCoin },
   bolt:     { n: 1, make: mkBolt },
