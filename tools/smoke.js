@@ -1460,11 +1460,19 @@ const META = {
       }
       return { id: g.weapons[0].id, throws, hops, struck: foes.filter(e => e.hp < e.maxHp).length, dmg: Math.round(foes.reduce((n, e) => n + e.maxHp - e.hp, 0)) };
     };
-    return { a: run(false), b: run(true), icon: window.__sr.renderer.iconURL('iSling').length + window.__sr.renderer.iconURL('iLucky').length };
+    // Пастушка starts with the sling, and her stones hop twice more (4 hops on the first level instead of 2)
+    const sh = createGame(4, { hero: 'shepherd' }), hh = sh.hero;
+    sh.spawnAcc = -1e9; sh.propT = 1e9; sh.starT = 1e9; sh.stats.crit = -1;
+    for (let i = 0; i < 10; i++) { const e = S.spawnEnemy(sh, 'troll', hh.x + 30 + i * 14, hh.y + (i % 2) * 10); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; }
+    let shHops = 0;
+    for (let i = 0; i < 50; i++) { S.stepGame(sh, 1 / 60, { x: 0, y: 0 }); shHops += sh.events.filter(v => v === 'ricochet').length; sh.events.length = 0; }
+    const shep = { weapon: sh.weapons.map(w => w.id).join(), hops: shHops, frames: window.__sr.renderer.sprite('shepherd', 5).width, alt: window.__sr.renderer.sprite('shepherdAlt', 0).width };
+    return { a: run(false), b: run(true), shep, icon: window.__sr.renderer.iconURL('iSling').length + window.__sr.renderer.iconURL('iLucky').length };
   });
-  check('Праща: камень отскакивает к следующему врагу; «Счастливый камень»: два камня по восемь отскоков, удар крепнет',
+  check('Праща: камень отскакивает к следующему врагу; «Счастливый камень»: два камня по восемь отскоков, удар крепнет; Пастушка с пращой, у неё на 2 отскока больше',
     sling.a.id === 'sling' && sling.a.throws === 1 && sling.a.hops === 2 && sling.a.struck === 3 && sling.a.dmg === 42
-      && sling.b.id === 'lucky' && sling.b.throws === 1 && sling.b.hops === 16 && sling.b.struck >= 9 && sling.b.dmg > 900 && sling.b.dmg < 1100 && sling.icon > 400,
+      && sling.b.id === 'lucky' && sling.b.throws === 1 && sling.b.hops === 16 && sling.b.struck >= 9 && sling.b.dmg > 900 && sling.b.dmg < 1100 && sling.icon > 400
+      && sling.shep.weapon === 'sling' && sling.shep.hops === 4 && sling.shep.frames > 15 && sling.shep.alt > 15,
     JSON.stringify(sling));
 
   // Боевой барабан, a find in the lanterns: for 8 s every weapon's clock runs one and a half times as fast; a second drum

@@ -541,6 +541,52 @@ function mkPilgrim(f) {
   return PF.outline(p);
 }
 
+// Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
+// flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
+// and the pouch goes once round as she takes a step and back and forth when she stands
+const RUSSET = ['#2e100c', '#5c2416', '#8e3e20', '#bc6430', '#e0925a'];
+const FLEECE = ['#5c503e', '#a49678', '#d8ccb0', '#f4ecd8', '#ffffff'];
+const BRAID = ['#1e0e08', '#3e2212', '#62381c', '#8a5430'];
+function mkShepherd(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the long braid behind, swinging as she walks, a green ribbon at its end
+  PF.capsule(p, 8.2, 7 + b, 6.2 - flow * 0.6, 15.4 + b, 1.3, 1, BRAID);
+  PF.px(p, 6 - flow * 0.6, 16.4 + b, R.green[2]); PF.px(p, 5.4 - flow * 0.6, 16.8 + b, R.green[3]);
+  // the far arm low behind
+  PF.capsule(p, 8.4, 12.4 + b, 7.4 - flow * 0.3, 16 + b, 1.2, 1.1, RUSSET.slice(1, 4));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.6 + b, 1.1, 1.1, R.skin);
+  // legs in dark stockings, short boots
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.peat);
+  PF.capsule(p, 11.8, 19 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the russet dress to the knee, flaring as she walks, a light hem
+  PF.poly(p, [[8.2, 11 + b], [13.6, 11 + b], [14.2, 16 + b], [15 + flow * 0.4, 20.4 + b], [7 - flow * 0.4, 20.4 + b], [7.6, 16 + b]], RUSSET, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.4 - flow * 0.4, 20.2 + b, 14.6 + flow * 0.4, 20.2 + b, RUSSET[4]);
+  // the fleecy vest over it: cream wool, curls at its edge, open down the front
+  PF.poly(p, [[8, 10.6 + b], [13.8, 10.6 + b], [14.2, 15.6 + b], [7.6, 15.6 + b]], FLEECE.slice(0, 4), { bias: 0.5 });
+  for (const [x, y] of [[8, 15.8], [9.6, 16.2], [11.2, 15.8], [12.8, 16.2], [14, 15.6], [7.8, 13], [14.2, 12.6]]) PF.px(p, x, y + b, FLEECE[3]);
+  PF.line(p, 11.2, 11.2 + b, 11.2, 15.2 + b, FLEECE[1]);
+  PF.capsule(p, 13.8, 15.4 + b, 14.8, 17.8 + b, 0.9, 0.5, R.bone);   // a horn at the belt
+  // head: dark hair under a green kerchief knotted at the nape, a young face with a rosy cheek
+  PF.ellipse(p, 10.6, 6.8 + b, 4.2, 4.3, BRAID, { bias: 0.5 });
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.poly(p, [[6.6, 6.6 + b], [8.6, 2.6 + b], [12.6, 2 + b], [14.8, 4.4 + b], [14.6, 5.4 + b], [7.6, 7.2 + b]], R.green.slice(0, 4), { bias: 0.5 });
+  PF.poly(p, [[6.8, 6.4 + b], [4.6, 8.6 + b + flow * 0.3], [7, 8 + b]], R.green.slice(0, 3), { rim: false });   // the knot's tails
+  for (const [x, y] of [[9.4, 3.8], [12, 3.2], [10.8, 5.2], [13.6, 4.6]]) PF.px(p, x, y + b, '#ffe48a');
+  PF.px(p, 13.2, 7.4 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]); PF.px(p, 12.4, 8.8 + b, '#e8806e');
+  // the near arm up, whirling the sling over her head
+  const ax = walk ? -sw * 0.2 : 0, hx = 16.6 + ax, hy = 6.6 + b;
+  PF.capsule(p, 13.6, 12.2 + b, hx, hy + 1.4, 1.4, 1.2, RUSSET.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin);
+  const a = walk ? f / 4 * Math.PI * 2 : (f === 4 ? -0.6 : Math.PI + 0.6), sx = hx + Math.cos(a) * 3, sy = hy - 3.4 + Math.sin(a) * 1.4;
+  PF.line(p, hx, hy - 1, sx, sy, R.leather[3]);
+  PF.ellipse(p, sx, sy, 1.3, 1.1, R.leather);
+  PF.px(p, sx, sy - 0.6, R.stone[3]);
+  return PF.outline(p);
+}
+
 // Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
 // an auburn braid, a fang necklace, a little spirit flame over the open palm
 function mkTamer(f) {
@@ -3134,6 +3180,7 @@ const SPRITES = {
   cutter:   { n: 6, make: mkCutter },
   sculptor: { n: 6, make: mkSculptor },
   pilgrim:  { n: 6, make: mkPilgrim },
+  shepherd: { n: 6, make: mkShepherd },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },

@@ -2283,7 +2283,7 @@ function weaponSystem(s, dt) {
         s.events.push('rune');
         break;
       }
-      case 'sling': {   // Праща: a stone at each of the nearest foes (stoneStep hops it on from one to the next)
+      case 'sling': {   // Праща: a stone at each of the nearest foes (stoneStep hops it on from one to the next; Пастушка's hop twice more)
         w.cd -= dt;
         if (w.cd > 0) break;
         const targets = nearestEnemies(s, ws.count);
@@ -2292,7 +2292,7 @@ function weaponSystem(s, dt) {
         for (let i = 0; i < ws.count; i++) {
           const t = targets[i % targets.length], a = Math.atan2(t.y - h.y, t.x - h.x);
           s.projectiles.push({ kind: 'stone', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, speed: ws.speed, target: t,
-            dmg: ws.dmg, r: 2.5, life: 2, bounces: ws.bounces, hop: ws.hop * st.area, ramp: ws.ramp || 0, hit: new Set(), pierce: 1e9, kb: 30,
+            dmg: ws.dmg, r: 2.5, life: 2, bounces: ws.bounces + st.slingHops, hop: ws.hop * st.area, ramp: ws.ramp || 0, hit: new Set(), pierce: 1e9, kb: 30,
             lucky: !!WEAPONS[w.id].evolved, rot: 0 });
         }
         s.events.push('sling');
