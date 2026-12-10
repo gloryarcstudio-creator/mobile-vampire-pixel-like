@@ -48,6 +48,7 @@ function createGame(seed, opts = {}) {
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
+    wellsOpened: 0, abyssGems: 0,      // pools the Сумеречный омут opened; crystals the Бездна sent to the hero
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -2246,6 +2247,73 @@ function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blo
   s.events.push('gust');
 }
 
+// Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
+// the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
+const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24 };
+// where a pool opens: on a foe on screen within `range` of the hero with the most others within reach of it (the nearer
+// of two alike), not on a pool already open (`avoid`)
+function wellSpot(s, R, range, avoid) {
+  const h = s.hero, cand = [];
+  for (const e of s.enemies) {
+    if (e.dead || e.under || e.sleep || e.prop || !inSight(s, e)) continue;
+    const dx = e.x - h.x, dy = e.y - h.y;
+    if (dx * dx + dy * dy > range * range || avoid.some(p => Math.hypot(p.x - e.x, p.y - e.y) < R * 1.2)) continue;
+    cand.push(e);
+  }
+  const step = Math.max(1, Math.ceil(cand.length / WELL.picks));
+  let best = null, bn = -1, bd = 0;
+  for (let i = 0; i < cand.length; i += step) {
+    const e = cand[i], d = Math.hypot(e.x - h.x, e.y - h.y);
+    let n = 0;
+    forEnemiesNear(s, e.x, e.y, R * 0.8, o => { if (!o.prop && !o.sleep) n++; });
+    if (n > bn || (n === bn && d < bd)) { best = e; bn = n; bd = d; }
+  }
+  return best;
+}
+function wellAct(s, w, ws, dt) {
+  const st = s.stats;
+  if (!w.wells) w.wells = [];
+  for (let i = w.wells.length - 1; i >= 0; i--) {
+    const p = w.wells[i], k = Math.min(1, (p.t += dt) / WELL.open);
+    if (p.t >= p.life) {   // it closes: a burst on everyone in it
+      forEnemiesNear(s, p.x, p.y, p.R, e => {
+        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+        damageEnemy(s, e, ws.burst, dx / d, dy / d, WELL.kb);
+      });
+      if (ws.gems) for (const g of s.gems) if (!g.mag && Math.hypot(g.x - p.x, g.y - p.y) < p.R * 1.2) { g.mag = true; g.age = 0; s.abyssGems++; }   // Бездна
+      addFx(s, { type: 'wellburst', x: p.x, y: p.y, r: p.R, t: 0, life: 0.45, deep: !!ws.gems, seed: Math.floor(s.rng() * 1e6) });
+      s.events.push('wellburst');
+      w.wells.splice(i, 1);
+      continue;
+    }
+    forEnemiesNear(s, p.x, p.y, p.R, e => {   // the pull
+      if (e.prop || e.sleep || e.boss || ENEMIES[e.type].song) return;
+      const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy);
+      if (d < 1.5) return;
+      const v = ws.pull * k * (WELL.edge + (1 - WELL.edge) * Math.max(0, 1 - d / p.R)) * (e.elite ? WELL.elite : 1);
+      const m = Math.min(v * dt, d - 1);
+      e.x += dx / d * m; e.y += dy / d * m;
+    });
+    if ((p.tick -= dt) <= 0) {   // the sting, a scorch like the holy flame's: it adds to the number over the foe
+      p.tick += ws.tick;
+      s.softHit = true;
+      forEnemiesNear(s, p.x, p.y, p.R, e => damageEnemy(s, e, ws.dmg, 0, 0, 0));
+      s.softHit = false;
+    }
+  }
+  if ((w.cd -= dt) > 0) return;
+  const R = ws.r * st.area, n0 = w.wells.length;
+  for (let i = 0; i < ws.count; i++) {
+    const e = wellSpot(s, R, ws.range, w.wells);
+    if (!e) break;
+    w.wells.push({ x: e.x, y: e.y, R, t: 0, life: ws.life * st.dur, tick: ws.tick, spin: i % 2 ? -1 : 1 });
+  }
+  if (w.wells.length === n0) { w.cd = 0.2; return; }
+  w.cd = ws.cd * st.cd;
+  s.wellsOpened += w.wells.length - n0;
+  s.events.push('wellopen');
+}
+
 function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
@@ -2471,6 +2539,7 @@ function weaponSystem(s, dt) {
         break;
       }
       case 'gust': gustAct(s, w, ws, dt); break;
+      case 'well': wellAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -3647,7 +3716,8 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

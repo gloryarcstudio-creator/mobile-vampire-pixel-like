@@ -1042,6 +1042,23 @@ const WEAPONS = {
       { text: '+14 урона, порывы чаще', mod: { dmg: 14, cd: -0.4 } },
     ],
   },
+  // Сумеречный омут: every `cd` s `count` pools of dusk open on the ground where the foes stand thickest (on a foe within
+  // `range` of the hero and on screen, the one with the most others round it; never two on one spot). For `life` s each
+  // drags the foes within `r` toward its middle, `pull` at the middle and less toward the rim (guardians, the Lord and
+  // the stone heads stand fast), and stings them for `dmg` every `tick` s; then it closes with a burst of `burst` on
+  // everyone in it. It herds a crowd together for the other weapons to mow down
+  well: {
+    name: 'Сумеречный омут', icon: 'iWell', kind: 'well', max: 6,
+    desc: 'Там, где врагов гуще всего, открывается тёмный омут. Он стягивает врагов к середине и жалит, а потом схлопывается со взрывом.',
+    base: { dmg: 5, tick: 0.4, cd: 3.4, count: 1, r: 32, life: 2.6, pull: 70, burst: 30, range: 110 },
+    levels: [
+      { text: '+12 к взрыву', mod: { burst: 12 } },
+      { text: 'Омут шире', mod: { r: 6 } },
+      { text: 'Открывается чаще', mod: { cd: -0.8 } },
+      { text: '+1 омут', mod: { count: 1 } },
+      { text: '+18 к взрыву, жалит сильнее', mod: { burst: 18, dmg: 3 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1135,6 +1152,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Око бури', icon: 'iStormEye', kind: 'gust', from: 'gust', needs: 'feather', evolved: true, max: 1,
     desc: 'Вихрь рвётся от героя куда дальше и чаще, а каждый сдутый выстрел летит обратно во врагов.',
     base: { dmg: 60, cd: 1.3, r: 66, dur: 0.4, kb: 110, reflect: 40 },
+  },
+  // `gems`: as it closes, the crystals lying in it fly to the hero
+  abyss: {
+    name: 'Бездна', icon: 'iAbyss', kind: 'well', from: 'well', needs: 'magnet', evolved: true, max: 1,
+    desc: 'Два широких омута тянут сильнее, жалят чаще и взрываются втрое мощнее. Кристаллы из схлопнутого омута сами летят к герою.',
+    base: { dmg: 9, tick: 0.4, cd: 2.8, count: 2, r: 46, life: 3, pull: 70, burst: 90, range: 130, gems: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -3511,6 +3534,26 @@ const ICON_MAKERS = {
     PF.px(p, 7, 8, '#ffffff'); PF.px(p, 8, 8, R.ice[3]);
     for (const [x, y] of [[1, 3], [3, 1]]) PF.px(p, x, y, R.ice[3]);   // a gust trailing off
     for (const [x, y, c] of [[14, 2, R.red[3]], [15, 1, R.red[2]], [13, 4, R.red[2]], [15, 4, R.red[3]]]) PF.px(p, x, y, c); },   // the shot, in bits
+  iWell: p => {   // Сумеречный омут: a dark violet pool lying flat on the ground, arms of dusk winding into it, sparks of its burst over it
+    PF.ellipse(p, 8, 10.6, 7.4, 4.3, R.cape.slice(0, 3), { flat: 0.9, rim: false });
+    PF.ellipse(p, 8, 10.9, 4.9, 2.7, R.cape.slice(0, 2), { flat: 0.7, rim: false });
+    PF.ellipse(p, 8, 11, 2.3, 1.2, [R.void[0], R.void[1]], { flat: 0.2, rim: false });
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 16; i++) {   // two arms winding in toward the middle
+      const t = i / 15, a = k * Math.PI + t * Math.PI * 1.6 + 0.3, r = 6.6 - t * 5.2;
+      PF.px(p, Math.round(7.6 + Math.cos(a) * r), Math.round(10.8 + Math.sin(a) * r * 0.58), t < 0.35 ? R.arcane[3] : t < 0.75 ? R.arcane[2] : R.arcane[1]);
+    }
+    for (let x = 4; x <= 11; x++) PF.px(p, x, 6, R.arcane[x % 3 ? 2 : 3]);   // the rim, catching the light along its far side
+    for (const [x, y, c] of [[3, 3, R.arcane[2]], [8, 1, '#ffffff'], [8, 2, R.arcane[3]], [7, 2, R.arcane[2]], [9, 2, R.arcane[2]], [12, 3, R.arcane[3]]]) PF.px(p, x, y, c); },
+  iAbyss: p => {   // Бездна: a black pool ringed in magenta, stars deep in it, and a crystal flying up out of it to the hero
+    PF.ellipse(p, 8, 11, 7.2, 4, [R.void[0], R.void[1], '#2a0838'], { flat: 0.3, rim: false });
+    for (let i = 0; i < 40; i++) {   // the magenta rim, brighter along its far side
+      const a = i / 40 * Math.PI * 2, x = Math.round(8 + Math.cos(a) * 7), y = Math.round(11 + Math.sin(a) * 3.9);
+      PF.px(p, x, y, Math.sin(a) < -0.3 ? '#f3a6ff' : '#b23ad6');
+    }
+    for (const [x, y, c] of [[5, 11, '#ffffff'], [10, 12, '#f3d2ff'], [8, 13, '#ffffff'], [11, 10, '#c88aff'], [6, 13, '#c88aff']]) PF.px(p, x, y, c);   // stars far down
+    PF.poly(p, [[11.5, 0.5], [14.5, 3.2], [11.5, 6], [8.5, 3.2]], R.green.slice(1), { bias: 0.5, rim: false });   // the crystal
+    PF.px(p, 10.5, 2.5, '#ffffff');
+    for (const [x, y] of [[9, 7], [8, 8], [10, 8]]) PF.px(p, x, y, R.green[3]); },   // its trail out of the pool
   iStormEye: p => {   // Око бури: a dark storm swirling round a bright gold eye, a spark flung back out of it
     PF.ellipse(p, 7.5, 8, 7, 6.6, R.hood.slice(0, 3), { bias: 0.5, rim: false });
     for (let i = 0; i < 40; i++) {
@@ -5573,6 +5616,7 @@ function createGame(seed, opts = {}) {
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
+    wellsOpened: 0, abyssGems: 0,      // pools the Сумеречный омут opened; crystals the Бездна sent to the hero
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -7771,6 +7815,73 @@ function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blo
   s.events.push('gust');
 }
 
+// Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
+// the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
+const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24 };
+// where a pool opens: on a foe on screen within `range` of the hero with the most others within reach of it (the nearer
+// of two alike), not on a pool already open (`avoid`)
+function wellSpot(s, R, range, avoid) {
+  const h = s.hero, cand = [];
+  for (const e of s.enemies) {
+    if (e.dead || e.under || e.sleep || e.prop || !inSight(s, e)) continue;
+    const dx = e.x - h.x, dy = e.y - h.y;
+    if (dx * dx + dy * dy > range * range || avoid.some(p => Math.hypot(p.x - e.x, p.y - e.y) < R * 1.2)) continue;
+    cand.push(e);
+  }
+  const step = Math.max(1, Math.ceil(cand.length / WELL.picks));
+  let best = null, bn = -1, bd = 0;
+  for (let i = 0; i < cand.length; i += step) {
+    const e = cand[i], d = Math.hypot(e.x - h.x, e.y - h.y);
+    let n = 0;
+    forEnemiesNear(s, e.x, e.y, R * 0.8, o => { if (!o.prop && !o.sleep) n++; });
+    if (n > bn || (n === bn && d < bd)) { best = e; bn = n; bd = d; }
+  }
+  return best;
+}
+function wellAct(s, w, ws, dt) {
+  const st = s.stats;
+  if (!w.wells) w.wells = [];
+  for (let i = w.wells.length - 1; i >= 0; i--) {
+    const p = w.wells[i], k = Math.min(1, (p.t += dt) / WELL.open);
+    if (p.t >= p.life) {   // it closes: a burst on everyone in it
+      forEnemiesNear(s, p.x, p.y, p.R, e => {
+        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+        damageEnemy(s, e, ws.burst, dx / d, dy / d, WELL.kb);
+      });
+      if (ws.gems) for (const g of s.gems) if (!g.mag && Math.hypot(g.x - p.x, g.y - p.y) < p.R * 1.2) { g.mag = true; g.age = 0; s.abyssGems++; }   // Бездна
+      addFx(s, { type: 'wellburst', x: p.x, y: p.y, r: p.R, t: 0, life: 0.45, deep: !!ws.gems, seed: Math.floor(s.rng() * 1e6) });
+      s.events.push('wellburst');
+      w.wells.splice(i, 1);
+      continue;
+    }
+    forEnemiesNear(s, p.x, p.y, p.R, e => {   // the pull
+      if (e.prop || e.sleep || e.boss || ENEMIES[e.type].song) return;
+      const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy);
+      if (d < 1.5) return;
+      const v = ws.pull * k * (WELL.edge + (1 - WELL.edge) * Math.max(0, 1 - d / p.R)) * (e.elite ? WELL.elite : 1);
+      const m = Math.min(v * dt, d - 1);
+      e.x += dx / d * m; e.y += dy / d * m;
+    });
+    if ((p.tick -= dt) <= 0) {   // the sting, a scorch like the holy flame's: it adds to the number over the foe
+      p.tick += ws.tick;
+      s.softHit = true;
+      forEnemiesNear(s, p.x, p.y, p.R, e => damageEnemy(s, e, ws.dmg, 0, 0, 0));
+      s.softHit = false;
+    }
+  }
+  if ((w.cd -= dt) > 0) return;
+  const R = ws.r * st.area, n0 = w.wells.length;
+  for (let i = 0; i < ws.count; i++) {
+    const e = wellSpot(s, R, ws.range, w.wells);
+    if (!e) break;
+    w.wells.push({ x: e.x, y: e.y, R, t: 0, life: ws.life * st.dur, tick: ws.tick, spin: i % 2 ? -1 : 1 });
+  }
+  if (w.wells.length === n0) { w.cd = 0.2; return; }
+  w.cd = ws.cd * st.cd;
+  s.wellsOpened += w.wells.length - n0;
+  s.events.push('wellopen');
+}
+
 function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
@@ -7996,6 +8107,7 @@ function weaponSystem(s, dt) {
         break;
       }
       case 'gust': gustAct(s, w, ws, dt); break;
+      case 'well': wellAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -9172,7 +9284,8 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -10552,6 +10665,49 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Сумеречный омут: a dark pool opens on the ground, a pale violet rim round it; arms of dusk wind into its middle and
+    // motes spiral down them. In its last moments it shrinks a little and its rim flares: it is about to burst.
+    // The Бездна's pools are blacker, ringed in magenta, with stars glinting deep inside
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'well' && w.wells && !s.over) for (const p of w.wells) {
+      const cx = X(p.x), cy = Y(p.y) + 3, deep = !!w.st.gems;
+      const open = Math.min(1, p.t / WELL.open), left = p.life - p.t, end = left < 0.35 ? 1 - left / 0.35 : 0;
+      const R = Math.max(2, p.R * PPU * (1 - Math.pow(1 - open, 3)) * (1 - 0.15 * end)), ry = 0.62;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      const rim = deep ? [232, 110, 255] : [178, 130, 255];
+      for (let i = 0; i < 3; i++) {   // the pool, darker toward its middle
+        const r = R * (1 - i * 0.28);
+        l.fillStyle = deep ? `rgba(8,0,22,${0.34 + i * 0.16})` : `rgba(26,10,52,${0.26 + i * 0.13})`;
+        l.beginPath(); l.ellipse(cx, cy, r, r * ry, 0, 0, Math.PI * 2); l.fill();
+      }
+      l.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {   // arms of dusk winding in, turning the way the pool turns
+        const a0 = i / 3 * Math.PI * 2 + p.t * 2.6 * p.spin;
+        l.strokeStyle = `rgba(${rim},${0.5 * open})`;
+        l.beginPath();
+        for (let j = 0; j <= 10; j++) {
+          const q = j / 10, r = R * (0.95 - 0.8 * q), a = a0 + q * 2.2 * p.spin;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * ry;
+          j ? l.lineTo(x, y) : l.moveTo(x, y);
+        }
+        l.stroke();
+      }
+      for (let i = 0; i < 7; i++) {   // motes sinking down the arms
+        const q = (p.t * 0.9 + i / 7) % 1, a = i * 2.4 + q * 3 * p.spin + p.t * 1.5 * p.spin, r = R * (1 - q);
+        l.fillStyle = i % 3 ? `rgba(220,200,255,${(1 - q) * open})` : `rgba(255,255,255,${(1 - q) * open})`;
+        l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * ry), 1, 1);
+      }
+      if (deep) for (let i = 0; i < 5; i++) {   // the Бездна: stars far down in it
+        const tw = 0.5 + 0.5 * Math.sin(s.t * 5 + i * 1.9), a = i * 1.3 + 0.4, r = R * 0.3 * ((i * 0.37) % 1 + 0.2);
+        l.fillStyle = `rgba(255,240,255,${(0.3 + 0.7 * tw) * open})`;
+        l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * ry), 1, 1);
+      }
+      l.globalCompositeOperation = 'lighter';
+      glow(cx, cy, R * 0.9, `rgba(${rim},A)`, (0.1 + 0.35 * end) * open);
+      l.globalCompositeOperation = 'source-over';
+      l.strokeStyle = `rgba(${rim},${(0.65 + 0.35 * end) * open})`; l.lineWidth = end > 0 ? 2 : 1.5;
+      l.beginPath(); l.ellipse(cx, cy, R, R * ry, 0, 0, Math.PI * 2); l.stroke();
+    }
+
     // Звёздная поступь: a trail of twinkling stars on the ground behind the hero, the hurting area a faint pool under each
     // (pale blue; violet-white, wider and denser for the Млечный путь); they flare up on landing and dim out at the end
     for (const p of s.projectiles) {
@@ -11783,6 +11939,7 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
+        for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
@@ -11801,6 +11958,7 @@ function createRenderer(canvas) {
           else if (f.type === 'fall') light(X(f.x), Y(f.y), 96, 1.2 * (1 - f.t / f.life));
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
         d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
@@ -11957,6 +12115,23 @@ function createRenderer(canvas) {
         for (let i = 0; i < 7; i++) {   // shards of the glyph thrown up
           const a = hash(i, f.seed) * 6.283, d = R * 0.5 * Math.sqrt(k) * (0.6 + hash(i + 9, f.seed) * 0.6), z = 26 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'wellburst') {   // a pool of dusk closes: a flash in its middle, a ring thrown out past its rim, shards of dusk
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 3, R = f.r * PPU, c = f.deep ? [236, 120, 255] : [190, 140, 255];
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.4) glow(cx, cy - 2, R * (0.5 + k), `rgba(${c},A)`, 0.8 * (1 - k / 0.4));
+        l.globalCompositeOperation = 'source-over';
+        const r = R * (0.35 + 0.8 * Math.sqrt(k));
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = `rgb(${c})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = 'rgba(255,255,255,0.75)'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, r * 0.75, r * 0.46, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = f.deep ? '#f4c8ff' : '#dcc8ff';
+        for (let i = 0; i < 9; i++) {   // shards flung up and out
+          const a = i / 9 * 6.283 + hash(i, f.seed) * 0.5, d = R * (0.2 + 0.9 * Math.sqrt(k)) * (0.7 + hash(i + 9, f.seed) * 0.5), z = 20 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - z), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'shock') {   // the hammer's wave rolls through the ground past the blow's circle: a low ridge of dust
@@ -12980,6 +13155,8 @@ function createAudio() {
     chime:   [300, () => [[1, 0.55, 0.022], [2.72, 0.35, 0.009], [5.1, 0.2, 0.004]].forEach(([m, d, a]) => tone(1180 * m, 1180 * m * 0.998, d, 'sine', a))],   // Медный колокольчик rings as the hurt holds off
     gust:    [400, () => { tone(180, 620, 0.26, 'triangle', 0.016); tone(620, 300, 0.22, 'sine', 0.008, 0.06); tone(1400, 900, 0.16, 'sine', 0.003, 0.04); }],   // Ветряной оберег: a ring of wind runs out
     blowoff: [90, () => tone(1500, 600, 0.06, 'sine', 0.007)],   // a foe's shot torn apart by it
+    wellopen:[400, () => { tone(240, 70, 0.4, 'sine', 0.035); tone(700, 330, 0.3, 'triangle', 0.007, 0.03); tone(1320, 1250, 0.32, 'sine', 0.004, 0.06); }],   // Сумеречный омут: the ground gives way with a low gulp
+    wellburst:[250, () => { tone(150, 40, 0.32, 'sine', 0.06); tone(95, 40, 0.2, 'square', 0.018); tone(1500, 700, 0.12, 'triangle', 0.012, 0.02); tone(2100, 1800, 0.2, 'sine', 0.005, 0.04); }],   // and closes with a thump and a glassy crack
     ricochet:[70, () => { tone(1900, 1300, 0.035, 'square', 0.006); tone(700, 520, 0.05, 'triangle', 0.012); }],   // the stone cracks off a foe
     rune:    [500, () => tone(990, 1480, 0.08, 'sine', 0.006)],   // a rune traced on the ground: a faint chime
     idol:    [400, () => { tone(90, 150, 0.22, 'triangle', 0.04); tone(55, 70, 0.3, 'sine', 0.05, 0.04); }],   // a stone idol thuds down and grinds up out of the ground
@@ -13106,7 +13283,7 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff']);
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst']);
   const WOBBLE = { ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
@@ -15074,6 +15251,7 @@ const W_NUM_BY = {
   rune: { count: 'Руны', radius: 'Взрыв', cd: 'Чертит раз в' }, prism: { count: 'Лучи', len: 'Длина луча', width: 'Ширина луча' },
   idol: { count: 'Идолы', rate: 'Мечет раз в', life: 'Стоит' }, stride: { tick: 'Жалит раз в', life: 'Горят', r: 'Тропа шириной' },
   sling: { count: 'Камни' }, gust: { r: 'Кольцо', cd: 'Порыв раз в' },
+  well: { count: 'Омуты', burst: 'Взрыв', r: 'Омут шириной', cd: 'Открывается раз в', dmg: 'Жало' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»
@@ -15438,7 +15616,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { wellburst: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   bossdown: ['Страж повержен! Забери сундук', 'good'],

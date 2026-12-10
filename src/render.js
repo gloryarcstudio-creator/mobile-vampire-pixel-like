@@ -1115,6 +1115,49 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Сумеречный омут: a dark pool opens on the ground, a pale violet rim round it; arms of dusk wind into its middle and
+    // motes spiral down them. In its last moments it shrinks a little and its rim flares: it is about to burst.
+    // The Бездна's pools are blacker, ringed in magenta, with stars glinting deep inside
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'well' && w.wells && !s.over) for (const p of w.wells) {
+      const cx = X(p.x), cy = Y(p.y) + 3, deep = !!w.st.gems;
+      const open = Math.min(1, p.t / WELL.open), left = p.life - p.t, end = left < 0.35 ? 1 - left / 0.35 : 0;
+      const R = Math.max(2, p.R * PPU * (1 - Math.pow(1 - open, 3)) * (1 - 0.15 * end)), ry = 0.62;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      const rim = deep ? [232, 110, 255] : [178, 130, 255];
+      for (let i = 0; i < 3; i++) {   // the pool, darker toward its middle
+        const r = R * (1 - i * 0.28);
+        l.fillStyle = deep ? `rgba(8,0,22,${0.34 + i * 0.16})` : `rgba(26,10,52,${0.26 + i * 0.13})`;
+        l.beginPath(); l.ellipse(cx, cy, r, r * ry, 0, 0, Math.PI * 2); l.fill();
+      }
+      l.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {   // arms of dusk winding in, turning the way the pool turns
+        const a0 = i / 3 * Math.PI * 2 + p.t * 2.6 * p.spin;
+        l.strokeStyle = `rgba(${rim},${0.5 * open})`;
+        l.beginPath();
+        for (let j = 0; j <= 10; j++) {
+          const q = j / 10, r = R * (0.95 - 0.8 * q), a = a0 + q * 2.2 * p.spin;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * ry;
+          j ? l.lineTo(x, y) : l.moveTo(x, y);
+        }
+        l.stroke();
+      }
+      for (let i = 0; i < 7; i++) {   // motes sinking down the arms
+        const q = (p.t * 0.9 + i / 7) % 1, a = i * 2.4 + q * 3 * p.spin + p.t * 1.5 * p.spin, r = R * (1 - q);
+        l.fillStyle = i % 3 ? `rgba(220,200,255,${(1 - q) * open})` : `rgba(255,255,255,${(1 - q) * open})`;
+        l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * ry), 1, 1);
+      }
+      if (deep) for (let i = 0; i < 5; i++) {   // the Бездна: stars far down in it
+        const tw = 0.5 + 0.5 * Math.sin(s.t * 5 + i * 1.9), a = i * 1.3 + 0.4, r = R * 0.3 * ((i * 0.37) % 1 + 0.2);
+        l.fillStyle = `rgba(255,240,255,${(0.3 + 0.7 * tw) * open})`;
+        l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * ry), 1, 1);
+      }
+      l.globalCompositeOperation = 'lighter';
+      glow(cx, cy, R * 0.9, `rgba(${rim},A)`, (0.1 + 0.35 * end) * open);
+      l.globalCompositeOperation = 'source-over';
+      l.strokeStyle = `rgba(${rim},${(0.65 + 0.35 * end) * open})`; l.lineWidth = end > 0 ? 2 : 1.5;
+      l.beginPath(); l.ellipse(cx, cy, R, R * ry, 0, 0, Math.PI * 2); l.stroke();
+    }
+
     // Звёздная поступь: a trail of twinkling stars on the ground behind the hero, the hurting area a faint pool under each
     // (pale blue; violet-white, wider and denser for the Млечный путь); they flare up on landing and dim out at the end
     for (const p of s.projectiles) {
@@ -2346,6 +2389,7 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
+        for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
@@ -2364,6 +2408,7 @@ function createRenderer(canvas) {
           else if (f.type === 'fall') light(X(f.x), Y(f.y), 96, 1.2 * (1 - f.t / f.life));
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
         }
         d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
@@ -2520,6 +2565,23 @@ function createRenderer(canvas) {
         for (let i = 0; i < 7; i++) {   // shards of the glyph thrown up
           const a = hash(i, f.seed) * 6.283, d = R * 0.5 * Math.sqrt(k) * (0.6 + hash(i + 9, f.seed) * 0.6), z = 26 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - z), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'wellburst') {   // a pool of dusk closes: a flash in its middle, a ring thrown out past its rim, shards of dusk
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 3, R = f.r * PPU, c = f.deep ? [236, 120, 255] : [190, 140, 255];
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.4) glow(cx, cy - 2, R * (0.5 + k), `rgba(${c},A)`, 0.8 * (1 - k / 0.4));
+        l.globalCompositeOperation = 'source-over';
+        const r = R * (0.35 + 0.8 * Math.sqrt(k));
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = `rgb(${c})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = 'rgba(255,255,255,0.75)'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, r * 0.75, r * 0.46, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = f.deep ? '#f4c8ff' : '#dcc8ff';
+        for (let i = 0; i < 9; i++) {   // shards flung up and out
+          const a = i / 9 * 6.283 + hash(i, f.seed) * 0.5, d = R * (0.2 + 0.9 * Math.sqrt(k)) * (0.7 + hash(i + 9, f.seed) * 0.5), z = 20 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - z), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'shock') {   // the hammer's wave rolls through the ground past the blow's circle: a low ridge of dust

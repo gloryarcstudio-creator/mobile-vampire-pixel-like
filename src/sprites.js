@@ -1651,6 +1651,26 @@ const ICON_MAKERS = {
     PF.px(p, 7, 8, '#ffffff'); PF.px(p, 8, 8, R.ice[3]);
     for (const [x, y] of [[1, 3], [3, 1]]) PF.px(p, x, y, R.ice[3]);   // a gust trailing off
     for (const [x, y, c] of [[14, 2, R.red[3]], [15, 1, R.red[2]], [13, 4, R.red[2]], [15, 4, R.red[3]]]) PF.px(p, x, y, c); },   // the shot, in bits
+  iWell: p => {   // Сумеречный омут: a dark violet pool lying flat on the ground, arms of dusk winding into it, sparks of its burst over it
+    PF.ellipse(p, 8, 10.6, 7.4, 4.3, R.cape.slice(0, 3), { flat: 0.9, rim: false });
+    PF.ellipse(p, 8, 10.9, 4.9, 2.7, R.cape.slice(0, 2), { flat: 0.7, rim: false });
+    PF.ellipse(p, 8, 11, 2.3, 1.2, [R.void[0], R.void[1]], { flat: 0.2, rim: false });
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 16; i++) {   // two arms winding in toward the middle
+      const t = i / 15, a = k * Math.PI + t * Math.PI * 1.6 + 0.3, r = 6.6 - t * 5.2;
+      PF.px(p, Math.round(7.6 + Math.cos(a) * r), Math.round(10.8 + Math.sin(a) * r * 0.58), t < 0.35 ? R.arcane[3] : t < 0.75 ? R.arcane[2] : R.arcane[1]);
+    }
+    for (let x = 4; x <= 11; x++) PF.px(p, x, 6, R.arcane[x % 3 ? 2 : 3]);   // the rim, catching the light along its far side
+    for (const [x, y, c] of [[3, 3, R.arcane[2]], [8, 1, '#ffffff'], [8, 2, R.arcane[3]], [7, 2, R.arcane[2]], [9, 2, R.arcane[2]], [12, 3, R.arcane[3]]]) PF.px(p, x, y, c); },
+  iAbyss: p => {   // Бездна: a black pool ringed in magenta, stars deep in it, and a crystal flying up out of it to the hero
+    PF.ellipse(p, 8, 11, 7.2, 4, [R.void[0], R.void[1], '#2a0838'], { flat: 0.3, rim: false });
+    for (let i = 0; i < 40; i++) {   // the magenta rim, brighter along its far side
+      const a = i / 40 * Math.PI * 2, x = Math.round(8 + Math.cos(a) * 7), y = Math.round(11 + Math.sin(a) * 3.9);
+      PF.px(p, x, y, Math.sin(a) < -0.3 ? '#f3a6ff' : '#b23ad6');
+    }
+    for (const [x, y, c] of [[5, 11, '#ffffff'], [10, 12, '#f3d2ff'], [8, 13, '#ffffff'], [11, 10, '#c88aff'], [6, 13, '#c88aff']]) PF.px(p, x, y, c);   // stars far down
+    PF.poly(p, [[11.5, 0.5], [14.5, 3.2], [11.5, 6], [8.5, 3.2]], R.green.slice(1), { bias: 0.5, rim: false });   // the crystal
+    PF.px(p, 10.5, 2.5, '#ffffff');
+    for (const [x, y] of [[9, 7], [8, 8], [10, 8]]) PF.px(p, x, y, R.green[3]); },   // its trail out of the pool
   iStormEye: p => {   // Око бури: a dark storm swirling round a bright gold eye, a spark flung back out of it
     PF.ellipse(p, 7.5, 8, 7, 6.6, R.hood.slice(0, 3), { bias: 0.5, rim: false });
     for (let i = 0; i < 40; i++) {

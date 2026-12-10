@@ -357,6 +357,23 @@ const WEAPONS = {
       { text: '+14 урона, порывы чаще', mod: { dmg: 14, cd: -0.4 } },
     ],
   },
+  // Сумеречный омут: every `cd` s `count` pools of dusk open on the ground where the foes stand thickest (on a foe within
+  // `range` of the hero and on screen, the one with the most others round it; never two on one spot). For `life` s each
+  // drags the foes within `r` toward its middle, `pull` at the middle and less toward the rim (guardians, the Lord and
+  // the stone heads stand fast), and stings them for `dmg` every `tick` s; then it closes with a burst of `burst` on
+  // everyone in it. It herds a crowd together for the other weapons to mow down
+  well: {
+    name: 'Сумеречный омут', icon: 'iWell', kind: 'well', max: 6,
+    desc: 'Там, где врагов гуще всего, открывается тёмный омут. Он стягивает врагов к середине и жалит, а потом схлопывается со взрывом.',
+    base: { dmg: 5, tick: 0.4, cd: 3.4, count: 1, r: 32, life: 2.6, pull: 70, burst: 30, range: 110 },
+    levels: [
+      { text: '+12 к взрыву', mod: { burst: 12 } },
+      { text: 'Омут шире', mod: { r: 6 } },
+      { text: 'Открывается чаще', mod: { cd: -0.8 } },
+      { text: '+1 омут', mod: { count: 1 } },
+      { text: '+18 к взрыву, жалит сильнее', mod: { burst: 18, dmg: 3 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -450,6 +467,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Око бури', icon: 'iStormEye', kind: 'gust', from: 'gust', needs: 'feather', evolved: true, max: 1,
     desc: 'Вихрь рвётся от героя куда дальше и чаще, а каждый сдутый выстрел летит обратно во врагов.',
     base: { dmg: 60, cd: 1.3, r: 66, dur: 0.4, kb: 110, reflect: 40 },
+  },
+  // `gems`: as it closes, the crystals lying in it fly to the hero
+  abyss: {
+    name: 'Бездна', icon: 'iAbyss', kind: 'well', from: 'well', needs: 'magnet', evolved: true, max: 1,
+    desc: 'Два широких омута тянут сильнее, жалят чаще и взрываются втрое мощнее. Кристаллы из схлопнутого омута сами летят к герою.',
+    base: { dmg: 9, tick: 0.4, cd: 2.8, count: 2, r: 46, life: 3, pull: 70, burst: 90, range: 130, gems: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

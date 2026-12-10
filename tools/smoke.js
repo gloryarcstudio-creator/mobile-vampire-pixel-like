@@ -345,17 +345,17 @@ const META = {
     && sl.axe === '<span class="ctext">T</span>' && sl.kept, JSON.stringify(sl));
   // weapon cards: the next level in the weapon's own numbers. Where they say all the level does they stand in place of
   // its text; the holy flame's tongue and the prism's sweep keep the text over the numbers; the hammer's blow behind
-  // keeps only its text. 82 levels of 16 weapons: 79 lines alone, 2 under the text. Counts include the mirror
+  // keeps only its text. 87 levels of 17 weapons: 84 lines alone, 2 under the text. Counts include the mirror
   const wl = await game(() => {
     const g = window.__sr.game, W = (id, level) => weaponLine({ kind: 'weapon', id, level }), txt = w => w && w.html.replace(/<[^>]+>/g, '');
     let swap = 0, under = 0, none = [], bad = [];
-    for (const id of ['bolt', 'orbit', 'aura', 'lightning', 'axe', 'spear', 'thorns', 'sickle', 'hammer', 'spirit', 'rune', 'prism', 'idol', 'stride', 'sling', 'gust'])
+    for (const id of ['bolt', 'orbit', 'aura', 'lightning', 'axe', 'spear', 'thorns', 'sickle', 'hammer', 'spirit', 'rune', 'prism', 'idol', 'stride', 'sling', 'gust', 'well'])
       for (let L = 2; L <= 9; L++) { const w = W(id, L); if (w) { w.swap ? swap++ : under++; if (/undefined|NaN|null/.test(w.html)) bad.push(id + L); } else if (L <= 6) none.push(id + L); }
     const amt = g.stats.amount; g.stats.amount = 1; const mirror = txt(W('bolt', 2)); g.stats.amount = amt;
     return { swap, under, none, bad, bolt4: txt(W('bolt', 4)), aura4: txt(W('aura', 4)), aura6: W('aura', 6), mirror, first: W('bolt', 1), evo: weaponLine({ kind: 'evolve', id: 'bolt', level: 1 }) };
   });
   check('карточка оружия: «Перезарядка 1 → 0,8 с», «Жжёт раз в 0,5 → 0,4 с»; где числа говорят всё, они вместо текста',
-    wl.swap === 79 && wl.under === 2 && wl.none.join() === 'hammer5' && !wl.bad.length && wl.bolt4 === 'Перезарядка 1 → 0,8 с' && wl.aura4 === 'Жжёт раз в 0,5 → 0,4 с'
+    wl.swap === 84 && wl.under === 2 && wl.none.join() === 'hammer5' && !wl.bad.length && wl.bolt4 === 'Перезарядка 1 → 0,8 с' && wl.aura4 === 'Жжёт раз в 0,5 → 0,4 с'
       && wl.aura6 && !wl.aura6.swap && wl.mirror === 'Стрелы 2 → 3' && wl.first === null && wl.evo === null, JSON.stringify(wl));
   // and on the card itself: the line in place of the text, in the text's own style; a heal card closes the cards unchanged
   await game(() => { const g = window.__sr.game; g.offer = [{ kind: 'weapon', id: 'axe', level: 4 }, { kind: 'heal' }, { kind: 'weapon', id: 'aura', level: 6 }]; g.pendingLevels = 1; });
@@ -1611,6 +1611,47 @@ const META = {
     windWard.a.id === 'gust' && windWard.a.gusts === 1 && windWard.a.blown === 1 && windWard.a.hurt === 0 && windWard.a.near >= 15 && windWard.a.near <= 21 && windWard.a.pushed > 0 && windWard.a.far === 0 && windWard.a.patch
       && windWard.b.id === 'stormeye' && windWard.b.gusts === 1 && windWard.b.blown === 1 && windWard.b.near >= 80 && windWard.b.far === 0 && windWard.icon > 400,
     JSON.stringify(windWard));
+  // Сумеречный омут: the pool opens on the thick of the crowd (not on a lone foe nearer the hero), draws the foes in it
+  // together (a guardian stands fast), stings them and bursts as it closes; the Бездна opens two, and the crystals lying
+  // in one fly to the hero as it closes (own states)
+  const duskWell = await game(() => {
+    const S = window.__sr, run = evo => {
+      const g = createGame(4, {}), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.weapons.length = 0;
+      for (let l = 1; l <= (evo ? 6 : 1); l++) S.applyUpgrade(g, { kind: 'weapon', id: 'well', level: l });
+      if (evo) S.applyUpgrade(g, { kind: 'evolve', id: 'abyss', from: 'well' });
+      g.stats.crit = -1; g.stats.might = 1;
+      const foe = (type, dx, dy) => { const e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; return e; };
+      const clump = [[56, 0], [68, 4], [60, 12], [64, -12], [74, -6], [52, 10]].map(([x, y]) => foe('skeleton', x, y));
+      const lone = foe('skeleton', -30, 0), guard = foe('golem', 62, -2), gx = guard.x;
+      const other = evo ? [[-60, 50], [-50, 60], [-66, 62]].map(([x, y]) => foe('skeleton', x, y)) : [];
+      const spread = () => { const cx = clump.reduce((a, e) => a + e.x, 0) / clump.length, cy = clump.reduce((a, e) => a + e.y, 0) / clump.length;
+        return Math.round(clump.reduce((a, e) => a + Math.hypot(e.x - cx, e.y - cy), 0) / clump.length); };
+      g.gems.push({ x: h.x + 60, y: h.y + 20, v: 1 });
+      const s0 = spread(), w = g.weapons[0];
+      w.cd = 0;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0;
+      const at = w.wells.map(p => [Math.round(p.x - h.x), Math.round(p.y - h.y)]), n = w.wells.length;
+      let opens = 0, bursts = 0, s1 = null;
+      for (let i = 0; i < 186; i++) {   // 3.1 s: past the burst (2.6 s, the Бездна's 3 s), before the next pool (3.4 s)
+        if (i === 60 * 2) s1 = spread();
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        opens += g.events.filter(v => v === 'wellopen').length; bursts += g.events.filter(v => v === 'wellburst').length; g.events.length = 0;
+      }
+      const lost = e => Math.round(e.maxHp - e.hp);
+      return { id: w.id, n, at, opens, bursts, s0, s1, clump: clump.map(lost), lone: lost(lone), guard: lost(guard), moved: Math.round(Math.abs(guard.x - gx)),
+        other: other.map(lost), gem: !!g.gems[0].mag, sent: g.abyssGems, opened: g.wellsOpened };
+    };
+    const card = weaponLine({ kind: 'weapon', id: 'well', level: 5 });
+    return { a: run(false), b: run(true), card: card && card.html.replace(/<[^>]+>/g, ''),
+      icon: window.__sr.renderer.iconURL('iWell').length + window.__sr.renderer.iconURL('iAbyss').length };
+  });
+  check('Сумеречный омут: открывается в гуще врагов, стягивает их, жалит и взрывается; страж стоит; «Бездна»: два омута, кристаллы летят к герою',
+    duskWell.a.id === 'well' && duskWell.a.n === 1 && duskWell.a.at[0][0] > 45 && duskWell.a.opens === 0 && duskWell.a.bursts === 1 && duskWell.a.s1 < duskWell.a.s0 - 3
+      && duskWell.a.clump.every(v => v >= 45 && v <= 80) && duskWell.a.lone === 0 && duskWell.a.guard >= 25 && duskWell.a.moved === 0 && !duskWell.a.gem && duskWell.a.opened === 1
+      && duskWell.b.id === 'abyss' && duskWell.b.n === 2 && duskWell.b.bursts === 2 && duskWell.b.clump.every(v => v >= 120) && duskWell.b.other.every(v => v >= 120) && duskWell.b.gem && duskWell.b.sent >= 1
+      && duskWell.card === 'Омуты 1 → 2' && duskWell.icon > 400,
+    JSON.stringify(duskWell));
   // Мельник: starts with the wind ward; its ring carries the crystals it passes over to him (one beyond it stays), and
   // the shot it blows away flies back at a foe. The same ward in the Странник's hands does neither (own states)
   const millerT = await game(() => {
