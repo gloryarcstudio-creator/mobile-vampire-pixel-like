@@ -1815,6 +1815,24 @@ const META = {
   check('Перевозчица: с Сумеречным омутом, его взрыв лечит её (0,5 за врага, до 3), задетые враги вязнут; у Странника того же нет',
     ferryT.f.weapon === 'well' && ferryT.f.maxHp === 80 && ferryT.f.healed === 1 && ferryT.f.slow.every(v => v > 0.6 && v <= 0.8) && ferryT.f.healed6 === 3
       && ferryT.w.healed === 0 && ferryT.w.slow.every(v => v === 0) && ferryT.w.healed6 === 0 && ferryT.frames > 15 && ferryT.alt > 15, JSON.stringify(ferryT));
+  // Кочевница: starts with the Цепной кистень on a chain 6 longer; on the run what speed adds to its blow counts twice
+  // (the slow side no softer); the Странник's flail swings as before (own states)
+  const nomadT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero, god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.stats.crit = -1;
+      if (hero !== 'nomad') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'flail', level: 1 }); }
+      const fs = [];
+      for (let i = 0; i < 240; i++) { S.stepGame(g, 1 / 60, { x: 1, y: 0 }); if (i >= 60) fs.push(g.weapons[0].balls[0].f); }
+      for (let i = 0; i < 120; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const b = g.weapons[0].balls[0];
+      return { weapon: g.weapons.map(x => x.id).join(), maxHp: h.maxHp, len: Math.round(Math.hypot(b.x - h.x, b.y - h.y)), lo: +Math.min(...fs).toFixed(2), hi: +Math.max(...fs).toFixed(2) };
+    };
+    return { n: run('nomad'), w: run('wanderer'), frames: S.renderer.sprite('nomad', 5).width, alt: S.renderer.sprite('nomadAlt', 0).width, card: S.HEROES.nomad.perks.length };
+  });
+  check('Кочевница: с Цепным кистенем на цепи длиннее на 6, на бегу прибавка к удару вдвое; у Странника кистень как был',
+    nomadT.n.weapon === 'flail' && nomadT.n.maxHp === 85 && nomadT.n.len === 38 && nomadT.n.hi >= 1.5 && nomadT.n.lo >= 0.6 && nomadT.n.lo < 0.9
+      && nomadT.w.weapon === 'flail' && nomadT.w.len === 32 && nomadT.w.hi < 1.5 && nomadT.frames > 15 && nomadT.alt > 15 && nomadT.card === 3, JSON.stringify(nomadT));
 
   // Боевой барабан, a find in the lanterns: for 8 s every weapon's clock runs one and a half times as fast; a second drum
   // starts the count again rather than adding to it (own states, off screen)

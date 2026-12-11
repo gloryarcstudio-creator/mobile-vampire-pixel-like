@@ -1257,7 +1257,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, omenEarly: 0, omenPick: 0, trailLife: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -1632,6 +1632,11 @@ const HEROES = {
   ferry:     { name: 'Перевозчица',   sprite: 'ferry',     weapon: 'well', cost: 400, alt: 150,
                perks: [['+', 'Взрыв омута лечит: 0,5 за врага, до 3'], ['+', 'Задетые взрывом вязнут 0,8 секунды'], ['-', 'Здоровья на 20 меньше']],
                mods: { wellHeal: 0.5, wellSlow: 0.8, maxHp: -20 } },
+  // Кочевница: what speed adds to her flail's blow counts `flailRun` + 1 times over (only the gain: the slow side strikes
+  // no softer), and her chain is `flailLen` longer
+  nomad:     { name: 'Кочевница',     sprite: 'nomad',     weapon: 'flail', cost: 400, alt: 200,
+               perks: [['+', 'Прибавка к удару кистеня на бегу вдвое больше'], ['+', 'Цепь кистеня длиннее на 6'], ['-', 'Здоровья на 15 меньше']],
+               mods: { flailRun: 1, flailLen: 6, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -2581,6 +2586,58 @@ function mkFerry(f) {
   PF.ellipse(p, 11, 5 + b, 6.2, 1.2, R.leather, { bias: 0.55 });   // its wide brim
   PF.line(p, 8.2, 4.2 + b, 13.4, 4.2 + b, R.arcane[1]); PF.px(p, 9.4, 4.2 + b, R.arcane[2]);   // the band
   PF.line(p, 5.4, 5.6 + b, 16.4, 5.6 + b, R.leather[0]);   // the brim's shadow edge
+  return PF.outline(p);
+}
+
+// Кочевница: a rider of the open steppe, on foot: a tall felt cap of deep crimson with a fur brim and a tassel at its
+// tip, two long black braids, a saffron quilted coat to the knee trimmed with fur and tied with a crimson sash, its ends
+// flying, tall boots; the near hand holds the short grip of her flail, a few links hanging from it (the ball itself
+// flies on its chain in play)
+const SAFFRON = ['#2e1c06', '#5e3a0e', '#946016', '#c89028', '#ecc25a'];
+const STEPFUR = ['#2a1a10', '#5a3a24', '#8a6440', '#bc9468', '#e0c49a'];
+const FELT = ['#2a060c', '#5a1420', '#8e2232', '#c03a44', '#e87a70'];
+function mkNomad(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // two long braids down her back, swinging as she walks, red cords at their ends
+  PF.capsule(p, 8.6, 7.4 + b, 6.6 - flow * 0.7, 16.2 + b, 1.2, 0.9, BRAID.slice(0, 3));
+  PF.capsule(p, 9.6, 7.8 + b, 8.4 - flow * 0.4, 15.4 + b, 1.1, 0.8, BRAID);
+  PF.px(p, 6.4 - flow * 0.7, 17 + b, FELT[3]); PF.px(p, 8.2 - flow * 0.4, 16.2 + b, FELT[2]);
+  // the far arm low behind, a quilted sleeve with a fur cuff
+  PF.capsule(p, 8.4, 12.2 + b, 7.2 - flow * 0.3, 15.8 + b, 1.3, 1.2, SAFFRON.slice(1, 4));
+  PF.px(p, 7.2 - flow * 0.3, 16 + b, STEPFUR[3]);
+  PF.ellipse(p, 7 - flow * 0.3, 16.8 + b, 1.1, 1.1, R.skin);
+  // dark trousers into tall riding boots
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.peat);
+  PF.capsule(p, 11.8, 19 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.peat);
+  PF.capsule(p, 9.4 - sw * 0.6, 21.6, 9.6 - sw, 24.2, 1.3, 1.3, R.leather);
+  PF.capsule(p, 12 + sw * 0.6, 21.6, 12.4 + sw, 24 - (walk && sw > 1 ? 0.6 : 0), 1.4, 1.4, R.leather);
+  // the saffron quilted coat to the knee, flaring as she walks, its stitched rows, a fur hem
+  PF.poly(p, [[8, 10.8 + b], [13.8, 10.8 + b], [14.4, 16 + b], [15.2 + flow * 0.5, 20.6 + b], [6.8 - flow * 0.5, 20.6 + b], [7.4, 16 + b]], SAFFRON, { vShade: 0.5, bias: 0.4 });
+  for (const y of [13, 17.6]) for (let x = 8; x <= 14; x += 2) PF.px(p, x, y + b, SAFFRON[1]);   // the quilting
+  PF.line(p, 7 - flow * 0.5, 20.6 + b, 15 + flow * 0.5, 20.6 + b, STEPFUR[2]);
+  for (let x = 7; x <= 15; x += 2) PF.px(p, x + (x < 11 ? -flow * 0.5 : flow * 0.5), 21.2 + b, STEPFUR[1]);
+  PF.line(p, 11.6, 11.4 + b, 12.4, 20 + b, STEPFUR[3]);   // the fur edge down the front
+  // the crimson sash, its ends flying behind
+  PF.line(p, 7.6, 15.6 + b, 14.2, 15.6 + b, FELT[2]); PF.line(p, 7.8, 16.4 + b, 14, 16.4 + b, FELT[1]);
+  PF.line(p, 7.6, 16.4 + b, 5.6 - flow * 0.8, 18.4 + b + (walk ? (f % 2) * 0.6 : 0), FELT[3]);
+  // the near arm forward, holding the flail's short grip, an iron ring and a few links hanging from it
+  const ax = walk ? -sw * 0.3 : 0, hx = 16.2 + ax, hy = 13.6 + b;
+  PF.capsule(p, 13.4, 12 + b, hx - 0.6, hy, 1.4, 1.2, SAFFRON.slice(1, 4));
+  PF.px(p, hx - 1.2, hy - 0.4, STEPFUR[3]);   // the fur cuff
+  PF.line(p, hx + 0.4, hy + 0.6, hx + 2.4, hy - 2.2, R.wood[2]); PF.px(p, hx + 2.6, hy - 2.6, R.wood[3]);   // the grip
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin);
+  const sway = walk ? Math.sin(f / 4 * Math.PI * 2) * 0.8 : 0;
+  for (let k = 0; k < 3; k++) PF.px(p, hx + 2.8 + sway * k * 0.5, hy - 1.6 + k * 1.2, k % 2 ? R.steel[3] : R.steel[1]);   // the links
+  // head: a young face weathered by the wind, a bold dark brow, under a tall felt cap with a fur brim, its tip
+  // leaning back with a little tassel
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2, 7.4 + b, ink); PF.line(p, 12.6, 6.4 + b, 13.8, 6.4 + b, BRAID[0]);   // eye and brow
+  PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]); PF.px(p, 12.6, 8.8 + b, '#d0705e');   // nose, mouth, a wind-burnt cheek
+  PF.poly(p, [[7.8, 5.2 + b], [8.6, 2.2 + b], [9.8, 1 + b], [12.6, 1.6 + b], [14.4, 5.2 + b]], FELT, { bias: 0.45 });
+  PF.px(p, 8.8, 1.2 + b, FELT[3]); PF.px(p, 8 - flow * 0.4, 1.6 + b, R.gold[2]); PF.px(p, 7.6 - flow * 0.5, 2.4 + b, R.gold[1]);   // the tip leaning back, its tassel
+  PF.capsule(p, 7.4, 5.6 + b, 14.8, 5.6 + b, 1.2, 1.2, STEPFUR.slice(0, 4), { bias: 0.5 });   // the fur brim
+  for (const x of [8.4, 10.4, 12.4, 14.2]) PF.px(p, x, 5.2 + b, STEPFUR[3]);
   return PF.outline(p);
 }
 
@@ -5707,6 +5764,7 @@ const SPRITES = {
   shepherd: { n: 6, make: mkShepherd },
   miller: { n: 6, make: mkMiller },
   ferry:  { n: 6, make: mkFerry },
+  nomad:  { n: 6, make: mkNomad },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
@@ -5983,7 +6041,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather] };
+const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };
@@ -8541,8 +8599,9 @@ function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blo
 // starts, stops, turns or dashes it swings out and whips round. A strike hurts by the ball's speed over the ground
 // against its speed round a still hero (`lo` to `hi` of the damage and the push); a foe is struck again no sooner than
 // `rehit` s. Balls after the first are drawn (`share`) toward their even part of the circle. `lift`: how high it flies
-// over the ground (for the look). `wrath`: Цепь возмездия's rage after a wound, for `t` s
-const FLAIL = { drive: 6, give: 0.2, lo: 0.6, hi: 1.6, rehit: 0.45, share: 0.8, lift: 3, wrath: { t: 3, spin: 1.5, len: 1.25, dmg: 1.5 } };
+// over the ground (for the look). `wrath`: Цепь возмездия's rage after a wound, for `t` s. Кочевница (st.flailRun):
+// what speed adds to the blow counts (1 + flailRun) times, and the cap rises by `run` a step of it
+const FLAIL = { drive: 6, give: 0.2, lo: 0.6, hi: 1.6, run: 0.6, rehit: 0.45, share: 0.8, lift: 3, wrath: { t: 3, spin: 1.5, len: 1.25, dmg: 1.5 } };
 function flailAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats, W = FLAIL.wrath, n = Math.max(1, ws.count);
   if (ws.wrath) {   // Цепь возмездия: a fresh wound sets the balls raging
@@ -8551,7 +8610,7 @@ function flailAct(s, w, ws, dt) {
     w.wasHurt = hurt;
     if (w.rage > 0) w.rage = Math.max(0, w.rage - dt);
   }
-  const rage = w.rage > 0, L = ws.len * st.area * (rage ? W.len : 1), om = ws.spin / st.cd * (rage ? W.spin : 1), vt = om * L;
+  const rage = w.rage > 0, L = (ws.len + st.flailLen) * st.area * (rage ? W.len : 1), om = ws.spin / st.cd * (rage ? W.spin : 1), vt = om * L;
   if (w.hx === undefined || Math.hypot(h.x - w.hx, h.y - w.hy) > 30) { w.balls = null; w.hx = h.x; w.hy = h.y; }   // a jump: afresh
   const hvx = (h.x - w.hx) / dt, hvy = (h.y - w.hy) / dt;
   if (!w.balls) w.balls = [];
@@ -8582,7 +8641,7 @@ function flailAct(s, w, ws, dt) {
       b.x = h.x + ux * L; b.y = h.y + uy * L;
       if (out > 0) { b.vx -= ux * out * (1 + FLAIL.give); b.vy -= uy * out * (1 + FLAIL.give); }
     }
-    const sp = Math.hypot(b.vx, b.vy), f = b.f = Math.max(FLAIL.lo, Math.min(FLAIL.hi, sp / (vt || 1))), kx = sp ? b.vx / sp : 0, ky = sp ? b.vy / sp : 0;
+    const sp = Math.hypot(b.vx, b.vy), raw = sp / (vt || 1), run = st.flailRun, f = b.f = Math.max(FLAIL.lo, Math.min(FLAIL.hi + FLAIL.run * run, raw > 1 ? 1 + (raw - 1) * (1 + run) : raw)), kx = sp ? b.vx / sp : 0, ky = sp ? b.vy / sp : 0;
     forEnemiesNear(s, b.x, b.y, ws.r * st.area, e => {
       if ((w.hit.get(e.id) || 0) > s.t) return;
       w.hit.set(e.id, s.t + FLAIL.rehit);
@@ -16836,6 +16895,8 @@ function heroStats() {
     ...(st.gustBack ? [['iStormEye', 'Ответный ветер', String(st.gustBack), st.gustBack]] : []),
     ...(st.wellHeal ? [['iWell', 'Лечит взрыв', '+' + String(st.wellHeal).replace('.', ','), st.wellHeal]] : []),
     ...(st.wellSlow ? [['iAbyss', 'Вязнут', String(st.wellSlow).replace('.', ',') + ' с', st.wellSlow]] : []),
+    ...(st.flailRun ? [['iFlail', 'Разгон кистеня', '×' + (1 + st.flailRun), st.flailRun]] : []),
+    ...(st.flailLen ? [['iChainWrath', 'Цепь', '+' + st.flailLen, st.flailLen]] : []),
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),

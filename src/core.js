@@ -2544,8 +2544,9 @@ function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blo
 // starts, stops, turns or dashes it swings out and whips round. A strike hurts by the ball's speed over the ground
 // against its speed round a still hero (`lo` to `hi` of the damage and the push); a foe is struck again no sooner than
 // `rehit` s. Balls after the first are drawn (`share`) toward their even part of the circle. `lift`: how high it flies
-// over the ground (for the look). `wrath`: Цепь возмездия's rage after a wound, for `t` s
-const FLAIL = { drive: 6, give: 0.2, lo: 0.6, hi: 1.6, rehit: 0.45, share: 0.8, lift: 3, wrath: { t: 3, spin: 1.5, len: 1.25, dmg: 1.5 } };
+// over the ground (for the look). `wrath`: Цепь возмездия's rage after a wound, for `t` s. Кочевница (st.flailRun):
+// what speed adds to the blow counts (1 + flailRun) times, and the cap rises by `run` a step of it
+const FLAIL = { drive: 6, give: 0.2, lo: 0.6, hi: 1.6, run: 0.6, rehit: 0.45, share: 0.8, lift: 3, wrath: { t: 3, spin: 1.5, len: 1.25, dmg: 1.5 } };
 function flailAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats, W = FLAIL.wrath, n = Math.max(1, ws.count);
   if (ws.wrath) {   // Цепь возмездия: a fresh wound sets the balls raging
@@ -2554,7 +2555,7 @@ function flailAct(s, w, ws, dt) {
     w.wasHurt = hurt;
     if (w.rage > 0) w.rage = Math.max(0, w.rage - dt);
   }
-  const rage = w.rage > 0, L = ws.len * st.area * (rage ? W.len : 1), om = ws.spin / st.cd * (rage ? W.spin : 1), vt = om * L;
+  const rage = w.rage > 0, L = (ws.len + st.flailLen) * st.area * (rage ? W.len : 1), om = ws.spin / st.cd * (rage ? W.spin : 1), vt = om * L;
   if (w.hx === undefined || Math.hypot(h.x - w.hx, h.y - w.hy) > 30) { w.balls = null; w.hx = h.x; w.hy = h.y; }   // a jump: afresh
   const hvx = (h.x - w.hx) / dt, hvy = (h.y - w.hy) / dt;
   if (!w.balls) w.balls = [];
@@ -2585,7 +2586,7 @@ function flailAct(s, w, ws, dt) {
       b.x = h.x + ux * L; b.y = h.y + uy * L;
       if (out > 0) { b.vx -= ux * out * (1 + FLAIL.give); b.vy -= uy * out * (1 + FLAIL.give); }
     }
-    const sp = Math.hypot(b.vx, b.vy), f = b.f = Math.max(FLAIL.lo, Math.min(FLAIL.hi, sp / (vt || 1))), kx = sp ? b.vx / sp : 0, ky = sp ? b.vy / sp : 0;
+    const sp = Math.hypot(b.vx, b.vy), raw = sp / (vt || 1), run = st.flailRun, f = b.f = Math.max(FLAIL.lo, Math.min(FLAIL.hi + FLAIL.run * run, raw > 1 ? 1 + (raw - 1) * (1 + run) : raw)), kx = sp ? b.vx / sp : 0, ky = sp ? b.vy / sp : 0;
     forEnemiesNear(s, b.x, b.y, ws.r * st.area, e => {
       if ((w.hit.get(e.id) || 0) > s.t) return;
       w.hit.set(e.id, s.t + FLAIL.rehit);

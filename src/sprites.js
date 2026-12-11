@@ -598,6 +598,58 @@ function mkFerry(f) {
   return PF.outline(p);
 }
 
+// Кочевница: a rider of the open steppe, on foot: a tall felt cap of deep crimson with a fur brim and a tassel at its
+// tip, two long black braids, a saffron quilted coat to the knee trimmed with fur and tied with a crimson sash, its ends
+// flying, tall boots; the near hand holds the short grip of her flail, a few links hanging from it (the ball itself
+// flies on its chain in play)
+const SAFFRON = ['#2e1c06', '#5e3a0e', '#946016', '#c89028', '#ecc25a'];
+const STEPFUR = ['#2a1a10', '#5a3a24', '#8a6440', '#bc9468', '#e0c49a'];
+const FELT = ['#2a060c', '#5a1420', '#8e2232', '#c03a44', '#e87a70'];
+function mkNomad(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // two long braids down her back, swinging as she walks, red cords at their ends
+  PF.capsule(p, 8.6, 7.4 + b, 6.6 - flow * 0.7, 16.2 + b, 1.2, 0.9, BRAID.slice(0, 3));
+  PF.capsule(p, 9.6, 7.8 + b, 8.4 - flow * 0.4, 15.4 + b, 1.1, 0.8, BRAID);
+  PF.px(p, 6.4 - flow * 0.7, 17 + b, FELT[3]); PF.px(p, 8.2 - flow * 0.4, 16.2 + b, FELT[2]);
+  // the far arm low behind, a quilted sleeve with a fur cuff
+  PF.capsule(p, 8.4, 12.2 + b, 7.2 - flow * 0.3, 15.8 + b, 1.3, 1.2, SAFFRON.slice(1, 4));
+  PF.px(p, 7.2 - flow * 0.3, 16 + b, STEPFUR[3]);
+  PF.ellipse(p, 7 - flow * 0.3, 16.8 + b, 1.1, 1.1, R.skin);
+  // dark trousers into tall riding boots
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.peat);
+  PF.capsule(p, 11.8, 19 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.peat);
+  PF.capsule(p, 9.4 - sw * 0.6, 21.6, 9.6 - sw, 24.2, 1.3, 1.3, R.leather);
+  PF.capsule(p, 12 + sw * 0.6, 21.6, 12.4 + sw, 24 - (walk && sw > 1 ? 0.6 : 0), 1.4, 1.4, R.leather);
+  // the saffron quilted coat to the knee, flaring as she walks, its stitched rows, a fur hem
+  PF.poly(p, [[8, 10.8 + b], [13.8, 10.8 + b], [14.4, 16 + b], [15.2 + flow * 0.5, 20.6 + b], [6.8 - flow * 0.5, 20.6 + b], [7.4, 16 + b]], SAFFRON, { vShade: 0.5, bias: 0.4 });
+  for (const y of [13, 17.6]) for (let x = 8; x <= 14; x += 2) PF.px(p, x, y + b, SAFFRON[1]);   // the quilting
+  PF.line(p, 7 - flow * 0.5, 20.6 + b, 15 + flow * 0.5, 20.6 + b, STEPFUR[2]);
+  for (let x = 7; x <= 15; x += 2) PF.px(p, x + (x < 11 ? -flow * 0.5 : flow * 0.5), 21.2 + b, STEPFUR[1]);
+  PF.line(p, 11.6, 11.4 + b, 12.4, 20 + b, STEPFUR[3]);   // the fur edge down the front
+  // the crimson sash, its ends flying behind
+  PF.line(p, 7.6, 15.6 + b, 14.2, 15.6 + b, FELT[2]); PF.line(p, 7.8, 16.4 + b, 14, 16.4 + b, FELT[1]);
+  PF.line(p, 7.6, 16.4 + b, 5.6 - flow * 0.8, 18.4 + b + (walk ? (f % 2) * 0.6 : 0), FELT[3]);
+  // the near arm forward, holding the flail's short grip, an iron ring and a few links hanging from it
+  const ax = walk ? -sw * 0.3 : 0, hx = 16.2 + ax, hy = 13.6 + b;
+  PF.capsule(p, 13.4, 12 + b, hx - 0.6, hy, 1.4, 1.2, SAFFRON.slice(1, 4));
+  PF.px(p, hx - 1.2, hy - 0.4, STEPFUR[3]);   // the fur cuff
+  PF.line(p, hx + 0.4, hy + 0.6, hx + 2.4, hy - 2.2, R.wood[2]); PF.px(p, hx + 2.6, hy - 2.6, R.wood[3]);   // the grip
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin);
+  const sway = walk ? Math.sin(f / 4 * Math.PI * 2) * 0.8 : 0;
+  for (let k = 0; k < 3; k++) PF.px(p, hx + 2.8 + sway * k * 0.5, hy - 1.6 + k * 1.2, k % 2 ? R.steel[3] : R.steel[1]);   // the links
+  // head: a young face weathered by the wind, a bold dark brow, under a tall felt cap with a fur brim, its tip
+  // leaning back with a little tassel
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2, 7.4 + b, ink); PF.line(p, 12.6, 6.4 + b, 13.8, 6.4 + b, BRAID[0]);   // eye and brow
+  PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]); PF.px(p, 12.6, 8.8 + b, '#d0705e');   // nose, mouth, a wind-burnt cheek
+  PF.poly(p, [[7.8, 5.2 + b], [8.6, 2.2 + b], [9.8, 1 + b], [12.6, 1.6 + b], [14.4, 5.2 + b]], FELT, { bias: 0.45 });
+  PF.px(p, 8.8, 1.2 + b, FELT[3]); PF.px(p, 8 - flow * 0.4, 1.6 + b, R.gold[2]); PF.px(p, 7.6 - flow * 0.5, 2.4 + b, R.gold[1]);   // the tip leaning back, its tassel
+  PF.capsule(p, 7.4, 5.6 + b, 14.8, 5.6 + b, 1.2, 1.2, STEPFUR.slice(0, 4), { bias: 0.5 });   // the fur brim
+  for (const x of [8.4, 10.4, 12.4, 14.2]) PF.px(p, x, 5.2 + b, STEPFUR[3]);
+  return PF.outline(p);
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -3721,6 +3773,7 @@ const SPRITES = {
   shepherd: { n: 6, make: mkShepherd },
   miller: { n: 6, make: mkMiller },
   ferry:  { n: 6, make: mkFerry },
+  nomad:  { n: 6, make: mkNomad },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
@@ -3997,7 +4050,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather] };
+const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };
