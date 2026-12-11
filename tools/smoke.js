@@ -139,16 +139,17 @@ const META = {
   const ach105 = await game(() => {
     const got = (g, id) => checkAchievements(g, { ach: [], gold: 0 }).includes(id);
     const mk = (o, f) => { const g = createGame(1, o); f(g); return g; };
-    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
+    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels', 'wonHunger'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
     return { pics: pics.join(),
       melt: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonMelt'), meltNo: got(mk({ challenges: ['melt'] }, () => {}), 'wonMelt'),
       ice: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonIce'), iceNo: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonIce'),
       heels: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonHeels'), heelsNo: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonHeels'),
+      hunger: got(mk({ challenges: ['hunger'] }, g => { g.won = true; }), 'wonHunger'), hungerNo: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonHunger'),
       calm: got(mk({}, g => { g.blown = 400; }), 'calm'), calmNo: got(mk({}, g => { g.blown = 399; }), 'calm'),
       prick: got(mk({ map: 'forest' }, g => { g.t = 600; }), 'unpricked'), pricked: got(mk({ map: 'forest' }, g => { g.t = 600; g.hurtBy.hedgehog = 6; }), 'unpricked'),
       other: got(mk({ map: 'pass' }, g => { g.t = 600; }), 'unpricked') };
   });
-  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы», «Конькобежец» и «Быстрее тени»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.heels && !ach105.heelsNo && ach105.calm && !ach105.calmNo
+  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы», «Конькобежец», «Быстрее тени» и «Пир победителя»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.heels && !ach105.heelsNo && ach105.hunger && !ach105.hungerNo && ach105.calm && !ach105.calmNo
     && ach105.prick && !ach105.pricked && !ach105.other, JSON.stringify(ach105));
   await p.tap('#achBack'); await wait(200);
   // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
@@ -2234,6 +2235,31 @@ const META = {
   check('Тень по пятам: тень идёт следом в 3 секундах, стоишь на месте — сперва кольцо, потом удар; назад той же тропой — встреча, рывок проносит сквозь неё; без испытания тени нет',
     heelT.early === null && Math.abs(heelT.lagX - 174) < 3 && heelT.riseAge > 0.9 && heelT.riseAge < 1.1 && heelT.near > 1.7 && heelT.near < 1.9 && heelT.hit > 2.75 && heelT.hit < 3.05
       && heelT.hurt >= 10 && heelT.hits >= 1 && heelT.back > 1.3 && heelT.back < 1.6 && heelT.dashHits === 0 && heelT.passed < -20 && heelT.none, JSON.stringify(heelT));
+  // Голодный край: the bar holds 30 s and stays full for the first 15; then it melts a second a second; a foe feeds 1 s
+  // early and a tenth of that at 5:30, an elite 8; under 10 the growl, empty the bites (2 health each half second, in
+  // «Раны» as hunger, past a ward); a kill off empty ends them; no trial, no hunger (own states)
+  const hungerT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.hunger, mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0; g.stats.regen = 0; return g; };
+    const run = (g, sec) => { const ev = []; for (let i = 0; i < Math.round(sec * 60); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); } return ev; };
+    const foe = (g, elite) => { const e = S.spawnEnemy(g, 'skeleton', g.hero.x + 60, g.hero.y); e.speed = 0; e.dmg = 0; if (elite) S.makeElite(g, e); return e; };
+    const a = mk(['hunger']), r = {};
+    run(a, 14); r.at14 = +a.full.toFixed(2);
+    run(a, 11); r.at25 = +a.full.toFixed(1);
+    const f0 = a.full; killEnemy(a, foe(a)); r.early = +(a.full - f0).toFixed(2);
+    const t0 = a.t; a.t = 330; const f1 = a.full; killEnemy(a, foe(a)); r.late = +(a.full - f1).toFixed(2); a.t = t0;
+    const f2 = a.full; killEnemy(a, foe(a, true)); r.elite = +(a.full - f2).toFixed(1);
+    a.full = 11; let ev = run(a, 1.5); r.low = ev.filter(v => v === 'hungerlow').length;
+    a.full = 0.5; a.wardN = 3; a.wardT = 30; const hp0 = a.hero.hp; ev = run(a, 2.6);
+    r.starving = ev.filter(v => v === 'starving').length; r.bites = ev.filter(v => v === 'starve').length; r.lost = +(hp0 - a.hero.hp).toFixed(1);
+    r.inWounds = +(a.hurtBy.hunger || 0).toFixed(1); r.last = a.lastHurt; r.ward = a.wardN; r.starved = a.starved;
+    killEnemy(a, foe(a)); ev = run(a, 0.3); r.sated = a.full > 0; r.biteAfter = ev.filter(v => v === 'starve').length;
+    const b = mk([]); run(b, 40); r.none = b.full === C.max && b.starved === 0;
+    return r;
+  });
+  check('Голодный край: сытость 15 секунд полна, потом тает; враг кормит, позже меньше, элита сытнее; на пустой полоске голод кусает мимо оберега и попадает в «Раны»; победа кончает голод; без испытания голода нет',
+    hungerT.at14 === 30 && Math.abs(hungerT.at25 - 20) < 0.2 && hungerT.early === 1 && hungerT.late === 0.1 && hungerT.elite === 8 && hungerT.low === 1
+      && hungerT.starving === 1 && hungerT.bites === 5 && hungerT.lost === 10 && hungerT.inWounds === 10 && hungerT.last === 'hunger' && hungerT.ward === 3 && hungerT.starved === 2.5
+      && hungerT.sated && hungerT.biteAfter === 0 && hungerT.none, JSON.stringify(hungerT));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
@@ -3322,7 +3348,7 @@ const META = {
     const cols = sel => wp.evaluate(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : 0; }, sel);
     await wp.click('#startBtn'); await wp.waitForTimeout(250);
     const setup = { split: await cols('.split'), maps: await cols('.split .maps'), h: await wp.evaluate(() => document.getElementById('panel').offsetHeight) };
-    await wp.setViewportSize({ width: 1280, height: 720 }); await wp.waitForTimeout(150);   // a smaller laptop: the ten trial chips still fit
+    await wp.setViewportSize({ width: 1280, height: 720 }); await wp.waitForTimeout(150);   // a smaller laptop: the eleven trial chips still fit
     setup.h1280 = await wp.evaluate(() => document.getElementById('panel').offsetHeight);
     await wp.setViewportSize({ width: 1480, height: 720 }); await wp.waitForTimeout(150);
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
@@ -3558,7 +3584,7 @@ const META = {
     await pp.click('#startBtn'); await pp.waitForTimeout(250);
     const chip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="powder"]'); return c ? { on: c.classList.contains('on'), text: c.innerText.replace(/\s+/g, ' ') } : null; });
     const meltChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="melt"]'); return c ? c.innerText.replace(/\s+/g, ' ') : null; });
-    // ten trials fill five rows of two: the last, «Тень по пятам», sits beside «Гололёд» (an odd last one would span the row)
+    // eleven trials: «Тень по пятам» still sits beside «Гололёд» in the fifth row of two; «Голодный край», the odd last one, spans the row
     const iceChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="ice"]'), d = document.querySelector('.chip[data-id="heels"]'); if (!c || !d) return null;
       const r = c.getBoundingClientRect(), q = d.getBoundingClientRect(), pw = c.parentElement.getBoundingClientRect().width;
       return { text: c.innerText.replace(/\s+/g, ' '), heels: d.innerText.replace(/\s+/g, ' '), pair: Math.abs(r.top - q.top) < 2 && r.width < pw * 0.6 && q.width < pw * 0.6 }; });

@@ -688,6 +688,10 @@ function createAudio() {
     shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     // «Тень по пятам»: the shadow is nearly on a hero who stands still: a cold falling whisper; when it catches him, a hollow thud and a sigh
     heelnear: [1500, () => { tone(660, 330, 0.5, 'sine', 0.012); tone(990, 470, 0.45, 'triangle', 0.006, 0.05); tone(110, 82, 0.6, 'sine', 0.03, 0.1); }],
+    hungerlow: [2000, () => { tone(92, 68, 0.38, 'sawtooth', 0.012); tone(130, 92, 0.32, 'triangle', 0.012, 0.14); tone(84, 60, 0.3, 'sawtooth', 0.008, 0.3); }],   // «Голодный край»: the belly growls as the bar runs low
+    starving: [2000, () => { tone(70, 48, 0.65, 'sawtooth', 0.018); tone(440, 330, 0.22, 'square', 0.004, 0.08); tone(330, 250, 0.22, 'square', 0.004, 0.3); }],   // empty: a deep growl and a warning
+    starve: [450, () => { tone(130, 62, 0.13, 'sine', 0.032); tone(70, 50, 0.16, 'sawtooth', 0.006, 0.02); }],   // a bite of hunger
+    sated: [900, () => { tone(520, 780, 0.12, 'triangle', 0.012); tone(780, 1040, 0.1, 'sine', 0.007, 0.06); }],   // fed again off empty
     heelhit: [350, () => { tone(140, 50, 0.2, 'sine', 0.08); tone(300, 120, 0.3, 'sawtooth', 0.015, 0.02); tone(820, 260, 0.35, 'triangle', 0.008, 0.06); }],
     lull: [700, () => { tone(880, 880, 0.35, 'sine', 0.011); tone(1320, 1320, 0.3, 'sine', 0.007, 0.07); }],
     // Загнанный зверь: health has dropped under half and the hero turns fierce: two heartbeats and a low growl

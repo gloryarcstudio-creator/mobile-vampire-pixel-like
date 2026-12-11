@@ -455,7 +455,7 @@ h2.dead{color:var(--red)}
   .split.trials .hlist{max-height:calc(100vh - 368px)}   /* the tenth trial makes the strip a line taller at 1280 px: the hero list gives way */
   /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines;
      a ninth (Гололёд): wider still where the screen allows, the chip text a size smaller, so 1280×720 still fits */
-  .panel.shrine:has(.split.trials){width:min(1400px,100%)}.split.trials .chip span{font-size:11px}.split.trials .chip:last-child{grid-column:auto}}
+  .panel.shrine:has(.split.trials){width:min(1400px,100%)}.split.trials .chip span{font-size:10.5px;line-height:1.2}.split.trials .chip{padding:6px 6px}.split.trials .chip:last-child{grid-column:auto}}
 .hrow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px;box-shadow:inset 0 0 0 2px transparent}
 .hrow.sel{box-shadow:inset 0 0 0 2px var(--gold2)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}

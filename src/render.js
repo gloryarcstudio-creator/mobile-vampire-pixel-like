@@ -45,7 +45,7 @@ function createRenderer(canvas) {
   let thumpAt = -1e9;
   function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
   let beatAt = -1e9, danger = 0, fellAt = 0, heroHid = 0;   // heroHid: how far a crowd covers the hero (0..1, eased)
-  function heroBar(h, sx, sy) {   // the hero's health under his feet
+  function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
     l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
@@ -53,6 +53,14 @@ function createRenderer(canvas) {
     l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
     l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
     if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
+    if (s && hungerOn(s) && !s.over) {   // «Голодный край»: fullness, an amber bar just under the health; low, it flickers red; empty, its trough throbs
+      const C = CONFIG.hunger, f = Math.max(0, Math.min(1, s.full / C.max)), y2 = by + 3, blink = Math.floor(s.t * 8) % 2 === 0;
+      l.fillStyle = '#120a1c'; l.fillRect(bx - 1, y2 - 1, bw + 2, 4);
+      l.fillStyle = f <= 0 && blink ? '#8a1a10' : '#3a2a12'; l.fillRect(bx, y2, bw, 2);
+      const low = s.full < C.warn && blink, w2 = Math.max(f > 0 ? 1 : 0, Math.round(bw * f));
+      l.fillStyle = low ? '#ff5a3a' : '#e8a23a'; l.fillRect(bx, y2, w2, 2);
+      l.fillStyle = low ? '#ffb09a' : '#ffd98a'; l.fillRect(bx, y2, w2, 1);
+    }
   }
   // the fallen hero, turned onto his side about his feet; `k` 0..1 how far over he has toppled (it speeds up as he goes)
   function fallenHero(s, sx, sy, k) {
@@ -2335,7 +2343,7 @@ function createRenderer(canvas) {
           l.fillStyle = '#efeaff';
           for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.t * 2; l.fillRect(Math.round(sx + Math.cos(a) * R), Math.round(sy + 11 + Math.sin(a) * R * 0.36) - 1, 1, 2); }
         }
-        heroBar(h, sx, sy);
+        heroBar(h, sx, sy, s);
         seenHero = { fr, sx, sy, blink };
         continue;
       }
@@ -2852,7 +2860,7 @@ function createRenderer(canvas) {
         if (!blink) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
         l.globalAlpha = heroHid; l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1); l.globalAlpha = 1;
       }
-      if (heroHid > 0.03) heroBar(h, sx, sy);
+      if (heroHid > 0.03) heroBar(h, sx, sy, s);
     } else heroHid = 0;
 
     // snowballs rolling down their lanes, above the crowd they flatten
@@ -3694,7 +3702,7 @@ function createRenderer(canvas) {
 
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
-      if (f.gold || f.heal) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : '#ffd54a');   // gold picked up, health back
+      if (f.gold || f.heal || f.starve) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : f.starve ? '#ff8a4a' : '#ffd54a');   // gold picked up, health back, health hunger took
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
       else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;
