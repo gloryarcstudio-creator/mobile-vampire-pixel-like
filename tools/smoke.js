@@ -351,17 +351,18 @@ const META = {
     && sl.axe === '<span class="ctext">T</span>' && sl.kept, JSON.stringify(sl));
   // weapon cards: the next level in the weapon's own numbers. Where they say all the level does they stand in place of
   // its text; the holy flame's tongue and the prism's sweep keep the text over the numbers; the hammer's blow behind
-  // keeps only its text. 87 levels of 17 weapons: 84 lines alone, 2 under the text. Counts include the mirror
+  // keeps only its text, the flail's faster turn shows only its damage under the text. 92 levels of 18 weapons: 88 lines
+  // alone, 3 under the text. Counts include the mirror
   const wl = await game(() => {
     const g = window.__sr.game, W = (id, level) => weaponLine({ kind: 'weapon', id, level }), txt = w => w && w.html.replace(/<[^>]+>/g, '');
     let swap = 0, under = 0, none = [], bad = [];
-    for (const id of ['bolt', 'orbit', 'aura', 'lightning', 'axe', 'spear', 'thorns', 'sickle', 'hammer', 'spirit', 'rune', 'prism', 'idol', 'stride', 'sling', 'gust', 'well'])
+    for (const id of ['bolt', 'orbit', 'aura', 'lightning', 'axe', 'spear', 'thorns', 'sickle', 'hammer', 'spirit', 'rune', 'prism', 'idol', 'stride', 'sling', 'gust', 'well', 'flail'])
       for (let L = 2; L <= 9; L++) { const w = W(id, L); if (w) { w.swap ? swap++ : under++; if (/undefined|NaN|null/.test(w.html)) bad.push(id + L); } else if (L <= 6) none.push(id + L); }
     const amt = g.stats.amount; g.stats.amount = 1; const mirror = txt(W('bolt', 2)); g.stats.amount = amt;
     return { swap, under, none, bad, bolt4: txt(W('bolt', 4)), aura4: txt(W('aura', 4)), aura6: W('aura', 6), mirror, first: W('bolt', 1), evo: weaponLine({ kind: 'evolve', id: 'bolt', level: 1 }) };
   });
   check('карточка оружия: «Перезарядка 1 → 0,8 с», «Жжёт раз в 0,5 → 0,4 с»; где числа говорят всё, они вместо текста',
-    wl.swap === 84 && wl.under === 2 && wl.none.join() === 'hammer5' && !wl.bad.length && wl.bolt4 === 'Перезарядка 1 → 0,8 с' && wl.aura4 === 'Жжёт раз в 0,5 → 0,4 с'
+    wl.swap === 88 && wl.under === 3 && wl.none.join() === 'hammer5' && !wl.bad.length && wl.bolt4 === 'Перезарядка 1 → 0,8 с' && wl.aura4 === 'Жжёт раз в 0,5 → 0,4 с'
       && wl.aura6 && !wl.aura6.swap && wl.mirror === 'Стрелы 2 → 3' && wl.first === null && wl.evo === null, JSON.stringify(wl));
   // and on the card itself: the line in place of the text, in the text's own style; a heal card closes the cards unchanged
   await game(() => { const g = window.__sr.game; g.offer = [{ kind: 'weapon', id: 'axe', level: 4 }, { kind: 'heal' }, { kind: 'weapon', id: 'aura', level: 6 }]; g.pendingLevels = 1; });
@@ -1723,6 +1724,55 @@ const META = {
       && duskWell.b.id === 'abyss' && duskWell.b.n === 2 && duskWell.b.bursts === 2 && duskWell.b.clump.every(v => v >= 120) && duskWell.b.other.every(v => v >= 120) && duskWell.b.gem && duskWell.b.sent >= 1
       && duskWell.card === 'Омуты 1 → 2' && duskWell.icon > 400,
     JSON.stringify(duskWell));
+  // Цепной кистень: the ball runs round a still hero on its chain and strikes each foe in its sweep, none beyond it; on the
+  // run it flies faster over the ground on one side than on the other, and strikes by that; three balls share the circle;
+  // «Цепь возмездия»: a wound sets its balls raging for 3 s on a longer chain, then they settle back (own states)
+  const flailT = await game(() => {
+    const S = window.__sr, setup = (lv, evo) => {
+      const g = createGame(4, { god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.weapons.length = 0;
+      for (let l = 1; l <= lv; l++) S.applyUpgrade(g, { kind: 'weapon', id: 'flail', level: l });
+      if (evo) S.applyUpgrade(g, { kind: 'evolve', id: 'chainwrath', from: 'flail' });
+      g.stats.crit = -1;
+      return g;
+    };
+    const foe = (g, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; return e; };
+    const lost = e => Math.round(e.maxHp - e.hp), dist = (g, b) => Math.round(Math.hypot(b.x - g.hero.x, b.y - g.hero.y));
+    // a still hero: six foes on the ball's circle, one far out
+    const a = setup(1), ring = [0, 1, 2, 3, 4, 5].map(i => foe(a, Math.cos(i * 1.047) * 32, Math.sin(i * 1.047) * 32)), far = foe(a, 70, 0);
+    let swish = 0, fs = [];
+    for (let i = 0; i < 120; i++) { S.stepGame(a, 1 / 60, { x: 0, y: 0 }); swish += a.events.filter(v => v === 'flailswish').length; a.events.length = 0; fs.push(a.weapons[0].balls[0].f); }
+    const still = { ring: ring.map(lost), far: lost(far), hits: a.flailHits, len: dist(a, a.weapons[0].balls[0]), swish, f: [Math.min(...fs), Math.max(...fs)].map(v => +v.toFixed(2)) };
+    // on the run: the ball's speed over the ground swings between its slow side and its fast side
+    const b = setup(1); fs = [];
+    for (let i = 0; i < 240; i++) { S.stepGame(b, 1 / 60, { x: 1, y: 0 }); if (i >= 60) fs.push(b.weapons[0].balls[0].f); }
+    const run = { lo: +Math.min(...fs).toFixed(2), hi: +Math.max(...fs).toFixed(2), len: Math.max(...[dist(b, b.weapons[0].balls[0])]) };
+    // three balls at level 6 share the circle
+    const c = setup(6);
+    for (let i = 0; i < 180; i++) S.stepGame(c, 1 / 60, { x: 0, y: 0 });
+    const ang = c.weapons[0].balls.map(q => Math.atan2(q.y - c.hero.y, q.x - c.hero.x)).sort((x, y) => x - y);
+    const gaps = ang.map((v, i) => Math.round(((i ? v - ang[i - 1] : v - ang[ang.length - 1] + Math.PI * 2)) * 180 / Math.PI));
+    // Цепь возмездия: hurt once, it rages, the chain lengthens, then settles
+    const d = setup(6, true), w = d.weapons[0];
+    for (let i = 0; i < 60; i++) S.stepGame(d, 1 / 60, { x: 0, y: 0 });
+    const calm = dist(d, w.balls[0]); d.events.length = 0;
+    hurtHero(d, 10, 'skeleton');
+    let rages = 0, mid = 0;
+    for (let i = 0; i < 60; i++) { S.stepGame(d, 1 / 60, { x: 0, y: 0 }); rages += d.events.filter(v => v === 'flailrage').length; d.events.length = 0; }
+    mid = dist(d, w.balls[0]); const rage1 = +w.rage.toFixed(1);
+    for (let i = 0; i < 180; i++) S.stepGame(d, 1 / 60, { x: 0, y: 0 });
+    const evo = { id: w.id, n: w.balls.length, calm, mid, rage1, rages, after: dist(d, w.balls[0]), rage2: w.rage };
+    const st = S.game.stats, am = st.amount; st.amount = 0;   // the card adds the live hero's extra count
+    const card = [3, 4].map(L => weaponLine({ kind: 'weapon', id: 'flail', level: L }).html.replace(/<[^>]+>/g, '')); st.amount = am;
+    return { still, run, gaps, evo, card, icon: S.renderer.iconURL('iFlail').length + S.renderer.iconURL('iChainWrath').length };
+  });
+  check('Цепной кистень: шар на цепи кружит и сшибает всех на круге, дальнего не задевает; на бегу бьёт сильнее с одной стороны; три шара делят круг; «Цепь возмездия» после раны 3 секунды в ярости на длинной цепи',
+    flailT.still.ring.every(v => v >= 20 && v <= 60) && flailT.still.far === 0 && flailT.still.len === 32 && flailT.still.swish === 1 && flailT.still.f[0] > 0.9 && flailT.still.f[1] < 1.1
+      && flailT.run.lo <= 0.75 && flailT.run.hi >= 1.25 && flailT.run.len <= 32
+      && flailT.gaps.every(v => v >= 105 && v <= 135)
+      && flailT.evo.id === 'chainwrath' && flailT.evo.n === 3 && flailT.evo.calm === 46 && flailT.evo.rages === 1 && flailT.evo.rage1 === 2 && flailT.evo.mid >= 54 && flailT.evo.mid <= 59 && flailT.evo.after === 46 && flailT.evo.rage2 === 0
+      && flailT.card[0] === 'Цепь 32 → 38' && flailT.card[1] === 'Шары 1 → 2' && flailT.icon > 400,
+    JSON.stringify(flailT));
   // Мельник: starts with the wind ward; its ring carries the crystals it passes over to him (one beyond it stays), and
   // the shot it blows away flies back at a foe. The same ward in the Странник's hands does neither (own states)
   const millerT = await game(() => {

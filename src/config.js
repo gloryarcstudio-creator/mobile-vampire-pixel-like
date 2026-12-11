@@ -408,6 +408,22 @@ const WEAPONS = {
       { text: '+18 к взрыву, жалит сильнее', mod: { burst: 18, dmg: 3 } },
     ],
   },
+  // Цепной кистень: a spiked iron ball on a chain the hero whirls round him (FLAIL in core.js has the swing). It strikes
+  // every foe it sweeps through, once a pass; harder the faster it flies over the ground, so running with the swing
+  // makes it hit harder and against it softer. `len` the chain, `spin` the turn (rad/s, quicker with the cooldown
+  // stat), `r` the ball. More balls (`count`, the mirror too) share the circle evenly
+  flail: {
+    name: 'Цепной кистень', icon: 'iFlail', kind: 'flail', max: 6,
+    desc: 'Шипастый шар на цепи кружит вокруг героя и сшибает врагов. Чем быстрее летит шар, тем сильнее бьёт: на бегу хлещет по тем, кто впереди.',
+    base: { dmg: 26, count: 1, len: 32, spin: 4.2, r: 7, kb: 80 },
+    levels: [
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: 'Цепь длиннее', mod: { len: 6 } },
+      { text: '+1 шар', mod: { count: 1 } },
+      { text: 'Кружит быстрее, +8 урона', mod: { spin: 0.8, dmg: 8 } },
+      { text: '+1 шар и +10 урона', mod: { count: 1, dmg: 10 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -501,6 +517,13 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Око бури', icon: 'iStormEye', kind: 'gust', from: 'gust', needs: 'feather', evolved: true, max: 1,
     desc: 'Вихрь рвётся от героя куда дальше и чаще, а каждый сдутый выстрел летит обратно во врагов.',
     base: { dmg: 60, cd: 1.3, r: 66, dur: 0.4, kb: 110, reflect: 40 },
+  },
+  // `wrath`: every wound the hero takes sets the balls raging for FLAIL.wrath.t s: they whirl faster, on a longer chain,
+  // and strike harder
+  chainwrath: {
+    name: 'Цепь возмездия', icon: 'iChainWrath', kind: 'flail', from: 'flail', needs: 'revenge', evolved: true, max: 1,
+    desc: 'Три тяжёлых шара на длинной цепи. Каждая рана приводит их в ярость: три секунды они кружат быстрее, дальше и бьют сильнее.',
+    base: { dmg: 70, count: 3, len: 46, spin: 5, r: 8, kb: 130, wrath: 1 },
   },
   // `gems`: as it closes, the crystals lying in it fly to the hero
   abyss: {

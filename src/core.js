@@ -59,6 +59,7 @@ function createGame(seed, opts = {}) {
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
+    flailHits: 0,                      // Цепной кистень: blows its balls struck
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
@@ -2537,6 +2538,70 @@ function gustAct(s, w, ws, dt) {   // a ring of wind runs out from the hero: blo
   s.events.push('gust');
 }
 
+// Цепной кистень: each ball flies on its chain like a real flail. Seen from the hero, a drive (`drive` a second) keeps it
+// running round him at spin × len; the chain is slack inside its length and stops it there (the ball's pull outward is
+// taken up, `give` of it bounced back in). The hero's own steps drag it, and the ball keeps the speed it has, so when he
+// starts, stops, turns or dashes it swings out and whips round. A strike hurts by the ball's speed over the ground
+// against its speed round a still hero (`lo` to `hi` of the damage and the push); a foe is struck again no sooner than
+// `rehit` s. Balls after the first are drawn (`share`) toward their even part of the circle. `lift`: how high it flies
+// over the ground (for the look). `wrath`: Цепь возмездия's rage after a wound, for `t` s
+const FLAIL = { drive: 6, give: 0.2, lo: 0.6, hi: 1.6, rehit: 0.45, share: 0.8, lift: 3, wrath: { t: 3, spin: 1.5, len: 1.25, dmg: 1.5 } };
+function flailAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, W = FLAIL.wrath, n = Math.max(1, ws.count);
+  if (ws.wrath) {   // Цепь возмездия: a fresh wound sets the balls raging
+    const hurt = h.hurt > 0;
+    if (hurt && !w.wasHurt) { w.rage = W.t; s.events.push('flailrage'); }
+    w.wasHurt = hurt;
+    if (w.rage > 0) w.rage = Math.max(0, w.rage - dt);
+  }
+  const rage = w.rage > 0, L = ws.len * st.area * (rage ? W.len : 1), om = ws.spin / st.cd * (rage ? W.spin : 1), vt = om * L;
+  if (w.hx === undefined || Math.hypot(h.x - w.hx, h.y - w.hy) > 30) { w.balls = null; w.hx = h.x; w.hy = h.y; }   // a jump: afresh
+  const hvx = (h.x - w.hx) / dt, hvy = (h.y - w.hy) / dt;
+  if (!w.balls) w.balls = [];
+  if (!w.hit) w.hit = new Map();
+  const a0 = w.balls.length ? Math.atan2(w.balls[0].y - h.y, w.balls[0].x - h.x) : 0;
+  while (w.balls.length < n) {   // a new ball comes in on its share of the circle
+    const a = a0 + w.balls.length / n * Math.PI * 2;
+    w.balls.push({ x: h.x + Math.cos(a) * L, y: h.y + Math.sin(a) * L, vx: hvx - Math.sin(a) * vt, vy: hvy + Math.cos(a) * vt, f: 1 });
+  }
+  if (w.balls.length > n) w.balls.length = n;
+  let hits = 0;
+  for (let i = 0; i < n; i++) {
+    const b = w.balls[i];
+    let dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1;
+    const tx = -dy / d, ty = dx / d;   // the way round
+    let want = vt;
+    if (i > 0) {   // keep to its share of the circle behind the first ball
+      let e = a0 + i / n * Math.PI * 2 - Math.atan2(dy, dx);
+      e = Math.atan2(Math.sin(e), Math.cos(e));
+      want *= 1 + FLAIL.share * Math.max(-0.5, Math.min(0.5, e));
+    }
+    const rvx = b.vx - hvx, rvy = b.vy - hvy, rt = rvx * tx + rvy * ty, k = Math.min(1, FLAIL.drive * dt);
+    b.vx += tx * (want - rt) * k; b.vy += ty * (want - rt) * k;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    dx = b.x - h.x; dy = b.y - h.y; d = Math.hypot(dx, dy) || 1;
+    if (d > L) {   // the chain goes taut
+      const ux = dx / d, uy = dy / d, out = (b.vx - hvx) * ux + (b.vy - hvy) * uy;
+      b.x = h.x + ux * L; b.y = h.y + uy * L;
+      if (out > 0) { b.vx -= ux * out * (1 + FLAIL.give); b.vy -= uy * out * (1 + FLAIL.give); }
+    }
+    const sp = Math.hypot(b.vx, b.vy), f = b.f = Math.max(FLAIL.lo, Math.min(FLAIL.hi, sp / (vt || 1))), kx = sp ? b.vx / sp : 0, ky = sp ? b.vy / sp : 0;
+    forEnemiesNear(s, b.x, b.y, ws.r * st.area, e => {
+      if ((w.hit.get(e.id) || 0) > s.t) return;
+      w.hit.set(e.id, s.t + FLAIL.rehit);
+      const ex = e.x - h.x, ey = e.y - h.y, ed = Math.hypot(ex, ey) || 1, px = kx + ex / ed * 0.6, py = ky + ey / ed * 0.6, pd = Math.hypot(px, py) || 1;
+      damageEnemy(s, e, ws.dmg * f * (rage ? W.dmg : 1), px / pd, py / pd, ws.kb * f);
+      hits++;
+      if (f >= 1.2 && !(b.fxT > s.t)) { b.fxT = s.t + 0.12; addFx(s, { type: 'flailhit', x: b.x, y: b.y, vx: kx, vy: ky, big: f, rage, t: 0, life: 0.3 }); }
+    });
+  }
+  if (hits) { s.flailHits += hits; s.events.push(rage ? 'flailhitr' : 'flailhit'); }
+  w.turn = (w.turn || 0) + om * dt;
+  if (w.turn >= Math.PI * 2) { w.turn -= Math.PI * 2; s.events.push('flailswish'); }
+  if (s.t >= (w.hitClean || 0)) { for (const [id, t] of w.hit) if (t <= s.t) w.hit.delete(id); w.hitClean = s.t + 2; }
+  w.hx = h.x; w.hy = h.y;
+}
+
 // Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
 // the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
 const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24, healMax: 3 };   // `healMax`: the most Перевозчица mends a burst
@@ -2839,6 +2904,7 @@ function weaponSystem(s, dt) {
       }
       case 'gust': gustAct(s, w, ws, dt); break;
       case 'well': wellAct(s, w, ws, dt); break;
+      case 'flail': flailAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -4046,7 +4112,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; }
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
@@ -4083,7 +4149,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.flailHits = s.flailHits || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];

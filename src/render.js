@@ -788,6 +788,26 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Цепной кистень: the chain runs from the hero's hand to the ball, link by link, sagging a little; the ball flies a few
+  // pixels over its shadow, spinning, and leaves fading copies behind it when it whips round fast. Цепь возмездия's
+  // chain glows red-hot and its balls burn while they rage after a wound
+  function drawFlail(s, w, b, i, X, Y) {
+    const h = s.hero, hx = Math.round(X(h.x)) + h.facing * 3, hy = Math.round(Y(h.y)) + 1, gx = Math.round(X(b.x)), gy = Math.round(Y(b.y));
+    if (gx < -20 || gy < -20 || gx > W + 20 || gy > H + 20) return;
+    const wrath = !!w.st.wrath, rage = w.rage > 0, lift = Math.round(FLAIL.lift * PPU), bx = gx, by = gy - lift, name = wrath ? 'flailBallW' : 'flailBall';
+    const fr = Math.floor(s.t * 14 + i) % 4, fast = Math.max(0, Math.min(1, (b.f - 1.1) / 0.4));
+    shadow(gx, gy + 3, wrath ? 6 : 5);
+    const dx = bx - hx, dy = by - hy, d = Math.hypot(dx, dy), n = Math.max(3, Math.round(d / 2.6));
+    const C = rage ? ['#40091a', '#cc3434', '#ffcabd'] : wrath ? ['#1e0f0c', '#6e3626', '#c08a60'] : ['#1c1f30', '#6a7494', '#d6deef'];
+    for (let k = 1; k < n; k++) {   // the links, a dark ring with a lit top every other one, side on in between
+      const t = k / n, x = Math.round(hx + dx * t), y = Math.round(hy + dy * t + Math.sin(t * Math.PI) * 1.5);
+      l.fillStyle = C[0]; l.fillRect(x - 1, y - 1, 2, 2);
+      l.fillStyle = k % 2 ? C[2] : C[1]; l.fillRect(x - 1, y - 1, 1, 1);
+    }
+    if (fast > 0) for (const q of [2, 1]) spr(name, (fr + q) % 4, Math.round(bx - b.vx * 0.022 * q * PPU), Math.round(by - b.vy * 0.022 * q * PPU), false, false, (0.42 - q * 0.14) * fast);   // whipping round: fading copies
+    if (rage) glow(bx, by, 12, 'rgba(255,90,60,A)', 0.45 + 0.15 * Math.sin(s.t * 18));
+    spr(name, fr, bx, by, false, false);
+  }
   // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
   // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
   function drawHeel(s, e, X, Y) {
@@ -1928,7 +1948,8 @@ function createRenderer(canvas) {
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
-    if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });   // just behind the hero when they stand on one spot
+    if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });
+    for (const w of s.weapons) if (w.balls && WEAPONS[w.id].kind === 'flail' && !s.over) w.balls.forEach((b, i) => actors.push({ ball: b, w, i, x: b.x, y: b.y }));   // just behind the hero when they stand on one spot
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     actors.push(h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
@@ -2075,6 +2096,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.heel) { drawHeel(s, a.heel, X, Y); continue; }
+      if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
         const d = a.stag, dir = s.herd.dir, sx = X(d.x), sy = Y(d.y) - 6;
@@ -2755,6 +2777,7 @@ function createRenderer(canvas) {
           const k = WEAPONS[w.id].kind || w.id;
           if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
           if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
+          if (k === 'flail' && w.balls && w.rage > 0) for (const b of w.balls) light(X(b.x), Y(b.y) - 5, 16, 0.6);   // Цепь возмездия's balls glow red-hot in their rage
           if (k === 'prism' && w.px !== undefined) {   // the crystal glimmers; a beam lights the ground along its length
             light(X(w.px), Y(w.py), 14, 0.5);
             for (const b of w.beams || []) {
@@ -3059,6 +3082,17 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 + k * k * 6), i % 3 ? 2 : 1, i % 3 ? 2 : 1);
         }
         l.fillStyle = '#4f8f3a'; l.fillRect(Math.round(cx + 2 + k * 8), Math.round(cy - 3 - k * 10 + k * k * 14), 2, 1);
+        l.globalAlpha = 1;
+      } else if (f.type === 'flailhit') {   // Цепной кистень struck hard: sparks spray on along its flight, a ring of dust where it hit
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - FLAIL.lift * PPU, a0 = Math.atan2(f.vy, f.vx), R = 3 + k * 7;
+        l.strokeStyle = f.rage ? `rgba(255,120,90,${(0.8 * (1 - k)).toFixed(2)})` : `rgba(230,236,255,${(0.7 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1 - k;
+        for (let j = 0; j < 6; j++) {
+          const a = a0 + (j - 2.5) * 0.32, dd = 3 + k * (8 + (j % 3) * 4) * Math.min(1.6, f.big);
+          l.fillStyle = f.rage ? (j % 2 ? '#ff6e5e' : '#ffcabd') : (j % 2 ? '#ffd27a' : '#ffffff');
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd + k * k * 4), 1, 1);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'heelhit') {   // the shadow caught the hero: dark smoke bursts off him and a cold ring flies out
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 6 + k * 16;

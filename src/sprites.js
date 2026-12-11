@@ -1748,6 +1748,29 @@ const ICON_MAKERS = {
     PF.px(p, 7, 8, '#ffffff'); PF.px(p, 8, 8, R.ice[3]);
     for (const [x, y] of [[1, 3], [3, 1]]) PF.px(p, x, y, R.ice[3]);   // a gust trailing off
     for (const [x, y, c] of [[14, 2, R.red[3]], [15, 1, R.red[2]], [13, 4, R.red[2]], [15, 4, R.red[3]]]) PF.px(p, x, y, c); },   // the shot, in bits
+  iFlail: p => {   // Цепной кистень: a wooden grip, an iron chain swinging up from it, and the spiked ball flying at its end
+    PF.line(p, 1, 14, 4, 11, R.wood[2]); PF.px(p, 1, 14, R.wood[1]); PF.px(p, 3, 11, R.wood[3]);   // the grip
+    PF.px(p, 4, 10, R.steel[3]); PF.px(p, 5, 11, R.steel[2]);   // its iron ring
+    for (const [x, y, k] of [[6, 9, 2], [7, 8, 3], [8, 7, 2], [9, 7, 3]]) PF.px(p, x, y, R.steel[k]);   // the chain, link by link
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      PF.line(p, 11 + c * 3, 4.5 + sn * 3, 11 + c * 4.7, 4.5 + sn * 4.7, c - sn > 0.3 ? R.steel[3] : R.steel[1]);
+    }
+    PF.ellipse(p, 11, 4.5, 3, 3, R.steel.slice(0, 4), { bias: 0.35, rim: false });
+    PF.px(p, 10, 3, '#ffffff');
+    for (const [x, y] of [[5, 2], [4, 4], [6, 1]]) PF.px(p, x, y, R.steel[2]); },   // its swish
+  iChainWrath: p => {   // Цепь возмездия: a blackened bronze ball with a red rune glowing in it, a red-hot chain whipping round
+    for (let i = 0; i < 26; i++) {   // the chain, curling round the ball
+      const t = i / 25, a = t * Math.PI * 1.5 + 2.4, r = 6.6 - t * 1.2;
+      PF.px(p, Math.round(8 + Math.cos(a) * r), Math.round(8.5 + Math.sin(a) * r * 0.85), i % 2 ? R.red[2] : R.steel[2]);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      PF.line(p, 8 + c * 3.4, 8 + sn * 3.4, 8 + c * 5.2, 8 + sn * 5.2, c - sn > 0.3 ? '#d8c0a0' : '#7a5a48');
+    }
+    PF.ellipse(p, 8, 8, 3.5, 3.5, ['#1e0f0c', '#43201a', '#6e3626', '#a5603e'], { bias: 0.35, rim: false });
+    for (const [x, y, k] of [[8, 7, 3], [8, 8, 4], [8, 9, 3], [7, 8, 2], [9, 8, 2]]) PF.px(p, x, y, R.red[k]);
+    PF.px(p, 6, 6, '#ffd8b0'); },
   iWell: p => {   // Сумеречный омут: a dark violet pool lying flat on the ground, arms of dusk winding into it, sparks of its burst over it
     PF.ellipse(p, 8, 10.6, 7.4, 4.3, R.cape.slice(0, 3), { flat: 0.9, rim: false });
     PF.ellipse(p, 8, 10.9, 4.9, 2.7, R.cape.slice(0, 2), { flat: 0.7, rim: false });
@@ -3654,6 +3677,22 @@ function mkWard() {
   PF.px(p, 6, 8, R.red[3]); PF.px(p, 7, 8, R.red[2]); PF.px(p, 8, 8, R.red[3]); PF.px(p, 9, 7, R.red[2]);   // a red thread tied round the stem
   return PF.outline(p);
 }
+const WRATH_IRON = ['#1e0f0c', '#43201a', '#6e3626', '#a5603e'];   // Цепь возмездия: bronze blackened in fire
+// Цепной кистень: the spiked iron ball, its eight spikes turned a sixteenth of a turn a frame so it spins as it flies;
+// `wrath`: Цепь возмездия's ball, blackened bronze with a red ember of a rune glowing in it
+function mkFlailBall(f, wrath) {
+  const S = wrath ? 17 : 15, c = (S - 1) / 2, p = PF.create(S, S), body = wrath ? WRATH_IRON : R.steel.slice(0, 4), rr = wrath ? 4.4 : 3.9;
+  for (let i = 0; i < 8; i++) {   // the spikes, darker on the shaded side
+    const a = (i + f / 4) / 8 * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a), lit = cs - sn > 0.3;
+    PF.line(p, Math.round(c + cs * (rr + 0.3)), Math.round(c + sn * (rr + 0.3)), Math.round(c + cs * (rr + 2.4)), Math.round(c + sn * (rr + 2.4)), wrath ? (lit ? '#d8c0a0' : '#7a5a48') : (lit ? R.steel[3] : R.steel[1]));
+  }
+  PF.ellipse(p, c, c, rr, rr, body, { bias: 0.35, rim: false });
+  if (wrath) {   // a rune glowing red through the bronze
+    for (const [x, y, k] of [[0, -1, 3], [0, 0, 4], [0, 1, 3], [-1, 0, 2], [1, 0, 2]]) PF.px(p, c + x, c + y, R.red[k]);
+  }
+  PF.px(p, Math.round(c - 1.4), Math.round(c - 1.6), wrath ? '#ffd8b0' : '#ffffff');   // the glint
+  return PF.outline(p);
+}
 // Ледяная печать: a frozen seal with a snowflake
 function mkFreeze() {
   const p = PF.create(14, 14);
@@ -3799,6 +3838,8 @@ const SPRITES = {
   crag:     { n: 2, make: f => mkCrag(f % 2) },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
+  flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
+  flailBallW: { n: 4, make: f => mkFlailBall(f, true) },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
   cinder:   { n: 4, make: mkCinder },
