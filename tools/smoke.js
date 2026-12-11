@@ -139,17 +139,18 @@ const META = {
   const ach105 = await game(() => {
     const got = (g, id) => checkAchievements(g, { ach: [], gold: 0 }).includes(id);
     const mk = (o, f) => { const g = createGame(1, o); f(g); return g; };
-    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels', 'wonHunger'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
+    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
     return { pics: pics.join(),
       melt: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonMelt'), meltNo: got(mk({ challenges: ['melt'] }, () => {}), 'wonMelt'),
       ice: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonIce'), iceNo: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonIce'),
       heels: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonHeels'), heelsNo: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonHeels'),
       hunger: got(mk({ challenges: ['hunger'] }, g => { g.won = true; }), 'wonHunger'), hungerNo: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonHunger'),
+      fate: got(mk({ challenges: ['fate'] }, g => { g.won = true; }), 'wonFate'), fateNo: got(mk({ challenges: ['fate'] }, () => {}), 'wonFate'),
       calm: got(mk({}, g => { g.blown = 400; }), 'calm'), calmNo: got(mk({}, g => { g.blown = 399; }), 'calm'),
       prick: got(mk({ map: 'forest' }, g => { g.t = 600; }), 'unpricked'), pricked: got(mk({ map: 'forest' }, g => { g.t = 600; g.hurtBy.hedgehog = 6; }), 'unpricked'),
       other: got(mk({ map: 'pass' }, g => { g.t = 600; }), 'unpricked') };
   });
-  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы», «Конькобежец», «Быстрее тени» и «Пир победителя»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.heels && !ach105.heelsNo && ach105.hunger && !ach105.hungerNo && ach105.calm && !ach105.calmNo
+  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы», «Конькобежец», «Быстрее тени», «Пир победителя» и «Баловень судьбы»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.heels && !ach105.heelsNo && ach105.hunger && !ach105.hungerNo && ach105.fate && !ach105.fateNo && ach105.calm && !ach105.calmNo
     && ach105.prick && !ach105.pricked && !ach105.other, JSON.stringify(ach105));
   await p.tap('#achBack'); await wait(200);
   // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
@@ -3746,6 +3747,59 @@ const META = {
   check('стрелки водят рамку: на итогах с «Ещё раз» на «В меню», в меню на «В бой», в выборе забега на «Играть», Enter жмёт, Esc назад, касание прячет рамку',
     ka.hid === null && ka.first === 'againBtn' && ka.down === 'menuBtn' && ka.menu && ka.start === 'startBtn' && ka.heroes.h2 === 'В бой' && ka.heroes.id === 'goBtn' && ka.back && ka.off === null, JSON.stringify({ ...ka, why }));
 
+  // «Жребий»: the chip sits beside «Голодный край»; on a level-up the cards are dealt, nothing to reroll, and a gold frame
+  // hops over them 2n + k times, slowing, and stops on the card the run drew (k): it is taken and the run goes on; a tap
+  // in the middle lands it at once on that same card, not the tapped one; a chest with an evolution gives the evolution;
+  // without the trial nothing is drawn
+  {
+    const fctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), fp = await fctx.newPage();
+    fp.on('pageerror', e => errors.push(e.message));
+    await fp.goto(PAGE);
+    await fp.evaluate(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify({ ...meta, map: 'forest', chal: ['fate'], tipsOff: true })); }, META);
+    await fp.reload(); await fp.waitForTimeout(400);
+    await fp.click('#startBtn'); await fp.waitForTimeout(250);
+    const chip = await fp.evaluate(() => { const c = document.querySelector('.chip[data-id="fate"]'), d = document.querySelector('.chip[data-id="hunger"]'); if (!c || !d) return null;
+      const r = c.getBoundingClientRect(), q = d.getBoundingClientRect(); return { on: c.classList.contains('on'), text: c.innerText.replace(/\s+/g, ' '), pair: Math.abs(r.top - q.top) < 2 && q.left < r.left }; });
+    await fp.evaluate(() => document.querySelector('.pick').click()); await fp.waitForTimeout(500);
+    const level = tap => fp.evaluate(async tap => {
+      const g = window.__sr.game; g.god = true; g.spawnAcc = -1e9; g.nextBoss = g.nextElite = 1e9; g.offer = null; g.pendingLevels = 1;
+      const r = { seen: [] };
+      let t0 = performance.now(), tapped = null;
+      while (performance.now() - t0 < 5000) {
+        await new Promise(q => setTimeout(q, 12));
+        const cards = [...document.querySelectorAll('#cards .card')];
+        if (!cards.length) { if (r.seen.length || r.fated !== undefined) break; continue; }
+        if (r.pick === undefined) { r.pick = g.fatePick; r.offer = g.offer.map(c => c.id); r.sub = document.getElementById('choiceSub').textContent; r.tweak = document.getElementById('tweak').hidden; r.fate = cards.filter(b => b.classList.contains('fate')).length; }
+        const lit = cards.findIndex(b => b.classList.contains('lit'));
+        if (lit >= 0 && r.seen[r.seen.length - 1] !== lit) r.seen.push(lit);
+        if (tap && tapped === null && r.seen.length >= 2) { tapped = (r.pick + 1) % cards.length; cards[tapped].click(); r.tapAt = r.seen.length; }
+        const f = cards.findIndex(b => b.classList.contains('fated'));
+        if (f >= 0 && r.fated === undefined) { r.fated = f; r.landSub = document.getElementById('choiceSub').textContent; }
+      }
+      await new Promise(q => setTimeout(q, 300));
+      const id = r.offer[r.pick];
+      r.got = g.weapons.some(w => w.id === id) || !!g.passives[id] || !!(g.boons || {})[id]; r.fated = [r.fated, g.fated]; r.closed = document.getElementById('overlay').hidden; r.left = g.pendingLevels;
+      return r;
+    }, tap);
+    const spin = await level(false), hurry = await level(true);
+    const core = await fp.evaluate(() => {
+      const a = createGame(3, { challenges: ['fate'] }); a.pendingLevels = 1; const o = currentOffer(a); a.stats.rerolls = 2;
+      const b = createGame(3, {}); b.pendingLevels = 1; currentOffer(b); b.stats.rerolls = 2;
+      const c = createGame(3, { challenges: ['fate'] }); c.weapons.length = 0;
+      for (let l = 1; l <= 6; l++) applyUpgrade(c, { kind: 'weapon', id: 'disc', level: l });
+      applyUpgrade(c, { kind: 'passive', id: 'shell', level: 1 }); c.pendingChests = 1; const co = currentOffer(c);
+      const pick = a.fatePick, plain = b.fatePick;   // (a reroll is the one way in: refused under the trial)
+      return { n: o.length, pick, tweak: rerollOffer(a), plain, plainTweak: rerollOffer(b), evo: co[c.fatePick] && co[c.fatePick].id };
+    });
+    check('Жребий: рамка бежит по карточкам 2n + k раз и останавливается на выпавшей, её и дают; касание торопит, но не выбирает; эволюция из сундука выпадает всегда',
+      chip && chip.on && /Жребий.*Карточку выбирает жребий/.test(chip.text) && chip.pair
+      && spin.sub === 'Жребий выбирает…' && spin.tweak && spin.fate === spin.offer.length && spin.seen.length === 2 * spin.offer.length + spin.pick + 1
+      && spin.seen.every((v, i) => v === i % spin.offer.length) && spin.fated[0] === spin.pick && spin.fated[1] === 1 && spin.landSub === 'Жребий брошен' && spin.got && spin.closed && spin.left === 0
+      && hurry.tapAt === 2 && hurry.seen.length <= 3 && hurry.fated[0] === hurry.pick && hurry.fated[1] === 2 && hurry.got && hurry.closed
+      && core.n === 3 && core.pick >= 0 && core.pick < 3 && !core.tweak && core.plain === null && core.plainTweak && core.evo === 'pearlmirror',
+      JSON.stringify({ chip, spin, hurry, core }));
+    await fctx.close();
+  }
   // a computer screen (1480×720, a mouse): the run setup puts maps and heroes side by side and fits the screen, the
   // shrine shows in three columns, and the touch joystick's settings are not offered
   {
@@ -3756,7 +3810,7 @@ const META = {
     const cols = sel => wp.evaluate(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : 0; }, sel);
     await wp.click('#startBtn'); await wp.waitForTimeout(250);
     const setup = { split: await cols('.split'), maps: await cols('.split .maps'), h: await wp.evaluate(() => document.getElementById('panel').offsetHeight) };
-    await wp.setViewportSize({ width: 1280, height: 720 }); await wp.waitForTimeout(150);   // a smaller laptop: the eleven trial chips still fit
+    await wp.setViewportSize({ width: 1280, height: 720 }); await wp.waitForTimeout(150);   // a smaller laptop: the twelve trial chips still fit
     setup.h1280 = await wp.evaluate(() => document.getElementById('panel').offsetHeight);
     await wp.setViewportSize({ width: 1480, height: 720 }); await wp.waitForTimeout(150);
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);
@@ -3992,7 +4046,7 @@ const META = {
     await pp.click('#startBtn'); await pp.waitForTimeout(250);
     const chip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="powder"]'); return c ? { on: c.classList.contains('on'), text: c.innerText.replace(/\s+/g, ' ') } : null; });
     const meltChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="melt"]'); return c ? c.innerText.replace(/\s+/g, ' ') : null; });
-    // eleven trials: «Тень по пятам» still sits beside «Гололёд» in the fifth row of two; «Голодный край», the odd last one, spans the row
+    // twelve trials: «Тень по пятам» still sits beside «Гололёд» in the fifth row of two, «Жребий» beside «Голодный край» in the sixth
     const iceChip = await pp.evaluate(() => { const c = document.querySelector('.chip[data-id="ice"]'), d = document.querySelector('.chip[data-id="heels"]'); if (!c || !d) return null;
       const r = c.getBoundingClientRect(), q = d.getBoundingClientRect(), pw = c.parentElement.getBoundingClientRect().width;
       return { text: c.innerText.replace(/\s+/g, ' '), heels: d.innerText.replace(/\s+/g, ' '), pair: Math.abs(r.top - q.top) < 2 && r.width < pw * 0.6 && q.width < pw * 0.6 }; });

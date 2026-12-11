@@ -24,7 +24,7 @@ const ROOT = path.join(__dirname, '..');
 function loadSim() {
   const src = ['config', 'core'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
   // config.js and core.js only declare globals; expose what the bots need.
-  return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, createGame, stepGame, applyUpgrade, getUpgradeChoices, getChestChoices, getEvolutions, evolutionOf, enterEndless, closeShop, takeOmen, OMENS };')();
+  return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, createGame, stepGame, applyUpgrade, getUpgradeChoices, fateOn, fateDraw, getChestChoices, getEvolutions, evolutionOf, enterEndless, closeShop, takeOmen, OMENS };')();
 }
 
 function fleeInput(S, s, altars, sidestep, captives, wisps) {
@@ -263,6 +263,7 @@ function runJob(job) {
   } else {
     pick = () => S.getUpgradeChoices(s, 3)[0];
   }
+  if (S.fateOn(s)) pick = () => { const o = S.getUpgradeChoices(s, s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3); s.fated++; return o[S.fateDraw(s, o)]; };   // «Жребий»: as the game deals it
   const got = {}, marks = {}, qmarks = {};   // qmarks: Поручения дня counts at 5:00 and 10:00
   const kpm = [], lowFull = [1e9];   // kills at each minute; lowest fullness in each minute («Голодный край»)
   let boonAt = null;   // Сверх предела: when the first boon card was taken

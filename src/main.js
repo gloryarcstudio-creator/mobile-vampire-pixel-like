@@ -501,7 +501,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -510,7 +510,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonHunger: 'iBread', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -1319,7 +1319,7 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
   const beyond = choices.some(c => c.kind === 'boon') && !choices.some(c => c.kind === 'weapon' || c.kind === 'passive');   // Сверх предела
   const sub = isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары'
     : more ? 'Вторая награда из сундука стража' : big ? 'В сундуке стража две награды. Выбери первую' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
-  const opening = isChest && fresh && !more;
+  const opening = isChest && fresh && !more, fated = fateOn(game);
   mode = 'choice';
   input.reset();
   openPanel(`
@@ -1330,7 +1330,7 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
     <div class="tweak" id="tweak"></div>
     ${tipHtml}
   `, 'choice');
-  let banishing = false, picking = false;
+  let banishing = false, picking = false, spin = null;
   // the picked card lights up and the others drop back for a blink before the field returns, with a bright click
   // (an evolution and a gift have sounds of their own). Reduced motion: it closes at once
   const take = (i) => {
@@ -1370,8 +1370,10 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
     const cards = [...document.querySelectorAll('.card')];
     // short guard so a finger that was steering (or still tapping) does not pick a card by accident
     if (guard) { cards.forEach(b => b.disabled = true); setTimeout(() => cards.forEach(b => b.disabled = false), guard); }
+    if (fated) { cards.forEach(b => b.classList.add('fate')); $('choiceSub').textContent = 'Жребий выбирает…'; }
     cards.forEach(b => b.onclick = () => {
       const i = +b.dataset.i;
+      if (fated) { if (spin) spin.land(); return; }   // «Жребий»: a tap only hurries it on
       if (!banishing) { take(i); return; }
       banishing = false;
       if (banishOffer(game, i)) { sfx.play('banish'); persistRun(); }
@@ -1380,12 +1382,39 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
     $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250, true); } };
     $('banishBtn').onclick = () => { banishing = !banishing; sfx.play('gem'); draw(0); };
   };
-  if (!opening) { draw(350, fresh); return; }
+  // «Жребий»: once the cards have slid in, a gold frame runs over them, slowing with each hop and ticking, and stops on
+  // the card the run drew; it glows for a moment and is taken. A tap or a key lands it at once; one card (an evolution)
+  // and reduced motion skip the run of the frame
+  const fateSpin = () => {
+    const n = game.offer.length, at = game.fatePick ?? 0, hops = n > 1 && !calmMotion.matches ? 2 * n + at : 0;
+    let k = 0, timer = 0, done = false;
+    const show = i => document.querySelectorAll('#cards .card').forEach((b, j) => b.classList.toggle('lit', j === i));
+    const land = () => {
+      if (done) return;
+      done = true; clearTimeout(timer); show(at);
+      const b = document.querySelectorAll('#cards .card')[at];
+      if (b) b.classList.add('fated');
+      $('choiceSub').textContent = 'Жребий брошен';
+      sfx.play('fateland');
+      setTimeout(() => take(at), calmMotion.matches ? 250 : 650);
+    };
+    const hop = () => {
+      if (done) return;
+      show(k % n);
+      if (k >= hops) { land(); return; }
+      sfx.play('fatetick');
+      timer = setTimeout(hop, 70 * Math.pow(1.17, k++));
+    };
+    spin = { land };
+    timer = setTimeout(hop, fresh ? 450 : 200);
+  };
+  if (!opening) { draw(350, fresh); if (fated) fateSpin(); return; }
   $('tweak').hidden = true;
   chestScene(isEvo ? describeChoice(choices[0], game).icon : null, () => {
     $('chestFx').classList.add('done');
     $('cards').classList.remove('wait');
     draw(300, true);
+    if (fated) fateSpin();
   }, big);
 }
 

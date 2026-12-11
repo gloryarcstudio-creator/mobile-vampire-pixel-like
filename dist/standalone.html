@@ -281,6 +281,12 @@ h2.dead{color:var(--red)}
 /* the picked card lights up, the others drop back */
 .card.chosen,.card.chosen:disabled{opacity:1;box-shadow:inset 0 0 0 3px var(--gold),0 0 14px rgba(255,213,74,.5);background:#4a3478;animation:cardPick .17s steps(3) forwards}
 .card.passed{animation:cardPass .17s steps(3) forwards}
+/* «Жребий»: a gold frame hops over the cards; the drawn one glows before it is taken */
+.card.fate{cursor:default}
+.card.fate:not(.lit){opacity:.72}
+.card.lit{opacity:1;box-shadow:inset 0 0 0 3px var(--gold),0 0 10px rgba(255,213,74,.35)}
+.card.fated{background:#4a3478;animation:cardFate .6s steps(6) both}
+@keyframes cardFate{0%,40%,80%{box-shadow:inset 0 0 0 3px #fff6c8,0 0 18px rgba(255,213,74,.8)}20%,60%,100%{box-shadow:inset 0 0 0 3px var(--gold),0 0 10px rgba(255,213,74,.4)}}
 @keyframes cardPick{50%{transform:scale(1.04)}to{transform:scale(1.02)}}
 @keyframes cardPass{to{opacity:.2;transform:translateY(6px)}}
 .cards.reveal .card:nth-child(2){animation-delay:.06s}
@@ -456,10 +462,11 @@ h2.dead{color:var(--red)}
   .split.trials{grid-template-areas:"map hero" "trial trial"}.split.trials .sleft{display:contents}
   .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
   .split.trials .chips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.split.trials .chip{grid-template-rows:auto 1fr auto}
-  .split.trials .hlist{max-height:calc(100vh - 368px)}   /* the tenth trial makes the strip a line taller at 1280 px: the hero list gives way */
+  .split.trials .hlist{max-height:calc(100vh - 384px)}   /* the tenth trial makes the strip a line taller at 1280 px: the hero list gives way (the twelfth, another line) */
   /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines;
-     a ninth (Гололёд): wider still where the screen allows, the chip text a size smaller, so 1280×720 still fits */
-  .panel.shrine:has(.split.trials){width:min(1400px,100%)}.split.trials .chip span{font-size:10.5px;line-height:1.2}.split.trials .chip{padding:6px 6px}.split.trials .chip:last-child{grid-column:auto}}
+     a ninth (Гололёд): wider still where the screen allows, the chip text a size smaller, so 1280×720 still fits;
+     a twelfth (Жребий): the panel's own padding slimmer, as the Святилище's, where the map column is the taller */
+  .panel.shrine:has(.split.trials){width:min(1400px,100%);padding-top:18px;padding-bottom:16px}.split.trials .chip span{font-size:10.5px;line-height:1.2}.split.trials .chip{padding:6px 6px}.split.trials .chip:last-child{grid-column:auto}}
 .hrow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px;box-shadow:inset 0 0 0 2px transparent}
 .hrow.sel{box-shadow:inset 0 0 0 2px var(--gold2)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}
@@ -1958,6 +1965,7 @@ const ACHIEVEMENTS = {
   wonIce:    { name: 'Конькобежец',      text: 'Победи Владыку в испытании «Гололёд»', stat: 'wonIce', goal: 1, gold: 200 },
   wonHeels:  { name: 'Быстрее тени',     text: 'Победи Владыку в испытании «Тень по пятам»', stat: 'wonHeels', goal: 1, gold: 200 },
   wonHunger: { name: 'Пир победителя',   text: 'Победи Владыку в испытании «Голодный край»', stat: 'wonHunger', goal: 1, gold: 200 },
+  wonFate:   { name: 'Баловень судьбы',  text: 'Победи Владыку в испытании «Жребий»', stat: 'wonFate', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -2018,6 +2026,10 @@ const CHALLENGES = {
   heels:  { name: 'Тень по пятам',    text: 'Тень идёт по твоим следам: не стой на месте', gold: 0.35, mods: { heels: 3 } },
   // `hunger`: fullness melts and only fallen foes feed it; empty, the hero starves (CONFIG.hunger)
   hunger: { name: 'Голодный край',    text: 'Сытость тает: корми героя победами', gold: 0.35, mods: { hunger: 1 } },
+  // `fate`: no choosing on a level-up or a chest: a frame runs over the cards and stops on the one the run drew when
+  // they were dealt (an evolution, if one is among them). Rerolls and banishes have nothing to work on. The blind bot
+  // takes the first card anyway, so it plays the same either way: the trial is only as hard as a build left to chance
+  fate:   { name: 'Жребий',           text: 'Карточку выбирает жребий, а не ты', gold: 0.3, mods: { fate: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -6811,6 +6823,7 @@ function createGame(seed, opts = {}) {
     vineLatches: 0, vineSips: 0, vineHealed: 0,   // Жадная лоза: foes its shoots caught, sips they drank, health they gave back
     discThrows: 0, discGlances: 0, discPearls: 0,   // Зеркальный диск: discs flung, glances off the edges of the view, shots its evolution turned back
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
+    fatePick: null, fated: 0,         // «Жребий»: the card the run drew for the cards now dealt, cards it gave this run
     full: CONFIG.hunger.max, starveT: 0, starved: 0, starveDmg: 0, fed: 0,   // «Голодный край»: fullness, the next bite of hunger, seconds and health lost starving, fullness eaten
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
@@ -11493,13 +11506,23 @@ function chestTurn(s) {
   return s.chestQ.length === s.pendingChests ? s.chestQ[0] || 'plain' : 'plain';
 }
 function currentOffer(s) {
-  if (!s.offer) { const n = offerSize(s); s.offer = isChestTurn(s) ? getChestChoices(s, n) : getUpgradeChoices(s, n); }
+  if (!s.offer) {
+    const n = offerSize(s); s.offer = isChestTurn(s) ? getChestChoices(s, n) : getUpgradeChoices(s, n);
+    s.fatePick = fateOn(s) ? fateDraw(s, s.offer) : null;
+  }
   return s.offer;
+}
+// «Жребий»: which of the cards the run gets, drawn as they are dealt (so a reload shows the same): an evolution if one
+// is there, else any of them alike
+const fateOn = s => chMod(s, 'fate', 0, Math.max) > 0;
+function fateDraw(s, offer) {
+  const ev = offer.findIndex(c => c.kind === 'evolve');
+  return ev >= 0 ? ev : Math.min(offer.length - 1, Math.floor(s.rng() * offer.length));
 }
 const rerollsLeft = s => Math.max(0, s.stats.rerolls - s.rerollsUsed);
 const banishesLeft = s => Math.max(0, s.stats.banishes - s.banishesUsed);
 // evolutions and the last-resort heal can't be rerolled or banished (the bread beside boons can't be banished either)
-const offerTweakable = s => !!(s.offer && s.offer.some(c => c.kind !== 'heal') && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive' || c.kind === 'boon' || c.kind === 'heal'));
+const offerTweakable = s => !fateOn(s) && !!(s.offer && s.offer.some(c => c.kind !== 'heal') && s.offer.every(c => c.kind === 'weapon' || c.kind === 'passive' || c.kind === 'boon' || c.kind === 'heal'));
 // Сверх предела, late on: when the cards hold nothing but a handful of coins and the bread, there is nothing to weigh.
 // The run takes the bread if the hero has lost most of what it gives back, else the coins, and goes on without a pause.
 // Returns the card to take, or -1 when the choice is a real one
@@ -11514,7 +11537,8 @@ function takeOffer(s, i) {
   const c = currentOffer(s)[i];
   if (!c) return false;
   applyUpgrade(s, c);
-  s.offer = null;
+  s.offer = null; s.fatePick = null;
+  if (fateOn(s)) s.fated++;
   if (s.pendingLevels > 0) s.pendingLevels--; else if (s.pendingChests > 0) { chestTurn(s); s.pendingChests--; s.chestQ.shift(); }
   return true;
 }
@@ -11691,7 +11715,7 @@ function loadRun(json) {
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
-  s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null;
+  s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null; s.fatePick = s.fatePick ?? null; s.fated = s.fated || 0;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
   s.buildVersion++;
@@ -11703,7 +11727,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -17284,6 +17308,8 @@ function createAudio() {
     gleam:   [200, () => { tone(2400, 900, 0.16, 'sawtooth', 0.012, 0.3); tone(1600, 2400, 0.3, 'sine', 0.02, 0.3); tone(90, 60, 0.5, 'triangle', 0.025, 0.32); }],   // Зарница: after the level chime, a bright crackle and a far soft rumble
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
+    fatetick:[40, () => { tone(1250, 1100, 0.025, 'square', 0.012); tone(330, 300, 0.03, 'triangle', 0.014); }],   // «Жребий»: the frame hops on a card, a wooden tick
+    fateland:[300, () => { tone(660, 660, 0.06, 'triangle', 0.03); tone(990, 990, 0.08, 'triangle', 0.028, 0.06); tone(1320, 1320, 0.16, 'sine', 0.026, 0.12); }],   // and stops: three rising chimes
     pick:    [150, () => { tone(880, 880, 0.05, 'square', 0.03); tone(1319, 1319, 0.12, 'triangle', 0.035, 0.04); }],   // a card is taken
     rolltick:[60, () => tone(1900, 1700, 0.02, 'square', 0.008)],   // the results roll up
     rolldone:[300, () => { tone(1319, 1319, 0.08, 'triangle', 0.03); tone(1976, 1976, 0.2, 'triangle', 0.025, 0.06); }],
@@ -18194,7 +18220,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -18203,7 +18229,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonHunger: 'iBread', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -19012,7 +19038,7 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
   const beyond = choices.some(c => c.kind === 'boon') && !choices.some(c => c.kind === 'weapon' || c.kind === 'passive');   // Сверх предела
   const sub = isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары'
     : more ? 'Вторая награда из сундука стража' : big ? 'В сундуке стража две награды. Выбери первую' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
-  const opening = isChest && fresh && !more;
+  const opening = isChest && fresh && !more, fated = fateOn(game);
   mode = 'choice';
   input.reset();
   openPanel(`
@@ -19023,7 +19049,7 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
     <div class="tweak" id="tweak"></div>
     ${tipHtml}
   `, 'choice');
-  let banishing = false, picking = false;
+  let banishing = false, picking = false, spin = null;
   // the picked card lights up and the others drop back for a blink before the field returns, with a bright click
   // (an evolution and a gift have sounds of their own). Reduced motion: it closes at once
   const take = (i) => {
@@ -19063,8 +19089,10 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
     const cards = [...document.querySelectorAll('.card')];
     // short guard so a finger that was steering (or still tapping) does not pick a card by accident
     if (guard) { cards.forEach(b => b.disabled = true); setTimeout(() => cards.forEach(b => b.disabled = false), guard); }
+    if (fated) { cards.forEach(b => b.classList.add('fate')); $('choiceSub').textContent = 'Жребий выбирает…'; }
     cards.forEach(b => b.onclick = () => {
       const i = +b.dataset.i;
+      if (fated) { if (spin) spin.land(); return; }   // «Жребий»: a tap only hurries it on
       if (!banishing) { take(i); return; }
       banishing = false;
       if (banishOffer(game, i)) { sfx.play('banish'); persistRun(); }
@@ -19073,12 +19101,39 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
     $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250, true); } };
     $('banishBtn').onclick = () => { banishing = !banishing; sfx.play('gem'); draw(0); };
   };
-  if (!opening) { draw(350, fresh); return; }
+  // «Жребий»: once the cards have slid in, a gold frame runs over them, slowing with each hop and ticking, and stops on
+  // the card the run drew; it glows for a moment and is taken. A tap or a key lands it at once; one card (an evolution)
+  // and reduced motion skip the run of the frame
+  const fateSpin = () => {
+    const n = game.offer.length, at = game.fatePick ?? 0, hops = n > 1 && !calmMotion.matches ? 2 * n + at : 0;
+    let k = 0, timer = 0, done = false;
+    const show = i => document.querySelectorAll('#cards .card').forEach((b, j) => b.classList.toggle('lit', j === i));
+    const land = () => {
+      if (done) return;
+      done = true; clearTimeout(timer); show(at);
+      const b = document.querySelectorAll('#cards .card')[at];
+      if (b) b.classList.add('fated');
+      $('choiceSub').textContent = 'Жребий брошен';
+      sfx.play('fateland');
+      setTimeout(() => take(at), calmMotion.matches ? 250 : 650);
+    };
+    const hop = () => {
+      if (done) return;
+      show(k % n);
+      if (k >= hops) { land(); return; }
+      sfx.play('fatetick');
+      timer = setTimeout(hop, 70 * Math.pow(1.17, k++));
+    };
+    spin = { land };
+    timer = setTimeout(hop, fresh ? 450 : 200);
+  };
+  if (!opening) { draw(350, fresh); if (fated) fateSpin(); return; }
   $('tweak').hidden = true;
   chestScene(isEvo ? describeChoice(choices[0], game).icon : null, () => {
     $('chestFx').classList.add('done');
     $('cards').classList.remove('wait');
     draw(300, true);
+    if (fated) fateSpin();
   }, big);
 }
 

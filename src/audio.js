@@ -734,6 +734,8 @@ function createAudio() {
     gleam:   [200, () => { tone(2400, 900, 0.16, 'sawtooth', 0.012, 0.3); tone(1600, 2400, 0.3, 'sine', 0.02, 0.3); tone(90, 60, 0.5, 'triangle', 0.025, 0.32); }],   // Зарница: after the level chime, a bright crackle and a far soft rumble
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
     elite:   [500, () => tone(300, 150, 0.4, 'square', 0.04)],
+    fatetick:[40, () => { tone(1250, 1100, 0.025, 'square', 0.012); tone(330, 300, 0.03, 'triangle', 0.014); }],   // «Жребий»: the frame hops on a card, a wooden tick
+    fateland:[300, () => { tone(660, 660, 0.06, 'triangle', 0.03); tone(990, 990, 0.08, 'triangle', 0.028, 0.06); tone(1320, 1320, 0.16, 'sine', 0.026, 0.12); }],   // and stops: three rising chimes
     pick:    [150, () => { tone(880, 880, 0.05, 'square', 0.03); tone(1319, 1319, 0.12, 'triangle', 0.035, 0.04); }],   // a card is taken
     rolltick:[60, () => tone(1900, 1700, 0.02, 'square', 0.008)],   // the results roll up
     rolldone:[300, () => { tone(1319, 1319, 0.08, 'triangle', 0.03); tone(1976, 1976, 0.2, 'triangle', 0.025, 0.06); }],
