@@ -34,6 +34,7 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
+    markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
@@ -285,6 +286,7 @@ function stepGame(s, dt, input) {
   funnelSystem(s, dt);
   fairySystem(s, dt);
   enemySystem(s, dt);
+  if (st.mark > 0 || s.markId != null) markSystem(s);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
   if (s.fliesT > 0) fliesSystem(s, dt);
   captiveSystem(s, dt);
@@ -2202,6 +2204,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
+    * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
@@ -2247,7 +2250,7 @@ function killEnemy(s, e) {
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
     e.dead = true;
-    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0 } });
+    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0, marked: false } });
     addFx(s, { type: 'die', how: 'sink', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
     addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * 1.4, t: 0, life: 0.4 });
     s.events.push('sink');
@@ -2281,7 +2284,9 @@ function killEnemy(s, e) {
   }
   if (e.burnT > 0) spreadFire(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
-  dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
+  const marked = e.marked;
+  if (marked) markFell(s, e);
+  dropGem(s, e.x, e.y, (s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp) * (marked ? 1 + CONFIG.hero.mark.xp : 1));   // Знак ловчего: twice the crystals
   const eat = ENEMIES[e.type].eat;
   if (eat && e.belly > 0) {   // Рудоед bursts: all he swallowed comes back, and more, scattered round him
     const tot = e.belly * eat.back, n = Math.min(8, Math.max(2, Math.ceil(e.belly / 3)));
@@ -3570,6 +3575,44 @@ function traderSystem(s, dt) {
   }
   s.traderT = s.t + 5;   // all spots were wet: try again a little later
 }
+// Знак ловчего (CONFIG.hero.mark): the toughest foe on the screen wears the mark until it falls or slips off the screen;
+// the next one is picked gap s later. Picked by health left, no rng
+const markMight = s => CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * s.stats.mark;
+function markOk(s, e, m) {
+  const h = s.hero;
+  return !e.dead && !e.prop && !e.sleep && !e.under && !e.blink && !ENEMIES[e.type].final
+    && Math.abs(e.x - h.x) < s.view.w / 2 + m && Math.abs(e.y - h.y) < s.view.h / 2 + m;
+}
+function markSystem(s) {
+  const M = CONFIG.hero.mark;
+  if (s.markId != null) {
+    const e = s.enemies.find(o => o.id === s.markId);
+    if (e && e.marked && s.stats.mark > 0 && markOk(s, e, M.margin)) return;
+    if (e) e.marked = false;   // it slipped away (or the item is gone): no reward, a new mark a little later
+    s.markId = null; s.markT = s.t + M.gap;
+    return;
+  }
+  if (!(s.stats.mark > 0) || s.t < s.markT) return;
+  let best = null, bh = 0;
+  for (const e of s.enemies) {
+    if (!markOk(s, e, -6)) continue;
+    const hp = e.hp + (e.ward || 0);
+    if (hp > bh) { bh = hp; best = e; }
+  }
+  if (!best) return;
+  best.marked = true; best.markAt = s.t; s.markId = best.id; s.huntMarks++;
+  s.events.push('markon');
+}
+function markFell(s, e) {
+  const M = CONFIG.hero.mark, h = s.hero, heal = M.heal + M.healPer * s.stats.mark, was = h.hp;
+  if (h.hp > 0) h.hp = Math.min(h.maxHp, h.hp + heal);
+  s.huntHeal += h.hp - was; s.huntDown++;
+  e.marked = false; s.markId = null; s.markT = s.t + M.gap;
+  addFx(s, { type: 'markdown', x: e.x, y: e.y, r: e.r, t: 0, life: 0.5 });
+  if (h.hp > was) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - was), heal: true, t: 0, life: 0.8 });
+  s.events.push('markdown');
+}
+
 // Пленный стрелок (CONFIG.captive): tied to a stake at the edge of the screen ahead (spots by the run's bog hash, like the
 // merchant's: a run that never frees him stays the same); cut free he walks at the hero's back and shoots (his arrows
 // count for no weapon), then bows, leaves a purse and goes
@@ -4198,6 +4241,7 @@ function loadRun(json) {
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
+  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;

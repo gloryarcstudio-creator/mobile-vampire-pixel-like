@@ -1877,6 +1877,38 @@ const META = {
       && captT.bye.state === 'leave' && captT.bye.gold >= 15 && captT.bye.ev === 1 && captT.bye.after === null && captT.bye.next > 200
       && captT.alone.captive === null && captT.alone.gone === 1 && captT.alone.freed === 0 && captT.spr.every(w => w > 10), JSON.stringify(captT));
 
+  // Знак ловчего: the toughest foe on the screen is marked and struck 30% harder; struck down it heals and leaves twice the
+  // crystals, and the next mark comes 1.2 s later; a mark that slips off the screen is dropped (own states)
+  const markT = await game(() => {
+    const S = window.__sr, M = S.CONFIG.hero.mark, ev = {};
+    const g = createGame(4, { god: true }), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.traderT = g.altarT = g.captiveT = 1e9; g.weapons.length = 0;
+    const step = n => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+    S.applyUpgrade(g, { kind: 'passive', id: 'mark', level: 1 }); g.stats.crit = -1;
+    const sk = S.spawnEnemy(g, 'skeleton', h.x + 40, h.y), tr = S.spawnEnemy(g, 'troll', h.x - 40, h.y), far = S.spawnEnemy(g, 'troll', h.x + 400, h.y);
+    for (const e of [sk, tr, far]) { e.speed = 0; e.dmg = 0; }
+    far.hp = 1e5;
+    step(2);
+    const first = g.enemies.filter(e => e.marked).map(e => e.type).join();
+    let a = 0, b = 0;
+    for (let i = 0; i < 400; i++) { sk.hp = tr.hp = 1e4; S.damageEnemy(g, sk, 20, 0, 0, 0); S.damageEnemy(g, tr, 20, 0, 0, 0); a += 1e4 - sk.hp; b += 1e4 - tr.hp; }
+    const ratio = +(b / a).toFixed(2);
+    sk.hp = 1e4; tr.hp = 5; g.god = false; h.hp = 50; const gems0 = g.gems.length;
+    S.damageEnemy(g, tr, 50, 0, 0, 0);
+    const fell = { hp: h.hp, gem: g.gems.slice(gems0).reduce((n, x) => n + x.v, 0), xp: tr.xp, down: g.huntDown, ev: g.events.includes('markdown') };
+    g.god = true; g.events.length = 0;
+    step(66); const soon = g.markId;
+    step(12); const later = g.enemies.filter(e => e.marked).map(e => e.type).join();
+    sk.x = h.x + g.view.w / 2 + 30; step(2);
+    const off = { id: g.markId, flag: sk.marked };
+    S.applyUpgrade(g, { kind: 'passive', id: 'mark', level: 2 }); S.applyUpgrade(g, { kind: 'passive', id: 'mark', level: 3 }); S.applyUpgrade(g, { kind: 'passive', id: 'mark', level: 4 }); S.applyUpgrade(g, { kind: 'passive', id: 'mark', level: 5 });
+    return { first, ratio, fell, soon, later, off, marks: g.huntMarks, on: ev.markon || 0, text: [markText({ mark: 1 }), markText(g.stats)], pic: S.renderer.sprite('iMark', 0).width };
+  });
+  check('Знак ловчего: метит самого крепкого врага на экране, урон по нему +30%, сражённый лечит и даёт вдвое опыта, новая метка через 1,2 с',
+    markT.first === 'troll' && markT.ratio >= 1.25 && markT.ratio <= 1.35 && markT.fell.hp === 54 && markT.fell.gem === 2 * markT.fell.xp && markT.fell.down === 1 && markT.fell.ev
+      && markT.soon === null && markT.later === 'skeleton' && markT.off.id === null && markT.off.flag === false && markT.marks === 2 && markT.on === 2
+      && markT.text[0] === '+30%' && markT.text[1] === '+70%' && markT.pic >= 16, JSON.stringify(markT));
+
   // Боевой барабан, a find in the lanterns: for 8 s every weapon's clock runs one and a half times as fast; a second drum
   // starts the count again rather than adding to it (own states, off screen)
   const drum = await game(() => {
@@ -2870,7 +2902,7 @@ const META = {
     const lum = (x, y, bw, bh) => { const d = c.getImageData(x, y, bw, bh).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
     return { mid: lum(Math.round(w / 2) - 16, Math.round(h / 2) - 14, 32, 28), rim: [[0, 0], [w - 16, 0], [0, h - 16], [w - 16, h - 16]].reduce((a, [x, y]) => a + lum(x, y, 16, 16), 0) / 4 }; });
   const lit0 = await lightAt();
-  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hurtBy = { skeleton: 40, meteor: 12.4, slime: 3 }; g.lastHurt = 'slime'; g.dodges = 0; g.hero.hp = 0; });
+  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hurtBy = { skeleton: 40, meteor: 12.4, slime: 3 }; g.lastHurt = 'slime'; g.dodges = 0; g.hero.hp = 0; g.hero.iframes = 1; });   // iframes: a foe touching him in the last frame took the last blow («Раны» flaked)
   // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
   const lit1 = await lightAt(), fallLight = { mid: +(lit1.mid / lit0.mid).toFixed(2), rim: +(lit1.rim / lit0.rim).toFixed(2) };

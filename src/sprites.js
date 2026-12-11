@@ -1839,6 +1839,15 @@ const ICON_MAKERS = {
     PF.ellipse(p, 7.5, 7.5, 2.2, 2.2, R.red.slice(1, 4), { rim: false });   // the gem
     PF.px(p, 6, 6, R.red[4]); PF.px(p, 7, 6, '#ffffff');   // its glint
     for (const [x, y] of [[4, 3], [3, 4], [3, 5]]) PF.px(p, x, y, R.gold[3]); },   // light on the rim
+  iMark: p => {   // Знак ловчего: a flint arrowhead with barbs on a red cord, a red hunting ring painted on it, a hawk's feather at its bind
+    PF.line(p, 14, 0, 11, 3, R.bone[2]); PF.px(p, 15, 0, R.bone[3]); PF.px(p, 13, 0, R.bone[1]); PF.px(p, 14, 1, R.bone[1]);   // the feather
+    for (const [x, y] of [[7, 0], [8, 0], [6, 1], [9, 1]]) PF.px(p, x, y, R.red[3]);   // the cord's loop
+    PF.poly(p, [[2.6, 4.2], [5.6, 6.4], [10.4, 6.4], [13.4, 4.2], [12.4, 9.4], [8, 15.6], [3.6, 9.4]], R.stone.slice(1), { bias: 0.35 });
+    for (const [x, y] of [[4, 9], [11, 9], [6, 13], [9, 13]]) PF.px(p, x, y, R.stone[1]);   // knapped chips along its edges
+    for (let x = 6; x <= 9; x++) { PF.px(p, x, 2, x % 2 ? R.red[3] : R.red[2]); PF.px(p, x, 3, x % 2 ? R.red[2] : R.red[3]); PF.px(p, x, 4, x % 2 ? R.red[1] : R.red[2]); }   // the binding round its tang
+    for (const [x, y] of [[7, 7], [8, 7], [6, 8], [9, 8], [6, 9], [9, 9], [7, 10], [8, 10]]) PF.px(p, x, y, R.red[3]);   // the painted ring
+    PF.px(p, 7, 8, R.stone[4]); PF.px(p, 8, 8, R.stone[3]); PF.px(p, 7, 9, R.stone[3]); PF.px(p, 8, 9, R.stone[2]);
+    PF.px(p, 3, 5, R.stone[4]); PF.px(p, 12, 5, R.stone[4]); },   // light on the barbs
   iBell: p => {   // Медный колокольчик: a bronze hand bell on a red ribbon, its clapper showing under the rim, ringing
     PF.ellipse(p, 8, 2.2, 1.7, 1.5, R.gold.slice(1), { rim: false }); PF.px(p, 8, 2, null);   // the loop
     PF.poly(p, [[5.2, 3.5], [10.8, 3.5], [11.6, 9.5], [13.8, 12.2], [2.2, 12.2], [4.4, 9.5]], R.gold, { bias: 0.35 });

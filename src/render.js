@@ -810,6 +810,32 @@ function createRenderer(canvas) {
   }
   // Пленный стрелок: tied, he stands bound to a stake, struggling now and then, a «!» bobbing over him; the hero's cutting
   // shakes the stake. Freed, he walks at the hero's back with his bow, drawing it as he shoots; leaving, he fades away
+  // Знак ловчего: four red corner brackets round the marked foe, breathing, snapping in from wide when it is marked,
+  // and a small red arrowhead bobbing over its head. Drawn over the night, so the mark is never lost in the dark
+  function markCorners(cx, cy, hw, hh, arm, a) {
+    l.globalAlpha = a;
+    for (const [o, c] of [[1, '#3a0a10'], [0, '#ff5a48']]) {   // a dark shadow under the red, so it reads on snow and on ash
+      l.fillStyle = c;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const x = Math.round(cx + sx * hw) + o, y = Math.round(cy + sy * hh) + o;
+        l.fillRect(sx < 0 ? x : x - arm + 1, y, arm, 1);
+        l.fillRect(x, sy < 0 ? y : y - arm + 1, 1, arm);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  function drawMark(s, e, X, Y) {
+    const d = ENEMIES[e.type], list = SP[e.spr || d.sprite], sp = list ? list[0] : { w: 16, h: 16 }, ek = e.elite ? eliteScale(d.sprite) : 1;
+    const cx = X(e.x), cy = Y(e.y), age = s.t - (e.markAt || 0), snap = age < 0.25 ? 1 + (1 - age / 0.25) * 1.2 : 1;
+    if (cx < -40 || cy < -60 || cx > W + 40 || cy > H + 60) return;
+    const breathe = Math.round(Math.sin(s.t * 6) * 0.8);
+    const hw = Math.round((sp.w * ek / 2 + 2 + breathe) * snap), hh = Math.round((sp.h * ek / 2 + 1 + breathe) * snap), arm = sp.w * ek > 26 ? 5 : 4;
+    markCorners(cx, cy, hw, hh, arm, age < 0.25 ? 0.4 + 0.6 * age / 0.25 : 1);
+    const top = Math.round(cy - sp.h * ek / 2 - 5 + Math.sin(s.t * 5) * 1.5);   // the arrowhead over its head
+    l.fillStyle = '#3a0a10'; l.fillRect(Math.round(cx) - 3, top - 1, 7, 2); l.fillRect(Math.round(cx) - 2, top + 1, 5, 1); l.fillRect(Math.round(cx) - 1, top + 2, 3, 1);
+    l.fillStyle = '#ff5a48'; l.fillRect(Math.round(cx) - 2, top - 1, 5, 1); l.fillRect(Math.round(cx) - 1, top, 3, 1); l.fillRect(Math.round(cx), top + 1, 1, 1);
+    l.fillStyle = '#ffcabd'; l.fillRect(Math.round(cx) - 1, top - 1, 1, 1);
+  }
   function drawCaptive(s, c, X, Y) {
     const sx = Math.round(X(c.x)), sy = Math.round(Y(c.y)) - 11;
     if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 30) return;
@@ -2865,7 +2891,8 @@ function createRenderer(canvas) {
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
-        if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);   // the captive archer stays in sight in the dark
+        if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
+        if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
@@ -2915,6 +2942,9 @@ function createRenderer(canvas) {
       rootArches(z, cx, cy, R, up, true);
       l.globalAlpha = 1;
     }
+
+    // Знак ловчего: the marked foe, over the night and the crowd
+    if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
 
     // enemy orbs
     l.globalCompositeOperation = 'lighter';
@@ -3104,6 +3134,15 @@ function createRenderer(canvas) {
           l.strokeStyle = i % 2 ? '#ff6e5e' : '#ffe48a'; l.lineWidth = 2;
           l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'markdown') {   // Знак ловчего: the marked foe falls, its brackets fly apart and a red flash rings out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - k, R = (f.r * PPU + 4) * (1 + 1.6 * k);
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.5) glow(cx, cy, 14 + 10 * k, 'rgba(255,80,60,A)', 0.8 * (1 - k / 0.5));
+        l.globalCompositeOperation = 'source-over';
+        markCorners(cx, cy, Math.round(R), Math.round(R * 0.9), 4, e);
+        l.globalAlpha = e * 0.9; l.strokeStyle = '#ffcabd'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R * 0.8, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
         l.globalAlpha = 1;
       } else if (f.type === 'cragsink') {   // the avalanche is over: the crag settles back under the snow
         const sp = SP.crag[f.v % 2], k = f.t / f.life, cx = Math.round(X(f.x)), gy = Math.round(Y(f.y)) + 3;

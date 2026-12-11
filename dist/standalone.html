@@ -699,7 +699,12 @@ const CONFIG = {
           // (× area) takes dmg × level (× might, so crits and the smith's bonus count) and is thrown back. Most of the bot's
           // wounds are the shamans' shots, with no one near: three medallions (48 forest runs) won 28 at dmg 12 r 34, 31 at
           // dmg 16 r 40; three Зачарованный щит 35, nothing given 32
-          revenge: { dmg: 16, r: 40, rPer: 4, kb: 170 } },
+          revenge: { dmg: 16, r: 40, rPer: 4, kb: 170 },
+          // Знак ловчего: the toughest foe on the screen (most health left) is marked; the hero's blows on it are
+          // dmg + dmgPer × level stronger (×1.3 at the first level, ×1.7 at the fifth). Struck down, it heals heal +
+          // healPer × level and leaves xp times more crystals; the next mark comes gap s later. A mark that slips off the
+          // screen by more than `margin` is dropped
+          mark: { dmg: 0.2, dmgPer: 0.1, heal: 3, healPer: 1, xp: 1, gap: 1.2, margin: 10 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1263,10 +1268,12 @@ const PASSIVES = {
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
   revenge: { name: 'Медальон возмездия', icon: 'iRevenge', max: 5, stat: 'revenge', per: 1, text: 'Каждая рана бьёт в ответ: волна вокруг тебя ранит и отбрасывает врагов' },
+  // Знак ловчего: the toughest foe in sight wears the hunter's mark (CONFIG.hero.mark, markSystem in core.js)
+  mark:    { name: 'Знак ловчего', icon: 'iMark', max: 5, stat: 'mark', per: 1, text: 'Метит самого крепкого врага на экране: по нему урон +30%. Сражённый, он лечит тебя и даёт вдвое больше опыта' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3840,6 +3847,15 @@ const ICON_MAKERS = {
     PF.ellipse(p, 7.5, 7.5, 2.2, 2.2, R.red.slice(1, 4), { rim: false });   // the gem
     PF.px(p, 6, 6, R.red[4]); PF.px(p, 7, 6, '#ffffff');   // its glint
     for (const [x, y] of [[4, 3], [3, 4], [3, 5]]) PF.px(p, x, y, R.gold[3]); },   // light on the rim
+  iMark: p => {   // Знак ловчего: a flint arrowhead with barbs on a red cord, a red hunting ring painted on it, a hawk's feather at its bind
+    PF.line(p, 14, 0, 11, 3, R.bone[2]); PF.px(p, 15, 0, R.bone[3]); PF.px(p, 13, 0, R.bone[1]); PF.px(p, 14, 1, R.bone[1]);   // the feather
+    for (const [x, y] of [[7, 0], [8, 0], [6, 1], [9, 1]]) PF.px(p, x, y, R.red[3]);   // the cord's loop
+    PF.poly(p, [[2.6, 4.2], [5.6, 6.4], [10.4, 6.4], [13.4, 4.2], [12.4, 9.4], [8, 15.6], [3.6, 9.4]], R.stone.slice(1), { bias: 0.35 });
+    for (const [x, y] of [[4, 9], [11, 9], [6, 13], [9, 13]]) PF.px(p, x, y, R.stone[1]);   // knapped chips along its edges
+    for (let x = 6; x <= 9; x++) { PF.px(p, x, 2, x % 2 ? R.red[3] : R.red[2]); PF.px(p, x, 3, x % 2 ? R.red[2] : R.red[3]); PF.px(p, x, 4, x % 2 ? R.red[1] : R.red[2]); }   // the binding round its tang
+    for (const [x, y] of [[7, 7], [8, 7], [6, 8], [9, 8], [6, 9], [9, 9], [7, 10], [8, 10]]) PF.px(p, x, y, R.red[3]);   // the painted ring
+    PF.px(p, 7, 8, R.stone[4]); PF.px(p, 8, 8, R.stone[3]); PF.px(p, 7, 9, R.stone[3]); PF.px(p, 8, 9, R.stone[2]);
+    PF.px(p, 3, 5, R.stone[4]); PF.px(p, 12, 5, R.stone[4]); },   // light on the barbs
   iBell: p => {   // Медный колокольчик: a bronze hand bell on a red ribbon, its clapper showing under the rim, ringing
     PF.ellipse(p, 8, 2.2, 1.7, 1.5, R.gold.slice(1), { rim: false }); PF.px(p, 8, 2, null);   // the loop
     PF.poly(p, [[5.2, 3.5], [10.8, 3.5], [11.6, 9.5], [13.8, 12.2], [2.2, 12.2], [4.4, 9.5]], R.gold, { bias: 0.35 });
@@ -6157,6 +6173,7 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
+    markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
@@ -6408,6 +6425,7 @@ function stepGame(s, dt, input) {
   funnelSystem(s, dt);
   fairySystem(s, dt);
   enemySystem(s, dt);
+  if (st.mark > 0 || s.markId != null) markSystem(s);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
   if (s.fliesT > 0) fliesSystem(s, dt);
   captiveSystem(s, dt);
@@ -8325,6 +8343,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   const crit = s.rng() < CONFIG.critChance + s.stats.crit;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
+    * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
@@ -8370,7 +8389,7 @@ function killEnemy(s, e) {
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
     e.dead = true;
-    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0 } });
+    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0, marked: false } });
     addFx(s, { type: 'die', how: 'sink', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
     addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * 1.4, t: 0, life: 0.4 });
     s.events.push('sink');
@@ -8404,7 +8423,9 @@ function killEnemy(s, e) {
   }
   if (e.burnT > 0) spreadFire(s, e);
   if (ENEMIES[e.type].final) { winRun(s, e); return; }
-  dropGem(s, e.x, e.y, s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp);
+  const marked = e.marked;
+  if (marked) markFell(s, e);
+  dropGem(s, e.x, e.y, (s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp) * (marked ? 1 + CONFIG.hero.mark.xp : 1));   // Знак ловчего: twice the crystals
   const eat = ENEMIES[e.type].eat;
   if (eat && e.belly > 0) {   // Рудоед bursts: all he swallowed comes back, and more, scattered round him
     const tot = e.belly * eat.back, n = Math.min(8, Math.max(2, Math.ceil(e.belly / 3)));
@@ -9693,6 +9714,44 @@ function traderSystem(s, dt) {
   }
   s.traderT = s.t + 5;   // all spots were wet: try again a little later
 }
+// Знак ловчего (CONFIG.hero.mark): the toughest foe on the screen wears the mark until it falls or slips off the screen;
+// the next one is picked gap s later. Picked by health left, no rng
+const markMight = s => CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * s.stats.mark;
+function markOk(s, e, m) {
+  const h = s.hero;
+  return !e.dead && !e.prop && !e.sleep && !e.under && !e.blink && !ENEMIES[e.type].final
+    && Math.abs(e.x - h.x) < s.view.w / 2 + m && Math.abs(e.y - h.y) < s.view.h / 2 + m;
+}
+function markSystem(s) {
+  const M = CONFIG.hero.mark;
+  if (s.markId != null) {
+    const e = s.enemies.find(o => o.id === s.markId);
+    if (e && e.marked && s.stats.mark > 0 && markOk(s, e, M.margin)) return;
+    if (e) e.marked = false;   // it slipped away (or the item is gone): no reward, a new mark a little later
+    s.markId = null; s.markT = s.t + M.gap;
+    return;
+  }
+  if (!(s.stats.mark > 0) || s.t < s.markT) return;
+  let best = null, bh = 0;
+  for (const e of s.enemies) {
+    if (!markOk(s, e, -6)) continue;
+    const hp = e.hp + (e.ward || 0);
+    if (hp > bh) { bh = hp; best = e; }
+  }
+  if (!best) return;
+  best.marked = true; best.markAt = s.t; s.markId = best.id; s.huntMarks++;
+  s.events.push('markon');
+}
+function markFell(s, e) {
+  const M = CONFIG.hero.mark, h = s.hero, heal = M.heal + M.healPer * s.stats.mark, was = h.hp;
+  if (h.hp > 0) h.hp = Math.min(h.maxHp, h.hp + heal);
+  s.huntHeal += h.hp - was; s.huntDown++;
+  e.marked = false; s.markId = null; s.markT = s.t + M.gap;
+  addFx(s, { type: 'markdown', x: e.x, y: e.y, r: e.r, t: 0, life: 0.5 });
+  if (h.hp > was) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - was), heal: true, t: 0, life: 0.8 });
+  s.events.push('markdown');
+}
+
 // Пленный стрелок (CONFIG.captive): tied to a stake at the edge of the screen ahead (spots by the run's bog hash, like the
 // merchant's: a run that never frees him stays the same); cut free he walks at the hero's back and shoots (his arrows
 // count for no weapon), then bows, leaves a purse and goes
@@ -10321,6 +10380,7 @@ function loadRun(json) {
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
+  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
@@ -11406,6 +11466,32 @@ function createRenderer(canvas) {
   }
   // Пленный стрелок: tied, he stands bound to a stake, struggling now and then, a «!» bobbing over him; the hero's cutting
   // shakes the stake. Freed, he walks at the hero's back with his bow, drawing it as he shoots; leaving, he fades away
+  // Знак ловчего: four red corner brackets round the marked foe, breathing, snapping in from wide when it is marked,
+  // and a small red arrowhead bobbing over its head. Drawn over the night, so the mark is never lost in the dark
+  function markCorners(cx, cy, hw, hh, arm, a) {
+    l.globalAlpha = a;
+    for (const [o, c] of [[1, '#3a0a10'], [0, '#ff5a48']]) {   // a dark shadow under the red, so it reads on snow and on ash
+      l.fillStyle = c;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const x = Math.round(cx + sx * hw) + o, y = Math.round(cy + sy * hh) + o;
+        l.fillRect(sx < 0 ? x : x - arm + 1, y, arm, 1);
+        l.fillRect(x, sy < 0 ? y : y - arm + 1, 1, arm);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  function drawMark(s, e, X, Y) {
+    const d = ENEMIES[e.type], list = SP[e.spr || d.sprite], sp = list ? list[0] : { w: 16, h: 16 }, ek = e.elite ? eliteScale(d.sprite) : 1;
+    const cx = X(e.x), cy = Y(e.y), age = s.t - (e.markAt || 0), snap = age < 0.25 ? 1 + (1 - age / 0.25) * 1.2 : 1;
+    if (cx < -40 || cy < -60 || cx > W + 40 || cy > H + 60) return;
+    const breathe = Math.round(Math.sin(s.t * 6) * 0.8);
+    const hw = Math.round((sp.w * ek / 2 + 2 + breathe) * snap), hh = Math.round((sp.h * ek / 2 + 1 + breathe) * snap), arm = sp.w * ek > 26 ? 5 : 4;
+    markCorners(cx, cy, hw, hh, arm, age < 0.25 ? 0.4 + 0.6 * age / 0.25 : 1);
+    const top = Math.round(cy - sp.h * ek / 2 - 5 + Math.sin(s.t * 5) * 1.5);   // the arrowhead over its head
+    l.fillStyle = '#3a0a10'; l.fillRect(Math.round(cx) - 3, top - 1, 7, 2); l.fillRect(Math.round(cx) - 2, top + 1, 5, 1); l.fillRect(Math.round(cx) - 1, top + 2, 3, 1);
+    l.fillStyle = '#ff5a48'; l.fillRect(Math.round(cx) - 2, top - 1, 5, 1); l.fillRect(Math.round(cx) - 1, top, 3, 1); l.fillRect(Math.round(cx), top + 1, 1, 1);
+    l.fillStyle = '#ffcabd'; l.fillRect(Math.round(cx) - 1, top - 1, 1, 1);
+  }
   function drawCaptive(s, c, X, Y) {
     const sx = Math.round(X(c.x)), sy = Math.round(Y(c.y)) - 11;
     if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 30) return;
@@ -13461,7 +13547,8 @@ function createRenderer(canvas) {
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
-        if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);   // the captive archer stays in sight in the dark
+        if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
+        if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
@@ -13511,6 +13598,9 @@ function createRenderer(canvas) {
       rootArches(z, cx, cy, R, up, true);
       l.globalAlpha = 1;
     }
+
+    // Знак ловчего: the marked foe, over the night and the crowd
+    if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
 
     // enemy orbs
     l.globalCompositeOperation = 'lighter';
@@ -13700,6 +13790,15 @@ function createRenderer(canvas) {
           l.strokeStyle = i % 2 ? '#ff6e5e' : '#ffe48a'; l.lineWidth = 2;
           l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'markdown') {   // Знак ловчего: the marked foe falls, its brackets fly apart and a red flash rings out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - k, R = (f.r * PPU + 4) * (1 + 1.6 * k);
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.5) glow(cx, cy, 14 + 10 * k, 'rgba(255,80,60,A)', 0.8 * (1 - k / 0.5));
+        l.globalCompositeOperation = 'source-over';
+        markCorners(cx, cy, Math.round(R), Math.round(R * 0.9), 4, e);
+        l.globalAlpha = e * 0.9; l.strokeStyle = '#ffcabd'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R * 0.8, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
         l.globalAlpha = 1;
       } else if (f.type === 'cragsink') {   // the avalanche is over: the crag settles back under the snow
         const sp = SP.crag[f.v % 2], k = f.t / f.life, cx = Math.round(X(f.x)), gy = Math.round(Y(f.y)) + 3;
@@ -14861,6 +14960,8 @@ function createAudio() {
     prism:   [300, () => { tone(1760, 2640, 0.05, 'sine', 0.012); tone(880, 1320, 0.3, 'triangle', 0.01, 0.03); tone(2640, 2600, 0.22, 'sine', 0.005, 0.05); }],   // the crystal rings and its beam hums across
     rainbow: [400, () => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.008, i * 0.05)); tone(660, 990, 0.55, 'triangle', 0.009, 0.04); }],   // a glassy arpeggio round the circle
     sling:   [160, () => { tone(240, 520, 0.12, 'triangle', 0.012); tone(700, 1200, 0.06, 'sine', 0.006, 0.05); }],   // a sling whirls and lets go
+    markon:  [500, () => { tone(1320, 1980, 0.05, 'square', 0.006); tone(1980, 1960, 0.12, 'sine', 0.01, 0.05); }],   // Знак ловчего: a quick high «tick-ting» as the mark snaps on
+    markdown:[200, () => { tone(220, 110, 0.14, 'triangle', 0.05); tone(880, 1320, 0.1, 'sine', 0.016, 0.03); tone(1320, 1760, 0.18, 'sine', 0.012, 0.1); }],   // the marked foe falls: a thump and a rising two-note call
     revenge: [200, () => { tone(180, 60, 0.22, 'sawtooth', 0.04); tone(1400, 500, 0.12, 'square', 0.012, 0.01); tone(90, 45, 0.3, 'sine', 0.05); }],   // Медальон возмездия: a wound strikes back
     bannerup:[600, () => { [0, 0.16, 0.32].forEach((d, i) => tone(110 - i * 8, 55, 0.14, 'sine', 0.06, d)); tone(147, 156, 0.55, 'sawtooth', 0.018, 0.4); }],   // Павший знаменосец: a drum, then a low call
     chime:   [300, () => [[1, 0.55, 0.022], [2.72, 0.35, 0.009], [5.1, 0.2, 0.004]].forEach(([m, d, a]) => tone(1180 * m, 1180 * m * 0.998, d, 'sine', a))],   // Медный колокольчик rings as the hurt holds off
@@ -17014,7 +17115,9 @@ const CARD_STAT = {
   luck: ['Удача', st => Math.min(100, Math.round(st.luck * 100)) + '%'],
   grace: ['Передышка', st => (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с'],   // Медный колокольчик: unhurtable after a wound
   revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
+  mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
 };
+function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
 // Медальон возмездия, as cards and the «Герой» tab show it: the damage each wound strikes back with (with might). The
 // ring's reach stays out: «32 на 48» did not fit the tab's row on a 390-px phone
 function revengeText(st) { return st.revenge ? String(Math.round(CONFIG.hero.revenge.dmg * st.revenge * st.might)) : '0'; }
@@ -17075,6 +17178,7 @@ function heroStats() {
     ['iArmor', 'Броня', st.armor ? String(st.armor) : '—', st.armor],
     ...(st.grace ? [['iBell', 'Передышка', (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с', st.grace]] : []),
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
+    ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
