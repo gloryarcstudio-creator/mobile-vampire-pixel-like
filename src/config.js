@@ -842,6 +842,14 @@ const ENEMIES = {
   // `r` of him (not guardians, not another bannerman) marches `speed` times as fast. So many on the field at once (`max`)
   bannerman: { name: 'Павший знаменосец', sprite: 'bannerman', hp: 50, speed: 15, dmg: 7, r: 6, xp: 6, from: 300, weight: 1.2,
                banner: { r: 64, flat: 0.8, speed: 1.35, keep: 72, max: 2 } },
+  // Каторжник (ruins): a dead convict still dragging his iron ball on a `chain`. Within `near` of the hero (and on screen,
+  // `gap` s after any other convict started) he swings it up for `wind` s (a red ring shows its path), then whirls it
+  // round himself for `spin` s on an oval R wide (`sq` of that deep, as rings lie on the ground), `w` rad/s, walking at
+  // `walk` of his pace. The ball (radius `ball`) strikes the hero it passes over for dmg × mul and smashes every other
+  // foe it meets once a whirl (`foe`, thrown out by `kb`). Then he reels for `dizzy` s, standing, struck `frail` times harder
+  convict:  { name: 'Каторжник',        sprite: 'convict',  hp: 110, speed: 15, dmg: 10, r: 7,  xp: 8, from: 280, weight: 0.9,
+              whirl: { chain: 13, first: 2.5, every: 7.5, near: 50, gap: 4, wind: 0.9, spin: 2.2, R: 30, sq: 0.7, w: 6.5, walk: 0.3,
+                       ball: 5, mul: 1.3, foe: 35, kb: 110, dizzy: 1.5, frail: 1.5 } },
   // Crystal mines
   shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
   // a stone glutton that goes for the experience lying about rather than the hero: a gem within `range` that the hero
@@ -976,6 +984,7 @@ const LORE = {
   crawler: 'Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух.',
   ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
   bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
+  convict: 'Умер в подвале заставы, прикованный к чугунному ядру, и так и не снял кандалов. Волочит ядро за собой, а подойдя, раскручивает его на цепи вокруг себя: красный круг на земле показывает, где оно пролетит. Ядру всё равно, кого бить, и мертвецы на его пути разлетаются. Раскрутившись, он шатается и пропускает удары.',
   sentry: 'Стоял в дозоре, когда застава пала, и до сих пор обходит стены с фонарём. Идёт мимо, светя перед собой. Попадёшь в свет, он заметит, остановится и затрубит в рог, и из-под плит встанет гарнизон. Пока трубит, его можно успеть сразить.',
   necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
   armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
@@ -1020,9 +1029,9 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать.',
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник раскручивает над головой чугунное ядро на цепи. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать.',
     cost: 500, unlockAt: 840, alarm: true, watch: true,
-    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman'], from: { wraith: 160, troll: 260 },
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
@@ -1201,6 +1210,7 @@ const TIPS = {
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
   bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },
+  convict: { run: true, text: 'Каторжник раскручивает ядро: красный круг показывает, где оно пролетит. Отойди за круг или прижмись к нему вплотную, а потом бей, пока он шатается' },
   sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },

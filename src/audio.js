@@ -695,6 +695,12 @@ function createAudio() {
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
     // Медвежья лапа: a foe thrown into another, a dull thump and a knock; down a long run of skittles a wooden clatter on top
+    whirlup: [300, () => { [0, 0.12, 0.24].forEach((d, i) => tone(300 + i * 40, 220 + i * 40, 0.05, 'square', 0.008, d)); }],   // Каторжник: the chain clinks as the ball lifts
+    whirl:   [400, () => { roar(0.35, 0.02, 0.6); tone(90, 160, 0.3, 'sawtooth', 0.01); }],   // up to speed: a heavy whoosh
+    whirlswish: [140, () => { roar(0.16, 0.012, 0.9); }],   // each half turn
+    whirlhit: [200, () => { tone(110, 50, 0.16, 'sine', 0.05); tone(520, 260, 0.08, 'square', 0.01); }],   // the ball strikes the hero
+    whirlfoe: [80, () => { tone(160, 80, 0.08, 'sine', 0.03); tone(780, 500, 0.05, 'triangle', 0.008); }],   // ... or one of his own
+    dizzy:   [400, () => { tone(60, 45, 0.2, 'sine', 0.05); [900, 1100, 1000].forEach((f, i) => tone(f, f * 1.05, 0.08, 'triangle', 0.006, 0.18 + i * 0.09)); }],   // the ball thuds down, he sees stars
     bump:    [70, () => { tone(150, 70, 0.07, 'sine', 0.03); tone(420, 300, 0.04, 'square', 0.004); }],
     bumpbig: [120, () => { tone(150, 60, 0.09, 'sine', 0.035); [700, 900, 620].forEach((f, i) => tone(f, f * 0.8, 0.05, 'triangle', 0.007, i * 0.045)); }],
     // Кузня: as a run opens the forged weapon rings under the hammer, a bright anvil clang and a spit of sparks a blow

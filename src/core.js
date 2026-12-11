@@ -70,7 +70,9 @@ function createGame(seed, opts = {}) {
     boulders: 0, boulderHits: 0,   // Глыба стража: boulders hurled, the ones that struck the hero
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
-    lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,   // Ветродуй: when one last blew, blasts, blasts that caught the hero, how far they pushed him, when last
+    lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,
+    lastWhirl: -1e9, whirls: 0, whirlHits: 0, whirlFoes: 0,   // Каторжник: when one last swung his ball up, whirls, blows on the hero, foes it smashed
+      // Ветродуй: when one last blew, blasts, blasts that caught the hero, how far they pushed him, when last
     flailHits: 0,                      // Цепной кистень: blows its balls struck
     vineLatches: 0, vineSips: 0, vineHealed: 0,   // Жадная лоза: foes its shoots caught, sips they drank, health they gave back
     discThrows: 0, discGlances: 0, discPearls: 0,   // Зеркальный диск: discs flung, glances off the edges of the view, shots its evolution turned back
@@ -872,6 +874,8 @@ function enemySystem(s, dt) {
       [vx, vy] = blowerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lay) {
       [vx, vy] = brooderAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.whirl) {
+      [vx, vy] = convictAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -2431,6 +2435,55 @@ function blowerAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
+// oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
+function convictAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].whirl, h = s.hero;
+  if (e.bx === undefined) { e.bx = e.x - K.chain * 0.8; e.by = e.y + 2; }
+  if (e.whirlCd === undefined) e.whirlCd = K.first;
+  if (e.state === 'wind' || e.state === 'whirl') {
+    const wind = e.state === 'wind', q = wind ? 1 - e.stateT / K.wind : 1;
+    e.whirlA += K.w * (wind ? 0.25 + 0.75 * q * q : 1) * dt * e.whirlDir;   // spinning up
+    const r = wind ? e.whirlR0 + (K.R - e.whirlR0) * Math.min(1, q * 1.6) : K.R;
+    e.bx = e.x + Math.cos(e.whirlA) * r; e.by = e.y + Math.sin(e.whirlA) * r * K.sq;
+    if (!wind) {
+      if (h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - e.bx, h.y - e.by) < K.ball + h.r) {
+        s.whirlHits++; hurtHero(s, e.dmg * K.mul, e.type, e.bx, e.by); s.events.push('whirlhit');
+      }
+      const src = s.dmgSrc; s.dmgSrc = null;
+      forEnemiesNear(s, e.bx, e.by, K.ball, o => {
+        if (o === e || o.boss || o.prop || o.sleep || e.whirlHit.includes(o.id)) return;
+        e.whirlHit.push(o.id); s.whirlFoes++;
+        const ox = o.x - e.x, oy = o.y - e.y, ol = Math.hypot(ox, oy) || 1;
+        damageEnemy(s, o, K.foe, ox / ol, oy / ol, K.kb);
+        addFx(s, { type: 'ballhit', x: e.bx, y: e.by, t: 0, life: 0.3 });
+        s.events.push('whirlfoe');
+      });
+      s.dmgSrc = src;
+      if (Math.floor(e.whirlA / Math.PI) !== Math.floor((e.whirlA - K.w * dt * e.whirlDir) / Math.PI)) s.events.push('whirlswish');   // a whoosh each half turn
+    }
+    if ((e.stateT -= dt) <= 0) {
+      if (wind) { e.state = 'whirl'; e.stateT = K.spin; e.whirlHit = []; s.whirls++; s.events.push('whirl'); }
+      else { e.state = 'dizzy'; e.stateT = K.dizzy; e.spr = 'convictDizzy'; s.events.push('dizzy'); }
+    }
+    return wind ? [0, 0] : [dx / d * spd * K.walk, dy / d * spd * K.walk];
+  }
+  if (e.state === 'dizzy') {
+    if ((e.stateT -= dt) <= 0) { e.state = null; e.spr = null; e.whirlCd = K.every * (0.85 + (e.id % 4) * 0.1); }
+    return [0, 0];
+  }
+  const vx = dx / d * spd, vy = dy / d * spd;
+  const cx = e.bx - e.x, cy = e.by - e.y, cl = Math.hypot(cx, cy);   // the ball drags behind on its chain
+  if (cl > K.chain) { e.bx = e.x + cx / cl * K.chain; e.by = e.y + cy / cl * K.chain; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.whirlCd -= dt) <= 0 && d < K.near && seen && !(s.t - s.lastWhirl < K.gap)) {
+    e.state = 'wind'; e.stateT = K.wind; e.spr = 'convictSpin'; s.lastWhirl = s.t;
+    e.whirlA = Math.atan2(cy / K.sq, cx); e.whirlR0 = Math.min(K.R, cl); e.whirlDir = e.id % 2 ? 1 : -1;
+    s.events.push('whirlup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
 // is direction `a` (from the ring's centre) inside one of its openings?
 function ringGap(z, a) {
   const step = Math.PI * 2 / z.n;
@@ -2776,6 +2829,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
+    * (e.state === 'dizzy' && ENEMIES[e.type].whirl ? ENEMIES[e.type].whirl.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
@@ -2994,7 +3048,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { brooder: '#ff7a24', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -5085,7 +5139,7 @@ function loadRun(json) {
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
   s.boulders = s.boulders || 0; s.boulderHits = s.boulderHits || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.discThrows = s.discThrows || 0; s.discGlances = s.discGlances || 0; s.discPearls = s.discPearls || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.lastWhirl = s.lastWhirl ?? -1e9; s.whirls = s.whirls || 0; s.whirlHits = s.whirlHits || 0; s.whirlFoes = s.whirlFoes || 0; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.discThrows = s.discThrows || 0; s.discGlances = s.discGlances || 0; s.discPearls = s.discPearls || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];

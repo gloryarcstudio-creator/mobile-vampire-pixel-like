@@ -90,7 +90,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -752,6 +752,37 @@ function createRenderer(canvas) {
     l.fillStyle = 'rgba(12,8,30,0.32)';
     l.fillRect(Math.round(x) - hw, Math.round(y) - 1, hw * 2, 3);
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
+  }
+
+  // Каторжник: his iron ball on its chain. Walking (or reeling), it drags along the ground behind him; winding up, it
+  // lifts off the flagstones and climbs to head height; while it whirls it flies round him over his head, its shadow
+  // running along the red ring below. The chain runs from his hand; the ball is drawn behind him when it is further
+  // up the screen than he is and in front of him otherwise (`front` picks which half this call draws).
+  const CONVICT_HAND = { walk: [5.6, 3.6], spin: [0.6, -13] };
+  function convictBall(a, X, Y, sx, cy, half, flip, front, k = 1) {   // cy, half: his sprite's middle and half height on screen
+    const K = ENEMIES[a.type].whirl;
+    if (a.bx === undefined || (Y(a.by) >= Y(a.y)) !== front) return;
+    const spin = a.state === 'wind' || a.state === 'whirl', G = Math.round(cy + half - Y(a.y)) - 1;   // G: from his middle to his feet
+    let up = 0;   // 0 the ball rests on the ground, 1 it flies at head height
+    if (a.state === 'whirl') up = 1;
+    else if (a.state === 'wind') up = Math.min(1, (1 - a.stateT / K.wind) * 1.8);
+    else if (a.state === 'dizzy') up = Math.max(0, 1 - (K.dizzy - a.stateT) / 0.18);   // it thuds down as the whirl ends
+    const bx = X(a.bx), gy = Y(a.by) + G, by = Math.round(gy - 4 - up * (G + 6));
+    const hd = spin ? CONVICT_HAND.spin : CONVICT_HAND.walk, hx = Math.round(sx + (flip ? -hd[0] : hd[0]) * k), hy = Math.round(cy + hd[1] * k);
+    if (up > 0.05) shadow(bx, gy, 7);
+    if (a.state === 'whirl') {   // a blur of the ball behind it along its path
+      for (const [o, al] of [[0.34, 0.35], [0.68, 0.16]]) {
+        const A = a.whirlA - a.whirlDir * o;
+        spr('ironBall', 0, X(a.x + Math.cos(A) * K.R), Math.round(Y(a.y + Math.sin(A) * K.R * K.sq) + G - 4 - (G + 6)), false, false, al);
+      }
+    }
+    const n = Math.max(3, Math.round(Math.hypot(bx - hx, by - hy) / 3)), sag = spin ? 1 : 4;   // the chain: a link every 3 px from
+    for (let i = 1; i < n; i++) {                                                               // the hand to the ball, sagging between
+      const q = i / n, x = Math.round(hx + (bx - hx) * q), y = Math.round(hy + (by - hy) * q + Math.sin(q * Math.PI) * sag);
+      l.fillStyle = '#26282f'; l.fillRect(x - 1, y - 1, 3, 3);
+      l.fillStyle = i % 2 ? '#c3c9d4' : '#8a909c'; l.fillRect(x, y, i % 2 ? 2 : 1, i % 2 ? 1 : 2);
+    }
+    spr('ironBall', 0, bx, by, false, false);
   }
 
   // Глыба стража: a boulder of the guardian's own land (moss, rime, ember cracks, mud, rust, crystal, red bands): dark,
@@ -2201,6 +2232,22 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    // Каторжник whirling his ball: a red ring on the ground where it will fly (faint while he winds up), a band as wide
+    // as the ball, and a marker under the ball itself running round it
+    for (const e of s.enemies) {
+      const K = ENEMIES[e.type].whirl;
+      if (!K || (e.state !== 'wind' && e.state !== 'whirl')) continue;
+      const R = K.R * PPU, cx = X(e.x), cy = Y(e.y) + 13;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      const spin = e.state === 'whirl', k = spin ? 1 : Math.min(1, 1 - e.stateT / K.wind);
+      l.strokeStyle = `rgba(255,70,50,${(0.06 + 0.12 * k).toFixed(3)})`; l.lineWidth = Math.round(K.ball * 2 * PPU);
+      l.beginPath(); l.ellipse(cx, cy, R, R * K.sq, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(255,90,70,${(0.3 + 0.55 * k).toFixed(3)})`; l.lineWidth = spin ? 2 : 1;
+      l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 30 * (e.whirlDir || 1);
+      l.beginPath(); l.ellipse(cx, cy, R, R * K.sq, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+    }
+
     // the Dusk Lord fading into the dark: a pool of shadow gathers where he will step out, beside the hero
     for (const e of s.enemies) {
       if (e.state !== 'fade' || !ENEMIES[e.type].lord) continue;
@@ -3027,8 +3074,10 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         if (d.ghost) l.globalAlpha = 0.85;
+        if (d.whirl) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, false, k);
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
+        if (d.whirl) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, true, k);
         if (heave) heldSnowball(a, d, sx, top, k);
         if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU * k), top + dh / 2 + Math.round(d.hook.lure[1] * PPU * k), a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
@@ -3120,7 +3169,7 @@ function createRenderer(canvas) {
         }
       }
       const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
-      const pfr = a.state === 'slam' ? 0 : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, py = sy + bob - lift - raise - rear;
+      const pfr = a.state === 'slam' ? 0 : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
         const kv = Math.hypot(a.kbx, a.kby), P = CONFIG.hero.paw;
@@ -3134,11 +3183,22 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
       }
+      if (d.whirl) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
       spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
       if (a.flash > 0 && a.soft) spr(pose, pfr, sx + jit, py, flip, true, (alpha ?? 1) * 0.4 * Math.min(1, a.flash / 0.1));
       if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
+      if (d.whirl) {
+        convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
+        if (a.state === 'dizzy' && !ice) {   // reeling after the whirl: three little stars wheel round his head
+          for (let i = 0; i < 3; i++) {
+            const an = s.t * 5 + i / 3 * Math.PI * 2, x = Math.round(sx + Math.cos(an) * 7), y = Math.round(py - sz.h / 2 - 1 + Math.sin(an) * 2);
+            l.fillStyle = Math.sin(an) > 0 ? '#ffe08a' : '#c9a640';
+            l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+          }
+        }
+      }
       if (d.slam && a.state === 'heft' && !ice) {   // Глыба стража: a boulder tears out of the ground at its feet and goes up over its head
         const k = Math.min(1, 1 - a.stateT / CONFIG.guardThrow.heft), gy = sy + Math.round(sz.h / 2) - 1, top = py - Math.round(sz.h / 2) - 7;
         const up = k < 0.3 ? 0 : (k - 0.3) / 0.7, e2 = 1 - (1 - up) * (1 - up), side = flip ? -1 : 1;
@@ -4099,6 +4159,17 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + px * sd * q + f.nx * fw), Math.round(cy + py * sd * q * 0.7 + f.ny * fw - 4 * k), 2, 1);
         }
         if (f.n > 1) { l.globalAlpha = (1 - k) * 0.8; l.strokeStyle = f.n > 2 ? '#ffd54a' : '#f0e6d0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, 4 + 10 * k + f.n, (4 + 10 * k + f.n) * 0.6, 0, 0, Math.PI * 2); l.stroke(); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'ballhit') {   // Каторжник's ball smacks into one of his own: a grey-white burst at the ball,
+        // up where it flies, and chips of stone flung out
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)) - 10, r = 3 + Math.round(6 * Math.sqrt(k));
+        l.globalAlpha = 1 - k; l.fillStyle = '#ffffff';
+        if (k < 0.35) l.fillRect(cx - 2, cy - 2, 5, 5);
+        l.fillStyle = '#c9c4b8';
+        for (let i = 0; i < 8; i++) {
+          const an = i / 8 * Math.PI * 2 + 0.4;
+          l.fillRect(Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r * 0.8), i % 2 ? 1 : 2, 1);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'discglint') {   // Зеркальный диск glances off an edge of the view: a four-pointed star flashes there,
         // its long arms along the edge it struck, and a couple of sparks fly off it

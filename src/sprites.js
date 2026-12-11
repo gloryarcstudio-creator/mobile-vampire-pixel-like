@@ -2712,6 +2712,59 @@ function mkSentry(f, horn) {
   }
   return PF.outline(p);
 }
+// Каторжник: a big dead convict in a torn striped shirt, an iron collar round his neck and a shackle on his wrist; the
+// chain and ball are drawn by the renderer from his hand. `spin`: both hands up over his head, the chain wound round them;
+// `dizzy`: slumped, his skull lolling to one side
+const CONVICT_STRIPE = ['#1c1a22', '#2e2c36', '#8a8474', '#bdb6a2', '#e0dac8'];
+function mkConvict(f, pose) {
+  const p = PF.create(24, 28), spin = pose === 'spin', dizzy = pose === 'dizzy', walk = !pose;
+  const ph = f / 4 * Math.PI * 2, sw = walk ? Math.sin(ph) * 1.5 : 0, b = walk || spin ? (f % 2 ? -1 : 0) : 1, tx = dizzy ? 1 : 0;
+  for (const [hx, s2, tone] of [[9.6, -1, R.bone.slice(0, 4)], [13.4, 1, R.bone]]) {   // bony legs, set wide when he swings
+    const kx = hx + s2 * (spin ? 1.4 : sw * 0.5), fx = hx + s2 * (spin ? 2.8 : sw);
+    PF.capsule(p, hx, 19.5 + b, kx, 22.6, 0.9, 0.9, tone);
+    PF.capsule(p, kx, 22.6, fx, 25.6, 0.8, 0.8, tone);
+    PF.ellipse(p, fx + 0.8, 26.4, 1.8, 1, R.bone.slice(0, 3));
+  }
+  PF.box(p, 7.6 - (spin ? 1.6 : sw * 0.6), 23.8, 3.8, 1.5, IRON.slice(0, 4), { r: 0.6 });   // a shackle on the back ankle
+  // the far arm, behind him
+  if (spin) PF.capsule(p, 8.4, 11.4 + b, 10.8, 3 + b, 1.1, 0.9, R.bone.slice(0, 3));
+  else PF.capsule(p, 7.4 + tx, 11.4 + b, 5.6 - sw * 0.5 + tx, 18 + b, 1.1, 0.9, R.bone.slice(0, 3));
+  // the striped shirt: broad at the shoulders, torn at the hem
+  const top = 10 + b, bot = 19.6 + b, L = y => 6.2 + tx + (y - top) * 0.22, Rr = y => 17.4 + tx - (y - top) * 0.22;
+  PF.poly(p, [[L(top), top], [Rr(top), top], [Rr(bot), bot], [Rr(bot) - 1.6, bot - 1.2], [Rr(bot) - 3.2, bot + 0.6], [Rr(bot) - 5, bot - 0.8], [L(bot) + 2.2, bot + 0.6], [L(bot), bot - 0.8]],
+    CONVICT_STRIPE.slice(2, 5), { vShade: 0.35, bias: 0.45 });
+  for (let y = Math.ceil(top) + 2; y < bot - 0.5; y += 3) for (const dy of [0, 1]) {   // the black stripes, two rows deep
+    for (let x = Math.ceil(L(y + dy)); x <= Math.floor(Rr(y + dy)); x++) PF.px(p, x, y + dy, dy ? CONVICT_STRIPE[0] : CONVICT_STRIPE[1]);
+  }
+  PF.px(p, 15 + tx, 13.5 + b, R.bone[2]); PF.px(p, 14 + tx, 14.5 + b, R.bone[1]);   // ribs through a rent
+  // the skull, big and low on the iron collar, lolling when he reels
+  const hx0 = 12.8 + (dizzy ? 2 : 0), hy = 5.8 + b + (dizzy ? 1.6 : 0);
+  PF.ellipse(p, hx0 + 0.3, hy, 4.6, 3.9, R.bone.slice(0, 4), { bias: 0.4 });
+  PF.box(p, hx0 - 0.6, hy + 2.2, 4.8, 2.4, R.bone.slice(0, 4), { r: 0.8 });
+  const ex0 = Math.round(hx0) - 1, ey = Math.round(hy - 1);
+  for (const ex of [ex0, ex0 + 3]) for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) PF.px(p, ex + ox, ey + oy, R.void[0]);   // deep sockets
+  if (!dizzy) { PF.px(p, ex0 + 1, ey, '#9ad0ff'); PF.px(p, ex0 + 4, ey, '#9ad0ff'); }   // a cold glint in each
+  PF.px(p, ex0 + 2, ey + 2, R.bone[1]);   // the nose hole
+  PF.line(p, hx0 + 0.6, hy + 3.4, hx0 + 3.8, hy + 3.4, R.void[0]); PF.px(p, hx0 + 1.6, hy + 4.2, R.bone[3]); PF.px(p, hx0 + 3, hy + 4.2, R.bone[3]);   // the teeth
+  PF.box(p, 8 + tx, 8.6 + b, 8.6, 2, IRON.slice(0, 4), { r: 0.6 }); PF.px(p, 12 + tx, 10.4 + b, IRON[4]);   // the iron collar
+  // the near arm, a shackle on the wrist: hanging with the chain, or up over his head with the other
+  if (spin) {
+    PF.capsule(p, 15.6, 11.4 + b, 13.6, 3 + b, 1.1, 0.9, R.bone);
+    PF.box(p, 9.6, 1 + b, 6, 2.2, IRON.slice(0, 4), { r: 0.6 }); PF.px(p, 12.6, 0 + b, IRON[3]);
+  } else {
+    PF.capsule(p, 16 + tx, 11.4 + b, 17.6 + sw * 0.4 + tx, 17.6 + b, 1.1, 0.9, R.bone);
+    PF.box(p, 16 + sw * 0.4 + tx, 17 + b, 3.6, 1.8, IRON.slice(0, 4), { r: 0.6 });
+  }
+  return PF.outline(p);
+}
+// the convict's ball: a pitted iron sphere, a glint on top, a dull ring where the chain is fixed
+function mkIronBall() {
+  const p = PF.create(10, 10);
+  PF.ellipse(p, 5, 5, 4.4, 4.4, IRON.slice(0, 4), { bias: 0.4 });
+  PF.px(p, 3.5, 3, IRON[4]); PF.px(p, 4, 2.5, '#e6ecff'); PF.px(p, 6.5, 6.5, IRON[0]); PF.px(p, 3, 6.6, IRON[1]);
+  PF.px(p, 5, 0.6, R.steel[2]); PF.px(p, 5, 1.4, R.steel[1]);
+  return PF.outline(p);
+}
 // Ржавый латник: an empty suit of rusted plate behind a dented shield; slow and hard to hurt
 function mkArmored(f) {
   const p = PF.create(26, 30);
@@ -4357,6 +4410,10 @@ const SPRITES = {
   necro:    { n: 4, make: mkNecro },
   sentry:   { n: 4, make: f => mkSentry(f) },
   bannerman: { n: 4, make: mkBannerman },
+  convict: { n: 4, make: f => mkConvict(f) },
+  convictSpin: { n: 2, make: f => mkConvict(f, 'spin') },
+  convictDizzy: { n: 1, make: () => mkConvict(0, 'dizzy') },
+  ironBall: { n: 1, make: mkIronBall },
   sentryHorn: { n: 2, make: f => mkSentry(f, true) },
   worm:     { n: 4, make: mkWorm },
   armored:  { n: 4, make: mkArmored },

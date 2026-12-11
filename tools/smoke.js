@@ -2564,6 +2564,39 @@ const META = {
       && blowT.plain.pushed >= 28 && blowT.plain.pushed <= 45 && blowT.plain.dy === 0 && blowT.plain.hits === 1 && blowT.plain.lost >= 3 && blowT.plain.lost <= 4.5
       && blowT.aside.pushed === 0 && blowT.aside.hits === 0 && blowT.aside.lost === 0 && blowT.aside.blows === 1
       && /^blowtell@0\.00,blow@0\.90,blowhit@0\.92,blowtell@3\.0\d,blow@3\.9\d,blowhit@3\.9\d$/.test(blowT.two.ev) && blowT.sprites === '25,25,25', JSON.stringify(blowT));
+  // Каторжник (ruins): close to the hero he winds his ball up 0.9 s (his own look), then whirls it 2.2 s round himself on
+  // a ring 30 out: a hero standing on the ring is struck twice (13 a blow), one hugging him or standing past the ring is
+  // not; the ball strikes each of his own kin it passes once a whirl; then he reels 1.5 s, taking half again the damage;
+  // a second convict waits 4 s from the first one's start, past his whirl; the poses have sprites
+  const convT = await game(() => {
+    const S = window.__sr, run = mode => {
+      const g = createGame(5, { map: 'ruins' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4; g.rng = () => 0.5;
+      const at = { ring: 30, hug: 12, out: 46, kin: 46, two: 30 }[mode];
+      const e = S.spawnEnemy(g, 'convict', h.x + at, h.y); e.whirlCd = 0; e.speed = 0;
+      const two = mode === 'two' ? S.spawnEnemy(g, 'convict', h.x - 40, h.y) : null; if (two) { two.whirlCd = 0; two.speed = 0; }
+      const kin = mode === 'kin' ? S.spawnEnemy(g, 'skeleton', h.x + at + 30, h.y) : null; if (kin) { kin.speed = 0; kin.hp = kin.maxHp = 500; }
+      const ev = [], look = []; let hit0 = null, frail = null;
+      for (let i = 0; i < 60 * 6; i++) {
+        if (kin) { kin.x = h.x + at + 30; kin.y = h.y; }
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        for (const k of g.events) if (/^whirl(up|hit|foe)?$|^dizzy$/.test(k)) ev.push(k + '@' + (g.t - 1 / 60).toFixed(2));
+        if (g.events.includes('whirlup') || g.events.includes('dizzy')) look.push(e.spr);
+        if (g.events.includes('whirlhit') && hit0 === null) hit0 = +(1e4 - h.hp).toFixed(1);
+        if (e.state === 'dizzy' && frail === null) { const hp = e.hp; S.damageEnemy(g, e, 10, 0, 0, 0); frail = +(hp - e.hp).toFixed(1); }
+        g.events.length = 0;
+      }
+      return { ev: ev.join(), look: look.join(), hits: g.whirlHits, hit0, lost: +(1e4 - h.hp).toFixed(1), foes: g.whirlFoes, kin: kin ? 500 - kin.hp : null, frail, whirls: g.whirls };
+    };
+    return { ring: run('ring'), hug: run('hug'), out: run('out'), kin: run('kin'), two: run('two'),
+      sprites: ['convict', 'convictSpin', 'convictDizzy', 'ironBall'].map(n => S.renderer.spriteSize(n).h).join() };
+  });
+  check('Каторжник: раскручивает ядро, бьёт героя на кольце, но не того, кто прижался или ушёл за кольцо; задевает своих; потом шатается и получает больше; второй ждёт',
+    /^whirlup@0\.00,whirl@0\.90,whirlhit@1\.\d\d,whirlhit@2\.\d\d,dizzy@3\.1\d$/.test(convT.ring.ev) && convT.ring.look === 'convictSpin,convictDizzy' && convT.ring.hit0 === 13 && convT.ring.lost === 26
+      && convT.hug.hits === 0 && convT.hug.lost === 0 && convT.out.hits === 0 && convT.out.lost === 0 && convT.out.whirls === 1
+      && convT.kin.foes === 1 && convT.kin.kin === 35 && convT.ring.frail === 15
+      && /^whirlup@0\.00,whirl@0\.90,.*dizzy@3\.1\d,whirlup@4\.0\d,whirl@4\.9\d/.test(convT.two.ev) && convT.two.whirls === 2 && convT.sprites === '28,28,28,10', JSON.stringify(convT));
   // Кварцевый звонарь (mines): he raises his fork (his own look) for 0.9 s, strikes it, and a ring runs out from his feet;
   // a hero 50 off who stands outside its openings is struck once for 7; one who steps onto a lane lets it by; a dash
   // carries him through; a second ringer near him waits out the first one's pause before he rings
