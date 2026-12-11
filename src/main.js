@@ -501,7 +501,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'sailRam', 'fairyRings', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -510,7 +510,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -1487,7 +1487,14 @@ function damageList() {
 
 // «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
 // marked (and kept in the list even if it took little). Map events have names and pictures of their own
-const HURT_SRC = { hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
+// Испытание «Тесный круг»: the row under the HUD while a new ring is shown (seconds till the dusk moves) or closing
+function closeHud(g) {
+  if (!(g.closeR > 0)) return null;
+  const N = closeRing(g.t).next;
+  if (!N) return null;
+  return N.warn ? ['closing', 'Сумрак сомкнётся', g.t + N.left, CONFIG.closing.warn] : ['closing', 'Сумрак смыкается', g.t + N.left, CONFIG.closing.shrink];
+}
+const HURT_SRC = { closing: ['Тесный круг', 'iClosing'], hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -1497,6 +1504,7 @@ const HURT_TIP = {
   herd: 'Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль',
   avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
   heels: 'Тень идёт твоей же тропой: не стой на месте дольше трёх секунд, а повернув назад, обходи её сбоку',
+  closing: 'За кольцом сумрака жжёт. Держись ближе к середине, а когда покажется новое кольцо, заходи в него заранее: сумрак смыкается за двадцать секунд',
   hunger: 'Голод ранит, когда пуста жёлтая полоска под здоровьем: держись ближе к врагам и не уходи от боя надолго. Элита и стражи кормят сытнее',
   meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
   rift: 'Трещина бежит по земле пару секунд, прежде чем в ней поднимется лава: сразу шагни в сторону. Через разлом проходит только рывок',
@@ -2045,7 +2053,8 @@ function updateHud() {
   const ev = g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
     : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
     : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold]
-    : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait]) : null;   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
+    : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
+    : closeHud(g);   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
     const left = Math.max(0, ev[2] - g.t), txt = `${ev[1]} · ${Math.ceil(left)} с`;
@@ -2150,6 +2159,7 @@ function panelTip(id) {
 const SHAKE = { numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
+  closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
   wispup: ['Над топью зажёгся болотный огонёк: догони его', 'good'],
   wispdone: ['Болотный газ вспыхнул по всему пути', 'good'],
@@ -2354,6 +2364,7 @@ function handleEvents() {
     else if (ev === 'salamander') wantTip('salamander', 0.3);
     else if (ev === 'skid') wantTip('ice', 0.2);
     else if (ev === 'heelrise' || ev === 'heelnear') wantTip('heels', 0.3);
+    else if (ev === 'closewarn' || ev === 'closeburn') wantTip('closing', 0.4);
     else if (ev === 'hungerlow' || ev === 'starving') wantTip('hunger', 0.3);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);

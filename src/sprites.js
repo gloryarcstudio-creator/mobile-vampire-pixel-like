@@ -2390,6 +2390,12 @@ const ICON_MAKERS = {
     PF.line(p, 8, 4, 8, 11, R.ice[3]); PF.line(p, 5, 7, 11, 7, R.ice[3]); },
   iArea: p => { PF.poly(p, [[7, 0.5], [10.5, 5], [9.5, 15], [4.5, 15], [3.5, 5]], R.ice, { sideShade: -0.8 }); PF.poly(p, [[12.5, 5], [15, 9], [14, 15], [10, 15], [10.5, 9]], R.ice, { sideShade: -0.8 });
     PF.poly(p, [[2, 8], [4, 11], [4, 15], [0.5, 15], [0.5, 11]], R.ice, { sideShade: -0.8 }); PF.line(p, 6, 3, 6, 12, R.ice[4]); },
+  iClosing: p => {   // Испытание «Тесный круг»: a ring of violet dusk closing round a small gold spark (the hero)
+    for (let a = 0; a < 20; a++) { const t = a / 20 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(t) * 7.2), Math.round(8 + Math.sin(t) * 7.2), '#2e1048'); }
+    for (let a = 0; a < 28; a++) { const t = a / 28 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(t) * 6), Math.round(8 + Math.sin(t) * 6), a % 4 ? '#9a5ae0' : '#ecd6ff'); }
+    for (const [x, y] of [[3, 3], [13, 2], [2, 12], [14, 13]]) PF.px(p, x, y, '#6a34a8');   // wisps of the dusk outside
+    PF.ellipse(p, 8, 8.4, 1.7, 1.9, R.gold); PF.px(p, 8, 7, '#ffffff');
+  },
   iBread: p => { PF.ellipse(p, 8, 9, 7, 5, R.bread); for (const x of [5, 8, 11]) PF.line(p, x - 1, 6, x + 1, 9, R.bread[1]); PF.px(p, 4, 6, R.bread[4]); },
   iStarfall: p => { PF.poly(p, starPts(9, 8.5, 6.8, 3), R.starG, { bias: 0.38, sideShade: -0.5 });
     PF.line(p, 1, 1, 4, 4, R.starG[3]); PF.line(p, 1, 5, 3, 7, R.starG[2]); PF.line(p, 5, 0, 7, 2, R.starG[2]); PF.px(p, 8, 8, '#ffffff'); },

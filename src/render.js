@@ -316,6 +316,53 @@ function createRenderer(canvas) {
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   }
+  // Испытание «Тесный круг»: the dusk outside the ring (a violet murk with a hole where the ring is), its edge (a dark
+  // band, a creeping dashed rim, mist curling off it outward), the next ring while it is shown or closing (a pale pulsing
+  // dashed line), and for a hero outside: violet edges throbbing and chevrons at his feet pointing back in
+  function closingRing(s, X, Y) {
+    const cx = X(s.closeX), cy = Y(s.closeY), R = s.closeR * PPU, t = s.t, N = closeRing(s.t).next;
+    l.fillStyle = 'rgba(26,8,44,0.42)';
+    l.beginPath(); l.rect(0, 0, W, H); l.arc(cx, cy, R, 0, Math.PI * 2, true); l.fill();
+    l.strokeStyle = 'rgba(40,10,60,0.45)'; l.lineWidth = 7;
+    l.beginPath(); l.arc(cx, cy, R + 3, 0, Math.PI * 2); l.stroke();
+    l.setLineDash([7, 5]); l.lineDashOffset = -t * 9; l.lineWidth = 2;
+    l.strokeStyle = `rgba(200,140,255,${(0.65 + 0.2 * Math.sin(t * 3)).toFixed(3)})`;
+    l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.stroke();
+    l.setLineDash([]);
+    const n = Math.min(240, Math.ceil(R * Math.PI * 2 / 16));
+    for (let i = 0; i < n; i++) {   // mist curling off the rim, outward, only where it is on screen
+      const a = i / n * Math.PI * 2 + t * 0.03, ca = Math.cos(a), sa = Math.sin(a);
+      const ex = cx + ca * R, ey = cy + sa * R;
+      if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
+      const q = (t * 0.45 + hash(i, 77)) % 1, d = R + 2 + q * 16;
+      l.fillStyle = `rgba(165,105,225,${(0.5 * (1 - q)).toFixed(3)})`;
+      l.fillRect(Math.round(cx + ca * d + Math.sin(t * 2 + i) * 1.5), Math.round(cy + sa * d), i % 3 ? 2 : 3, i % 3 ? 1 : 2);
+    }
+    if (N && N.r * PPU < R - 1) {   // where the dusk will stand: shown first, then the rim closes onto it
+      const pa = 0.55 + 0.3 * Math.sin(t * (N.warn ? 7 : 4));
+      l.setLineDash([4, 5]); l.lineDashOffset = t * 6;
+      for (const [c, lw, k] of [['40,10,60', 3, 0.6], ['255,236,255', 1, 1]]) {   // a dark under-stroke, else lost on pale ground
+        l.strokeStyle = `rgba(${c},${(pa * k).toFixed(3)})`; l.lineWidth = lw;
+        l.beginPath(); l.arc(cx, cy, N.r * PPU, 0, Math.PI * 2); l.stroke();
+      }
+      l.setLineDash([]); l.lineWidth = 1;
+    }
+    if (s.closeOut) {   // outside: the screen's edges throb violet, chevrons at his feet point back into the ring
+      const q = 0.5 + 0.5 * Math.sin(t * 9);
+      l.fillStyle = `rgba(170,70,230,${(0.18 + 0.22 * q).toFixed(3)})`;
+      l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
+      const hx = X(s.hero.x), hy = Y(s.hero.y), dx = cx - hx, dy = cy - hy, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+      l.lineWidth = 2;
+      for (let j = 0; j < 3; j++) {
+        const o = 14 + j * 6 + ((t * 18) % 6), px = hx + ux * o, py = hy + 4 + uy * o, al = 0.9 - j * 0.25;
+        for (const [c, lw] of [['30,8,50', 4], ['225,180,255', 2]]) {
+          l.strokeStyle = `rgba(${c},${al.toFixed(2)})`; l.lineWidth = lw;
+          l.beginPath(); l.moveTo(px - ux * 3 - uy * 4, py - uy * 3 + ux * 4); l.lineTo(px, py); l.lineTo(px - ux * 3 + uy * 4, py - uy * 3 - ux * 4); l.stroke();
+        }
+      }
+      l.lineWidth = 1;
+    }
+  }
   // Ледяная ворожея's hex: a six-spoked snowflake of radius r turned by a, side ticks once it is big enough
   function snowflake(cx, cy, r, a, alpha = 1) {
     for (const [c, lw] of [['30,60,110', 3], ['232,251,255', 1]]) { snowSpokes(cx, cy, r, a, `rgba(${c},${(alpha * (lw > 1 ? 0.55 : 1)).toFixed(3)})`, lw); }
@@ -4543,6 +4590,16 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx - 14 + i * 4 + Math.sin(i * 2.3) * 2), Math.round(gy - 2 - k * (16 + (i % 3) * 8)), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'closeburn') {   // Тесный круг: the dusk scorches the hero: a violet flare, sparks curling up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 13, 'rgba(190,90,255,A)', 0.6 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + f.x, d = 4 + 6 * k;
+          l.fillStyle = `rgba(${i % 2 ? '230,190,255' : '170,90,240'},${(1 - k).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - 12 * k), 1, 2);
+        }
       } else if (f.type === 'numb') {   // Ледяная ворожея: a hex bursts on the hero: a cold flash, a ring of rime, shards of ice flung out
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 3;
         l.globalCompositeOperation = 'lighter';
@@ -4858,6 +4915,7 @@ function createRenderer(canvas) {
       l.fillStyle = `rgba(255,150,60,${((opt.flash ? 0.12 + 0.3 * q * q : 0.2) * k).toFixed(3)})`;
       l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
     }
+    if (s.closeR > 0) closingRing(s, X, Y);   // Испытание «Тесный круг»
     if (s.numbT > 0) {   // Ледяная ворожея: numb hands: frost creeps in from the corners of the screen while the weapons run slow
       const k = Math.min(1, s.numbT / 0.6), grow = Math.min(1, (ENEMIES.frostwitch.numb.t - s.numbT + 0.25) / 0.35);
       l.fillStyle = `rgba(170,220,255,${(0.16 * k).toFixed(3)})`;

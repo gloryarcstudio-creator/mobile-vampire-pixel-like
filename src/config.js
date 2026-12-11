@@ -165,6 +165,11 @@ const CONFIG = {
   // is kept a sample every `step` s). It rises `rise` s after the run starts; meeting it hurts (`dmg`). Standing still
   // brings it to him: `warn` s before it arrives a ring closes in at his feet. A dash goes through it
   heels: { step: 0.05, rise: 0.6, r: 9, dmg: 10, warn: 1.2 },
+  // Испытание «Тесный круг»: the dusk closes round the spot where the run began (the trial's `closing` mod). The ring's
+  // radius starts at `r[0]`; at each time in `at` the next ring is shown for `warn` s, then the dusk closes to it over
+  // `shrink` s. Outside it the hero burns: `dmg` (+ `perMin` a minute of the run) a blow, paced by his blink after a blow.
+  // Foes, crystals and finds are not touched by it; after the last step the ring stays as it is, the night too
+  closing: { r: [380, 300, 230, 175, 135], at: [160, 340, 520, 700], warn: 10, shrink: 20, grace: 0.75, tick: 0.6, dmg: 6, perMin: 0.8 },
   // Испытание «Голодный край»: fullness counts seconds of food (`max` at the start). From `from` s it melts a second a
   // second; each fallen foe feeds `kill` s, less as the horde grows (divided by run time / `fade` once past it: there
   // are ever more foes to eat), an elite `elite` s, a guardian `boss`. Potions heal but don't feed: at 1.2% a foe they
@@ -1252,6 +1257,7 @@ const TIPS = {
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
+  closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
@@ -1344,6 +1350,7 @@ const ACHIEVEMENTS = {
   wonHeels:  { name: 'Быстрее тени',     text: 'Победи Владыку в испытании «Тень по пятам»', stat: 'wonHeels', goal: 1, gold: 200 },
   wonHunger: { name: 'Пир победителя',   text: 'Победи Владыку в испытании «Голодный край»', stat: 'wonHunger', goal: 1, gold: 200 },
   wonFate:   { name: 'Баловень судьбы',  text: 'Победи Владыку в испытании «Жребий»', stat: 'wonFate', goal: 1, gold: 200 },
+  wonClosing: { name: 'Хозяин круга',    text: 'Победи Владыку в испытании «Тесный круг»', stat: 'wonClosing', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -1410,5 +1417,7 @@ const CHALLENGES = {
   // they were dealt (an evolution, if one is among them). Rerolls and banishes have nothing to work on. The blind bot
   // takes the first card anyway, so it plays the same either way: the trial is only as hard as a build left to chance
   fate:   { name: 'Жребий',           text: 'Карточку выбирает жребий, а не ты', gold: 0.3, mods: { fate: 1 } },
+  // `closing`: the dusk closes in a ring round the spot where the run began, step by step; outside it burns (CONFIG.closing)
+  closing: { name: 'Тесный круг',     text: 'Сумрак смыкается кольцом: за ним жжёт', gold: 0.3, mods: { closing: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

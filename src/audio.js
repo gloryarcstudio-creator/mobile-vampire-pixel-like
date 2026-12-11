@@ -469,6 +469,12 @@ function createAudio() {
     // as it is drawn. Quiet, and in the busy mix, so a few shamans read as a warning and not a drone
     // Ледяная ворожея: a hex of frost spins up on her staff (a glassy shimmer climbing), and flies off with a cold breath;
     // when it numbs the hero, ice cracks and the sound goes dull; as the hands thaw, a soft rising drip
+    // Испытание «Тесный круг»: a new ring shows (a low swell under a falling chime), the dusk starts to close (a long
+    // dark slide), the hero burns outside it (a short violet sizzle), the dusk has closed (a soft thud)
+    closewarn:   [2000, () => { tone(110, 150, 1.1, 'sawtooth', 0.012); tone(880, 520, 0.6, 'sine', 0.01, 0.1); tone(660, 390, 0.6, 'sine', 0.008, 0.35); }],
+    closeshrink: [2000, () => { tone(180, 70, 1.6, 'triangle', 0.02); tone(90, 55, 1.4, 'sawtooth', 0.008, 0.2); }],
+    closeburn:   [380, () => { scrape(0.16, 0.018); tone(620, 300, 0.14, 'square', 0.006); }],
+    closed:      [1500, () => { tone(120, 60, 0.4, 'sine', 0.03); tone(240, 180, 0.3, 'triangle', 0.008, 0.05); }],
     hexup:   [300, () => { tone(1400, 2600, 0.8, 'sine', 0.007); tone(2100, 3900, 0.7, 'triangle', 0.004, 0.1); tone(700, 1300, 0.8, 'sine', 0.006, 0.05); }],
     hex:     [250, () => { scrape(0.28, 0.02); tone(1800, 900, 0.22, 'sine', 0.012); }],
     numbed:  [500, () => { tone(3200, 1400, 0.08, 'square', 0.012); tone(1900, 700, 0.12, 'square', 0.008, 0.03); tone(180, 110, 0.5, 'triangle', 0.03, 0.04); tone(90, 70, 0.6, 'sine', 0.03, 0.06); }],

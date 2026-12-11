@@ -139,18 +139,19 @@ const META = {
   const ach105 = await game(() => {
     const got = (g, id) => checkAchievements(g, { ach: [], gold: 0 }).includes(id);
     const mk = (o, f) => { const g = createGame(1, o); f(g); return g; };
-    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
+    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
     return { pics: pics.join(),
       melt: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonMelt'), meltNo: got(mk({ challenges: ['melt'] }, () => {}), 'wonMelt'),
       ice: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonIce'), iceNo: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonIce'),
       heels: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonHeels'), heelsNo: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonHeels'),
       hunger: got(mk({ challenges: ['hunger'] }, g => { g.won = true; }), 'wonHunger'), hungerNo: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonHunger'),
       fate: got(mk({ challenges: ['fate'] }, g => { g.won = true; }), 'wonFate'), fateNo: got(mk({ challenges: ['fate'] }, () => {}), 'wonFate'),
+      closing: got(mk({ challenges: ['closing'] }, g => { g.won = true; }), 'wonClosing'), closingNo: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonClosing'),
       calm: got(mk({}, g => { g.blown = 400; }), 'calm'), calmNo: got(mk({}, g => { g.blown = 399; }), 'calm'),
       prick: got(mk({ map: 'forest' }, g => { g.t = 600; }), 'unpricked'), pricked: got(mk({ map: 'forest' }, g => { g.t = 600; g.hurtBy.hedgehog = 6; }), 'unpricked'),
       other: got(mk({ map: 'pass' }, g => { g.t = 600; }), 'unpricked') };
   });
-  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы», «Конькобежец», «Быстрее тени», «Пир победителя» и «Баловень судьбы»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.heels && !ach105.heelsNo && ach105.hunger && !ach105.hungerNo && ach105.fate && !ach105.fateNo && ach105.calm && !ach105.calmNo
+  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы», «Конькобежец», «Быстрее тени», «Пир победителя», «Баловень судьбы» и «Хозяин круга»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.closing && !ach105.closingNo && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.heels && !ach105.heelsNo && ach105.hunger && !ach105.hungerNo && ach105.fate && !ach105.fateNo && ach105.calm && !ach105.calmNo
     && ach105.prick && !ach105.pricked && !ach105.other, JSON.stringify(ach105));
   await p.tap('#achBack'); await wait(200);
   // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
@@ -2885,6 +2886,31 @@ const META = {
     hungerT.at14 === 30 && Math.abs(hungerT.at25 - 20) < 0.2 && hungerT.early === 1 && hungerT.late === 0.1 && hungerT.elite === 8 && hungerT.low === 1
       && hungerT.starving === 1 && hungerT.bites === 5 && hungerT.lost === 10 && hungerT.inWounds === 10 && hungerT.last === 'hunger' && hungerT.ward === 3 && hungerT.starved === 2.5
       && hungerT.sated && hungerT.biteAfter === 0 && hungerT.none, JSON.stringify(hungerT));
+  // Тесный круг: the ring closes 380 → 300 → 230 → 175 → 135 round the start; each step warns 10 s, then closes over 20;
+  // outside it the dusk burns (in «Раны» as the trial) from 0.75 s out, every 0.6 s; a shorter graze costs nothing; inside
+  // nothing; the evbar counts down; no trial, no ring
+  const closeT = await game(() => {
+    const S = window.__sr, mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0; g.stats.regen = 0; return g; };
+    const r = { radii: [0, 165, 180, 190, 400, 760].map(t => Math.round(closeRing(t).r)).join() };
+    const a = mk(['closing']); a.god = true; a.t = 155; const evs = [];
+    for (let i = 0; i < 40 * 60; i++) { a.events.length = 0; S.stepGame(a, 1 / 60, { x: 0, y: 0 }); evs.push(...a.events.filter(v => /^close/.test(v)).map(v => v + '@' + Math.round(a.t))); if (i === 5 * 60) r.hudWarn = (closeHud(a) || [])[1]; if (i === 20 * 60) r.hudShrink = (closeHud(a) || [])[1]; }
+    r.ev = evs.join(' '); r.r = Math.round(a.closeR); r.hudDone = closeHud(a); r.burnsIn = a.closeBurns;
+    const b = mk(['closing']), h = b.hero; h.x = b.closeX + 390; h.y = b.closeY; const hp0 = h.hp;
+    let first = null; for (let i = 0; i < 120; i++) { S.stepGame(b, 1 / 60, { x: 0, y: 0 }); if (first === null && b.closeBurns) first = +b.t.toFixed(2); }
+    Object.assign(r, { first, out: b.closeOut, outT: +b.closeOutT.toFixed(2), burns: b.closeBurns, lost: Math.round(hp0 - h.hp), wound: Math.round(b.hurtBy.closing || 0), last: b.lastHurt });
+    const e = mk(['closing']); for (const dx of [390, 370, 390, 370]) { e.hero.x = e.closeX + dx; for (let i = 0; i < 40; i++) S.stepGame(e, 1 / 60, { x: 0, y: 0 }); }
+    r.graze = e.closeBurns + '/' + +e.closeOutT.toFixed(2);
+    const c = mk(['closing']); c.hero.x = c.closeX + 370; c.hero.y = c.closeY; const hp1 = c.hero.hp;
+    for (let i = 0; i < 60; i++) S.stepGame(c, 1 / 60, { x: 0, y: 0 });
+    r.inside = c.closeBurns === 0 && !c.closeOut && c.hero.hp === hp1;
+    const d = mk([]); d.hero.x = d.closeX + 500; for (let i = 0; i < 60; i++) S.stepGame(d, 1 / 60, { x: 0, y: 0 });
+    r.none = d.closeR === 0 && d.closeBurns === 0 && closeHud(d) === null && !(d.hurtBy.closing > 0);
+    return r;
+  });
+  check('Тесный круг: кольцо сжимается 380 → 300 → 230 → 175 → 135, перед каждым шагом 10 секунд предупреждения; за кольцом жжёт (задеть край на миг можно), внутри нет; без испытания кольца нет',
+    closeT.radii === '380,380,340,300,230,135' && closeT.ev === 'closewarn@160 closeshrink@170 closed@190' && closeT.r === 300 && closeT.hudWarn === 'Сумрак сомкнётся'
+      && closeT.hudShrink === 'Сумрак смыкается' && closeT.hudDone === null && closeT.burnsIn === 0 && closeT.out && closeT.outT > 1.95 && closeT.first > 0.7 && closeT.first < 0.8 && closeT.burns === 3
+      && closeT.lost === closeT.wound && closeT.wound >= 17 && closeT.graze === '0/1.33' && closeT.last === 'closing' && closeT.inside && closeT.none, JSON.stringify(closeT));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
@@ -4158,7 +4184,7 @@ const META = {
     const cols = sel => wp.evaluate(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : 0; }, sel);
     await wp.click('#startBtn'); await wp.waitForTimeout(250);
     const setup = { split: await cols('.split'), maps: await cols('.split .maps'), h: await wp.evaluate(() => document.getElementById('panel').offsetHeight) };
-    await wp.setViewportSize({ width: 1280, height: 720 }); await wp.waitForTimeout(150);   // a smaller laptop: the twelve trial chips still fit
+    await wp.setViewportSize({ width: 1280, height: 720 }); await wp.waitForTimeout(150);   // a smaller laptop: the thirteen trial chips still fit
     setup.h1280 = await wp.evaluate(() => document.getElementById('panel').offsetHeight);
     await wp.setViewportSize({ width: 1480, height: 720 }); await wp.waitForTimeout(150);
     await wp.keyboard.press('Escape'); await wp.waitForTimeout(200);

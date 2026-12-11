@@ -159,7 +159,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.closing{--ev:#c88cff}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -485,7 +485,7 @@ h2.dead{color:var(--red)}
   /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines;
      a ninth (Гололёд): wider still where the screen allows, the chip text a size smaller, so 1280×720 still fits;
      a twelfth (Жребий): the panel's own padding slimmer, as the Святилище's, where the map column is the taller */
-  .panel.shrine:has(.split.trials){width:min(1400px,100%);padding-top:18px;padding-bottom:16px}.split.trials .chip span{font-size:10.5px;line-height:1.2}.split.trials .chip{padding:6px 6px}.split.trials .chip:last-child{grid-column:auto}}
+  .panel.shrine:has(.split.trials){width:min(1400px,100%);padding-top:14px;padding-bottom:12px}.split.trials .chip span{font-size:10.5px;line-height:1.2}.split.trials .chip{padding:5px 4px}.split.trials .chip:last-child{grid-column:auto}}
 .hrow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--edge);padding:8px;box-shadow:inset 0 0 0 2px transparent}
 .hrow.sel{box-shadow:inset 0 0 0 2px var(--gold2)}
 .hrow .pt{width:50px;height:68px;image-rendering:pixelated;object-fit:contain}
@@ -893,6 +893,11 @@ const CONFIG = {
   // is kept a sample every `step` s). It rises `rise` s after the run starts; meeting it hurts (`dmg`). Standing still
   // brings it to him: `warn` s before it arrives a ring closes in at his feet. A dash goes through it
   heels: { step: 0.05, rise: 0.6, r: 9, dmg: 10, warn: 1.2 },
+  // Испытание «Тесный круг»: the dusk closes round the spot where the run began (the trial's `closing` mod). The ring's
+  // radius starts at `r[0]`; at each time in `at` the next ring is shown for `warn` s, then the dusk closes to it over
+  // `shrink` s. Outside it the hero burns: `dmg` (+ `perMin` a minute of the run) a blow, paced by his blink after a blow.
+  // Foes, crystals and finds are not touched by it; after the last step the ring stays as it is, the night too
+  closing: { r: [380, 300, 230, 175, 135], at: [160, 340, 520, 700], warn: 10, shrink: 20, grace: 0.75, tick: 0.6, dmg: 6, perMin: 0.8 },
   // Испытание «Голодный край»: fullness counts seconds of food (`max` at the start). From `from` s it melts a second a
   // second; each fallen foe feeds `kill` s, less as the horde grows (divided by run time / `fade` once past it: there
   // are ever more foes to eat), an elite `elite` s, a guardian `boss`. Potions heal but don't feed: at 1.2% a foe they
@@ -1980,6 +1985,7 @@ const TIPS = {
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
+  closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
@@ -2072,6 +2078,7 @@ const ACHIEVEMENTS = {
   wonHeels:  { name: 'Быстрее тени',     text: 'Победи Владыку в испытании «Тень по пятам»', stat: 'wonHeels', goal: 1, gold: 200 },
   wonHunger: { name: 'Пир победителя',   text: 'Победи Владыку в испытании «Голодный край»', stat: 'wonHunger', goal: 1, gold: 200 },
   wonFate:   { name: 'Баловень судьбы',  text: 'Победи Владыку в испытании «Жребий»', stat: 'wonFate', goal: 1, gold: 200 },
+  wonClosing: { name: 'Хозяин круга',    text: 'Победи Владыку в испытании «Тесный круг»', stat: 'wonClosing', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -2138,6 +2145,8 @@ const CHALLENGES = {
   // they were dealt (an evolution, if one is among them). Rerolls and banishes have nothing to work on. The blind bot
   // takes the first card anyway, so it plays the same either way: the trial is only as hard as a build left to chance
   fate:   { name: 'Жребий',           text: 'Карточку выбирает жребий, а не ты', gold: 0.3, mods: { fate: 1 } },
+  // `closing`: the dusk closes in a ring round the spot where the run began, step by step; outside it burns (CONFIG.closing)
+  closing: { name: 'Тесный круг',     text: 'Сумрак смыкается кольцом: за ним жжёт', gold: 0.3, mods: { closing: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -4686,6 +4695,12 @@ const ICON_MAKERS = {
     PF.line(p, 8, 4, 8, 11, R.ice[3]); PF.line(p, 5, 7, 11, 7, R.ice[3]); },
   iArea: p => { PF.poly(p, [[7, 0.5], [10.5, 5], [9.5, 15], [4.5, 15], [3.5, 5]], R.ice, { sideShade: -0.8 }); PF.poly(p, [[12.5, 5], [15, 9], [14, 15], [10, 15], [10.5, 9]], R.ice, { sideShade: -0.8 });
     PF.poly(p, [[2, 8], [4, 11], [4, 15], [0.5, 15], [0.5, 11]], R.ice, { sideShade: -0.8 }); PF.line(p, 6, 3, 6, 12, R.ice[4]); },
+  iClosing: p => {   // Испытание «Тесный круг»: a ring of violet dusk closing round a small gold spark (the hero)
+    for (let a = 0; a < 20; a++) { const t = a / 20 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(t) * 7.2), Math.round(8 + Math.sin(t) * 7.2), '#2e1048'); }
+    for (let a = 0; a < 28; a++) { const t = a / 28 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(t) * 6), Math.round(8 + Math.sin(t) * 6), a % 4 ? '#9a5ae0' : '#ecd6ff'); }
+    for (const [x, y] of [[3, 3], [13, 2], [2, 12], [14, 13]]) PF.px(p, x, y, '#6a34a8');   // wisps of the dusk outside
+    PF.ellipse(p, 8, 8.4, 1.7, 1.9, R.gold); PF.px(p, 8, 7, '#ffffff');
+  },
   iBread: p => { PF.ellipse(p, 8, 9, 7, 5, R.bread); for (const x of [5, 8, 11]) PF.line(p, x - 1, 6, x + 1, 9, R.bread[1]); PF.px(p, 4, 6, R.bread[4]); },
   iStarfall: p => { PF.poly(p, starPts(9, 8.5, 6.8, 3), R.starG, { bias: 0.38, sideShade: -0.5 });
     PF.line(p, 1, 1, 4, 4, R.starG[3]); PF.line(p, 1, 5, 3, 7, R.starG[2]); PF.line(p, 5, 0, 7, 2, R.starG[2]); PF.px(p, 8, 8, '#ffffff'); },
@@ -7158,7 +7173,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
-    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, closeX: 0, closeY: 0, closeR: 0, closeStep: null, closeOut: false, closeOutT: 0, closeOutRun: 0, closeBurnAt: -1e9, closeBurns: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
@@ -7265,6 +7280,22 @@ function gemMelt(s) { return chMod(s, 'gemLife', 0, (a, v) => a ? Math.min(a, v)
 function iceGrip(s) { return chMod(s, 'grip', 0, (a, v) => a ? Math.min(a, v) : v); }
 // «Тень по пятам»: how many seconds behind the hero his shadow walks (0: no shadow)
 function heelLag(s) { return chMod(s, 'heels', 0, (a, v) => a ? Math.min(a, v) : v); }
+// «Тесный круг»: is the dusk closing in round the start this run
+function closingOn(s) { return chMod(s, 'closing', 0, (a, v) => Math.max(a, v)) > 0; }
+// the ring's radius at time t, and the ring it is closing to (with how far into its warning and shrinking we are)
+function closeRing(t) {
+  const C = CONFIG.closing;
+  let r = C.r[0], next = null;
+  for (let i = 0; i < C.at.length; i++) {
+    if (t < C.at[i]) break;
+    const t1 = C.at[i] + C.warn, k = Math.max(0, Math.min(1, (t - t1) / C.shrink));
+    const e = k * k * (3 - 2 * k);   // eased: it starts and ends gently
+    r = C.r[i] + (C.r[i + 1] - C.r[i]) * e;
+    next = k < 1 ? { r: C.r[i + 1], i, warn: t < t1, left: t < t1 ? t1 - t : C.shrink * (1 - k) } : null;
+    if (k < 1) break;
+  }
+  return { r, next };
+}
 function goldMultiplier(ids) { return 1 + (ids || []).reduce((n, id) => n + (CHALLENGES[id] ? CHALLENGES[id].gold : 0), 0); }
 // gold a run banks per coin picked up: challenges, plus the first daily run of the day
 function runGoldMul(s) { return goldMultiplier(s.challenges) * (s.dailyBonus ? CONFIG.daily.bonus : 1); }
@@ -7445,6 +7476,7 @@ function stepGame(s, dt, input) {
   if (s.wardT > 0 && (s.wardT = Math.max(0, s.wardT - dt)) === 0) { if (s.wardN) s.events.push('wardend'); s.wardN = 0; }
 
   heelSystem(s, dt);
+  closingSystem(s, dt);
   hungerSystem(s, dt);
   spawnSystem(s, dt);
   propSystem(s, dt);
@@ -8435,6 +8467,30 @@ function heelSystem(s, dt) {
     hurtHero(s, C.dmg, 'heels', x, y); s.heelHits++; s.events.push('heelhit');
     addFx(s, { type: 'heelhit', x: h.x, y: h.y, t: 0, life: 0.5 });
   }
+}
+
+// Испытание «Тесный круг»: the dusk closes round the spot where the run began. The next ring shows `warn` s ahead
+// ('closewarn'), then the dusk closes to it ('closeshrink' … 'closed'). Outside the ring the hero burns, a blow every
+// `tick` s once he has stayed out `grace` s (a graze of the rim while dodging costs nothing)
+function closingSystem(s, dt) {
+  if (!closingOn(s)) return;
+  const C = CONFIG.closing, h = s.hero, R = closeRing(s.t), st = R.next ? R.next.i * 2 + (R.next.warn ? 1 : 2) : null;
+  if (st !== s.closeStep) {
+    if (st !== null) s.events.push(st % 2 ? 'closewarn' : 'closeshrink');
+    else if (s.closeStep !== null && s.closeStep !== undefined) s.events.push('closed');
+    s.closeStep = st;
+  }
+  s.closeR = R.r;
+  const dx = h.x - s.closeX, dy = h.y - s.closeY, d = Math.hypot(dx, dy);
+  s.closeOut = d > R.r;
+  if (!s.closeOut || h.hp <= 0) { s.closeOutRun = 0; return; }
+  s.closeOutT += dt; s.closeOutRun += dt;
+  if (s.closeOutRun < C.grace || s.t - s.closeBurnAt < C.tick - 1e-9 || h.iframes > 0) return;   // a graze of the rim is let off
+  s.closeBurnAt = s.t;
+  const o = R.r / (d || 1);   // traced to the ring's edge, where the dusk reaches in from
+  hurtHero(s, C.dmg + C.perMin * s.t / 60, 'closing', s.closeX + dx * o, s.closeY + dy * o);
+  s.closeBurns++; s.events.push('closeburn');
+  addFx(s, { type: 'closeburn', x: h.x, y: h.y, t: 0, life: 0.45 });
 }
 
 // Огненный дождь (maps with `meteors`): a shower of burning stones every CONFIG.meteor.every seconds.
@@ -12438,7 +12494,7 @@ function loadRun(json) {
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
-  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.closeX = s.closeX || 0; s.closeY = s.closeY || 0; s.closeR = s.closeR || 0; s.closeStep = s.closeStep ?? null; s.closeOut = !!s.closeOut; s.closeOutT = s.closeOutT || 0; s.closeOutRun = s.closeOutRun || 0; s.closeBurnAt = s.closeBurnAt ?? -1e9; s.closeBurns = s.closeBurns || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
@@ -12488,7 +12544,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -13041,6 +13097,53 @@ function createRenderer(canvas) {
     let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  // Испытание «Тесный круг»: the dusk outside the ring (a violet murk with a hole where the ring is), its edge (a dark
+  // band, a creeping dashed rim, mist curling off it outward), the next ring while it is shown or closing (a pale pulsing
+  // dashed line), and for a hero outside: violet edges throbbing and chevrons at his feet pointing back in
+  function closingRing(s, X, Y) {
+    const cx = X(s.closeX), cy = Y(s.closeY), R = s.closeR * PPU, t = s.t, N = closeRing(s.t).next;
+    l.fillStyle = 'rgba(26,8,44,0.42)';
+    l.beginPath(); l.rect(0, 0, W, H); l.arc(cx, cy, R, 0, Math.PI * 2, true); l.fill();
+    l.strokeStyle = 'rgba(40,10,60,0.45)'; l.lineWidth = 7;
+    l.beginPath(); l.arc(cx, cy, R + 3, 0, Math.PI * 2); l.stroke();
+    l.setLineDash([7, 5]); l.lineDashOffset = -t * 9; l.lineWidth = 2;
+    l.strokeStyle = `rgba(200,140,255,${(0.65 + 0.2 * Math.sin(t * 3)).toFixed(3)})`;
+    l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.stroke();
+    l.setLineDash([]);
+    const n = Math.min(240, Math.ceil(R * Math.PI * 2 / 16));
+    for (let i = 0; i < n; i++) {   // mist curling off the rim, outward, only where it is on screen
+      const a = i / n * Math.PI * 2 + t * 0.03, ca = Math.cos(a), sa = Math.sin(a);
+      const ex = cx + ca * R, ey = cy + sa * R;
+      if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
+      const q = (t * 0.45 + hash(i, 77)) % 1, d = R + 2 + q * 16;
+      l.fillStyle = `rgba(165,105,225,${(0.5 * (1 - q)).toFixed(3)})`;
+      l.fillRect(Math.round(cx + ca * d + Math.sin(t * 2 + i) * 1.5), Math.round(cy + sa * d), i % 3 ? 2 : 3, i % 3 ? 1 : 2);
+    }
+    if (N && N.r * PPU < R - 1) {   // where the dusk will stand: shown first, then the rim closes onto it
+      const pa = 0.55 + 0.3 * Math.sin(t * (N.warn ? 7 : 4));
+      l.setLineDash([4, 5]); l.lineDashOffset = t * 6;
+      for (const [c, lw, k] of [['40,10,60', 3, 0.6], ['255,236,255', 1, 1]]) {   // a dark under-stroke, else lost on pale ground
+        l.strokeStyle = `rgba(${c},${(pa * k).toFixed(3)})`; l.lineWidth = lw;
+        l.beginPath(); l.arc(cx, cy, N.r * PPU, 0, Math.PI * 2); l.stroke();
+      }
+      l.setLineDash([]); l.lineWidth = 1;
+    }
+    if (s.closeOut) {   // outside: the screen's edges throb violet, chevrons at his feet point back into the ring
+      const q = 0.5 + 0.5 * Math.sin(t * 9);
+      l.fillStyle = `rgba(170,70,230,${(0.18 + 0.22 * q).toFixed(3)})`;
+      l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
+      const hx = X(s.hero.x), hy = Y(s.hero.y), dx = cx - hx, dy = cy - hy, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+      l.lineWidth = 2;
+      for (let j = 0; j < 3; j++) {
+        const o = 14 + j * 6 + ((t * 18) % 6), px = hx + ux * o, py = hy + 4 + uy * o, al = 0.9 - j * 0.25;
+        for (const [c, lw] of [['30,8,50', 4], ['225,180,255', 2]]) {
+          l.strokeStyle = `rgba(${c},${al.toFixed(2)})`; l.lineWidth = lw;
+          l.beginPath(); l.moveTo(px - ux * 3 - uy * 4, py - uy * 3 + ux * 4); l.lineTo(px, py); l.lineTo(px - ux * 3 + uy * 4, py - uy * 3 - ux * 4); l.stroke();
+        }
+      }
+      l.lineWidth = 1;
+    }
   }
   // Ледяная ворожея's hex: a six-spoked snowflake of radius r turned by a, side ticks once it is big enough
   function snowflake(cx, cy, r, a, alpha = 1) {
@@ -17269,6 +17372,16 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx - 14 + i * 4 + Math.sin(i * 2.3) * 2), Math.round(gy - 2 - k * (16 + (i % 3) * 8)), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'closeburn') {   // Тесный круг: the dusk scorches the hero: a violet flare, sparks curling up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 13, 'rgba(190,90,255,A)', 0.6 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + f.x, d = 4 + 6 * k;
+          l.fillStyle = `rgba(${i % 2 ? '230,190,255' : '170,90,240'},${(1 - k).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - 12 * k), 1, 2);
+        }
       } else if (f.type === 'numb') {   // Ледяная ворожея: a hex bursts on the hero: a cold flash, a ring of rime, shards of ice flung out
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 3;
         l.globalCompositeOperation = 'lighter';
@@ -17584,6 +17697,7 @@ function createRenderer(canvas) {
       l.fillStyle = `rgba(255,150,60,${((opt.flash ? 0.12 + 0.3 * q * q : 0.2) * k).toFixed(3)})`;
       l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
     }
+    if (s.closeR > 0) closingRing(s, X, Y);   // Испытание «Тесный круг»
     if (s.numbT > 0) {   // Ледяная ворожея: numb hands: frost creeps in from the corners of the screen while the weapons run slow
       const k = Math.min(1, s.numbT / 0.6), grow = Math.min(1, (ENEMIES.frostwitch.numb.t - s.numbT + 0.25) / 0.35);
       l.fillStyle = `rgba(170,220,255,${(0.16 * k).toFixed(3)})`;
@@ -18343,6 +18457,12 @@ function createAudio() {
     // as it is drawn. Quiet, and in the busy mix, so a few shamans read as a warning and not a drone
     // Ледяная ворожея: a hex of frost spins up on her staff (a glassy shimmer climbing), and flies off with a cold breath;
     // when it numbs the hero, ice cracks and the sound goes dull; as the hands thaw, a soft rising drip
+    // Испытание «Тесный круг»: a new ring shows (a low swell under a falling chime), the dusk starts to close (a long
+    // dark slide), the hero burns outside it (a short violet sizzle), the dusk has closed (a soft thud)
+    closewarn:   [2000, () => { tone(110, 150, 1.1, 'sawtooth', 0.012); tone(880, 520, 0.6, 'sine', 0.01, 0.1); tone(660, 390, 0.6, 'sine', 0.008, 0.35); }],
+    closeshrink: [2000, () => { tone(180, 70, 1.6, 'triangle', 0.02); tone(90, 55, 1.4, 'sawtooth', 0.008, 0.2); }],
+    closeburn:   [380, () => { scrape(0.16, 0.018); tone(620, 300, 0.14, 'square', 0.006); }],
+    closed:      [1500, () => { tone(120, 60, 0.4, 'sine', 0.03); tone(240, 180, 0.3, 'triangle', 0.008, 0.05); }],
     hexup:   [300, () => { tone(1400, 2600, 0.8, 'sine', 0.007); tone(2100, 3900, 0.7, 'triangle', 0.004, 0.1); tone(700, 1300, 0.8, 'sine', 0.006, 0.05); }],
     hex:     [250, () => { scrape(0.28, 0.02); tone(1800, 900, 0.22, 'sine', 0.012); }],
     numbed:  [500, () => { tone(3200, 1400, 0.08, 'square', 0.012); tone(1900, 700, 0.12, 'square', 0.008, 0.03); tone(180, 110, 0.5, 'triangle', 0.03, 0.04); tone(90, 70, 0.6, 'sine', 0.03, 0.06); }],
@@ -19575,7 +19695,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'sailRam', 'fairyRings', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -19584,7 +19704,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -20561,7 +20681,14 @@ function damageList() {
 
 // «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
 // marked (and kept in the list even if it took little). Map events have names and pictures of their own
-const HURT_SRC = { hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
+// Испытание «Тесный круг»: the row under the HUD while a new ring is shown (seconds till the dusk moves) or closing
+function closeHud(g) {
+  if (!(g.closeR > 0)) return null;
+  const N = closeRing(g.t).next;
+  if (!N) return null;
+  return N.warn ? ['closing', 'Сумрак сомкнётся', g.t + N.left, CONFIG.closing.warn] : ['closing', 'Сумрак смыкается', g.t + N.left, CONFIG.closing.shrink];
+}
+const HURT_SRC = { closing: ['Тесный круг', 'iClosing'], hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -20571,6 +20698,7 @@ const HURT_TIP = {
   herd: 'Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль',
   avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
   heels: 'Тень идёт твоей же тропой: не стой на месте дольше трёх секунд, а повернув назад, обходи её сбоку',
+  closing: 'За кольцом сумрака жжёт. Держись ближе к середине, а когда покажется новое кольцо, заходи в него заранее: сумрак смыкается за двадцать секунд',
   hunger: 'Голод ранит, когда пуста жёлтая полоска под здоровьем: держись ближе к врагам и не уходи от боя надолго. Элита и стражи кормят сытнее',
   meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
   rift: 'Трещина бежит по земле пару секунд, прежде чем в ней поднимется лава: сразу шагни в сторону. Через разлом проходит только рывок',
@@ -21119,7 +21247,8 @@ function updateHud() {
   const ev = g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
     : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
     : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold]
-    : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait]) : null;   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
+    : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
+    : closeHud(g);   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
     const left = Math.max(0, ev[2] - g.t), txt = `${ev[1]} · ${Math.ceil(left)} с`;
@@ -21224,6 +21353,7 @@ function panelTip(id) {
 const SHAKE = { numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
+  closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
   wispup: ['Над топью зажёгся болотный огонёк: догони его', 'good'],
   wispdone: ['Болотный газ вспыхнул по всему пути', 'good'],
@@ -21428,6 +21558,7 @@ function handleEvents() {
     else if (ev === 'salamander') wantTip('salamander', 0.3);
     else if (ev === 'skid') wantTip('ice', 0.2);
     else if (ev === 'heelrise' || ev === 'heelnear') wantTip('heels', 0.3);
+    else if (ev === 'closewarn' || ev === 'closeburn') wantTip('closing', 0.4);
     else if (ev === 'hungerlow' || ev === 'starving') wantTip('hunger', 0.3);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);
