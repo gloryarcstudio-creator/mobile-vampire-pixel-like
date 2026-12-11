@@ -1656,6 +1656,7 @@ const W_NUM_BY = {
   sling: { count: 'Камни' }, gust: { r: 'Кольцо', cd: 'Порыв раз в' },
   well: { count: 'Омуты', burst: 'Взрыв', r: 'Омут шириной', cd: 'Открывается раз в', dmg: 'Жало' },
   flail: { count: 'Шары', len: 'Цепь', spin: '' },
+  vine: { count: 'Побеги', sip: 'Лечит за глоток', tick: 'Пьёт раз в', snap: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»

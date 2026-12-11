@@ -454,6 +454,23 @@ const WEAPONS = {
       { text: '+1 шар и +10 урона', mod: { count: 1, dmg: 10 } },
     ],
   },
+  // Жадная лоза: thorny shoots spring from the hero's hand to the nearest foes within `range` (Знак ловчего's quarry
+  // first; a big foe can take more than one when nobody else is near) and hold on, growing out in `grow` s. Every
+  // `tick` s (quicker with the cooldown stat) each one drinks: `dmg` to its foe and `sip` health back to the hero, at
+  // most `cap` a second from all of them. A held foe wades (slowed; a boss doesn't). A shoot lets go when its foe falls
+  // or pulls farther than `snap`, and grows again after `rest` s. `count` shoots (the mirror too)
+  vine: {
+    name: 'Жадная лоза', icon: 'iVine', kind: 'vine', max: 6,
+    desc: 'Колючие побеги впиваются в ближайших врагов и держат их. Каждый глоток ранит врага и лечит героя.',
+    base: { dmg: 7, tick: 0.5, count: 1, range: 70, snap: 95, sip: 0.2, cap: 1.5, grow: 0.25, rest: 0.6 },
+    levels: [
+      { text: '+1 побег', mod: { count: 1 } },
+      { text: '+3 урона, пьёт больше', mod: { dmg: 3, sip: 0.1 } },
+      { text: 'Тянется дальше', mod: { range: 20, snap: 20 } },
+      { text: '+1 побег', mod: { count: 1 } },
+      { text: '+5 урона, пьёт чаще', mod: { dmg: 5, tick: -0.1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -560,6 +577,13 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Бездна', icon: 'iAbyss', kind: 'well', from: 'well', needs: 'magnet', evolved: true, max: 1,
     desc: 'Два широких омута тянут сильнее, жалят чаще и взрываются втрое мощнее. Кристаллы из схлопнутого омута сами летят к герою.',
     base: { dmg: 9, tick: 0.4, cd: 2.8, count: 2, r: 46, life: 3, pull: 70, burst: 90, range: 130, gems: 1 },
+  },
+  // `ramp`: the longer a shoot holds, the harder it drinks: each sip deals `ramp` more of `dmg`, up to ×`rampMax` (red
+  // flowers open along it); `jump`: when its foe falls, the shoot leaps straight on to the nearest one (no rest)
+  gorge: {
+    name: 'Ненасытный вьюн', icon: 'iGorge', kind: 'vine', from: 'vine', needs: 'mark', evolved: true, max: 1,
+    desc: 'Пять побегов. Чем дольше держат врага, тем сильнее пьют, а с павшего сразу перекидываются на соседа.',
+    base: { dmg: 16, tick: 0.35, count: 5, range: 105, snap: 135, sip: 0.4, cap: 3, grow: 0.15, rest: 0.4, ramp: 0.12, rampMax: 2.5, jump: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

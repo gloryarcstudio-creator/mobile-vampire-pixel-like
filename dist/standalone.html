@@ -1152,6 +1152,23 @@ const WEAPONS = {
       { text: '+1 шар и +10 урона', mod: { count: 1, dmg: 10 } },
     ],
   },
+  // Жадная лоза: thorny shoots spring from the hero's hand to the nearest foes within `range` (Знак ловчего's quarry
+  // first; a big foe can take more than one when nobody else is near) and hold on, growing out in `grow` s. Every
+  // `tick` s (quicker with the cooldown stat) each one drinks: `dmg` to its foe and `sip` health back to the hero, at
+  // most `cap` a second from all of them. A held foe wades (slowed; a boss doesn't). A shoot lets go when its foe falls
+  // or pulls farther than `snap`, and grows again after `rest` s. `count` shoots (the mirror too)
+  vine: {
+    name: 'Жадная лоза', icon: 'iVine', kind: 'vine', max: 6,
+    desc: 'Колючие побеги впиваются в ближайших врагов и держат их. Каждый глоток ранит врага и лечит героя.',
+    base: { dmg: 7, tick: 0.5, count: 1, range: 70, snap: 95, sip: 0.2, cap: 1.5, grow: 0.25, rest: 0.6 },
+    levels: [
+      { text: '+1 побег', mod: { count: 1 } },
+      { text: '+3 урона, пьёт больше', mod: { dmg: 3, sip: 0.1 } },
+      { text: 'Тянется дальше', mod: { range: 20, snap: 20 } },
+      { text: '+1 побег', mod: { count: 1 } },
+      { text: '+5 урона, пьёт чаще', mod: { dmg: 5, tick: -0.1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1258,6 +1275,13 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Бездна', icon: 'iAbyss', kind: 'well', from: 'well', needs: 'magnet', evolved: true, max: 1,
     desc: 'Два широких омута тянут сильнее, жалят чаще и взрываются втрое мощнее. Кристаллы из схлопнутого омута сами летят к герою.',
     base: { dmg: 9, tick: 0.4, cd: 2.8, count: 2, r: 46, life: 3, pull: 70, burst: 90, range: 130, gems: 1 },
+  },
+  // `ramp`: the longer a shoot holds, the harder it drinks: each sip deals `ramp` more of `dmg`, up to ×`rampMax` (red
+  // flowers open along it); `jump`: when its foe falls, the shoot leaps straight on to the nearest one (no rest)
+  gorge: {
+    name: 'Ненасытный вьюн', icon: 'iGorge', kind: 'vine', from: 'vine', needs: 'mark', evolved: true, max: 1,
+    desc: 'Пять побегов. Чем дольше держат врага, тем сильнее пьют, а с павшего сразу перекидываются на соседа.',
+    base: { dmg: 16, tick: 0.35, count: 5, range: 105, snap: 135, sip: 0.4, cap: 3, grow: 0.15, rest: 0.4, ramp: 0.12, rampMax: 2.5, jump: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -3930,6 +3954,22 @@ const ICON_MAKERS = {
     PF.ellipse(p, 8, 8, 3.5, 3.5, ['#1e0f0c', '#43201a', '#6e3626', '#a5603e'], { bias: 0.35, rim: false });
     for (const [x, y, k] of [[8, 7, 3], [8, 8, 4], [8, 9, 3], [7, 8, 2], [9, 8, 2]]) PF.px(p, x, y, R.red[k]);
     PF.px(p, 6, 6, '#ffd8b0'); },
+  iVine: p => {   // Жадная лоза: a thorny green shoot winding up from the lower left, two leaves on it, its hooked tip in a foe's red drop
+    const pt = t => [1.5 + t * 11 + Math.sin(t * Math.PI * 2) * 1.8, 14.6 - t * 11.5 + Math.sin(t * Math.PI) * 0.6];
+    for (let i = 0; i <= 44; i++) { const [x, y] = pt(i / 44); PF.px(p, Math.round(x), Math.round(y), R.leaf[0]); PF.px(p, Math.round(x) + 1, Math.round(y), R.leaf[1]); }
+    for (let i = 0; i <= 44; i++) { const [x, y] = pt(i / 44); PF.px(p, Math.round(x), Math.round(y) - 1, i > 30 ? R.leaf[3] : R.leaf[2]); }
+    for (const [t, sd] of [[0.15, -1], [0.38, 1], [0.6, -1], [0.82, 1]]) { const [x, y] = pt(t); PF.px(p, Math.round(x) + sd * 2, Math.round(y) - 1 - (sd > 0 ? 1 : 0), R.bone[3]); }   // thorns
+    for (const [t, sd] of [[0.26, 1], [0.7, -1]]) { const [x, y] = pt(t); PF.ellipse(p, x + sd * 2.6, y - 2.2, 1.8, 1.1, R.green.slice(1, 4), { rim: false }); }   // leaves
+    PF.px(p, 13, 2, R.leaf[2]); PF.px(p, 14, 2, R.leaf[3]); PF.px(p, 14, 3, R.leaf[2]);   // the hook
+    PF.ellipse(p, 13.6, 6.2, 1.7, 2, R.red.slice(1, 4), { rim: false }); PF.px(p, 13, 5, R.red[4]); PF.px(p, 14, 4, R.red[2]); },   // the drop it drinks
+  iGorge: p => {   // Ненасытный вьюн: a dark shoot coiled round in a ring, red thorns on it, a red flower open at its heart
+    for (let i = 0; i < 52; i++) {
+      const t = i / 51, a = t * Math.PI * 2.1 + 0.4, r = 6.6 - t * 2.4, x = Math.round(8 + Math.cos(a) * r), y = Math.round(8.4 + Math.sin(a) * r * 0.9);
+      PF.px(p, x, y, '#2a0f1a'); PF.px(p, x, y - 1, t > 0.5 ? R.green[3] : R.green[2]);
+    }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.9; PF.px(p, Math.round(8 + Math.cos(a) * 7.6), Math.round(8.2 + Math.sin(a) * 6.9), R.red[3]); }   // thorns
+    for (const [dx, dy] of [[0, -2], [2, 0], [0, 2], [-2, 0]]) PF.ellipse(p, 8 + dx * 0.9, 8.4 + dy * 0.9, 1.6, 1.6, R.red.slice(1, 4), { rim: false });   // petals
+    PF.px(p, 8, 8, R.gold[3]); PF.px(p, 7, 7, R.gold[2]); PF.px(p, 9, 9, R.gold[2]); PF.px(p, 6, 6, R.red[4]); },
   iWell: p => {   // Сумеречный омут: a dark violet pool lying flat on the ground, arms of dusk winding into it, sparks of its burst over it
     PF.ellipse(p, 8, 10.6, 7.4, 4.3, R.cape.slice(0, 3), { flat: 0.9, rim: false });
     PF.ellipse(p, 8, 10.9, 4.9, 2.7, R.cape.slice(0, 2), { flat: 0.7, rim: false });
@@ -6299,6 +6339,7 @@ function createGame(seed, opts = {}) {
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
     flailHits: 0,                      // Цепной кистень: blows its balls struck
+    vineLatches: 0, vineSips: 0, vineHealed: 0,   // Жадная лоза: foes its shoots caught, sips they drank, health they gave back
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
@@ -9095,6 +9136,72 @@ function wellAct(s, w, ws, dt) {
   s.events.push('wellopen');
 }
 
+// Жадная лоза: each shoot {id, k, tick, sips, rest, fall, x, y} holds one foe by its id. `k` grows 0 → 1 as it reaches
+// out, then it drinks every tick; let go, it withers back (`fall`) and grows again after `rest`. The hero heals from a
+// cup that refills at `cap` a second, so many shoots drink harder but heal no faster than that
+const VINE = { hold: 0.3, fall: 0.3, num: 2, first: 0.1, hand: [3, -2] };
+function vineOk(e) { return !e.dead && !e.prop && !e.sleep && !e.under && !e.blink && !(e.riseT > 0); }
+function vinePick(s, x, y, R, held) {
+  let best = null, bd = Infinity;
+  for (const free of [true, false]) {   // a free foe first; a big one may take a second shoot when nobody else is near
+    forEnemiesNear(s, x, y, R, e => {
+      if (!vineOk(e) || free && held.has(e.id)) return;
+      const d = Math.hypot(e.x - x, e.y - y) - (e.marked ? 1e3 : 0);   // Знак ловчего's quarry first
+      if (d < bd) { bd = d; best = e; }
+    });
+    if (best) return best;
+  }
+  return null;
+}
+function vineAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, R = ws.range * st.area, snap = ws.snap * st.area;
+  const hx = h.x + h.facing * VINE.hand[0], hy = h.y + VINE.hand[1];
+  if (!w.vines) w.vines = [];
+  while (w.vines.length < ws.count) w.vines.push({ id: 0, k: 0, tick: 0, sips: 0, rest: w.vines.length * 0.15, fall: 0, x: hx, y: hy });
+  w.cup = Math.min(ws.cap, (w.cup ?? ws.cap) + ws.cap * dt);
+  const held = new Set();
+  for (const v of w.vines) if (v.id) held.add(v.id);
+  let sips = 0, heal = 0;
+  for (const v of w.vines) {
+    if (v.fall > 0) v.fall = Math.max(0, v.fall - dt);
+    let e = v.id ? s.enemies.find(o => o.id === v.id) : null;
+    if (v.id && (!e || !vineOk(e) || Math.hypot(e.x - hx, e.y - hy) > snap)) {   // it lets go: its foe fell, hid or tore free
+      const fell = !e || e.dead;
+      held.delete(v.id);
+      if (e) { v.x = e.x; v.y = e.y; }
+      v.id = 0; v.fall = VINE.fall; v.fk = v.k; v.sips = 0; v.k = 0;
+      v.rest = fell && ws.jump ? 0 : ws.rest;
+      if (!fell) s.events.push('vinesnap');
+      e = null;
+    }
+    if (!v.id) {
+      if ((v.rest -= dt) > 0) continue;
+      e = vinePick(s, hx, hy, R, held);
+      if (!e) { v.rest = 0.2; continue; }
+      v.id = e.id; v.k = v.fall > 0 && ws.jump ? 0.5 : 0; v.tick = VINE.first; v.sips = 0; v.at = s.t;
+      held.add(e.id); s.vineLatches++;
+      s.events.push('vinelatch');
+    }
+    v.x = e.x; v.y = e.y;
+    if (v.k < 1) { v.k = Math.min(1, v.k + dt / ws.grow); continue; }
+    if (!e.boss) { e.slowT = Math.max(e.slowT || 0, VINE.hold); e.slowBy = 'vine'; }
+    if ((v.tick -= dt) > 0) continue;
+    v.tick += ws.tick * st.cd;
+    const ramp = ws.ramp ? Math.min(ws.rampMax, 1 + ws.ramp * v.sips) : 1;
+    v.sips++; v.sipT = s.t; sips++;
+    const gain = h.hp > 0 ? Math.max(0, Math.min(ws.sip, w.cup, h.maxHp - h.hp)) : 0;   // a fallen hero drinks nothing back (it held off his death)
+    if (gain > 0) { h.hp += gain; w.cup -= gain; heal += gain; }
+    s.softHit = true; damageEnemy(s, e, ws.dmg * ramp, 0, 0, 0); s.softHit = false;   // a sip: a scorch, its number adds up over the foe
+  }
+  if (!sips) return;
+  s.vineSips += sips; s.vineHealed += heal;
+  s.events.push('vinesip');
+  if ((w.healed = (w.healed || 0) + heal) >= VINE.num) {   // the health it gave back floats up over the hero now and then
+    addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.floor(w.healed), heal: true, t: 0, life: 0.7 });
+    w.healed -= Math.floor(w.healed);
+  }
+}
+
 function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
@@ -9322,6 +9429,7 @@ function weaponSystem(s, dt) {
       case 'gust': gustAct(s, w, ws, dt); break;
       case 'well': wellAct(s, w, ws, dt); break;
       case 'flail': flailAct(s, w, ws, dt); break;
+      case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -10634,7 +10742,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
@@ -10674,7 +10782,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
@@ -11802,6 +11910,74 @@ function createRenderer(canvas) {
           l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
         }
       }
+    }
+  }
+  // Жадная лоза: a thorny green shoot from the hero's hand to each foe it holds, swaying a little and drooping, thorns
+  // along it and a leaf here and there; while it reaches out a bright bud leads it. A coil of it rings the foe's middle.
+  // Each sip sends a drop of red back down it to the hero. Let go, it withers brown back to the hand. Ненасытный вьюн:
+  // darker, red-thorned, and red flowers open along it as its drinking grows
+  const VINE_LOOK = {
+    vine: { dark: '#13301a', mid: '#2f7a34', hi: '#7cd04a', thorn: '#e8dca0', leaf: '#5fb45a', bud: '#c8f58a' },
+    gorge: { dark: '#2a0f1a', mid: '#4f7a2a', hi: '#a8d860', thorn: '#ff6e5e', leaf: '#3a8a48', bud: '#ff9a8a' },
+  };
+  function drawVines(s, X, Y) {
+    const h = s.hero;
+    if (s.over) return;
+    for (const w of s.weapons) {
+      if (!w.vines || WEAPONS[w.id].kind !== 'vine') continue;
+      const C = VINE_LOOK[w.st.ramp ? 'gorge' : 'vine'], cx = X(h.x), cy = Y(h.y) + 4;
+      w.vines.forEach((v, vi) => {
+        const live = !!v.id, k = live ? v.k : (v.fk || 0) * (v.fall / VINE.fall);
+        if (k <= 0.02) return;
+        const fx = X(v.x), fy = Y(v.y) + 2, a = Math.atan2(fy - cy, fx - cx);
+        const hx = cx + Math.cos(a) * 6, hy = cy + Math.sin(a) * 4;   // it springs from the hero's side that faces its foe, not across him
+        const dx = fx - hx, dy = fy - hy, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+        if (Math.min(hx, fx) > W + 20 || Math.max(hx, fx) < -20 || Math.min(hy, fy) > H + 20 || Math.max(hy, fy) < -20) return;
+        const sway = vi * 1.7 + (live ? 0 : 2);
+        const P = u => {
+          const b = Math.sin(u * Math.PI), o = Math.sin(u * len / 6 - s.t * 4 + sway) * 2.2 * b;
+          return [hx + dx * u + nx * o, hy + dy * u + ny * o + b * Math.min(8, len * 0.08)];
+        };
+        const n = Math.max(2, Math.ceil(len * k / 1.3));
+        if (!live) l.globalAlpha = 0.85;
+        const dark = live ? C.dark : '#2e2410', mid = live ? C.mid : '#6b5a2e', hi = live ? C.hi : '#9a8450';
+        for (let i = 0; i <= n; i++) { const [x, y] = P(i / n * k); l.fillStyle = dark; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); }
+        for (let i = 0; i <= n; i++) { const [x, y] = P(i / n * k); l.fillStyle = mid; l.fillRect(Math.round(x) - 1, Math.round(y), 2, 1); l.fillStyle = hi; l.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); }
+        for (let d = 7, j = 0; d < len * k - 3; d += 5, j++) {   // thorns, by turns on each side, and a leaf every few
+          const u = d / len, [x, y] = P(u), sd = j % 2 ? 1 : -1;
+          if (j % 3 === 1) { l.fillStyle = live ? C.leaf : '#7a6634'; l.fillRect(Math.round(x + nx * sd * 3) - 1, Math.round(y + ny * sd * 3) - 1, 2, 2); }
+          else { l.fillStyle = live ? C.thorn : '#8a7a58'; l.fillRect(Math.round(x + nx * sd * 2), Math.round(y + ny * sd * 2), 1, 1); }
+        }
+        if (w.st.ramp && live && v.sips) {   // Ненасытный вьюн: red flowers open along it as it drinks harder
+          const fl = Math.min(4, Math.floor((Math.min(w.st.rampMax, 1 + w.st.ramp * v.sips) - 1) / (w.st.rampMax - 1) * 4 + 0.001));
+          for (let i = 0; i < fl; i++) {
+            const [x, y] = P((i + 1) / 5), px = Math.round(x), py = Math.round(y) - 1;
+            l.fillStyle = '#861b2c'; l.fillRect(px - 1, py - 1, 3, 3);
+            l.fillStyle = '#ff6e5e'; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+            l.fillStyle = '#ffd36a'; l.fillRect(px, py, 1, 1);
+          }
+        }
+        l.globalAlpha = 1;
+        if (!live) return;
+        if (v.k < 1) {   // the bud at its head as it reaches out
+          const [x, y] = P(k);
+          l.fillStyle = C.dark; l.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
+          l.fillStyle = C.bud; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+          return;
+        }
+        const m = s.enemies.find(o => o.id === v.id), rr = m ? Math.max(4, Math.round(m.r * PPU * 0.8)) : 5;   // the coil round its middle
+        l.strokeStyle = C.dark; l.lineWidth = 3; l.beginPath(); l.ellipse(fx, fy, rr, 2.5, 0, 0.1, Math.PI - 0.1); l.stroke();
+        l.strokeStyle = C.mid; l.lineWidth = 1; l.beginPath(); l.ellipse(fx, fy, rr, 2.5, 0, 0.1, Math.PI - 0.1); l.stroke();
+        l.fillStyle = C.thorn; l.fillRect(Math.round(fx - rr * 0.5), fy + 3, 1, 1); l.fillRect(Math.round(fx + rr * 0.6), fy + 2, 1, 1);
+        const q = (s.t - (v.sipT ?? -9)) / 0.35;
+        if (q >= 0 && q < 1) {   // a sip: a drop of red runs back to the hero
+          const [x, y] = P(1 - q);
+          l.globalCompositeOperation = 'lighter'; glow(x, y, 7, 'rgba(255,60,70,A)', 0.5); l.globalCompositeOperation = 'source-over';
+          l.fillStyle = '#40091a'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+          l.fillStyle = '#cc3434'; l.fillRect(Math.round(x) - 1, Math.round(y), 2, 1); l.fillRect(Math.round(x), Math.round(y) - 1, 1, 2);
+          l.fillStyle = '#ffcabd'; l.fillRect(Math.round(x), Math.round(y) - 1, 1, 1);
+        }
+      });
     }
   }
   // Кварцевый звонарь: while he raises his fork, pale lanes run out from his feet where the ring will open (brighter as the
@@ -13897,6 +14073,8 @@ function createRenderer(canvas) {
       }
     }
 
+    drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
+
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (opt.life && G.look.ambient) drawAmbient(G.look.ambient, s.t, camX, camY);
 
@@ -13941,7 +14119,8 @@ function createRenderer(canvas) {
           const k = WEAPONS[w.id].kind || w.id;
           if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
           if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
-          if (k === 'flail' && w.balls && w.rage > 0) for (const b of w.balls) light(X(b.x), Y(b.y) - 5, 16, 0.6);   // Цепь возмездия's balls glow red-hot in their rage
+          if (k === 'flail' && w.balls && w.rage > 0) for (const b of w.balls) light(X(b.x), Y(b.y) - 5, 16, 0.6);
+          if (k === 'vine' && w.vines) for (const v of w.vines) if (v.id && v.k >= 1) light(X(v.x), Y(v.y) + 2, 12, s.t - (v.sipT ?? -9) < 0.35 ? 0.45 : 0.2);   // a held foe stays in sight   // Цепь возмездия's balls glow red-hot in their rage
           if (k === 'prism' && w.px !== undefined) {   // the crystal glimmers; a beam lights the ground along its length
             light(X(w.px), Y(w.py), 14, 0.5);
             for (const b of w.beams || []) {
@@ -15457,6 +15636,9 @@ function createAudio() {
     flailhit:[110, () => { tone(150, 70, 0.09, 'sine', 0.035); tone(520, 300, 0.05, 'square', 0.006); tone(2300, 1900, 0.04, 'triangle', 0.004, 0.01); }],   // Цепной кистень: a heavy iron thump and a clink of spikes
     flailhitr:[110, () => { tone(130, 55, 0.12, 'sine', 0.04); tone(420, 210, 0.08, 'sawtooth', 0.008); tone(1700, 1200, 0.06, 'triangle', 0.005, 0.01); }],   // a raging ball of Цепь возмездия hits deeper
     flailswish:[500, () => { tone(260, 520, 0.16, 'triangle', 0.005); tone(900, 1300, 0.12, 'sine', 0.002, 0.03); }],   // a soft swish each time it comes round
+    vinelatch:[140, () => { tone(220, 330, 0.09, 'triangle', 0.016); tone(1400, 900, 0.03, 'square', 0.003, 0.02); }],   // Жадная лоза: a shoot whips out and bites in
+    vinesip:[260, () => { tone(180, 120, 0.12, 'sine', 0.02); tone(420, 640, 0.06, 'sine', 0.006, 0.05); }],   // a soft gulp as they drink
+    vinesnap:[200, () => { tone(900, 300, 0.07, 'sawtooth', 0.006); tone(160, 90, 0.08, 'triangle', 0.012); }],   // a shoot torn loose
     flailrage:[400, () => { tone(110, 220, 0.3, 'sawtooth', 0.02); [0, 0.05, 0.1].forEach((d, i) => tone(1800 + i * 300, 1500, 0.05, 'square', 0.004, d)); }],   // a wound sets the chain raging: a growl and its links rattle
     wellopen:[400, () => { tone(240, 70, 0.4, 'sine', 0.035); tone(700, 330, 0.3, 'triangle', 0.007, 0.03); tone(1320, 1250, 0.32, 'sine', 0.004, 0.06); }],   // Сумеречный омут: the ground gives way with a low gulp
     wellburst:[250, () => { tone(150, 40, 0.32, 'sine', 0.06); tone(95, 40, 0.2, 'square', 0.018); tone(1500, 700, 0.12, 'triangle', 0.012, 0.02); tone(2100, 1800, 0.2, 'sine', 0.005, 0.04); }],   // and closes with a thump and a glassy crack
@@ -15613,7 +15795,7 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot']);
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap']);
   const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
@@ -17640,6 +17822,7 @@ const W_NUM_BY = {
   sling: { count: 'Камни' }, gust: { r: 'Кольцо', cd: 'Порыв раз в' },
   well: { count: 'Омуты', burst: 'Взрыв', r: 'Омут шириной', cd: 'Открывается раз в', dmg: 'Жало' },
   flail: { count: 'Шары', len: 'Цепь', spin: '' },
+  vine: { count: 'Побеги', sip: 'Лечит за глоток', tick: 'Пьёт раз в', snap: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»

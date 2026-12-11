@@ -877,6 +877,74 @@ function createRenderer(canvas) {
       }
     }
   }
+  // Жадная лоза: a thorny green shoot from the hero's hand to each foe it holds, swaying a little and drooping, thorns
+  // along it and a leaf here and there; while it reaches out a bright bud leads it. A coil of it rings the foe's middle.
+  // Each sip sends a drop of red back down it to the hero. Let go, it withers brown back to the hand. Ненасытный вьюн:
+  // darker, red-thorned, and red flowers open along it as its drinking grows
+  const VINE_LOOK = {
+    vine: { dark: '#13301a', mid: '#2f7a34', hi: '#7cd04a', thorn: '#e8dca0', leaf: '#5fb45a', bud: '#c8f58a' },
+    gorge: { dark: '#2a0f1a', mid: '#4f7a2a', hi: '#a8d860', thorn: '#ff6e5e', leaf: '#3a8a48', bud: '#ff9a8a' },
+  };
+  function drawVines(s, X, Y) {
+    const h = s.hero;
+    if (s.over) return;
+    for (const w of s.weapons) {
+      if (!w.vines || WEAPONS[w.id].kind !== 'vine') continue;
+      const C = VINE_LOOK[w.st.ramp ? 'gorge' : 'vine'], cx = X(h.x), cy = Y(h.y) + 4;
+      w.vines.forEach((v, vi) => {
+        const live = !!v.id, k = live ? v.k : (v.fk || 0) * (v.fall / VINE.fall);
+        if (k <= 0.02) return;
+        const fx = X(v.x), fy = Y(v.y) + 2, a = Math.atan2(fy - cy, fx - cx);
+        const hx = cx + Math.cos(a) * 6, hy = cy + Math.sin(a) * 4;   // it springs from the hero's side that faces its foe, not across him
+        const dx = fx - hx, dy = fy - hy, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+        if (Math.min(hx, fx) > W + 20 || Math.max(hx, fx) < -20 || Math.min(hy, fy) > H + 20 || Math.max(hy, fy) < -20) return;
+        const sway = vi * 1.7 + (live ? 0 : 2);
+        const P = u => {
+          const b = Math.sin(u * Math.PI), o = Math.sin(u * len / 6 - s.t * 4 + sway) * 2.2 * b;
+          return [hx + dx * u + nx * o, hy + dy * u + ny * o + b * Math.min(8, len * 0.08)];
+        };
+        const n = Math.max(2, Math.ceil(len * k / 1.3));
+        if (!live) l.globalAlpha = 0.85;
+        const dark = live ? C.dark : '#2e2410', mid = live ? C.mid : '#6b5a2e', hi = live ? C.hi : '#9a8450';
+        for (let i = 0; i <= n; i++) { const [x, y] = P(i / n * k); l.fillStyle = dark; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); }
+        for (let i = 0; i <= n; i++) { const [x, y] = P(i / n * k); l.fillStyle = mid; l.fillRect(Math.round(x) - 1, Math.round(y), 2, 1); l.fillStyle = hi; l.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); }
+        for (let d = 7, j = 0; d < len * k - 3; d += 5, j++) {   // thorns, by turns on each side, and a leaf every few
+          const u = d / len, [x, y] = P(u), sd = j % 2 ? 1 : -1;
+          if (j % 3 === 1) { l.fillStyle = live ? C.leaf : '#7a6634'; l.fillRect(Math.round(x + nx * sd * 3) - 1, Math.round(y + ny * sd * 3) - 1, 2, 2); }
+          else { l.fillStyle = live ? C.thorn : '#8a7a58'; l.fillRect(Math.round(x + nx * sd * 2), Math.round(y + ny * sd * 2), 1, 1); }
+        }
+        if (w.st.ramp && live && v.sips) {   // Ненасытный вьюн: red flowers open along it as it drinks harder
+          const fl = Math.min(4, Math.floor((Math.min(w.st.rampMax, 1 + w.st.ramp * v.sips) - 1) / (w.st.rampMax - 1) * 4 + 0.001));
+          for (let i = 0; i < fl; i++) {
+            const [x, y] = P((i + 1) / 5), px = Math.round(x), py = Math.round(y) - 1;
+            l.fillStyle = '#861b2c'; l.fillRect(px - 1, py - 1, 3, 3);
+            l.fillStyle = '#ff6e5e'; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+            l.fillStyle = '#ffd36a'; l.fillRect(px, py, 1, 1);
+          }
+        }
+        l.globalAlpha = 1;
+        if (!live) return;
+        if (v.k < 1) {   // the bud at its head as it reaches out
+          const [x, y] = P(k);
+          l.fillStyle = C.dark; l.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
+          l.fillStyle = C.bud; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+          return;
+        }
+        const m = s.enemies.find(o => o.id === v.id), rr = m ? Math.max(4, Math.round(m.r * PPU * 0.8)) : 5;   // the coil round its middle
+        l.strokeStyle = C.dark; l.lineWidth = 3; l.beginPath(); l.ellipse(fx, fy, rr, 2.5, 0, 0.1, Math.PI - 0.1); l.stroke();
+        l.strokeStyle = C.mid; l.lineWidth = 1; l.beginPath(); l.ellipse(fx, fy, rr, 2.5, 0, 0.1, Math.PI - 0.1); l.stroke();
+        l.fillStyle = C.thorn; l.fillRect(Math.round(fx - rr * 0.5), fy + 3, 1, 1); l.fillRect(Math.round(fx + rr * 0.6), fy + 2, 1, 1);
+        const q = (s.t - (v.sipT ?? -9)) / 0.35;
+        if (q >= 0 && q < 1) {   // a sip: a drop of red runs back to the hero
+          const [x, y] = P(1 - q);
+          l.globalCompositeOperation = 'lighter'; glow(x, y, 7, 'rgba(255,60,70,A)', 0.5); l.globalCompositeOperation = 'source-over';
+          l.fillStyle = '#40091a'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+          l.fillStyle = '#cc3434'; l.fillRect(Math.round(x) - 1, Math.round(y), 2, 1); l.fillRect(Math.round(x), Math.round(y) - 1, 1, 2);
+          l.fillStyle = '#ffcabd'; l.fillRect(Math.round(x), Math.round(y) - 1, 1, 1);
+        }
+      });
+    }
+  }
   // Кварцевый звонарь: while he raises his fork, pale lanes run out from his feet where the ring will open (brighter as the
   // strike nears); then the ring of sound runs out over the floor: a bright band between dim edges, broken at the lanes,
   // with quartz glints at each opening's sides. Over the crowd and the night: where the openings are must always be seen
@@ -2970,6 +3038,8 @@ function createRenderer(canvas) {
       }
     }
 
+    drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
+
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (opt.life && G.look.ambient) drawAmbient(G.look.ambient, s.t, camX, camY);
 
@@ -3014,7 +3084,8 @@ function createRenderer(canvas) {
           const k = WEAPONS[w.id].kind || w.id;
           if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
           if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
-          if (k === 'flail' && w.balls && w.rage > 0) for (const b of w.balls) light(X(b.x), Y(b.y) - 5, 16, 0.6);   // Цепь возмездия's balls glow red-hot in their rage
+          if (k === 'flail' && w.balls && w.rage > 0) for (const b of w.balls) light(X(b.x), Y(b.y) - 5, 16, 0.6);
+          if (k === 'vine' && w.vines) for (const v of w.vines) if (v.id && v.k >= 1) light(X(v.x), Y(v.y) + 2, 12, s.t - (v.sipT ?? -9) < 0.35 ? 0.45 : 0.2);   // a held foe stays in sight   // Цепь возмездия's balls glow red-hot in their rage
           if (k === 'prism' && w.px !== undefined) {   // the crystal glimmers; a beam lights the ground along its length
             light(X(w.px), Y(w.py), 14, 0.5);
             for (const b of w.beams || []) {

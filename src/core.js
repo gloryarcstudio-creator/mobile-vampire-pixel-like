@@ -65,6 +65,7 @@ function createGame(seed, opts = {}) {
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
     flailHits: 0,                      // Цепной кистень: blows its balls struck
+    vineLatches: 0, vineSips: 0, vineHealed: 0,   // Жадная лоза: foes its shoots caught, sips they drank, health they gave back
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
@@ -2861,6 +2862,72 @@ function wellAct(s, w, ws, dt) {
   s.events.push('wellopen');
 }
 
+// Жадная лоза: each shoot {id, k, tick, sips, rest, fall, x, y} holds one foe by its id. `k` grows 0 → 1 as it reaches
+// out, then it drinks every tick; let go, it withers back (`fall`) and grows again after `rest`. The hero heals from a
+// cup that refills at `cap` a second, so many shoots drink harder but heal no faster than that
+const VINE = { hold: 0.3, fall: 0.3, num: 2, first: 0.1, hand: [3, -2] };
+function vineOk(e) { return !e.dead && !e.prop && !e.sleep && !e.under && !e.blink && !(e.riseT > 0); }
+function vinePick(s, x, y, R, held) {
+  let best = null, bd = Infinity;
+  for (const free of [true, false]) {   // a free foe first; a big one may take a second shoot when nobody else is near
+    forEnemiesNear(s, x, y, R, e => {
+      if (!vineOk(e) || free && held.has(e.id)) return;
+      const d = Math.hypot(e.x - x, e.y - y) - (e.marked ? 1e3 : 0);   // Знак ловчего's quarry first
+      if (d < bd) { bd = d; best = e; }
+    });
+    if (best) return best;
+  }
+  return null;
+}
+function vineAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, R = ws.range * st.area, snap = ws.snap * st.area;
+  const hx = h.x + h.facing * VINE.hand[0], hy = h.y + VINE.hand[1];
+  if (!w.vines) w.vines = [];
+  while (w.vines.length < ws.count) w.vines.push({ id: 0, k: 0, tick: 0, sips: 0, rest: w.vines.length * 0.15, fall: 0, x: hx, y: hy });
+  w.cup = Math.min(ws.cap, (w.cup ?? ws.cap) + ws.cap * dt);
+  const held = new Set();
+  for (const v of w.vines) if (v.id) held.add(v.id);
+  let sips = 0, heal = 0;
+  for (const v of w.vines) {
+    if (v.fall > 0) v.fall = Math.max(0, v.fall - dt);
+    let e = v.id ? s.enemies.find(o => o.id === v.id) : null;
+    if (v.id && (!e || !vineOk(e) || Math.hypot(e.x - hx, e.y - hy) > snap)) {   // it lets go: its foe fell, hid or tore free
+      const fell = !e || e.dead;
+      held.delete(v.id);
+      if (e) { v.x = e.x; v.y = e.y; }
+      v.id = 0; v.fall = VINE.fall; v.fk = v.k; v.sips = 0; v.k = 0;
+      v.rest = fell && ws.jump ? 0 : ws.rest;
+      if (!fell) s.events.push('vinesnap');
+      e = null;
+    }
+    if (!v.id) {
+      if ((v.rest -= dt) > 0) continue;
+      e = vinePick(s, hx, hy, R, held);
+      if (!e) { v.rest = 0.2; continue; }
+      v.id = e.id; v.k = v.fall > 0 && ws.jump ? 0.5 : 0; v.tick = VINE.first; v.sips = 0; v.at = s.t;
+      held.add(e.id); s.vineLatches++;
+      s.events.push('vinelatch');
+    }
+    v.x = e.x; v.y = e.y;
+    if (v.k < 1) { v.k = Math.min(1, v.k + dt / ws.grow); continue; }
+    if (!e.boss) { e.slowT = Math.max(e.slowT || 0, VINE.hold); e.slowBy = 'vine'; }
+    if ((v.tick -= dt) > 0) continue;
+    v.tick += ws.tick * st.cd;
+    const ramp = ws.ramp ? Math.min(ws.rampMax, 1 + ws.ramp * v.sips) : 1;
+    v.sips++; v.sipT = s.t; sips++;
+    const gain = h.hp > 0 ? Math.max(0, Math.min(ws.sip, w.cup, h.maxHp - h.hp)) : 0;   // a fallen hero drinks nothing back (it held off his death)
+    if (gain > 0) { h.hp += gain; w.cup -= gain; heal += gain; }
+    s.softHit = true; damageEnemy(s, e, ws.dmg * ramp, 0, 0, 0); s.softHit = false;   // a sip: a scorch, its number adds up over the foe
+  }
+  if (!sips) return;
+  s.vineSips += sips; s.vineHealed += heal;
+  s.events.push('vinesip');
+  if ((w.healed = (w.healed || 0) + heal) >= VINE.num) {   // the health it gave back floats up over the hero now and then
+    addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.floor(w.healed), heal: true, t: 0, life: 0.7 });
+    w.healed -= Math.floor(w.healed);
+  }
+}
+
 function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
@@ -3088,6 +3155,7 @@ function weaponSystem(s, dt) {
       case 'gust': gustAct(s, w, ws, dt); break;
       case 'well': wellAct(s, w, ws, dt); break;
       case 'flail': flailAct(s, w, ws, dt); break;
+      case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
         if (w.cd > 0) break;
@@ -4400,7 +4468,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
@@ -4440,7 +4508,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];

@@ -351,18 +351,18 @@ const META = {
     && sl.axe === '<span class="ctext">T</span>' && sl.kept, JSON.stringify(sl));
   // weapon cards: the next level in the weapon's own numbers. Where they say all the level does they stand in place of
   // its text; the holy flame's tongue and the prism's sweep keep the text over the numbers; the hammer's blow behind
-  // keeps only its text, the flail's faster turn shows only its damage under the text. 92 levels of 18 weapons: 88 lines
-  // alone, 3 under the text. Counts include the mirror
+  // keeps only its text, the flail's faster turn shows only its damage under the text, and the vine's longer reach only
+  // its range. 97 levels of 19 weapons: 92 lines alone, 4 under the text. Counts include the mirror
   const wl = await game(() => {
     const g = window.__sr.game, W = (id, level) => weaponLine({ kind: 'weapon', id, level }), txt = w => w && w.html.replace(/<[^>]+>/g, '');
     let swap = 0, under = 0, none = [], bad = [];
-    for (const id of ['bolt', 'orbit', 'aura', 'lightning', 'axe', 'spear', 'thorns', 'sickle', 'hammer', 'spirit', 'rune', 'prism', 'idol', 'stride', 'sling', 'gust', 'well', 'flail'])
+    for (const id of ['bolt', 'orbit', 'aura', 'lightning', 'axe', 'spear', 'thorns', 'sickle', 'hammer', 'spirit', 'rune', 'prism', 'idol', 'stride', 'sling', 'gust', 'well', 'flail', 'vine'])
       for (let L = 2; L <= 9; L++) { const w = W(id, L); if (w) { w.swap ? swap++ : under++; if (/undefined|NaN|null/.test(w.html)) bad.push(id + L); } else if (L <= 6) none.push(id + L); }
     const amt = g.stats.amount; g.stats.amount = 1; const mirror = txt(W('bolt', 2)); g.stats.amount = amt;
     return { swap, under, none, bad, bolt4: txt(W('bolt', 4)), aura4: txt(W('aura', 4)), aura6: W('aura', 6), mirror, first: W('bolt', 1), evo: weaponLine({ kind: 'evolve', id: 'bolt', level: 1 }) };
   });
   check('карточка оружия: «Перезарядка 1 → 0,8 с», «Жжёт раз в 0,5 → 0,4 с»; где числа говорят всё, они вместо текста',
-    wl.swap === 88 && wl.under === 3 && wl.none.join() === 'hammer5' && !wl.bad.length && wl.bolt4 === 'Перезарядка 1 → 0,8 с' && wl.aura4 === 'Жжёт раз в 0,5 → 0,4 с'
+    wl.swap === 92 && wl.under === 4 && wl.none.join() === 'hammer5' && !wl.bad.length && wl.bolt4 === 'Перезарядка 1 → 0,8 с' && wl.aura4 === 'Жжёт раз в 0,5 → 0,4 с'
       && wl.aura6 && !wl.aura6.swap && wl.mirror === 'Стрелы 2 → 3' && wl.first === null && wl.evo === null, JSON.stringify(wl));
   // and on the card itself: the line in place of the text, in the text's own style; a heal card closes the cards unchanged
   await game(() => { const g = window.__sr.game; g.offer = [{ kind: 'weapon', id: 'axe', level: 4 }, { kind: 'heal' }, { kind: 'weapon', id: 'aura', level: 6 }]; g.pendingLevels = 1; });
@@ -1831,6 +1831,62 @@ const META = {
       && flailT.evo.id === 'chainwrath' && flailT.evo.n === 3 && flailT.evo.calm === 46 && flailT.evo.rages === 1 && flailT.evo.rage1 === 2 && flailT.evo.mid >= 54 && flailT.evo.mid <= 59 && flailT.evo.after === 46 && flailT.evo.rage2 === 0
       && flailT.card[0] === 'Цепь 32 → 38' && flailT.card[1] === 'Шары 1 → 2' && flailT.icon > 400,
     JSON.stringify(flailT));
+  // Жадная лоза: a shoot grows out to the near foe (not the far one), holds it (slowed) and drinks: each sip wounds it and
+  // heals the hero; torn farther than `snap` it lets go and grows again only after its rest; the hunter's quarry is
+  // taken first; three shoots drink harder but heal no faster than the cup; «Ненасытный вьюн»: five shoots, their sips
+  // grow, and from a fallen foe they leap straight on (own states)
+  const vineT = await game(() => {
+    const S = window.__sr, setup = (lv, evo) => {
+      const g = createGame(4, {})   // no god: it would fill the hero's health every step;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.weapons.length = 0;
+      for (let l = 1; l <= lv; l++) S.applyUpgrade(g, { kind: 'weapon', id: 'vine', level: l });
+      if (evo) S.applyUpgrade(g, { kind: 'evolve', id: 'gorge', from: 'vine' });
+      g.stats.crit = -1; g.stats.regen = 0;
+      return g;
+    };
+    const foe = (g, dx, dy, hp = 1e5) => { const h = g.hero, e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+    const lost = e => Math.round(e.maxHp - e.hp), run = (g, sec, fn) => { for (let i = 0; i < sec * 60; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (fn) fn(g.events); g.events.length = 0; } };
+    // one shoot, a near foe and a far one, the hero at half health
+    const a = setup(1), near = foe(a, 40, 0), far = foe(a, 0, 100);
+    a.hero.hp = 50; let latch = 0, snapE = 0;
+    run(a, 3, ev => { latch += ev.filter(v => v === 'vinelatch').length; });
+    const w = a.weapons[0], v = w.vines[0];
+    const hold = { on: v.id === near.id, near: lost(near), far: lost(far), sips: a.vineSips, healed: +a.vineHealed.toFixed(2), hp: +a.hero.hp.toFixed(2), slow: near.slowT > 0 && near.slowBy, latch };
+    // it tears free: carried off past its reach it lets go, and grows back to a new foe only after its rest
+    near.x = a.hero.x + 120;
+    run(a, 0.05, ev => { snapE += ev.filter(q => q === 'vinesnap').length; });
+    const torn = { free: v.id === 0, snapE, fall: v.fall > 0 };
+    const next = foe(a, -30, 0);
+    let t0 = a.t, got = -1;
+    for (let i = 0; i < 120 && got < 0; i++) { S.stepGame(a, 1 / 60, { x: 0, y: 0 }); a.events.length = 0; if (v.id === next.id && v.k >= 1) got = +(a.t - t0).toFixed(2); }
+    torn.regrow = got;
+    // Знак ловчего's quarry is taken first, though another foe stands nearer
+    const b = setup(1), n1 = foe(b, 20, 0), q = foe(b, -55, 0); q.marked = true;
+    run(b, 0.5);
+    const quarry = b.weapons[0].vines[0].id === q.id && n1.id !== q.id;
+    // three shoots on three foes at level 6 drink at 2.25 health a second between them; the cup lets out 1.5
+    const c = setup(6); [[30, 0], [-30, 0], [0, 30]].forEach(([x, y]) => foe(c, x, y));
+    c.hero.hp = 20; run(c, 10);
+    const cup = { n: c.weapons[0].vines.filter(x => x.id).length, healed: +c.vineHealed.toFixed(2), sips: c.vineSips };
+    // Ненасытный вьюн: five shoots all on the one foe there is; the later sips run harder; it falls and they leap on
+    const d = setup(6, true), big = foe(d, 35, 0);
+    run(d, 1); const d1 = d.dmgBy.gorge || 0; run(d, 3); const d2 = d.dmgBy.gorge || 0; run(d, 1); const d3 = d.dmgBy.gorge || 0;
+    const gw = d.weapons[0], on = gw.vines.filter(x => x.id === big.id).length, other = foe(d, -40, 10);
+    big.hp = 1; let leap = -1; t0 = d.t;
+    for (let i = 0; i < 60 && leap < 0; i++) { S.stepGame(d, 1 / 60, { x: 0, y: 0 }); d.events.length = 0; if (big.dead && gw.vines.every(x => x.id === other.id && x.k >= 1)) leap = +(d.t - t0).toFixed(2); }
+    const gorge = { id: gw.id, n: gw.vines.length, on, early: Math.round(d1), late: Math.round(d3 - d2), leap };
+    const st = S.game.stats, am = st.amount; st.amount = 0;   // the card adds the live hero's extra count
+    const card = [2, 3, 4, 6].map(L => weaponLine({ kind: 'weapon', id: 'vine', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')); st.amount = am;
+    return { hold, torn, quarry, cup, gorge, card, icon: S.renderer.iconURL('iVine').length + S.renderer.iconURL('iGorge').length };
+  });
+  check('Жадная лоза: побег держит ближнего врага и пьёт его, леча героя; дальний цел; оторванный отрастает после отдыха; метка ловчего первой; лечение не быстрее чаши; «Ненасытный вьюн» пьёт всё сильнее и перескакивает с павшего',
+    vineT.hold.on && vineT.hold.sips === 6 && vineT.hold.near >= 35 && vineT.hold.near <= 50 && vineT.hold.far === 0 && vineT.hold.healed === 1.2 && vineT.hold.hp === 51.2
+      && vineT.hold.slow === 'vine' && vineT.hold.latch === 1
+      && vineT.torn.free && vineT.torn.snapE === 1 && vineT.torn.fall && vineT.torn.regrow >= 0.75 && vineT.torn.regrow <= 0.9
+      && vineT.quarry && vineT.cup.n === 3 && vineT.cup.healed >= 14 && vineT.cup.healed <= 16.6
+      && vineT.gorge.id === 'gorge' && vineT.gorge.n === 5 && vineT.gorge.on === 5 && vineT.gorge.late >= vineT.gorge.early * 1.6 && vineT.gorge.leap > 0 && vineT.gorge.leap <= 0.2
+      && vineT.card.join('|') === 'Побеги 1 → 2|Урон 7 → 10 · Лечит за глоток 0,2 → 0,3|+Дальность 70 → 90|Урон 10 → 15 · Пьёт раз в 0,5 → 0,4 с' && vineT.icon > 400,
+    JSON.stringify(vineT));
   // Мельник: starts with the wind ward; its ring carries the crystals it passes over to him (one beyond it stays), and
   // the shot it blows away flies back at a foe. The same ward in the Странник's hands does neither (own states)
   const millerT = await game(() => {
@@ -2997,7 +3053,8 @@ const META = {
     const lum = (x, y, bw, bh) => { const d = c.getImageData(x, y, bw, bh).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
     return { mid: lum(Math.round(w / 2) - 16, Math.round(h / 2) - 14, 32, 28), rim: [[0, 0], [w - 16, 0], [0, h - 16], [w - 16, h - 16]].reduce((a, [x, y]) => a + lum(x, y, 16, 16), 0) / 4 }; });
   const lit0 = await lightAt();
-  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hurtBy = { skeleton: 40, meteor: 12.4, slime: 3 }; g.lastHurt = 'slime'; g.dodges = 0; g.hero.hp = 0; g.hero.iframes = 1; });   // iframes: a foe touching him in the last frame took the last blow («Раны» flaked)
+  await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hurtBy = { skeleton: 40, meteor: 12.4, slime: 3 }; g.lastHurt = 'slime'; g.dodges = 0; g.stats.regen = 0; g.hero.hp = 0; g.hero.iframes = 1; });   // iframes: a foe touching him in the last frame took the last blow («Раны» flaked); regen 0 and the vine's
+  // guard: a heal before the next step's death check lifted him off 0 and a wraith struck the last blow 1 s later
   // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll
   for (let i = 0; i < 40 && !(await game(() => !!document.getElementById('againBtn'))); i++) await wait(250);
   const lit1 = await lightAt(), fallLight = { mid: +(lit1.mid / lit0.mid).toFixed(2), rim: +(lit1.rim / lit0.rim).toFixed(2) };

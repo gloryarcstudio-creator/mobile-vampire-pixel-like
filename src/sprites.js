@@ -1887,6 +1887,22 @@ const ICON_MAKERS = {
     PF.ellipse(p, 8, 8, 3.5, 3.5, ['#1e0f0c', '#43201a', '#6e3626', '#a5603e'], { bias: 0.35, rim: false });
     for (const [x, y, k] of [[8, 7, 3], [8, 8, 4], [8, 9, 3], [7, 8, 2], [9, 8, 2]]) PF.px(p, x, y, R.red[k]);
     PF.px(p, 6, 6, '#ffd8b0'); },
+  iVine: p => {   // Жадная лоза: a thorny green shoot winding up from the lower left, two leaves on it, its hooked tip in a foe's red drop
+    const pt = t => [1.5 + t * 11 + Math.sin(t * Math.PI * 2) * 1.8, 14.6 - t * 11.5 + Math.sin(t * Math.PI) * 0.6];
+    for (let i = 0; i <= 44; i++) { const [x, y] = pt(i / 44); PF.px(p, Math.round(x), Math.round(y), R.leaf[0]); PF.px(p, Math.round(x) + 1, Math.round(y), R.leaf[1]); }
+    for (let i = 0; i <= 44; i++) { const [x, y] = pt(i / 44); PF.px(p, Math.round(x), Math.round(y) - 1, i > 30 ? R.leaf[3] : R.leaf[2]); }
+    for (const [t, sd] of [[0.15, -1], [0.38, 1], [0.6, -1], [0.82, 1]]) { const [x, y] = pt(t); PF.px(p, Math.round(x) + sd * 2, Math.round(y) - 1 - (sd > 0 ? 1 : 0), R.bone[3]); }   // thorns
+    for (const [t, sd] of [[0.26, 1], [0.7, -1]]) { const [x, y] = pt(t); PF.ellipse(p, x + sd * 2.6, y - 2.2, 1.8, 1.1, R.green.slice(1, 4), { rim: false }); }   // leaves
+    PF.px(p, 13, 2, R.leaf[2]); PF.px(p, 14, 2, R.leaf[3]); PF.px(p, 14, 3, R.leaf[2]);   // the hook
+    PF.ellipse(p, 13.6, 6.2, 1.7, 2, R.red.slice(1, 4), { rim: false }); PF.px(p, 13, 5, R.red[4]); PF.px(p, 14, 4, R.red[2]); },   // the drop it drinks
+  iGorge: p => {   // Ненасытный вьюн: a dark shoot coiled round in a ring, red thorns on it, a red flower open at its heart
+    for (let i = 0; i < 52; i++) {
+      const t = i / 51, a = t * Math.PI * 2.1 + 0.4, r = 6.6 - t * 2.4, x = Math.round(8 + Math.cos(a) * r), y = Math.round(8.4 + Math.sin(a) * r * 0.9);
+      PF.px(p, x, y, '#2a0f1a'); PF.px(p, x, y - 1, t > 0.5 ? R.green[3] : R.green[2]);
+    }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.9; PF.px(p, Math.round(8 + Math.cos(a) * 7.6), Math.round(8.2 + Math.sin(a) * 6.9), R.red[3]); }   // thorns
+    for (const [dx, dy] of [[0, -2], [2, 0], [0, 2], [-2, 0]]) PF.ellipse(p, 8 + dx * 0.9, 8.4 + dy * 0.9, 1.6, 1.6, R.red.slice(1, 4), { rim: false });   // petals
+    PF.px(p, 8, 8, R.gold[3]); PF.px(p, 7, 7, R.gold[2]); PF.px(p, 9, 9, R.gold[2]); PF.px(p, 6, 6, R.red[4]); },
   iWell: p => {   // Сумеречный омут: a dark violet pool lying flat on the ground, arms of dusk winding into it, sparks of its burst over it
     PF.ellipse(p, 8, 10.6, 7.4, 4.3, R.cape.slice(0, 3), { flat: 0.9, rim: false });
     PF.ellipse(p, 8, 10.9, 4.9, 2.7, R.cape.slice(0, 2), { flat: 0.7, rim: false });
