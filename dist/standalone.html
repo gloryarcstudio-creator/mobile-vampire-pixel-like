@@ -813,6 +813,7 @@ const CONFIG = {
   //   frost    — breathes cold round it: inside the frost the hero walks slower
   //   shade    — sinks into its shadow and comes up ahead of the hero
   //   bind     — chains foes round it to itself: they take part of every blow on it
+  //   viscous  — time runs thick round it: the hero's shots crawl through the circle
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -833,6 +834,10 @@ const CONFIG = {
              // it comes); every chain takes `per` of each blow on it and passes it, split evenly, to the foes at the other ends.
              // A chain snaps when its foe falls, goes under or strays past `snap`; a new one is thrown `every` s after that
              bind:     { name: 'Связующая элита', n: 3, r: 60, snap: 110, first: 1.2, gap: 0.3, every: 4, per: 0.25 },
+             // time runs thick round it: the hero's flying shots (arrows, axes, spears, gusts, darts, cracks) inside a circle
+             // `r` across move and age at `slow` of their pace, so they reach the crowd round it late. A shot loosed inside the
+             // circle flies as usual: the way past it is to close in. Blades round the hero, auras, beams, lightning are not shots
+             viscous:  { name: 'Вязкая элита', r: 44, slow: 1 / 3 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -7109,7 +7114,8 @@ function createGame(seed, opts = {}) {
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
-    bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
+    bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
+    lagShots: 0,   // Вязкая элита: the hero's shots its circle caught   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
@@ -11335,10 +11341,27 @@ function discStep(s, p, dt) {
   }
 }
 
+// Вязкая элита: a shot inside its circle crawls (moves and ages at `slow`); one loosed inside the circle is free of it
+function lagK(s, p, lags, V) {
+  let inn = null;
+  for (const e of lags) { const dx = p.x - e.x, dy = p.y - e.y; if (dx * dx + dy * dy < V.r * V.r) { inn = e; break; } }
+  if (p.lagSeen === undefined) { p.lagSeen = true; if (inn) p.lagFree = true; }
+  if (!inn || p.lagFree) { p.lag = false; return 1; }
+  if (!p.lagged) {
+    p.lagged = true; s.lagShots++;
+    if (!inn.lagShots) s.events.push('lagfirst');   // its circle's first catch
+    inn.lagShots = (inn.lagShots || 0) + 1;
+  }
+  p.lag = true;
+  return V.slow;
+}
+
 function projectileSystem(s, dt) {
-  const h = s.hero;
+  const h = s.hero, V = CONFIG.elite.traits.viscous, lags = [];
+  for (const e of s.enemies) if (e.trait === 'viscous' && !e.dead && !e.under) lags.push(e);
   for (const p of s.projectiles) {
     s.dmgSrc = p.src || null;
+    let k = 1;   // the pace of this shot's time (Вязкая элита)
     if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
     if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
     if (p.kind === 'star') { starStep(s, p, dt); continue; }
@@ -11369,21 +11392,22 @@ function projectileSystem(s, dt) {
         for (const c of s.pickups) if (c.kind === 'coin' && !c.mag && Math.abs(c.x - p.x) < V && Math.abs(c.y - p.y) < V) { c.mag = true; c.age = 0; }
       }
     } else {
-      if (p.g) p.vy += p.g * dt;
+      if (lags.length && p.kind !== 'thorn') k = lagK(s, p, lags, V);   // a thicket stands still: it is not a shot
+      if (p.g) p.vy += p.g * dt * k;
       if (p.homing) {
-        p.seek -= dt;
+        p.seek -= dt * k;
         if (p.seek <= 0) { p.seek = 0.12; const t = nearestTo(s, p.x, p.y, 90, p.hit, true); p.tx = t ? t.x : null; p.ty = t ? t.y : null; }
         if (p.tx != null) {
           const sp = Math.hypot(p.vx, p.vy), cur = Math.atan2(p.vy, p.vx), want = Math.atan2(p.ty - p.y, p.tx - p.x);
           let da = want - cur; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
-          const na = cur + Math.max(-7 * dt, Math.min(7 * dt, da));
+          const na = cur + Math.max(-7 * dt * k, Math.min(7 * dt * k, da));
           p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp;
         }
       }
-      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.x += p.vx * dt * k; p.y += p.vy * dt * k;
     }
-    p.life -= dt;
-    if (p.spin) p.rot += p.spin * dt;
+    p.life -= dt * k;
+    if (p.spin) p.rot += p.spin * dt * k;
     forEnemiesNear(s, p.x, p.y, p.r, e => {
       if (p.hitT) {   // re-hits allowed every 0.4 s
         const last = p.hitT.get(e.id);
@@ -12359,7 +12383,7 @@ function loadRun(json) {
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
-  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
+  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.lagShots = s.lagShots || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
@@ -14291,7 +14315,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -14301,6 +14325,7 @@ function createRenderer(canvas) {
     frost:    ['#dff6ff', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a snowflake
     shade:    ['#c9a6ff', ['.111.', '11...', '11...', '11...', '.111.']],   // a crescent
     bind:     ['#ffc45a', ['111..', '1.1..', '11111', '..1.1', '..111']],   // two links of a chain
+    viscous:  ['#ffe29a', ['11111', '.111.', '..1..', '.1.1.', '11111']],   // an hourglass
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -14726,6 +14751,36 @@ function createRenderer(canvas) {
         const fx = Math.round(cx + Math.cos(an) * R * d), fy = Math.round(cy + Math.sin(an) * ry * d);
         l.fillStyle = `rgba(240,250,255,${(0.85 * (1 - q * 0.8)).toFixed(3)})`;
         if (i % 3) l.fillRect(fx, fy, 1, 1); else { l.fillRect(fx - 1, fy, 3, 1); l.fillRect(fx, fy - 1, 1, 3); }
+      }
+    }
+
+    // Вязкая элита: the circle where time runs thick (the circle the sim checks): an amber haze, a slow dashed rim, twelve
+    // hour marks round it and one bright mote creeping round like a second hand; specks of dust hang still in it
+    if (!(s.freezeT > 0)) for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'viscous' || e.under) continue;
+      const T = CONFIG.elite.traits.viscous, cx = X(e.x), cy = Y(e.y), R = T.r * PPU;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      const pulse = 0.5 + Math.sin(s.t * 1.3 + e.phase) * 0.5;
+      l.fillStyle = `rgba(255,214,130,${(0.09 + pulse * 0.04).toFixed(3)})`; l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.fill();
+      l.setLineDash([4, 6]); l.lineDashOffset = -s.t * 2;
+      l.strokeStyle = 'rgba(50,30,10,0.35)'; l.lineWidth = 3; l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(255,226,150,${(0.45 + pulse * 0.2).toFixed(3)})`; l.lineWidth = 1; l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      for (let i = 0; i < 12; i++) {   // the hour marks, the quarters bigger
+        const a = i / 12 * Math.PI * 2, big = i % 3 === 0, mx = Math.round(cx + Math.cos(a) * (R - 3)), my = Math.round(cy + Math.sin(a) * (R - 3));
+        l.fillStyle = big ? '#ffe29a' : 'rgba(255,226,150,0.6)';
+        if (big) l.fillRect(mx - 1, my - 1, 2, 2); else l.fillRect(mx, my, 1, 1);
+      }
+      const sa = s.t * 0.6 + e.phase;   // the second hand: a bright mote creeping round, a short fading tail behind it
+      for (let j = 4; j >= 0; j--) {
+        const a = sa - j * 0.07;
+        l.fillStyle = j ? `rgba(255,240,200,${(0.5 - j * 0.1).toFixed(2)})` : '#fff6d8';
+        l.fillRect(Math.round(cx + Math.cos(a) * R) - (j ? 0 : 1), Math.round(cy + Math.sin(a) * R) - (j ? 0 : 1), j ? 1 : 2, j ? 1 : 2);
+      }
+      for (let i = 0; i < 9; i++) {   // dust hanging in the thick air, barely drifting
+        const q = hash(i, Math.floor(e.phase * 97)), a = q * Math.PI * 2 + s.t * 0.05, d = R * (0.3 + hash(Math.floor(e.phase * 97), i) * 0.6);
+        l.fillStyle = `rgba(255,236,190,${(0.35 + 0.25 * Math.sin(s.t * 0.8 + i)).toFixed(3)})`;
+        l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d + Math.sin(s.t * 0.4 + i) * 2), 1, 1);
       }
     }
 
@@ -16241,6 +16296,16 @@ function createRenderer(canvas) {
     // projectiles
     l.globalCompositeOperation = 'lighter';
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
+    for (const p of s.projectiles) if (p.lag) {   // Вязкая элита: a shot crawling through the thick time: an amber glow, and the
+      const sp = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / sp, uy = p.vy / sp, x = X(p.x), y = Y(p.y);   // echoes it leaves behind
+      glow(x, y, 12, 'rgba(255,200,110,A)', 0.6);
+      l.lineWidth = 1; l.globalCompositeOperation = 'source-over';
+      for (let j = 1; j <= 3; j++) {
+        l.strokeStyle = `rgba(255,214,130,${(0.8 - j * 0.18).toFixed(2)})`;
+        l.beginPath(); l.arc(Math.round(x - ux * j * 6) + 0.5, Math.round(y - uy * j * 6) + 0.5, 4 - j * 0.7, 0, Math.PI * 2); l.stroke();
+      }
+      l.globalCompositeOperation = 'lighter';
+    }
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
     for (const p of s.projectiles) if (p.kind === 'stone' && p.lucky) glow(X(p.x), Y(p.y), 9, 'rgba(150,240,120,A)', 0.45);   // Счастливый камень
     for (const p of s.projectiles) if (p.kind === 'disc')   // Зеркальный диск: a warm gleam round it, brighter as it glances off an edge
@@ -18431,6 +18496,8 @@ function createAudio() {
     // Связующая элита: a chain clinks out to a foe; a chain snaps with a bright crack and a falling rattle
     bindlink: [180, () => { tone(1700, 1350, 0.05, 'square', 0.01); tone(2500, 2250, 0.06, 'triangle', 0.009, 0.03); tone(1250, 1050, 0.05, 'square', 0.007, 0.07); }],
     bindsnap: [220, () => { tone(2600, 900, 0.09, 'square', 0.014); tone(700, 220, 0.16, 'triangle', 0.02, 0.01); tone(1900, 1500, 0.04, 'square', 0.006, 0.09); tone(1500, 1200, 0.04, 'square', 0.005, 0.15); }],
+    // Вязкая элита: the hero's first shot caught in its circle: a note that sags and slows, like a tape winding down
+    lagfirst: [600, () => { tone(880, 520, 0.42, 'triangle', 0.016); tone(1320, 700, 0.5, 'sine', 0.008, 0.06); tone(440, 300, 0.55, 'sine', 0.012, 0.12); }],
     shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     // «Тень по пятам»: the shadow is nearly on a hero who stands still: a cold falling whisper; when it catches him, a hollow thud and a sigh
     heelnear: [1500, () => { tone(660, 330, 0.5, 'sine', 0.012); tone(990, 470, 0.45, 'triangle', 0.006, 0.05); tone(110, 82, 0.6, 'sine', 0.03, 0.1); }],
@@ -19635,6 +19702,8 @@ const GIFT_INFO = {
               tip: 'Увидел тёмное пятно впереди? Сверни, и она встанет у тебя за спиной' },
   bind:     { sign: 'золотое звено', text: 'Бросает светящиеся цепи троим врагам рядом. Каждая цепь забирает четверть каждого удара по элите и отдаёт тому, кто на другом конце: пока целы все три, сама она получает лишь четверть. Цепь рвётся, когда враг на ней падёт или отстанет, и через четыре секунды элита бросает новую.',
               tip: 'Бей её посреди толпы: удары по ней валят тех, кто на цепях, а без цепей падёт и она' },
+  viscous:  { sign: 'жёлтые песочные часы', text: 'Вокруг неё время течёт густо: на земле янтарный круг с часовыми метками. Стрелы, топоры, копья, вихри и прочие летящие снаряды, влетев в круг, ползут втрое медленнее и поздно доходят до толпы вокруг неё. Снаряд, пущенный изнутри круга, летит как обычно. Клинки вокруг тебя, ауры, лучи и молнии круг не замечают.',
+              tip: 'Подойди к ней вплотную: изнутри круга бьёшь в полную силу' },
 };
 const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
 function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now

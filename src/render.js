@@ -1648,7 +1648,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -1658,6 +1658,7 @@ function createRenderer(canvas) {
     frost:    ['#dff6ff', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a snowflake
     shade:    ['#c9a6ff', ['.111.', '11...', '11...', '11...', '.111.']],   // a crescent
     bind:     ['#ffc45a', ['111..', '1.1..', '11111', '..1.1', '..111']],   // two links of a chain
+    viscous:  ['#ffe29a', ['11111', '.111.', '..1..', '.1.1.', '11111']],   // an hourglass
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -2083,6 +2084,36 @@ function createRenderer(canvas) {
         const fx = Math.round(cx + Math.cos(an) * R * d), fy = Math.round(cy + Math.sin(an) * ry * d);
         l.fillStyle = `rgba(240,250,255,${(0.85 * (1 - q * 0.8)).toFixed(3)})`;
         if (i % 3) l.fillRect(fx, fy, 1, 1); else { l.fillRect(fx - 1, fy, 3, 1); l.fillRect(fx, fy - 1, 1, 3); }
+      }
+    }
+
+    // Вязкая элита: the circle where time runs thick (the circle the sim checks): an amber haze, a slow dashed rim, twelve
+    // hour marks round it and one bright mote creeping round like a second hand; specks of dust hang still in it
+    if (!(s.freezeT > 0)) for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'viscous' || e.under) continue;
+      const T = CONFIG.elite.traits.viscous, cx = X(e.x), cy = Y(e.y), R = T.r * PPU;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      const pulse = 0.5 + Math.sin(s.t * 1.3 + e.phase) * 0.5;
+      l.fillStyle = `rgba(255,214,130,${(0.09 + pulse * 0.04).toFixed(3)})`; l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.fill();
+      l.setLineDash([4, 6]); l.lineDashOffset = -s.t * 2;
+      l.strokeStyle = 'rgba(50,30,10,0.35)'; l.lineWidth = 3; l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(255,226,150,${(0.45 + pulse * 0.2).toFixed(3)})`; l.lineWidth = 1; l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      for (let i = 0; i < 12; i++) {   // the hour marks, the quarters bigger
+        const a = i / 12 * Math.PI * 2, big = i % 3 === 0, mx = Math.round(cx + Math.cos(a) * (R - 3)), my = Math.round(cy + Math.sin(a) * (R - 3));
+        l.fillStyle = big ? '#ffe29a' : 'rgba(255,226,150,0.6)';
+        if (big) l.fillRect(mx - 1, my - 1, 2, 2); else l.fillRect(mx, my, 1, 1);
+      }
+      const sa = s.t * 0.6 + e.phase;   // the second hand: a bright mote creeping round, a short fading tail behind it
+      for (let j = 4; j >= 0; j--) {
+        const a = sa - j * 0.07;
+        l.fillStyle = j ? `rgba(255,240,200,${(0.5 - j * 0.1).toFixed(2)})` : '#fff6d8';
+        l.fillRect(Math.round(cx + Math.cos(a) * R) - (j ? 0 : 1), Math.round(cy + Math.sin(a) * R) - (j ? 0 : 1), j ? 1 : 2, j ? 1 : 2);
+      }
+      for (let i = 0; i < 9; i++) {   // dust hanging in the thick air, barely drifting
+        const q = hash(i, Math.floor(e.phase * 97)), a = q * Math.PI * 2 + s.t * 0.05, d = R * (0.3 + hash(Math.floor(e.phase * 97), i) * 0.6);
+        l.fillStyle = `rgba(255,236,190,${(0.35 + 0.25 * Math.sin(s.t * 0.8 + i)).toFixed(3)})`;
+        l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d + Math.sin(s.t * 0.4 + i) * 2), 1, 1);
       }
     }
 
@@ -3598,6 +3629,16 @@ function createRenderer(canvas) {
     // projectiles
     l.globalCompositeOperation = 'lighter';
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
+    for (const p of s.projectiles) if (p.lag) {   // Вязкая элита: a shot crawling through the thick time: an amber glow, and the
+      const sp = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / sp, uy = p.vy / sp, x = X(p.x), y = Y(p.y);   // echoes it leaves behind
+      glow(x, y, 12, 'rgba(255,200,110,A)', 0.6);
+      l.lineWidth = 1; l.globalCompositeOperation = 'source-over';
+      for (let j = 1; j <= 3; j++) {
+        l.strokeStyle = `rgba(255,214,130,${(0.8 - j * 0.18).toFixed(2)})`;
+        l.beginPath(); l.arc(Math.round(x - ux * j * 6) + 0.5, Math.round(y - uy * j * 6) + 0.5, 4 - j * 0.7, 0, Math.PI * 2); l.stroke();
+      }
+      l.globalCompositeOperation = 'lighter';
+    }
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
     for (const p of s.projectiles) if (p.kind === 'stone' && p.lucky) glow(X(p.x), Y(p.y), 9, 'rgba(150,240,120,A)', 0.45);   // Счастливый камень
     for (const p of s.projectiles) if (p.kind === 'disc')   // Зеркальный диск: a warm gleam round it, brighter as it glances off an edge

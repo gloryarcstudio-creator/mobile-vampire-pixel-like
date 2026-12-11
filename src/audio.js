@@ -763,6 +763,8 @@ function createAudio() {
     // Связующая элита: a chain clinks out to a foe; a chain snaps with a bright crack and a falling rattle
     bindlink: [180, () => { tone(1700, 1350, 0.05, 'square', 0.01); tone(2500, 2250, 0.06, 'triangle', 0.009, 0.03); tone(1250, 1050, 0.05, 'square', 0.007, 0.07); }],
     bindsnap: [220, () => { tone(2600, 900, 0.09, 'square', 0.014); tone(700, 220, 0.16, 'triangle', 0.02, 0.01); tone(1900, 1500, 0.04, 'square', 0.006, 0.09); tone(1500, 1200, 0.04, 'square', 0.005, 0.15); }],
+    // Вязкая элита: the hero's first shot caught in its circle: a note that sags and slows, like a tape winding down
+    lagfirst: [600, () => { tone(880, 520, 0.42, 'triangle', 0.016); tone(1320, 700, 0.5, 'sine', 0.008, 0.06); tone(440, 300, 0.55, 'sine', 0.012, 0.12); }],
     shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     // «Тень по пятам»: the shadow is nearly on a hero who stands still: a cold falling whisper; when it catches him, a hollow thud and a sigh
     heelnear: [1500, () => { tone(660, 330, 0.5, 'sine', 0.012); tone(990, 470, 0.45, 'triangle', 0.006, 0.05); tone(110, 82, 0.6, 'sine', 0.03, 0.1); }],

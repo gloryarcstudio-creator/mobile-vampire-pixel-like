@@ -35,7 +35,8 @@ function createGame(seed, opts = {}) {
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
-    bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
+    bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
+    lagShots: 0,   // Вязкая элита: the hero's shots its circle caught   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
@@ -4261,10 +4262,27 @@ function discStep(s, p, dt) {
   }
 }
 
+// Вязкая элита: a shot inside its circle crawls (moves and ages at `slow`); one loosed inside the circle is free of it
+function lagK(s, p, lags, V) {
+  let inn = null;
+  for (const e of lags) { const dx = p.x - e.x, dy = p.y - e.y; if (dx * dx + dy * dy < V.r * V.r) { inn = e; break; } }
+  if (p.lagSeen === undefined) { p.lagSeen = true; if (inn) p.lagFree = true; }
+  if (!inn || p.lagFree) { p.lag = false; return 1; }
+  if (!p.lagged) {
+    p.lagged = true; s.lagShots++;
+    if (!inn.lagShots) s.events.push('lagfirst');   // its circle's first catch
+    inn.lagShots = (inn.lagShots || 0) + 1;
+  }
+  p.lag = true;
+  return V.slow;
+}
+
 function projectileSystem(s, dt) {
-  const h = s.hero;
+  const h = s.hero, V = CONFIG.elite.traits.viscous, lags = [];
+  for (const e of s.enemies) if (e.trait === 'viscous' && !e.dead && !e.under) lags.push(e);
   for (const p of s.projectiles) {
     s.dmgSrc = p.src || null;
+    let k = 1;   // the pace of this shot's time (Вязкая элита)
     if (p.kind === 'rune') { runeStep(s, p, dt); continue; }
     if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
     if (p.kind === 'star') { starStep(s, p, dt); continue; }
@@ -4295,21 +4313,22 @@ function projectileSystem(s, dt) {
         for (const c of s.pickups) if (c.kind === 'coin' && !c.mag && Math.abs(c.x - p.x) < V && Math.abs(c.y - p.y) < V) { c.mag = true; c.age = 0; }
       }
     } else {
-      if (p.g) p.vy += p.g * dt;
+      if (lags.length && p.kind !== 'thorn') k = lagK(s, p, lags, V);   // a thicket stands still: it is not a shot
+      if (p.g) p.vy += p.g * dt * k;
       if (p.homing) {
-        p.seek -= dt;
+        p.seek -= dt * k;
         if (p.seek <= 0) { p.seek = 0.12; const t = nearestTo(s, p.x, p.y, 90, p.hit, true); p.tx = t ? t.x : null; p.ty = t ? t.y : null; }
         if (p.tx != null) {
           const sp = Math.hypot(p.vx, p.vy), cur = Math.atan2(p.vy, p.vx), want = Math.atan2(p.ty - p.y, p.tx - p.x);
           let da = want - cur; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
-          const na = cur + Math.max(-7 * dt, Math.min(7 * dt, da));
+          const na = cur + Math.max(-7 * dt * k, Math.min(7 * dt * k, da));
           p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp;
         }
       }
-      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.x += p.vx * dt * k; p.y += p.vy * dt * k;
     }
-    p.life -= dt;
-    if (p.spin) p.rot += p.spin * dt;
+    p.life -= dt * k;
+    if (p.spin) p.rot += p.spin * dt * k;
     forEnemiesNear(s, p.x, p.y, p.r, e => {
       if (p.hitT) {   // re-hits allowed every 0.4 s
         const last = p.hitT.get(e.id);
@@ -5285,7 +5304,7 @@ function loadRun(json) {
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
-  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
+  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.lagShots = s.lagShots || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;

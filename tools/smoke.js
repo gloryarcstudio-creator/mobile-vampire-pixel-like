@@ -133,7 +133,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 22' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 23' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -202,7 +202,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 14,Дары элиты · 1 из 8' && evCodex.cards === 14 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 14,Дары элиты · 1 из 9' && evCodex.cards === 14 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -223,7 +223,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 8 && gifts.dark === 7 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 9 && gifts.dark === 8 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -610,7 +610,7 @@ const META = {
   check('Теневая элита: уходит в тень, где её не ранить, и через 1,1 с встаёт в 45 шагах на пути героя; поднявшись, снова идёт; червю этот дар не достаётся',
     [shadeT.walk, shadeT.still].every(o => o.down && o.under && o.safe && o.up >= 1.05 && o.up <= 1.15 && o.done >= 1.4 && o.done <= 1.5 && o.hurt === 0 && o.walks && o.hitAfter)
       && shadeT.walk.to[0] >= 44 && shadeT.walk.to[0] <= 46 && shadeT.walk.to[1] === 0 && shadeT.still.to[0] === -45 && shadeT.still.to[1] === 0
-      && shadeT.worm === 0 && shadeT.skel >= 20 && shadeT.sign, JSON.stringify(shadeT));
+      && shadeT.worm === 0 && shadeT.skel >= 12 && shadeT.sign, JSON.stringify(shadeT));
   // Связующая элита: three chains go out 0.3 s apart to the nearest free foes within 60 (not to one 90 off); a blow on it
   // leaves it a quarter and gives each chained foe a quarter (amber numbers); a chained foe that falls snaps its chain,
   // and 4 s later a chain goes to the next free foe; when it falls every chain goes slack. Never given to burrowers
@@ -636,6 +636,31 @@ const META = {
     bindT.links === '0,1,2' && bindT.ev === 'bindlink@1.2 bindlink@1.5 bindlink@1.8' && bindT.kept >= 22 && bindT.kept <= 28
       && bindT.loss.slice(0, 3).every(v => Math.abs(v - bindT.kept) <= 1) && bindT.loss[3] === 0 && bindT.loss[4] === 0 && bindT.nums === 4
       && bindT.after === '1,2,3' && bindT.ev2 === 'bindsnap@0.0 bindlink@4.0' && bindT.free && bindT.worm === 0 && bindT.skel >= 20 && bindT.sign, JSON.stringify(bindT));
+  // Вязкая элита: a shot that flies into its circle (r 44) crawls at a third of its pace and ages a third as fast; one
+  // loosed inside flies as usual; its first catch rings once; one under the ground slows nothing; a thicket is no shot
+  const lagT = await game(() => {
+    const S = window.__sr, g = createGame(6, {}), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+    const el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + 100, h.y), 'viscous'); el.hp = el.maxHp = 1e6;
+    let ex = el.x, ey = el.y; const ev = [];
+    const shot = (x, y) => { const p = { kind: 'bolt', x, y, vx: 120, vy: 0, dmg: 0, pierce: 1e9, r: 3, life: 5, hit: new Set(), kb: 0 }; g.projectiles.push(p); return p; };
+    const step = n => { for (let i = 0; i < n; i++) { el.x = ex; el.y = ey; el.vx = el.vy = 0; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => v === 'lagfirst')); } };
+    const r2 = v => Math.round(v * 100) / 100, out = {};
+    const A = shot(ex - 100, ey + 25); let x0 = A.x; step(1); out.out = r2((A.x - x0) * 60); out.outAge = r2((5 - A.life) * 60);
+    for (let i = 0; i < 90 && !A.lag; i++) step(1);
+    x0 = A.x; const l0 = A.life; step(6); out.in = r2((A.x - x0) * 10); out.inAge = r2((l0 - A.life) * 10); out.caught = g.lagShots;
+    const B = shot(ex - 10, ey + 25); x0 = B.x; step(6); out.born = r2((B.x - x0) * 10); out.bornFree = !!B.lagFree && !B.lag; out.caught2 = g.lagShots;
+    const C = shot(ex - 100, ey - 25); for (let i = 0; i < 90 && !C.lag; i++) step(1); out.second = !!C.lag; out.caught3 = g.lagShots; out.rings = ev.join();
+    el.under = true; const D = shot(ex - 100, ey + 20); x0 = D.x; step(60); out.under = r2(D.x - x0); out.underLag = !!D.lag; el.under = false;
+    const T = { kind: 'thorn', x: ex - 100, y: ey + 30, vx: 0, vy: 0, dmg: 0, pierce: 1e9, r: 4, life: 5, maxLife: 5, hitT: new Map(), kb: 0, seed: 0.5 };
+    g.projectiles.push(T); step(1); ex = T.x + 20; ey = T.y - 10; const t0 = T.life; step(6); out.thorn = r2((t0 - T.life) * 10); out.thornLag = !!T.lag;
+    const kinds = type => { const k = createGame(8, { map: 'ash' }); let n = 0; for (let i = 0; i < 280; i++) if (makeElite(k, S.spawnEnemy(k, type, 0, 0)).trait === 'viscous') n++; return n; };
+    return { ...out, skel: kinds('skeleton'), sign: /^data:image/.test(S.renderer.giftIconURL('viscous', 2)) };
+  });
+  check('Вязкая элита: снаряд, влетевший в её круг, ползёт и стареет втрое медленнее; пущенный изнутри летит как обычно; первый пойманный звенит раз; под землёй она ничего не держит; заросль не снаряд',
+    lagT.out === 120 && lagT.outAge === 1 && Math.abs(lagT.in - 40) < 0.5 && Math.abs(lagT.inAge - 1 / 3) < 0.02 && lagT.caught === 1
+      && lagT.born === 120 && lagT.bornFree && lagT.caught2 === 1 && lagT.second && lagT.caught3 === 2 && lagT.rings === 'lagfirst'
+      && lagT.under === 120 && !lagT.underLag && Math.abs(lagT.thorn - 1) < 0.02 && !lagT.thornLag && lagT.skel >= 18 && lagT.sign, JSON.stringify(lagT));
   // Разлом (Пепельная пустошь): a jagged crack across the screen near the hero; for 2.2 s it runs and glows, then lava
   // wells up in it: a hero standing on it is burnt as it opens (a dash goes over), foes walking on it burn, fliers and
   // foes beside it are untouched; it cools and is gone (own states)

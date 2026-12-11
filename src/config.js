@@ -85,6 +85,7 @@ const CONFIG = {
   //   frost    — breathes cold round it: inside the frost the hero walks slower
   //   shade    — sinks into its shadow and comes up ahead of the hero
   //   bind     — chains foes round it to itself: they take part of every blow on it
+  //   viscous  — time runs thick round it: the hero's shots crawl through the circle
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -105,6 +106,10 @@ const CONFIG = {
              // it comes); every chain takes `per` of each blow on it and passes it, split evenly, to the foes at the other ends.
              // A chain snaps when its foe falls, goes under or strays past `snap`; a new one is thrown `every` s after that
              bind:     { name: 'Связующая элита', n: 3, r: 60, snap: 110, first: 1.2, gap: 0.3, every: 4, per: 0.25 },
+             // time runs thick round it: the hero's flying shots (arrows, axes, spears, gusts, darts, cracks) inside a circle
+             // `r` across move and age at `slow` of their pace, so they reach the crowd round it late. A shot loosed inside the
+             // circle flies as usual: the way past it is to close in. Blades round the hero, auras, beams, lightning are not shots
+             viscous:  { name: 'Вязкая элита', r: 44, slow: 1 / 3 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
