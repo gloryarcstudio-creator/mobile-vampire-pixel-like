@@ -880,10 +880,11 @@ const ENEMIES = {
   // `gap` s after any other convict started) he swings it up for `wind` s (a red ring shows its path), then whirls it
   // round himself for `spin` s on an oval R wide (`sq` of that deep, as rings lie on the ground), `w` rad/s, walking at
   // `walk` of his pace. The ball (radius `ball`) strikes the hero it passes over for dmg × mul and smashes every other
-  // foe it meets once a whirl (`foe`, thrown out by `kb`). Then he reels for `dizzy` s, standing, struck `frail` times harder
+  // foe it meets once a whirl (`foe`, thrown out by `kb`). Then he reels for `dizzy` s, standing, struck `frail` times harder.
+  // Not `whirl`: that flag is the Пыльник's (a funnel takes it); sharing the name made sandlings walk like convicts
   convict:  { name: 'Каторжник',        sprite: 'convict',  hp: 110, speed: 15, dmg: 10, r: 7,  xp: 8, from: 280, weight: 0.9,
-              whirl: { chain: 13, first: 2.5, every: 7.5, near: 50, gap: 4, wind: 0.9, spin: 2.2, R: 30, sq: 0.7, w: 6.5, walk: 0.3,
-                       ball: 5, mul: 1.3, foe: 35, kb: 110, dizzy: 1.5, frail: 1.5 } },
+              chainBall: { chain: 13, first: 2.5, every: 7.5, near: 50, gap: 4, wind: 0.9, spin: 2.2, R: 30, sq: 0.7, w: 6.5, walk: 0.3,
+                           ball: 5, mul: 1.3, foe: 35, kb: 110, dizzy: 1.5, frail: 1.5 } },
   // Crystal mines
   shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
   // a stone glutton that goes for the experience lying about rather than the hero: a gem within `range` that the hero

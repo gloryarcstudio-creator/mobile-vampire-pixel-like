@@ -51,7 +51,7 @@ function fleeInput(S, s, altars, sidestep, captives, wisps, sail) {
     if (d < sl.r + 12) { fx += dx / d * 5; fy += dy / d * 5; }
   }
   for (const e of s.enemies) {                              // and out past a convict's ring while his ball whirls (or winds up)
-    const K = S.ENEMIES[e.type].whirl;
+    const K = S.ENEMIES[e.type].chainBall;
     if (!K || (e.state !== 'wind' && e.state !== 'whirl')) continue;
     const dx = h.x - e.x, dy = (h.y - e.y) / K.sq, d = Math.hypot(dx, dy) || 1;
     if (d > K.R - K.ball - h.r - 4 && d < K.R + K.ball + h.r + 8) { fx += dx / d * 5; fy += dy / d * 5; }

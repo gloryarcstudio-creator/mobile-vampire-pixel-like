@@ -175,11 +175,13 @@ const META = {
     const slime = [...document.querySelectorAll('.btraits dt')].map(e => e.textContent + ':' + e.nextElementSibling.textContent).slice(-3), slimeTip = !!document.querySelector('#panel .htip');
     showBeast('shaman', showMenu); await pause(150);
     const shaman = (document.querySelector('#panel .htip') || {}).textContent || '', shamanRows = document.querySelectorAll('.btraits dt').length;
+    const rows = id => { showBeast(id, showMenu); return [...document.querySelectorAll('.btraits dt')].map(e => e.textContent + ':' + e.nextElementSibling.textContent); };
+    const ballRows = { sandling: rows('sandling').filter(r => /^Ядро/.test(r)).join(), convict: rows('convict').filter(r => /^Ядро/.test(r)).join() };
     document.getElementById('beastPageBack').click(); await pause(150);
     // and banking a run: only foes count (not map events), a night after the win banks just the new part, a fall names who struck
     const m = {}, s = { killsBy: {}, hurtBy: { troll: 10, meteor: 5 }, lastHurt: 'troll' };
     bankBeasts(s, m, false); s.hurtBy.troll = 14.25; bankBeasts(s, m, true);
-    return { sub, slime, slimeTip, shaman, shamanRows, bank: JSON.stringify({ w: m.wounds, f: m.felled }), menu: !!document.getElementById('startBtn') };
+    return { sub, slime, slimeTip, shaman, shamanRows, ballRows, bank: JSON.stringify({ w: m.wounds, f: m.felled }), menu: !!document.getElementById('startBtn') };
   });
   // the map events have their own cards in the bestiary, dark until met: met ones open a page (what happens, times met,
   // the health they took, advice); a map event starting in a run counts it, the first ever with a pop-up
@@ -2676,6 +2678,20 @@ const META = {
       && convT.hug.hits === 0 && convT.hug.lost === 0 && convT.out.hits === 0 && convT.out.lost === 0 && convT.out.whirls === 1
       && convT.kin.foes === 1 && convT.kin.kin === 35 && convT.ring.frail === 15
       && /^whirlup@0\.00,whirl@0\.90,.*dizzy@3\.1\d,whirlup@4\.0\d,whirl@4\.9\d/.test(convT.two.ev) && convT.two.whirls === 2 && convT.sprites === '28,28,28,10', JSON.stringify(convT));
+  // Пыльник (dunes) zigzags as it comes, like a bat, but stays on the sand (`whirl`, a funnel takes it); the convict's ball
+  // has a name of its own (`chainBall`): sharing `whirl` once made sandlings walk straight at the hero and gave their page
+  // a blank «Ядро» row
+  const sandT = await game(() => {
+    const S = window.__sr, g = createGame(5, { map: 'dunes' }), h = g.hero;
+    for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+    g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4;
+    const e = S.spawnEnemy(g, 'sandling', h.x + 70, h.y), y0 = e.y; let dev = 0;
+    for (let i = 0; i < 60; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; dev = Math.max(dev, Math.abs(e.y - y0)); }
+    return { dev: +dev.toFixed(1), closer: +(70 - (e.x - h.x)).toFixed(1), ball: e.bx === undefined && !S.ENEMIES.sandling.chainBall, flag: S.ENEMIES.sandling.whirl === true && !S.ENEMIES.convict.whirl && !!S.ENEMIES.convict.chainBall };
+  });
+  check('Пыльник петляет на подходе и не носит ядра Каторжника; в бестиарии строка «Ядро» только у Каторжника',
+    sandT.dev > 2 && sandT.closer > 10 && sandT.ball && sandT.flag && beastHurt.ballRows.sandling === '' && /^Ядро:кружит на 30 шагов, бьёт на 13/.test(beastHurt.ballRows.convict),
+    JSON.stringify({ ...sandT, rows: beastHurt.ballRows }));
   // Кварцевый звонарь (mines): he raises his fork (his own look) for 0.9 s, strikes it, and a ring runs out from his feet;
   // a hero 50 off who stands outside its openings is struck once for 7; one who steps onto a lane lets it by; a dash
   // carries him through; a second ringer near him waits out the first one's pause before he rings

@@ -761,7 +761,7 @@ function createRenderer(canvas) {
   // up the screen than he is and in front of him otherwise (`front` picks which half this call draws).
   const CONVICT_HAND = { walk: [5.6, 3.6], spin: [0.6, -13] };
   function convictBall(a, X, Y, sx, cy, half, flip, front, k = 1) {   // cy, half: his sprite's middle and half height on screen
-    const K = ENEMIES[a.type].whirl;
+    const K = ENEMIES[a.type].chainBall;
     if (a.bx === undefined || (Y(a.by) >= Y(a.y)) !== front) return;
     const spin = a.state === 'wind' || a.state === 'whirl', G = Math.round(cy + half - Y(a.y)) - 1;   // G: from his middle to his feet
     let up = 0;   // 0 the ball rests on the ground, 1 it flies at head height
@@ -2273,7 +2273,7 @@ function createRenderer(canvas) {
     // Каторжник whirling his ball: a red ring on the ground where it will fly (faint while he winds up), a band as wide
     // as the ball, and a marker under the ball itself running round it
     for (const e of s.enemies) {
-      const K = ENEMIES[e.type].whirl;
+      const K = ENEMIES[e.type].chainBall;
       if (!K || (e.state !== 'wind' && e.state !== 'whirl')) continue;
       const R = K.R * PPU, cx = X(e.x), cy = Y(e.y) + 13;
       if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
@@ -3119,10 +3119,10 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         if (d.ghost) l.globalAlpha = 0.85;
-        if (d.whirl) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, false, k);
+        if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, false, k);
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
-        if (d.whirl) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, true, k);
+        if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, true, k);
         if (heave) heldSnowball(a, d, sx, top, k);
         if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU * k), top + dh / 2 + Math.round(d.hook.lure[1] * PPU * k), a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
@@ -3228,13 +3228,13 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
       }
-      if (d.whirl) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
+      if (d.chainBall) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
       spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
       if (a.flash > 0 && a.soft) spr(pose, pfr, sx + jit, py, flip, true, (alpha ?? 1) * 0.4 * Math.min(1, a.flash / 0.1));
       if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
-      if (d.whirl) {
+      if (d.chainBall) {
         convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
         if (a.state === 'dizzy' && !ice) {   // reeling after the whirl: three little stars wheel round his head
           for (let i = 0; i < 3; i++) {

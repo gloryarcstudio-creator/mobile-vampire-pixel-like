@@ -1608,10 +1608,11 @@ const ENEMIES = {
   // `gap` s after any other convict started) he swings it up for `wind` s (a red ring shows its path), then whirls it
   // round himself for `spin` s on an oval R wide (`sq` of that deep, as rings lie on the ground), `w` rad/s, walking at
   // `walk` of his pace. The ball (radius `ball`) strikes the hero it passes over for dmg × mul and smashes every other
-  // foe it meets once a whirl (`foe`, thrown out by `kb`). Then he reels for `dizzy` s, standing, struck `frail` times harder
+  // foe it meets once a whirl (`foe`, thrown out by `kb`). Then he reels for `dizzy` s, standing, struck `frail` times harder.
+  // Not `whirl`: that flag is the Пыльник's (a funnel takes it); sharing the name made sandlings walk like convicts
   convict:  { name: 'Каторжник',        sprite: 'convict',  hp: 110, speed: 15, dmg: 10, r: 7,  xp: 8, from: 280, weight: 0.9,
-              whirl: { chain: 13, first: 2.5, every: 7.5, near: 50, gap: 4, wind: 0.9, spin: 2.2, R: 30, sq: 0.7, w: 6.5, walk: 0.3,
-                       ball: 5, mul: 1.3, foe: 35, kb: 110, dizzy: 1.5, frail: 1.5 } },
+              chainBall: { chain: 13, first: 2.5, every: 7.5, near: 50, gap: 4, wind: 0.9, spin: 2.2, R: 30, sq: 0.7, w: 6.5, walk: 0.3,
+                           ball: 5, mul: 1.3, foe: 35, kb: 110, dizzy: 1.5, frail: 1.5 } },
   // Crystal mines
   shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
   // a stone glutton that goes for the experience lying about rather than the hero: a gem within `range` that the hero
@@ -7955,7 +7956,7 @@ function enemySystem(s, dt) {
       [vx, vy] = blowerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lay) {
       [vx, vy] = brooderAct(s, e, dt, dx, dy, d, spd);
-    } else if (def.whirl) {
+    } else if (def.chainBall) {
       [vx, vy] = convictAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
@@ -9592,7 +9593,7 @@ function blowerAct(s, e, dt, dx, dy, d, spd) {
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
-  const K = ENEMIES[e.type].whirl, h = s.hero;
+  const K = ENEMIES[e.type].chainBall, h = s.hero;
   if (e.bx === undefined) { e.bx = e.x - K.chain * 0.8; e.by = e.y + 2; }
   if (e.whirlCd === undefined) e.whirlCd = K.first;
   if (e.state === 'wind' || e.state === 'whirl') {
@@ -9989,7 +9990,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
-    * (e.state === 'dizzy' && ENEMIES[e.type].whirl ? ENEMIES[e.type].whirl.frail : 1)   // Каторжник reeling after a whirl
+    * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
@@ -13402,7 +13403,7 @@ function createRenderer(canvas) {
   // up the screen than he is and in front of him otherwise (`front` picks which half this call draws).
   const CONVICT_HAND = { walk: [5.6, 3.6], spin: [0.6, -13] };
   function convictBall(a, X, Y, sx, cy, half, flip, front, k = 1) {   // cy, half: his sprite's middle and half height on screen
-    const K = ENEMIES[a.type].whirl;
+    const K = ENEMIES[a.type].chainBall;
     if (a.bx === undefined || (Y(a.by) >= Y(a.y)) !== front) return;
     const spin = a.state === 'wind' || a.state === 'whirl', G = Math.round(cy + half - Y(a.y)) - 1;   // G: from his middle to his feet
     let up = 0;   // 0 the ball rests on the ground, 1 it flies at head height
@@ -14914,7 +14915,7 @@ function createRenderer(canvas) {
     // Каторжник whirling his ball: a red ring on the ground where it will fly (faint while he winds up), a band as wide
     // as the ball, and a marker under the ball itself running round it
     for (const e of s.enemies) {
-      const K = ENEMIES[e.type].whirl;
+      const K = ENEMIES[e.type].chainBall;
       if (!K || (e.state !== 'wind' && e.state !== 'whirl')) continue;
       const R = K.R * PPU, cx = X(e.x), cy = Y(e.y) + 13;
       if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
@@ -15760,10 +15761,10 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         if (d.ghost) l.globalAlpha = 0.85;
-        if (d.whirl) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, false, k);
+        if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, false, k);
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
-        if (d.whirl) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, true, k);
+        if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, true, k);
         if (heave) heldSnowball(a, d, sx, top, k);
         if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU * k), top + dh / 2 + Math.round(d.hook.lure[1] * PPU * k), a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
@@ -15869,13 +15870,13 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
       }
-      if (d.whirl) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
+      if (d.chainBall) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
       spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
       if (a.flash > 0 && a.soft) spr(pose, pfr, sx + jit, py, flip, true, (alpha ?? 1) * 0.4 * Math.min(1, a.flash / 0.1));
       if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
-      if (d.whirl) {
+      if (d.chainBall) {
         convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
         if (a.state === 'dizzy' && !ice) {   // reeling after the whirl: three little stars wheel round his head
           for (let i = 0; i < 3; i++) {
@@ -19525,7 +19526,7 @@ function showBeast(id, back) {
     ...(d.ring ? [['Кольцо', `бьёт на ${d.ring.hurt}, в нём ${d.ring.gaps} просвета`]] : []),
     ...(d.slam ? [['Глыба', `издали, бьёт на ${Math.round(d.dmg * CONFIG.guardThrow.mul)}`]] : []),
     ...(d.blow ? [['Порыв', `клин на ${d.blow.len} шагов, песок сечёт на ${Math.round(d.dmg * d.blow.sting)}`]] : []),
-    ...(d.whirl ? [['Ядро', `кружит на ${d.whirl.R} шагов, бьёт на ${Math.round(d.dmg * d.whirl.mul)}, задевает и своих`]] : []),
+    ...(d.chainBall ? [['Ядро', `кружит на ${d.chainBall.R} шагов, бьёт на ${Math.round(d.dmg * d.chainBall.mul)}, задевает и своих`]] : []),
     ...(d.lay ? [['Кладка', `яйцо раз в ${d.lay.every} секунд, не больше ${d.lay.max} сразу`]] : []),
     ...(d.egg ? [['Вылупится', `через ${d.egg.hatch} секунд, ${d.egg.n} уголька`]] : []),
     ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
@@ -21331,6 +21332,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
 }</script>
 </body></html>

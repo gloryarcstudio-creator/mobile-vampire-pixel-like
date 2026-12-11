@@ -883,7 +883,7 @@ function enemySystem(s, dt) {
       [vx, vy] = blowerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lay) {
       [vx, vy] = brooderAct(s, e, dt, dx, dy, d, spd);
-    } else if (def.whirl) {
+    } else if (def.chainBall) {
       [vx, vy] = convictAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
@@ -2520,7 +2520,7 @@ function blowerAct(s, e, dt, dx, dy, d, spd) {
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
-  const K = ENEMIES[e.type].whirl, h = s.hero;
+  const K = ENEMIES[e.type].chainBall, h = s.hero;
   if (e.bx === undefined) { e.bx = e.x - K.chain * 0.8; e.by = e.y + 2; }
   if (e.whirlCd === undefined) e.whirlCd = K.first;
   if (e.state === 'wind' || e.state === 'whirl') {
@@ -2917,7 +2917,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
-    * (e.state === 'dizzy' && ENEMIES[e.type].whirl ? ENEMIES[e.type].whirl.frail : 1)   // Каторжник reeling after a whirl
+    * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
