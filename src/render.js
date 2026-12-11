@@ -1521,6 +1521,22 @@ function createRenderer(canvas) {
     l.strokeStyle = q < 0.25 ? '#ff9a5a' : '#ffd36a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
     l.lineWidth = 1;
   }
+  // В гуще: the circle round the hero where foes count, as a gauge of `cap` arcs lit from the top clockwise, one for each foe
+  // inside it now; all lit, the gauge turns gold and breathes, with a faint warm glow inside. Unlit arcs are only a dim trace
+  function thickGround(s, X, Y) {
+    const T = CONFIG.omen.thick, h = s.hero, cx = X(h.x), cy = Y(h.y), R = T.r * PPU, n = s.thick || 0, full = n >= T.cap;
+    const seg = Math.PI * 2 / T.cap, span = seg * 0.72, b = 0.5 + 0.5 * Math.sin(s.t * 5);
+    if (full) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 0.95, 'rgba(255,150,60,A)', 0.07 + 0.04 * b); l.globalCompositeOperation = 'source-over'; }
+    for (let i = 0; i < T.cap; i++) {
+      const a0 = -Math.PI / 2 + i * seg + (seg - span) / 2, a1 = a0 + span, lit = i < n;
+      if (lit) {
+        l.strokeStyle = 'rgba(40,10,4,0.5)'; l.lineWidth = 4; l.beginPath(); l.arc(cx, cy, R, a0, a1); l.stroke();   // a dark bed, so it shows on snow and sand
+        l.strokeStyle = full ? `rgba(255,${210 + Math.round(30 * b)},110,${(0.75 + 0.2 * b).toFixed(3)})` : 'rgba(255,128,56,0.8)'; l.lineWidth = 2;
+      } else { l.strokeStyle = 'rgba(255,170,120,0.22)'; l.lineWidth = 1; }
+      l.beginPath(); l.arc(cx, cy, R, a0, a1); l.stroke();
+    }
+    l.lineWidth = 1;
+  }
   // the yacht itself, beached among the actors: the sail up and flapping, a gold chevron bobbing over it; left to the wind,
   // it sinks into the sand, the sail furled; under the hero (drawn with him, see the hero) under full sail
   function drawSailBoat(s, b, X, Y) {
@@ -2717,6 +2733,7 @@ function createRenderer(canvas) {
 
     if (s.watch) watchGround(s, X, Y);   // Сторожевой костёр: the warm circle round it and how long it has held
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
+    if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -4590,6 +4607,15 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx - 14 + i * 4 + Math.sin(i * 2.3) * 2), Math.round(gy - 2 - k * (16 + (i % 3) * 8)), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'thickfull') {   // В гуще, packed in all round: a gold ring runs out from the gauge, sparks fly off each arc
+        const k = f.t / f.life, cx = X(s.hero.x), cy = Y(s.hero.y), R = CONFIG.omen.thick.r * PPU, n = CONFIG.omen.thick.cap;
+        l.strokeStyle = `rgba(255,214,120,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.arc(cx, cy, R + 16 * k, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;
+        for (let i = 0; i < n; i++) {
+          const a = -Math.PI / 2 + (i + 0.5) / n * Math.PI * 2, d = R + 4 + 22 * k;
+          l.fillStyle = `rgba(${i % 2 ? '255,240,190' : '255,150,70'},${(1 - k).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d), 2, 2);
+        }
       } else if (f.type === 'closeburn') {   // Тесный круг: the dusk scorches the hero: a violet flare, sparks curling up
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4;
         l.globalCompositeOperation = 'lighter';

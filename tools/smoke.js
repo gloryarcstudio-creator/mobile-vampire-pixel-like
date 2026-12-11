@@ -2670,6 +2670,31 @@ const META = {
       && poiseT.on.at26.join() === '5,1.2' && poiseT.on.at60.join() === '10,1.4'
       && poiseT.on.ev60 === 'poiseup,poiseup,poiseup,poiseup,poiseup,poiseup,poiseup,poiseup,poiseup,poisefull'
       && poiseT.on.warded.join() === '10,0' && poiseT.on.hurt.join() === '0,1,1,10,1' && poiseT.on.again.join() === '1,poiseup' && poiseT.icon, JSON.stringify(poiseT));
+  // В гуще, the fourteenth omen: +3% damage for each foe within 70 of the hero, counted 4 times a second, up to +36% (12);
+  // a false lantern still asleep doesn't count; packed in all round: one roar, not again within 8 s; without the omen nothing
+  const thickT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(6, { god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = g.nextSwarm = g.herdT = g.fairyT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0;
+      if (on) { g.omenOffer = ['thick']; takeOmen(g, 0); }
+      const m0 = g.stats.might, ev = [], foes = [];
+      const step = n => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^thick/.test(v))); } };
+      const add = (k, d, type = 'skeleton') => { for (let i = 0; i < k; i++) { const a = foes.length * 0.9; const e = S.spawnEnemy(g, type, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d); e.speed = 0; e.dmg = 0; foes.push(e); } };
+      add(4, 24); add(3, 110); step(20);
+      const four = [g.thick, +(g.stats.might / m0).toFixed(2)];
+      const lamp = S.spawnEnemy(g, 'mimic', h.x - 30, h.y - 4); lamp.sleep = true; lamp.state = 'sleep'; step(20); const hidden = [g.thick, lamp.sleep];
+      lamp.dead = true; add(11, 30); step(20); const full = [g.thick, +(g.stats.might / m0).toFixed(2), ev.join()];
+      for (const e of foes.splice(-6)) e.dead = true; step(20); const fell = g.thick;
+      add(6, 30); step(20); const back = [g.thick, ev.join(), g.thickFulls, g.thickBest];
+      return { four, hidden, full, fell, back, fx: g.fx.filter(f => f.type === 'thickfull').length };
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenThick', 2)) };
+  });
+  check('В гуще: +3% урона за каждого врага в круге у героя, до +36%; спящий фонарь-обманка не в счёт; полный круг гудит раз в 8 с; без знамения как прежде',
+    thickT.off.four.join() === '0,1' && thickT.off.full.join() === '0,1,' && thickT.off.back.join() === '0,,0,0'
+      && thickT.on.four.join() === '4,1.12' && thickT.on.hidden.join() === '4,true' && thickT.on.full.join() === '12,1.36,thickfull' && thickT.on.fell === 9
+      && thickT.on.back.join() === '12,thickfull,1,12' && thickT.icon, JSON.stringify(thickT));
   // Ветродуй (Поющие пески): ready, he fills his cheeks 0.9 s with the wedge aimed at the hero, then blows 1.1 s: a hero
   // standing in it is pushed away (out past its end) and stung once; one who stepped aside out of the wedge is neither;
   // a second blower waits out the first one's pause; the poses have sprites (own states)

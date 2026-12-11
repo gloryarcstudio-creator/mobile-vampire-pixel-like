@@ -4774,6 +4774,14 @@ Object.assign(ICON_MAKERS, {
     PF.line(p, 6, 9, 11, 9, R.gold[3]); PF.px(p, 6, 9, R.gold[2]); PF.px(p, 11, 9, R.gold[2]);   // the guard
     PF.px(p, 8, 10, '#8a5a32'); PF.px(p, 9, 10, '#5a3820');   // the grip
     PF.px(p, 8, 11, R.gold[3]); PF.px(p, 9, 11, R.gold[2]); },   // and its pommel
+  iOmenThick: p => { omenSky(p);   // В гуще: a crowd's red eyes closing in on a bright ember, an orange gauge arc lit over half of it
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i / 10 * Math.PI * 2, x = Math.round(8 + Math.cos(a) * 5.4), y = Math.round(8 + Math.sin(a) * 5.4);
+      PF.px(p, x, y, i < 6 ? '#ff9a3c' : '#4a3a80');   // the gauge
+    }
+    for (const [x, y] of [[5, 6], [11, 6], [5, 10], [11, 10], [8, 4], [8, 12]]) { PF.px(p, x, y, '#ff4a3a'); }   // the eyes pressing in
+    PF.poly(p, starPts(8, 8, 2.6, 1, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
+    PF.px(p, 8, 8, '#ffffff'); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
