@@ -508,6 +508,11 @@ function createAudio() {
     muckthrow:[250, () => { tone(400, 180, 0.22, 'triangle', 0.025); }],
     muckland: [200, () => { tone(180, 60, 0.18, 'sawtooth', 0.03); tone(110, 50, 0.25, 'sine', 0.04, 0.02); }],
     mucked:   [300, () => { tone(90, 40, 0.25, 'square', 0.04); }],
+    // Глыба стража: rock tearing out of the ground with a grinding groan, a heavy whoosh away, a crash and crumble
+    heft:     [500, () => { roar(0.7, 0.05, 0.6); tone(70, 50, 0.7, 'sawtooth', 0.025); tone(240, 120, 0.12, 'square', 0.02, 0.05); tone(200, 90, 0.1, 'square', 0.015, 0.2); }],
+    hurl:     [250, () => { roar(0.45, 0.04, 0.2); tone(160, 70, 0.3, 'triangle', 0.03); }],
+    boulderland: [200, () => { tone(120, 30, 0.4, 'square', 0.06); tone(70, 25, 0.5, 'sine', 0.07, 0.01); roar(0.35, 0.05, 0.1); tone(900, 300, 0.06, 'square', 0.012, 0.05); tone(700, 250, 0.05, 'square', 0.01, 0.12); }],
+    boulderhit: [300, () => { tone(100, 40, 0.3, 'square', 0.05); }],
     hookup:  [400, () => { tone(520, 980, 0.8, 'sine', 0.03); tone(780, 1470, 0.7, 'triangle', 0.012, 0.1); }],   // the lure hums brighter
     hookcast:[200, () => { tone(1500, 300, 0.16, 'sawtooth', 0.025); }],   // the line whips out
     hooked:  [250, () => { tone(200, 70, 0.2, 'square', 0.05); [0, 0.05, 0.1, 0.15, 0.2].forEach(d => tone(900, 700, 0.025, 'square', 0.012, d)); }],   // caught, the reel clicks

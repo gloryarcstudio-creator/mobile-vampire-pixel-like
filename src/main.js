@@ -664,6 +664,7 @@ function showBeast(id, back) {
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
     ...(d.ring ? [['Кольцо', `бьёт на ${d.ring.hurt}, в нём ${d.ring.gaps} просвета`]] : []),
+    ...(d.slam ? [['Глыба', `издали, бьёт на ${Math.round(d.dmg * CONFIG.guardThrow.mul)}`]] : []),
     ...(d.blow ? [['Порыв', `клин на ${d.blow.len} шагов, песок сечёт на ${Math.round(d.dmg * d.blow.sting)}`]] : []),
     ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
@@ -1466,7 +1467,7 @@ const HURT_TIP = {
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   shieldman: 'Щитоносец без щита бежит быстрее. Сбивай щит заранее или бей его тем, что бьёт вокруг тебя',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
-  golem: 'От удара Каменного стража по земле бегут трещины, одна прямо к тебе. Сойди с неё, пока не вырвались корни, а схватили, вырвись рывком',
+  golem: 'От удара Каменного стража по земле бегут трещины, одна прямо к тебе. Сойди с неё, пока не вырвались корни, а схватили, вырвись рывком. Издали он швыряет глыбу: уйди из тёмного круга, пока она летит',
   salamander: 'Саламандра оставляет огненный след, пока бежит вокруг тебя. Не пересекай его: подожди, пока огоньки погаснут, или выйди там, где они уже гаснут',
   hedgehog: 'Ёж, которого задели, сворачивается и стреляет иглами во все стороны: пока он клубок, отойди',
   worm: 'Червь выныривает там, где загорелись трещины: отойди и бей, пока он наверху',
@@ -1479,7 +1480,7 @@ const HURT_TIP = {
 };
 const hurtTip = k => HURT_TIP[k] || (!ENEMIES[k] ? ''
   : ENEMIES[k].ranged ? 'Выстрел летит туда, где ты стоял: вспыхнул огонёк в руке, шагни в сторону'
-  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него. Ранен до трети, он в ярости и бьёт чаще' : '');
+  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него. Издали он швыряет глыбу: где темнеет круг, туда она и упадёт, не стой на месте. Ранен до трети, он в ярости и бьёт чаще' : '');
 function hurtList(fell) {
   const by = game.hurtBy || {}, all = Object.entries(by).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
   if (!all.length) return '';
@@ -2042,7 +2043,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -2246,6 +2247,7 @@ function handleEvents() {
     else if (ev === 'ringtell') wantTip('ringer', 0.1);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'blowtell') wantTip('blower', 0.1);
+    else if (ev === 'heft') wantTip('guardthrow', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'sentrylit') wantTip('sentry', 0.1);
     else if (ev === 'crawlcut') wantTip('crawler', 0.1);

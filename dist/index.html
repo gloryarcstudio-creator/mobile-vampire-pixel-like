@@ -751,6 +751,12 @@ const CONFIG = {
   // Страж в ярости: wounded below `at` of its health, a map's guardian walks `speed` times faster and slams `every` times
   // as often (the wind-up stays as long, so the ring is as fair to read); its next slam may come after `soon` s
   guardRage: { at: 0.35, every: 0.65, speed: 1.3, soon: 0.8 },
+  // Глыба стража: a guardian the hero keeps away from (farther than `far`, nearer than `range`, on screen) stops and tears
+  // a boulder out of the ground (`heft` s), then hurls it at the hero's feet, `lead` of the way he will go while it flies
+  // (no further than `reach`); it flies `fly` s and comes down in a ring `r` across: `mul` of the guardian's touch to the
+  // hero inside (not dashing). First `first` s after it comes, then every `every` s (in a rage × guardRage.every);
+  // `rest` s to straighten up
+  guardThrow: { far: 60, range: 150, first: 5, every: 6.5, heft: 0.8, fly: 0.95, lead: 0.6, reach: 150, r: 15, mul: 0.6, rest: 0.35 },
   // Пороховая ночь (a trial): a fallen foe's charge burns `fuse` s, then bursts in a ring of `r`: `dmg` to the hero
   // standing in it, `foeDmg` (as a weapon's blow) to every foe in it, so a burst can finish the weak ones and set off the
   // next charge. At foeDmg 25 the chains mowed the crowds down and the trial made the run easier (bot that steps out of
@@ -1827,6 +1833,7 @@ const TIPS = {
   face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   blower: { run: true, text: 'Ветродуй надувает щёки: светлый клин на песке показывает, куда он дунет. Уйди из клина вбок, иначе порыв отнесёт тебя прочь' },
+  guardthrow: { run: true, text: 'Страж вырывает из земли глыбу: если держаться от него подальше, он швырнёт её в тебя. Где темнеет круг его цвета, туда она и упадёт: не стой на месте' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
@@ -6564,6 +6571,7 @@ function createGame(seed, opts = {}) {
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
+    boulders: 0, boulderHits: 0,   // Глыба стража: boulders hurled, the ones that struck the hero
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
     lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,   // Ветродуй: when one last blew, blasts, blasts that caught the hero, how far they pushed him, when last
@@ -7396,12 +7404,23 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#ff5a3a', t: 0, life: 0.6 });
         s.events.push('guardrage');
       }
+      const G = CONFIG.guardThrow;
+      if (e.throwCd === undefined) e.throwCd = G.first;
       if (e.state === 'slam') {
         vx = vy = 0; e.stateT -= dt;
         if (e.stateT <= 0) { e.state = null; e.slamCd = S.every * (e.rage ? R.every : 1); guardianSlam(s, e, S); }
+      } else if (e.state === 'heft') {   // Глыба стража: tearing a boulder out of the ground, then away it goes
+        vx = vy = 0;
+        if ((e.stateT -= dt) <= 0) guardianHurl(s, e, G);
+      } else if (e.state === 'hurl') {
+        vx = vy = 0;
+        if ((e.stateT -= dt) <= 0) { e.state = null; e.throwCd = G.every * (e.rage ? R.every : 1); }
       } else if ((e.slamCd -= dt) <= 0 && d < S.r * 1.3) {
         e.state = 'slam'; e.stateT = S.windup;
         s.events.push('slamup');
+      } else if ((e.throwCd -= dt) <= 0 && d > G.far && d < G.range && Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6) {
+        e.state = 'heft'; e.stateT = G.heft; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0;
+        s.events.push('heft');
       }
     } else if (def.charge) {
       // telegraphed dash along a lane locked at the start of the wind-up
@@ -8067,6 +8086,27 @@ function moundPush(s, o, foot, pad) {
   }
 }
 
+// Глыба стража: the boulder leaves the guardian's hands over its head and flies at the hero's feet, `lead` of the way
+// he will go while it flies (no further than `reach`); the 'boulder' hazard comes down in boulderLand
+function guardianHurl(s, e, G) {
+  const h = s.hero, go = h.moving ? CONFIG.hero.speed * s.stats.speed * G.fly * G.lead : 0;
+  let mx = h.x + h.dirX * go - e.x, my = h.y + CONFIG.bog.foot + h.dirY * go - e.y;
+  const ml = Math.hypot(mx, my) || 1;
+  if (ml > G.reach) { mx *= G.reach / ml; my *= G.reach / ml; }
+  s.hazards.push({ kind: 'boulder', x: e.x + mx, y: e.y + my, x0: e.x, y0: e.y + e.r * 0.8, h0: e.r * 2.6, vx: 0, vy: 0, r: G.r, dmg: e.dmg * G.mul,
+    t: 0, life: G.fly, by: e.type, seed: (e.id * 0.618 + s.boulders * 0.371) % 1 });
+  e.state = 'hurl'; e.stateT = G.rest; e.cdx = mx < 0 ? -1 : 1;
+  s.boulders++; s.events.push('hurl');
+}
+// the boulder comes down: the hero within its ring (not dashing) is struck; it bursts into stones and dust
+function boulderLand(s, z) {
+  const h = s.hero;
+  if (h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - z.x, h.y + CONFIG.bog.foot - z.y) < z.r + h.r) {
+    hurtHero(s, z.dmg, z.by, z.x0, z.y0); s.boulderHits++; s.events.push('boulderhit');
+  }
+  addFx(s, { type: 'boulderland', x: z.x, y: z.y, r: z.r, by: z.by, seed: z.seed, t: 0, life: 0.9 });
+  s.events.push('boulderland');
+}
 // A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
 function guardianSlam(s, e, S) {
   const h = s.hero;
@@ -8976,6 +9016,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
+    if (z.kind === 'boulder') { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
@@ -11232,6 +11273,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
+  s.boulders = s.boulders || 0; s.boulderHits = s.boulderHits || 0;
   s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
@@ -12237,6 +12279,54 @@ function createRenderer(canvas) {
     l.fillStyle = 'rgba(12,8,30,0.32)';
     l.fillRect(Math.round(x) - hw, Math.round(y) - 1, hw * 2, 3);
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
+  }
+
+  // Глыба стража: a boulder of the guardian's own land (moss, rime, ember cracks, mud, rust, crystal, red bands): dark,
+  // mid, lit side and its marks; drawn once per guardian and turn (it tumbles a quarter turn at a time through the air)
+  const BOULDER_TINT = { golem: ['#4e4a44', '#7c776c', '#aca596', '#62a040'], icegolem: ['#4a6078', '#7f9fba', '#cfe8fa', '#ffffff'],
+    ashgolem: ['#2e2624', '#4e423a', '#76665a', '#ff7a30'], boggolem: ['#3e3e28', '#605e3c', '#8e8a58', '#8ab840'],
+    irongolem: ['#44464f', '#6c707e', '#9ea4b2', '#b0602e'], crystalgolem: ['#3e3458', '#6a5a90', '#a890d8', '#f0e6ff'],
+    sandgolem: ['#7a5a34', '#a8825a', '#d8b884', '#b04a30'] };
+  const boulderCache = new Map();
+  function boulderImg(type, fr) {
+    const key = type + fr;
+    let c = boulderCache.get(key);
+    if (c) return c;
+    const T = BOULDER_TINT[type] || BOULDER_TINT.golem, cw = 21, ch = 18, cx = 10, cy = 8.5, turn = fr * Math.PI / 2;
+    c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d');
+    const inside = (i, j) => {   // a lumpy oval: its outline dips in at eleven spots round it, turning with it
+      const dx = (i - cx) / 9.4, dy = (j - cy) / 7.9, b = Math.floor(((Math.atan2(dy, dx) - turn) / (Math.PI * 2) + 2) * 11) % 11;
+      return dx * dx + dy * dy < (1 - 0.15 * hash(b, 77)) ** 2;
+    };
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+      if (!inside(i, j)) {
+        if (inside(i - 1, j) || inside(i + 1, j) || inside(i, j - 1) || inside(i, j + 1)) { g.fillStyle = '#1c1820'; g.fillRect(i, j, 1, 1); }
+        continue;
+      }
+      const sh = (i - cx) * 0.5 + (j - cy) * 0.8 + (hash(i * 3 + fr, j * 5) - 0.5) * 1.2;   // lit from the upper left, grainy
+      g.fillStyle = sh < -3.6 ? T[2] : sh > 2.6 ? T[0] : T[1];
+      g.fillRect(i, j, 1, 1);
+    }
+    g.fillStyle = T[0];   // two cracks across it
+    for (const [a0, o] of [[2.5, 0], [0.9, 2.5]]) for (let q = -4; q <= 4; q++) {
+      const a = turn + a0, x = Math.round(cx + Math.cos(a) * q + Math.cos(a + 1.57) * o + (q % 3 === 0 ? 1 : 0)), y = Math.round(cy + Math.sin(a) * q * 0.8 + Math.sin(a + 1.57) * o);
+      if (Math.abs(q) < (o ? 3 : 5) && inside(x, y) && inside(x + 1, y) && inside(x - 1, y) && inside(x, y - 1)) g.fillRect(x, y, 1, 1);
+    }
+    g.fillStyle = T[3];   // and the marks of its land
+    for (let k = 0; k < 6; k++) {
+      const a = turn + k * 1.13 + 0.4, r = 2.5 + (k % 3) * 1.9, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.8);
+      if (inside(x, y) && inside(x + 1, y)) g.fillRect(x, y, k % 2 ? 1 : 2, 1);
+    }
+    boulderCache.set(key, c);
+    return c;
+  }
+  function drawBoulder(x, y, type, fr) { l.drawImage(boulderImg(type, ((fr % 4) + 4) % 4), Math.round(x) - 10, Math.round(y) - 9); }
+  const RING_RGB = {};
+  function ringRGB(type) {   // a guardian's slam colour as 'r,g,b'
+    if (RING_RGB[type]) return RING_RGB[type];
+    const c = ((ENEMIES[type] || {}).slam || {}).ring || '#ffd27a';
+    return (RING_RGB[type] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(','));
   }
 
   // Явление Владыки: a pool of shadow opens on the ground (violet lip, glow, motes drawn in), then he rises out of it,
@@ -13668,6 +13758,14 @@ function createRenderer(canvas) {
       pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(30,24,10,${(0.2 + 0.35 * k).toFixed(3)})`);
     }
 
+    // Глыба стража: the ground darkens where the boulder will come down, more as it nears
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'boulder') continue;
+      const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(24,16,10,${(0.2 + 0.38 * k).toFixed(3)})`);
+    }
+
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'meteor') continue;
@@ -14318,8 +14416,8 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
       const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
-      const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
+      const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
@@ -14361,6 +14459,26 @@ function createRenderer(canvas) {
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
       if (a.flash > 0 && a.soft) spr(pose, pfr, sx + jit, py, flip, true, (alpha ?? 1) * 0.4 * Math.min(1, a.flash / 0.1));
       if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
+      if (d.slam && a.state === 'heft' && !ice) {   // Глыба стража: a boulder tears out of the ground at its feet and goes up over its head
+        const k = Math.min(1, 1 - a.stateT / CONFIG.guardThrow.heft), gy = sy + Math.round(sz.h / 2) - 1, top = py - Math.round(sz.h / 2) - 7;
+        const up = k < 0.3 ? 0 : (k - 0.3) / 0.7, e2 = 1 - (1 - up) * (1 - up), side = flip ? -1 : 1;
+        const bx = sx + jit + side * Math.round((1 - e2) * 11), by = k < 0.3 ? gy - 6 + Math.round((1 - k / 0.3) * 14) : Math.round(gy - 6 - (gy - 6 - top) * e2);
+        const hx = sx + side * 11;
+        if (k < 0.7) {   // the ground breaks open where it comes out, clods and dust kick up
+          const q = k / 0.7, T = BOULDER_TINT[a.type] || BOULDER_TINT.golem;
+          pxEllipse(l, hx, gy + 1, 12, 3.5, `rgba(20,14,10,${(0.55 * (1 - q * 0.6)).toFixed(3)})`);
+          l.fillStyle = `rgba(20,14,10,${(0.7 * (1 - q)).toFixed(3)})`;
+          for (let i = 0; i < 4; i++) { const ca = i * 1.6 + 0.3; for (let r = 9; r < 15; r++) l.fillRect(Math.round(hx + Math.cos(ca) * r), Math.round(gy + 1 + Math.sin(ca) * r * 0.3), 1, 1); }
+          for (let i = 0; i < 9; i++) {
+            const dxp = (i - 4) * (2 + q * 4), hh = Math.sin(Math.min(1, q * 1.4) * Math.PI) * (6 + (i % 3) * 4);
+            l.globalAlpha = 1 - q * 0.7; l.fillStyle = i % 3 === 2 ? T[2] : i % 2 ? T[0] : T[1];
+            l.fillRect(Math.round(hx + dxp), Math.round(gy - hh), i % 3 ? 2 : 3, i % 3 ? 2 : 3);
+          }
+          l.globalAlpha = 1;
+        }
+        if (k < 0.3) { l.save(); l.beginPath(); l.rect(bx - 12, by - 12, 24, gy + 1 - (by - 12)); l.clip(); drawBoulder(bx, by, a.type, 0); l.restore(); }
+        else drawBoulder(bx, by, a.type, 0);
+      }
       if (d.song && (a.state === 'wake' || a.state === 'sing') && !ice) {   // Поющий лик: its eyes and the sign on its brow kindle
         l.globalCompositeOperation = 'lighter';
         for (const ox of [-3.5, 3.5]) glow(sx + ox, sy, 4, 'rgba(255,214,90,A)', 0.5);
@@ -14508,6 +14626,9 @@ function createRenderer(canvas) {
       } else if (z.kind === 'muckball') {   // Кикимора: where her clump of mire will land
         const k = Math.min(1, z.t / z.life), R = z.r * PPU * 1.3, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R * (1.25 - 0.25 * k), R * (1.25 - 0.25 * k) * 0.62, `${Math.round(200 + 55 * k)},${Math.round(150 - 70 * k)},70`, 0.4 + 0.5 * k, [3, 3], -s.t * 18);
+      } else if (z.kind === 'boulder') {   // Глыба стража: where the boulder will come down, in its guardian's colour, closing in
+        const k = Math.min(1, z.t / z.life), R = z.r * PPU * (1.35 - 0.35 * k), cx = X(z.x), cy = Y(z.y);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, ringRGB(z.by), 0.45 + 0.5 * k, [4, 3], s.t * 22);
       } else if (z.kind === 'powder') {   // Пороховая ночь: where the charge will burst
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
@@ -14953,6 +15074,15 @@ function createRenderer(canvas) {
       spr('meteor', Math.floor(s.t * 12) % 2, mx - 4, my - 4);
     }
 
+    // Глыба стража: boulders tumble through the air to their marks, a shadow growing on the ground below
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'boulder') continue;
+      const q = Math.min(1, z.t / z.life), gx = X(z.x0 + (z.x - z.x0) * q), gy = Y(z.y0 + (z.y - z.y0) * q), arc = 4 * q * (1 - q) * 38 + (1 - q) * z.h0 * PPU;
+      if (gx < -30 || gy < -90 || gx > W + 30 || gy > H + 30) continue;
+      shadow(Math.round(gx), Math.round(gy), Math.round(10 + 10 * q));
+      drawBoulder(gx, gy - arc, z.by, Math.floor(z.t * 9 + z.seed * 4));
+    }
+
     // Кикимора: clumps of mire arc through the air to their marks, a shadow sliding over the ground below
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'muckball') continue;
@@ -15194,6 +15324,25 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'boulderland') {   // Глыба стража: the boulder bursts on the ground, stones and dust fly out, a dent stays a moment
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, T = BOULDER_TINT[f.by] || BOULDER_TINT.golem, sd = Math.floor(f.seed * 1000);
+        if (k < 0.25) { l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, R * 1.1, `rgba(${ringRGB(f.by)},A)`, 0.5 * (1 - k / 0.25)); l.globalCompositeOperation = 'source-over'; }
+        l.strokeStyle = `rgba(${ringRGB(f.by)},${(0.9 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, R * (0.6 + 1.0 * k), R * (0.6 + 1.0 * k) * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 9; i++) {   // dust rolls out
+          const a = i / 9 * Math.PI * 2 + 0.5, dd = R * (0.45 + k * 0.95), w = 4 + Math.round(k * 5);
+          const px = Math.round(cx + Math.cos(a) * dd), py = Math.round(cy + Math.sin(a) * dd * 0.62 - k * 7);
+          l.globalAlpha = 0.42 * (1 - k); l.fillStyle = T[2];
+          l.fillRect(px - w, py - 1, w * 2, 3); l.fillRect(px - w + 2, py - 3, w * 2 - 4, 6);
+        }
+        for (let i = 0; i < 14; i++) {   // and the pieces of it fly, then lie a moment where they fell
+          const a = (i / 14 + hash(i, sd) * 0.06) * Math.PI * 2, far = 0.9 + (i % 3) * 0.35, q = Math.min(1, k * 1.6);
+          const dd = R * (0.2 + q * far), up = Math.sin(q * Math.PI) * (8 + (i % 4) * 4);
+          l.globalAlpha = Math.min(1, 3 * (1 - k)); l.fillStyle = i % 5 === 4 ? T[3] : T[i % 3];
+          const w = i % 3 === 0 ? 4 : i % 3 === 1 ? 3 : 2;
+          l.fillRect(Math.round(cx + Math.cos(a) * dd) - 1, Math.round(cy + Math.sin(a) * dd * 0.62 - up) - 1, w, w - (i % 2));
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'mucksplash') {   // Кикимора: the clump splats, mire flies out in drops
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         for (let i = 0; i < 10; i++) {
@@ -16326,6 +16475,11 @@ function createAudio() {
     muckthrow:[250, () => { tone(400, 180, 0.22, 'triangle', 0.025); }],
     muckland: [200, () => { tone(180, 60, 0.18, 'sawtooth', 0.03); tone(110, 50, 0.25, 'sine', 0.04, 0.02); }],
     mucked:   [300, () => { tone(90, 40, 0.25, 'square', 0.04); }],
+    // Глыба стража: rock tearing out of the ground with a grinding groan, a heavy whoosh away, a crash and crumble
+    heft:     [500, () => { roar(0.7, 0.05, 0.6); tone(70, 50, 0.7, 'sawtooth', 0.025); tone(240, 120, 0.12, 'square', 0.02, 0.05); tone(200, 90, 0.1, 'square', 0.015, 0.2); }],
+    hurl:     [250, () => { roar(0.45, 0.04, 0.2); tone(160, 70, 0.3, 'triangle', 0.03); }],
+    boulderland: [200, () => { tone(120, 30, 0.4, 'square', 0.06); tone(70, 25, 0.5, 'sine', 0.07, 0.01); roar(0.35, 0.05, 0.1); tone(900, 300, 0.06, 'square', 0.012, 0.05); tone(700, 250, 0.05, 'square', 0.01, 0.12); }],
+    boulderhit: [300, () => { tone(100, 40, 0.3, 'square', 0.05); }],
     hookup:  [400, () => { tone(520, 980, 0.8, 'sine', 0.03); tone(780, 1470, 0.7, 'triangle', 0.012, 0.1); }],   // the lure hums brighter
     hookcast:[200, () => { tone(1500, 300, 0.16, 'sawtooth', 0.025); }],   // the line whips out
     hooked:  [250, () => { tone(200, 70, 0.2, 'square', 0.05); [0, 0.05, 0.1, 0.15, 0.2].forEach(d => tone(900, 700, 0.025, 'square', 0.012, d)); }],   // caught, the reel clicks
@@ -17608,6 +17762,7 @@ function showBeast(id, back) {
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
     ...(d.ring ? [['Кольцо', `бьёт на ${d.ring.hurt}, в нём ${d.ring.gaps} просвета`]] : []),
+    ...(d.slam ? [['Глыба', `издали, бьёт на ${Math.round(d.dmg * CONFIG.guardThrow.mul)}`]] : []),
     ...(d.blow ? [['Порыв', `клин на ${d.blow.len} шагов, песок сечёт на ${Math.round(d.dmg * d.blow.sting)}`]] : []),
     ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
@@ -18410,7 +18565,7 @@ const HURT_TIP = {
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   shieldman: 'Щитоносец без щита бежит быстрее. Сбивай щит заранее или бей его тем, что бьёт вокруг тебя',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
-  golem: 'От удара Каменного стража по земле бегут трещины, одна прямо к тебе. Сойди с неё, пока не вырвались корни, а схватили, вырвись рывком',
+  golem: 'От удара Каменного стража по земле бегут трещины, одна прямо к тебе. Сойди с неё, пока не вырвались корни, а схватили, вырвись рывком. Издали он швыряет глыбу: уйди из тёмного круга, пока она летит',
   salamander: 'Саламандра оставляет огненный след, пока бежит вокруг тебя. Не пересекай его: подожди, пока огоньки погаснут, или выйди там, где они уже гаснут',
   hedgehog: 'Ёж, которого задели, сворачивается и стреляет иглами во все стороны: пока он клубок, отойди',
   worm: 'Червь выныривает там, где загорелись трещины: отойди и бей, пока он наверху',
@@ -18423,7 +18578,7 @@ const HURT_TIP = {
 };
 const hurtTip = k => HURT_TIP[k] || (!ENEMIES[k] ? ''
   : ENEMIES[k].ranged ? 'Выстрел летит туда, где ты стоял: вспыхнул огонёк в руке, шагни в сторону'
-  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него. Ранен до трети, он в ярости и бьёт чаще' : '');
+  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него. Издали он швыряет глыбу: где темнеет круг, туда она и упадёт, не стой на месте. Ранен до трети, он в ярости и бьёт чаще' : '');
 function hurtList(fell) {
   const by = game.hurtBy || {}, all = Object.entries(by).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
   if (!all.length) return '';
@@ -18986,7 +19141,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -19190,6 +19345,7 @@ function handleEvents() {
     else if (ev === 'ringtell') wantTip('ringer', 0.1);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'blowtell') wantTip('blower', 0.1);
+    else if (ev === 'heft') wantTip('guardthrow', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'sentrylit') wantTip('sentry', 0.1);
     else if (ev === 'crawlcut') wantTip('crawler', 0.1);

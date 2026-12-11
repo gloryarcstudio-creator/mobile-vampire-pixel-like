@@ -63,6 +63,7 @@ function createGame(seed, opts = {}) {
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
+    boulders: 0, boulderHits: 0,   // Глыба стража: boulders hurled, the ones that struck the hero
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
     lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,   // Ветродуй: when one last blew, blasts, blasts that caught the hero, how far they pushed him, when last
@@ -895,12 +896,23 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'ring', x: e.x, y: e.y, r: 26, c: '#ff5a3a', t: 0, life: 0.6 });
         s.events.push('guardrage');
       }
+      const G = CONFIG.guardThrow;
+      if (e.throwCd === undefined) e.throwCd = G.first;
       if (e.state === 'slam') {
         vx = vy = 0; e.stateT -= dt;
         if (e.stateT <= 0) { e.state = null; e.slamCd = S.every * (e.rage ? R.every : 1); guardianSlam(s, e, S); }
+      } else if (e.state === 'heft') {   // Глыба стража: tearing a boulder out of the ground, then away it goes
+        vx = vy = 0;
+        if ((e.stateT -= dt) <= 0) guardianHurl(s, e, G);
+      } else if (e.state === 'hurl') {
+        vx = vy = 0;
+        if ((e.stateT -= dt) <= 0) { e.state = null; e.throwCd = G.every * (e.rage ? R.every : 1); }
       } else if ((e.slamCd -= dt) <= 0 && d < S.r * 1.3) {
         e.state = 'slam'; e.stateT = S.windup;
         s.events.push('slamup');
+      } else if ((e.throwCd -= dt) <= 0 && d > G.far && d < G.range && Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6) {
+        e.state = 'heft'; e.stateT = G.heft; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0;
+        s.events.push('heft');
       }
     } else if (def.charge) {
       // telegraphed dash along a lane locked at the start of the wind-up
@@ -1566,6 +1578,27 @@ function moundPush(s, o, foot, pad) {
   }
 }
 
+// Глыба стража: the boulder leaves the guardian's hands over its head and flies at the hero's feet, `lead` of the way
+// he will go while it flies (no further than `reach`); the 'boulder' hazard comes down in boulderLand
+function guardianHurl(s, e, G) {
+  const h = s.hero, go = h.moving ? CONFIG.hero.speed * s.stats.speed * G.fly * G.lead : 0;
+  let mx = h.x + h.dirX * go - e.x, my = h.y + CONFIG.bog.foot + h.dirY * go - e.y;
+  const ml = Math.hypot(mx, my) || 1;
+  if (ml > G.reach) { mx *= G.reach / ml; my *= G.reach / ml; }
+  s.hazards.push({ kind: 'boulder', x: e.x + mx, y: e.y + my, x0: e.x, y0: e.y + e.r * 0.8, h0: e.r * 2.6, vx: 0, vy: 0, r: G.r, dmg: e.dmg * G.mul,
+    t: 0, life: G.fly, by: e.type, seed: (e.id * 0.618 + s.boulders * 0.371) % 1 });
+  e.state = 'hurl'; e.stateT = G.rest; e.cdx = mx < 0 ? -1 : 1;
+  s.boulders++; s.events.push('hurl');
+}
+// the boulder comes down: the hero within its ring (not dashing) is struck; it bursts into stones and dust
+function boulderLand(s, z) {
+  const h = s.hero;
+  if (h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - z.x, h.y + CONFIG.bog.foot - z.y) < z.r + h.r) {
+    hurtHero(s, z.dmg, z.by, z.x0, z.y0); s.boulderHits++; s.events.push('boulderhit');
+  }
+  addFx(s, { type: 'boulderland', x: z.x, y: z.y, r: z.r, by: z.by, seed: z.seed, t: 0, life: 0.9 });
+  s.events.push('boulderland');
+}
 // A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
 function guardianSlam(s, e, S) {
   const h = s.hero;
@@ -2475,6 +2508,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
+    if (z.kind === 'boulder') { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
@@ -4731,6 +4765,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
+  s.boulders = s.boulders || 0; s.boulderHits = s.boulderHits || 0;
   s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;

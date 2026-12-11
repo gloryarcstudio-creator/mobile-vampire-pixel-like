@@ -54,6 +54,12 @@ const CONFIG = {
   // Страж в ярости: wounded below `at` of its health, a map's guardian walks `speed` times faster and slams `every` times
   // as often (the wind-up stays as long, so the ring is as fair to read); its next slam may come after `soon` s
   guardRage: { at: 0.35, every: 0.65, speed: 1.3, soon: 0.8 },
+  // Глыба стража: a guardian the hero keeps away from (farther than `far`, nearer than `range`, on screen) stops and tears
+  // a boulder out of the ground (`heft` s), then hurls it at the hero's feet, `lead` of the way he will go while it flies
+  // (no further than `reach`); it flies `fly` s and comes down in a ring `r` across: `mul` of the guardian's touch to the
+  // hero inside (not dashing). First `first` s after it comes, then every `every` s (in a rage × guardRage.every);
+  // `rest` s to straighten up
+  guardThrow: { far: 60, range: 150, first: 5, every: 6.5, heft: 0.8, fly: 0.95, lead: 0.6, reach: 150, r: 15, mul: 0.6, rest: 0.35 },
   // Пороховая ночь (a trial): a fallen foe's charge burns `fuse` s, then bursts in a ring of `r`: `dmg` to the hero
   // standing in it, `foeDmg` (as a weapon's blow) to every foe in it, so a burst can finish the weak ones and set off the
   // next charge. At foeDmg 25 the chains mowed the crowds down and the trial made the run easier (bot that steps out of
@@ -1130,6 +1136,7 @@ const TIPS = {
   face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   blower: { run: true, text: 'Ветродуй надувает щёки: светлый клин на песке показывает, куда он дунет. Уйди из клина вбок, иначе порыв отнесёт тебя прочь' },
+  guardthrow: { run: true, text: 'Страж вырывает из земли глыбу: если держаться от него подальше, он швырнёт её в тебя. Где темнеет круг его цвета, туда она и упадёт: не стой на месте' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },

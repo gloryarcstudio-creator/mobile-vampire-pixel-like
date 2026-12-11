@@ -2377,6 +2377,36 @@ const META = {
     kikiT.look === 'kikimoraHeave' && kikiT.aim < 1 && kikiT.hits === 1 && kikiT.hurt >= 8 && kikiT.puddle && kikiT.wade && !kikiT.out
       && kikiT.mud > 0 && kikiT.mud / kikiT.dry > 0.55 && kikiT.mud / kikiT.dry < 0.65 && Math.abs(kikiT.gather - 0.75) < 0.05 && Math.abs(kikiT.fly - 0.85) < 0.05
       && kikiT.gone && kikiT.dodged && kikiT.sprites, JSON.stringify(kikiT));
+  // Глыба стража: a guardian held 100 off tears a boulder out of the ground 5 s after it comes (0.8 s), hurls it at the
+  // feet of a hero who stands (0.95 s in the air), it strikes him once for 60% of the guardian's touch; the next comes
+  // 7.65 s later and misses a hero who walks off while it flies; a guardian close by slams instead and never throws
+  const boulT = await game(() => {
+    const S = window.__sr, G = S.CONFIG.guardThrow;
+    const mk = () => { const g = createGame(5, { map: 'forest', god: true }); g.spawnAcc = -1e9; g.nextBoss = g.nextSwarm = g.nextElite = 1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0; return g; };
+    const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'golem', h.x + 100, h.y); e.slamCd = 99;
+    const log = [], step = (n, inp, pin = true) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); if (pin) { e.x = h.x + 100; e.y = h.y; } for (const v of g.events) if (/^(heft|hurl|boulder)/.test(v)) log.push([v, +g.t.toFixed(2)]); } };
+    let aim = -1;
+    for (let i = 0; i < 60 * 7 && !g.boulders; i++) step(1);
+    const z = g.hazards.find(z => z.kind === 'boulder');
+    if (z) aim = +Math.hypot(z.x - h.x, z.y - h.y - S.CONFIG.bog.foot).toFixed(1);
+    step(70);
+    const at = v => (log.find(x => x[0] === v) || [0, -1])[1];
+    const r = { first: at('heft'), heft: +(at('hurl') - at('heft')).toFixed(2), fly: +(at('boulderland') - at('hurl')).toFixed(2), aim, hits: g.boulderHits,
+      hurt: +(g.hurtBy.golem || 0).toFixed(1), want: +(e.dmg * G.mul).toFixed(1), fx: g.fx.some(f => f.type === 'boulderland') || log.some(x => x[0] === 'boulderland') };
+    // the second one: he waits till it is hurled, then walks off up the screen while it flies
+    let thrown = false;
+    for (let i = 0; i < 60 * 9 && !thrown; i++) { step(1); thrown = log.filter(x => x[0] === 'hurl').length === 2; }
+    r.gap = +(log.filter(x => x[0] === 'hurl')[1] ? log.filter(x => x[0] === 'hurl')[1][1] - at('hurl') : -1).toFixed(2);
+    step(70, { x: 0, y: -1 }); r.dodged = g.boulderHits === 1 && log.filter(x => x[0] === 'boulderland').length === 2;
+    // close by it slams, it does not throw
+    const g2 = mk(), h2 = g2.hero, e2 = S.spawnEnemy(g2, 'golem', h2.x + 30, h2.y), ev2 = [];
+    for (let i = 0; i < 60 * 9; i++) { g2.events.length = 0; S.stepGame(g2, 1 / 60, { x: 0, y: 0 }); e2.x = h2.x + 30; e2.y = h2.y; ev2.push(...g2.events); }
+    r.near = [ev2.includes('slamup'), g2.boulders].join();
+    return r;
+  });
+  check('Глыба стража: издали страж вырывает глыбу (0,8 с) и швыряет к ногам стоящего, она бьёт раз на 60% касания; отошедшего не задевает; вблизи страж бьёт по кругу, а не швыряет',
+    Math.abs(boulT.first - 5) < 0.1 && Math.abs(boulT.heft - 0.8) < 0.04 && Math.abs(boulT.fly - 0.95) < 0.04 && boulT.aim >= 0 && boulT.aim < 1 && boulT.hits >= 1
+      && Math.abs(boulT.hurt - boulT.want) < 0.2 && boulT.fx && Math.abs(boulT.gap - 7.65) < 0.1 && boulT.dodged && boulT.near === 'true,0', JSON.stringify(boulT));
   // Тень по пятам: the shadow walks the hero's path 3 s behind; it rises 3 s into the run; standing still brings it to
   // him (the warning a second before, then a blow); walking back the way he came meets it; a dash goes through; no trial, no shadow
   const heelT = await game(() => {

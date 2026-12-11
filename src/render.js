@@ -754,6 +754,54 @@ function createRenderer(canvas) {
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
   }
 
+  // Глыба стража: a boulder of the guardian's own land (moss, rime, ember cracks, mud, rust, crystal, red bands): dark,
+  // mid, lit side and its marks; drawn once per guardian and turn (it tumbles a quarter turn at a time through the air)
+  const BOULDER_TINT = { golem: ['#4e4a44', '#7c776c', '#aca596', '#62a040'], icegolem: ['#4a6078', '#7f9fba', '#cfe8fa', '#ffffff'],
+    ashgolem: ['#2e2624', '#4e423a', '#76665a', '#ff7a30'], boggolem: ['#3e3e28', '#605e3c', '#8e8a58', '#8ab840'],
+    irongolem: ['#44464f', '#6c707e', '#9ea4b2', '#b0602e'], crystalgolem: ['#3e3458', '#6a5a90', '#a890d8', '#f0e6ff'],
+    sandgolem: ['#7a5a34', '#a8825a', '#d8b884', '#b04a30'] };
+  const boulderCache = new Map();
+  function boulderImg(type, fr) {
+    const key = type + fr;
+    let c = boulderCache.get(key);
+    if (c) return c;
+    const T = BOULDER_TINT[type] || BOULDER_TINT.golem, cw = 21, ch = 18, cx = 10, cy = 8.5, turn = fr * Math.PI / 2;
+    c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d');
+    const inside = (i, j) => {   // a lumpy oval: its outline dips in at eleven spots round it, turning with it
+      const dx = (i - cx) / 9.4, dy = (j - cy) / 7.9, b = Math.floor(((Math.atan2(dy, dx) - turn) / (Math.PI * 2) + 2) * 11) % 11;
+      return dx * dx + dy * dy < (1 - 0.15 * hash(b, 77)) ** 2;
+    };
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+      if (!inside(i, j)) {
+        if (inside(i - 1, j) || inside(i + 1, j) || inside(i, j - 1) || inside(i, j + 1)) { g.fillStyle = '#1c1820'; g.fillRect(i, j, 1, 1); }
+        continue;
+      }
+      const sh = (i - cx) * 0.5 + (j - cy) * 0.8 + (hash(i * 3 + fr, j * 5) - 0.5) * 1.2;   // lit from the upper left, grainy
+      g.fillStyle = sh < -3.6 ? T[2] : sh > 2.6 ? T[0] : T[1];
+      g.fillRect(i, j, 1, 1);
+    }
+    g.fillStyle = T[0];   // two cracks across it
+    for (const [a0, o] of [[2.5, 0], [0.9, 2.5]]) for (let q = -4; q <= 4; q++) {
+      const a = turn + a0, x = Math.round(cx + Math.cos(a) * q + Math.cos(a + 1.57) * o + (q % 3 === 0 ? 1 : 0)), y = Math.round(cy + Math.sin(a) * q * 0.8 + Math.sin(a + 1.57) * o);
+      if (Math.abs(q) < (o ? 3 : 5) && inside(x, y) && inside(x + 1, y) && inside(x - 1, y) && inside(x, y - 1)) g.fillRect(x, y, 1, 1);
+    }
+    g.fillStyle = T[3];   // and the marks of its land
+    for (let k = 0; k < 6; k++) {
+      const a = turn + k * 1.13 + 0.4, r = 2.5 + (k % 3) * 1.9, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.8);
+      if (inside(x, y) && inside(x + 1, y)) g.fillRect(x, y, k % 2 ? 1 : 2, 1);
+    }
+    boulderCache.set(key, c);
+    return c;
+  }
+  function drawBoulder(x, y, type, fr) { l.drawImage(boulderImg(type, ((fr % 4) + 4) % 4), Math.round(x) - 10, Math.round(y) - 9); }
+  const RING_RGB = {};
+  function ringRGB(type) {   // a guardian's slam colour as 'r,g,b'
+    if (RING_RGB[type]) return RING_RGB[type];
+    const c = ((ENEMIES[type] || {}).slam || {}).ring || '#ffd27a';
+    return (RING_RGB[type] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(','));
+  }
+
   // Явление Владыки: a pool of shadow opens on the ground (violet lip, glow, motes drawn in), then he rises out of it,
   // clipped at the ground line and fading in, the pool's front lip over his hem; it shrinks shut as he stands
   function lordRise(s, a, d, sx, sy, sz) {
@@ -2183,6 +2231,14 @@ function createRenderer(canvas) {
       pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(30,24,10,${(0.2 + 0.35 * k).toFixed(3)})`);
     }
 
+    // Глыба стража: the ground darkens where the boulder will come down, more as it nears
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'boulder') continue;
+      const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(24,16,10,${(0.2 + 0.38 * k).toFixed(3)})`);
+    }
+
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'meteor') continue;
@@ -2833,8 +2889,8 @@ function createRenderer(canvas) {
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
       const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
-      const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
+      const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
@@ -2876,6 +2932,26 @@ function createRenderer(canvas) {
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
       if (a.flash > 0 && a.soft) spr(pose, pfr, sx + jit, py, flip, true, (alpha ?? 1) * 0.4 * Math.min(1, a.flash / 0.1));
       if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
+      if (d.slam && a.state === 'heft' && !ice) {   // Глыба стража: a boulder tears out of the ground at its feet and goes up over its head
+        const k = Math.min(1, 1 - a.stateT / CONFIG.guardThrow.heft), gy = sy + Math.round(sz.h / 2) - 1, top = py - Math.round(sz.h / 2) - 7;
+        const up = k < 0.3 ? 0 : (k - 0.3) / 0.7, e2 = 1 - (1 - up) * (1 - up), side = flip ? -1 : 1;
+        const bx = sx + jit + side * Math.round((1 - e2) * 11), by = k < 0.3 ? gy - 6 + Math.round((1 - k / 0.3) * 14) : Math.round(gy - 6 - (gy - 6 - top) * e2);
+        const hx = sx + side * 11;
+        if (k < 0.7) {   // the ground breaks open where it comes out, clods and dust kick up
+          const q = k / 0.7, T = BOULDER_TINT[a.type] || BOULDER_TINT.golem;
+          pxEllipse(l, hx, gy + 1, 12, 3.5, `rgba(20,14,10,${(0.55 * (1 - q * 0.6)).toFixed(3)})`);
+          l.fillStyle = `rgba(20,14,10,${(0.7 * (1 - q)).toFixed(3)})`;
+          for (let i = 0; i < 4; i++) { const ca = i * 1.6 + 0.3; for (let r = 9; r < 15; r++) l.fillRect(Math.round(hx + Math.cos(ca) * r), Math.round(gy + 1 + Math.sin(ca) * r * 0.3), 1, 1); }
+          for (let i = 0; i < 9; i++) {
+            const dxp = (i - 4) * (2 + q * 4), hh = Math.sin(Math.min(1, q * 1.4) * Math.PI) * (6 + (i % 3) * 4);
+            l.globalAlpha = 1 - q * 0.7; l.fillStyle = i % 3 === 2 ? T[2] : i % 2 ? T[0] : T[1];
+            l.fillRect(Math.round(hx + dxp), Math.round(gy - hh), i % 3 ? 2 : 3, i % 3 ? 2 : 3);
+          }
+          l.globalAlpha = 1;
+        }
+        if (k < 0.3) { l.save(); l.beginPath(); l.rect(bx - 12, by - 12, 24, gy + 1 - (by - 12)); l.clip(); drawBoulder(bx, by, a.type, 0); l.restore(); }
+        else drawBoulder(bx, by, a.type, 0);
+      }
       if (d.song && (a.state === 'wake' || a.state === 'sing') && !ice) {   // Поющий лик: its eyes and the sign on its brow kindle
         l.globalCompositeOperation = 'lighter';
         for (const ox of [-3.5, 3.5]) glow(sx + ox, sy, 4, 'rgba(255,214,90,A)', 0.5);
@@ -3023,6 +3099,9 @@ function createRenderer(canvas) {
       } else if (z.kind === 'muckball') {   // Кикимора: where her clump of mire will land
         const k = Math.min(1, z.t / z.life), R = z.r * PPU * 1.3, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R * (1.25 - 0.25 * k), R * (1.25 - 0.25 * k) * 0.62, `${Math.round(200 + 55 * k)},${Math.round(150 - 70 * k)},70`, 0.4 + 0.5 * k, [3, 3], -s.t * 18);
+      } else if (z.kind === 'boulder') {   // Глыба стража: where the boulder will come down, in its guardian's colour, closing in
+        const k = Math.min(1, z.t / z.life), R = z.r * PPU * (1.35 - 0.35 * k), cx = X(z.x), cy = Y(z.y);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, ringRGB(z.by), 0.45 + 0.5 * k, [4, 3], s.t * 22);
       } else if (z.kind === 'powder') {   // Пороховая ночь: where the charge will burst
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
@@ -3468,6 +3547,15 @@ function createRenderer(canvas) {
       spr('meteor', Math.floor(s.t * 12) % 2, mx - 4, my - 4);
     }
 
+    // Глыба стража: boulders tumble through the air to their marks, a shadow growing on the ground below
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'boulder') continue;
+      const q = Math.min(1, z.t / z.life), gx = X(z.x0 + (z.x - z.x0) * q), gy = Y(z.y0 + (z.y - z.y0) * q), arc = 4 * q * (1 - q) * 38 + (1 - q) * z.h0 * PPU;
+      if (gx < -30 || gy < -90 || gx > W + 30 || gy > H + 30) continue;
+      shadow(Math.round(gx), Math.round(gy), Math.round(10 + 10 * q));
+      drawBoulder(gx, gy - arc, z.by, Math.floor(z.t * 9 + z.seed * 4));
+    }
+
     // Кикимора: clumps of mire arc through the air to their marks, a shadow sliding over the ground below
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'muckball') continue;
@@ -3709,6 +3797,25 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'boulderland') {   // Глыба стража: the boulder bursts on the ground, stones and dust fly out, a dent stays a moment
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, T = BOULDER_TINT[f.by] || BOULDER_TINT.golem, sd = Math.floor(f.seed * 1000);
+        if (k < 0.25) { l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, R * 1.1, `rgba(${ringRGB(f.by)},A)`, 0.5 * (1 - k / 0.25)); l.globalCompositeOperation = 'source-over'; }
+        l.strokeStyle = `rgba(${ringRGB(f.by)},${(0.9 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, R * (0.6 + 1.0 * k), R * (0.6 + 1.0 * k) * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 9; i++) {   // dust rolls out
+          const a = i / 9 * Math.PI * 2 + 0.5, dd = R * (0.45 + k * 0.95), w = 4 + Math.round(k * 5);
+          const px = Math.round(cx + Math.cos(a) * dd), py = Math.round(cy + Math.sin(a) * dd * 0.62 - k * 7);
+          l.globalAlpha = 0.42 * (1 - k); l.fillStyle = T[2];
+          l.fillRect(px - w, py - 1, w * 2, 3); l.fillRect(px - w + 2, py - 3, w * 2 - 4, 6);
+        }
+        for (let i = 0; i < 14; i++) {   // and the pieces of it fly, then lie a moment where they fell
+          const a = (i / 14 + hash(i, sd) * 0.06) * Math.PI * 2, far = 0.9 + (i % 3) * 0.35, q = Math.min(1, k * 1.6);
+          const dd = R * (0.2 + q * far), up = Math.sin(q * Math.PI) * (8 + (i % 4) * 4);
+          l.globalAlpha = Math.min(1, 3 * (1 - k)); l.fillStyle = i % 5 === 4 ? T[3] : T[i % 3];
+          const w = i % 3 === 0 ? 4 : i % 3 === 1 ? 3 : 2;
+          l.fillRect(Math.round(cx + Math.cos(a) * dd) - 1, Math.round(cy + Math.sin(a) * dd * 0.62 - up) - 1, w, w - (i % 2));
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'mucksplash') {   // Кикимора: the clump splats, mire flies out in drops
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         for (let i = 0; i < 10; i++) {
