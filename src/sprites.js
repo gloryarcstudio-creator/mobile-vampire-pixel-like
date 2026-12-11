@@ -3086,6 +3086,56 @@ function mkRinger(f, tell) {
   }
   return PF.outline(p, { color: '#07060c' });
 }
+// Ветродуй: a squat pot-bellied spirit of packed red clay in the rags of a faded sash, amber slit eyes, round cheeks. Walking it
+// waddles on stubby legs; `tell` braces its feet, arms flung back, cheeks blown up huge and lips pursed; `blow` empties them
+// through a round mouth, sand pouring out of it
+const BLOWER_SAND = ['#2a140c', '#542816', '#84402a', '#b0623e', '#dc9468'];   // red desert clay, darker than the dunes it walks
+function mkBlower(f, pose) {
+  const p = PF.create(24, 25), S = BLOWER_SAND, SASH = ['#14303a', '#1e5a66', '#2f8c92', '#5ac4bc'];
+  const tell = pose === 'tell', blow = pose === 'blow', walk = !pose;
+  const ph = f / 4 * Math.PI * 2, sw = walk ? Math.sin(ph) * 1.4 : 0, b = walk ? (f % 2 ? 1 : 0) : 0;
+  const puff = tell ? 1.5 : blow ? 0.35 : 0;
+  // stubby legs, braced wide when it blows
+  const lx = tell || blow ? 6.5 : 8.5 + sw, rx = tell || blow ? 15 : 13.5 - sw;
+  PF.ellipse(p, lx, 22.6, 2.4, 1.7, S.slice(0, 3)); PF.ellipse(p, rx, 22.6, 2.5, 1.7, S.slice(0, 4));
+  // the back arm
+  if (walk) PF.capsule(p, 6, 14 + b, 4.5 - sw * 0.5, 18 + b, 1.3, 1.1, S.slice(0, 3));
+  else PF.capsule(p, 6, 13, 2.6, 15.5, 1.3, 1.1, S.slice(0, 3));
+  // the pot belly, a little rounder when filled with air; cracks in the packed sand
+  PF.ellipse(p, 11, 15.8 + b, 7 + puff * 0.6, 6.2 + puff * 0.4, S.slice(0, 4), { bias: 0.55 });
+  PF.line(p, 8, 18 + b, 9.5, 19.5 + b, S[0]); PF.px(p, 13, 17.5 + b, S[1]); PF.px(p, 12, 20.4 + b, S[1]);
+  // a faded sash, its ends fluttering behind
+  PF.poly(p, [[4.4, 13.4 + b], [17.8, 12.6 + b], [17.9, 14.8 + b], [4.3, 15.8 + b]], SASH, { vShade: 0.5 });
+  PF.poly(p, [[5, 14.4 + b], [1.6 - sw * 0.4, 17.6 + b], [3.2, 18.4 + b], [6, 15.6 + b]], SASH.slice(0, 3));
+  // the head, sunk into the shoulders, and a swirl of sand streaming off its crown
+  PF.ellipse(p, 11.4, 7.4 + b, 5.4, 4.9, S.slice(0, 5), { bias: 0.5 });
+  for (const [x, y, c] of [[7, 3.2, 3], [5.6, 3.6, 2], [4.6, 4.6, 2], [4.4, 5.8, 1], [5.6, 2.4, 3], [4, 2.8, 2], [2.8, 3.6, 1]]) PF.px(p, x - (f % 2) * 0.6, y + b, S[c]);
+  // a dark brow over sunken eyes
+  PF.line(p, 11.6, 5 + b, 16.6, 5.2 + b, S[1]);
+  if (tell || blow) { PF.line(p, 12.2, 6.4, 13.6, 6.8, '#1e1206'); PF.line(p, 14.8, 6.8, 16.2, 6.4, '#1e1206'); }   // squeezed shut
+  else {
+    PF.px(p, 12.4, 6.4 + b, '#1e1206'); PF.px(p, 13.4, 6.4 + b, '#ffcf4a'); PF.px(p, 15.2, 6.4 + b, '#1e1206'); PF.px(p, 16.2, 6.4 + b, '#ffcf4a');
+  }
+  // the cheeks: round, and blown up huge before it blows
+  const cr = 1.6 + puff * 1.7;
+  if (tell) PF.ellipse(p, 9, 9.6, cr * 0.75, cr * 0.75, S.slice(1, 5), { bias: 0.3 });
+  PF.ellipse(p, 15 + puff * 0.9, 9.4 + b, cr, cr * 0.9, S.slice(1, 5), { bias: 0.3 });
+  PF.px(p, 14.4 + puff * 0.4, 8.6 + b - puff, S[4]);
+  if (tell) { PF.px(p, 15.6, 8, S[4]); PF.line(p, 14, 12.6, 17.4, 12.4, S[0]); }   // stretched tight, a shadow under it
+  // the mouth: a little slit, pursed lips, or a round hole pouring sand
+  if (walk) PF.line(p, 15.6, 11 + b, 17, 10.6 + b, S[0]);
+  else if (tell) { PF.ellipse(p, 18.6, 9.8, 1.1, 1, ['#5a2a1a', '#8a4a30'], { rim: false }); PF.px(p, 18.8, 9.8, '#1e1206'); }
+  else {
+    PF.ellipse(p, 17.4, 10, 1.9, 1.9, S.slice(0, 3), { rim: false }); PF.ellipse(p, 17.7, 10, 1.1, 1.2, ['#120a04', '#1e1206'], { rim: false });
+    for (const [x, y, c] of [[20, 9.6, 3], [21.2, 10.4, 4], [22.4, 9.4, 3], [23.2, 10.8, 2], [21, 8.8, 2]]) PF.px(p, x, y, S[c]);   // sand pouring out
+  }
+  // the near arm: swinging as it waddles, flung back when it blows
+  if (walk) PF.capsule(p, 15, 14.4 + b, 17 + sw * 0.5, 18 + b, 1.3, 1.1, S.slice(1, 4));
+  else PF.capsule(p, 14, 14.4, 10.5, 17.6, 1.3, 1.1, S.slice(1, 4));
+  // grains trickling off it
+  for (const [x, y] of [[5, 21], [18, 20.5], [9, 24]]) PF.px(p, x + (f % 2), y, S[2]);
+  return PF.outline(p, { color: '#140a04' });
+}
 function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
   const p = PF.create(v ? 18 : 13, v ? 20 : 14);
   const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
@@ -4145,6 +4195,9 @@ const SPRITES = {
   kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
+  blower: { n: 4, make: f => mkBlower(f) },
+  blowerTell: { n: 1, make: () => mkBlower(0, 'tell') },
+  blowerBlow: { n: 1, make: () => mkBlower(0, 'blow') },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
   boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },

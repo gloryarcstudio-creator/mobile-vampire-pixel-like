@@ -2285,6 +2285,34 @@ const META = {
     huntT.off.soon === 100 && huntT.off.gap === 100 && huntT.off.trophies === 0 && huntT.off.kills.every(v => v === 0) && huntT.off.fx === '00000000'
       && huntT.on.soon === 70 && huntT.on.gap === 70 && huntT.on.trophies === 8 && huntT.on.kills.join() === '0.06,0.12,0.18,0.24,0.3,0.36,0.36,0.36'
       && huntT.on.ev === 'trophy,trophy,trophy,trophy,trophy,trophy,trophyfull,trophyfull' && huntT.on.fx === '11111111' && huntT.icon && huntT.fang > 4, JSON.stringify(huntT));
+  // Ветродуй (Поющие пески): ready, he fills his cheeks 0.9 s with the wedge aimed at the hero, then blows 1.1 s: a hero
+  // standing in it is pushed away (out past its end) and stung once; one who stepped aside out of the wedge is neither;
+  // a second blower waits out the first one's pause; the poses have sprites (own states)
+  const blowT = await game(() => {
+    const S = window.__sr, run = mode => {
+      const g = createGame(5, { map: 'dunes' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4;
+      const e = S.spawnEnemy(g, 'blower', h.x + 60, h.y); e.blowCd = 0; e.speed = 0;
+      const two = mode === 'two' ? S.spawnEnemy(g, 'blower', h.x - 60, h.y) : null; if (two) { two.blowCd = 0; two.speed = 0; }
+      const ev = [], x0 = h.x, y0 = h.y; let ang = null, look = [];
+      for (let i = 0; i < 60 * 4.3; i++) {
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        for (const k of g.events) if (/^blow/.test(k)) ev.push(k + '@' + (g.t - 1 / 60).toFixed(2));
+        if (g.events.includes('blowtell') && ang === null) { ang = +e.blowA.toFixed(2); look.push(e.spr); }
+        if (g.events.includes('blow')) { look.push(e.spr); if (mode === 'aside') h.y += 45; }
+        g.events.length = 0;
+      }
+      return { ev: ev.join(), ang, look: look.join(), pushed: Math.round(x0 - h.x), dy: Math.round(h.y - y0), lost: +(1e4 - h.hp).toFixed(1), hits: g.blowHits, blows: g.blows, by: Math.round(g.blownBy) };
+    };
+    return { plain: run('plain'), aside: run('aside'), two: run('two'),
+      sprites: [S.renderer.spriteSize('blower').h, S.renderer.spriteSize('blowerTell').h, S.renderer.spriteSize('blowerBlow').h].join() };
+  });
+  check('Ветродуй: надувает щёки, дует по клину и относит героя прочь, жалит раз; ушедшего вбок не трогает; второй ждёт паузу',
+    blowT.plain.ev === 'blowtell@0.00,blow@0.90,blowhit@0.92' && Math.abs(blowT.plain.ang - 3.14) < 0.05 && blowT.plain.look === 'blowerTell,blowerBlow'
+      && blowT.plain.pushed >= 28 && blowT.plain.pushed <= 45 && blowT.plain.dy === 0 && blowT.plain.hits === 1 && blowT.plain.lost >= 3 && blowT.plain.lost <= 4.5
+      && blowT.aside.pushed === 0 && blowT.aside.hits === 0 && blowT.aside.lost === 0 && blowT.aside.blows === 1
+      && /^blowtell@0\.00,blow@0\.90,blowhit@0\.92,blowtell@3\.0\d,blow@3\.9\d,blowhit@3\.9\d$/.test(blowT.two.ev) && blowT.sprites === '25,25,25', JSON.stringify(blowT));
   // Кварцевый звонарь (mines): he raises his fork (his own look) for 0.9 s, strikes it, and a ring runs out from his feet;
   // a hero 50 off who stands outside its openings is struck once for 7; one who steps onto a lane lets it by; a dash
   // carries him through; a second ringer near him waits out the first one's pause before he rings

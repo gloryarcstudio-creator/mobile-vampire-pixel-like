@@ -65,6 +65,7 @@ function createGame(seed, opts = {}) {
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
+    lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,   // Ветродуй: when one last blew, blasts, blasts that caught the hero, how far they pushed him, when last
     flailHits: 0,                      // Цепной кистень: blows its balls struck
     vineLatches: 0, vineSips: 0, vineHealed: 0,   // Жадная лоза: foes its shoots caught, sips they drank, health they gave back
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
@@ -835,6 +836,8 @@ function enemySystem(s, dt) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
     } else if (def.ring) {
       [vx, vy] = ringerAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.blow) {
+      [vx, vy] = blowerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -2156,6 +2159,44 @@ function ringerAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Ветродуй: keeps his distance; ready, he plants his feet and fills his cheeks (the wedge shows on the sand), then blows:
+// a hero in the wedge (not dashing) is pushed away from his mouth, hardest close by, and stung once a blast
+function blowerAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].blow, h = s.hero;
+  if (e.blowCd === undefined) e.blowCd = K.first;
+  if (e.state === 'tell') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = 'blow'; e.stateT = K.blow; e.spr = 'blowerBlow'; e.blowHit = false;
+    s.blows++; s.events.push('blow');
+    return [0, 0];
+  }
+  if (e.state === 'blow') {
+    const fx = h.x - e.x, fy = h.y - e.y, fd = Math.hypot(fx, fy) || 1;
+    let da = Math.atan2(fy, fx) - e.blowA; da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (fd <= K.len && Math.abs(da) <= K.arc && !(h.dashT > 0)) {
+      const k = K.push * (1 - 0.5 * fd / K.len) * dt;   // strongest close to his mouth
+      h.x += fx / fd * k; h.y += fy / fd * k; s.blownBy += k; s.blownAt = s.t;
+      if (!e.blowHit && h.iframes <= 0) {
+        e.blowHit = true; s.blowHits++;
+        hurtHero(s, e.dmg * K.sting, e.type, e.x, e.y);
+        s.events.push('blowhit');
+      }
+    }
+    if ((e.stateT -= dt) <= 0) { e.state = 'rest'; e.stateT = K.rest; e.spr = null; }
+    return [0, 0];
+  }
+  if (e.state === 'rest') { if ((e.stateT -= dt) <= 0) { e.state = null; e.blowCd = K.every * (0.85 + (e.id % 4) * 0.1); } return [0, 0]; }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < K.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.blowCd -= dt) <= 0 && d < K.range && seen && !(s.t - s.lastBlow < K.gap)) {
+    e.state = 'tell'; e.spr = 'blowerTell'; e.stateT = K.tell; e.blowA = Math.atan2(dy, dx); e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastBlow = s.t;
+    s.events.push('blowtell');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
 // is direction `a` (from the ring's centre) inside one of its openings?
 function ringGap(z, a) {
   const step = Math.PI * 2 / z.n;
@@ -2687,7 +2728,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { ringer: '#9a72e8', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -3418,7 +3459,7 @@ function runeLures(s) {
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -4676,7 +4717,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];

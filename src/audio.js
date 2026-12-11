@@ -494,6 +494,10 @@ function createAudio() {
     // Кикимора: a wet slurp as she gathers the mire, a heavy whoosh as she flings it, a splat where it lands (a thud if it struck)
     // Кварцевый звонарь: the fork lifted hums up; struck, it rings out like glass; the ring catching the hero clangs sour,
     // and letting it by through an opening is a soft bright chime
+    // Ветродуй: a long rising breath in through pursed lips, then the blast of sand roars out; the grit stings in a rattle
+    blowtell: [500, () => { roar(0.9, 0.045, 0.95); tone(170, 430, 0.85, 'triangle', 0.008); }],
+    blow:     [400, () => { roar(1.1, 0.09, 0.08); tone(110, 55, 0.5, 'sine', 0.03); }],
+    blowhit:  [250, () => { [0, 0.035, 0.07, 0.1].forEach((d, i) => tone(2600 - i * 250, 1400, 0.04, 'square', 0.011, d)); }],
     ringtell: [500, () => { tone(880, 1320, 0.8, 'sine', 0.012); tone(1760, 2640, 0.75, 'sine', 0.006, 0.05); }],
     ringwave: [400, () => { tone(1568, 1568, 1.2, 'sine', 0.03); tone(2349, 2349, 0.9, 'sine', 0.016, 0.01); tone(3136, 3100, 0.6, 'triangle', 0.008, 0.02); tone(392, 380, 0.5, 'triangle', 0.02); }],
     ringhit:  [300, () => { tone(1480, 1400, 0.3, 'square', 0.014); tone(1570, 1500, 0.3, 'square', 0.012); tone(160, 70, 0.22, 'sine', 0.05); }],

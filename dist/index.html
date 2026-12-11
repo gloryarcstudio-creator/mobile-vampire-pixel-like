@@ -1504,6 +1504,13 @@ const ENEMIES = {
   // takes `dmg` every `tick` s. Then `rest` s of silence. Far behind (`far` × the view) it sinks away; `max` at once
   face:     { name: 'Поющий лик',       sprite: 'face',     hp: 80,  speed: 0,  dmg: 0,  r: 9,  xp: 6, from: 200, weight: 1.1,
               song: { ahead: 150, cone: 0.9, near: 80, wake: 1.1, len: 78, w: 0.24, turn: 1.5, sweep: 4.2, tick: 0.25, dmg: 12, rest: 6, max: 2, far: 1.1 } },
+  // Ветродуй (Поющие пески): keeps `keep` from the hero. Ready (`first`, then about every `every` s) with the hero within
+  // `range` and on screen, and `gap` s after any other one blew, he plants his feet and fills his cheeks (`tell` s; a pale
+  // wedge on the sand shows the way he will blow), then blows sand along it for `blow` s: `len` long, `arc` rad to each side.
+  // A hero in it is pushed away from him at up to `push` (half that at the far end; he can still walk out sideways; a dash
+  // goes through) and the grit stings him once a blast, `sting` times his bite. Then `rest` s
+  blower:   { name: 'Ветродуй',         sprite: 'blower',   hp: 30,  speed: 22, dmg: 6,  r: 6,  xp: 5, from: 230, weight: 1.2,
+              blow: { keep: 62, range: 88, first: 3, every: 8, gap: 3, tell: 0.9, blow: 1.1, len: 95, arc: 0.34, push: 80, sting: 0.6, rest: 0.6 } },
   scorpion: { name: 'Барханный скорпион', sprite: 'scorpion', hp: 44, speed: 21, dmg: 9,  r: 6,  xp: 5, from: 190, weight: 3,
               sting: { near: 20, reach: 30, lead: 0.8, lunge: 0.15, stop: 6, r: 8, windup: 0.6, rest: 0.45, every: 3, first: 0.8, mul: 1.8 } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
@@ -1586,6 +1593,7 @@ const LORE = {
   sandling: 'Маленький смерч с глазами-угольками. Крутится на острие, петляет и бросается под ноги стаями. Хрупкий.',
   face: 'Голова забытого колосса, засыпанная по подбородок. Таких по пескам много, но у этой на лбу золотой знак. Подойдёшь, и она открывает глаза и поёт: песня идёт по кругу, как луч маяка, и режет всё на своём пути. Пока лик молчит, его можно разбить.',
   vulture: 'Лысый гриф с крыльями шире всадника. Кружит высоко над головой, и стрелы его не достают: видна только тень на песке. Зависнув, высматривает, куда ты идёшь, а на песке ложится его путь. Потом падает камнем вдоль него и снова набирает высоту. Пока пикирует, он низко, и его можно сбить.',
+  blower: 'Пустынный дух из красной глины, приземистый и пузатый, в обрывках выцветшего кушака. Близко не подходит: держится поодаль, а потом упирается ногами, набирает полные щёки и дует. Песок летит клином, сбивает с ног и сечёт лицо. Кто попал в порыв, того относит прочь, иной раз прямо в толпу. Уйди вбок, пока он надувается, или проскочи порыв рывком.',
   scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
@@ -1652,9 +1660,9 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
-    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face'], from: { wraith: 160, troll: 250 },
+    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower'], from: { wraith: 160, troll: 250 },
     swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', prints: ['#86622f', '#d9b67e'], ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
@@ -1811,6 +1819,7 @@ const TIPS = {
   rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
   face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
+  blower: { run: true, text: 'Ветродуй надувает щёки: светлый клин на песке показывает, куда он дунет. Уйди из клина вбок, иначе порыв отнесёт тебя прочь' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
@@ -5185,6 +5194,56 @@ function mkRinger(f, tell) {
   }
   return PF.outline(p, { color: '#07060c' });
 }
+// Ветродуй: a squat pot-bellied spirit of packed red clay in the rags of a faded sash, amber slit eyes, round cheeks. Walking it
+// waddles on stubby legs; `tell` braces its feet, arms flung back, cheeks blown up huge and lips pursed; `blow` empties them
+// through a round mouth, sand pouring out of it
+const BLOWER_SAND = ['#2a140c', '#542816', '#84402a', '#b0623e', '#dc9468'];   // red desert clay, darker than the dunes it walks
+function mkBlower(f, pose) {
+  const p = PF.create(24, 25), S = BLOWER_SAND, SASH = ['#14303a', '#1e5a66', '#2f8c92', '#5ac4bc'];
+  const tell = pose === 'tell', blow = pose === 'blow', walk = !pose;
+  const ph = f / 4 * Math.PI * 2, sw = walk ? Math.sin(ph) * 1.4 : 0, b = walk ? (f % 2 ? 1 : 0) : 0;
+  const puff = tell ? 1.5 : blow ? 0.35 : 0;
+  // stubby legs, braced wide when it blows
+  const lx = tell || blow ? 6.5 : 8.5 + sw, rx = tell || blow ? 15 : 13.5 - sw;
+  PF.ellipse(p, lx, 22.6, 2.4, 1.7, S.slice(0, 3)); PF.ellipse(p, rx, 22.6, 2.5, 1.7, S.slice(0, 4));
+  // the back arm
+  if (walk) PF.capsule(p, 6, 14 + b, 4.5 - sw * 0.5, 18 + b, 1.3, 1.1, S.slice(0, 3));
+  else PF.capsule(p, 6, 13, 2.6, 15.5, 1.3, 1.1, S.slice(0, 3));
+  // the pot belly, a little rounder when filled with air; cracks in the packed sand
+  PF.ellipse(p, 11, 15.8 + b, 7 + puff * 0.6, 6.2 + puff * 0.4, S.slice(0, 4), { bias: 0.55 });
+  PF.line(p, 8, 18 + b, 9.5, 19.5 + b, S[0]); PF.px(p, 13, 17.5 + b, S[1]); PF.px(p, 12, 20.4 + b, S[1]);
+  // a faded sash, its ends fluttering behind
+  PF.poly(p, [[4.4, 13.4 + b], [17.8, 12.6 + b], [17.9, 14.8 + b], [4.3, 15.8 + b]], SASH, { vShade: 0.5 });
+  PF.poly(p, [[5, 14.4 + b], [1.6 - sw * 0.4, 17.6 + b], [3.2, 18.4 + b], [6, 15.6 + b]], SASH.slice(0, 3));
+  // the head, sunk into the shoulders, and a swirl of sand streaming off its crown
+  PF.ellipse(p, 11.4, 7.4 + b, 5.4, 4.9, S.slice(0, 5), { bias: 0.5 });
+  for (const [x, y, c] of [[7, 3.2, 3], [5.6, 3.6, 2], [4.6, 4.6, 2], [4.4, 5.8, 1], [5.6, 2.4, 3], [4, 2.8, 2], [2.8, 3.6, 1]]) PF.px(p, x - (f % 2) * 0.6, y + b, S[c]);
+  // a dark brow over sunken eyes
+  PF.line(p, 11.6, 5 + b, 16.6, 5.2 + b, S[1]);
+  if (tell || blow) { PF.line(p, 12.2, 6.4, 13.6, 6.8, '#1e1206'); PF.line(p, 14.8, 6.8, 16.2, 6.4, '#1e1206'); }   // squeezed shut
+  else {
+    PF.px(p, 12.4, 6.4 + b, '#1e1206'); PF.px(p, 13.4, 6.4 + b, '#ffcf4a'); PF.px(p, 15.2, 6.4 + b, '#1e1206'); PF.px(p, 16.2, 6.4 + b, '#ffcf4a');
+  }
+  // the cheeks: round, and blown up huge before it blows
+  const cr = 1.6 + puff * 1.7;
+  if (tell) PF.ellipse(p, 9, 9.6, cr * 0.75, cr * 0.75, S.slice(1, 5), { bias: 0.3 });
+  PF.ellipse(p, 15 + puff * 0.9, 9.4 + b, cr, cr * 0.9, S.slice(1, 5), { bias: 0.3 });
+  PF.px(p, 14.4 + puff * 0.4, 8.6 + b - puff, S[4]);
+  if (tell) { PF.px(p, 15.6, 8, S[4]); PF.line(p, 14, 12.6, 17.4, 12.4, S[0]); }   // stretched tight, a shadow under it
+  // the mouth: a little slit, pursed lips, or a round hole pouring sand
+  if (walk) PF.line(p, 15.6, 11 + b, 17, 10.6 + b, S[0]);
+  else if (tell) { PF.ellipse(p, 18.6, 9.8, 1.1, 1, ['#5a2a1a', '#8a4a30'], { rim: false }); PF.px(p, 18.8, 9.8, '#1e1206'); }
+  else {
+    PF.ellipse(p, 17.4, 10, 1.9, 1.9, S.slice(0, 3), { rim: false }); PF.ellipse(p, 17.7, 10, 1.1, 1.2, ['#120a04', '#1e1206'], { rim: false });
+    for (const [x, y, c] of [[20, 9.6, 3], [21.2, 10.4, 4], [22.4, 9.4, 3], [23.2, 10.8, 2], [21, 8.8, 2]]) PF.px(p, x, y, S[c]);   // sand pouring out
+  }
+  // the near arm: swinging as it waddles, flung back when it blows
+  if (walk) PF.capsule(p, 15, 14.4 + b, 17 + sw * 0.5, 18 + b, 1.3, 1.1, S.slice(1, 4));
+  else PF.capsule(p, 14, 14.4, 10.5, 17.6, 1.3, 1.1, S.slice(1, 4));
+  // grains trickling off it
+  for (const [x, y] of [[5, 21], [18, 20.5], [9, 24]]) PF.px(p, x + (f % 2), y, S[2]);
+  return PF.outline(p, { color: '#140a04' });
+}
 function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
   const p = PF.create(v ? 18 : 13, v ? 20 : 14);
   const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
@@ -6244,6 +6303,9 @@ const SPRITES = {
   kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
+  blower: { n: 4, make: f => mkBlower(f) },
+  blowerTell: { n: 1, make: () => mkBlower(0, 'tell') },
+  blowerBlow: { n: 1, make: () => mkBlower(0, 'blow') },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
   boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },
@@ -6481,6 +6543,7 @@ function createGame(seed, opts = {}) {
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
+    lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,   // Ветродуй: when one last blew, blasts, blasts that caught the hero, how far they pushed him, when last
     flailHits: 0,                      // Цепной кистень: blows its balls struck
     vineLatches: 0, vineSips: 0, vineHealed: 0,   // Жадная лоза: foes its shoots caught, sips they drank, health they gave back
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
@@ -7251,6 +7314,8 @@ function enemySystem(s, dt) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
     } else if (def.ring) {
       [vx, vy] = ringerAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.blow) {
+      [vx, vy] = blowerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -8572,6 +8637,44 @@ function ringerAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Ветродуй: keeps his distance; ready, he plants his feet and fills his cheeks (the wedge shows on the sand), then blows:
+// a hero in the wedge (not dashing) is pushed away from his mouth, hardest close by, and stung once a blast
+function blowerAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].blow, h = s.hero;
+  if (e.blowCd === undefined) e.blowCd = K.first;
+  if (e.state === 'tell') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = 'blow'; e.stateT = K.blow; e.spr = 'blowerBlow'; e.blowHit = false;
+    s.blows++; s.events.push('blow');
+    return [0, 0];
+  }
+  if (e.state === 'blow') {
+    const fx = h.x - e.x, fy = h.y - e.y, fd = Math.hypot(fx, fy) || 1;
+    let da = Math.atan2(fy, fx) - e.blowA; da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (fd <= K.len && Math.abs(da) <= K.arc && !(h.dashT > 0)) {
+      const k = K.push * (1 - 0.5 * fd / K.len) * dt;   // strongest close to his mouth
+      h.x += fx / fd * k; h.y += fy / fd * k; s.blownBy += k; s.blownAt = s.t;
+      if (!e.blowHit && h.iframes <= 0) {
+        e.blowHit = true; s.blowHits++;
+        hurtHero(s, e.dmg * K.sting, e.type, e.x, e.y);
+        s.events.push('blowhit');
+      }
+    }
+    if ((e.stateT -= dt) <= 0) { e.state = 'rest'; e.stateT = K.rest; e.spr = null; }
+    return [0, 0];
+  }
+  if (e.state === 'rest') { if ((e.stateT -= dt) <= 0) { e.state = null; e.blowCd = K.every * (0.85 + (e.id % 4) * 0.1); } return [0, 0]; }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < K.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.blowCd -= dt) <= 0 && d < K.range && seen && !(s.t - s.lastBlow < K.gap)) {
+    e.state = 'tell'; e.spr = 'blowerTell'; e.stateT = K.tell; e.blowA = Math.atan2(dy, dx); e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastBlow = s.t;
+    s.events.push('blowtell');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
 // is direction `a` (from the ring's centre) inside one of its openings?
 function ringGap(z, a) {
   const step = Math.PI * 2 / z.n;
@@ -9103,7 +9206,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { ringer: '#9a72e8', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -9834,7 +9937,7 @@ function runeLures(s) {
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -11092,7 +11195,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
@@ -11435,7 +11538,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -12371,6 +12474,55 @@ function createRenderer(canvas) {
       }
     }
     l.globalAlpha = 1;
+  }
+  // Ветродуй: while he fills his cheeks a pale wedge shows on the sand where he will blow (dotted edges, chevrons creeping
+  // out along it, grains drawn in to his mouth); then the sand streams out along it, thinning towards its far end
+  function drawBlasts(s, X, Y) {
+    for (const e of s.enemies) {
+      if (e.dead || (e.state !== 'tell' && e.state !== 'blow') || e.blowA === undefined || !ENEMIES[e.type].blow) continue;
+      const K = ENEMIES[e.type].blow, cx = X(e.x), cy = Y(e.y), L = K.len * PPU, a0 = e.blowA, tell = e.state === 'tell';
+      if (cx < -L - 20 || cy < -L - 20 || cx > W + L + 20 || cy > H + L + 20) continue;
+      const q = tell ? 1 - e.stateT / K.tell : e.stateT / K.blow, ux = Math.cos(a0), uy = Math.sin(a0);
+      l.globalAlpha = tell ? 0.06 + 0.14 * q : 0.04 + 0.1 * q;
+      l.fillStyle = '#fff6dc';
+      l.beginPath(); l.moveTo(cx, cy); l.arc(cx, cy, L, a0 - K.arc, a0 + K.arc); l.closePath(); l.fill();
+      l.globalAlpha = tell ? 0.3 + 0.55 * q : 0.6 * q;
+      l.fillStyle = '#fff3d0';
+      for (const sd of [-1, 1]) { const ex = Math.cos(a0 + sd * K.arc), ey = Math.sin(a0 + sd * K.arc); for (let d = 9; d < L; d += 5) l.fillRect(Math.round(cx + ex * d), Math.round(cy + ey * d), 1, 1); }
+      for (let an = -K.arc; an <= K.arc; an += 4 / L) l.fillRect(Math.round(cx + Math.cos(a0 + an) * L), Math.round(cy + Math.sin(a0 + an) * L), 1, 1);
+      if (tell) {
+        l.strokeStyle = '#fff3d0'; l.lineWidth = 1;
+        for (let k = 0; k < 3; k++) {   // chevrons creeping out the way it will blow
+          const d = 12 + ((s.t * 1.2 + k / 3) % 1) * (L - 18), w = 2 + d * Math.tan(K.arc) * 0.25;
+          l.globalAlpha = (0.25 + 0.55 * q) * Math.sin(Math.PI * ((s.t * 1.2 + k / 3) % 1));
+          l.beginPath(); l.moveTo(cx + ux * (d - 3) - uy * w, cy + uy * (d - 3) + ux * w); l.lineTo(cx + ux * d, cy + uy * d); l.lineTo(cx + ux * (d - 3) + uy * w, cy + uy * (d - 3) - ux * w); l.stroke();
+        }
+        const mx = cx + (e.cdx < 0 ? -7 : 7), my = cy - 3;   // grains sucked in to its mouth
+        for (let i = 0; i < 8; i++) {
+          const u = (s.t * 2.2 + i / 8) % 1, an = i * 2.4 + e.id, r = 16 * (1 - u) + 1;
+          l.globalAlpha = 0.9 * u; l.fillStyle = i % 2 ? '#fff0c8' : '#c89a5a';
+          l.fillRect(Math.round(mx + Math.cos(an) * r), Math.round(my + Math.sin(an) * r * 0.8), 1, 1);
+        }
+      } else {
+        l.strokeStyle = '#ffffff'; l.lineWidth = 1;
+        for (let k = 0; k < 4; k++) {   // gusts: arcs of wind rushing out along the wedge
+          const u = (s.t * 2.4 + k / 4) % 1, r = 8 + u * (L - 8), sp = K.arc * (0.35 + 0.3 * hash(k, Math.floor(s.t * 2.4 + k / 4)));
+          l.globalAlpha = Math.min(1, q * 4) * 0.55 * (1 - u);
+          l.beginPath(); l.arc(cx, cy, r, a0 - sp + (hash(k, 3) - 0.5) * K.arc * 0.6, a0 + sp + (hash(k, 3) - 0.5) * K.arc * 0.6); l.stroke();
+        }
+      }
+      if (!tell) for (let i = 0; i < 80; i++) {   // the blast: grains flying out along the wedge
+        const u = (s.t * 2.6 + hash(i, e.id % 97)) % 1, an = a0 + (hash(i, 7) - 0.5) * 2 * K.arc * 0.95;
+        const d = 7 + u * (L - 7);
+        l.globalAlpha = Math.min(1, q * 4) * (1 - u * 0.6);
+        const gx = cx + Math.cos(an) * d, gy = cy + Math.sin(an) * d - 4 * (1 - u);
+        l.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#fff2c8' : '#6a4424';
+        if (i % 4 === 0) {   // a streak: a grain smeared along its flight
+          l.beginPath(); l.moveTo(gx, gy); l.lineTo(gx - Math.cos(an) * 7, gy - Math.sin(an) * 7); l.strokeStyle = l.fillStyle; l.lineWidth = 1; l.stroke();
+        } else l.fillRect(Math.round(gx), Math.round(gy), i % 2 ? 2 : 1, 1);
+      }
+      l.globalAlpha = 1;
+    }
   }
   function drawRings(s, X, Y) {
     for (const e of s.enemies) {
@@ -14128,7 +14280,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -14712,6 +14864,7 @@ function createRenderer(canvas) {
     // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
     drawRings(s, X, Y);
+    drawBlasts(s, X, Y);
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
@@ -16103,6 +16256,10 @@ function createAudio() {
     // Кикимора: a wet slurp as she gathers the mire, a heavy whoosh as she flings it, a splat where it lands (a thud if it struck)
     // Кварцевый звонарь: the fork lifted hums up; struck, it rings out like glass; the ring catching the hero clangs sour,
     // and letting it by through an opening is a soft bright chime
+    // Ветродуй: a long rising breath in through pursed lips, then the blast of sand roars out; the grit stings in a rattle
+    blowtell: [500, () => { roar(0.9, 0.045, 0.95); tone(170, 430, 0.85, 'triangle', 0.008); }],
+    blow:     [400, () => { roar(1.1, 0.09, 0.08); tone(110, 55, 0.5, 'sine', 0.03); }],
+    blowhit:  [250, () => { [0, 0.035, 0.07, 0.1].forEach((d, i) => tone(2600 - i * 250, 1400, 0.04, 'square', 0.011, d)); }],
     ringtell: [500, () => { tone(880, 1320, 0.8, 'sine', 0.012); tone(1760, 2640, 0.75, 'sine', 0.006, 0.05); }],
     ringwave: [400, () => { tone(1568, 1568, 1.2, 'sine', 0.03); tone(2349, 2349, 0.9, 'sine', 0.016, 0.01); tone(3136, 3100, 0.6, 'triangle', 0.008, 0.02); tone(392, 380, 0.5, 'triangle', 0.02); }],
     ringhit:  [300, () => { tone(1480, 1400, 0.3, 'square', 0.014); tone(1570, 1500, 0.3, 'square', 0.012); tone(160, 70, 0.22, 'sine', 0.05); }],
@@ -17393,6 +17550,7 @@ function showBeast(id, back) {
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
     ...(d.ring ? [['Кольцо', `бьёт на ${d.ring.hurt}, в нём ${d.ring.gaps} просвета`]] : []),
+    ...(d.blow ? [['Порыв', `клин на ${d.blow.len} шагов, песок сечёт на ${Math.round(d.dmg * d.blow.sting)}`]] : []),
     ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
@@ -18202,6 +18360,7 @@ const HURT_TIP = {
   face: 'Песня лика идёт по кругу: уйди за круг или туда, где она уже прошла',
   vulture: 'Гриф пикирует по полосе на песке: сойди с неё, пока он не упал',
   scorpion: 'Скорпион жалит туда, куда ты идёшь: сверни, когда загорелся круг',
+  blower: 'Ветродуй дует по светлому клину на песке: пока он надувает щёки, уйди из клина вбок или проскочи порыв рывком',
   dusklord: 'Владыка замирает перед броском напролом: отойди вбок с его пути',
 };
 const hurtTip = k => HURT_TIP[k] || (!ENEMIES[k] ? ''
@@ -18766,7 +18925,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -18969,6 +19128,7 @@ function handleEvents() {
     else if (ev === 'muckup') wantTip('kikimora', 0.2);
     else if (ev === 'ringtell') wantTip('ringer', 0.1);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
+    else if (ev === 'blowtell') wantTip('blower', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'sentrylit') wantTip('sentry', 0.1);
     else if (ev === 'crawlcut') wantTip('crawler', 0.1);

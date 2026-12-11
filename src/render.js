@@ -90,7 +90,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -1026,6 +1026,55 @@ function createRenderer(canvas) {
       }
     }
     l.globalAlpha = 1;
+  }
+  // Ветродуй: while he fills his cheeks a pale wedge shows on the sand where he will blow (dotted edges, chevrons creeping
+  // out along it, grains drawn in to his mouth); then the sand streams out along it, thinning towards its far end
+  function drawBlasts(s, X, Y) {
+    for (const e of s.enemies) {
+      if (e.dead || (e.state !== 'tell' && e.state !== 'blow') || e.blowA === undefined || !ENEMIES[e.type].blow) continue;
+      const K = ENEMIES[e.type].blow, cx = X(e.x), cy = Y(e.y), L = K.len * PPU, a0 = e.blowA, tell = e.state === 'tell';
+      if (cx < -L - 20 || cy < -L - 20 || cx > W + L + 20 || cy > H + L + 20) continue;
+      const q = tell ? 1 - e.stateT / K.tell : e.stateT / K.blow, ux = Math.cos(a0), uy = Math.sin(a0);
+      l.globalAlpha = tell ? 0.06 + 0.14 * q : 0.04 + 0.1 * q;
+      l.fillStyle = '#fff6dc';
+      l.beginPath(); l.moveTo(cx, cy); l.arc(cx, cy, L, a0 - K.arc, a0 + K.arc); l.closePath(); l.fill();
+      l.globalAlpha = tell ? 0.3 + 0.55 * q : 0.6 * q;
+      l.fillStyle = '#fff3d0';
+      for (const sd of [-1, 1]) { const ex = Math.cos(a0 + sd * K.arc), ey = Math.sin(a0 + sd * K.arc); for (let d = 9; d < L; d += 5) l.fillRect(Math.round(cx + ex * d), Math.round(cy + ey * d), 1, 1); }
+      for (let an = -K.arc; an <= K.arc; an += 4 / L) l.fillRect(Math.round(cx + Math.cos(a0 + an) * L), Math.round(cy + Math.sin(a0 + an) * L), 1, 1);
+      if (tell) {
+        l.strokeStyle = '#fff3d0'; l.lineWidth = 1;
+        for (let k = 0; k < 3; k++) {   // chevrons creeping out the way it will blow
+          const d = 12 + ((s.t * 1.2 + k / 3) % 1) * (L - 18), w = 2 + d * Math.tan(K.arc) * 0.25;
+          l.globalAlpha = (0.25 + 0.55 * q) * Math.sin(Math.PI * ((s.t * 1.2 + k / 3) % 1));
+          l.beginPath(); l.moveTo(cx + ux * (d - 3) - uy * w, cy + uy * (d - 3) + ux * w); l.lineTo(cx + ux * d, cy + uy * d); l.lineTo(cx + ux * (d - 3) + uy * w, cy + uy * (d - 3) - ux * w); l.stroke();
+        }
+        const mx = cx + (e.cdx < 0 ? -7 : 7), my = cy - 3;   // grains sucked in to its mouth
+        for (let i = 0; i < 8; i++) {
+          const u = (s.t * 2.2 + i / 8) % 1, an = i * 2.4 + e.id, r = 16 * (1 - u) + 1;
+          l.globalAlpha = 0.9 * u; l.fillStyle = i % 2 ? '#fff0c8' : '#c89a5a';
+          l.fillRect(Math.round(mx + Math.cos(an) * r), Math.round(my + Math.sin(an) * r * 0.8), 1, 1);
+        }
+      } else {
+        l.strokeStyle = '#ffffff'; l.lineWidth = 1;
+        for (let k = 0; k < 4; k++) {   // gusts: arcs of wind rushing out along the wedge
+          const u = (s.t * 2.4 + k / 4) % 1, r = 8 + u * (L - 8), sp = K.arc * (0.35 + 0.3 * hash(k, Math.floor(s.t * 2.4 + k / 4)));
+          l.globalAlpha = Math.min(1, q * 4) * 0.55 * (1 - u);
+          l.beginPath(); l.arc(cx, cy, r, a0 - sp + (hash(k, 3) - 0.5) * K.arc * 0.6, a0 + sp + (hash(k, 3) - 0.5) * K.arc * 0.6); l.stroke();
+        }
+      }
+      if (!tell) for (let i = 0; i < 80; i++) {   // the blast: grains flying out along the wedge
+        const u = (s.t * 2.6 + hash(i, e.id % 97)) % 1, an = a0 + (hash(i, 7) - 0.5) * 2 * K.arc * 0.95;
+        const d = 7 + u * (L - 7);
+        l.globalAlpha = Math.min(1, q * 4) * (1 - u * 0.6);
+        const gx = cx + Math.cos(an) * d, gy = cy + Math.sin(an) * d - 4 * (1 - u);
+        l.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#fff2c8' : '#6a4424';
+        if (i % 4 === 0) {   // a streak: a grain smeared along its flight
+          l.beginPath(); l.moveTo(gx, gy); l.lineTo(gx - Math.cos(an) * 7, gy - Math.sin(an) * 7); l.strokeStyle = l.fillStyle; l.lineWidth = 1; l.stroke();
+        } else l.fillRect(Math.round(gx), Math.round(gy), i % 2 ? 2 : 1, 1);
+      }
+      l.globalAlpha = 1;
+    }
   }
   function drawRings(s, X, Y) {
     for (const e of s.enemies) {
@@ -2783,7 +2832,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : 0;   // rising up before the blow
       const afr = d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -3367,6 +3416,7 @@ function createRenderer(canvas) {
     // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
     drawRings(s, X, Y);
+    drawBlasts(s, X, Y);
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
