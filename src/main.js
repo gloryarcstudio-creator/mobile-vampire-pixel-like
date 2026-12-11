@@ -1760,6 +1760,8 @@ function heroStats() {
     ...(st.flailLen ? [['iChainWrath', 'Цепь', '+' + st.flailLen, st.flailLen]] : []),
     ...(st.vineSip ? [['iVine', 'Глоток лозы', '+' + Math.round(st.vineSip * 100) + '%', st.vineSip]] : []),
     ...(st.vineJump ? [['iGorge', 'Перескок лозы', 'да', st.vineJump]] : []),
+    ...(st.discEdge ? [['iDisc', 'Отскок диска', '+' + Math.round(st.discEdge * 100) + '%', st.discEdge]] : []),
+    ...(st.discLife ? [['iPearlDisc', 'Полёт диска', '+' + String(st.discLife).replace('.', ',') + ' с', st.discLife]] : []),
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...((g.omens || []).includes('hunt') ? [['iOmenHunt', 'Трофеи', `${Math.min(g.trophies || 0, CONFIG.omen.hunt.cap)} из ${CONFIG.omen.hunt.cap}`, g.trophies || 0]] : []),

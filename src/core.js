@@ -3462,11 +3462,11 @@ function weaponSystem(s, dt) {
         const t = nearestEnemies(s, 1)[0];
         if (!t) { w.cd = 0.1; break; }
         w.cd = ws.cd * st.cd;
-        const base = Math.atan2(t.y - h.y, t.x - h.x), life = ws.life * st.dur;
+        const base = Math.atan2(t.y - h.y, t.x - h.x), life = (ws.life + st.discLife) * st.dur;   // Скоморох's fly longer
         for (let i = 0; i < ws.count; i++) {
           const a = base + (i - (ws.count - 1) / 2) * DISC.fan;
           s.projectiles.push({ kind: 'disc', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, sp0: ws.speed,
-            dmg: ws.dmg, pierce: 1e9, r: DISC.r * ws.size * st.area, life, maxLife: life, rot: 0, spin: 14 * (i % 2 ? -1 : 1), hitT: new Map(), kb: 30,
+            dmg: ws.dmg, dmg0: ws.dmg, edge: st.discEdge, pierce: 1e9, r: DISC.r * ws.size * st.area, life, maxLife: life, rot: 0, spin: 14 * (i % 2 ? -1 : 1), hitT: new Map(), kb: 30,
             glances: 0, flash: 0, mirror: ws.mirror || 0, pearl: !!ws.mirror, big: ws.size > 1.2 });
           s.discThrows++;
         }
@@ -3917,6 +3917,7 @@ function discStep(s, p, dt) {
   else if (p.y < h.y - top && p.vy < 0) { p.vy = -p.vy; side = 2; }
   if (side) {
     p.glances++; s.discGlances++; p.flash = 0.15;
+    if (p.edge > 0) p.dmg = (p.dmg0 ?? p.dmg) * (1 + p.edge * p.glances);   // Скоморох: each glance adds to the throw
     const sp = Math.hypot(p.vx, p.vy), want = Math.min(p.sp0 * DISC.rampMax, sp + p.sp0 * DISC.ramp);
     p.vx *= want / sp; p.vy *= want / sp;
     addFx(s, { type: 'discglint', x: p.x, y: p.y, side, pearl: p.pearl, t: 0, life: 0.3 });

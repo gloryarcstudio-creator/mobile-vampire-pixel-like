@@ -3392,7 +3392,7 @@ function createRenderer(canvas) {
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
     for (const p of s.projectiles) if (p.kind === 'stone' && p.lucky) glow(X(p.x), Y(p.y), 9, 'rgba(150,240,120,A)', 0.45);   // Счастливый камень
     for (const p of s.projectiles) if (p.kind === 'disc')   // Зеркальный диск: a warm gleam round it, brighter as it glances off an edge
-      glow(X(p.x), Y(p.y), p.pearl ? 14 : p.big ? 12 : 10, p.pearl ? 'rgba(255,215,245,A)' : 'rgba(255,236,190,A)', (0.3 + (p.flash > 0 ? 0.25 : 0)) * Math.min(1, p.life / DISC.fade));
+      glow(X(p.x), Y(p.y), (p.pearl ? 14 : p.big ? 12 : 10) + (p.edge > 0 ? Math.min(6, p.glances) : 0), p.edge > 0 && p.glances >= 3 ? 'rgba(255,170,90,A)' : p.pearl ? 'rgba(255,215,245,A)' : 'rgba(255,236,190,A)', (0.3 + (p.flash > 0 ? 0.25 : 0)) * Math.min(1, p.life / DISC.fade));
     for (const p of s.projectiles) if (p.kind === 'spear') {   // an ice spear sheds rime behind it: a fading streak and a few glinting flakes
       glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
       const v = Math.hypot(p.vx, p.vy) || 1, nx = -p.vy / v, ny = p.vx / v, big = p.size > 1.2;
@@ -3483,6 +3483,20 @@ function createRenderer(canvas) {
           l.drawImage(fr.n, Math.round(sx - p.vx * 0.01 * k * PPU - fr.w / 2), Math.round(sy - p.vy * 0.01 * k * PPU - fr.h / 2));
         }
         l.globalAlpha = fade; l.drawImage(p.flash > 0.1 ? fr.wn : fr.n, Math.round(sx - fr.w / 2), Math.round(sy - fr.h / 2)); l.globalAlpha = 1;
+        if (p.edge > 0 && p.glances > 0) {   // Скоморох: a bead of fire circles the disc for each glance it has taken, gold, then
+          // orange, then red-hot, so a throw that has gathered its damage is seen coming
+          const n = Math.min(6, p.glances), R = fr.w / 2 + 4, dir = p.spin < 0 ? -1 : 1, C = n < 3 ? ['#ffe27a', '#fff6d0'] : n < 5 ? ['#ff9a3a', '#ffd890'] : ['#ff4a2a', '#ffc080'];
+          for (let k = 0; k < n; k++) {
+            const a = s.t * 9 * dir + k / n * Math.PI * 2, bx = Math.round(sx + Math.cos(a) * R), by = Math.round(sy + Math.sin(a) * R * 0.8);
+            for (let j = 1; j <= 2; j++) {   // its trail along the circle
+              const b = a - dir * j * 0.32; l.globalAlpha = fade * (0.55 - j * 0.2); l.fillStyle = C[0];
+              l.fillRect(Math.round(sx + Math.cos(b) * R), Math.round(sy + Math.sin(b) * R * 0.8), 1, 1);
+            }
+            l.globalAlpha = fade; l.fillStyle = '#2a1008'; l.fillRect(bx - 1, by, 2, 1);
+            l.fillStyle = C[0]; l.fillRect(bx - 1, by - 1, 2, 2); l.fillStyle = C[1]; l.fillRect(bx - 1, by - 1, 1, 1);
+          }
+          l.globalAlpha = 1;
+        }
       }
       else if (p.kind === 'sickle') {   // spins in eighth turns, like the axes
         const sk = SP[p.big ? 'sickleBig' : 'sickle'][0];

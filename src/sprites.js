@@ -808,6 +808,58 @@ function mkHerald(f) {
   return PF.outline(p);
 }
 
+// Скоморох: a wandering juggler in motley, the back half of his tunic red and the front half saffron (his hose the other
+// way round), a white ruff, a soft two-pointed cap with a brass bell on each point, a painted rosy cheek, a tambourine
+// at his hip; the near hand is held high with a silver disc spinning on a fingertip, turning as he walks and slowly
+// as he stands
+const MOTLEY_R = ['#2a0a0e', '#5e1420', '#9c2430', '#d0423e', '#f07a5e'];
+const MOTLEY_Y = ['#3a2006', '#7a4a0c', '#c08818', '#eebc36', '#ffe68a'];
+function mkJester(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm low behind, its hand at the tambourine
+  PF.capsule(p, 8.6, 12.2 + b, 7.4 - flow * 0.3, 15.6 + b, 1.2, 1.1, MOTLEY_R.slice(0, 4));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.2 + b, 1.1, 1.1, R.skin);
+  // legs in parti-coloured hose (the far one saffron, the near one red) and soft shoes with curled toes
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.2, 1.2, 1.1, MOTLEY_Y.slice(0, 4));
+  PF.capsule(p, 11.8, 19 + b, 11.8 + sw, 23.2, 1.3, 1.2, MOTLEY_R.slice(0, 4));
+  PF.ellipse(p, 9.8 - sw, 24.4, 2, 1.1, R.leather); PF.px(p, 11.6 - sw, 23.4, R.leather[3]);
+  const ny = 24.3 - (walk && sw > 1 ? 0.6 : 0);
+  PF.ellipse(p, 12.4 + sw, ny, 2.1, 1.2, R.leather); PF.px(p, 14.4 + sw, ny - 1, R.leather[3]); PF.px(p, 14.6 + sw, ny - 1.8, R.gold[3]);
+  // the tunic, red behind and saffron in front, its hem cut in points that swing as he walks
+  PF.poly(p, [[8.4, 10.6 + b], [11.2, 10.6 + b], [11.2, 19.8 + b], [7.4 - flow * 0.4, 19.8 + b], [7.8, 15 + b]], MOTLEY_R, { vShade: 0.5, bias: 0.4 });
+  PF.poly(p, [[11.2, 10.6 + b], [13.8, 10.6 + b], [14.4, 15 + b], [15 + flow * 0.4, 19.8 + b], [11.2, 19.8 + b]], MOTLEY_Y, { vShade: 0.5, bias: 0.4 });
+  for (const [x, c] of [[8.2, MOTLEY_R[1]], [10.2, MOTLEY_R[2]], [12.2, MOTLEY_Y[2]], [14.2, MOTLEY_Y[3]]]) PF.px(p, x + (x < 11 ? -flow * 0.3 : flow * 0.3), 20.6 + b, c);   // the points of the hem
+  PF.line(p, 7.8, 15.8 + b, 14.4, 15.8 + b, R.leather[1]); PF.px(p, 11.6, 15.8 + b, R.gold[3]);   // belt and buckle
+  // the tambourine at his far hip: a wooden ring with brass jingles
+  PF.ellipse(p, 7.4, 17.8 + b, 2, 2.2, R.wood, { bias: 0.4 }); PF.ellipse(p, 7.6, 17.8 + b, 1, 1.2, ['#e8d8b0', '#f6ecd0'], { rim: false });
+  PF.px(p, 5.6, 17.2 + b, R.gold[3]); PF.px(p, 6.4, 19.6 + b, R.gold[2]); PF.px(p, 8.8, 16.2 + b, R.gold[3]);
+  // the white ruff
+  for (let x = 8.6; x <= 13.8; x += 1.3) PF.ellipse(p, x, 10.8 + b, 0.9, 0.8, R.petalW.slice(1), { rim: false });
+  // head: a merry face with a painted rosy cheek and a grin
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2, 7.4 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 12.8, 8.8 + b, '#e05a5a'); PF.px(p, 12.6, 9 + b, '#f08080');
+  PF.line(p, 13.4, 9.8 + b, 14.4, 9.4 + b, R.skin[1]);
+  // the soft cap, red and saffron, its two points flopping (the back one swings as he walks), a brass bell on each
+  PF.ellipse(p, 11.4, 5.2 + b, 3.4, 2.2, MOTLEY_Y.slice(1), { bias: 0.45, clip: (x) => x >= 11 });
+  PF.ellipse(p, 11.4, 5.2 + b, 3.4, 2.2, MOTLEY_R.slice(1), { bias: 0.45, clip: (x) => x < 11 });
+  PF.capsule(p, 8.8, 6.2 + b, 14.4, 6.2 + b, 0.7, 0.7, R.petalW.slice(1, 4));   // its pale band
+  const bk = flow * 0.8;
+  PF.capsule(p, 9.4, 4.4 + b, 5.6 - bk, 6.4 + b + bk * 0.4, 1.3, 0.7, MOTLEY_R.slice(1));
+  PF.ellipse(p, 5.2 - bk, 7.2 + b + bk * 0.4, 0.9, 0.9, R.gold, { rim: false });
+  PF.capsule(p, 11.6, 3.6 + b, 9.4 - bk * 0.5, 1 + b, 1.2, 0.6, MOTLEY_Y.slice(1));   // the other point up and back
+  PF.ellipse(p, 8.8 - bk * 0.5, 0.9 + b, 0.9, 0.9, R.gold, { rim: false });
+  // the near arm raised high, a silver disc spinning flat on a fingertip over his head
+  const ax = walk ? -sw * 0.2 : 0, hx = 17.4 + ax, hy = 7 + b;
+  PF.capsule(p, 14, 11.8 + b, hx, hy + 1.2, 1.3, 1.1, MOTLEY_Y.slice(1, 5));
+  PF.ellipse(p, hx, hy, 1.1, 1.1, R.skin);
+  PF.line(p, hx, hy - 1, hx, hy - 2.4, R.skin[2]);   // the finger
+  const turn = walk ? [2.6, 1.7, 0.8, 1.7][f] : [2.6, 2.2][f - 4], dy = hy - 3.4;
+  PF.ellipse(p, hx, dy, turn, 1.1, ['#6a7486', '#aab6c8', '#dfe8f4', '#ffffff'], { bias: 0.3 });
+  PF.px(p, hx - turn * 0.5, dy - 0.4, '#ffffff'); if (turn > 2) { PF.px(p, hx + turn * 0.5, dy - 0.4, '#ffffff'); PF.px(p, hx, dy + 0.6, '#8a94a8'); }
+  return PF.outline(p);
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -4233,6 +4285,7 @@ const SPRITES = {
   nomad:  { n: 6, make: mkNomad },
   herbalist: { n: 6, make: mkHerbalist },
   herald: { n: 6, make: mkHerald },
+  jester: { n: 6, make: mkJester },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -4556,7 +4609,8 @@ function hueTurn(p, rot, keep = []) {
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
 const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
-  herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'] };
+  herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
+  jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };

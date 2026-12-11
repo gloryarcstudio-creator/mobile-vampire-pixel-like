@@ -2066,6 +2066,29 @@ const META = {
     heraldT.start === 'gust/85/1' && heraldT.h.cut >= 15 && heraldT.h.cut <= 18 && heraldT.h.ev === 'dash,dash2,dashback' && heraldT.h.spare === 1
       && heraldT.w.cut === 0 && heraldT.w.ev === 'dash' && heraldT.hb.ev === 'dash,dash2,dash2,dashback,dashback' && heraldT.hb.spare === 2
       && heraldT.frames > 15 && heraldT.alt > 15 && heraldT.card === 3, JSON.stringify(heraldT));
+  // Скоморох: starts with Зеркальный диск and 15 less health; his disc flies a second longer and each glance off an edge
+  // adds 15% of its damage (10 → 11.5 → 13 → …); the wanderer's disc with the same throw keeps 10 (own states)
+  const jesterT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.stats.crit = -1;
+      if (hero !== 'jester') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'disc', level: 1 }); }
+      const e = S.spawnEnemy(g, 'skeleton', h.x + 70, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5;
+      let d = null; const dmg = [];
+      for (let i = 0; i < 60 * 7 && !(d && d.life <= 0); i++) {
+        g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        if (!d) { d = g.projectiles.find(p => p.kind === 'disc') || null; if (d) { g.weapons[0].cd = 99; dmg.push(d.dmg); } }
+        if (d && g.events.includes('discglance')) dmg.push(+d.dmg.toFixed(2));
+      }
+      return { life: d && d.maxLife, dmg: dmg.slice(0, 4).join(), glances: d && d.glances };
+    };
+    const g0 = createGame(4, { hero: 'jester' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, j: run('jester'), w: run('wanderer'),
+      frames: S.renderer.sprite('jester', 5).width, alt: S.renderer.sprite('jesterAlt', 0).width, card: S.HEROES.jester.perks.length };
+  });
+  check('Скоморох: с Зеркальным диском, диск летает на секунду дольше, каждый отскок +15% к его урону; у Странника диск как был',
+    jesterT.start === 'disc/85' && jesterT.j.life === 5 && jesterT.j.dmg === '10,11.5,13,14.5' && jesterT.j.glances >= 4
+      && jesterT.w.life === 4 && jesterT.w.dmg === '10,10,10,10' && jesterT.frames > 15 && jesterT.alt > 15 && jesterT.card === 3, JSON.stringify(jesterT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)
