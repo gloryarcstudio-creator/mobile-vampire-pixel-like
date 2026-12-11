@@ -1787,6 +1787,8 @@ function heroStats() {
     ...(st.flailLen ? [['iChainWrath', 'Цепь', '+' + st.flailLen, st.flailLen]] : []),
     ...(st.vineSip ? [['iVine', 'Глоток лозы', '+' + Math.round(st.vineSip * 100) + '%', st.vineSip]] : []),
     ...(st.vineJump ? [['iGorge', 'Перескок лозы', 'да', st.vineJump]] : []),
+    ...(st.beeCount ? [['iBees', 'Пчёлы', '+' + st.beeCount, st.beeCount]] : []),
+    ...(st.beeHop ? [['iHive', 'Перелёт пчелы', '+' + st.beeHop, st.beeHop]] : []),
     ...(st.discEdge ? [['iDisc', 'Отскок диска', '+' + Math.round(st.discEdge * 100) + '%', st.discEdge]] : []),
     ...(st.discLife ? [['iPearlDisc', 'Полёт диска', '+' + String(st.discLife).replace('.', ',') + ' с', st.discLife]] : []),
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),

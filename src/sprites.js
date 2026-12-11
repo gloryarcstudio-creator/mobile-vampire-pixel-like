@@ -859,6 +859,63 @@ function mkJester(f) {
   PF.px(p, hx - turn * 0.5, dy - 0.4, '#ffffff'); if (turn > 2) { PF.px(p, hx + turn * 0.5, dy - 0.4, '#ffffff'); PF.px(p, hx, dy + 0.6, '#8a94a8'); }
   return PF.outline(p);
 }
+// Пасечница: a beekeeper in a honey-gold smock under a long cream apron, a round pale hat with a fine veil hanging from
+// its brim to her shoulders (her face shows through the mesh), a wooden hive frame of comb on her far hip; the near hand
+// holds out a tin smoker, its bellows behind, a puff of grey smoke curling up from the spout (a new puff each step)
+const HONEY = ['#3a1e06', '#7a4410', '#b8741c', '#e4a432', '#f8d870'];
+const VEIL = ['#6e6c60', '#a8a698', '#d6d4c6', '#f4f2e6'];
+const COPPER = ['#3a1a0c', '#7a3a1a', '#b86a34', '#e8a46a'];
+const SMOKE = ['#a8a8b0', '#d4d4da', '#f0f0f4'];
+function mkBeekeeper(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) PF.px(p, x + i, y + j, c); };
+  // the far arm low behind, its hand on the hive frame at her hip: a wooden frame full of honey comb
+  PF.capsule(p, 8.4, 12.2 + b, 6.8 - flow * 0.2, 15.4 + b, 1.2, 1.1, HONEY.slice(1, 4));
+  const fx = 3.2 - flow * 0.2, fy = 15.2 + b;
+  rect(fx, fy, 5, 5, R.wood[1]); rect(fx + 1, fy + 1, 3, 3, HONEY[2]);
+  for (const [x, y] of [[1, 1], [3, 1], [2, 2], [1, 3], [3, 3]]) PF.px(p, fx + x, fy + y, HONEY[4]);   // the capped cells
+  PF.ellipse(p, 6.8 - flow * 0.2, 15.8 + b, 1, 1, R.skin);
+  // legs in dark stockings, low shoes, under the hem
+  PF.capsule(p, 9.6, 20 + b, 9.6 - sw, 23.4, 1.1, 1, R.peat);
+  PF.capsule(p, 11.8, 20 + b, 11.8 + sw, 23.4, 1.2, 1.1, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.4, 1.8, 1.1, R.leather);
+  PF.ellipse(p, 12.2 + sw, 24.2 - (walk && sw > 1 ? 0.6 : 0), 1.9, 1.2, R.leather);
+  // the honey-gold smock, swaying as she walks, a darker hem; the long cream apron down its front with a pocket
+  PF.poly(p, [[8.2, 11 + b], [13.6, 11 + b], [14.6, 16 + b], [15.4 + flow * 0.5, 21.8 + b], [6.8 - flow * 0.5, 21.8 + b], [7.4, 16 + b]], HONEY, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7 - flow * 0.5, 21.8 + b, 15.2 + flow * 0.5, 21.8 + b, HONEY[1]);
+  PF.poly(p, [[11, 13.4 + b], [14.2, 13.4 + b], [14.8, 17 + b], [15 + flow * 0.4, 21 + b], [11, 21 + b]], VEIL, { vShade: 0.4, bias: 0.4 });
+  PF.line(p, 11.6, 17.4 + b, 13.8, 17.4 + b, VEIL[1]); PF.px(p, 12.6, 18.2 + b, VEIL[1]);   // its pocket
+  PF.line(p, 8, 13.6 + b, 14.2, 13.6 + b, VEIL[1]);   // the apron string at the waist
+  // the near arm forward, holding out the smoker: a copper can with a spout, its leather bellows behind
+  const ax = walk ? -sw * 0.3 : 0, hx = 16 + ax, hy = 15 + b;
+  PF.capsule(p, 13.4, 12 + b, hx - 0.8, hy, 1.3, 1.1, HONEY.slice(1, 4));
+  rect(hx - 3.2, hy - 0.6, 2, 3, R.leather[2]); PF.px(p, hx - 3.2, hy - 0.6, R.leather[3]);   // the bellows
+  rect(hx - 0.6, hy - 2, 3, 4, COPPER[2]); PF.line(p, hx + 1.4, hy - 2, hx + 1.4, hy + 1, COPPER[1]); PF.px(p, hx - 0.6, hy - 1.6, COPPER[3]);   // the can
+  PF.line(p, hx - 0.6, hy, hx + 1.4, hy, COPPER[0]);   // its band
+  PF.px(p, hx + 0.4, hy - 3, COPPER[1]); PF.px(p, hx + 1.4, hy - 3, COPPER[1]); PF.px(p, hx + 1.4, hy - 4, COPPER[2]);   // the spout
+  PF.ellipse(p, hx - 1, hy + 0.6, 1.1, 1.1, R.skin);
+  const q = walk ? f / 4 : (f - 4) / 2;   // a puff of white smoke rising off the spout and drifting back
+  PF.ellipse(p, hx + 2.4 - q * 1.2, hy - 6 - q * 2.2, 1.2 + q * 0.5, 1 + q * 0.4, SMOKE, { rim: false });
+  PF.px(p, hx + 2 - q, hy - 4.6 - q, SMOKE[1]);
+  // head: a calm face, rosy cheek
+  PF.ellipse(p, 12.2, 7.9 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 14.6, 8.4 + b, R.skin[2]); PF.px(p, 12.6, 8.8 + b, '#e08a7a');
+  // the veil: cream gauze falling from the brim to her shoulders, a window of dark mesh over the face (a dot every other
+  // point), so the face and the eye show through it
+  for (let y = 6; y <= 11; y++) for (let x = 8; x <= 16; x++) {
+    const win = x >= 11 && x <= 15 && y <= 10;
+    if (!win) PF.px(p, x, y + b, y === 11 || x === 8 ? VEIL[1] : VEIL[(x + y) % 2 ? 2 : 3]);
+    else if (x % 2 === 0 && y % 2 === 0) PF.px(p, x, y + b, '#4a4650');
+  }
+  PF.px(p, 13.2, 7.6 + b, ink);   // the eye
+  // the round pale hat: a low crown, a broad flat brim
+  PF.ellipse(p, 12, 3.6 + b, 3.4, 2.4, VEIL, { bias: 0.4 });
+  PF.capsule(p, 6.6, 5.4 + b, 17.4, 5.4 + b, 1, 1, VEIL.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 9, 4.8 + b, 15, 4.8 + b, HONEY[2]);   // a honey-coloured band
+  return PF.outline(p);
+}
+
 
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
@@ -4487,6 +4544,7 @@ const SPRITES = {
   herbalist: { n: 6, make: mkHerbalist },
   herald: { n: 6, make: mkHerald },
   jester: { n: 6, make: mkJester },
+  beekeeper: { n: 6, make: mkBeekeeper },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -4829,7 +4887,8 @@ function hueTurn(p, rot, keep = []) {
 const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
-  jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'] };
+  jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
+  beekeeper: [...R.leather, ...R.wood, ...R.peat, ...VEIL, ...COPPER, ...SMOKE, '#e08a7a', '#4a4650'] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };

@@ -182,8 +182,8 @@ function weaponStats(id, level, extra = 0) {
   else if (extra && st.rows !== undefined) st.rows += extra;   // nor has the star trail: the mirror lays another row of stars beside it
   return st;
 }
-// …plus Танцовщица клинков's own extra blade for the rune blades and their evolution
-const extraCount = (s, id) => { const st = s.stats || {}; return (st.amount || 0) + ((WEAPONS[id].kind || id) === 'orbit' ? st.bladeCount || 0 : 0); };
+// …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0); };   // …and Пасечница's bee
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -3314,7 +3314,7 @@ function beesAct(s, w, ws, dt) {
         if (d < bd) { bd = d; t = e; }
       }
       if (!t) { m.cd = 0.1; continue; }
-      m.st = 'go'; m.tgt = t.id; m.hops = ws.hop || 0; m.hit = []; taken.add(t.id);
+      m.st = 'go'; m.tgt = t.id; m.hops = (ws.hop || 0) + (st.beeHop || 0); m.hit = []; taken.add(t.id);
       s.events.push('beego');
     }
     if (m.st === 'go') {

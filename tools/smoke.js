@@ -2241,6 +2241,29 @@ const META = {
   check('Скоморох: с Зеркальным диском, диск летает на секунду дольше, каждый отскок +15% к его урону; у Странника диск как был',
     jesterT.start === 'disc/85' && jesterT.j.life === 5 && jesterT.j.dmg === '10,11.5,13,14.5' && jesterT.j.glances >= 4
       && jesterT.w.life === 4 && jesterT.w.dmg === '10,10,10,10' && jesterT.frames > 15 && jesterT.alt > 15 && jesterT.card === 3, JSON.stringify(jesterT));
+  // Пасечница: starts with Рой пчёл and 15 less health; her swarm has a bee more and each bee, having stung, flies on to
+  // sting one foe more than the wanderer's bees do with the same weapon level (own states)
+  const beeHeroT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.stats.crit = -1;
+      if (hero !== 'beekeeper') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'bees', level: 1 }); }
+      for (let i = 0; i < 8; i++) { const e = S.spawnEnemy(g, 'skeleton', h.x + 30 + (i % 4) * 9, h.y - 14 + Math.floor(i / 4) * 12); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6; }
+      let hop = 0;
+      for (let i = 0; i < 60 * 6; i++) {
+        g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        for (const m of g.weapons[0].motes || []) if (m.st === 'go') hop = Math.max(hop, m.hops || 0);
+      }
+      return { bees: (g.weapons[0].motes || []).length, hop, stings: g.beeStings, hops: g.beeHops };
+    };
+    const g0 = createGame(4, { hero: 'beekeeper' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, b: run('beekeeper'), w: run('wanderer'),
+      frames: S.renderer.sprite('beekeeper', 5).width, alt: S.renderer.sprite('beekeeperAlt', 0).width, card: S.HEROES.beekeeper.perks.length };
+  });
+  check('Пасечница: с Роем пчёл, в рое на пчелу больше, ужалив, пчела летит жалить ещё одного врага; у Странника рой как был',
+    beeHeroT.start === 'bees/85' && beeHeroT.b.bees === beeHeroT.w.bees + 1 && beeHeroT.b.hop === beeHeroT.w.hop + 1
+      && beeHeroT.b.stings > beeHeroT.w.stings && beeHeroT.b.hops > beeHeroT.w.hops
+      && beeHeroT.frames > 15 && beeHeroT.alt > 15 && beeHeroT.card === 3, JSON.stringify(beeHeroT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)
