@@ -826,6 +826,14 @@ const CONFIG = {
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
+  // Пепельная пустошь: Разлом. Every `every` s (from `first`, between the fire rains) the ground cracks open in a jagged
+  // line across the whole screen, `near` from the hero (side and slant by the run's bog hash, no rng). For `warn` s the
+  // crack runs along its course (`grow` s end to end) and glows; then lava wells up in it for `open` s and it cools in
+  // `cool`. As it opens the hero within `w` of it is burnt (`hurt`); standing in the open seam burns him `tick` (with
+  // the usual pause after a wound). Every `every2` s foes in it take `dmg` + `perMin` a minute and catch fire (elites
+  // and guardians a share `elite` / `boss` of it). A dash goes over it
+  rift: { first: 285, every: 150, warn: 2.2, grow: 1.1, open: 6, cool: 1.5, near: [18, 34], segs: 12, jag: 6, w: 6, hurt: 14, tick: 6,
+          every2: 0.5, dmg: 16, perMin: 3, elite: 0.5, boss: 0.2, burn: 1.6 },
   meteor: { first: 210, every: 150, dur: 12, rate: 1.4, fall: 1.1, r: 13, hurt: 14, foe: 45, aim: 0.45, lead: 0.9, spread: 85, near: 45,
             ember: { r: 8, life: 2.5, dmg: 3 } },
   // Хрустальные копи: Обвал. Every `every` s (from `first`) the roof cracks over the hero: an oval `r` across marks where it
@@ -1540,7 +1548,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'tide', 'alarm', 'cavein', 'funnel'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'alarm', 'cavein', 'funnel'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -1556,10 +1564,10 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Время от времени с неба падает огненный дождь.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава.',
     cost: 400, unlockAt: 720,
     roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander'], from: { wraith: 160, troll: 230 },
-    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true,
+    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
@@ -1736,6 +1744,7 @@ const TIPS = {
   sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
   face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
@@ -4692,6 +4701,22 @@ function mkCrag(v) {
   PF.px(p, v ? 13 : 10, v ? 3 : 2, '#ffffff'); PF.px(p, 4, 14, '#ffffff');
   return PF.outline(p, { color: '#14243a' });
 }
+// Разлом: a slab of cinder-dark ground split by a jagged crack, lava glowing up through it (the bestiary card)
+function mkRiftRock() {
+  const p = PF.create(24, 15);
+  PF.ellipse(p, 12, 8, 11.4, 6.2, R.stone.slice(0, 3), { bias: 0.4 });   // the ground round it, dark ash
+  const crack = [[1, 10], [4, 8], [7, 9.5], [10, 6.5], [13, 8], [16, 5], [19, 6.5], [23, 4]];
+  for (let i = 1; i < crack.length; i++) {   // the seam: dark lips, a red glow, a bright core
+    const [ax, ay] = crack[i - 1], [bx, by] = crack[i];
+    PF.line(p, ax, ay + 1.3, bx, by + 1.3, R.stone[0]); PF.line(p, ax, ay - 1.2, bx, by - 1.2, R.stone[0]);
+    PF.line(p, ax, ay + 0.6, bx, by + 0.6, R.ember[1]); PF.line(p, ax, ay - 0.5, bx, by - 0.5, R.ember[2]);
+    PF.line(p, ax, ay, bx, by, R.ember[3]);
+  }
+  for (const [x, y] of [[7, 9], [13, 7], [19, 6]]) PF.px(p, x, y, R.ember[4]);   // white-hot where it bubbles
+  for (const [x, y, c] of [[9, 3, R.ember[2]], [15, 2, R.ember[3]], [5, 5, R.ember[1]], [20, 2, R.ember[2]]]) PF.px(p, x, y, c);   // embers rising
+  for (const [x, y] of [[3, 12], [11, 12], [17, 11], [6, 4]]) PF.px(p, x, y, R.stone[3]);   // pale ash on the slabs
+  return PF.outline(p, { color: '#140a08' });
+}
 function mkPine() {
   const p = PF.create(17, 24);
   PF.box(p, 7, 18, 3, 5, R.wood, { r: 0.5 });
@@ -5976,6 +6001,7 @@ const SPRITES = {
   snowRock: { n: 2, make: mkSnowRock },
   pine:     { n: 1, make: mkPine },
   crag:     { n: 2, make: f => mkCrag(f % 2) },
+  riftRock: { n: 1, make: mkRiftRock },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
@@ -6198,6 +6224,7 @@ function createGame(seed, opts = {}) {
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
+    riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
@@ -6228,6 +6255,7 @@ function createGame(seed, opts = {}) {
     grid: new Map(),
   };
   if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
+  if (MAPS[s.mapId].rift) s.riftT = CONFIG.rift.first;
   if (MAPS[s.mapId].blizzard) s.windT = CONFIG.blizzard.first;
   if (MAPS[s.mapId].avalanche) s.avalT = CONFIG.avalanche.first;
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
@@ -6427,6 +6455,7 @@ function stepGame(s, dt, input) {
   traderSystem(s, dt);
   starfallSystem(s, dt);
   meteorSystem(s, dt);
+  if (s.rift || s.t >= s.riftT) riftSystem(s, dt);
   blizzardSystem(s, dt);
   avalancheSystem(s, dt);
   tideSystem(s, dt);
@@ -7206,6 +7235,72 @@ function avalancheSystem(s, dt) {
   s.dmgSrc = src;
   if (top > v.y1) v.crags.forEach((c, i) => addFx(s, { type: 'cragsink', x: c.x, y: c.y, v: i, t: 0, life: 0.6 }));
   if (top > v.y1) { s.aval = null; s.avalanches++; s.avalBest = Math.max(s.avalBest, v.ev); if (!v.hit) s.avalDry++; s.events.push('avalend'); }
+}
+
+// Разлом (maps with `rift`): a jagged crack across the screen near the hero; it glows and runs along its course, then
+// lava wells up in it. Placed by the run's bog hash (no rng), so where it opens does not reshuffle the run
+function riftDist(pts, x, y) {   // how far a point is from the crack's line
+  let best = 1e9;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1;
+    const k = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L)), d = Math.hypot(ax + vx * k - x, ay + vy * k - y);
+    if (d < best) best = d;
+  }
+  return best;
+}
+function riftSystem(s, dt) {
+  const C = CONFIG.rift, h = s.hero;
+  if (!s.rift) {
+    s.riftT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.riftN, u = k => bogHash(s.bogSeed, 1100 + n, k);
+    const ang = u(0) * Math.PI, cs = Math.cos(ang), sn = Math.sin(ang), side = u(1) < 0.5 ? -1 : 1;
+    const off = (C.near[0] + (C.near[1] - C.near[0]) * u(2)) * side, cx = h.x - sn * off, cy = h.y + CONFIG.bog.foot + cs * off;
+    const L = Math.hypot(s.view.w, s.view.h) / 2 + 24, pts = [];
+    for (let i = 0; i <= C.segs; i++) {
+      const a = -L + 2 * L * i / C.segs, j = i === 0 || i === C.segs ? 0 : (u(3 + i) - 0.5) * 2 * C.jag;
+      pts.push([cx + cs * a - sn * j, cy + sn * a + cs * j]);
+    }
+    s.rift = { id: n, t: 0, pts, from: u(30) < 0.5 ? 0 : 1, hit: false, open: false, acc: 0, kills: 0 };
+    s.events.push('riftcrack');
+    return;
+  }
+  const r = s.rift;
+  r.t += dt;
+  if (r.t < C.warn) return;
+  const end = C.warn + C.open;
+  if (!r.open && r.t < end) { r.open = true; s.events.push('riftopen'); r.acc = C.every2; }
+  if (r.t < end) {
+    const fd = riftDist(r.pts, h.x, h.y + CONFIG.bog.foot);
+    if (fd < C.w && !(h.dashT > 0) && h.iframes <= 0 && h.hp > 0) {
+      hurtHero(s, r.hit ? C.tick : C.hurt, 'rift', h.x, h.y);
+      if (!r.hit) { r.hit = true; s.riftHits++; }
+      s.events.push('rifthit');
+      addFx(s, { type: 'rifthit', x: h.x, y: h.y + CONFIG.bog.foot, t: 0, life: 0.45 });
+    }
+    if ((r.acc += dt) >= C.every2) {   // the seam burns what walks into it
+      r.acc -= C.every2;
+      const src = s.dmgSrc, dmg = C.dmg + C.perMin * s.t / 60;
+      s.dmgSrc = null;   // not a weapon: stays out of the damage report
+      for (const e of s.enemies) {
+        if (e.dead || e.under || e.sleep || e.prop) continue;
+        const d = ENEMIES[e.type];
+        if (d.float || riftDist(r.pts, e.x, e.y + e.r * 0.6) > C.w + e.r * 0.5) continue;   // fliers pass over it
+        s.softHit = true;
+        damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), 0, 0, 0);
+        s.softHit = false;
+        if (e.dead) { if (!e.boss && !e.elite) { s.riftKills++; r.kills++; } }
+        else if (!(e.burnT > 0)) { e.burnT = C.burn; e.burnDmg = dmg * 0.3; e.burnSrc = null; e.burnAcc = 0; }
+      }
+      s.dmgSrc = src;
+    }
+    return;
+  }
+  if (r.open) {   // the lava sinks: it cools to a dark scar
+    r.open = false; s.rifts++; s.riftBest = Math.max(s.riftBest, r.kills); if (!r.hit) s.riftDry++;
+    s.events.push('riftcool');
+  }
+  if (r.t >= end + C.cool) s.rift = null;
 }
 
 // «Тень по пятам»: the path the hero walked is kept a sample every `step` s; his shadow is where he was `lag` s ago, so
@@ -10392,6 +10487,7 @@ function loadRun(json) {
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
+  s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
@@ -12581,6 +12677,60 @@ function createRenderer(canvas) {
       }
     }
 
+    // Разлом: the crack runs along its course and glows hotter as it is about to open; then a seam of lava, crusted at
+    // its edges, bubbling, with embers rising off it; it narrows and darkens to a scar as it cools
+    if (s.rift) {
+      const r = s.rift, C = CONFIG.rift, P = r.pts.map(([x, y]) => [X(x), Y(y)]);
+      const segL = [], tot = P.slice(1).reduce((n, p, i) => { const d = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]); segL.push(d); return n + d; }, 0);
+      const path = (upto, from) => {   // the line from the end it starts at, `upto` of its length
+        const Q = from ? P.slice().reverse() : P, L = from ? segL.slice().reverse() : segL;
+        l.beginPath(); l.moveTo(Q[0][0], Q[0][1]);
+        let left = upto * tot, tip = Q[0];
+        for (let i = 1; i < Q.length && left > 0; i++) {
+          const k = Math.min(1, left / L[i - 1]); tip = [Q[i - 1][0] + (Q[i][0] - Q[i - 1][0]) * k, Q[i - 1][1] + (Q[i][1] - Q[i - 1][1]) * k];
+          l.lineTo(tip[0], tip[1]); left -= L[i - 1];
+        }
+        return tip;
+      };
+      l.lineCap = 'round'; l.lineJoin = 'round';
+      if (r.t < C.warn) {
+        const g = Math.min(1, r.t / C.grow), heat = Math.max(0, (r.t - C.grow) / (C.warn - C.grow)), fl = 0.55 + 0.45 * Math.sin(s.t * (10 + heat * 26));
+        if (heat > 0) { l.strokeStyle = `rgba(255,96,32,${(0.1 + 0.16 * heat * fl).toFixed(3)})`; l.lineWidth = C.w * PPU * 2; path(1, 0); l.stroke(); }   // where the lava will reach
+        l.strokeStyle = 'rgba(20,8,6,0.85)'; l.lineWidth = 3 + heat * 3; path(g, r.from); l.stroke();
+        l.strokeStyle = `rgba(255,${Math.round(110 + 80 * heat)},40,${(0.45 + 0.5 * fl * Math.max(0.4, heat)).toFixed(3)})`; l.lineWidth = 1.5 + heat * 1.5;
+        const tip = path(g, r.from); l.stroke();
+        if (g < 1) for (let i = 0; i < 4; i++) {   // the running tip throws grit and sparks
+          const a = s.t * 23 + i * 1.7, d = (Math.sin(a * 3.1) * 0.5 + 0.5) * 6;
+          l.fillStyle = i % 2 ? '#ffc54a' : '#5a4a44'; l.fillRect(Math.round(tip[0] + Math.cos(a) * d), Math.round(tip[1] + Math.sin(a) * d - d * 0.6), 1, 1);
+        }
+        if (heat > 0) {   // heat shimmering up out of the whole crack before it opens
+          l.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < P.length; i += 2) glow(P[i][0], P[i][1], 10 + 6 * heat, 'rgba(255,90,30,A)', 0.12 + 0.3 * heat * fl);
+          l.globalCompositeOperation = 'source-over';
+        }
+      } else {
+        const end = C.warn + C.open, open = r.t < end, cool = open ? 0 : Math.min(1, (r.t - end) / C.cool), w = C.w * PPU;
+        const rise = Math.min(1, (r.t - C.warn) / 0.3), wide = (open ? rise : 1 - cool * 0.7);
+        l.strokeStyle = open ? '#2a0f08' : `rgba(26,12,8,${(1 - cool * 0.6).toFixed(3)})`; l.lineWidth = w * 2 * wide; path(1, 0); l.stroke();   // the crust at its edges
+        if (cool < 1) {
+          const hot = 1 - cool, fl = 0.85 + 0.15 * Math.sin(s.t * 13);
+          l.strokeStyle = `rgba(200,60,24,${hot.toFixed(3)})`; l.lineWidth = w * 1.4 * wide; path(1, 0); l.stroke();
+          l.strokeStyle = `rgba(255,${Math.round(160 + 40 * fl)},74,${(hot * fl).toFixed(3)})`; l.lineWidth = Math.max(1, w * 0.6 * wide); path(1, 0); l.stroke();
+          l.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < P.length; i++) glow(P[i][0], P[i][1], w * 2.4, 'rgba(255,110,40,A)', (open && r.t - C.warn < 0.35 ? 0.6 : 0.22) * hot);
+          l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 24; i++) {   // bubbles popping on the lava and embers rising off it
+            const seg = i % (P.length - 1), u = (Math.sin(i * 12.9898 + r.id * 7.1) * 43758.5453) % 1, k = u < 0 ? u + 1 : u;
+            const bx = P[seg][0] + (P[seg + 1][0] - P[seg][0]) * k, by = P[seg][1] + (P[seg + 1][1] - P[seg][1]) * k;
+            const ph = (s.t * (0.8 + k) + k * 5) % 1;
+            if (i % 3) { l.fillStyle = `rgba(255,236,150,${(hot * (1 - ph)).toFixed(3)})`; l.fillRect(Math.round(bx + (k - 0.5) * w), Math.round(by), 1, 1); }
+            else { l.fillStyle = `rgba(255,140,50,${(hot * (1 - ph)).toFixed(3)})`; l.fillRect(Math.round(bx + Math.sin(ph * 6 + i) * 3), Math.round(by - ph * 22), 1, 1); }
+          }
+        }
+      }
+      l.lineCap = 'butt'; l.lineJoin = 'miter';
+    }
+
     // Лавина: below each crag the lee where the snow will part: a pale band down to where the wall stops, its edges
     // marching down while the slope rumbles; it fades once the wall has gone by
     if (s.aval) {
@@ -13560,6 +13710,7 @@ function createRenderer(canvas) {
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
+        if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
@@ -13803,6 +13954,16 @@ function createRenderer(canvas) {
           l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'rifthit') {   // Разлом: the lava catches the hero's feet, a burst of flame and sparks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - k;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 6, 16 + 8 * k, 'rgba(255,110,40,A)', 0.8 * e);
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2, d = 4 + k * 14;
+          l.fillStyle = i % 2 ? `rgba(255,197,74,${e.toFixed(3)})` : `rgba(255,110,40,${e.toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.5 - k * 16), 2, 2);
+        }
       } else if (f.type === 'markdown') {   // Знак ловчего: the marked foe falls, its brackets fly apart and a red flash rings out
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - k, R = (f.r * PPU + 4) * (1 + 1.6 * k);
         l.globalCompositeOperation = 'lighter';
@@ -14972,6 +15133,10 @@ function createAudio() {
     prism:   [300, () => { tone(1760, 2640, 0.05, 'sine', 0.012); tone(880, 1320, 0.3, 'triangle', 0.01, 0.03); tone(2640, 2600, 0.22, 'sine', 0.005, 0.05); }],   // the crystal rings and its beam hums across
     rainbow: [400, () => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.008, i * 0.05)); tone(660, 990, 0.55, 'triangle', 0.009, 0.04); }],   // a glassy arpeggio round the circle
     sling:   [160, () => { tone(240, 520, 0.12, 'triangle', 0.012); tone(700, 1200, 0.06, 'sine', 0.006, 0.05); }],   // a sling whirls and lets go
+    riftcrack:[600, () => { roar(1.6, 0.05, 0.6); [0, 0.2, 0.45, 0.7, 0.9].forEach(d => tone(90 + d * 40, 50, 0.08, 'square', 0.03, d)); }],   // Разлом: the ground rumbles and cracks
+    riftopen: [600, () => { roar(1.2, 0.08, 0.15); tone(70, 40, 0.5, 'sawtooth', 0.04); tone(300, 900, 0.35, 'triangle', 0.012, 0.05); }],   // lava wells up with a roar
+    rifthit:  [250, () => { tone(600, 200, 0.18, 'sawtooth', 0.03); roar(0.25, 0.04, 0.2); }],   // the lava catches the hero
+    riftcool: [600, () => { roar(0.9, 0.025, 0.1); tone(2400, 1200, 0.5, 'sine', 0.004); }],   // it cools with a hiss
     record:  [800, () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.003, i === 3 ? 0.5 : 0.12, 'square', 0.014, i * 0.09)); tone(262, 262, 0.6, 'triangle', 0.03, 0.27); tone(2093, 2100, 0.4, 'sine', 0.006, 0.3); }],   // Погоня за рекордом: the map's best time is beaten, a short rising fanfare
     markon:  [500, () => { tone(1320, 1980, 0.05, 'square', 0.006); tone(1980, 1960, 0.12, 'sine', 0.01, 0.05); }],   // Знак ловчего: a quick high «tick-ting» as the mark snaps on
     markdown:[200, () => { tone(220, 110, 0.14, 'triangle', 0.05); tone(880, 1320, 0.1, 'sine', 0.016, 0.03); tone(1320, 1760, 0.18, 'sine', 0.012, 0.1); }],   // the marked foe falls: a thump and a rising two-note call
@@ -16203,6 +16368,8 @@ const MAP_EVENTS = {
               tip: 'Иди по ветру и лови кристаллы, которые он несёт' },
   rain:     { name: 'Огненный дождь', map: 'ash', sprite: 'meteor', ev: 'rain', hurt: 'meteor',
               text: 'С неба падают раскалённые камни. За миг до удара на земле темнеет круг, после остаётся тлеющее пятно. Врагам от камней достаётся не меньше, чем тебе.' },
+  rift:     { name: 'Разлом', map: 'ash', sprite: 'riftRock', ev: 'riftcrack', hurt: 'rift',
+              text: 'Земля трескается неровной линией через всё поле, совсем рядом с тобой. Пока трещина бежит и раскаляется, есть пара секунд сойти с неё. Потом в ней поднимается лава: кто на ней стоит, обжигается, а враги, что лезут через разлом, сгорают.' },
   tide:     { name: 'Прилив', map: 'marsh', sprite: 'mire', ev: 'tide',
               text: 'Трясина разливается, и из воды встают утопленники. В разлившейся топи вязнешь, а болотным тварям хоть бы что.',
               tip: 'Держись суши, пока вода не спадёт' },
@@ -16943,7 +17110,7 @@ function damageList() {
 
 // «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
 // marked (and kept in the list even if it took little). Map events have names and pictures of their own
-const HURT_SRC = { heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
+const HURT_SRC = { rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -16954,6 +17121,7 @@ const HURT_TIP = {
   avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
   heels: 'Тень идёт твоей же тропой: не стой на месте дольше трёх секунд, а повернув назад, обходи её сбоку',
   meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
+  rift: 'Трещина бежит по земле пару секунд, прежде чем в ней поднимется лава: сразу шагни в сторону. Через разлом проходит только рывок',
   cavein: 'Свод рушится в тёмный круг под трещинами: беги из него сразу',
   funnel: 'Воронка жжёт в самой середине: держись её края',
   ember: 'Тлеющие пятна жгут, пока не погаснут: обходи их',
@@ -17535,7 +17703,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -17563,6 +17731,7 @@ const BANNERS = {
   thiefgone: ['Сорока улетела с кладом', ''],
   rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
   rainend: ['Огненный дождь стих', ''],
+  riftcrack: ['Земля трескается! Сойди с трещины', 'boss'],
   caveup: ['Обвал! Беги из-под трещин', 'boss'],
   funnelup: ['Пески поют! Держись края воронки', 'boss'],
   blizzardend: ['Метель утихла', ''],
@@ -17716,6 +17885,7 @@ function handleEvents() {
     else if (ev === 'avalanche') wantTip('avalanche', 0.5);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
+    else if (ev === 'riftcrack') wantTip('rift', 0.3);
     else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'wormwarn') wantTip('worm', 0.3);
     else if (ev === 'rootwarn') wantTip('rootling', 0.2);

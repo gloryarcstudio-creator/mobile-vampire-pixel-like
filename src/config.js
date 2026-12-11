@@ -128,6 +128,14 @@ const CONFIG = {
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
+  // Пепельная пустошь: Разлом. Every `every` s (from `first`, between the fire rains) the ground cracks open in a jagged
+  // line across the whole screen, `near` from the hero (side and slant by the run's bog hash, no rng). For `warn` s the
+  // crack runs along its course (`grow` s end to end) and glows; then lava wells up in it for `open` s and it cools in
+  // `cool`. As it opens the hero within `w` of it is burnt (`hurt`); standing in the open seam burns him `tick` (with
+  // the usual pause after a wound). Every `every2` s foes in it take `dmg` + `perMin` a minute and catch fire (elites
+  // and guardians a share `elite` / `boss` of it). A dash goes over it
+  rift: { first: 285, every: 150, warn: 2.2, grow: 1.1, open: 6, cool: 1.5, near: [18, 34], segs: 12, jag: 6, w: 6, hurt: 14, tick: 6,
+          every2: 0.5, dmg: 16, perMin: 3, elite: 0.5, boss: 0.2, burn: 1.6 },
   meteor: { first: 210, every: 150, dur: 12, rate: 1.4, fall: 1.1, r: 13, hurt: 14, foe: 45, aim: 0.45, lead: 0.9, spread: 85, near: 45,
             ember: { r: 8, life: 2.5, dmg: 3 } },
   // Хрустальные копи: Обвал. Every `every` s (from `first`) the roof cracks over the hero: an oval `r` across marks where it
@@ -842,7 +850,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'tide', 'alarm', 'cavein', 'funnel'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'alarm', 'cavein', 'funnel'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -858,10 +866,10 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Время от времени с неба падает огненный дождь.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава.',
     cost: 400, unlockAt: 720,
     roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander'], from: { wraith: 160, troll: 230 },
-    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true,
+    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
@@ -1038,6 +1046,7 @@ const TIPS = {
   sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
   face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },

@@ -129,11 +129,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, alarm: 1, cavein: 1, funnel: 1, fairy: 1, avalanche: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, alarm: 1, cavein: 1, funnel: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 16' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 17' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -198,7 +198,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 9,Дары элиты · 1 из 7' && evCodex.cards === 9 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 10,Дары элиты · 1 из 7' && evCodex.cards === 10 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -569,6 +569,39 @@ const META = {
     [shadeT.walk, shadeT.still].every(o => o.down && o.under && o.safe && o.up >= 1.05 && o.up <= 1.15 && o.done >= 1.4 && o.done <= 1.5 && o.hurt === 0 && o.walks && o.hitAfter)
       && shadeT.walk.to[0] >= 44 && shadeT.walk.to[0] <= 46 && shadeT.walk.to[1] === 0 && shadeT.still.to[0] === -45 && shadeT.still.to[1] === 0
       && shadeT.worm === 0 && shadeT.skel >= 20 && shadeT.sign, JSON.stringify(shadeT));
+  // Разлом (Пепельная пустошь): a jagged crack across the screen near the hero; for 2.2 s it runs and glows, then lava
+  // wells up in it: a hero standing on it is burnt as it opens (a dash goes over), foes walking on it burn, fliers and
+  // foes beside it are untouched; it cools and is gone (own states)
+  const riftT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.rift, foot = S.CONFIG.bog.foot, run = dash => {
+      const g = createGame(5, { map: 'ash' }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextElite = g.nextBoss = g.nextSwarm = g.rainT = g.captiveT = g.traderT = g.altarT = 1e9; g.weapons.length = 0;
+      g.riftT = g.t; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const r = g.rift, pts = r.pts, out = { ev: g.events.slice(), near: Math.round(riftDist(pts, h.x, h.y + foot)), span: Math.round(Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1])), log: [] };
+      g.events.length = 0;
+      const [mx, my] = pts[6], on = S.spawnEnemy(g, 'skeleton', pts[4][0], pts[4][1] - 3), fly = S.spawnEnemy(g, 'gnat', pts[8][0], pts[8][1] - 3);
+      const a = Math.atan2(pts[7][1] - pts[5][1], pts[7][0] - pts[5][0]), off = S.spawnEnemy(g, 'skeleton', pts[4][0] + Math.sin(a) * 30, pts[4][1] - Math.cos(a) * 30);
+      for (const e of [on, fly, off]) { e.speed = 0; e.dmg = 0; e.hp = 500; }
+      h.x = mx; h.y = my - foot; const hp0 = h.hp;
+      let warnHp = null;
+      for (let i = 0; i < 60 * 11 && g.rift; i++) {
+        if (dash && g.rift.t > C.warn - 0.1 && g.rift.t < C.warn + 0.2) h.dashT = 0.1;
+        if (g.rift.t > C.warn + 0.2 && !out.left) { out.left = true; h.x -= Math.sin(a) * 40; h.y += Math.cos(a) * 40; }   // he steps off after the opening
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        if (warnHp === null && g.rift && g.rift.t > C.warn - 0.05) warnHp = h.hp;
+        for (const e of g.events) if (/^rift/.test(e)) out.log.push(e);
+        g.events.length = 0;
+      }
+      out.warnLost = Math.round(hp0 - warnHp); out.lost = Math.round(hp0 - h.hp); out.on = Math.round(500 - on.hp); out.fly = Math.round(500 - fly.hp); out.off = Math.round(500 - off.hp);
+      out.gone = g.rift === null; out.rifts = g.rifts; out.hits = g.riftHits; out.dry = g.riftDry; out.next = Math.round(g.riftT - g.t);
+      return out;
+    };
+    return { open: run(false), dash: run(true), pic: S.renderer.spriteSize('riftRock').w };
+  });
+  check('Разлом: трещина через всё поле рядом с героем, через 2,2 с лава обжигает стоящего на ней и жжёт врагов в разломе, летучих и стоящих рядом не трогает; рывок проносит',
+    riftT.open.ev.includes('riftcrack') && riftT.open.near >= 12 && riftT.open.near <= 40 && riftT.open.span > 300 && riftT.open.warnLost === 0 && riftT.open.lost === 14
+      && riftT.open.log.join() === 'riftopen,rifthit,riftcool' && riftT.open.on > 100 && riftT.open.fly === 0 && riftT.open.off === 0 && riftT.open.gone && riftT.open.rifts === 1 && riftT.open.hits === 1
+      && riftT.dash.lost === 0 && riftT.dash.dry === 1 && riftT.dash.log.join() === 'riftopen,riftcool' && riftT.pic === 24, JSON.stringify(riftT));
   // Лавина (Снежный перевал): crags stand out of the snow round the hero, 2.4 s later a wall of snow rolls down the
   // screen. Out in the open the hero is hurt once and carried down, walkers are buried, spirits and fliers pass over,
   // crystals ride down with it; in the lee below a crag nothing touches him; three dry ones make «Под скалой» (own states)

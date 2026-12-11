@@ -2672,6 +2672,22 @@ function mkCrag(v) {
   PF.px(p, v ? 13 : 10, v ? 3 : 2, '#ffffff'); PF.px(p, 4, 14, '#ffffff');
   return PF.outline(p, { color: '#14243a' });
 }
+// Разлом: a slab of cinder-dark ground split by a jagged crack, lava glowing up through it (the bestiary card)
+function mkRiftRock() {
+  const p = PF.create(24, 15);
+  PF.ellipse(p, 12, 8, 11.4, 6.2, R.stone.slice(0, 3), { bias: 0.4 });   // the ground round it, dark ash
+  const crack = [[1, 10], [4, 8], [7, 9.5], [10, 6.5], [13, 8], [16, 5], [19, 6.5], [23, 4]];
+  for (let i = 1; i < crack.length; i++) {   // the seam: dark lips, a red glow, a bright core
+    const [ax, ay] = crack[i - 1], [bx, by] = crack[i];
+    PF.line(p, ax, ay + 1.3, bx, by + 1.3, R.stone[0]); PF.line(p, ax, ay - 1.2, bx, by - 1.2, R.stone[0]);
+    PF.line(p, ax, ay + 0.6, bx, by + 0.6, R.ember[1]); PF.line(p, ax, ay - 0.5, bx, by - 0.5, R.ember[2]);
+    PF.line(p, ax, ay, bx, by, R.ember[3]);
+  }
+  for (const [x, y] of [[7, 9], [13, 7], [19, 6]]) PF.px(p, x, y, R.ember[4]);   // white-hot where it bubbles
+  for (const [x, y, c] of [[9, 3, R.ember[2]], [15, 2, R.ember[3]], [5, 5, R.ember[1]], [20, 2, R.ember[2]]]) PF.px(p, x, y, c);   // embers rising
+  for (const [x, y] of [[3, 12], [11, 12], [17, 11], [6, 4]]) PF.px(p, x, y, R.stone[3]);   // pale ash on the slabs
+  return PF.outline(p, { color: '#140a08' });
+}
 function mkPine() {
   const p = PF.create(17, 24);
   PF.box(p, 7, 18, 3, 5, R.wood, { r: 0.5 });
@@ -3956,6 +3972,7 @@ const SPRITES = {
   snowRock: { n: 2, make: mkSnowRock },
   pine:     { n: 1, make: mkPine },
   crag:     { n: 2, make: f => mkCrag(f % 2) },
+  riftRock: { n: 1, make: mkRiftRock },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },

@@ -1913,6 +1913,60 @@ function createRenderer(canvas) {
       }
     }
 
+    // Разлом: the crack runs along its course and glows hotter as it is about to open; then a seam of lava, crusted at
+    // its edges, bubbling, with embers rising off it; it narrows and darkens to a scar as it cools
+    if (s.rift) {
+      const r = s.rift, C = CONFIG.rift, P = r.pts.map(([x, y]) => [X(x), Y(y)]);
+      const segL = [], tot = P.slice(1).reduce((n, p, i) => { const d = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]); segL.push(d); return n + d; }, 0);
+      const path = (upto, from) => {   // the line from the end it starts at, `upto` of its length
+        const Q = from ? P.slice().reverse() : P, L = from ? segL.slice().reverse() : segL;
+        l.beginPath(); l.moveTo(Q[0][0], Q[0][1]);
+        let left = upto * tot, tip = Q[0];
+        for (let i = 1; i < Q.length && left > 0; i++) {
+          const k = Math.min(1, left / L[i - 1]); tip = [Q[i - 1][0] + (Q[i][0] - Q[i - 1][0]) * k, Q[i - 1][1] + (Q[i][1] - Q[i - 1][1]) * k];
+          l.lineTo(tip[0], tip[1]); left -= L[i - 1];
+        }
+        return tip;
+      };
+      l.lineCap = 'round'; l.lineJoin = 'round';
+      if (r.t < C.warn) {
+        const g = Math.min(1, r.t / C.grow), heat = Math.max(0, (r.t - C.grow) / (C.warn - C.grow)), fl = 0.55 + 0.45 * Math.sin(s.t * (10 + heat * 26));
+        if (heat > 0) { l.strokeStyle = `rgba(255,96,32,${(0.1 + 0.16 * heat * fl).toFixed(3)})`; l.lineWidth = C.w * PPU * 2; path(1, 0); l.stroke(); }   // where the lava will reach
+        l.strokeStyle = 'rgba(20,8,6,0.85)'; l.lineWidth = 3 + heat * 3; path(g, r.from); l.stroke();
+        l.strokeStyle = `rgba(255,${Math.round(110 + 80 * heat)},40,${(0.45 + 0.5 * fl * Math.max(0.4, heat)).toFixed(3)})`; l.lineWidth = 1.5 + heat * 1.5;
+        const tip = path(g, r.from); l.stroke();
+        if (g < 1) for (let i = 0; i < 4; i++) {   // the running tip throws grit and sparks
+          const a = s.t * 23 + i * 1.7, d = (Math.sin(a * 3.1) * 0.5 + 0.5) * 6;
+          l.fillStyle = i % 2 ? '#ffc54a' : '#5a4a44'; l.fillRect(Math.round(tip[0] + Math.cos(a) * d), Math.round(tip[1] + Math.sin(a) * d - d * 0.6), 1, 1);
+        }
+        if (heat > 0) {   // heat shimmering up out of the whole crack before it opens
+          l.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < P.length; i += 2) glow(P[i][0], P[i][1], 10 + 6 * heat, 'rgba(255,90,30,A)', 0.12 + 0.3 * heat * fl);
+          l.globalCompositeOperation = 'source-over';
+        }
+      } else {
+        const end = C.warn + C.open, open = r.t < end, cool = open ? 0 : Math.min(1, (r.t - end) / C.cool), w = C.w * PPU;
+        const rise = Math.min(1, (r.t - C.warn) / 0.3), wide = (open ? rise : 1 - cool * 0.7);
+        l.strokeStyle = open ? '#2a0f08' : `rgba(26,12,8,${(1 - cool * 0.6).toFixed(3)})`; l.lineWidth = w * 2 * wide; path(1, 0); l.stroke();   // the crust at its edges
+        if (cool < 1) {
+          const hot = 1 - cool, fl = 0.85 + 0.15 * Math.sin(s.t * 13);
+          l.strokeStyle = `rgba(200,60,24,${hot.toFixed(3)})`; l.lineWidth = w * 1.4 * wide; path(1, 0); l.stroke();
+          l.strokeStyle = `rgba(255,${Math.round(160 + 40 * fl)},74,${(hot * fl).toFixed(3)})`; l.lineWidth = Math.max(1, w * 0.6 * wide); path(1, 0); l.stroke();
+          l.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < P.length; i++) glow(P[i][0], P[i][1], w * 2.4, 'rgba(255,110,40,A)', (open && r.t - C.warn < 0.35 ? 0.6 : 0.22) * hot);
+          l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 24; i++) {   // bubbles popping on the lava and embers rising off it
+            const seg = i % (P.length - 1), u = (Math.sin(i * 12.9898 + r.id * 7.1) * 43758.5453) % 1, k = u < 0 ? u + 1 : u;
+            const bx = P[seg][0] + (P[seg + 1][0] - P[seg][0]) * k, by = P[seg][1] + (P[seg + 1][1] - P[seg][1]) * k;
+            const ph = (s.t * (0.8 + k) + k * 5) % 1;
+            if (i % 3) { l.fillStyle = `rgba(255,236,150,${(hot * (1 - ph)).toFixed(3)})`; l.fillRect(Math.round(bx + (k - 0.5) * w), Math.round(by), 1, 1); }
+            else { l.fillStyle = `rgba(255,140,50,${(hot * (1 - ph)).toFixed(3)})`; l.fillRect(Math.round(bx + Math.sin(ph * 6 + i) * 3), Math.round(by - ph * 22), 1, 1); }
+          }
+        }
+      }
+      l.lineCap = 'butt'; l.lineJoin = 'miter';
+    }
+
     // Лавина: below each crag the lee where the snow will part: a pale band down to where the wall stops, its edges
     // marching down while the slope rumbles; it fades once the wall has gone by
     if (s.aval) {
@@ -2892,6 +2946,7 @@ function createRenderer(canvas) {
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
+        if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
@@ -3135,6 +3190,16 @@ function createRenderer(canvas) {
           l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'rifthit') {   // Разлом: the lava catches the hero's feet, a burst of flame and sparks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - k;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 6, 16 + 8 * k, 'rgba(255,110,40,A)', 0.8 * e);
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2, d = 4 + k * 14;
+          l.fillStyle = i % 2 ? `rgba(255,197,74,${e.toFixed(3)})` : `rgba(255,110,40,${e.toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.5 - k * 16), 2, 2);
+        }
       } else if (f.type === 'markdown') {   // Знак ловчего: the marked foe falls, its brackets fly apart and a red flash rings out
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - k, R = (f.r * PPU + 4) * (1 + 1.6 * k);
         l.globalCompositeOperation = 'lighter';
