@@ -2164,6 +2164,13 @@ const ICON_MAKERS = {
     PF.box(p, 4, 12, 8, 3.5, R.gold, { r: 1 }); PF.line(p, 5, 8, 11, 8, R.steel[1]); },
   iHaste: p => { PF.poly(p, [[4, 1], [9, 1], [9, 9], [14.5, 11], [14.5, 14.5], [3, 14.5], [3, 9]], R.leather, { bias: 0.5 });
     PF.line(p, 3, 13, 14, 13, R.leather[0]); PF.poly(p, [[0.5, 3], [4, 5], [4, 8], [1, 7]], R.petalW, { flat: 0.8 }); PF.px(p, 6, 4, R.gold[3]); PF.px(p, 6, 6, R.gold[3]); },
+  iDash2: p => {   // Ветер в сапогах: a winged boot with its pale twin a step behind and wind streaming past
+    PF.poly(p, [[1, 1.5], [4.5, 1.5], [4.5, 8], [7.5, 9.5], [7.5, 12], [0.5, 12], [0.5, 8]], ['#1d3f66', '#3a78b0', '#7fcff0'], { bias: 0.5 });
+    PF.poly(p, [[8.5, 4], [12, 4], [12, 11], [15.5, 12.5], [15.5, 15.5], [7.5, 15.5], [7.5, 11]], R.leather, { bias: 0.5 });
+    PF.line(p, 7.5, 14.5, 15, 14.5, R.leather[0]); PF.px(p, 10, 7, R.gold[3]); PF.px(p, 10, 9, R.gold[3]);
+    PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
+    PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
+    PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
   iTome: p => { PF.box(p, 2, 0.5, 12, 2.5, R.wood, { r: 1 }); PF.box(p, 2, 13, 12, 2.5, R.wood, { r: 1 });
     PF.poly(p, [[4, 3], [12, 3], [8.6, 8], [12, 13], [4, 13], [7.4, 8]], R.glass, { flat: 0.55 });
     PF.poly(p, [[5, 4], [11, 4], [8, 7]], R.gold, { flat: 0.7, rim: false }); PF.poly(p, [[5, 12.5], [11, 12.5], [8, 10]], R.gold, { flat: 0.6, rim: false }); PF.px(p, 8, 9, R.gold[3]); },

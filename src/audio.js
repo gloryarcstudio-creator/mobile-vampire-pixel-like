@@ -542,6 +542,8 @@ function createAudio() {
     lordaim: [300, () => { tone(70, 140, 0.8, 'sawtooth', 0.04); }],   // a growl that rises while he aims
     lordrush:[300, () => { tone(900, 120, 0.35, 'sawtooth', 0.035); tone(80, 40, 0.4, 'square', 0.04, 0.02); }],
     dash:    [150, () => { tone(320, 1400, 0.12, 'triangle', 0.035); tone(160, 90, 0.1, 'sine', 0.03, 0.02); }],   // Рывок: a quick whoosh
+    dash2:   [150, () => { tone(420, 1800, 0.12, 'triangle', 0.035); tone(200, 110, 0.1, 'sine', 0.03, 0.02); tone(1400, 2100, 0.06, 'sine', 0.012, 0.05); }],   // Ветер в сапогах: the stored dash, a brighter whoosh
+    dashback:[400, () => { tone(1320, 1320, 0.09, 'sine', 0.014); tone(1760, 1760, 0.12, 'sine', 0.012, 0.06); }],   // and its soft chime as it comes back
     graze:   [180, () => { tone(2400, 700, 0.09, 'sine', 0.014); tone(1200, 500, 0.07, 'triangle', 0.008, 0.02); }],   // a shot flew just past: a thin whistle falling away
     lordwave:[600, () => { tone(220, 40, 1.1, 'sawtooth', 0.045); tone(330, 60, 0.9, 'triangle', 0.03, 0.1); }],   // the small fry melt away
     lordfade:[400, () => { tone(500, 90, 0.55, 'sine', 0.035); }],

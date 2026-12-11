@@ -51,7 +51,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
-    kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0,
+    kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
     dodges: 0,                         // foes' shots that grazed past the hero (CONFIG.graze)
     blown: 0,                          // foes' shots the Ветряной оберег blew away
@@ -96,6 +96,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].fairy) s.fairyT = CONFIG.fairy.first;
   if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
+  s.dashSpare = s.stats.dashMore;   // Ветер в сапогах: the second dash is ready from the start
   addWeapon(s, HEROES[s.heroId].weapon);
   s.hero.hp = s.hero.maxHp;
   return s;
@@ -192,17 +193,20 @@ function dashCut(s, h) {
 
 // Рывок: a short dash along the stick, or where the hero faces when it is let go; the hero cannot be hurt meanwhile
 function dashHero(s, ix, iy) {
-  const h = s.hero, D = CONFIG.dash;
-  if (s.dashCd > 0 || h.dashT > 0) return false;
+  const h = s.hero, D = CONFIG.dash, spare = s.dashCd > 0 && s.dashSpare > 0;   // Ветер в сапогах: the dash held in store
+  if ((s.dashCd > 0 && !spare) || h.dashT > 0) return false;
   let l = Math.hypot(ix, iy);
   if (l < 0.2) { ix = h.moving ? h.dirX : h.facing || 1; iy = h.moving ? h.dirY : 0; l = Math.hypot(ix, iy) || 1; }
   h.dashX = ix / l; h.dashY = iy / l; h.dashT = D.dur;
   h.iframes = Math.max(h.iframes, D.iframes);
-  s.dashCd = s.dashMax = D.cd * (1 - D.feather.cd * s.stats.feather); s.dashes = (s.dashes || 0) + 1;
+  const cd = D.cd * (1 - D.feather.cd * s.stats.feather);
+  if (spare) { s.dashSpare--; s.spareUsed = (s.spareUsed || 0) + 1; if (!(s.spareCd > 0)) s.spareCd = s.spareMax = cd; }   // it comes back on its own
+  else s.dashCd = s.dashMax = cd;
+  s.dashes = (s.dashes || 0) + 1;
   h.cut = [];   // Перо буревестника: who this dash has cut already
   if (Math.abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
   addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 4, t: 0, life: 0.35 });
-  s.events.push('dash');
+  s.events.push(spare ? 'dash2' : 'dash');
   return true;
 }
 
@@ -226,11 +230,12 @@ function stepGame(s, dt, input) {
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
     * (beast ? 1 + B.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
+  if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) { s.dashSpare++; s.events.push('dashback'); }   // Ветер в сапогах: the stored dash is back
   const grip = iceGrip(s);
   let puller = null;
   if (h.pullT > 0) {   // on a marsh angler's line: a dash tears free, and so does his death
     puller = s.enemies.find(e => e.id === h.pullBy && !e.dead);
-    if (!puller || (input.dash && s.dashCd <= 0 && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
+    if (!puller || (input.dash && (s.dashCd <= 0 || s.dashSpare > 0) && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
   }
   if (input.dash) dashHero(s, ix, iy);
   if (h.dashT > 0 && s.latchN) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
@@ -4762,7 +4767,7 @@ function loadRun(json) {
   s.altarN = s.altarN || 0; s.vowsKept = s.vowsKept || 0; s.kps = s.kps || 0; s.killsSeen = s.kills;
   s.endless = !!s.endless; s.endlessFrom = s.endlessFrom || 0; s.nextLord = s.nextLord || 0; s.lordsDown = s.lordsDown || 0;
   if (s.nightMin === undefined) s.nightMin = nightMinute(s);
-  s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
+  s.dashCd = s.dashCd || 0; s.spareCd = s.spareCd || 0; s.spareMax = s.spareMax || 0; s.spareUsed = s.spareUsed || 0; s.dashSpare = s.dashSpare ?? (s.stats.dashMore || 0); s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
   s.boulders = s.boulders || 0; s.boulderHits = s.boulderHits || 0;

@@ -1696,6 +1696,7 @@ function heroStats() {
     ...(st.grace ? [['iBell', 'Передышка', (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с', st.grace]] : []),
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
+    ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),
     ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
@@ -1944,7 +1945,14 @@ function updateHud() {
       Object.entries(g.passives).map(([id, lv]) => slot('p:' + id, PASSIVES[id].icon, lv, PASSIVES[id].max || 99, ' p')).join('');
   }
   const dk = Math.max(0, g.dashCd || 0) / (g.dashMax || CONFIG.dash.cd);   // Рывок: the dark sweep shrinks as the dash comes back
-  if (dk !== dashShown) { dashShown = dk; $('dashBtn').style.setProperty('--cd', (dk * 360).toFixed(0) + 'deg'); $('dashBtn').classList.toggle('ready', dk === 0); }
+  // Ветер в сапогах: a gold bead on the button's rim is the second dash held in store; spent, it fills again with its own sweep
+  const two = (g.stats.dashMore || 0) > 0, spare = two && g.dashSpare > 0, pk = two && !spare ? Math.max(0, g.spareCd || 0) / (g.spareMax || CONFIG.dash.cd) : 0;
+  const dkey = two ? `${dk.toFixed(3)}|${spare ? 1 : pk.toFixed(3)}` : dk;
+  if (dkey !== dashShown) {
+    dashShown = dkey; const btn = $('dashBtn');
+    btn.style.setProperty('--cd', (dk * 360).toFixed(0) + 'deg'); btn.style.setProperty('--pcd', (pk * 360).toFixed(0) + 'deg');
+    btn.classList.toggle('ready', dk === 0 || spare); btn.classList.toggle('two', two); btn.classList.toggle('held', spare);
+  }
   const b = g.boss, lord = b && ENEMIES[b.type].final;
   $('bossbar').hidden = !b;
   if (lord && !$('bossbar').classList.contains('lord')) {   // the Dusk Lord's bar is cut where his stages change
@@ -2359,4 +2367,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, HEROES, BOONS, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };

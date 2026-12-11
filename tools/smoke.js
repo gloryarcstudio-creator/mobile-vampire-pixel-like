@@ -79,7 +79,7 @@ const META = {
   const lost = Object.keys(META).filter(k => k !== 'gold' && k !== 'levels' && JSON.stringify(saved[k]) !== JSON.stringify(META[k]));
   check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
   check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
-  check('в Святилище есть размер атак, перезарядка, длительность и подкова', await game(() => ['reach', 'tempo', 'resin', 'horseshoe'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 16));
+  check('в Святилище есть размер атак, перезарядка, длительность, подкова и второй рывок', await game(() => ['reach', 'tempo', 'resin', 'horseshoe', 'boots'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 17));
   // Подкова: each level of it is +10% to the chance of a fourth card on a level-up (own states: a roll of 0.25 is under 30%, not under 0%)
   const shoe = await game(() => {
     const S = window.__sr, n = (lv, r) => { const g = createGame(4, { meta: lv ? { horseshoe: lv } : {} }); g.pendingLevels = 1; g.rng = () => r; return { luck: +g.stats.luck.toFixed(2), cards: S.currentOffer(g).length }; };
@@ -298,6 +298,26 @@ const META = {
   await p.tap('#dashBtn'); await wait(300);
   const dash = await game(p0 => { const g = window.__sr.game; return { d: Math.round(Math.hypot(g.hero.x - p0.x, g.hero.y - p0.y)), cd: g.dashCd, sweep: document.getElementById('dashBtn').style.getPropertyValue('--cd') }; }, dx0);
   check('рывок: бросок героя и перезарядка на кнопке', dash.d >= 35 && dash.cd > 0 && parseInt(dash.sweep) > 0, JSON.stringify(dash));
+  // Ветер в сапогах (Святилище): two dashes back to back, the second comes back on its own; without it the second waits.
+  // On the button a gold bead stands for the stored dash; spent, it fills again with its own sweep
+  const boots = await game(() => {
+    const S = window.__sr, run = meta => {
+      const g = createGame(5, { map: 'forest', god: true, meta }), ev = [];
+      g.spawnAcc = -1e9;
+      const step = (n, inp) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const v of g.events) if (/^dash/.test(v)) ev.push(v); } };
+      step(1, { x: 1, y: 0, dash: true }); step(20); step(1, { x: 1, y: 0, dash: true }); step(20); step(1, { x: 1, y: 0, dash: true }); step(60 * 7);
+      return ev.join() + '/' + g.dashSpare;
+    };
+    const g = S.game, btn = document.getElementById('dashBtn'), keep = [g.stats.dashMore, g.dashSpare, g.spareCd, g.spareMax, g.dashCd, g.dashMax];
+    const look = () => [btn.classList.contains('two'), btn.classList.contains('held'), btn.classList.contains('ready'), btn.style.getPropertyValue('--pcd'), getComputedStyle(document.getElementById('dashPip')).display].join();
+    g.stats.dashMore = 1; g.dashSpare = 1; g.dashCd = 3; g.dashMax = 6; updateHud(); const held = look();
+    g.dashSpare = 0; g.spareCd = 3; g.spareMax = 6; updateHud(); const spent = look();
+    [g.stats.dashMore, g.dashSpare, g.spareCd, g.spareMax, g.dashCd, g.dashMax] = keep; updateHud(); const plain = look();
+    return { plain: run({}), boots: run({ boots: 1 }), held, spent, back: plain, cost: S.shrineCost('boots', 1), name: S.SHRINE.boots.name };
+  });
+  check('Ветер в сапогах: два рывка подряд, второй копится сам; золотая бусина на кнопке',
+    boots.plain === 'dash/0' && boots.boots === 'dash,dash2,dashback/1' && boots.held === 'true,true,true,0deg,block' && boots.spent === 'true,false,false,180deg,block'
+      && /^false,false,(true|false),0deg,none$/.test(boots.back) && boots.cost === 120, JSON.stringify(boots));
   await game(() => { const g = window.__sr.game; g.god = true; g.propT = 1e9; g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 }); });
   await wait(1300);
   check('карточки нового уровня', await game(() => document.querySelectorAll('.card').length === 3));

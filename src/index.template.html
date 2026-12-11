@@ -109,6 +109,9 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #dashBtn img{width:32px;height:32px;image-rendering:pixelated;opacity:.55}
 #dashBtn.ready{box-shadow:0 0 0 2px var(--gold),0 0 12px rgba(255,213,74,.45)}
 #dashBtn.ready img{opacity:1}
+#dashPip{position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;border:2px solid var(--edge);box-sizing:border-box;background:conic-gradient(rgba(8,5,18,.92) var(--pcd,0deg),rgba(120,96,40,.95) 0);box-shadow:0 0 0 1px var(--gold2);display:none;pointer-events:none}
+#dashBtn.two #dashPip{display:block}
+#dashBtn.held #dashPip{background:radial-gradient(circle at 38% 35%,#fff6c8 0 2px,var(--gold) 3px,#b88a1e 9px);box-shadow:0 0 0 1px var(--gold),0 0 8px rgba(255,213,74,.6)}
 #bossbar{margin:10px auto 0;max-width:320px;text-align:center}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 #bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
@@ -444,7 +447,7 @@ h2.dead{color:var(--red)}
   .split .hlist{grid-template-columns:1fr;max-height:calc(100vh - 232px)}}
 @media (min-width:1100px) and (orientation:landscape){.panel.shrine{width:min(1040px,100%)}.slist{grid-template-columns:1fr 1fr 1fr}
   /* the Святилище itself in four columns on a wider panel: sixteen upgrades in four full rows, no scrolling at 720 px */
-  .panel.shrine:has(.shrinelist){width:min(1240px,100%)}.slist.shrinelist{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .panel.shrine:has(.shrinelist){width:min(1240px,100%);padding-top:18px;padding-bottom:16px}.slist.shrinelist{grid-template-columns:repeat(4,minmax(0,1fr));max-height:calc(100vh - 218px)}   /* seventeen rows: five rows of four still fit 720 px */
   .bgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.crecs.heroes{grid-template-columns:repeat(8,minmax(0,1fr))}
   .split .maps{grid-template-columns:repeat(4,minmax(0,1fr))}.split .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
   .crecs{grid-template-columns:repeat(7,minmax(0,1fr))}.rtops{grid-template-columns:repeat(5,minmax(0,1fr))}.rtop{grid-template-columns:28px minmax(0,1fr)}.rtop img{grid-row:span 3}.rtop i{grid-column:2}.slist.chron{grid-template-columns:1fr 1fr}.cempty{grid-column:1/-1}
@@ -685,7 +688,7 @@ h2.dead{color:var(--red)}
     <div id="vowbar" hidden><span id="vowtext">Обет</span><div><i id="vowfill"></i><i id="vowtime"></i></div></div>
     <div id="evbar" hidden><span id="evtext">Прилив</span><div><i id="evfill"></i></div></div>
     <div id="banner" hidden></div>
-    <button id="dashBtn" aria-label="Рывок"><img id="dashIcon" alt=""></button>
+    <button id="dashBtn" aria-label="Рывок"><img id="dashIcon" alt=""><span id="dashPip"></span></button>
   </div>
   <div id="intro" hidden></div>
   <div id="tip" hidden></div>
