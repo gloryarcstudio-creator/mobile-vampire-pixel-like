@@ -3243,6 +3243,35 @@ const META = {
       JSON.stringify({ clk, at14, last, lord }));
     await cctx.close();
   }
+  // Погоня за рекордом: a minute before this map's best time a gold line under the clock counts down; past it the clock
+  // flashes gold, a banner says so and the line reads «новый рекорд!» for 5 s; beating the most foes of any run pops up.
+  // A map with no runs chases no time
+  {
+    const rctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), rp = await rctx.newPage();
+    rp.on('pageerror', e => errors.push(e.message));
+    await rp.goto(PAGE);
+    await rp.evaluate(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify({ ...meta, recs: { ...meta.recs, maps: { pass: { runs: 3, wins: 0, best: 200 } } } })); }, META);
+    await rp.reload(); await rp.waitForTimeout(400);
+    await rp.click('#startBtn'); await rp.waitForTimeout(250);
+    const go = await rp.$('.pick'); if (go) { await go.click(); await rp.waitForTimeout(500); }
+    const line = () => rp.evaluate(() => { const c = document.getElementById('chase'); return c.hidden ? '' : c.textContent; });
+    const base = await rp.evaluate(() => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = []; g.god = true; g.xpNext = 1e9; g.spawnAcc = -1e9; g.nextBoss = 1e9; g.t = 130;
+      return { ...g.chase, forest: chaseBase({ mapId: 'forest' }).t }; });
+    await rp.waitForTimeout(300); const early = await line();
+    await rp.evaluate(() => { window.__sr.game.t = 150.2; }); await rp.waitForTimeout(300); const near = await line();
+    await rp.evaluate(() => { const g = window.__sr.game; g.enemies.length = 0; g.t = 200.5; }); await rp.waitForTimeout(400);
+    const past = await rp.evaluate(() => ({ banner: document.getElementById('banner').hidden ? '' : document.getElementById('banner').textContent, cls: document.getElementById('timer').className,
+      line: document.getElementById('chase').textContent, won: document.getElementById('chase').classList.contains('won'), done: window.__sr.game.chase.done.join() }));
+    await rp.evaluate(() => { window.__sr.game.t = 206; }); await rp.waitForTimeout(300); const after = await line();
+    await rp.evaluate(() => { window.__sr.game.kills = 2101; }); await rp.waitForTimeout(800);
+    const pop = await rp.evaluate(() => (document.getElementById('toast').hidden ? '' : document.getElementById('toast').textContent) + ' | ' + window.__sr.toasts.join(' ').replace(/<[^>]+>/g, ' '));   // an achievement may show first
+    check('погоня за рекордом: за минуту до рекорда карты «до рекорда 0:50», потом золотые часы, баннер и «новый рекорд!», всплывашка о рекорде врагов',
+      base.t === 200 && base.k === 2100 && base.lv === 31 && base.forest === 0 && early === '' && near === 'до рекорда 0:50'
+        && past.banner === 'Новый рекорд карты: Снежный перевал!' && /rec/.test(past.cls) && past.line === 'новый рекорд!' && past.won && past.done === 't'
+        && after === '' && /Новый рекорд врагов за забег/.test(pop) && /Прежний: 2.100/.test(pop),
+      JSON.stringify({ base, early, near, past, after, pop }));
+    await rctx.close();
+  }
   // a new screen opens at its top: on an iPhone SE the map list is scrolled down to «Играть», yet the first level-up
   // shows its title; a level-up scrolled down to its last card does not hand that on to the next one. A map picked on the
   // same screen (drawn again in place) keeps the list where it was

@@ -57,6 +57,15 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 .mid{display:flex;flex-direction:column;align-items:center;gap:5px}
 #nightk{font:8px/1 "Press Start 2P",monospace;color:#ff8a9a;text-shadow:1px 1px 0 var(--edge);white-space:nowrap}
 #nightk.tick{animation:nightTick .9s steps(6)}
+/* Погоня за рекордом: the last minute before this map's best time counts down under the clock; passing it the clock
+   flashes gold and the line says so for a few seconds */
+#chase{font:8px/1 "Press Start 2P",monospace;color:#ffd36a;text-shadow:1px 1px 0 var(--edge);white-space:nowrap}
+#chase.won{color:#fff3b8;animation:chaseWon 1.2s steps(6) both}
+@keyframes chaseWon{0%{transform:scale(1.6);color:#ffffff}50%{color:#ffe48a}100%{transform:none}}
+#timer.rec{animation:timerRec 1.2s steps(6) both}
+@keyframes timerRec{0%{transform:scale(1.5);color:#ffe48a;text-shadow:2px 2px 0 #5e3210}70%{color:#ffd36a}100%{transform:none}}
+#banner.rec{box-shadow:inset 0 0 0 2px var(--gold);color:#ffe48a}
+@media (prefers-reduced-motion:reduce){#chase.won,#timer.rec{animation:none}}
 @keyframes nightTick{0%,40%{color:#fff;transform:scale(1.35)}100%{color:#ff8a9a;transform:none}}
 /* the kill count over the gold, both left of the pause button: long numbers never run into each other or into it */
 .right{display:grid;grid-template-columns:auto auto;justify-content:end;align-items:center;gap:6px 8px}
@@ -665,7 +674,7 @@ h2.dead{color:var(--red)}
     <div class="xp" id="xpbox"><div id="xpfill"><i id="xptip"></i></div><span id="lvl">Ур. 1</span></div>
     <div class="bar">
       <div id="slots"></div>
-      <div class="mid"><div id="timer">00:00</div><div id="nightk" hidden></div></div>
+      <div class="mid"><div id="timer">00:00</div><div id="nightk" hidden></div><div id="chase" hidden></div></div>
       <div class="right">
         <button id="pauseBtn" aria-label="Пауза">II</button>
         <span class="kills"><img id="skull" alt=""><span id="kills">0</span></span>

@@ -1137,7 +1137,7 @@ function startGame(o) {
   abandonSavedRun();
   game = o ? createGame(o.seed, { meta: meta.levels, hero: o.hero, map: o.map, challenges: o.challenges, daily: o.daily, dailyBonus: o.dailyBonus, look: lookOn(o.hero) ? 'alt' : null })
            : createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [], look: lookOn(meta.hero) ? 'alt' : null });
-  game.achRun = []; game.seenBeasts = new Set();
+  game.achRun = []; game.seenBeasts = new Set(); game.chase = chaseBase(game);
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   showIntro(game);
   input.reset();
@@ -1906,6 +1906,7 @@ function updateHud() {
   // Ночь крепнет: how much tougher the foes come than at the win, under the clock
   const nk = g.nightMin > 0 ? 'Ночь ×' + nightMul(g, 'hp').toFixed(1) : '';
   if (nk !== nightShown) { nightShown = nk; $('nightk').textContent = nk; $('nightk').hidden = !nk; }
+  chaseTick(g);
   $('kills').textContent = g.kills < 1e5 ? g.kills : Math.floor(g.kills / 1000) + 'к';   // a deep night's six digits shrink to «123к»
   if (!coinsFlying.size) goldShown = g.gold;   // while coins fly the purse shows what it held before them
   $('gold').textContent = coinsFlying.size ? Math.min(goldShown, g.gold) : g.gold;
@@ -1958,7 +1959,7 @@ function updateHud() {
     $('evfill').style.width = Math.min(100, left / ev[3] * 100).toFixed(1) + '%';
   }
   // the edge arrows (boss, finds, a shot from off screen) stop below these rows and keep off the dash button
-  const band = `${!!b}|${!!v}|${!!ev}|${nightShown}|${shownBuild}|${opts.dashLeft}|${innerWidth}x${innerHeight}`;
+  const band = `${!!b}|${!!v}|${!!ev}|${nightShown}|${chaseShown}|${shownBuild}|${opts.dashLeft}|${innerWidth}x${innerHeight}`;
   if (band !== hudBand) {
     hudBand = band;
     let top = document.querySelector('#hud .bar').getBoundingClientRect().bottom;
@@ -2084,9 +2085,51 @@ function newestGift() {
 }
 function eliteName() { const tr = newestGift(); return tr ? CONFIG.elite.traits[tr].name : 'Элитный враг'; }
 let bannerTimer = 0, bannerHold = 0, bannerRank = 0, bannerWait = null, bannerWaitT = 0;
-const BANNER_RANK = { boss: 2, good: 1 };   // an alarm outranks good news, good news a plain word
+const BANNER_RANK = { boss: 2, rec: 1, good: 1 };   // an alarm outranks good news, good news a plain word
 // a banner stays up at least 1.5 s before a lesser one takes its place: «Пробудился Каменный страж» used to give way
 // to «Звёздный осколок погас» within a second. The lesser one waits (the latest of them) and shows after
+// Погоня за рекордом: the records a run is chasing, taken as it starts (kept in the save, so a reload chases the same):
+// the best time on this map while it is under the Lord's hour, and the most foes and the highest level of any run.
+// A first run has none and passes nothing, as on the results screen
+function chaseBase(g) {
+  const mr = ((meta.recs || {}).maps || {})[g.mapId], top = runRecords(meta);
+  return { t: mr && mr.runs && mr.best >= CONFIG.chase.from && mr.best < CONFIG.finale.at ? mr.best : 0, k: (top.k || {}).v || 0, lv: (top.lv || {}).v || 0, done: [], at: -1 };
+}
+const chaseClock = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+let chaseShown = '';
+// in the last `lead` seconds before the map's best time a gold line under the clock counts down («до рекорда 0:47»);
+// past it the clock flashes gold, a banner and a fanfare, and the line says «новый рекорд!» for `hold` s. Beating the
+// most foes or the highest level of any run gets a pop-up
+function chaseTick(g) {
+  const c = g.chase, C = CONFIG.chase;
+  let txt = '', won = false;
+  if (c && !g.over) {
+    if (c.t && !c.done.includes('t') && !g.endless) {
+      const left = c.t - g.t;
+      if (left < 0) {
+        c.done.push('t'); c.at = g.t;
+        if (mode === 'play') {
+          showBanner(`Новый рекорд карты: ${MAPS[g.mapId].name}!`, 'rec');
+          sfx.play('record');
+          const el = $('timer'); el.classList.remove('rec'); void el.offsetWidth; el.classList.add('rec');
+        }
+      } else if (left <= C.lead) txt = 'до рекорда ' + chaseClock(left);
+    }
+    if (c.at >= 0 && g.t - c.at < C.hold) { txt = 'новый рекорд!'; won = true; }
+    for (const [k, v, pic, name, val] of [['k', g.kills, icon('iSkull'), 'врагов за забег', fmtNum], ['lv', g.level, spritePic('gemBlue'), 'уровня', x => x]]) {
+      if (!c[k] || c.done.includes(k) || v <= c[k]) continue;
+      c.done.push(k);
+      toasts.push(`<img src="${pic}" alt=""><span><b>Новый рекорд ${name}</b><i>Прежний: ${val(c[k])}. Посмотреть в Летописи</i></span>`);
+      if (!toastBusy) nextToast();
+    }
+  }
+  if (txt !== chaseShown) {
+    chaseShown = txt; const el = $('chase');
+    el.textContent = txt; el.hidden = !txt;
+    if (won !== el.classList.contains('won')) el.classList.toggle('won', won);
+  }
+}
+
 // the last minute before the Lord: a banner as 14:00 strikes, the clock turns crimson, and in the last ten seconds it
 // beats once a second. Only a clock that runs past 14:00 raises the banner (a reload after it does not)
 let clockG = null, clockT = 0, clockMode = '', clockBeat = 0;
