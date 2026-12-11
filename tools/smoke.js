@@ -1433,7 +1433,7 @@ const META = {
       let newW = 0, newP = 0;
       for (let i = 0; i < 40; i++) for (const o of S.getUpgradeChoices(g, 3)) {
         if (o.kind === 'weapon' && o.level === 1) newW++;
-        if (o.kind === 'passive' && o.level === 1) newP++;
+        if (o.kind === 'passive' && o.level === 1 && !S.PASSIVES[o.id].free) newP++;   // a free item (the paw) needs no slot
       }
       return { newW, newP };
     };
@@ -3071,10 +3071,11 @@ const META = {
     out.sk = sk.dead; out.bat = !bat.dead && Math.round(Math.hypot(bat.x - bx, bat.y - by)) < 4;
     step(90, { x: 1, y: 0 }); out.d2 = dist();       // walking away: out again
     // armor would soften the burn: the run may have picked up a shield card or Сталь by now, so it is off while we look
-    const arm = g.stats.armor; g.stats.armor = 0;
+    // and a rowan ward from a lantern would turn the first tick aside (burnt 0 once, C168), so its berries are off too
+    const arm = g.stats.armor, ward = [g.wardN, g.wardT]; g.stats.armor = 0; g.wardN = 0; g.wardT = 0;
     g.god = false; h.iframes = 0; h.dashT = 0; h.x = f.x; h.y = f.y - foot; h.hp = h.maxHp;
     step(12); out.burnt = Math.round(h.maxHp - h.hp); out.burn = seen.has('funnelburn');
-    g.stats.armor = arm; g.god = true; h.x = f.x + 80; bat.dead = true;
+    g.stats.armor = arm; [g.wardN, g.wardT] = ward; g.god = true; h.x = f.x + 80; bat.dead = true;
     step(Math.ceil(C.dur * 60));
     out.shut = seen.has('funnelshut') && !g.funnel; out.ev = g.funnelEv; out.kills = g.kills - k0;
     g.weapons.push(...keep); g.spawnAcc = acc; g.xpNext = xn; g.god = god; g.finale = fin; g.funnelT = 1e9; h.hp = h.maxHp; h.iframes = 1;
@@ -3484,8 +3485,9 @@ const META = {
     shellT.glance.lost === 0 && shellT.glance.turned === 1 && shellT.glance.ev && shellT.glance.pearl && shellT.glance.pearl.vx > 150 && shellT.glance.pearl.dmg === 44
       && shellT.glance.foe === 44 && shellT.glance.text === '60%' && shellT.miss.lost === 9 && shellT.miss.turned === 0 && shellT.miss.foe === 0
       && shellT.plain.lost === 9 && shellT.plain.turned === 0 && shellT.plain.text === '0' && shellT.offered && shellT.pic === 16, JSON.stringify(shellT));
-  // Медвежья лапа: blows throw foes 20% harder a level; a thrown foe crashes into the one ahead and knocks it on, and that
-  // one the next, like skittles; what they deal counts for the weapon that threw the first. Without the paw nobody bowls
+  // Медвежья лапа: blows throw foes a third harder a level; a thrown foe crashes into the one ahead and knocks it on, and
+  // that one the next, like skittles; what they deal counts for the weapon that threw the first. Without the paw nobody
+  // bowls. Since C168: three levels, and it takes no item slot (still offered with four items held)
   const pawT = await game(() => {
     const S = window.__sr;
     const run = lv => {
@@ -3501,13 +3503,15 @@ const META = {
       return { kb, hit: [A, B, C].map(e => 500 - e.hp).join(), bumps: g.bumps, dmg: Math.round(g.bumpDmg), best: g.bowlBest, bolt: g.dmgBy.bolt, ev: ev.join(), fx, kbB: Math.round(B.x - h.x) };
     };
     const offered = (() => { const g = createGame(6, { map: 'forest' }); return S.getUpgradeChoices(g, 99).some(c => c.id === 'paw'); })();
-    return { plain: run(0), one: run(1), five: run(5), offered, pic: S.renderer.sprite('iPaw', 0).width };
+    const full = (() => { const g = createGame(6, { map: 'forest' }); for (const id of ['might', 'haste', 'tome', 'heart']) S.applyUpgrade(g, { kind: 'passive', id, level: 1 });
+      const ids = S.getUpgradeChoices(g, 99).map(c => c.id); return ids.includes('paw') + ',' + ids.includes('armor'); })();
+    return { plain: run(0), one: run(1), top: run(3), offered, full, pic: S.renderer.sprite('iPaw', 0).width };
   });
-  check('Медвежья лапа: удар отбрасывает сильнее, отброшенный враг сшибает соседей цепочкой, урон за оружием; без лапы никого не сшибает',
+  check('Медвежья лапа: удар отбрасывает сильнее, отброшенный враг сшибает соседей цепочкой, урон за оружием; без лапы никого не сшибает; лапа не занимает место под предмет',
     pawT.plain.kb === 100 && pawT.plain.hit === '10,0,0' && pawT.plain.bumps === 0 && pawT.plain.ev === '' && !pawT.plain.fx
-      && pawT.one.kb === 120 && pawT.one.bumps === 1 && /^10,[1-9]\d*,0$/.test(pawT.one.hit) && pawT.one.ev === 'bump' && pawT.one.fx
-      && pawT.five.kb === 200 && pawT.five.bumps === 2 && pawT.five.best === 2 && /^10,[1-9]\d+,[1-9]\d*$/.test(pawT.five.hit) && pawT.five.bolt === 10 + pawT.five.dmg
-      && pawT.five.kbB > pawT.plain.kbB && pawT.offered && pawT.pic === 16, JSON.stringify(pawT));
+      && pawT.one.kb === 133 && pawT.one.bumps === 1 && /^10,[1-9]\d*,0$/.test(pawT.one.hit) && pawT.one.ev === 'bump' && pawT.one.fx
+      && pawT.top.kb === 200 && pawT.top.bumps === 2 && pawT.top.best === 2 && /^10,[1-9]\d+,[1-9]\d*$/.test(pawT.top.hit) && pawT.top.bolt === 10 + pawT.top.dmg
+      && pawT.top.kbB > pawT.plain.kbB && pawT.offered && pawT.full === 'true,false' && pawT.pic === 16, JSON.stringify(pawT));
   // Ледяной щитоносец (pass): shots flying into his face shatter on his slab (no damage) six times, then it bursts and
   // he runs half as fast again; a shot from the side and the holy flame round the hero get through at once (own state)
   const shieldT = await game(() => {

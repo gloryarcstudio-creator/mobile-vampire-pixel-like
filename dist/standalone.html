@@ -752,8 +752,9 @@ const CONFIG = {
           // another (ahead of it, touching) knocks it over: share + sharePer × level of the blow that threw it (at least
           // dmg + dmgPer × level; × might), times its speed over `ref` (at most `cap`), and sends it on at `pass` of that
           // speed (elites less), so a pack goes over like skittles. The flyer keeps `keep` of its speed; one foe is knocked
-          // again only after `cool` s
-          paw: { kb: 0.2, min: 40, dmg: 6, dmgPer: 3, share: 0.8, sharePer: 0.1, ref: 100, cap: 1.5, pass: 0.6, keep: 0.35, cool: 0.3 } },
+          // again only after `cool` s. Three levels since C168 (was five at 0.2 / 3 / 0.1 a level): the last one as strong as
+          // the fifth was, and it takes no item slot (`free` in PASSIVES)
+          paw: { kb: 1 / 3, min: 40, dmg: 6, dmgPer: 5, share: 0.8, sharePer: 0.17, ref: 100, cap: 1.5, pass: 0.6, keep: 0.35, cool: 0.3 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1461,7 +1462,7 @@ const PASSIVES = {
   // Перламутровая раковина: a foe's shot (arrows, hexes, quills, fire; not a thrown clump, a ring or a snowball) that would
   // wound the hero glances off it now and then and flies back at the foes (CONFIG.hero.shell, hazardSystem → shellTurn)
   shell:   { name: 'Перламутровая раковина', icon: 'iShell', max: 5, stat: 'shell', per: 1, text: 'Выстрел врага, который ранил бы тебя, иногда отскакивает и летит обратно в стрелка. +10% к шансу за уровень' },
-  paw:     { name: 'Медвежья лапа', icon: 'iPaw', max: 5, stat: 'shove', per: 1, text: 'Удары отбрасывают врагов на 20% сильнее, а отброшенный враг сшибает тех, в кого врежется' },
+  paw:     { name: 'Медвежья лапа', icon: 'iPaw', max: 3, stat: 'shove', per: 1, free: true, text: 'Удары отбрасывают врагов на треть сильнее, а отброшенный враг сшибает тех, в кого врежется. Не занимает место под предмет' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
@@ -21332,6 +21333,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, PASSIVES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
 }</script>
 </body></html>
