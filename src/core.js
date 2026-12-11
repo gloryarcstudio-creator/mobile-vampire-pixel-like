@@ -28,7 +28,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -162,6 +162,7 @@ function recalcStats(s) {
   let omenHp = 1;   // Знамения
   for (const id of s.omens) { const o = OMENS[id]; if (o.mods) for (const k in o.mods) st[k] += o.mods[k]; omenHp *= o.hpMul || 1; }
   if (hasOmen(s, 'wrath')) { const W = CONFIG.omen.wrath; st.might += Math.min(W.cap, Math.floor(s.kills / W.per) * W.step); }
+  if (hasOmen(s, 'hunt')) { const H = CONFIG.omen.hunt; st.might += Math.min(H.cap, s.trophies) * H.step; }   // Охотничий азарт: the elites felled since
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
@@ -458,7 +459,7 @@ function spawnSystem(s, dt) {
     s.events.push('swarm');
   }
   if (s.t >= s.nextElite) {
-    s.nextElite += CONFIG.elite.every;
+    s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
     makeElite(s, spawnEnemy(s, pickEnemyType(s)));
     s.events.push('elite');
   }
@@ -2626,6 +2627,7 @@ function killEnemy(s, e) {
   if (e.boss || e.elite) {
     s.pickups.push(e.boss ? { kind: 'chest', big: true, x: e.x, y: e.y } : { kind: 'chest', x: e.x, y: e.y });   // a guardian's is the big one
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
+    if (e.elite && !e.boss && hasOmen(s, 'hunt')) huntTrophy(s, e);
     if (e.boss) { s.bossKills++; markRun(s, 'down'); }
   } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
@@ -4341,11 +4343,21 @@ function omenKill(s, e) {
     s.events.push('reap');
   }
 }
+// Охотничий азарт: a felled elite is a trophy; the first `cap` of them each add `step` damage to the end of the run.
+// The trophy flies from where the elite fell to the hero
+function huntTrophy(s, e) {
+  const H = CONFIG.omen.hunt;
+  s.trophies++;
+  if (s.trophies <= H.cap) recalcStats(s);
+  addFx(s, { type: 'trophy', x: e.x, y: e.y - e.r, n: s.trophies, full: s.trophies >= H.cap, t: 0, life: H.fly + 0.5 });
+  s.events.push(s.trophies <= H.cap ? 'trophy' : 'trophyfull');
+}
 function takeOmen(s, i) {
   const id = s.omenOffer && s.omenOffer[i];
   if (!id) return false;
   s.omens.push(id); s.omenOffer = null; s.buildVersion++;
   if (id === 'storm') s.stormT = 1;
+  if (id === 'hunt') s.nextElite = s.t + Math.max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
   recalcStats(s);
   s.events.push('omenTaken');
   return true;
@@ -4594,7 +4606,7 @@ function loadRun(json) {
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
-  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0;
+  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0;
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};

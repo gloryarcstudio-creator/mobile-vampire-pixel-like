@@ -210,7 +210,8 @@ const CONFIG = {
           wrath: { per: 100, step: 0.01, cap: 0.3 },    // Ярость: +1% damage for every 100 foes down this run
           gleam: { dmg: 40, r: 60, heal: 5, arcs: 6 },   // Зарница: each new level strikes every foe in `r`, `arcs` bolts to the nearest, heals `heal`
           lull: { still: 0.4, rate: 1.3 },              // Затишье: standing still `still` s, the weapons' clocks run × `rate`
-          beast: { below: 0.5, might: 0.3, speed: 0.1, cue: 4 } },   // Загнанный зверь: under half health, damage and speed up; the growl at most once in `cue` s
+          beast: { below: 0.5, might: 0.3, speed: 0.1, cue: 4 },   // Загнанный зверь: under half health, damage and speed up; the growl at most once in `cue` s
+          hunt: { every: 0.7, step: 0.06, cap: 6, fly: 0.7 } },   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1049,6 +1050,7 @@ const OMENS = {
   gleam: { name: 'Зарница',  icon: 'iOmenGleam', text: 'Каждый новый уровень зажигает зарницу: она ранит врагов вокруг и лечит 5 здоровья' },
   lull:  { name: 'Затишье',  icon: 'iOmenLull',  text: 'Пока стоишь на месте, оружие бьёт на 30% чаще' },
   beast: { name: 'Загнанный зверь', icon: 'iOmenBeast', text: 'Пока здоровья меньше половины, урон +30% и бег на 10% быстрее' },
+  hunt:  { name: 'Охотничий азарт', icon: 'iOmenHunt', text: 'Элита приходит чаще, а каждая сражённая даёт +6% урона до конца забега, до +36%' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again

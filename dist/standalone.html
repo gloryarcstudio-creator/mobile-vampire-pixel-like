@@ -908,7 +908,8 @@ const CONFIG = {
           wrath: { per: 100, step: 0.01, cap: 0.3 },    // Ярость: +1% damage for every 100 foes down this run
           gleam: { dmg: 40, r: 60, heal: 5, arcs: 6 },   // Зарница: each new level strikes every foe in `r`, `arcs` bolts to the nearest, heals `heal`
           lull: { still: 0.4, rate: 1.3 },              // Затишье: standing still `still` s, the weapons' clocks run × `rate`
-          beast: { below: 0.5, might: 0.3, speed: 0.1, cue: 4 } },   // Загнанный зверь: under half health, damage and speed up; the growl at most once in `cue` s
+          beast: { below: 0.5, might: 0.3, speed: 0.1, cue: 4 },   // Загнанный зверь: under half health, damage and speed up; the growl at most once in `cue` s
+          hunt: { every: 0.7, step: 0.06, cap: 6, fly: 0.7 } },   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1747,6 +1748,7 @@ const OMENS = {
   gleam: { name: 'Зарница',  icon: 'iOmenGleam', text: 'Каждый новый уровень зажигает зарницу: она ранит врагов вокруг и лечит 5 здоровья' },
   lull:  { name: 'Затишье',  icon: 'iOmenLull',  text: 'Пока стоишь на месте, оружие бьёт на 30% чаще' },
   beast: { name: 'Загнанный зверь', icon: 'iOmenBeast', text: 'Пока здоровья меньше половины, урон +30% и бег на 10% быстрее' },
+  hunt:  { name: 'Охотничий азарт', icon: 'iOmenHunt', text: 'Элита приходит чаще, а каждая сражённая даёт +6% урона до конца забега, до +36%' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
@@ -6187,6 +6189,7 @@ const SPRITES = {
   mushroom: { n: 1, make: mkMushrooms },
   fairyShroom: { n: 2, make: f => mkFairyShroom(f === 0) },
   bogLight:  { n: 6, make: mkBogLight },
+  trophyFang: { n: 1, make: mkTrophyFang },
   bones:    { n: 1, make: mkBones },
   bush:     { n: 1, make: mkBush },
   stump:    { n: 1, make: mkStump },
@@ -6265,6 +6268,17 @@ const SPRITES = {
 };
 // Знамения: each omen is a round piece of night sky in a thin gold rim, with its sign on it
 const OMEN_SKY = ['#120c2c', '#1f1648', '#2e2266', '#43338c'];
+// Охотничий азарт's trophy: a curved fang on a red cord, flying from a felled elite to the hero
+function mkTrophyFang() {
+  const p = PF.create(9, 12);
+  for (let y = 3; y <= 11; y++) {
+    const q = (y - 3) / 8, x = 3 + Math.round(2.6 * q * q), w = Math.max(0, Math.round(1.6 * (1 - q)));
+    for (let dx = -w; dx <= w; dx++) PF.px(p, x + dx, y, dx === -w ? R.bone[2] : dx === w ? R.bone[4] : R.bone[3]);
+  }
+  for (const [x, y] of [[1, 2], [2, 1], [3, 1], [4, 1], [5, 2]]) PF.px(p, x, y, R.red[3]);   // the cord's loop
+  PF.px(p, 3, 2, R.red[1]);
+  return PF.outline(p, { color: '#241410' });
+}
 function omenSky(p) {
   PF.ellipse(p, 8, 8, 7.4, 7.4, R.gold.slice(0, 3), { rim: false, bias: 0.5 });
   PF.ellipse(p, 8, 8, 6.4, 6.4, OMEN_SKY, { bias: 0.6, rim: false });
@@ -6316,6 +6330,12 @@ Object.assign(ICON_MAKERS, {
         PF.px(p, x + 1, y, R.red[mid < 0.9 ? 1 : 0]);   // the dark depth of the tear
         PF.px(p, x, y, mid < 0.35 ? R.red[4] : mid < 0.8 ? R.red[3] : R.red[2]);
       } },
+  iOmenHunt: p => { omenSky(p);   // Охотничий азарт: an elite's gold crown on the night sky, shot through by a hunter's arrow
+    for (let x = 4; x <= 12; x++) for (let y = 8; y <= 10; y++) PF.px(p, x, y, y === 8 ? R.gold[4] : y === 9 ? R.gold[3] : R.gold[2]);   // the band
+    for (const cx of [4, 8, 12]) for (let k = 0; k < 4; k++) { PF.px(p, cx, 7 - k, k < 3 ? R.gold[3] : R.gold[4]); if (k < 2) { PF.px(p, cx - 1, 7 - k, R.gold[2]); PF.px(p, cx + 1, 7 - k, R.gold[3]); } }   // three points
+    PF.px(p, 8, 9, R.red[3]); PF.px(p, 6, 9, '#7fd8e8'); PF.px(p, 10, 9, '#7fd8e8');   // its gems
+    for (let i = 0; i <= 10; i++) { const x = 2 + i, y = 13 - i; if (i < 3) { PF.px(p, x, y, R.red[3]); PF.px(p, x, y - 1, R.red[2]); PF.px(p, x + 1, y, R.red[2]); } else if (i < 9) PF.px(p, x, y, R.wood ? R.wood[3] : '#a07040'); }   // the arrow: fletching, shaft
+    PF.px(p, 11, 4, '#e8eef4'); PF.px(p, 12, 3, '#ffffff'); PF.px(p, 11, 3, '#b8c4d0'); PF.px(p, 12, 4, '#b8c4d0'); },   // and its head
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
@@ -6372,6 +6392,7 @@ const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
+const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101' };   // for «+12%» over the hero
 // ---- core.js ----
 // core.js — the whole simulation. Pure logic: no DOM, no canvas, no audio.
 // Renderer reads `state`; input is a plain {x, y} vector; side effects go to state.events.
@@ -6403,7 +6424,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -6537,6 +6558,7 @@ function recalcStats(s) {
   let omenHp = 1;   // Знамения
   for (const id of s.omens) { const o = OMENS[id]; if (o.mods) for (const k in o.mods) st[k] += o.mods[k]; omenHp *= o.hpMul || 1; }
   if (hasOmen(s, 'wrath')) { const W = CONFIG.omen.wrath; st.might += Math.min(W.cap, Math.floor(s.kills / W.per) * W.step); }
+  if (hasOmen(s, 'hunt')) { const H = CONFIG.omen.hunt; st.might += Math.min(H.cap, s.trophies) * H.step; }   // Охотничий азарт: the elites felled since
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
@@ -6833,7 +6855,7 @@ function spawnSystem(s, dt) {
     s.events.push('swarm');
   }
   if (s.t >= s.nextElite) {
-    s.nextElite += CONFIG.elite.every;
+    s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
     makeElite(s, spawnEnemy(s, pickEnemyType(s)));
     s.events.push('elite');
   }
@@ -9001,6 +9023,7 @@ function killEnemy(s, e) {
   if (e.boss || e.elite) {
     s.pickups.push(e.boss ? { kind: 'chest', big: true, x: e.x, y: e.y } : { kind: 'chest', x: e.x, y: e.y });   // a guardian's is the big one
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
+    if (e.elite && !e.boss && hasOmen(s, 'hunt')) huntTrophy(s, e);
     if (e.boss) { s.bossKills++; markRun(s, 'down'); }
   } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
@@ -10716,11 +10739,21 @@ function omenKill(s, e) {
     s.events.push('reap');
   }
 }
+// Охотничий азарт: a felled elite is a trophy; the first `cap` of them each add `step` damage to the end of the run.
+// The trophy flies from where the elite fell to the hero
+function huntTrophy(s, e) {
+  const H = CONFIG.omen.hunt;
+  s.trophies++;
+  if (s.trophies <= H.cap) recalcStats(s);
+  addFx(s, { type: 'trophy', x: e.x, y: e.y - e.r, n: s.trophies, full: s.trophies >= H.cap, t: 0, life: H.fly + 0.5 });
+  s.events.push(s.trophies <= H.cap ? 'trophy' : 'trophyfull');
+}
 function takeOmen(s, i) {
   const id = s.omenOffer && s.omenOffer[i];
   if (!id) return false;
   s.omens.push(id); s.omenOffer = null; s.buildVersion++;
   if (id === 'storm') s.stormT = 1;
+  if (id === 'hunt') s.nextElite = s.t + Math.max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
   recalcStats(s);
   s.events.push('omenTaken');
   return true;
@@ -10969,7 +11002,7 @@ function loadRun(json) {
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
-  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0;
+  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0;
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
@@ -12576,7 +12609,7 @@ function createRenderer(canvas) {
     let c = glyphCache.get(key);
     if (!c) {
       c = document.createElement('canvas'); c.width = 3 * k + 2; c.height = 5 * k + 2;
-      const g = c.getContext('2d'), d = DIGITS[ch.charCodeAt(0) - 48];
+      const g = c.getContext('2d'), d = GLYPH_SIGNS[ch] || DIGITS[ch.charCodeAt(0) - 48];
       for (const pass of [0, 1]) for (let i = 0; i < 15; i++) if (d[i] === '1') {
         const dx = 1 + (i % 3) * k, dy = 1 + Math.floor(i / 3) * k;
         if (pass === 0) { g.fillStyle = '#120a1c'; g.fillRect(dx - 1, dy - 1, k + 2, k + 2); }
@@ -14739,6 +14772,36 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - 6 * k), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'trophy') {   // Охотничий азарт: the felled elite's fang flies to the hero, then a gold-red ring bursts round him
+        const H = CONFIG.omen.hunt, h = s.hero, hx = X(h.x), hy = Y(h.y) - 6;
+        if (f.t < H.fly) {
+          const q = f.t / H.fly, e = q * q * (3 - 2 * q), sx = X(f.x), sy = Y(f.y);
+          const x = sx + (hx - sx) * e, y = sy + (hy - sy) * e - Math.sin(Math.PI * e) * 26;
+          for (let j = 1; j <= 4; j++) {   // a trail of embers behind it
+            const qe = Math.max(0, q - j * 0.05), ee = qe * qe * (3 - 2 * qe);
+            l.fillStyle = j % 2 ? '#ffd54a' : '#ff7a3c'; l.globalAlpha = 0.8 - j * 0.15;
+            l.fillRect(Math.round(sx + (hx - sx) * ee), Math.round(sy + (hy - sy) * ee - Math.sin(Math.PI * ee) * 26), 1, 1);
+          }
+          l.globalAlpha = 1;
+          l.globalCompositeOperation = 'lighter'; glow(x, y, 13, f.full ? 'rgba(200,200,200,A)' : 'rgba(255,170,60,A)', 0.8); l.globalCompositeOperation = 'source-over';
+          spr('trophyFang', 0, x, y, false, false, f.full ? 0.6 : 1);
+        } else {
+          const k = (f.t - H.fly) / (f.life - H.fly), R = 8 + 16 * Math.sqrt(k);
+          if (!f.full) { l.globalCompositeOperation = 'lighter'; glow(hx, hy, 14 + 8 * k, 'rgba(255,140,50,A)', 0.6 * (1 - k)); l.globalCompositeOperation = 'source-over'; }
+          l.globalAlpha = 1 - k; l.strokeStyle = f.full ? '#c8c8c8' : '#ffd54a'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(hx, hy + 6, R, R * 0.55, 0, 0, Math.PI * 2); l.stroke();
+          if (!f.full) {   // the damage the trophies give now, rising over his head
+            l.globalAlpha = Math.min(1, (1 - k) * 1.6);
+            digits(hx, hy - 16 - Math.round(8 * k), '+' + Math.round(Math.min(f.n, H.cap) * H.step * 100) + '%', '#ffd54a');
+            l.globalAlpha = 1 - k;
+          }
+          if (!f.full) for (let i = 0; i < 8; i++) {   // sparks thrown up off him
+            const a = i / 8 * 6.283 + f.n, d = R * 0.8;
+            l.fillStyle = i % 2 ? '#ff7a3c' : '#ffe680';
+            l.fillRect(Math.round(hx + Math.cos(a) * d), Math.round(hy + 6 + Math.sin(a) * d * 0.55 - 10 * k), 1, 2);
+          }
+          l.globalAlpha = 1;
+        }
       } else if (f.type === 'wispcatch') {   // a caught marsh light bursts into cold sparks before it flits on
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter';
@@ -16070,6 +16133,8 @@ function createAudio() {
     fairyup: [900, () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, f * 1.004, 0.32, 'sine', 0.009, i * 0.09)); tone(180, 260, 0.1, 'triangle', 0.018); tone(240, 330, 0.1, 'triangle', 0.012, 0.12); }],   // Ведьмин круг: mushrooms pop up with a soft rising chime
     fairylit: [60, () => { tone(1568, 1576, 0.14, 'sine', 0.007); tone(3136, 3130, 0.08, 'sine', 0.002, 0.01); }],   // one more mushroom lights: a tiny bell
     fairydone: [500, () => { [523, 659, 784, 1047].forEach(f => tone(f, f * 1.002, 0.7, 'sine', 0.008)); tone(260, 1300, 0.35, 'triangle', 0.016, 0.02); for (let i = 0; i < 6; i++) tone(2400 + i * 260, 2300 + i * 260, 0.06, 'sine', 0.004, 0.08 + i * 0.05); }],   // the ring wakes: a bright chord, a rush of spores, sparkles
+    trophy: [300, () => { tone(392, 396, 0.16, 'sawtooth', 0.016); tone(587, 590, 0.32, 'sawtooth', 0.016, 0.15); tone(784, 788, 0.22, 'square', 0.004, 0.17); tone(70, 40, 0.18, 'sine', 0.05); }],   // Охотничий азарт: a trophy taken, a short hunting-horn call over a drum
+    trophyfull: [300, () => { tone(587, 590, 0.18, 'sawtooth', 0.008); tone(70, 40, 0.14, 'sine', 0.03); }],   // past the last that counts: a short note only
     wispup: [800, () => { wispStep = 0; tone(620, 940, 0.7, 'sine', 0.008); tone(627, 951, 0.7, 'sine', 0.006, 0.05); tone(1240, 1880, 0.5, 'sine', 0.003, 0.12); hiss(0, 0.6, 'bandpass', 2400, 0.008, 2, 0.2); }],   // Болотные огни: a light kindles over the mire, a ghostly rising whistle on a breath
     wispcatch: [80, () => { const f = WISP_SCALE[Math.min(WISP_SCALE.length - 1, wispStep++)]; tone(f, f * 1.01, 0.35, 'sine', 0.012); tone(f * 2, f * 2.01, 0.2, 'sine', 0.004, 0.02); tone(f * 1.5, f * 1.5, 0.25, 'triangle', 0.004, 0.06); }],   // caught: a glassy note, a step higher each light
     wispgone: [400, () => { tone(520, 300, 0.5, 'sine', 0.008); hiss(0, 0.4, 'lowpass', 900, 0.008); }],   // a light nobody reached goes out
@@ -17959,7 +18024,7 @@ function damageList() {
   }).join('');
   const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
     Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('') +   // Сверх предела
-    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}"></span>`).join('');   // Знамения
+    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies)
   return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
     <ul class="dmg">${rows}</ul>
     ${pas ? `<div class="pas">${pas}</div>` : ''}`;
@@ -18245,6 +18310,7 @@ function heroStats() {
     ...(st.vineJump ? [['iGorge', 'Перескок лозы', 'да', st.vineJump]] : []),
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
+    ...((g.omens || []).includes('hunt') ? [['iOmenHunt', 'Трофеи', `${Math.min(g.trophies || 0, CONFIG.omen.hunt.cap)} из ${CONFIG.omen.hunt.cap}`, g.trophies || 0]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
     ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],

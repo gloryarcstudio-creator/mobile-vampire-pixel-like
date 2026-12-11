@@ -2220,6 +2220,34 @@ const META = {
     beastT.off.growls === 0 && !beastT.off.on && beastT.high.growls === 0 && !beastT.high.on && Math.abs(beastT.high.dmg - beastT.off.dmg) < 0.01 && beastT.high.dx === beastT.off.dx
       && beastT.low.growls === 1 && beastT.low.on && beastT.low.dmg / beastT.off.dmg > 1.27 && beastT.low.dmg / beastT.off.dmg < 1.33
       && Math.abs(beastT.low.dx / beastT.off.dx - 1.1) < 0.005 && beastT.low.up === false && beastT.low.again === 0 && beastT.low.later === 1 && beastT.icon, JSON.stringify(beastT));
+  // Охотничий азарт, the twelfth omen: taken, it brings the next elite sooner and elites come every 70 s, not 100; each
+  // elite felled is a trophy, +6% damage, 6 of them count; a trophy flies to the hero; without it nothing changes
+  const huntT = await game(() => {
+    const S = window.__sr, C = S.CONFIG;
+    const run = on => {
+      const g = createGame(6, { god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = 1e9; g.stats.crit = -1; g.weapons.length = 0;
+      g.t = 200; g.nextElite = 300;
+      if (on) { g.omenOffer = ['hunt']; takeOmen(g, 0); }
+      const soon = Math.round(g.nextElite - g.t), m0 = g.stats.might, ev = [], fx = [];
+      const kills = [];
+      for (let i = 0; i < 8; i++) {
+        const e = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + 60, h.y)) || g.enemies[g.enemies.length - 1];
+        g.events.length = 0; g.fx.length = 0;
+        S.killEnemy(g, e);
+        ev.push(g.events.filter(v => v === 'trophy' || v === 'trophyfull').join('/') || '-');
+        fx.push(g.fx.filter(f => f.type === 'trophy').length);
+        kills.push(+(g.stats.might - m0).toFixed(3));
+      }
+      g.t = g.nextElite + 0.01; const before = g.nextElite; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      return { soon, kills, ev: ev.join(','), fx: fx.join(''), trophies: g.trophies, gap: Math.round(g.nextElite - before) };
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenHunt', 2)), fang: S.renderer.sprite('trophyFang', 0).width };
+  });
+  check('Охотничий азарт: следующая элита ближе, дальше раз в 70 с; каждая сражённая элита +6% урона, считаются шесть, трофей летит к герою; без знамения как прежде',
+    huntT.off.soon === 100 && huntT.off.gap === 100 && huntT.off.trophies === 0 && huntT.off.kills.every(v => v === 0) && huntT.off.fx === '00000000'
+      && huntT.on.soon === 70 && huntT.on.gap === 70 && huntT.on.trophies === 8 && huntT.on.kills.join() === '0.06,0.12,0.18,0.24,0.3,0.36,0.36,0.36'
+      && huntT.on.ev === 'trophy,trophy,trophy,trophy,trophy,trophy,trophyfull,trophyfull' && huntT.on.fx === '11111111' && huntT.icon && huntT.fang > 4, JSON.stringify(huntT));
   // Кварцевый звонарь (mines): he raises his fork (his own look) for 0.9 s, strikes it, and a ring runs out from his feet;
   // a hero 50 off who stands outside its openings is struck once for 7; one who steps onto a lane lets it by; a dash
   // carries him through; a second ringer near him waits out the first one's pause before he rings

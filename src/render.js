@@ -1318,7 +1318,7 @@ function createRenderer(canvas) {
     let c = glyphCache.get(key);
     if (!c) {
       c = document.createElement('canvas'); c.width = 3 * k + 2; c.height = 5 * k + 2;
-      const g = c.getContext('2d'), d = DIGITS[ch.charCodeAt(0) - 48];
+      const g = c.getContext('2d'), d = GLYPH_SIGNS[ch] || DIGITS[ch.charCodeAt(0) - 48];
       for (const pass of [0, 1]) for (let i = 0; i < 15; i++) if (d[i] === '1') {
         const dx = 1 + (i % 3) * k, dy = 1 + Math.floor(i / 3) * k;
         if (pass === 0) { g.fillStyle = '#120a1c'; g.fillRect(dx - 1, dy - 1, k + 2, k + 2); }
@@ -3481,6 +3481,36 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - 6 * k), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'trophy') {   // Охотничий азарт: the felled elite's fang flies to the hero, then a gold-red ring bursts round him
+        const H = CONFIG.omen.hunt, h = s.hero, hx = X(h.x), hy = Y(h.y) - 6;
+        if (f.t < H.fly) {
+          const q = f.t / H.fly, e = q * q * (3 - 2 * q), sx = X(f.x), sy = Y(f.y);
+          const x = sx + (hx - sx) * e, y = sy + (hy - sy) * e - Math.sin(Math.PI * e) * 26;
+          for (let j = 1; j <= 4; j++) {   // a trail of embers behind it
+            const qe = Math.max(0, q - j * 0.05), ee = qe * qe * (3 - 2 * qe);
+            l.fillStyle = j % 2 ? '#ffd54a' : '#ff7a3c'; l.globalAlpha = 0.8 - j * 0.15;
+            l.fillRect(Math.round(sx + (hx - sx) * ee), Math.round(sy + (hy - sy) * ee - Math.sin(Math.PI * ee) * 26), 1, 1);
+          }
+          l.globalAlpha = 1;
+          l.globalCompositeOperation = 'lighter'; glow(x, y, 13, f.full ? 'rgba(200,200,200,A)' : 'rgba(255,170,60,A)', 0.8); l.globalCompositeOperation = 'source-over';
+          spr('trophyFang', 0, x, y, false, false, f.full ? 0.6 : 1);
+        } else {
+          const k = (f.t - H.fly) / (f.life - H.fly), R = 8 + 16 * Math.sqrt(k);
+          if (!f.full) { l.globalCompositeOperation = 'lighter'; glow(hx, hy, 14 + 8 * k, 'rgba(255,140,50,A)', 0.6 * (1 - k)); l.globalCompositeOperation = 'source-over'; }
+          l.globalAlpha = 1 - k; l.strokeStyle = f.full ? '#c8c8c8' : '#ffd54a'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(hx, hy + 6, R, R * 0.55, 0, 0, Math.PI * 2); l.stroke();
+          if (!f.full) {   // the damage the trophies give now, rising over his head
+            l.globalAlpha = Math.min(1, (1 - k) * 1.6);
+            digits(hx, hy - 16 - Math.round(8 * k), '+' + Math.round(Math.min(f.n, H.cap) * H.step * 100) + '%', '#ffd54a');
+            l.globalAlpha = 1 - k;
+          }
+          if (!f.full) for (let i = 0; i < 8; i++) {   // sparks thrown up off him
+            const a = i / 8 * 6.283 + f.n, d = R * 0.8;
+            l.fillStyle = i % 2 ? '#ff7a3c' : '#ffe680';
+            l.fillRect(Math.round(hx + Math.cos(a) * d), Math.round(hy + 6 + Math.sin(a) * d * 0.55 - 10 * k), 1, 2);
+          }
+          l.globalAlpha = 1;
+        }
       } else if (f.type === 'wispcatch') {   // a caught marsh light bursts into cold sparks before it flits on
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter';

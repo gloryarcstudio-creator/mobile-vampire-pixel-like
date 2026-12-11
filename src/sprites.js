@@ -4094,6 +4094,7 @@ const SPRITES = {
   mushroom: { n: 1, make: mkMushrooms },
   fairyShroom: { n: 2, make: f => mkFairyShroom(f === 0) },
   bogLight:  { n: 6, make: mkBogLight },
+  trophyFang: { n: 1, make: mkTrophyFang },
   bones:    { n: 1, make: mkBones },
   bush:     { n: 1, make: mkBush },
   stump:    { n: 1, make: mkStump },
@@ -4172,6 +4173,17 @@ const SPRITES = {
 };
 // Знамения: each omen is a round piece of night sky in a thin gold rim, with its sign on it
 const OMEN_SKY = ['#120c2c', '#1f1648', '#2e2266', '#43338c'];
+// Охотничий азарт's trophy: a curved fang on a red cord, flying from a felled elite to the hero
+function mkTrophyFang() {
+  const p = PF.create(9, 12);
+  for (let y = 3; y <= 11; y++) {
+    const q = (y - 3) / 8, x = 3 + Math.round(2.6 * q * q), w = Math.max(0, Math.round(1.6 * (1 - q)));
+    for (let dx = -w; dx <= w; dx++) PF.px(p, x + dx, y, dx === -w ? R.bone[2] : dx === w ? R.bone[4] : R.bone[3]);
+  }
+  for (const [x, y] of [[1, 2], [2, 1], [3, 1], [4, 1], [5, 2]]) PF.px(p, x, y, R.red[3]);   // the cord's loop
+  PF.px(p, 3, 2, R.red[1]);
+  return PF.outline(p, { color: '#241410' });
+}
 function omenSky(p) {
   PF.ellipse(p, 8, 8, 7.4, 7.4, R.gold.slice(0, 3), { rim: false, bias: 0.5 });
   PF.ellipse(p, 8, 8, 6.4, 6.4, OMEN_SKY, { bias: 0.6, rim: false });
@@ -4223,6 +4235,12 @@ Object.assign(ICON_MAKERS, {
         PF.px(p, x + 1, y, R.red[mid < 0.9 ? 1 : 0]);   // the dark depth of the tear
         PF.px(p, x, y, mid < 0.35 ? R.red[4] : mid < 0.8 ? R.red[3] : R.red[2]);
       } },
+  iOmenHunt: p => { omenSky(p);   // Охотничий азарт: an elite's gold crown on the night sky, shot through by a hunter's arrow
+    for (let x = 4; x <= 12; x++) for (let y = 8; y <= 10; y++) PF.px(p, x, y, y === 8 ? R.gold[4] : y === 9 ? R.gold[3] : R.gold[2]);   // the band
+    for (const cx of [4, 8, 12]) for (let k = 0; k < 4; k++) { PF.px(p, cx, 7 - k, k < 3 ? R.gold[3] : R.gold[4]); if (k < 2) { PF.px(p, cx - 1, 7 - k, R.gold[2]); PF.px(p, cx + 1, 7 - k, R.gold[3]); } }   // three points
+    PF.px(p, 8, 9, R.red[3]); PF.px(p, 6, 9, '#7fd8e8'); PF.px(p, 10, 9, '#7fd8e8');   // its gems
+    for (let i = 0; i <= 10; i++) { const x = 2 + i, y = 13 - i; if (i < 3) { PF.px(p, x, y, R.red[3]); PF.px(p, x, y - 1, R.red[2]); PF.px(p, x + 1, y, R.red[2]); } else if (i < 9) PF.px(p, x, y, R.wood ? R.wood[3] : '#a07040'); }   // the arrow: fletching, shaft
+    PF.px(p, 11, 4, '#e8eef4'); PF.px(p, 12, 3, '#ffffff'); PF.px(p, 11, 3, '#b8c4d0'); PF.px(p, 12, 4, '#b8c4d0'); },   // and its head
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
@@ -4279,3 +4297,4 @@ const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
+const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101' };   // for «+12%» over the hero
