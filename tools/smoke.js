@@ -133,7 +133,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 17' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 18' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -198,7 +198,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 10,Дары элиты · 1 из 7' && evCodex.cards === 10 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 10,Дары элиты · 1 из 8' && evCodex.cards === 10 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -219,7 +219,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 7 && gifts.dark === 6 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 8 && gifts.dark === 7 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -569,6 +569,31 @@ const META = {
     [shadeT.walk, shadeT.still].every(o => o.down && o.under && o.safe && o.up >= 1.05 && o.up <= 1.15 && o.done >= 1.4 && o.done <= 1.5 && o.hurt === 0 && o.walks && o.hitAfter)
       && shadeT.walk.to[0] >= 44 && shadeT.walk.to[0] <= 46 && shadeT.walk.to[1] === 0 && shadeT.still.to[0] === -45 && shadeT.still.to[1] === 0
       && shadeT.worm === 0 && shadeT.skel >= 20 && shadeT.sign, JSON.stringify(shadeT));
+  // Связующая элита: three chains go out 0.3 s apart to the nearest free foes within 60 (not to one 90 off); a blow on it
+  // leaves it a quarter and gives each chained foe a quarter (amber numbers); a chained foe that falls snaps its chain,
+  // and 4 s later a chain goes to the next free foe; when it falls every chain goes slack. Never given to burrowers
+  const bindT = await game(() => {
+    const S = window.__sr, g = createGame(6, {}), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+    const el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + 80, h.y), 'bind'), offs = [[20, 0], [-20, 10], [0, -25], [30, 30], [0, 90]];
+    const foes = offs.map(([dx, dy]) => { const m = S.spawnEnemy(g, 'skeleton', el.x + dx, el.y + dy); m.hp = m.maxHp = 500; return m; });
+    const pin = () => { el.x = h.x + 80; el.y = h.y; foes.forEach((m, i) => { if (!m.dead) { m.x = el.x + offs[i][0]; m.y = el.y + offs[i][1]; } }); };
+    const ev = [], run = (sec, t0) => { for (let i = 0; i < Math.round(sec * 60); i++) { pin(); g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) if (/^bind/.test(v)) ev.push(v + '@' + (g.t - t0).toFixed(1)); } };
+    const held = () => el.links.map(k => foes.findIndex(m => m.id === k.id)).join();
+    let t0 = g.t; run(2.2, t0);
+    const out = { links: held(), ev: ev.join(' ') }, hp0 = el.hp, fh = foes.map(m => m.hp);
+    g.fx.length = 0; S.damageEnemy(g, el, 100, 0, 0, 0);
+    out.kept = Math.round(hp0 - el.hp); out.loss = foes.map((m, i) => Math.round(fh[i] - m.hp)); out.nums = g.fx.filter(f => f.type === 'num' && f.bound).length;
+    ev.length = 0; S.damageEnemy(g, foes[0], 9999, 0, 0, 0); t0 = g.t; run(4.5, t0);
+    out.after = held(); out.ev2 = ev.join(' ');
+    S.damageEnemy(g, el, 1e6, 0, 0, 0); out.free = el.dead && foes.every(m => !m.boundBy);
+    const kinds = type => { const k = createGame(8, { map: 'ash' }); let n = 0; for (let i = 0; i < 280; i++) if (makeElite(k, S.spawnEnemy(k, type, 0, 0)).trait === 'bind') n++; return n; };
+    return { ...out, worm: kinds('worm'), skel: kinds('skeleton'), sign: /^data:image/.test(S.renderer.giftIconURL('bind', 2)) };
+  });
+  check('Связующая элита: три цепи к ближним врагам; удар по ней делится по четверти на неё и каждого на цепи; павший рвёт цепь, через 4 с новая; падёт она — цепи спадают',
+    bindT.links === '0,1,2' && bindT.ev === 'bindlink@1.2 bindlink@1.5 bindlink@1.8' && bindT.kept >= 22 && bindT.kept <= 28
+      && bindT.loss.slice(0, 3).every(v => Math.abs(v - bindT.kept) <= 1) && bindT.loss[3] === 0 && bindT.loss[4] === 0 && bindT.nums === 4
+      && bindT.after === '1,2,3' && bindT.ev2 === 'bindsnap@0.0 bindlink@4.0' && bindT.free && bindT.worm === 0 && bindT.skel >= 20 && bindT.sign, JSON.stringify(bindT));
   // Разлом (Пепельная пустошь): a jagged crack across the screen near the hero; for 2.2 s it runs and glows, then lava
   // wells up in it: a hero standing on it is burnt as it opens (a dash goes over), foes walking on it burn, fliers and
   // foes beside it are untouched; it cools and is gone (own states)

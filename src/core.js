@@ -34,7 +34,8 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
-    markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
+    markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
+    bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
@@ -482,8 +483,9 @@ function pickEnemyType(s) {
 // an elite: bigger, tougher, carries a chest, and has one gift from CONFIG.elite.traits
 // `force`: this gift (tests). Теневая элита is not given to kinds that already go under or up on their own
 const shadeable = d => !(d.burrow || d.dive || d.latch || d.song || d.chain);
+const bindable = d => !(d.burrow || d.thief);   // Связующая элита: not one that spends its life under the ash
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, ids = Object.keys(E.traits).filter(k => k !== 'shade' || shadeable(ENEMIES[e.type]));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -492,6 +494,7 @@ function makeElite(s, e, force) {
   if (id === 'leader') e.callCd = T.first;
   if (id === 'mend') { e.mendCd = T.first; e.mendT = 0; }
   if (id === 'shade') { e.shadeCd = T.first; e.blink = null; }
+  if (id === 'bind') { e.links = []; e.bindCd = T.first; e.bindHit = -1; e.bound = 0; }
   return e;
 }
 
@@ -530,6 +533,7 @@ function eliteTrait(s, e, dt) {
       if (hurt) { e.mendT = T.windup; s.events.push('mendup'); } else e.mendCd = 0.5;
     }
   } else if (e.trait === 'shade') shadeStep(s, e, T, dt);
+  else if (e.trait === 'bind') bindStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -538,6 +542,53 @@ function eliteTrait(s, e, dt) {
     }
     e.frostIn = inside;
   }
+}
+
+// Связующая элита: e.links [{id, t}] are its chains (t: when thrown). A chain snaps when the foe at its end falls,
+// goes under, rises from the mire anew or strays past `snap`; with a chain short, the nearest free foe within `r`
+// gets the next one. A chained foe is m.boundBy = the elite's id (no foe is held by two)
+const bindOk = m => !m.dead && !m.elite && !m.boss && !m.prop && !m.sleep && !m.under && !m.blink && !(m.riseT > 0) && !ENEMIES[m.type].thief;
+function bindStep(s, e, T, dt) {
+  const L = e.links;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const m = s.enemies.find(o => o.id === L[i].id);
+    if (m && m.boundBy === e.id && bindOk(m) && Math.hypot(m.x - e.x, m.y - e.y) <= T.snap) continue;
+    if (m && m.boundBy === e.id) m.boundBy = 0;
+    L.splice(i, 1);
+    addFx(s, { type: 'bindsnap', x: m ? m.x : e.x, y: m ? m.y : e.y, t: 0, life: 0.55 });
+    s.events.push('bindsnap'); s.bindSnaps++;
+    e.bindCd = Math.max(e.bindCd, T.every);
+  }
+  if ((e.bindCd -= dt) > 0 || L.length >= T.n || e.blink) return;
+  let best = null, bd = T.r;
+  forEnemiesNear(s, e.x, e.y, T.r, m => {
+    if (m === e || m.boundBy || !bindOk(m)) return;
+    const d = Math.hypot(m.x - e.x, m.y - e.y);
+    if (d < bd) { bd = d; best = m; }
+  });
+  if (!best) { e.bindCd = 0.5; return; }
+  best.boundBy = e.id; L.push({ id: best.id, t: s.t });
+  e.bindCd = T.gap; s.bindLinks++;
+  s.events.push('bindlink');
+}
+function bindFree(s, e) {
+  for (const k of e.links) { const m = s.enemies.find(o => o.id === k.id); if (m && m.boundBy === e.id) { m.boundBy = 0; addFx(s, { type: 'bindsnap', x: m.x, y: m.y, t: 0, life: 0.55 }); } }
+  if (e.links.length) s.events.push('bindsnap');
+  e.links = [];
+}
+// a blow on a chained Связующая элита: each chain takes `per` of it to the foe at its end. Returns what is left for it
+function bindPass(s, e, dmg) {
+  const T = CONFIG.elite.traits.bind, ends = [];
+  for (const k of e.links) { const m = s.enemies.find(o => o.id === k.id); if (m && !m.dead && m.boundBy === e.id) ends.push(m); }
+  if (!ends.length) return dmg;
+  const each = dmg * T.per;
+  e.bindHit = s.t; e.bound += each * ends.length; s.bindPassed += each * ends.length;
+  for (const m of ends) {
+    m.hp -= each; m.flash = 0.1; m.soft = false;
+    addFx(s, { type: 'num', x: m.x, y: m.y - m.r - 3, v: Math.max(1, Math.round(each)), bound: true, t: 0, life: 0.6 });
+    if (m.hp <= 0) killEnemy(s, m);
+  }
+  return dmg - each * ends.length;
 }
 
 // Теневая элита: sink (out of reach, going down) → hide (moved to the spot before the hero, a mark on the ground there)
@@ -2279,6 +2330,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
   if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp + (e.ward || 0)));
   const full = dmg;
+  const bnd = e.trait === 'bind' && e.links.length > 0;
+  if (bnd) dmg = bindPass(s, e, dmg);   // Связующая элита: its chains carry part of the blow away
   if (e.trait === 'ward') {   // the shield soaks the hit first
     e.wardT = 0;
     if (e.ward > 0) {
@@ -2291,8 +2344,9 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
-  if (tick) { if (!tickNum(s, e, full, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, ward: dmg < full, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
-  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
+  const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
+  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
+  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, bound: bnd, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   if (e.hp <= 0) killEnemy(s, e);
   else if (ENEMIES[e.type].quills && !e.state && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up
@@ -2319,7 +2373,8 @@ function killEnemy(s, e) {
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
     e.dead = true;
-    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0, marked: false } });
+    if (e.trait === 'bind') bindFree(s, e);
+    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0, marked: false, boundBy: 0 } });
     addFx(s, { type: 'die', how: 'sink', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
     addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * 1.4, t: 0, life: 0.4 });
     s.events.push('sink');
@@ -2331,6 +2386,7 @@ function killEnemy(s, e) {
   if (s.omens.length) omenKill(s, e);
   if (e.trait) {
     if (!s.eliteKinds.includes(e.trait)) s.eliteKinds.push(e.trait);
+    if (e.trait === 'bind') bindFree(s, e);   // its chains fall slack with it
     if (e.trait === 'volatile') {   // bursts into a ring of slow orbs
       const T = CONFIG.elite.traits.volatile, off = s.rng() * Math.PI * 2;
       for (let i = 0; i < T.orbs; i++) {
@@ -4311,7 +4367,7 @@ function loadRun(json) {
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
-  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0;
+  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;

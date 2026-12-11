@@ -824,6 +824,59 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Связующая элита: a glowing chain from its middle to each foe it holds, thrown out link by link over a fifth of a
+  // second; it sags when the foe is near and pulls taut (flickering red) as the foe strays toward `snap`. A blow on
+  // the elite sends a bright bead down every chain to the foe that takes its share; a gold shackle rings that foe's feet
+  const CHAIN_DARK = '#3a2206', CHAIN_LO = '#c47a1e', CHAIN_HI = '#ffe08a';
+  function drawBinds(s, X, Y) {
+    const T = CONFIG.elite.traits.bind;
+    for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'bind' || !e.links || !e.links.length) continue;
+      const ex = X(e.x), ey = Y(e.y) + 2, bead = Math.max(0, 1 - (s.t - e.bindHit) / 0.22);
+      if (ex < -140 || ey < -140 || ex > W + 140 || ey > H + 140) continue;
+      for (const k of e.links) {
+        const m = s.enemies.find(o => o.id === k.id && !o.dead);
+        if (!m) continue;
+        const mx = X(m.x), my = Y(m.y) + 1, len = Math.hypot(mx - ex, my - ey);
+        if (len < 4) continue;
+        const taut = Math.max(0, Math.min(1, (Math.hypot(m.x - e.x, m.y - e.y) / T.snap - 0.72) / 0.28));
+        const sag = Math.min(10, len * 0.16) * (1 - taut), grow = Math.min(1, (s.t - k.t) / 0.2);
+        const qx = (ex + mx) / 2, qy = (ey + my) / 2 + sag * 2;   // the control point of the sagging curve
+        const P = u => { const a = 1 - u; return [a * a * ex + 2 * a * u * qx + u * u * mx, a * a * ey + 2 * a * u * qy + u * u * my]; };
+        const n = Math.max(2, Math.round(len / 2.5)), upto = Math.round(n * grow);
+        l.globalCompositeOperation = 'lighter';
+        for (let i = 0; i <= upto; i += 3) { const [x, y] = P(i / n); glow(x, y, 7, 'rgba(255,170,60,A)', 0.16 + 0.14 * taut); }
+        l.globalCompositeOperation = 'source-over';
+        const red = taut > 0.4 && Math.floor(s.t * 12 + k.id) % 2;
+        for (let i = 0; i <= upto; i++) {
+          const [x, y] = P(i / n), px = Math.round(x), py = Math.round(y);
+          if (i % 2 === 0) {   // a link face-on: a ring with a dark eye
+            l.fillStyle = CHAIN_DARK; l.fillRect(px - 2, py - 1, 4, 3);
+            l.fillStyle = red ? '#ff7a4a' : CHAIN_LO; l.fillRect(px - 1, py - 1, 2, 1); l.fillRect(px - 2, py, 1, 1); l.fillRect(px + 1, py, 1, 1); l.fillRect(px - 1, py + 1, 2, 1);
+            l.fillStyle = CHAIN_HI; l.fillRect(px - 1, py - 1, 1, 1);
+          } else {   // and edge-on, a bright bar
+            l.fillStyle = CHAIN_DARK; l.fillRect(px - 1, py - 1, 3, 2);
+            l.fillStyle = red ? '#ffb08a' : CHAIN_HI; l.fillRect(px - 1, py - 1, 2, 1);
+          }
+        }
+        if (grow < 1) {   // the hook at the head of a chain being thrown
+          const [x, y] = P(upto / n);
+          l.fillStyle = CHAIN_DARK; l.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
+          l.fillStyle = CHAIN_HI; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+          continue;
+        }
+        const fy = Y(m.y) + Math.round(m.r * PPU * 0.75), fr = Math.max(4, Math.round(m.r * PPU * 0.7));   // the shackle
+        l.strokeStyle = CHAIN_DARK; l.lineWidth = 3; l.beginPath(); l.ellipse(mx, fy, fr, 2.5, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = red ? '#ff7a4a' : CHAIN_LO; l.lineWidth = 1; l.beginPath(); l.ellipse(mx, fy, fr, 2.5, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = CHAIN_HI; l.fillRect(Math.round(mx - fr * 0.6), fy - 2, 2, 1);
+        if (bead > 0) {   // a blow's share running down to it
+          const [x, y] = P(1 - bead);
+          l.globalCompositeOperation = 'lighter'; glow(x, y, 9, 'rgba(255,210,120,A)', 0.9); l.globalCompositeOperation = 'source-over';
+          l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+        }
+      }
+    }
+  }
   function drawMark(s, e, X, Y) {
     const d = ENEMIES[e.type], list = SP[e.spr || d.sprite], sp = list ? list[0] : { w: 16, h: 16 }, ek = e.elite ? eliteScale(d.sprite) : 1;
     const cx = X(e.x), cy = Y(e.y), age = s.t - (e.markAt || 0), snap = age < 0.25 ? 1 + (1 - age / 0.25) * 1.2 : 1;
@@ -972,7 +1025,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -981,6 +1034,7 @@ function createRenderer(canvas) {
     mend:     ['#ff9ad0', ['..1..', '..1..', '11111', '..1..', '..1..']],   // a healer's cross
     frost:    ['#dff6ff', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a snowflake
     shade:    ['#c9a6ff', ['.111.', '11...', '11...', '11...', '.111.']],   // a crescent
+    bind:     ['#ffc45a', ['111..', '1.1..', '11111', '..1.1', '..111']],   // two links of a chain
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -2947,7 +3001,10 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
-        if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
+        if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
+        for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
+          const m = s.enemies.find(o => o.id === k.id && !o.dead); if (m) light(X((e.x + m.x) / 2), Y((e.y + m.y) / 2) + 6, 18, 0.45);
+        }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
@@ -2997,6 +3054,9 @@ function createRenderer(canvas) {
       rootArches(z, cx, cy, R, up, true);
       l.globalAlpha = 1;
     }
+
+    // Связующая элита's chains, over the night and the crowd
+    drawBinds(s, X, Y);
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
@@ -3431,6 +3491,16 @@ function createRenderer(canvas) {
           }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'bindsnap') {   // a chain snaps: a spark, and its links fly apart and drop
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 8 + k * 10, 'rgba(255,180,70,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k * k;
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + 0.4, d = 3 + k * 13, px = Math.round(cx + Math.cos(a) * d), py = Math.round(cy + Math.sin(a) * d * 0.7 + k * k * 12);
+          l.fillStyle = CHAIN_DARK; l.fillRect(px - 1, py - 1, 3, 3);
+          l.fillStyle = i % 2 ? CHAIN_HI : CHAIN_LO; l.fillRect(px - 1, py - 1, 2, 2);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'mend') {   // a healed foe: pink crosses float up off it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - f.r * PPU;
         l.globalAlpha = 1 - k * k;
@@ -3490,8 +3560,8 @@ function createRenderer(canvas) {
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold || f.heal) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : '#ffd54a');   // gold picked up, health back
-      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate
+      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;
     }
 

@@ -763,6 +763,8 @@ const CONFIG = {
   //   volatile — bursts into a ring of slow orbs when it falls
   //   leader   — every `every` seconds calls `n` of its kind to its side
   //   frost    — breathes cold round it: inside the frost the hero walks slower
+  //   shade    — sinks into its shadow and comes up ahead of the hero
+  //   bind     — chains foes round it to itself: they take part of every blow on it
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -779,6 +781,10 @@ const CONFIG = {
              // heading (standing, between him and where it was); a dark mark shows the spot all that time. Up again (`rise` s)
              // it neither moves nor bites. Tries every `every` s while the hero is `near`..`far` off; not burrowers, fliers, ticks
              shade:    { name: 'Теневая элита', every: 6, first: 4, near: 60, far: 180, sink: 0.4, warn: 0.7, rise: 0.35, ahead: 45 },
+             // throws a glowing chain to each of up to `n` foes within `r` of it (one every `gap` s, the first `first` s after
+             // it comes); every chain takes `per` of each blow on it and passes it, split evenly, to the foes at the other ends.
+             // A chain snaps when its foe falls, goes under or strays past `snap`; a new one is thrown `every` s after that
+             bind:     { name: 'Связующая элита', n: 3, r: 60, snap: 110, first: 1.2, gap: 0.3, every: 4, per: 0.25 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -6210,7 +6216,8 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
-    markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
+    markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
+    bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
@@ -6658,8 +6665,9 @@ function pickEnemyType(s) {
 // an elite: bigger, tougher, carries a chest, and has one gift from CONFIG.elite.traits
 // `force`: this gift (tests). Теневая элита is not given to kinds that already go under or up on their own
 const shadeable = d => !(d.burrow || d.dive || d.latch || d.song || d.chain);
+const bindable = d => !(d.burrow || d.thief);   // Связующая элита: not one that spends its life under the ash
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, ids = Object.keys(E.traits).filter(k => k !== 'shade' || shadeable(ENEMIES[e.type]));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -6668,6 +6676,7 @@ function makeElite(s, e, force) {
   if (id === 'leader') e.callCd = T.first;
   if (id === 'mend') { e.mendCd = T.first; e.mendT = 0; }
   if (id === 'shade') { e.shadeCd = T.first; e.blink = null; }
+  if (id === 'bind') { e.links = []; e.bindCd = T.first; e.bindHit = -1; e.bound = 0; }
   return e;
 }
 
@@ -6706,6 +6715,7 @@ function eliteTrait(s, e, dt) {
       if (hurt) { e.mendT = T.windup; s.events.push('mendup'); } else e.mendCd = 0.5;
     }
   } else if (e.trait === 'shade') shadeStep(s, e, T, dt);
+  else if (e.trait === 'bind') bindStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -6714,6 +6724,53 @@ function eliteTrait(s, e, dt) {
     }
     e.frostIn = inside;
   }
+}
+
+// Связующая элита: e.links [{id, t}] are its chains (t: when thrown). A chain snaps when the foe at its end falls,
+// goes under, rises from the mire anew or strays past `snap`; with a chain short, the nearest free foe within `r`
+// gets the next one. A chained foe is m.boundBy = the elite's id (no foe is held by two)
+const bindOk = m => !m.dead && !m.elite && !m.boss && !m.prop && !m.sleep && !m.under && !m.blink && !(m.riseT > 0) && !ENEMIES[m.type].thief;
+function bindStep(s, e, T, dt) {
+  const L = e.links;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const m = s.enemies.find(o => o.id === L[i].id);
+    if (m && m.boundBy === e.id && bindOk(m) && Math.hypot(m.x - e.x, m.y - e.y) <= T.snap) continue;
+    if (m && m.boundBy === e.id) m.boundBy = 0;
+    L.splice(i, 1);
+    addFx(s, { type: 'bindsnap', x: m ? m.x : e.x, y: m ? m.y : e.y, t: 0, life: 0.55 });
+    s.events.push('bindsnap'); s.bindSnaps++;
+    e.bindCd = Math.max(e.bindCd, T.every);
+  }
+  if ((e.bindCd -= dt) > 0 || L.length >= T.n || e.blink) return;
+  let best = null, bd = T.r;
+  forEnemiesNear(s, e.x, e.y, T.r, m => {
+    if (m === e || m.boundBy || !bindOk(m)) return;
+    const d = Math.hypot(m.x - e.x, m.y - e.y);
+    if (d < bd) { bd = d; best = m; }
+  });
+  if (!best) { e.bindCd = 0.5; return; }
+  best.boundBy = e.id; L.push({ id: best.id, t: s.t });
+  e.bindCd = T.gap; s.bindLinks++;
+  s.events.push('bindlink');
+}
+function bindFree(s, e) {
+  for (const k of e.links) { const m = s.enemies.find(o => o.id === k.id); if (m && m.boundBy === e.id) { m.boundBy = 0; addFx(s, { type: 'bindsnap', x: m.x, y: m.y, t: 0, life: 0.55 }); } }
+  if (e.links.length) s.events.push('bindsnap');
+  e.links = [];
+}
+// a blow on a chained Связующая элита: each chain takes `per` of it to the foe at its end. Returns what is left for it
+function bindPass(s, e, dmg) {
+  const T = CONFIG.elite.traits.bind, ends = [];
+  for (const k of e.links) { const m = s.enemies.find(o => o.id === k.id); if (m && !m.dead && m.boundBy === e.id) ends.push(m); }
+  if (!ends.length) return dmg;
+  const each = dmg * T.per;
+  e.bindHit = s.t; e.bound += each * ends.length; s.bindPassed += each * ends.length;
+  for (const m of ends) {
+    m.hp -= each; m.flash = 0.1; m.soft = false;
+    addFx(s, { type: 'num', x: m.x, y: m.y - m.r - 3, v: Math.max(1, Math.round(each)), bound: true, t: 0, life: 0.6 });
+    if (m.hp <= 0) killEnemy(s, m);
+  }
+  return dmg - each * ends.length;
 }
 
 // Теневая элита: sink (out of reach, going down) → hide (moved to the spot before the hero, a mark on the ground there)
@@ -8455,6 +8512,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
   if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp + (e.ward || 0)));
   const full = dmg;
+  const bnd = e.trait === 'bind' && e.links.length > 0;
+  if (bnd) dmg = bindPass(s, e, dmg);   // Связующая элита: its chains carry part of the blow away
   if (e.trait === 'ward') {   // the shield soaks the hit first
     e.wardT = 0;
     if (e.ward > 0) {
@@ -8467,8 +8526,9 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
-  if (tick) { if (!tickNum(s, e, full, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, ward: dmg < full, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
-  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: full, crit, ward: dmg < full, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
+  const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
+  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
+  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, bound: bnd, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   if (e.hp <= 0) killEnemy(s, e);
   else if (ENEMIES[e.type].quills && !e.state && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up
@@ -8495,7 +8555,8 @@ function killEnemy(s, e) {
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
     e.dead = true;
-    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0, marked: false } });
+    if (e.trait === 'bind') bindFree(s, e);
+    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0, marked: false, boundBy: 0 } });
     addFx(s, { type: 'die', how: 'sink', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
     addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * 1.4, t: 0, life: 0.4 });
     s.events.push('sink');
@@ -8507,6 +8568,7 @@ function killEnemy(s, e) {
   if (s.omens.length) omenKill(s, e);
   if (e.trait) {
     if (!s.eliteKinds.includes(e.trait)) s.eliteKinds.push(e.trait);
+    if (e.trait === 'bind') bindFree(s, e);   // its chains fall slack with it
     if (e.trait === 'volatile') {   // bursts into a ring of slow orbs
       const T = CONFIG.elite.traits.volatile, off = s.rng() * Math.PI * 2;
       for (let i = 0; i < T.orbs; i++) {
@@ -10487,7 +10549,7 @@ function loadRun(json) {
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
-  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0;
+  s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
@@ -11587,6 +11649,59 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Связующая элита: a glowing chain from its middle to each foe it holds, thrown out link by link over a fifth of a
+  // second; it sags when the foe is near and pulls taut (flickering red) as the foe strays toward `snap`. A blow on
+  // the elite sends a bright bead down every chain to the foe that takes its share; a gold shackle rings that foe's feet
+  const CHAIN_DARK = '#3a2206', CHAIN_LO = '#c47a1e', CHAIN_HI = '#ffe08a';
+  function drawBinds(s, X, Y) {
+    const T = CONFIG.elite.traits.bind;
+    for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'bind' || !e.links || !e.links.length) continue;
+      const ex = X(e.x), ey = Y(e.y) + 2, bead = Math.max(0, 1 - (s.t - e.bindHit) / 0.22);
+      if (ex < -140 || ey < -140 || ex > W + 140 || ey > H + 140) continue;
+      for (const k of e.links) {
+        const m = s.enemies.find(o => o.id === k.id && !o.dead);
+        if (!m) continue;
+        const mx = X(m.x), my = Y(m.y) + 1, len = Math.hypot(mx - ex, my - ey);
+        if (len < 4) continue;
+        const taut = Math.max(0, Math.min(1, (Math.hypot(m.x - e.x, m.y - e.y) / T.snap - 0.72) / 0.28));
+        const sag = Math.min(10, len * 0.16) * (1 - taut), grow = Math.min(1, (s.t - k.t) / 0.2);
+        const qx = (ex + mx) / 2, qy = (ey + my) / 2 + sag * 2;   // the control point of the sagging curve
+        const P = u => { const a = 1 - u; return [a * a * ex + 2 * a * u * qx + u * u * mx, a * a * ey + 2 * a * u * qy + u * u * my]; };
+        const n = Math.max(2, Math.round(len / 2.5)), upto = Math.round(n * grow);
+        l.globalCompositeOperation = 'lighter';
+        for (let i = 0; i <= upto; i += 3) { const [x, y] = P(i / n); glow(x, y, 7, 'rgba(255,170,60,A)', 0.16 + 0.14 * taut); }
+        l.globalCompositeOperation = 'source-over';
+        const red = taut > 0.4 && Math.floor(s.t * 12 + k.id) % 2;
+        for (let i = 0; i <= upto; i++) {
+          const [x, y] = P(i / n), px = Math.round(x), py = Math.round(y);
+          if (i % 2 === 0) {   // a link face-on: a ring with a dark eye
+            l.fillStyle = CHAIN_DARK; l.fillRect(px - 2, py - 1, 4, 3);
+            l.fillStyle = red ? '#ff7a4a' : CHAIN_LO; l.fillRect(px - 1, py - 1, 2, 1); l.fillRect(px - 2, py, 1, 1); l.fillRect(px + 1, py, 1, 1); l.fillRect(px - 1, py + 1, 2, 1);
+            l.fillStyle = CHAIN_HI; l.fillRect(px - 1, py - 1, 1, 1);
+          } else {   // and edge-on, a bright bar
+            l.fillStyle = CHAIN_DARK; l.fillRect(px - 1, py - 1, 3, 2);
+            l.fillStyle = red ? '#ffb08a' : CHAIN_HI; l.fillRect(px - 1, py - 1, 2, 1);
+          }
+        }
+        if (grow < 1) {   // the hook at the head of a chain being thrown
+          const [x, y] = P(upto / n);
+          l.fillStyle = CHAIN_DARK; l.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
+          l.fillStyle = CHAIN_HI; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+          continue;
+        }
+        const fy = Y(m.y) + Math.round(m.r * PPU * 0.75), fr = Math.max(4, Math.round(m.r * PPU * 0.7));   // the shackle
+        l.strokeStyle = CHAIN_DARK; l.lineWidth = 3; l.beginPath(); l.ellipse(mx, fy, fr, 2.5, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = red ? '#ff7a4a' : CHAIN_LO; l.lineWidth = 1; l.beginPath(); l.ellipse(mx, fy, fr, 2.5, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = CHAIN_HI; l.fillRect(Math.round(mx - fr * 0.6), fy - 2, 2, 1);
+        if (bead > 0) {   // a blow's share running down to it
+          const [x, y] = P(1 - bead);
+          l.globalCompositeOperation = 'lighter'; glow(x, y, 9, 'rgba(255,210,120,A)', 0.9); l.globalCompositeOperation = 'source-over';
+          l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+        }
+      }
+    }
+  }
   function drawMark(s, e, X, Y) {
     const d = ENEMIES[e.type], list = SP[e.spr || d.sprite], sp = list ? list[0] : { w: 16, h: 16 }, ek = e.elite ? eliteScale(d.sprite) : 1;
     const cx = X(e.x), cy = Y(e.y), age = s.t - (e.markAt || 0), snap = age < 0.25 ? 1 + (1 - age / 0.25) * 1.2 : 1;
@@ -11735,7 +11850,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -11744,6 +11859,7 @@ function createRenderer(canvas) {
     mend:     ['#ff9ad0', ['..1..', '..1..', '11111', '..1..', '..1..']],   // a healer's cross
     frost:    ['#dff6ff', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a snowflake
     shade:    ['#c9a6ff', ['.111.', '11...', '11...', '11...', '.111.']],   // a crescent
+    bind:     ['#ffc45a', ['111..', '1.1..', '11111', '..1.1', '..111']],   // two links of a chain
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -13710,7 +13826,10 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
-        if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
+        if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
+        for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
+          const m = s.enemies.find(o => o.id === k.id && !o.dead); if (m) light(X((e.x + m.x) / 2), Y((e.y + m.y) / 2) + 6, 18, 0.45);
+        }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
@@ -13760,6 +13879,9 @@ function createRenderer(canvas) {
       rootArches(z, cx, cy, R, up, true);
       l.globalAlpha = 1;
     }
+
+    // Связующая элита's chains, over the night and the crowd
+    drawBinds(s, X, Y);
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
@@ -14194,6 +14316,16 @@ function createRenderer(canvas) {
           }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'bindsnap') {   // a chain snaps: a spark, and its links fly apart and drop
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 8 + k * 10, 'rgba(255,180,70,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k * k;
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + 0.4, d = 3 + k * 13, px = Math.round(cx + Math.cos(a) * d), py = Math.round(cy + Math.sin(a) * d * 0.7 + k * k * 12);
+          l.fillStyle = CHAIN_DARK; l.fillRect(px - 1, py - 1, 3, 3);
+          l.fillStyle = i % 2 ? CHAIN_HI : CHAIN_LO; l.fillRect(px - 1, py - 1, 2, 2);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'mend') {   // a healed foe: pink crosses float up off it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - f.r * PPU;
         l.globalAlpha = 1 - k * k;
@@ -14253,8 +14385,8 @@ function createRenderer(canvas) {
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold || f.heal) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : '#ffd54a');   // gold picked up, health back
-      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate
+      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;
     }
 
@@ -15258,6 +15390,9 @@ function createAudio() {
     skid: [900, () => { scrape(0.34, 0.03); tone(2700, 2000, 0.14, 'sine', 0.004, 0.04); }],   // «Гололёд»: the hero skids
     // Теневая элита: a breathy fall as it goes down into its shadow; a dark swell and a hiss as it comes up
     shadedown: [300, () => { tone(520, 90, 0.38, 'sine', 0.03); tone(260, 60, 0.32, 'triangle', 0.018, 0.04); }],
+    // Связующая элита: a chain clinks out to a foe; a chain snaps with a bright crack and a falling rattle
+    bindlink: [180, () => { tone(1700, 1350, 0.05, 'square', 0.01); tone(2500, 2250, 0.06, 'triangle', 0.009, 0.03); tone(1250, 1050, 0.05, 'square', 0.007, 0.07); }],
+    bindsnap: [220, () => { tone(2600, 900, 0.09, 'square', 0.014); tone(700, 220, 0.16, 'triangle', 0.02, 0.01); tone(1900, 1500, 0.04, 'square', 0.006, 0.09); tone(1500, 1200, 0.04, 'square', 0.005, 0.15); }],
     shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     // «Тень по пятам»: the shadow is nearly on a hero who stands still: a cold falling whisper; when it catches him, a hollow thud and a sigh
     heelnear: [1500, () => { tone(660, 330, 0.5, 'sine', 0.012); tone(990, 470, 0.45, 'triangle', 0.006, 0.05); tone(110, 82, 0.6, 'sine', 0.03, 0.1); }],
@@ -16431,6 +16566,8 @@ const GIFT_INFO = {
               tip: 'Бей её издалека или проскочи иней рывком' },
   shade:    { sign: 'лиловый месяц', text: 'Раз в шесть секунд уходит в свою тень и через миг поднимается у тебя на пути, впереди по ходу бега. Пока она в тени, её не ранить. Где она встанет, видно заранее: на земле темнеет пятно, и из него смотрят два глаза.',
               tip: 'Увидел тёмное пятно впереди? Сверни, и она встанет у тебя за спиной' },
+  bind:     { sign: 'золотое звено', text: 'Бросает светящиеся цепи троим врагам рядом. Каждая цепь забирает четверть каждого удара по элите и отдаёт тому, кто на другом конце: пока целы все три, сама она получает лишь четверть. Цепь рвётся, когда враг на ней падёт или отстанет, и через четыре секунды элита бросает новую.',
+              tip: 'Бей её посреди толпы: удары по ней валят тех, кто на цепях, а без цепей падёт и она' },
 };
 const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
 function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now

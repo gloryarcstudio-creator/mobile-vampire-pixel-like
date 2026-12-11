@@ -66,6 +66,8 @@ const CONFIG = {
   //   volatile — bursts into a ring of slow orbs when it falls
   //   leader   — every `every` seconds calls `n` of its kind to its side
   //   frost    — breathes cold round it: inside the frost the hero walks slower
+  //   shade    — sinks into its shadow and comes up ahead of the hero
+  //   bind     — chains foes round it to itself: they take part of every blow on it
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -82,6 +84,10 @@ const CONFIG = {
              // heading (standing, between him and where it was); a dark mark shows the spot all that time. Up again (`rise` s)
              // it neither moves nor bites. Tries every `every` s while the hero is `near`..`far` off; not burrowers, fliers, ticks
              shade:    { name: 'Теневая элита', every: 6, first: 4, near: 60, far: 180, sink: 0.4, warn: 0.7, rise: 0.35, ahead: 45 },
+             // throws a glowing chain to each of up to `n` foes within `r` of it (one every `gap` s, the first `first` s after
+             // it comes); every chain takes `per` of each blow on it and passes it, split evenly, to the foes at the other ends.
+             // A chain snaps when its foe falls, goes under or strays past `snap`; a new one is thrown `every` s after that
+             bind:     { name: 'Связующая элита', n: 3, r: 60, snap: 110, first: 1.2, gap: 0.3, every: 4, per: 0.25 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
