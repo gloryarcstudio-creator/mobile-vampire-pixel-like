@@ -128,6 +128,14 @@ const CONFIG = {
   // Сумеречное стадо (forest): a few times a run a herd of twilight stags gallops across the field along a marked lane, in `waves`
   // passes; foes caught on it are trampled (elites and guardians only lose a share of their health), the hero is hurt once per pass
   alarm: { first: 200, every: 150, dur: 12, ramp: 0.6, speed: 1.35, xp: 2, toll: 3 },   // Набат (ruins): foes rush, gems are worth double
+  // Сторожевой костёр (maps with `watch`): every `every` s (from `first`) the outpost's old watch fire flares up `dist`
+  // from the hero (ahead of him if he walks). The dead are drawn to the living flame: plain walkers within `lure` turn
+  // towards it (`pull`) and each one at it (within `r` + its own radius + `touch`) tramples `bite` of its `hp` a second.
+  // The hero within `warm` of it mends `heal` a second. Kept burning `hold` s, it flares into a signal fire: every foe
+  // within `burst` is burnt for `dmg` (+ `perMin` a minute, less to elites and guardians), thrown back `kb` and set
+  // alight `burn` s, and a chest is left by it; trampled out, it smokes and is gone (`fade`). Not in the finale
+  watch: { first: 270, every: 150, dist: [52, 72], r: 8, hp: 100, hold: 20, lure: 120, pull: 0.85, touch: 5, bite: 4, warm: 34, heal: 1.5,
+           burst: 95, dmg: 60, perMin: 6, elite: 0.5, boss: 0.25, kb: 130, burn: 2, fade: 1.5 },
   herd: { first: 230, every: 150, waves: 3, warn: 1.7, gap: 0.9, n: 7, speed: 140, half: 16, aim: 8, spread: 90, r: 7, edge: 40, hurt: 12, elite: 0.3, boss: 0.06, kb: 120 },
   tide: { first: 240, every: 150, dur: 16, ramp: 3, grow: 0.5, rise: 3, near: 30, far: 150 },
   // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
@@ -971,7 +979,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'cavein', 'gas', 'funnel'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'watch', 'cavein', 'gas', 'funnel'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -1003,8 +1011,8 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Временами бьёт набат.',
-    cost: 500, unlockAt: 840, alarm: true,
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать.',
+    cost: 500, unlockAt: 840, alarm: true, watch: true,
     roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
@@ -1197,6 +1205,7 @@ const TIPS = {
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   gas:    { run: true, text: 'Гремучий газ: ударь врага в жёлтом облаке, и оно вспыхнет, а через миг рванёт. Заманивай толпу в облако, но сам из него выйди' },
+  watch:  { run: true, text: 'Сторожевой костёр! Мертвецы идут его затоптать. Продержи его 20 секунд: он вспыхнет, обожжёт всех вокруг и оставит сундук. У огня и ты согреешься' },
   wisps:  { run: true, text: 'Болотный огонёк! Догони его: он даст золото и перелетит дальше. Шестой подожжёт весь путь, по которому ты шёл, и врагов на нём' },
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
@@ -1272,6 +1281,7 @@ const ACHIEVEMENTS = {
   caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
   gasBlast:  { name: 'Гремучая смесь',   text: 'Пусть один взрыв газа унесёт 12 врагов',  stat: 'gasBest',    goal: 12,   gold: 120 },
   fairyRings: { name: 'Хоровод',       text: 'Разбуди три ведьминых круга за один забег', stat: 'fairies', goal: 3, gold: 150 },
+  watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150 },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150 },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150 },
   starfall:  { name: 'Звездопад',        text: 'Подбери три звёздных осколка за один забег', stat: 'shards', goal: 3, gold: 150 },

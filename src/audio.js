@@ -689,6 +689,12 @@ function createAudio() {
     poiseup: [200, () => { const f = 880 * Math.pow(2, Math.min(9, poiseN++) * 2 / 12); tone(f, f * 1.01, 0.12, 'sine', 0.012); tone(f * 2, f * 2.02, 0.06, 'triangle', 0.004, 0.01); }],
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
+    // Сторожевой костёр: it catches with a whoosh and a crackle under a low horn note; the dead stamping on it, a
+    // dull thud and a hiss of sparks; held, it roars up with a bright chord; trampled out, a long hiss of steam
+    watchup:   [800, () => { roar(0.9, 0.05, 0.2); for (let i = 0; i < 6; i++) tone(2400 + i * 300, 1600, 0.03, 'square', 0.004, 0.1 + i * 0.09); tone(147, 150, 0.9, 'sawtooth', 0.01, 0.1); tone(220, 222, 0.7, 'triangle', 0.008, 0.35); }],
+    watchbite: [400, () => { tone(90, 50, 0.1, 'sine', 0.02); scrape(0.18, 0.01); }],
+    watchheld: [800, () => { roar(1.4, 0.09, 0.25); [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.003, 0.7, 'triangle', 0.01, 0.08 + i * 0.05)); tone(65, 40, 0.5, 'sine', 0.05); }],
+    watchout:  [800, () => { scrape(1.1, 0.03); tone(180, 70, 0.6, 'triangle', 0.012); }],
     wispup: [800, () => { wispStep = 0; tone(620, 940, 0.7, 'sine', 0.008); tone(627, 951, 0.7, 'sine', 0.006, 0.05); tone(1240, 1880, 0.5, 'sine', 0.003, 0.12); hiss(0, 0.6, 'bandpass', 2400, 0.008, 2, 0.2); }],   // Болотные огни: a light kindles over the mire, a ghostly rising whistle on a breath
     wispcatch: [80, () => { const f = WISP_SCALE[Math.min(WISP_SCALE.length - 1, wispStep++)]; tone(f, f * 1.01, 0.35, 'sine', 0.012); tone(f * 2, f * 2.01, 0.2, 'sine', 0.004, 0.02); tone(f * 1.5, f * 1.5, 0.25, 'triangle', 0.004, 0.06); }],   // caught: a glassy note, a step higher each light
     wispgone: [400, () => { tone(520, 300, 0.5, 'sine', 0.008); hiss(0, 0.4, 'lowpass', 900, 0.008); }],   // a light nobody reached goes out

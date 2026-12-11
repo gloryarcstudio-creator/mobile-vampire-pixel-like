@@ -46,6 +46,7 @@ function createGame(seed, opts = {}) {
     eggsLaid: 0, eggsHatched: 0,   // Пепельная наседка
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
+    watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
@@ -95,6 +96,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
+  if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
@@ -314,6 +316,7 @@ function stepGame(s, dt, input) {
   funnelSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
+  if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   enemySystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
@@ -1489,6 +1492,60 @@ function fairySystem(s, dt) {
   const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + C.heal);
   if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
   s.pickups.push({ kind: 'chest', x: f.x, y: f.y - CONFIG.bog.foot });
+}
+
+// Сторожевой костёр (maps with `watch`): the outpost's old watch fire flares up near the hero, and the dead are drawn to it
+// (a lure like a rune's, see runeLures). Each foe at the fire tramples it; the hero by it is warmed. Kept burning `hold` s
+// it flares up: the foes round it are burnt and thrown back and a chest is left; trampled out it is gone. Placed by a hash
+// of the run's seed, not s.rng, so the dice of the rest of the run do not shift
+function watchSystem(s, dt) {
+  const C = CONFIG.watch, h = s.hero;
+  if (!s.watch && s.t >= s.watchT) {
+    s.watchT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.watchN, u = j => bogHash(s.bogSeed, 1700 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.2 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.watch = { x: h.x + Math.cos(a) * d, y: h.y + CONFIG.bog.foot + Math.sin(a) * d * 0.8, hp: C.hp, t: 0, n: 0, end: null, endT: 0, seed: u(3), hit: 0 };
+    s.events.push('watchup');
+  }
+  const f = s.watch;
+  if (!f) return;
+  if (f.end) { if ((f.endT += dt) >= C.fade) s.watch = null; return; }
+  f.t += dt;
+  let n = 0;   // the dead at the fire, stamping on it
+  forEnemiesNear(s, f.x, f.y, C.r + C.touch + 20, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.boss) return;
+    if (Math.hypot(e.x - f.x, e.y + e.r * 0.5 - f.y) < C.r + e.r + C.touch) n++;
+  });
+  f.n = n;
+  if (n) { f.hp -= C.bite * n * dt; if ((f.hit -= dt) <= 0) { f.hit = 0.45; s.events.push('watchbite'); } }
+  if (f.hp <= 0) {   // trampled out
+    f.hp = 0; f.end = 'out'; s.watchLost++;
+    addFx(s, { type: 'watchout', x: f.x, y: f.y, seed: f.seed, t: 0, life: 1.2 });
+    s.events.push('watchout');
+    return;
+  }
+  if (h.hp > 0 && h.hp < h.maxHp && Math.hypot(h.x - f.x, (h.y + CONFIG.bog.foot - f.y) / 0.8) < C.warm) {   // warmed by it
+    const gain = Math.min(h.maxHp - h.hp, C.heal * dt);
+    h.hp += gain; s.watchWarm += gain;
+  }
+  if (f.t < C.hold) return;
+  f.end = 'held'; s.watchHeld++;   // it held: the signal fire flares up
+  s.events.push('watchheld');
+  addFx(s, { type: 'watchflare', x: f.x, y: f.y, r: C.burst, seed: f.seed, t: 0, life: 1 });
+  const src = s.dmgSrc, dmg = C.dmg + C.perMin * s.t / 60;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  const hit = [];
+  forEnemiesNear(s, f.x, f.y, C.burst, e => { if (!e.prop && !e.sleep && !e.dead && !e.under && Math.hypot(e.x - f.x, e.y - f.y) < C.burst) hit.push(e); });
+  for (const e of hit) {
+    const dx = e.x - f.x, dy = e.y - f.y, dd = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), dx / dd, dy / dd, e.boss ? 0 : C.kb);
+    s.watchBurnt++;
+    if (e.dead) { if (!e.boss && !e.elite) s.watchKills++; }
+    else if (!(e.burnT > 0)) { e.burnT = C.burn; e.burnDmg = dmg * 0.3; e.burnSrc = null; e.burnAcc = 0; }
+  }
+  s.dmgSrc = src;
+  s.pickups.push({ kind: 'chest', x: f.x + 10, y: f.y - CONFIG.bog.foot + 2 });
 }
 
 // Болотные огни (maps with `wisps`): a pale light kindles near the hero; reaching it catches it (a coin) and it flits on,
@@ -3656,6 +3713,8 @@ function runeLures(s) {
     p.lured = 0;
     (out || (out = [])).push(p);
   }
+  const wf = s.watch;   // Сторожевой костёр: the dead go for the living flame
+  if (wf && !wf.end) { wf.lureR = CONFIG.watch.lure; wf.pull = CONFIG.watch.pull; wf.lured = 0; (out || (out = [])).push(wf); }
   const m = s.mirage;   // Морок: the hero's double beckons too, from further off and wholly
   if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
   return out;
@@ -4964,6 +5023,8 @@ function loadRun(json) {
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
+  s.watchT = s.watchT ?? (MAPS[s.mapId].watch ? s.t + 30 : 1e9); s.watch = s.watch || null; s.watchN = s.watchN || 0; s.watchHeld = s.watchHeld || 0; s.watchLost = s.watchLost || 0;
+  s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
@@ -4998,7 +5059,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, watchHeld: s.watchHeld || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

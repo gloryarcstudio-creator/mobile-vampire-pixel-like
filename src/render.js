@@ -1386,6 +1386,63 @@ function createRenderer(canvas) {
     }
   }
 
+  // Сторожевой костёр. On the ground: the warm circle where the hero mends (an amber dotted ring, livelier while he is
+  // in it) and a gold arc running round the hearth as far as the fire has held
+  function watchGround(s, X, Y) {
+    const f = s.watch, C = CONFIG.watch, cx = X(f.x), cy = Y(f.y);
+    if (cx < -80 || cy < -60 || cx > W + 80 || cy > H + 60) return;
+    const fade = f.end ? 1 - Math.min(1, f.endT / C.fade) : Math.min(1, f.t / 0.5), R = C.warm * PPU, ry = R * 0.8;
+    const h = s.hero, warm = !f.end && Math.hypot(h.x - f.x, (h.y + CONFIG.bog.foot - f.y) / 0.8) < C.warm;
+    l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 0.9, 'rgba(255,150,60,A)', (f.end === 'out' ? 0.05 : 0.16) * fade * (0.6 + 0.4 * f.hp / C.hp)); l.globalCompositeOperation = 'source-over';
+    if (f.end) return;
+    for (let i = 0; i < 40; i++) {   // the warm circle: short amber dashes creeping round
+      const a = i / 40 * Math.PI * 2 + s.t * 0.25;
+      l.fillStyle = `rgba(255,${warm ? 206 : 170},96,${((warm ? 0.9 : 0.6) * fade).toFixed(2)})`;
+      l.fillRect(Math.round(cx + Math.cos(a) * R) - 1, Math.round(cy + Math.sin(a) * ry), 2, 1);
+    }
+    const q = Math.min(1, f.t / C.hold);   // how long it has held, round the hearth from the top
+    l.strokeStyle = 'rgba(30,14,8,0.6)'; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy + 1, 17, 7, 0, 0, Math.PI * 2); l.stroke();
+    l.strokeStyle = '#ffd36a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 1, 17, 7, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
+    l.lineWidth = 1;
+  }
+  // the fire itself, among the actors: the hearth, the flame as big as it is strong (it gutters and smokes when low and
+  // throws sparks while the dead stamp on it), a strength bar over it; trampled out, a heap of smoke; held, a tall flame
+  function drawWatch(s, f, X, Y) {
+    const C = CONFIG.watch, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
+    if (cx < -40 || cy < -60 || cx > W + 40 || cy > H + 30) return;
+    const fade = f.end ? 1 - Math.min(1, f.endT / C.fade) : 1, k = f.hp / C.hp, rise = f.end ? 1 : Math.min(1, f.t / 0.4);
+    spr('watchHearth', 0, cx, cy - 2, false, false, f.end ? fade : 1);
+    if (f.end === 'out') {   // smoke rising off the dead coals
+      for (let i = 0; i < 12; i++) {
+        const u = (f.endT * 0.8 + i / 12) % 1, r = 1.5 + u * 4;
+        l.fillStyle = `rgba(${i % 3 ? '120,118,126' : '170,166,160'},${(0.7 * (1 - u) * fade).toFixed(2)})`;
+        l.beginPath(); l.arc(Math.round(cx + Math.sin(i * 2.1 + f.endT * 3) * (2 + u * 6)), Math.round(cy - 6 - u * 30), r, 0, Math.PI * 2); l.fill();
+      }
+      for (const [x, y] of [[-4, -3], [2, -2], [5, -4], [-1, -5]]) { l.fillStyle = Math.floor(s.t * 3 + x) % 2 ? '#c83c18' : '#6e180c'; l.fillRect(cx + x, cy + y, 1, 1); }   // a last few embers
+      return;
+    }
+    const size = f.end === 'held' ? 0 : k > 0.6 ? 0 : k > 0.3 ? 1 : 2, fr = Math.floor(s.t * 10 + f.seed * 7) % 4;
+    const low = !f.end && k <= 0.3 && Math.floor(s.t * 8) % 3 === 0;
+    l.globalCompositeOperation = 'lighter'; glow(cx, cy - 10, f.end === 'held' ? 30 : 12 + 10 * k, 'rgba(255,150,50,A)', (f.end ? 0.8 : 0.35 + 0.3 * k) * fade); l.globalCompositeOperation = 'source-over';
+    const sp = SP.watchFlame[size * 4 + fr], tall = f.end === 'held' ? 1 + 0.6 * Math.sin(Math.min(1, f.endT / 0.3) * Math.PI / 2) : rise;
+    l.globalAlpha = fade * (low ? 0.6 : 1);
+    l.drawImage(sp.n, cx - Math.round(sp.w / 2), Math.round(cy - 3 - sp.h * tall), sp.w, Math.round(sp.h * tall));
+    l.globalAlpha = 1;
+    if (f.n > 0 && !f.end) for (let i = 0; i < 4; i++) {   // sparks kicked up by the stamping feet
+      const u = (s.t * 2.6 + i / 4) % 1, a = f.seed * 7 + i * 1.9 + Math.floor(s.t * 2.6 + i / 4) * 2.3;
+      l.fillStyle = i % 2 ? '#ffc54a' : '#ff7a24'; l.globalAlpha = 1 - u;
+      l.fillRect(Math.round(cx + Math.cos(a) * (4 + u * 12)), Math.round(cy - 4 - u * 14 + u * u * 8), 1, 1);
+      l.globalAlpha = 1;
+    }
+    if (!f.end) {   // its strength, over the flame
+      const bw = 22, bx = cx - bw / 2, by = cy - 34;
+      l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
+      l.fillStyle = '#4a1a0a'; l.fillRect(bx, by, bw, 2);
+      l.fillStyle = k > 0.3 || Math.floor(s.t * 6) % 2 ? '#ff9a3a' : '#ff4a2a'; l.fillRect(bx, by, Math.round(bw * k), 2);
+      l.fillStyle = '#ffd890'; l.fillRect(bx, by, Math.round(bw * k), 1);
+    }
+  }
+
   function drawCaptive(s, c, X, Y) {
     const sx = Math.round(X(c.x)), sy = Math.round(Y(c.y)) - 11;
     if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 30) return;
@@ -2476,6 +2533,7 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.watch) watchGround(s, X, Y);   // Сторожевой костёр: the warm circle round it and how long it has held
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -2628,6 +2686,7 @@ function createRenderer(canvas) {
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
+    if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
@@ -2803,6 +2862,7 @@ function createRenderer(canvas) {
       }
       if (a.captive) { drawCaptive(s, a.captive, X, Y); continue; }
       if (a.wispL) { drawWisp(s, a.wispL, X, Y); continue; }
+      if (a.watchF) { drawWatch(s, a.watchF, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
@@ -3591,6 +3651,7 @@ function createRenderer(canvas) {
           else if (ed.lay) light(X(e.x), Y(e.y) + 2, 16, e.state === 'squat' ? 0.7 : 0.45);   // and so does a brooder's craw
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
+        if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
@@ -3638,6 +3699,7 @@ function createRenderer(canvas) {
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'watchflare') light(X(f.x), Y(f.y), 110, 1 - f.t / f.life);
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'gasboom') light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
@@ -3874,6 +3936,32 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - z), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'watchflare' || f.type === 'watchout') {   // Сторожевой костёр held: a pillar of light goes up and a ring of
+        // fire runs out to where it burns the dead; trampled out: a puff of ash and grey smoke
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        if (f.type === 'watchflare') {
+          l.globalCompositeOperation = 'lighter';
+          glow(cx, cy - 10, 40, 'rgba(255,170,70,A)', 0.9 * (1 - k));
+          const pw = Math.round(10 * (1 - k)) + 2;   // the pillar
+          l.fillStyle = `rgba(255,210,120,${(0.55 * (1 - k)).toFixed(2)})`; l.fillRect(Math.round(cx - pw / 2), 0, pw, Math.round(cy - 4));
+          l.fillStyle = `rgba(255,250,220,${(0.7 * (1 - k)).toFixed(2)})`; l.fillRect(Math.round(cx - pw / 4), 0, Math.max(1, Math.round(pw / 2)), Math.round(cy - 4));
+          l.globalCompositeOperation = 'source-over';
+          const R = f.r * PPU * Math.min(1, k * 2.5);
+          l.strokeStyle = `rgba(255,150,50,${(0.9 * (1 - k)).toFixed(2)})`; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = `rgba(255,230,150,${(0.9 * (1 - k)).toFixed(2)})`; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
+          for (let i = 0; i < 18; i++) {   // embers thrown out with the ring
+            const a = i / 18 * Math.PI * 2 + f.seed * 6, d = R * (0.7 + 0.3 * ((i * 7) % 5) / 5);
+            l.fillStyle = i % 3 ? '#ffc54a' : '#ff7a24'; l.globalAlpha = 1 - k;
+            l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 - k * 10), 2, 2);
+          }
+          l.globalAlpha = 1;
+        } else {
+          for (let i = 0; i < 10; i++) {
+            const a = i / 10 * Math.PI * 2 + f.seed * 5, d = 4 + k * 16;
+            l.fillStyle = `rgba(${i % 2 ? '90,90,100' : '150,140,130'},${(0.7 * (1 - k)).toFixed(2)})`;
+            l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy - 4 + Math.sin(a) * d * 0.5 - k * 12), 3, 2);
+          }
+        }
       } else if (f.type === 'fairyburst') {   // a woken ring: a flash in its middle and a ring of spores blown out past it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * Math.sqrt(k);
         l.globalCompositeOperation = 'lighter';
@@ -4453,6 +4541,7 @@ function createRenderer(canvas) {
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
+    if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal

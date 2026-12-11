@@ -3734,6 +3734,42 @@ function mkBrazier(f) {
   return PF.outline(p, { color: '#140c10' });
 }
 
+// Сторожевой костёр: the outpost's old watch fire. The hearth is a ring of grey wall stones round crossed logs charred at
+// the ends and a bed of coals; the flame over it comes in three sizes (as the dead trample it down) of four frames each
+function mkWatchHearth() {
+  const p = PF.create(26, 13);
+  PF.ellipse(p, 13, 7.5, 10, 4, ['#2a1408', '#4a2210', '#6e3414'], { rim: false, bias: 0.6 });   // the scorched earth inside
+  PF.ellipse(p, 13, 7.6, 5.6, 2.2, R.ember.slice(0, 4), { rim: false, bias: 0.55 });   // coals
+  for (const [x, y] of [[10, 7], [13, 8], [16, 7], [12, 6]]) PF.px(p, x, y, R.ember[4]);
+  PF.capsule(p, 6.5, 9.2, 19.5, 5.8, 1.3, 1.1, R.wood.slice(0, 4)); PF.capsule(p, 6.5, 5.8, 19.5, 9.2, 1.3, 1.1, R.wood.slice(1, 5));   // crossed logs
+  for (const [x, y] of [[6.5, 9.2], [19.5, 5.8], [6.5, 5.8], [19.5, 9.2]]) PF.ellipse(p, x, y, 1.2, 1.2, ['#1a0c06', '#3a1a0c'], { rim: false });   // charred ends
+  for (let i = 0; i < 11; i++) {   // the ring of stones, the front ones a little bigger
+    const a = i / 11 * Math.PI * 2 + 0.2, x = 13 + Math.cos(a) * 11, y = 7 + Math.sin(a) * 4.4, big = Math.sin(a) > 0 ? 1.7 : 1.3;
+    PF.ellipse(p, x, y, big + 0.3, big * 0.8, R.stone.slice(1, 5), { bias: 0.35 });
+  }
+  return PF.outline(p, { color: '#140c10' });
+}
+function mkWatchFlame(f) {
+  const k = Math.floor(f / 4), fr = f % 4, big = [1, 0.68, 0.4][k], p = PF.create(18, 28), cx = 9, by = 26;
+  const sway = [0, 0.8, 0.3, -0.7][fr], tall = [0, 1.5, 0.6, 1.1][fr];
+  const tongue = (ox, h, w, ramp, sw) => PF.poly(p, [[cx + ox - w, by], [cx + ox - w * 0.7, by - h * 0.45], [cx + ox + sw, by - h], [cx + ox + w * 0.7, by - h * 0.5], [cx + ox + w, by]], ramp, { rim: false, flat: 0.75 });
+  tongue(-3.2 * big, (13 + tall) * big, 3.2 * big, R.ember.slice(0, 3), sway - 1);
+  tongue(3 * big, (12 - tall * 0.5) * big, 3 * big, R.ember.slice(0, 3), sway + 1);
+  tongue(0, (22 + tall * 1.6) * big, 5.4 * big, R.ember.slice(1, 4), sway * 1.4);
+  tongue(0, (14 + tall) * big, 3.4 * big, R.ember.slice(2, 5), sway);
+  tongue(0, (7 + tall * 0.5) * big, 1.8 * big, [R.ember[4], '#ffffff'], sway * 0.5);
+  if (big > 0.5) for (const [x, y] of [[cx - 4 + sway, by - 24 * big], [cx + 3 + sway * 1.5, by - 20 * big - fr]]) PF.px(p, x, y, R.ember[3]);   // sparks lifting off
+  return p;
+}
+
+// the watch fire whole, burning in its hearth: for the bestiary and the achievement badge
+function mkWatchFire() {
+  const p = PF.create(26, 32), hearth = mkWatchHearth(), flame = mkWatchFlame(4);
+  const put = (q, ox, oy) => { for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const c = PF.get(q, x, y); if (c) PF.px(p, x + ox, y + oy, c); } };
+  put(hearth, 0, 19); put(flame, 4, 0);
+  return p;
+}
+
 // ---------- misty marsh ----------
 
 // Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
@@ -4430,6 +4466,9 @@ const SPRITES = {
   lantern:  { n: 4, make: mkLantern },
   icelamp:  { n: 4, make: mkIceLamp },
   brazier:  { n: 4, make: mkBrazier },
+  watchHearth: { n: 1, make: mkWatchHearth },
+  watchFlame: { n: 12, make: mkWatchFlame },
+  watchFire: { n: 1, make: mkWatchFire },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },

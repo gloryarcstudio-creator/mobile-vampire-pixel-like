@@ -129,11 +129,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, cavein: 1, gas: 1, funnel: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, cavein: 1, gas: 1, funnel: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 20' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 21' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -200,7 +200,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 12,Дары элиты · 1 из 8' && evCodex.cards === 12 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 13,Дары элиты · 1 из 8' && evCodex.cards === 13 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -3164,6 +3164,40 @@ const META = {
       && fairyT.woke.end === 'done' && fairyT.woke.done === 1 && fairyT.woke.lit === 12 && fairyT.woke.stung >= 25 && fairyT.woke.stung <= 30 && fairyT.woke.pushed > 30 && fairyT.woke.hp === 65
       && fairyT.woke.chest && fairyT.woke.burst && fairyT.gone1 && fairyT.wither.end === 'gone' && fairyT.wither.gone && fairyT.wither.cleared && fairyT.wither.done === 0
       && !fairyT.wither.chest && fairyT.finale === null && fairyT.ash === 1e9 && fairyT.pics.every(w => w === 10), JSON.stringify(fairyT));
+  // Сторожевой костёр (Павшая застава): from 4:30 the watch fire flares up near the hero; by it the hurt hero mends 1.5 a
+  // second; a skeleton drawn off the hero goes to the fire and tramples it; kept 20 s it flares (the foe 50 off burnt for
+  // about 60 and thrown back) and leaves a chest; six at it stamp it out in about 4 s, no chest; none in the finale or the forest
+  const watchT = await game(() => {
+    const S = window.__sr, foot = S.CONFIG.bog.foot;
+    const mk = map => { const g = createGame(3, { map }); g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.alarmT = 1e9; g.weapons.length = 0; g.stats.regen = 0; g.stats.crit = -1; return g; };
+    const step = (g, n, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); } };
+    const g = mk('ruins'), h = g.hero, ev = [], first = g.watchT;
+    g.watchT = g.t; step(g, 1, ev); const f = g.watch, dist = Math.round(Math.hypot(f.x - h.x, f.y - h.y - foot));
+    h.x = f.x + 10; h.y = f.y - foot; h.hp = 50; step(g, 120, ev); const warm = +(h.hp - 50).toFixed(1);
+    h.x = f.x - 100; h.y = f.y - foot;
+    const e = S.spawnEnemy(g, 'skeleton', f.x + 60, f.y); e.dmg = 0; e.hp = e.maxHp = 1e4;
+    step(g, 300, ev); const lured = { d: Math.round(Math.hypot(e.x - f.x, e.y - f.y)), hp: Math.round(f.hp), bites: ev.filter(v => v === 'watchbite').length };
+    e.x = f.x + 50; e.y = f.y; e.speed = 0; const hp0 = f.hp;
+    for (let i = 0; i < 60 * 14 && !f.end; i++) step(g, 1, ev);
+    const held = { end: f.end, held: g.watchHeld, ev: ev.includes('watchheld'), burnt: Math.round(1e4 - e.hp), kept: Math.round(f.hp) === Math.round(hp0),
+      chest: g.pickups.some(p => p.kind === 'chest') || g.pendingChests > 0 };
+    step(g, 60, ev); held.pushed = Math.round(e.x - f.x - 50);
+    step(g, 60, ev); held.gone = g.watch === null;
+    const g2 = mk('ruins'), ev2 = []; g2.watchT = g2.t; step(g2, 1, ev2); const f2 = g2.watch;
+    g2.hero.x = f2.x - 150;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, m = S.spawnEnemy(g2, 'skeleton', f2.x + Math.cos(a) * 9, f2.y + Math.sin(a) * 6); m.speed = 0; m.dmg = 0; }
+    step(g2, 60 * 5, ev2);
+    const out = { end: f2.end, lost: g2.watchLost, ev: ev2.includes('watchout'), at: +(f2.t).toFixed(1), chest: g2.pickups.some(p => p.kind === 'chest') };
+    const g3 = mk('ruins'); g3.finale = true; g3.watchT = g3.t; step(g3, 2, []);
+    const ga = createGame(1, { map: 'ruins' }); ga.watchHeld = 3;
+    return { first, dist, up: ev.includes('watchup'), warm, lured, held, out, finale: g3.watch, forest: mk('forest').watchT,
+      ach: checkAchievements(ga, { ach: [], gold: 0 }).includes('watchHeld'), pics: [S.renderer.sprite('watchHearth', 0).width, S.renderer.sprite('watchFlame', 11).width] };
+  });
+  check('Сторожевой костёр: вспыхивает у героя, греет его, мертвецы идут к огню и топчут его; 20 секунд — вспышка обжигает и отбрасывает, сундук; шестеро затаптывают за 4 секунды',
+    watchT.first === 270 && watchT.dist >= 48 && watchT.dist <= 72 && watchT.up && watchT.warm === 3 && watchT.lured.d < 20 && watchT.lured.hp < 95 && watchT.lured.bites > 2
+      && watchT.held.end === 'held' && watchT.held.held === 1 && watchT.held.ev && watchT.held.burnt >= 60 && watchT.held.burnt <= 64 && watchT.held.pushed > 10 && watchT.held.kept && watchT.held.chest && watchT.held.gone
+      && watchT.out.end === 'out' && watchT.out.lost === 1 && watchT.out.ev && watchT.out.at > 3.9 && watchT.out.at < 4.4 && !watchT.out.chest
+      && watchT.finale === null && watchT.forest === 1e9 && watchT.ach && watchT.pics[0] > 20 && watchT.pics[1] > 10, JSON.stringify(watchT));
   // Явление Владыки: at 15:00 he no longer walks in from past the edge: a pool of shadow opens 60 ahead of the hero
   // (where he walks, or where he faces when he stands) and the Lord rises out of it, out of reach, for 2.4 s; then
   // 'lordcome' and he can be hurt. In Вечная ночь he comes back the same way (own states)

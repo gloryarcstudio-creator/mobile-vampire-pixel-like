@@ -139,7 +139,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -835,6 +835,14 @@ const CONFIG = {
   // Сумеречное стадо (forest): a few times a run a herd of twilight stags gallops across the field along a marked lane, in `waves`
   // passes; foes caught on it are trampled (elites and guardians only lose a share of their health), the hero is hurt once per pass
   alarm: { first: 200, every: 150, dur: 12, ramp: 0.6, speed: 1.35, xp: 2, toll: 3 },   // Набат (ruins): foes rush, gems are worth double
+  // Сторожевой костёр (maps with `watch`): every `every` s (from `first`) the outpost's old watch fire flares up `dist`
+  // from the hero (ahead of him if he walks). The dead are drawn to the living flame: plain walkers within `lure` turn
+  // towards it (`pull`) and each one at it (within `r` + its own radius + `touch`) tramples `bite` of its `hp` a second.
+  // The hero within `warm` of it mends `heal` a second. Kept burning `hold` s, it flares into a signal fire: every foe
+  // within `burst` is burnt for `dmg` (+ `perMin` a minute, less to elites and guardians), thrown back `kb` and set
+  // alight `burn` s, and a chest is left by it; trampled out, it smokes and is gone (`fade`). Not in the finale
+  watch: { first: 270, every: 150, dist: [52, 72], r: 8, hp: 100, hold: 20, lure: 120, pull: 0.85, touch: 5, bite: 4, warm: 34, heal: 1.5,
+           burst: 95, dmg: 60, perMin: 6, elite: 0.5, boss: 0.25, kb: 130, burn: 2, fade: 1.5 },
   herd: { first: 230, every: 150, waves: 3, warn: 1.7, gap: 0.9, n: 7, speed: 140, half: 16, aim: 8, spread: 90, r: 7, edge: 40, hurt: 12, elite: 0.3, boss: 0.06, kb: 120 },
   tide: { first: 240, every: 150, dur: 16, ramp: 3, grow: 0.5, rise: 3, near: 30, far: 150 },
   // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
@@ -1678,7 +1686,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'cavein', 'gas', 'funnel'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'watch', 'cavein', 'gas', 'funnel'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -1710,8 +1718,8 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Временами бьёт набат.',
-    cost: 500, unlockAt: 840, alarm: true,
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать.',
+    cost: 500, unlockAt: 840, alarm: true, watch: true,
     roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
@@ -1904,6 +1912,7 @@ const TIPS = {
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   gas:    { run: true, text: 'Гремучий газ: ударь врага в жёлтом облаке, и оно вспыхнет, а через миг рванёт. Заманивай толпу в облако, но сам из него выйди' },
+  watch:  { run: true, text: 'Сторожевой костёр! Мертвецы идут его затоптать. Продержи его 20 секунд: он вспыхнет, обожжёт всех вокруг и оставит сундук. У огня и ты согреешься' },
   wisps:  { run: true, text: 'Болотный огонёк! Догони его: он даст золото и перелетит дальше. Шестой подожжёт весь путь, по которому ты шёл, и врагов на нём' },
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
@@ -1979,6 +1988,7 @@ const ACHIEVEMENTS = {
   caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
   gasBlast:  { name: 'Гремучая смесь',   text: 'Пусть один взрыв газа унесёт 12 врагов',  stat: 'gasBest',    goal: 12,   gold: 120 },
   fairyRings: { name: 'Хоровод',       text: 'Разбуди три ведьминых круга за один забег', stat: 'fairies', goal: 3, gold: 150 },
+  watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150 },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150 },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150 },
   starfall:  { name: 'Звездопад',        text: 'Подбери три звёздных осколка за один забег', stat: 'shards', goal: 3, gold: 150 },
@@ -5928,6 +5938,42 @@ function mkBrazier(f) {
   return PF.outline(p, { color: '#140c10' });
 }
 
+// Сторожевой костёр: the outpost's old watch fire. The hearth is a ring of grey wall stones round crossed logs charred at
+// the ends and a bed of coals; the flame over it comes in three sizes (as the dead trample it down) of four frames each
+function mkWatchHearth() {
+  const p = PF.create(26, 13);
+  PF.ellipse(p, 13, 7.5, 10, 4, ['#2a1408', '#4a2210', '#6e3414'], { rim: false, bias: 0.6 });   // the scorched earth inside
+  PF.ellipse(p, 13, 7.6, 5.6, 2.2, R.ember.slice(0, 4), { rim: false, bias: 0.55 });   // coals
+  for (const [x, y] of [[10, 7], [13, 8], [16, 7], [12, 6]]) PF.px(p, x, y, R.ember[4]);
+  PF.capsule(p, 6.5, 9.2, 19.5, 5.8, 1.3, 1.1, R.wood.slice(0, 4)); PF.capsule(p, 6.5, 5.8, 19.5, 9.2, 1.3, 1.1, R.wood.slice(1, 5));   // crossed logs
+  for (const [x, y] of [[6.5, 9.2], [19.5, 5.8], [6.5, 5.8], [19.5, 9.2]]) PF.ellipse(p, x, y, 1.2, 1.2, ['#1a0c06', '#3a1a0c'], { rim: false });   // charred ends
+  for (let i = 0; i < 11; i++) {   // the ring of stones, the front ones a little bigger
+    const a = i / 11 * Math.PI * 2 + 0.2, x = 13 + Math.cos(a) * 11, y = 7 + Math.sin(a) * 4.4, big = Math.sin(a) > 0 ? 1.7 : 1.3;
+    PF.ellipse(p, x, y, big + 0.3, big * 0.8, R.stone.slice(1, 5), { bias: 0.35 });
+  }
+  return PF.outline(p, { color: '#140c10' });
+}
+function mkWatchFlame(f) {
+  const k = Math.floor(f / 4), fr = f % 4, big = [1, 0.68, 0.4][k], p = PF.create(18, 28), cx = 9, by = 26;
+  const sway = [0, 0.8, 0.3, -0.7][fr], tall = [0, 1.5, 0.6, 1.1][fr];
+  const tongue = (ox, h, w, ramp, sw) => PF.poly(p, [[cx + ox - w, by], [cx + ox - w * 0.7, by - h * 0.45], [cx + ox + sw, by - h], [cx + ox + w * 0.7, by - h * 0.5], [cx + ox + w, by]], ramp, { rim: false, flat: 0.75 });
+  tongue(-3.2 * big, (13 + tall) * big, 3.2 * big, R.ember.slice(0, 3), sway - 1);
+  tongue(3 * big, (12 - tall * 0.5) * big, 3 * big, R.ember.slice(0, 3), sway + 1);
+  tongue(0, (22 + tall * 1.6) * big, 5.4 * big, R.ember.slice(1, 4), sway * 1.4);
+  tongue(0, (14 + tall) * big, 3.4 * big, R.ember.slice(2, 5), sway);
+  tongue(0, (7 + tall * 0.5) * big, 1.8 * big, [R.ember[4], '#ffffff'], sway * 0.5);
+  if (big > 0.5) for (const [x, y] of [[cx - 4 + sway, by - 24 * big], [cx + 3 + sway * 1.5, by - 20 * big - fr]]) PF.px(p, x, y, R.ember[3]);   // sparks lifting off
+  return p;
+}
+
+// the watch fire whole, burning in its hearth: for the bestiary and the achievement badge
+function mkWatchFire() {
+  const p = PF.create(26, 32), hearth = mkWatchHearth(), flame = mkWatchFlame(4);
+  const put = (q, ox, oy) => { for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const c = PF.get(q, x, y); if (c) PF.px(p, x + ox, y + oy, c); } };
+  put(hearth, 0, 19); put(flame, 4, 0);
+  return p;
+}
+
 // ---------- misty marsh ----------
 
 // Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
@@ -6624,6 +6670,9 @@ const SPRITES = {
   lantern:  { n: 4, make: mkLantern },
   icelamp:  { n: 4, make: mkIceLamp },
   brazier:  { n: 4, make: mkBrazier },
+  watchHearth: { n: 1, make: mkWatchHearth },
+  watchFlame: { n: 12, make: mkWatchFlame },
+  watchFire: { n: 1, make: mkWatchFire },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
@@ -6865,6 +6914,7 @@ function createGame(seed, opts = {}) {
     eggsLaid: 0, eggsHatched: 0,   // Пепельная наседка
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
+    watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
@@ -6914,6 +6964,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
+  if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
@@ -7133,6 +7184,7 @@ function stepGame(s, dt, input) {
   funnelSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
+  if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   enemySystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
@@ -8308,6 +8360,60 @@ function fairySystem(s, dt) {
   const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + C.heal);
   if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
   s.pickups.push({ kind: 'chest', x: f.x, y: f.y - CONFIG.bog.foot });
+}
+
+// Сторожевой костёр (maps with `watch`): the outpost's old watch fire flares up near the hero, and the dead are drawn to it
+// (a lure like a rune's, see runeLures). Each foe at the fire tramples it; the hero by it is warmed. Kept burning `hold` s
+// it flares up: the foes round it are burnt and thrown back and a chest is left; trampled out it is gone. Placed by a hash
+// of the run's seed, not s.rng, so the dice of the rest of the run do not shift
+function watchSystem(s, dt) {
+  const C = CONFIG.watch, h = s.hero;
+  if (!s.watch && s.t >= s.watchT) {
+    s.watchT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.watchN, u = j => bogHash(s.bogSeed, 1700 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.2 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.watch = { x: h.x + Math.cos(a) * d, y: h.y + CONFIG.bog.foot + Math.sin(a) * d * 0.8, hp: C.hp, t: 0, n: 0, end: null, endT: 0, seed: u(3), hit: 0 };
+    s.events.push('watchup');
+  }
+  const f = s.watch;
+  if (!f) return;
+  if (f.end) { if ((f.endT += dt) >= C.fade) s.watch = null; return; }
+  f.t += dt;
+  let n = 0;   // the dead at the fire, stamping on it
+  forEnemiesNear(s, f.x, f.y, C.r + C.touch + 20, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.boss) return;
+    if (Math.hypot(e.x - f.x, e.y + e.r * 0.5 - f.y) < C.r + e.r + C.touch) n++;
+  });
+  f.n = n;
+  if (n) { f.hp -= C.bite * n * dt; if ((f.hit -= dt) <= 0) { f.hit = 0.45; s.events.push('watchbite'); } }
+  if (f.hp <= 0) {   // trampled out
+    f.hp = 0; f.end = 'out'; s.watchLost++;
+    addFx(s, { type: 'watchout', x: f.x, y: f.y, seed: f.seed, t: 0, life: 1.2 });
+    s.events.push('watchout');
+    return;
+  }
+  if (h.hp > 0 && h.hp < h.maxHp && Math.hypot(h.x - f.x, (h.y + CONFIG.bog.foot - f.y) / 0.8) < C.warm) {   // warmed by it
+    const gain = Math.min(h.maxHp - h.hp, C.heal * dt);
+    h.hp += gain; s.watchWarm += gain;
+  }
+  if (f.t < C.hold) return;
+  f.end = 'held'; s.watchHeld++;   // it held: the signal fire flares up
+  s.events.push('watchheld');
+  addFx(s, { type: 'watchflare', x: f.x, y: f.y, r: C.burst, seed: f.seed, t: 0, life: 1 });
+  const src = s.dmgSrc, dmg = C.dmg + C.perMin * s.t / 60;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  const hit = [];
+  forEnemiesNear(s, f.x, f.y, C.burst, e => { if (!e.prop && !e.sleep && !e.dead && !e.under && Math.hypot(e.x - f.x, e.y - f.y) < C.burst) hit.push(e); });
+  for (const e of hit) {
+    const dx = e.x - f.x, dy = e.y - f.y, dd = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), dx / dd, dy / dd, e.boss ? 0 : C.kb);
+    s.watchBurnt++;
+    if (e.dead) { if (!e.boss && !e.elite) s.watchKills++; }
+    else if (!(e.burnT > 0)) { e.burnT = C.burn; e.burnDmg = dmg * 0.3; e.burnSrc = null; e.burnAcc = 0; }
+  }
+  s.dmgSrc = src;
+  s.pickups.push({ kind: 'chest', x: f.x + 10, y: f.y - CONFIG.bog.foot + 2 });
 }
 
 // Болотные огни (maps with `wisps`): a pale light kindles near the hero; reaching it catches it (a coin) and it flits on,
@@ -10475,6 +10581,8 @@ function runeLures(s) {
     p.lured = 0;
     (out || (out = [])).push(p);
   }
+  const wf = s.watch;   // Сторожевой костёр: the dead go for the living flame
+  if (wf && !wf.end) { wf.lureR = CONFIG.watch.lure; wf.pull = CONFIG.watch.pull; wf.lured = 0; (out || (out = [])).push(wf); }
   const m = s.mirage;   // Морок: the hero's double beckons too, from further off and wholly
   if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
   return out;
@@ -11783,6 +11891,8 @@ function loadRun(json) {
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
+  s.watchT = s.watchT ?? (MAPS[s.mapId].watch ? s.t + 30 : 1e9); s.watch = s.watch || null; s.watchN = s.watchN || 0; s.watchHeld = s.watchHeld || 0; s.watchLost = s.watchLost || 0;
+  s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
@@ -11817,7 +11927,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, watchHeld: s.watchHeld || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -13440,6 +13550,63 @@ function createRenderer(canvas) {
     }
   }
 
+  // Сторожевой костёр. On the ground: the warm circle where the hero mends (an amber dotted ring, livelier while he is
+  // in it) and a gold arc running round the hearth as far as the fire has held
+  function watchGround(s, X, Y) {
+    const f = s.watch, C = CONFIG.watch, cx = X(f.x), cy = Y(f.y);
+    if (cx < -80 || cy < -60 || cx > W + 80 || cy > H + 60) return;
+    const fade = f.end ? 1 - Math.min(1, f.endT / C.fade) : Math.min(1, f.t / 0.5), R = C.warm * PPU, ry = R * 0.8;
+    const h = s.hero, warm = !f.end && Math.hypot(h.x - f.x, (h.y + CONFIG.bog.foot - f.y) / 0.8) < C.warm;
+    l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 0.9, 'rgba(255,150,60,A)', (f.end === 'out' ? 0.05 : 0.16) * fade * (0.6 + 0.4 * f.hp / C.hp)); l.globalCompositeOperation = 'source-over';
+    if (f.end) return;
+    for (let i = 0; i < 40; i++) {   // the warm circle: short amber dashes creeping round
+      const a = i / 40 * Math.PI * 2 + s.t * 0.25;
+      l.fillStyle = `rgba(255,${warm ? 206 : 170},96,${((warm ? 0.9 : 0.6) * fade).toFixed(2)})`;
+      l.fillRect(Math.round(cx + Math.cos(a) * R) - 1, Math.round(cy + Math.sin(a) * ry), 2, 1);
+    }
+    const q = Math.min(1, f.t / C.hold);   // how long it has held, round the hearth from the top
+    l.strokeStyle = 'rgba(30,14,8,0.6)'; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy + 1, 17, 7, 0, 0, Math.PI * 2); l.stroke();
+    l.strokeStyle = '#ffd36a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 1, 17, 7, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
+    l.lineWidth = 1;
+  }
+  // the fire itself, among the actors: the hearth, the flame as big as it is strong (it gutters and smokes when low and
+  // throws sparks while the dead stamp on it), a strength bar over it; trampled out, a heap of smoke; held, a tall flame
+  function drawWatch(s, f, X, Y) {
+    const C = CONFIG.watch, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
+    if (cx < -40 || cy < -60 || cx > W + 40 || cy > H + 30) return;
+    const fade = f.end ? 1 - Math.min(1, f.endT / C.fade) : 1, k = f.hp / C.hp, rise = f.end ? 1 : Math.min(1, f.t / 0.4);
+    spr('watchHearth', 0, cx, cy - 2, false, false, f.end ? fade : 1);
+    if (f.end === 'out') {   // smoke rising off the dead coals
+      for (let i = 0; i < 12; i++) {
+        const u = (f.endT * 0.8 + i / 12) % 1, r = 1.5 + u * 4;
+        l.fillStyle = `rgba(${i % 3 ? '120,118,126' : '170,166,160'},${(0.7 * (1 - u) * fade).toFixed(2)})`;
+        l.beginPath(); l.arc(Math.round(cx + Math.sin(i * 2.1 + f.endT * 3) * (2 + u * 6)), Math.round(cy - 6 - u * 30), r, 0, Math.PI * 2); l.fill();
+      }
+      for (const [x, y] of [[-4, -3], [2, -2], [5, -4], [-1, -5]]) { l.fillStyle = Math.floor(s.t * 3 + x) % 2 ? '#c83c18' : '#6e180c'; l.fillRect(cx + x, cy + y, 1, 1); }   // a last few embers
+      return;
+    }
+    const size = f.end === 'held' ? 0 : k > 0.6 ? 0 : k > 0.3 ? 1 : 2, fr = Math.floor(s.t * 10 + f.seed * 7) % 4;
+    const low = !f.end && k <= 0.3 && Math.floor(s.t * 8) % 3 === 0;
+    l.globalCompositeOperation = 'lighter'; glow(cx, cy - 10, f.end === 'held' ? 30 : 12 + 10 * k, 'rgba(255,150,50,A)', (f.end ? 0.8 : 0.35 + 0.3 * k) * fade); l.globalCompositeOperation = 'source-over';
+    const sp = SP.watchFlame[size * 4 + fr], tall = f.end === 'held' ? 1 + 0.6 * Math.sin(Math.min(1, f.endT / 0.3) * Math.PI / 2) : rise;
+    l.globalAlpha = fade * (low ? 0.6 : 1);
+    l.drawImage(sp.n, cx - Math.round(sp.w / 2), Math.round(cy - 3 - sp.h * tall), sp.w, Math.round(sp.h * tall));
+    l.globalAlpha = 1;
+    if (f.n > 0 && !f.end) for (let i = 0; i < 4; i++) {   // sparks kicked up by the stamping feet
+      const u = (s.t * 2.6 + i / 4) % 1, a = f.seed * 7 + i * 1.9 + Math.floor(s.t * 2.6 + i / 4) * 2.3;
+      l.fillStyle = i % 2 ? '#ffc54a' : '#ff7a24'; l.globalAlpha = 1 - u;
+      l.fillRect(Math.round(cx + Math.cos(a) * (4 + u * 12)), Math.round(cy - 4 - u * 14 + u * u * 8), 1, 1);
+      l.globalAlpha = 1;
+    }
+    if (!f.end) {   // its strength, over the flame
+      const bw = 22, bx = cx - bw / 2, by = cy - 34;
+      l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
+      l.fillStyle = '#4a1a0a'; l.fillRect(bx, by, bw, 2);
+      l.fillStyle = k > 0.3 || Math.floor(s.t * 6) % 2 ? '#ff9a3a' : '#ff4a2a'; l.fillRect(bx, by, Math.round(bw * k), 2);
+      l.fillStyle = '#ffd890'; l.fillRect(bx, by, Math.round(bw * k), 1);
+    }
+  }
+
   function drawCaptive(s, c, X, Y) {
     const sx = Math.round(X(c.x)), sy = Math.round(Y(c.y)) - 11;
     if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 30) return;
@@ -14530,6 +14697,7 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.watch) watchGround(s, X, Y);   // Сторожевой костёр: the warm circle round it and how long it has held
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -14682,6 +14850,7 @@ function createRenderer(canvas) {
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
+    if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
@@ -14857,6 +15026,7 @@ function createRenderer(canvas) {
       }
       if (a.captive) { drawCaptive(s, a.captive, X, Y); continue; }
       if (a.wispL) { drawWisp(s, a.wispL, X, Y); continue; }
+      if (a.watchF) { drawWatch(s, a.watchF, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
@@ -15645,6 +15815,7 @@ function createRenderer(canvas) {
           else if (ed.lay) light(X(e.x), Y(e.y) + 2, 16, e.state === 'squat' ? 0.7 : 0.45);   // and so does a brooder's craw
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
+        if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
@@ -15692,6 +15863,7 @@ function createRenderer(canvas) {
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'watchflare') light(X(f.x), Y(f.y), 110, 1 - f.t / f.life);
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'gasboom') light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
@@ -15928,6 +16100,32 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - z), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'watchflare' || f.type === 'watchout') {   // Сторожевой костёр held: a pillar of light goes up and a ring of
+        // fire runs out to where it burns the dead; trampled out: a puff of ash and grey smoke
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        if (f.type === 'watchflare') {
+          l.globalCompositeOperation = 'lighter';
+          glow(cx, cy - 10, 40, 'rgba(255,170,70,A)', 0.9 * (1 - k));
+          const pw = Math.round(10 * (1 - k)) + 2;   // the pillar
+          l.fillStyle = `rgba(255,210,120,${(0.55 * (1 - k)).toFixed(2)})`; l.fillRect(Math.round(cx - pw / 2), 0, pw, Math.round(cy - 4));
+          l.fillStyle = `rgba(255,250,220,${(0.7 * (1 - k)).toFixed(2)})`; l.fillRect(Math.round(cx - pw / 4), 0, Math.max(1, Math.round(pw / 2)), Math.round(cy - 4));
+          l.globalCompositeOperation = 'source-over';
+          const R = f.r * PPU * Math.min(1, k * 2.5);
+          l.strokeStyle = `rgba(255,150,50,${(0.9 * (1 - k)).toFixed(2)})`; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = `rgba(255,230,150,${(0.9 * (1 - k)).toFixed(2)})`; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
+          for (let i = 0; i < 18; i++) {   // embers thrown out with the ring
+            const a = i / 18 * Math.PI * 2 + f.seed * 6, d = R * (0.7 + 0.3 * ((i * 7) % 5) / 5);
+            l.fillStyle = i % 3 ? '#ffc54a' : '#ff7a24'; l.globalAlpha = 1 - k;
+            l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 - k * 10), 2, 2);
+          }
+          l.globalAlpha = 1;
+        } else {
+          for (let i = 0; i < 10; i++) {
+            const a = i / 10 * Math.PI * 2 + f.seed * 5, d = 4 + k * 16;
+            l.fillStyle = `rgba(${i % 2 ? '90,90,100' : '150,140,130'},${(0.7 * (1 - k)).toFixed(2)})`;
+            l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy - 4 + Math.sin(a) * d * 0.5 - k * 12), 3, 2);
+          }
+        }
       } else if (f.type === 'fairyburst') {   // a woken ring: a flash in its middle and a ring of spores blown out past it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * Math.sqrt(k);
         l.globalCompositeOperation = 'lighter';
@@ -16507,6 +16705,7 @@ function createRenderer(canvas) {
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
+    if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
@@ -17418,6 +17617,12 @@ function createAudio() {
     poiseup: [200, () => { const f = 880 * Math.pow(2, Math.min(9, poiseN++) * 2 / 12); tone(f, f * 1.01, 0.12, 'sine', 0.012); tone(f * 2, f * 2.02, 0.06, 'triangle', 0.004, 0.01); }],
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
+    // Сторожевой костёр: it catches with a whoosh and a crackle under a low horn note; the dead stamping on it, a
+    // dull thud and a hiss of sparks; held, it roars up with a bright chord; trampled out, a long hiss of steam
+    watchup:   [800, () => { roar(0.9, 0.05, 0.2); for (let i = 0; i < 6; i++) tone(2400 + i * 300, 1600, 0.03, 'square', 0.004, 0.1 + i * 0.09); tone(147, 150, 0.9, 'sawtooth', 0.01, 0.1); tone(220, 222, 0.7, 'triangle', 0.008, 0.35); }],
+    watchbite: [400, () => { tone(90, 50, 0.1, 'sine', 0.02); scrape(0.18, 0.01); }],
+    watchheld: [800, () => { roar(1.4, 0.09, 0.25); [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.003, 0.7, 'triangle', 0.01, 0.08 + i * 0.05)); tone(65, 40, 0.5, 'sine', 0.05); }],
+    watchout:  [800, () => { scrape(1.1, 0.03); tone(180, 70, 0.6, 'triangle', 0.012); }],
     wispup: [800, () => { wispStep = 0; tone(620, 940, 0.7, 'sine', 0.008); tone(627, 951, 0.7, 'sine', 0.006, 0.05); tone(1240, 1880, 0.5, 'sine', 0.003, 0.12); hiss(0, 0.6, 'bandpass', 2400, 0.008, 2, 0.2); }],   // Болотные огни: a light kindles over the mire, a ghostly rising whistle on a breath
     wispcatch: [80, () => { const f = WISP_SCALE[Math.min(WISP_SCALE.length - 1, wispStep++)]; tone(f, f * 1.01, 0.35, 'sine', 0.012); tone(f * 2, f * 2.01, 0.2, 'sine', 0.004, 0.02); tone(f * 1.5, f * 1.5, 0.25, 'triangle', 0.004, 0.06); }],   // caught: a glassy note, a step higher each light
     wispgone: [400, () => { tone(520, 300, 0.5, 'sine', 0.008); hiss(0, 0.4, 'lowpass', 900, 0.008); }],   // a light nobody reached goes out
@@ -18379,7 +18584,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'fairyRings', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'daily3']],
 ];
@@ -18387,7 +18592,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
-  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -18586,6 +18791,9 @@ const MAP_EVENTS = {
   alarm:    { name: 'Набат', map: 'ruins', sprite: 'sentryHorn', ev: 'alarm',
               text: 'Над заставой бьёт колокол. Мёртвые гарнизоны бегут на звон быстрее, зато опыта с каждого вдвое.',
               tip: 'Самое время собирать кристаллы, только не дай толпе себя догнать' },
+  watch:    { name: 'Сторожевой костёр', map: 'ruins', sprite: 'watchFire', ev: 'watchup',
+              text: 'На руинах вспыхивает старый сторожевой костёр, и мертвецы идут на живой огонь, чтобы его затоптать. Каждый у костра гасит его понемногу. Продержи его 20 секунд, и он взметнётся сигнальным столбом: обожжёт и отбросит всех вокруг и оставит сундук. У огня и ты согреваешься.',
+              tip: 'Встань у костра и бей тех, кто к нему идёт: они отвлеклись от тебя' },
   cavein:   { name: 'Обвал', map: 'mines', sprite: 'caveheap', ev: 'caveup', hurt: 'cavein',
               text: 'Свод копей трескается там, куда ты идёшь, и в тёмный круг рушатся камни. Они ранят тебя и давят врагов, а завал потом придётся обходить.' },
   gas:      { name: 'Гремучий газ', map: 'mines', sprite: 'gasPuff', ev: 'gasup', hurt: 'gas',
@@ -19901,7 +20109,8 @@ function updateHud() {
   // a map event that runs for a while: its name and the seconds left, the line drains to its end. The banner names it
   // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
   const ev = g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
-    : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur] : null;
+    : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
+    : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold] : null;   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
     const left = Math.max(0, ev[2] - g.t), txt = `${ev[1]} · ${Math.ceil(left)} с`;
@@ -19973,7 +20182,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -20015,6 +20224,9 @@ const BANNERS = {
   tide: ['Прилив! Трясина разливается', 'boss'],
   tideend: ['Вода спадает', ''],
   alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
+  watchup: ['Вспыхнул сторожевой костёр: не дай его затоптать', 'good'],
+  watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
+  watchout: ['Мертвецы затоптали костёр', ''],
   trader: ['Пришёл торговец! Ищи стрелку', 'good'],
   captive: ['У края экрана пленный стрелок! Ищи зелёную стрелку', 'good'],
   captivefree: ['Стрелок свободен и идёт с тобой', 'good'],
@@ -20163,6 +20375,7 @@ function handleEvents() {
     else if (ev === 'avalanche') wantTip('avalanche', 0.5);
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
+    else if (ev === 'watchup') wantTip('watch', 0.6);
     else if (ev === 'riftcrack') wantTip('rift', 0.3);
     else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'wormwarn') wantTip('worm', 0.3);
