@@ -224,6 +224,11 @@ function createAudio() {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return ambNoise;
   }
+  function anvil(d, up = 1) {   // a hammer blow on an anvil `d` s from now: a dull thump under clashing, slowly dying partials
+    tone(140 * up, 70, 0.07, 'sine', 0.035, d);
+    [988, 1397, 1865, 2637].forEach((f, i) => tone(f * up, f * up * 0.997, 0.5 - i * 0.09, 'triangle', 0.009 - i * 0.0015, d));
+    hiss(d, 0.14, 'highpass', 5200, 0.012);
+  }
   function hiss(d, dur, type, f, vol, q = 1, attack = 0) {   // a breath of filtered noise `d` s from now
     const t = ctx.currentTime + d, src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
     src.buffer = ambBuf(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
@@ -689,6 +694,9 @@ function createAudio() {
     poiseup: [200, () => { const f = 880 * Math.pow(2, Math.min(9, poiseN++) * 2 / 12); tone(f, f * 1.01, 0.12, 'sine', 0.012); tone(f * 2, f * 2.02, 0.06, 'triangle', 0.004, 0.01); }],
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
+    // Кузня: as a run opens the forged weapon rings under the hammer, a bright anvil clang and a spit of sparks a blow
+    forge:  [500, () => anvil(0.3)],
+    forge2: [500, () => { anvil(0.3); anvil(0.66, 1.12); }],
     // Сторожевой костёр: it catches with a whoosh and a crackle under a low horn note; the dead stamping on it, a
     // dull thud and a hiss of sparks; held, it roars up with a bright chord; trampled out, a long hiss of steam
     watchup:   [800, () => { roar(0.9, 0.05, 0.2); for (let i = 0; i < 6; i++) tone(2400 + i * 300, 1600, 0.03, 'square', 0.004, 0.1 + i * 0.09); tone(147, 150, 0.9, 'sawtooth', 0.01, 0.1); tone(220, 222, 0.7, 'triangle', 0.008, 0.35); }],

@@ -8,6 +8,7 @@
 //                                                         --dash dashes on when a blow is about to land (else it never dashes)
 //                                                         --sidestep steps off foes' shots in flight (else it never does)
 //                                                         --give feather:3,might:2 starts every run with these items (idol:6 a weapon at level 6)
+//                                                         --meta forge:2,might:5 starts every run with these Sanctuary levels bought
 //                                                         --omen dew keeps that omen whenever it is offered (else the first)
 //                                                         --captives goes to free a tied archer (else it leaves him)
 //                                                         --wisps follows the marsh lights (else it leaves them)
@@ -226,7 +227,9 @@ function runJob(job) {
   const S = loadSim();
   if (job.cfg) merge(S.CONFIG, job.cfg);
   const base = id => S.WEAPONS[id].from || id;
-  const s = S.createGame(job.seed, { hero: job.hero || 'wanderer', map: job.map || 'forest', god: !!job.god, challenges: job.chal || [] });
+  const meta = {};   // --meta forge:2: Sanctuary levels bought before the run
+  for (const m of job.meta || []) { const [id, lv] = m.split(':'); meta[id] = +lv || 1; }
+  const s = S.createGame(job.seed, { hero: job.hero || 'wanderer', map: job.map || 'forest', god: !!job.god, challenges: job.chal || [], meta });
   s.view = { w: 234, h: 480 };
   if (job.ban) s.banned = job.ban.slice();   // --ban: leave these weapons / items out of the cards
   for (const g of job.give || []) {   // --give: start with these items (a weapon is raised to that level as well)
@@ -351,7 +354,7 @@ async function solo(runs, only) {
 async function mix(runs, opts) {
   const jobs = [];
   for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1, hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee', smart: opts.smart,
-    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, captives: opts.captives, wisps: opts.wisps, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen });
+    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, captives: opts.captives, wisps: opts.wisps, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen, meta: opts.meta });
   const res = await runAll(jobs);
   if (opts.endless) {
     const n = res.filter(r => r.night !== null), ts = n.map(r => r.night);
@@ -446,7 +449,7 @@ if (argv[0] === '--job') {
 } else if (argv[0] === 'solo') {
   solo(+arg('runs', 6), (arg('weapons', '') || '').split(',').filter(Boolean));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), captives: argv.includes('--captives'), wisps: argv.includes('--wisps'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
+  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), meta: (arg('meta', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), captives: argv.includes('--captives'), wisps: argv.includes('--wisps'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
 }

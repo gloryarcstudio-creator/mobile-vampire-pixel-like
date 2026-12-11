@@ -1144,7 +1144,9 @@ let introT = 0;
 function showIntro(g) {
   const el = $('intro'), m = MAPS[g.mapId] || MAPS.forest;
   const chal = (g.challenges || []).map(id => CHALLENGES[id] && CHALLENGES[id].name).filter(Boolean);
-  el.innerHTML = `<i>${g.daily ? 'Вызов дня · ' : ''}Сложность ${skulls(m.difficulty)}</i><b>${m.name}</b><span>${HEROES[g.heroId].name}${chal.length ? ' · ' + chal.join(', ') : ''}</span>`;
+  const w = g.weapons[0], forged = g.stats.forge && w && w.level > 1;   // Кузня: the weapon he starts with, already forged up
+  el.innerHTML = `<i>${g.daily ? 'Вызов дня · ' : ''}Сложность ${skulls(m.difficulty)}</i><b>${m.name}</b><span>${HEROES[g.heroId].name}${chal.length ? ' · ' + chal.join(', ') : ''}</span>`
+    + (forged ? `<em><img src="${icon('iForge')}" alt="">${WEAPONS[w.id].name} · ур. ${w.level}</em>` : '');
   el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(introT); introT = setTimeout(hideIntro, 2900);
 }
@@ -1738,6 +1740,7 @@ function heroStats() {
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),
+    ...(st.forge ? [['iForge', 'Кузня', `+${st.forge} ур.`, st.forge]] : []),
     ...(st.feather ? [['iFeather', 'Рывок рассекает', String(Math.round(CONFIG.dash.feather.cut * st.feather * st.might)), st.feather]] : []),
     ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],

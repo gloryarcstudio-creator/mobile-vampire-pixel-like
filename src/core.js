@@ -105,8 +105,18 @@ function createGame(seed, opts = {}) {
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   s.dashSpare = s.stats.dashMore;   // Ветер в сапогах: the second dash is ready from the start
   addWeapon(s, HEROES[s.heroId].weapon);
+  forgeStart(s);
   s.hero.hp = s.hero.maxHp;
   return s;
+}
+
+// Кузня (Sanctuary): the hero's own weapon starts the run a level or two up, and sparks fly off the anvil as the run opens
+function forgeStart(s) {
+  const w = s.weapons[0], up = Math.min(s.stats.forge || 0, (WEAPONS[w.id].max || 1) - w.level);
+  if (up <= 0) return;
+  w.level += up; restat(s, w); s.buildVersion++;
+  addFx(s, { type: 'forge', x: s.hero.x, y: s.hero.y, t: 0, life: 1.4 + 0.36 * up, n: up, lv: w.level, icon: WEAPONS[w.id].icon });
+  s.events.push(up > 1 ? 'forge2' : 'forge');
 }
 
 // ---------- stats & build ----------

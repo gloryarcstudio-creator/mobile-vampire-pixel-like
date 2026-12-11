@@ -79,7 +79,7 @@ const META = {
   const lost = Object.keys(META).filter(k => k !== 'gold' && k !== 'levels' && JSON.stringify(saved[k]) !== JSON.stringify(META[k]));
   check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
   check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
-  check('в Святилище есть размер атак, перезарядка, длительность, подкова и второй рывок', await game(() => ['reach', 'tempo', 'resin', 'horseshoe', 'boots'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 17));
+  check('в Святилище есть размер атак, перезарядка, длительность, подкова, второй рывок и кузня', await game(() => ['reach', 'tempo', 'resin', 'horseshoe', 'boots', 'forge'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 18));
   // Подкова: each level of it is +10% to the chance of a fourth card on a level-up (own states: a roll of 0.25 is under 30%, not under 0%)
   const shoe = await game(() => {
     const S = window.__sr, n = (lv, r) => { const g = createGame(4, { meta: lv ? { horseshoe: lv } : {} }); g.pendingLevels = 1; g.rng = () => r; return { luck: +g.stats.luck.toFixed(2), cards: S.currentOffer(g).length }; };
@@ -319,6 +319,24 @@ const META = {
   check('Ветер в сапогах: два рывка подряд, второй копится сам; золотая бусина на кнопке',
     boots.plain === 'dash/0' && boots.boots === 'dash,dash2,dashback/1' && boots.held === 'true,true,true,0deg,block' && boots.spent === 'true,false,false,180deg,block'
       && /^false,false,(true|false),0deg,none$/.test(boots.back) && boots.cost === 120, JSON.stringify(boots));
+  // Кузня (Святилище): the hero's own weapon starts the run a level or two up (never past its last), with a blow per level
+  // over his head as it opens; the rest of the run deals the same (rng untouched); the intro names the weapon, the hero tab the upgrade
+  const forge = await game(() => {
+    const S = window.__sr, run = (meta, hero) => {
+      const g = createGame(5, { map: 'forest', meta, hero: hero || 'wanderer' }), w = g.weapons[0];
+      return [w.id + '@' + w.level, w.st.count + ':' + w.st.dmg, g.events.join(), g.fx.filter(f => f.type === 'forge').map(f => f.n + '>' + f.lv).join(), g.rng().toFixed(5)].join('/');
+    };
+    const g = S.game, w = g.weapons[0], keep = [g.stats.forge, w.level];
+    g.stats.forge = 2; w.level = 3; showIntro(g); const intro = document.querySelector('#intro em') ? document.querySelector('#intro em').textContent : '';
+    const row = /Кузня/.test(heroStats()) && /\+2 ур\./.test(heroStats());
+    [g.stats.forge, w.level] = keep; showIntro(g); const plainIntro = !document.querySelector('#intro em'); hideIntro();
+    return { none: run({}), one: run({ forge: 1 }), two: run({ forge: 2 }), over: run({ forge: 9 }), jester: run({ forge: 2 }, 'jester'),
+      intro, row, plainIntro, cost: [S.shrineCost('forge', 1), S.shrineCost('forge', 2)].join() };
+  });
+  check('Кузня: оружие героя начинает забег на 1–2 уровня выше, удары молота над ним, жребий тот же; заставка называет оружие',
+    forge.none === 'bolt@1/1:10///0.23801' && forge.one === 'bolt@2/2:10/forge/1>2/0.23801' && forge.two === 'bolt@3/2:15/forge2/2>3/0.23801'
+      && forge.over === forge.two && /^disc@3\/2:15\/forge2\/2>3\//.test(forge.jester) && /^[А-ЯЁ][а-яё -]+ · ур\. 3$/.test(forge.intro) && forge.row && forge.plainIntro
+      && forge.cost === '100,303', JSON.stringify(forge));
   await game(() => { const g = window.__sr.game; g.god = true; g.propT = 1e9; g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 }); });
   await wait(1300);
   check('карточки нового уровня', await game(() => document.querySelectorAll('.card').length === 3));

@@ -853,6 +853,7 @@ function createRenderer(canvas) {
   // Без царапины: a ring of `cap` sparks round the hero's feet, one lit for each step grown since the last wound, from the
   // front round to his left; the half behind him is drawn before him (`back`). All lit, the ring itself shines gold
   // (wide enough that the health bar under his feet sits inside it and the sparks show round its ends)
+  const FORGE_FX = { t0: 0.3, hit: 0.36, hold: 0.5, spark: 0.7 };   // Кузня's opening: first blow, gap between blows, the pause before it rises, sparks' life
   const POISE_RX = 17, POISE_RY = 6.5, POISE_Y = 13.5;
   const poiseAt = (i, n) => { const a = Math.PI / 2 + i / n * Math.PI * 2; return [Math.cos(a) * POISE_RX, POISE_Y + Math.sin(a) * POISE_RY, Math.sin(a)]; };
   function poiseRing(s, sx, sy, back) {
@@ -4029,6 +4030,46 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+      } else if (f.type === 'forge') {   // Кузня: as the run opens the hero's weapon rings over his head under a blow per level it was forged up:
+        // each blow flashes it white, throws a spray of sparks and lights one more gold pip under it; then it rises and fades
+        const F = FORGE_FX, hx = Math.round(X(s.hero.x)), k = Math.max(0, (f.t - F.t0 - F.hit * f.n - F.hold) / (f.life - F.t0 - F.hit * f.n - F.hold));
+        const iy = Math.round(Y(s.hero.y)) - 34 - Math.round(10 * k * k), a = Math.min(1, f.t / F.t0, 1 - k);
+        const hits = Math.max(0, Math.min(f.n, Math.floor((f.t - F.t0) / F.hit) + 1)), last = F.t0 + F.hit * (hits - 1), since = hits ? f.t - last : 9;
+        l.globalCompositeOperation = 'lighter'; glow(hx, iy, 14 + (since < 0.2 ? 6 * (1 - since / 0.2) : 0), 'rgba(255,150,60,A)', 0.55 * a); l.globalCompositeOperation = 'source-over';
+        spr(f.icon, 0, hx, iy, false, since < 0.07, a);
+        const lit = f.lv - f.n + hits, px0 = hx - Math.round((f.lv * 3 - 1) / 2);
+        for (let i = 0; i < f.lv; i++) {   // the weapon's level as pips, the forged ones lighting blow by blow
+          const on = i < lit, fresh = on && i === lit - 1 && hits && since < 0.25;
+          l.globalAlpha = a; l.fillStyle = 'rgba(20,12,30,0.7)'; l.fillRect(px0 + i * 3 - 1, iy + 9, 4, 4);
+          l.fillStyle = fresh ? '#ffffff' : on ? '#ffd54a' : '#5a4a3a'; l.fillRect(px0 + i * 3, iy + 10, 2, 2);
+        }
+        for (let b = 0; b < hits; b++) {   // the sparks of each blow, arcing out and falling
+          const q = f.t - F.t0 - F.hit * b;
+          if (q >= F.spark) continue;
+          const fade = 1 - q / F.spark;
+          if (q < 0.18) { l.globalAlpha = (1 - q / 0.18) * a; l.strokeStyle = '#ffe08a'; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, iy, 8 + q * 70, 5 + q * 40, 0, 0, Math.PI * 2); l.stroke(); }
+          for (let j = 0; j < 12; j++) {
+            const an = j / 12 * 6.283 + b * 0.9 + 0.3, v = 42 + ((j * 7 + b * 3) % 5) * 12;
+            const x = Math.round(hx + Math.cos(an) * v * q), y = Math.round(iy + Math.sin(an) * v * q * 0.75 + 120 * q * q), big = q < 0.22;
+            l.globalAlpha = Math.min(1, fade * 2) * a;
+            l.fillStyle = 'rgba(40,16,8,0.6)'; l.fillRect(x, y + (big ? 2 : 1), big ? 2 : 1, 1);
+            l.fillStyle = j % 3 ? '#ffb43c' : '#fff3b8'; l.fillRect(x, y, big ? 2 : 1, big ? 2 : 1 + (j % 2));
+          }
+        }
+        // the hammer: held up beside the weapon, it comes down on it at each blow and springs back, then fades with it
+        const gap = F.t0 + F.hit * (f.n - 1) + 0.2;
+        if (f.t < gap) {
+          const b = Math.max(0, Math.min(f.n - 1, Math.ceil((f.t - F.t0) / F.hit - 0.4))), rel = f.t - F.t0 - F.hit * b;
+          const UP = -1.95, HIT = -3.14, A = rel < -0.12 ? UP : rel < 0 ? UP + (HIT - UP) * Math.pow(1 + rel / 0.12, 2) : HIT + (UP - HIT) * Math.min(1, rel / 0.2) * 0.6;
+          const px = hx + 18, py = iy + 3, cx = Math.cos(A), cy = Math.sin(A), ha = a * Math.min(1, (gap - f.t) / 0.12);
+          l.globalAlpha = ha;
+          for (let i = 0; i <= 10; i += 0.5) { l.fillStyle = i < 2.5 ? '#512d18' : '#a8692e'; l.fillRect(Math.round(px + cx * i), Math.round(py + cy * i), 1, 1); }
+          for (let d = 9; d <= 12.5; d += 0.5) for (let k = -3.5; k <= 3.5; k += 0.5) {
+            l.fillStyle = d >= 12.5 ? '#ffffff' : Math.abs(k) >= 3.5 || d <= 9 ? '#262a40' : k < -1 ? '#d6deef' : '#8d97b6';
+            l.fillRect(Math.round(px + cx * d - cy * k), Math.round(py + cy * d + cx * k), 1, 1);
+          }
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'discglint') {   // Зеркальный диск glances off an edge of the view: a four-pointed star flashes there,
         // its long arms along the edge it struck, and a couple of sparks fly off it
         const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), long = 4 + Math.round(7 * Math.sqrt(k)), short = 2 + Math.round(2 * Math.sqrt(k));

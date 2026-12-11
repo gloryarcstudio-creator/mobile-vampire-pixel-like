@@ -95,10 +95,11 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #intro b::before,#intro b::after{content:"";position:absolute;top:calc(50% - 2px);width:18px;height:2px;background:var(--gold2);box-shadow:0 2px 0 #120a1c}
 #intro b::before{right:calc(100% + 10px)}#intro b::after{left:calc(100% + 10px)}
 #intro span{font-size:12px;line-height:1.3;color:var(--mute);text-shadow:1px 1px 0 #120a1c}
+#intro em{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.3;font-style:normal;color:#ffb46a;text-shadow:1px 1px 0 #120a1c}#intro em img{width:14px;height:14px;image-rendering:pixelated}
 #intro.show{animation:introIn 2.8s linear forwards}
 @keyframes introIn{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
 @keyframes introFade{0%{opacity:0}12%,78%{opacity:1}100%{opacity:0}}
-@media (min-width:760px) and (min-height:600px){#intro i{font-size:9px}#intro i img{width:14px;height:14px}#intro b{font-size:22px}#intro span{font-size:14px}}
+@media (min-width:760px) and (min-height:600px){#intro i{font-size:9px}#intro i img{width:14px;height:14px}#intro b{font-size:22px}#intro span{font-size:14px}#intro em{font-size:13px}}
 @media (max-width:420px){#intro{padding:12px 30px}#intro b{font-size:14px}}@media (max-width:360px){#intro b{font-size:13px}}
 @media (orientation:landscape) and (max-height:500px){#intro{top:20%;gap:4px;padding:8px 36px}#intro b{font-size:12px}#intro span{font-size:11px}}
 @media (prefers-reduced-motion:reduce){#intro.show{animation-name:introFade}}
@@ -1403,7 +1404,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -1426,6 +1427,8 @@ const SHRINE = {
   revive:  { name: 'Второе дыхание',    icon: 'iAnkh',   max: 1, stat: 'revives', per: 1,    text: 'Один раз за забег встаёшь с половиной здоровья', base: 150 },
   // `dashMore`: dashes held in store beside the first; each one used comes back on its own, as long as the first does
   boots:   { name: 'Ветер в сапогах',   icon: 'iDash2',  max: 1, stat: 'dashMore', per: 1, text: 'Два рывка подряд: второй копится отдельно', base: 120 },
+  // `forge`: levels the hero's own weapon starts the run with above the first (never past its last level)
+  forge:   { name: 'Кузня',             icon: 'iForge',  max: 2, stat: 'forge',    per: 1, text: 'Оружие героя начинает забег на уровень выше', base: 100 },
 };
 const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));
 
@@ -4508,6 +4511,13 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iForge: p => {   // Кузня: a hammer comes down on a glowing bar laid across an anvil, sparks flying off it
+    PF.poly(p, [[0.5, 7.5], [14.5, 7.5], [14.5, 10], [11, 10.5], [10.5, 12.5], [12.5, 13], [13.5, 15.5], [2.5, 15.5], [3.5, 13], [5.5, 12.5], [5, 10.5], [3, 10], [0.5, 8.5]], R.stone, { bias: 0.35 });
+    PF.line(p, 1, 8, 14, 8, R.stone[4]); PF.line(p, 3, 15, 13, 15, R.stone[0]);
+    PF.box(p, 4.5, 6, 9, 1.8, R.ember, { r: 0.6, rim: false, flat: 0.6 }); PF.line(p, 6, 6, 12, 6, R.ember[4]);
+    PF.capsule(p, 15, 0.8, 10.5, 4.5, 0.7, 0.7, R.wood);
+    PF.box(p, 6, 0.5, 4.5, 4.5, R.steel, { r: 0.5, flat: 0.45 }); PF.line(p, 6.5, 1, 9.5, 1, R.steel[4]); PF.line(p, 6.5, 4.5, 10, 4.5, R.steel[1]);
+    for (const [x, y, c] of [[3, 4, 3], [2, 2, 4], [4, 1, 3], [1, 5, 2], [12, 4, 3], [14, 3, 2]]) PF.px(p, x, y, R.ember[c]); },
   iTome: p => { PF.box(p, 2, 0.5, 12, 2.5, R.wood, { r: 1 }); PF.box(p, 2, 13, 12, 2.5, R.wood, { r: 1 });
     PF.poly(p, [[4, 3], [12, 3], [8.6, 8], [12, 13], [4, 13], [7.4, 8]], R.glass, { flat: 0.55 });
     PF.poly(p, [[5, 4], [11, 4], [8, 7]], R.gold, { flat: 0.7, rim: false }); PF.poly(p, [[5, 12.5], [11, 12.5], [8, 10]], R.gold, { flat: 0.6, rim: false }); PF.px(p, 8, 9, R.gold[3]); },
@@ -6973,8 +6983,18 @@ function createGame(seed, opts = {}) {
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   s.dashSpare = s.stats.dashMore;   // Ветер в сапогах: the second dash is ready from the start
   addWeapon(s, HEROES[s.heroId].weapon);
+  forgeStart(s);
   s.hero.hp = s.hero.maxHp;
   return s;
+}
+
+// Кузня (Sanctuary): the hero's own weapon starts the run a level or two up, and sparks fly off the anvil as the run opens
+function forgeStart(s) {
+  const w = s.weapons[0], up = Math.min(s.stats.forge || 0, (WEAPONS[w.id].max || 1) - w.level);
+  if (up <= 0) return;
+  w.level += up; restat(s, w); s.buildVersion++;
+  addFx(s, { type: 'forge', x: s.hero.x, y: s.hero.y, t: 0, life: 1.4 + 0.36 * up, n: up, lv: w.level, icon: WEAPONS[w.id].icon });
+  s.events.push(up > 1 ? 'forge2' : 'forge');
 }
 
 // ---------- stats & build ----------
@@ -13017,6 +13037,7 @@ function createRenderer(canvas) {
   // Без царапины: a ring of `cap` sparks round the hero's feet, one lit for each step grown since the last wound, from the
   // front round to his left; the half behind him is drawn before him (`back`). All lit, the ring itself shines gold
   // (wide enough that the health bar under his feet sits inside it and the sparks show round its ends)
+  const FORGE_FX = { t0: 0.3, hit: 0.36, hold: 0.5, spark: 0.7 };   // Кузня's opening: first blow, gap between blows, the pause before it rises, sparks' life
   const POISE_RX = 17, POISE_RY = 6.5, POISE_Y = 13.5;
   const poiseAt = (i, n) => { const a = Math.PI / 2 + i / n * Math.PI * 2; return [Math.cos(a) * POISE_RX, POISE_Y + Math.sin(a) * POISE_RY, Math.sin(a)]; };
   function poiseRing(s, sx, sy, back) {
@@ -16193,6 +16214,46 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+      } else if (f.type === 'forge') {   // Кузня: as the run opens the hero's weapon rings over his head under a blow per level it was forged up:
+        // each blow flashes it white, throws a spray of sparks and lights one more gold pip under it; then it rises and fades
+        const F = FORGE_FX, hx = Math.round(X(s.hero.x)), k = Math.max(0, (f.t - F.t0 - F.hit * f.n - F.hold) / (f.life - F.t0 - F.hit * f.n - F.hold));
+        const iy = Math.round(Y(s.hero.y)) - 34 - Math.round(10 * k * k), a = Math.min(1, f.t / F.t0, 1 - k);
+        const hits = Math.max(0, Math.min(f.n, Math.floor((f.t - F.t0) / F.hit) + 1)), last = F.t0 + F.hit * (hits - 1), since = hits ? f.t - last : 9;
+        l.globalCompositeOperation = 'lighter'; glow(hx, iy, 14 + (since < 0.2 ? 6 * (1 - since / 0.2) : 0), 'rgba(255,150,60,A)', 0.55 * a); l.globalCompositeOperation = 'source-over';
+        spr(f.icon, 0, hx, iy, false, since < 0.07, a);
+        const lit = f.lv - f.n + hits, px0 = hx - Math.round((f.lv * 3 - 1) / 2);
+        for (let i = 0; i < f.lv; i++) {   // the weapon's level as pips, the forged ones lighting blow by blow
+          const on = i < lit, fresh = on && i === lit - 1 && hits && since < 0.25;
+          l.globalAlpha = a; l.fillStyle = 'rgba(20,12,30,0.7)'; l.fillRect(px0 + i * 3 - 1, iy + 9, 4, 4);
+          l.fillStyle = fresh ? '#ffffff' : on ? '#ffd54a' : '#5a4a3a'; l.fillRect(px0 + i * 3, iy + 10, 2, 2);
+        }
+        for (let b = 0; b < hits; b++) {   // the sparks of each blow, arcing out and falling
+          const q = f.t - F.t0 - F.hit * b;
+          if (q >= F.spark) continue;
+          const fade = 1 - q / F.spark;
+          if (q < 0.18) { l.globalAlpha = (1 - q / 0.18) * a; l.strokeStyle = '#ffe08a'; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, iy, 8 + q * 70, 5 + q * 40, 0, 0, Math.PI * 2); l.stroke(); }
+          for (let j = 0; j < 12; j++) {
+            const an = j / 12 * 6.283 + b * 0.9 + 0.3, v = 42 + ((j * 7 + b * 3) % 5) * 12;
+            const x = Math.round(hx + Math.cos(an) * v * q), y = Math.round(iy + Math.sin(an) * v * q * 0.75 + 120 * q * q), big = q < 0.22;
+            l.globalAlpha = Math.min(1, fade * 2) * a;
+            l.fillStyle = 'rgba(40,16,8,0.6)'; l.fillRect(x, y + (big ? 2 : 1), big ? 2 : 1, 1);
+            l.fillStyle = j % 3 ? '#ffb43c' : '#fff3b8'; l.fillRect(x, y, big ? 2 : 1, big ? 2 : 1 + (j % 2));
+          }
+        }
+        // the hammer: held up beside the weapon, it comes down on it at each blow and springs back, then fades with it
+        const gap = F.t0 + F.hit * (f.n - 1) + 0.2;
+        if (f.t < gap) {
+          const b = Math.max(0, Math.min(f.n - 1, Math.ceil((f.t - F.t0) / F.hit - 0.4))), rel = f.t - F.t0 - F.hit * b;
+          const UP = -1.95, HIT = -3.14, A = rel < -0.12 ? UP : rel < 0 ? UP + (HIT - UP) * Math.pow(1 + rel / 0.12, 2) : HIT + (UP - HIT) * Math.min(1, rel / 0.2) * 0.6;
+          const px = hx + 18, py = iy + 3, cx = Math.cos(A), cy = Math.sin(A), ha = a * Math.min(1, (gap - f.t) / 0.12);
+          l.globalAlpha = ha;
+          for (let i = 0; i <= 10; i += 0.5) { l.fillStyle = i < 2.5 ? '#512d18' : '#a8692e'; l.fillRect(Math.round(px + cx * i), Math.round(py + cy * i), 1, 1); }
+          for (let d = 9; d <= 12.5; d += 0.5) for (let k = -3.5; k <= 3.5; k += 0.5) {
+            l.fillStyle = d >= 12.5 ? '#ffffff' : Math.abs(k) >= 3.5 || d <= 9 ? '#262a40' : k < -1 ? '#d6deef' : '#8d97b6';
+            l.fillRect(Math.round(px + cx * d - cy * k), Math.round(py + cy * d + cx * k), 1, 1);
+          }
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'discglint') {   // Зеркальный диск glances off an edge of the view: a four-pointed star flashes there,
         // its long arms along the edge it struck, and a couple of sparks fly off it
         const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), long = 4 + Math.round(7 * Math.sqrt(k)), short = 2 + Math.round(2 * Math.sqrt(k));
@@ -17152,6 +17213,11 @@ function createAudio() {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return ambNoise;
   }
+  function anvil(d, up = 1) {   // a hammer blow on an anvil `d` s from now: a dull thump under clashing, slowly dying partials
+    tone(140 * up, 70, 0.07, 'sine', 0.035, d);
+    [988, 1397, 1865, 2637].forEach((f, i) => tone(f * up, f * up * 0.997, 0.5 - i * 0.09, 'triangle', 0.009 - i * 0.0015, d));
+    hiss(d, 0.14, 'highpass', 5200, 0.012);
+  }
   function hiss(d, dur, type, f, vol, q = 1, attack = 0) {   // a breath of filtered noise `d` s from now
     const t = ctx.currentTime + d, src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
     src.buffer = ambBuf(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
@@ -17617,6 +17683,9 @@ function createAudio() {
     poiseup: [200, () => { const f = 880 * Math.pow(2, Math.min(9, poiseN++) * 2 / 12); tone(f, f * 1.01, 0.12, 'sine', 0.012); tone(f * 2, f * 2.02, 0.06, 'triangle', 0.004, 0.01); }],
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
+    // Кузня: as a run opens the forged weapon rings under the hammer, a bright anvil clang and a spit of sparks a blow
+    forge:  [500, () => anvil(0.3)],
+    forge2: [500, () => { anvil(0.3); anvil(0.66, 1.12); }],
     // Сторожевой костёр: it catches with a whoosh and a crackle under a low horn note; the dead stamping on it, a
     // dull thud and a hiss of sparks; held, it roars up with a bright chord; trampled out, a long hiss of steam
     watchup:   [800, () => { roar(0.9, 0.05, 0.2); for (let i = 0; i < 6; i++) tone(2400 + i * 300, 1600, 0.03, 'square', 0.004, 0.1 + i * 0.09); tone(147, 150, 0.9, 'sawtooth', 0.01, 0.1); tone(220, 222, 0.7, 'triangle', 0.008, 0.35); }],
@@ -19229,7 +19298,9 @@ let introT = 0;
 function showIntro(g) {
   const el = $('intro'), m = MAPS[g.mapId] || MAPS.forest;
   const chal = (g.challenges || []).map(id => CHALLENGES[id] && CHALLENGES[id].name).filter(Boolean);
-  el.innerHTML = `<i>${g.daily ? 'Вызов дня · ' : ''}Сложность ${skulls(m.difficulty)}</i><b>${m.name}</b><span>${HEROES[g.heroId].name}${chal.length ? ' · ' + chal.join(', ') : ''}</span>`;
+  const w = g.weapons[0], forged = g.stats.forge && w && w.level > 1;   // Кузня: the weapon he starts with, already forged up
+  el.innerHTML = `<i>${g.daily ? 'Вызов дня · ' : ''}Сложность ${skulls(m.difficulty)}</i><b>${m.name}</b><span>${HEROES[g.heroId].name}${chal.length ? ' · ' + chal.join(', ') : ''}</span>`
+    + (forged ? `<em><img src="${icon('iForge')}" alt="">${WEAPONS[w.id].name} · ур. ${w.level}</em>` : '');
   el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(introT); introT = setTimeout(hideIntro, 2900);
 }
@@ -19823,6 +19894,7 @@ function heroStats() {
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),
+    ...(st.forge ? [['iForge', 'Кузня', `+${st.forge} ур.`, st.forge]] : []),
     ...(st.feather ? [['iFeather', 'Рывок рассекает', String(Math.round(CONFIG.dash.feather.cut * st.feather * st.might)), st.feather]] : []),
     ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],

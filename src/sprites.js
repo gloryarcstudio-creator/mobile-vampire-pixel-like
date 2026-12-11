@@ -2304,6 +2304,13 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iForge: p => {   // Кузня: a hammer comes down on a glowing bar laid across an anvil, sparks flying off it
+    PF.poly(p, [[0.5, 7.5], [14.5, 7.5], [14.5, 10], [11, 10.5], [10.5, 12.5], [12.5, 13], [13.5, 15.5], [2.5, 15.5], [3.5, 13], [5.5, 12.5], [5, 10.5], [3, 10], [0.5, 8.5]], R.stone, { bias: 0.35 });
+    PF.line(p, 1, 8, 14, 8, R.stone[4]); PF.line(p, 3, 15, 13, 15, R.stone[0]);
+    PF.box(p, 4.5, 6, 9, 1.8, R.ember, { r: 0.6, rim: false, flat: 0.6 }); PF.line(p, 6, 6, 12, 6, R.ember[4]);
+    PF.capsule(p, 15, 0.8, 10.5, 4.5, 0.7, 0.7, R.wood);
+    PF.box(p, 6, 0.5, 4.5, 4.5, R.steel, { r: 0.5, flat: 0.45 }); PF.line(p, 6.5, 1, 9.5, 1, R.steel[4]); PF.line(p, 6.5, 4.5, 10, 4.5, R.steel[1]);
+    for (const [x, y, c] of [[3, 4, 3], [2, 2, 4], [4, 1, 3], [1, 5, 2], [12, 4, 3], [14, 3, 2]]) PF.px(p, x, y, R.ember[c]); },
   iTome: p => { PF.box(p, 2, 0.5, 12, 2.5, R.wood, { r: 1 }); PF.box(p, 2, 13, 12, 2.5, R.wood, { r: 1 });
     PF.poly(p, [[4, 3], [12, 3], [8.6, 8], [12, 13], [4, 13], [7.4, 8]], R.glass, { flat: 0.55 });
     PF.poly(p, [[5, 4], [11, 4], [8, 7]], R.gold, { flat: 0.7, rim: false }); PF.poly(p, [[5, 12.5], [11, 12.5], [8, 10]], R.gold, { flat: 0.6, rim: false }); PF.px(p, 8, 9, R.gold[3]); },
