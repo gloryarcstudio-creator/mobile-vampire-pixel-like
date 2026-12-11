@@ -2053,6 +2053,7 @@ const BANNERS = {
   drum: ['Боевой барабан: оружие в полтора раза быстрее', 'good'],
   flies: ['Банка светлячков: жалят врагов вокруг', 'good'],
   ward: ['Рябиновый оберег: отведёт три удара', 'good'],
+  mirage: ['Морок: враги идут к двойнику', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
   guardrage: ['Страж в ярости: бьёт чаще', 'boss'],
@@ -2217,6 +2218,7 @@ function handleEvents() {
     else if (ev === 'funnelup') wantTip('funnel', 0.1);
     else if (ev === 'fairyup') wantTip('fairy', 0.4);
     else if (ev === 'wispup') wantTip('wisps', 0.4);
+    else if (ev === 'mirage') wantTip('mirage', 1.2);
     else if (ev === 'gulp') wantTip('gemeater', 0.4);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'avalanche') wantTip('avalanche', 0.5);

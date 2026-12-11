@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -367,6 +367,62 @@ function createRenderer(canvas) {
     return c;
   }
 
+  // Морок: the hero's double, his sprite washed lilac (cached per image)
+  const hazeCache = new WeakMap();
+  function hazy(img) {
+    let c = hazeCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(196,140,255,0.55)'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = 'rgba(255,230,255,0.35)'; g.fillRect(0, 0, c.width, Math.ceil(c.height * 0.25));
+      hazeCache.set(img, c);
+    }
+    return c;
+  }
+  // drawn two rows at a time, each pair swaying a pixel as air over a fire; `spread` tears the rows apart sideways (it bursts)
+  function hazeDraw(img, x, y, t, amp, spread, alpha) {
+    const x0 = Math.round(x - img.width / 2), y0 = Math.round(y - img.height / 2);
+    l.globalAlpha = alpha;
+    for (let r = 0; r < img.height; r += 2) {
+      const tear = spread ? ((r >> 1) % 2 ? 1 : -1) * spread * (0.5 + 0.5 * hash(r, 3)) : 0;
+      l.drawImage(img, 0, r, img.width, 2, x0 + Math.round(Math.sin(t * 7 + r * 0.6) * amp + tear), y0 + r, img.width, 2);
+    }
+    l.globalAlpha = 1;
+  }
+  const mirageImg = (s, flip, fr) => { const list = SP[heroSprite(s)], sp = list[fr % list.length]; return hazy(flip ? sp.f : sp.n); };
+  // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
+  function mirageGround(s, X, Y) {
+    const m = s.mirage, M = CONFIG.props.mirage, sx = X(m.x), sy = Y(m.y) + 12, age = M.t - m.t, inK = Math.min(1, age / 0.35);
+    const R = M.r * PPU;
+    l.strokeStyle = '#d9a6ff'; l.lineWidth = 1;
+    for (let k = 0; k < 2; k++) {
+      const q = (age / M.wave + k / 2) % 1, r = (R - 10) * (1 - q) + 10;
+      l.globalAlpha = 0.3 * Math.sin(Math.PI * q) * inK * (m.t < M.warn ? m.t / M.warn : 1);
+      l.beginPath(); l.ellipse(sx, sy, r, r * 0.55, 0, 0, Math.PI * 2); l.stroke();
+    }
+    l.globalAlpha = 1;
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, sy - 6, 22, 'rgba(160,100,255,A)', 0.32 * inK);
+    l.globalCompositeOperation = 'source-over';
+  }
+  // the double itself: the hero standing at rest, lilac and see-through, swaying; it flickers ever faster before it bursts;
+  // motes of haze rise off it
+  function drawMirage(s, m, X, Y) {
+    const M = CONFIG.props.mirage, sx = X(m.x), sy = Y(m.y), age = M.t - m.t, inK = Math.min(1, age / 0.35);
+    if (sx < -40 || sy < -50 || sx > W + 40 || sy > H + 50) return;
+    const flick = m.t < M.warn ? 0.5 + 0.5 * Math.abs(Math.cos((M.warn - m.t) * (5 + (M.warn - m.t) * 9))) : 1;
+    hazeDraw(mirageImg(s, m.flip, 4 + Math.floor(s.t * 1.6) % 2), sx, sy, s.t, 1, 0, 0.8 * inK * flick);
+    for (let i = 0; i < 6; i++) {
+      const q = (s.t * 0.55 + i / 6) % 1;
+      l.fillStyle = i % 2 ? '#f3d8ff' : '#b98cff'; l.globalAlpha = 0.75 * (1 - q) * inK;
+      l.fillRect(Math.round(sx + Math.sin(i * 2.3 + s.t * 1.7) * 7), Math.round(sy + 10 - q * 30), 1, i % 3 ? 1 : 2);
+    }
+    l.globalAlpha = 1;
+  }
+
   // slowed by ice (Ледяное копьё, Копьё зимы, Ледяной вихрь): a lighter rime than the frozen look, frost on the top rows
   const frostCache = new WeakMap();
   function frosty(img) {
@@ -399,8 +455,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     const pal = SLOW_SPECKS[a.slowBy];
     if (!pal) return;
@@ -408,7 +464,7 @@ function createRenderer(canvas) {
       const q = (t * (a.slowBy === 'star' ? 0.9 : 0.7) + i / 4 + a.phase * 0.37) % 1, ox = Math.round((hash(i, Math.floor(a.phase * 97)) - 0.5) * w);
       let x = sx + ox, y;
       if (a.slowBy === 'ice' || a.slowBy === 'dusk') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
-      else if (a.slowBy === 'rune') y = sy + hgt / 2 - q * hgt;   // sparks rise off it
+      else if (a.slowBy === 'rune' || a.slowBy === 'mirage') y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
       else { y = sy + hgt / 2 - 1 - Math.round(Math.abs(Math.sin(q * Math.PI)) * 3); x += Math.round(Math.sin(q * 6.28 + i) * 2); }   // dust at its feet
       if (a.slowBy === 'star' && (q * 7 + i) % 1 > 0.6) continue;   // a twinkle, not a steady glow
       l.fillStyle = pal[(i + Math.floor(t * 4)) % pal.length];
@@ -1610,6 +1666,7 @@ function createRenderer(canvas) {
       if (p.kind === 'drum') glow(px, py, 18, 'rgba(255,150,70,A)', 0.3 + Math.pow(1 - (s.t % DRUM_BEAT) / DRUM_BEAT, 2) * 0.3);
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
+      if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
         const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
         l.globalCompositeOperation = 'lighter';
@@ -1623,7 +1680,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' ? Math.floor(s.t * 3) % 2 : 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -1838,6 +1895,7 @@ function createRenderer(canvas) {
     // ...and a beckoned foe trails motes of rune light that drift ahead of it, towards the rune
     {
       const lures = s.projectiles.filter(p => p.lured > 0 && p.life > 0 && (p.kind === 'idol' || (p.kind === 'rune' && p.arm <= 0 && p.charges > 0 && !(p.fuse > 0))));
+      if (s.mirage && s.mirage.lured > 0) lures.push(s.mirage);   // Морок: lilac haze towards the double
       if (lures.length) for (const e of s.enemies) {
         if (e.dead || e.sleep) continue;
         const p = lureOf(s, e, ENEMIES[e.type], lures);
@@ -1845,7 +1903,7 @@ function createRenderer(canvas) {
         const ex = X(e.x), ey = Y(e.y);
         if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
         const px = X(p.x), py = Y(p.y), ph = e.phase || 0;
-        l.fillStyle = p.kind === 'idol' ? (p.gold ? '#ffd54a' : '#ff9a4a') : p.gold ? '#ffd27a' : '#c9a8ff';   // a beckoning idol: embers
+        l.fillStyle = p === s.mirage ? (Math.floor(ph * 10) % 2 ? '#f3d8ff' : '#d39cff') : p.kind === 'idol' ? (p.gold ? '#ffd54a' : '#ff9a4a') : p.gold ? '#ffd27a' : '#c9a8ff';   // a beckoning idol: embers
         for (let k = 0; k < 3; k++) {
           const q = (s.t * 1.4 + k / 3 + ph) % 1;
           l.globalAlpha = 0.8 * Math.sin(Math.PI * q);
@@ -2191,6 +2249,7 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
     // Разлом: the crack runs along its course and glows hotter as it is about to open; then a seam of lava, crusted at
@@ -2341,6 +2400,7 @@ function createRenderer(canvas) {
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
+    if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
@@ -2514,6 +2574,7 @@ function createRenderer(canvas) {
       }
       if (a.captive) { drawCaptive(s, a.captive, X, Y); continue; }
       if (a.wispL) { drawWisp(s, a.wispL, X, Y); continue; }
+      if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -3237,6 +3298,7 @@ function createRenderer(canvas) {
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
+        if (s.mirage) light(X(s.mirage.x), Y(s.mirage.y), 30, 0.6);   // the double glimmers in the dark
         if (s.wisps) {   // the marsh light shows from afar in the dark; the burning path lights its way
           const w = s.wisps, C = CONFIG.wisps;
           if (!w.flare) { const p = wispPos(w); light(X(p.x), Y(p.y) - C.hover * PPU, 34, 0.8 * (w.end ? 1 - w.endT / C.fade : 1)); }
@@ -3274,6 +3336,7 @@ function createRenderer(canvas) {
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
@@ -3511,6 +3574,20 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+      } else if (f.type === 'mirageburst') {   // Морок: the double tears apart row by row and the haze bursts out in a lilac ring
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = CONFIG.props.mirage.burst * PPU * (0.25 + 0.75 * Math.sqrt(k));
+        if (k < 0.6) hazeDraw(mirageImg(s, f.flip, 4), cx, cy - Math.round(5 * k), s.t, 1, 16 * Math.sqrt(k / 0.6), 0.7 * (1 - k / 0.6));
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.4) glow(cx, cy, 20 + 12 * k, 'rgba(190,120,255,A)', 0.75 * (1 - k / 0.4));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k; l.strokeStyle = '#e0a8ff'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 12, R, R * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 14; i++) {   // shreds of haze flung out and drifting up
+          const a = i / 14 * 6.283 + 0.4, d = R * (0.55 + 0.45 * hash(i, 11));
+          l.fillStyle = i % 2 ? '#fbe4ff' : '#b98cff';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + 12 + Math.sin(a) * d * 0.55 - 12 * k), i % 3 ? 1 : 2, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'wispcatch') {   // a caught marsh light bursts into cold sparks before it flits on
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter';

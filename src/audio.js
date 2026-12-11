@@ -604,6 +604,10 @@ function createAudio() {
     wardblock:[120, () => { tone(1800, 600, 0.05, 'square', 0.02); tone(2637, 2637, 0.22, 'sine', 0.018, 0.02); }],
     wardgone: [200, () => { tone(1600, 500, 0.06, 'square', 0.022); tone(1760, 880, 0.35, 'sine', 0.018, 0.03); }],
     wardend:  [500, () => { tone(1319, 988, 0.3, 'sine', 0.01); tone(988, 740, 0.35, 'sine', 0.008, 0.12); }],
+    // Морок: the seal pops and a wavering glassy chord swims up as the double stands; when it bursts, a soft pop and the
+    // chord slides down, smeared
+    mirage:   [400, () => { tone(820, 420, 0.06, 'square', 0.012); [622, 740, 932, 1245].forEach((f, i) => { tone(f, f * 1.02, 0.4, 'sine', 0.014, 0.05 + i * 0.07); tone(f * 1.007, f * 0.99, 0.4, 'triangle', 0.007, 0.06 + i * 0.07); }); }],
+    mirageburst:[300, () => { tone(1500, 300, 0.12, 'square', 0.012); [1245, 932, 740].forEach((f, i) => tone(f, f * 0.7, 0.3, 'sine', 0.013, 0.04 + i * 0.05)); }],
     fliesend:[500, () => { tone(2093, 1568, 0.25, 'sine', 0.012); tone(1568, 1175, 0.3, 'sine', 0.009, 0.12); }],
     latch:   [250, () => { tone(320, 180, 0.08, 'square', 0.02); tone(90, 70, 0.12, 'sine', 0.03, 0.03); }],   // a tick takes hold: a wet little click
     tickout: [400, () => { [0, 0.04, 0.08].forEach((d, i) => tone(2600 - i * 300, 1800, 0.03, 'square', 0.008, d)); tone(700, 1100, 0.05, 'square', 0.012, 0.1); }],   // ticks spring out of the grass
@@ -748,7 +752,7 @@ function createAudio() {
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap']);
   const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
-    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
+    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, avalhit: 450, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;

@@ -2129,6 +2129,43 @@ const META = {
   });
   check('Банка светлячков из фонаря: 15 секунд светлячки кружат и жалят врагов рядом, дальних не трогают',
     flies.got === 1 && flies.end >= 14.9 && flies.end <= 15.2 && flies.stings > 50 && flies.near > 500 && flies.far === 0 && flies.lantern === 'flies' && flies.sprite > 10, JSON.stringify(flies));
+  // Морок, a find in the lanterns: the hero's double stands where he drank it for 7 s; walkers within 120 of it go for it
+  // and stand at it (though he is nearer them), one further off still comes for him; then it bursts and slows the ones about it 2.5 s (own state)
+  const mirageT = await game(() => {
+    const S = window.__sr, g = createGame(4, {}), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextElite = 1e9; g.nextSwarm = 1e9; g.weapons.length = 0;
+    g.pickups.push({ kind: 'mirage', x: h.x, y: h.y });
+    let got = 0, burst = 0, err = '';
+    S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (g.events.includes('mirage')) got++; g.events.length = 0;
+    const m = g.mirage, mx = m && m.x, my = m && m.y;
+    h.x -= 160;   // he walks off; the double stays
+    const mk = (x, y) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.dmg = 0; e.hp = e.maxHp = 1e6; return e; };
+    const a = mk(mx - 50, my), b = mk(mx - 40, my + 30), far = mk(h.x - 100, my);
+    const dist = (e, x, y) => Math.round(Math.hypot(e.x - x, e.y - y));
+    const at = {};
+    for (let i = 0; i < 60 * 8; i++) {
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      if (i === 60 * 3) {
+        at.a = dist(a, mx, my); at.b = dist(b, mx, my); at.far = dist(far, h.x, h.y); at.lured = g.mirage && g.mirage.lured;
+        try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { err += x.message; }
+      }
+      if (!burst && g.events.includes('mirageburst')) {
+        burst = +g.t.toFixed(2); at.slowA = +a.slowT.toFixed(1); at.by = a.slowBy; at.slowFar = far.slowT || 0; at.slowed = g.mirageSlowed;
+        try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { err += x.message; }
+      }
+      g.events.length = 0;
+    }
+    // a second flask while one stands: the old double bursts at once, the new one stands where he is now
+    g.pickups.push({ kind: 'mirage', x: h.x, y: h.y }); S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    g.pickups.push({ kind: 'mirage', x: h.x, y: h.y }); g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+    const again = g.events.filter(e => e === 'mirage' || e === 'mirageburst').join();
+    const lg = createGame(3, {}); lg.rng = () => 0.15; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    return { got, burst, at, again, n: g.mirages, most: g.mirageMost, err, lantern: lg.pickups.map(p => p.kind).join(), sprite: S.renderer.sprite('mirage', 1).width };
+  });
+  check('Морок из фонаря: двойник 7 секунд манит врагов рядом к себе, дальний идёт к герою, лопнув, двойник замедляет',
+    mirageT.got === 1 && mirageT.at.a <= 12 && mirageT.at.b <= 12 && mirageT.at.far < 40 && mirageT.at.lured === 2 && mirageT.burst >= 7 && mirageT.burst <= 7.1
+      && mirageT.at.slowA >= 2.4 && mirageT.at.by === 'mirage' && mirageT.at.slowFar === 0 && mirageT.again === 'mirageburst,mirage' && mirageT.n === 3
+      && mirageT.most === 2 && mirageT.at.slowed === 2 && !mirageT.err && mirageT.lantern === 'mirage' && mirageT.sprite > 10, JSON.stringify(mirageT));
   // Рябиновый оберег, a find in the lanterns: three berries, each turns one blow aside (no health lost, a short safe spell),
   // the fourth blow hurts; a fresh one refills them; after 45 s the berries left fade (own state, weapons off)
   const ward = await game(() => {

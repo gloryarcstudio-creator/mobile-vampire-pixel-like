@@ -32,7 +32,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
-    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
@@ -298,6 +298,7 @@ function stepGame(s, dt, input) {
   fairySystem(s, dt);
   wispSystem(s, dt);
   enemySystem(s, dt);
+  if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
   if (s.fliesT > 0) fliesSystem(s, dt);
@@ -780,9 +781,10 @@ function enemySystem(s, dt) {
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
     if (lure) {   // turned aside towards the glowing rune
-      const lx = lure.x - e.x, ly = lure.y - e.y, ld = Math.hypot(lx, ly) || 1, P = RUNE.lure.pull;
+      const lx = lure.x - e.x, ly = lure.y - e.y, ld = Math.hypot(lx, ly) || 1, P = lure.pull || RUNE.lure.pull;
       const ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Math.hypot(ux, uy) || 1;
       vx = ux / ul * spd; vy = uy / ul * spd;
+      if (P >= 1 && ld < e.r + 4) { vx = 0; vy = 0; }   // at the double: it claws at the haze
       lure.lured++;
     }
     if (def.eat) {   // Рудоед: a gem lying about is worth more to him than the hero
@@ -3410,6 +3412,8 @@ function runeLures(s) {
     p.lured = 0;
     (out || (out = [])).push(p);
   }
+  const m = s.mirage;   // Морок: the hero's double beckons too, from further off and wholly
+  if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
   return out;
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
@@ -3818,6 +3822,14 @@ function pickupSystem(s, dt) {
         s.wardT = CONFIG.props.ward.t; s.wardN = CONFIG.props.ward.n; s.wardsPicked++;
         s.events.push('ward');
       }
+      if (p.kind === 'mirage') {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
+        const M = CONFIG.props.mirage;
+        if (s.mirage) mirageBurst(s);
+        s.mirage = { x: h.x, y: h.y, t: M.t, flip: h.facing < 0, lured: 0, most: 0 };
+        s.mirages++;
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 40, c: '#e0a8ff', t: 0, life: 0.5 });
+        s.events.push('mirage');
+      }
       if (p.kind === 'flies') {   // Банка светлячков: a fresh jar starts the count again
         s.fliesT = CONFIG.props.flies.t; s.fliesCd = new Array(CONFIG.props.flies.n).fill(0);
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 50, c: '#dcff8a', t: 0, life: 0.5 });
@@ -4211,6 +4223,28 @@ function fliesSystem(s, dt) {
   }
   s.dmgSrc = src;
   if ((s.fliesT = Math.max(0, s.fliesT - dt)) === 0) s.events.push('fliesend');
+}
+
+// Морок: the double counts the most foes it held at once; when its time is out, or the hero is a screen away, it bursts
+function mirageSystem(s, dt) {
+  const m = s.mirage, h = s.hero;
+  m.most = Math.max(m.most, m.lured || 0);
+  s.mirageMost = Math.max(s.mirageMost, m.most);
+  if (Math.abs(m.x - h.x) > s.view.w || Math.abs(m.y - h.y) > s.view.h) m.t = 0;
+  if ((m.t -= dt) <= 0) mirageBurst(s);
+}
+// the haze tears apart: walkers about it wade, slowed (not the guardians nor the Lord, nor a lantern)
+function mirageBurst(s) {
+  const m = s.mirage, M = CONFIG.props.mirage;
+  s.mirage = null;
+  let n = 0;
+  forEnemiesNear(s, m.x, m.y, M.burst, e => {
+    if (e.boss || e.prop || e.sleep) return;
+    e.slowT = Math.max(e.slowT || 0, M.slow); e.slowBy = 'mirage'; n++;
+  });
+  s.mirageSlowed += n;
+  addFx(s, { type: 'mirageburst', x: m.x, y: m.y, flip: m.flip, n, t: 0, life: 0.7 });
+  s.events.push('mirageburst');
 }
 
 // Громовой свиток: lightning on every non-boss enemy on screen
@@ -4614,7 +4648,7 @@ function loadRun(json) {
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
-  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;

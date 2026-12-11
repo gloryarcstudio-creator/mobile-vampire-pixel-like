@@ -3938,6 +3938,21 @@ function mkWard() {
   PF.px(p, 6, 8, R.red[3]); PF.px(p, 7, 8, R.red[2]); PF.px(p, 8, 8, R.red[3]); PF.px(p, 9, 7, R.red[2]);   // a red thread tied round the stem
   return PF.outline(p);
 }
+// Морок: a round-bellied flask of lilac haze under a wax seal; the haze curls round inside, turning between the two frames
+const MIRAGE_HAZE = ['#2a1842', '#53307c', '#8a5cc0', '#c79cf4', '#f1dcff'];
+function mkMirage(f) {
+  const p = PF.create(13, 16);
+  PF.ellipse(p, 6.5, 10.6, 5.2, 4.7, MIRAGE_HAZE.slice(0, 4), { dither: 0, bias: 0.35 });   // the belly full of haze
+  PF.box(p, 4.6, 3.6, 3.8, 3.2, R.glass, { r: 0.6, rim: false });   // the neck
+  PF.box(p, 3.8, 0.8, 5.4, 3, ['#3c1226', '#6e2440', '#9c3c5c', '#cc6a86'], { r: 0.9 });   // the wax seal
+  PF.px(p, 5, 1, '#e89ab0');
+  const curl = f ? [[4, 11], [4, 10], [5, 9], [6, 8.6], [7.5, 9], [8, 10], [7.5, 11], [6.5, 11.6], [5.8, 11]]
+                 : [[9, 10], [9, 11], [8, 12], [7, 12.4], [5.5, 12], [5, 11], [5.5, 10], [6.5, 9.4], [7.2, 10]];
+  curl.forEach(([x, y], i) => PF.px(p, x, y, i < 4 ? MIRAGE_HAZE[4] : i < 6 ? MIRAGE_HAZE[3] : MIRAGE_HAZE[1]));
+  PF.px(p, 2.6, 9, R.glass[3]); PF.px(p, 2.6, 10, R.glass[2]); PF.px(p, 3.4, 7.6, R.glass[3]);   // light on the glass
+  PF.px(p, 10.4, 12, R.glass[1]);
+  return PF.outline(p);
+}
 const WRATH_IRON = ['#1e0f0c', '#43201a', '#6e3626', '#a5603e'];   // Цепь возмездия: bronze blackened in fire
 // Цепной кистень: the spiked iron ball, its eight spikes turned a sixteenth of a turn a frame so it spins as it flies;
 // `wrath`: Цепь возмездия's ball, blackened bronze with a red ember of a rune glowing in it
@@ -4107,6 +4122,7 @@ const SPRITES = {
   riftRock: { n: 1, make: mkRiftRock },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
+  mirage:   { n: 2, make: mkMirage },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
   flailBallW: { n: 4, make: f => mkFlailBall(f, true) },
   snowStump:{ n: 1, make: mkSnowStump },
