@@ -2934,6 +2934,59 @@ function mkBeetle(f) {
 // Огненная саламандра: a long lizard low to the ground, dark red with glowing orange blotches, a warm belly and a crest of
 // small flames along its back that flicker; the tail swishes and the sprawled legs paddle in turn
 const SALA = ['#1e0806', '#4a120a', '#7e2210', '#b23a16', '#d8622a'];
+// Пепельная наседка: a squat, round ash-scaled creature with a glowing craw, a crest of flame-tipped feathers, a stumpy
+// beaked head and a fan of smoky tail feathers; she waddles on short legs. Squatting, she sinks down, lifts her tail
+// and a glowing egg shows under it
+const ASHSCALE = ['#120a0e', '#261a20', '#3e2e32', '#62504c', '#9a8676'];
+function mkBrooder(f, pose) {
+  const p = PF.create(23, 21), squat = pose === 'squat', ph = f / 4 * Math.PI * 2;
+  const b = squat ? 2 : (f % 2 ? 1 : 0), sw = squat ? 0 : Math.sin(ph) * 1.3;
+  // the tail: a fan of smoky feathers behind, raised high while she lays
+  for (const [dx, dy, c] of [[0, 0, 2], [-1.2, 1.6, 1], [1.2, -1.4, 3]]) PF.capsule(p, 6 + dx * 0.3, 10 + b, 2.2 + dx - (squat ? 0.6 : 0), (squat ? 2.4 : 5.4) + dy + b, 1.4, 0.8, ASHSCALE.slice(c - 1 > 0 ? c - 1 : 0, c + 2));
+  if (!squat) {   // stubby legs, stepping in turn
+    PF.capsule(p, 9 + sw, 16.5, 8.6 + sw, 19.4, 1.2, 1, ASHSCALE.slice(0, 3)); PF.capsule(p, 14 - sw, 16.5, 14.4 - sw, 19.4, 1.2, 1, ASHSCALE.slice(1, 4));
+    PF.line(p, 7.6 + sw, 19.6, 10 + sw, 19.6, ASHSCALE[0]); PF.line(p, 13.4 - sw, 19.6, 15.8 - sw, 19.6, ASHSCALE[1]);
+  } else {   // her egg glowing under the tail
+    PF.ellipse(p, 6.2, 17.6, 2.2, 2.4, R.ember.slice(1, 5), { bias: 0.4 }); PF.px(p, 5.6, 16.6, R.ember[4]);
+  }
+  // the round body, scaled; a hot craw glowing through on the breast
+  PF.ellipse(p, 11.6, 12.2 + b, 7.4, 5.6 - (squat ? 0.4 : 0), ASHSCALE, { bias: 0.5 });
+  for (const [x, y] of [[8, 9.6], [10.6, 8.8], [13.4, 9.2], [6.8, 12.4], [9.4, 12], [12, 12.2], [8.4, 14.8], [11, 15]]) {   // scallops of scale
+    PF.px(p, x, y + b, ASHSCALE[4]); PF.px(p, x + 1, y + 0.6 + b, ASHSCALE[3]); PF.px(p, x - 1, y + 0.6 + b, ASHSCALE[3]); PF.px(p, x, y + 1.2 + b, ASHSCALE[1]);
+  }
+  for (let x = 7; x <= 16; x++) PF.px(p, x, 17.2 + b - (squat ? 0.4 : 0) - Math.abs(x - 11.5) * 0.18, x % 3 ? R.ember[0] : R.ember[1]);   // her underside lit by the craw
+  PF.ellipse(p, 15.4, 13.4 + b, 2.8, 3.2, R.ember.slice(0, 4), { bias: 0.35 });
+  PF.px(p, 15.8, 12.6 + b, R.ember[4]); PF.px(p, 14.4, 14.6 + b, R.ember[1]);
+  // a stumpy neck and head with a hooked beak and an ember eye
+  PF.capsule(p, 16.4, 9.6 + b, 18, 6.6 + b, 2, 1.8, ASHSCALE.slice(1, 5));
+  PF.ellipse(p, 18.4, 5.4 + b, 2.7, 2.4, ASHSCALE.slice(1, 5), { bias: 0.45 });
+  PF.poly(p, [[20.4, 4.4 + b], [22.8, 5.6 + b], [21.8, 7 + b], [20.4, 6.6 + b]], R.bone.slice(0, 4), { flat: 0.6 });
+  PF.px(p, 18.6, 4.6 + b, '#1a0806'); PF.px(p, 19.4, 4.6 + b, squat ? '#fff3b8' : '#ffc54a'); PF.px(p, 19.4, 5.4 + b, R.ember[1]);
+  // the crest: flame-tipped feathers along the head and nape, flickering
+  for (const [x, y, hgt] of [[16.4, 3.6, 2.6], [17.6, 2.6, 3.2], [18.8, 2.4, 2.8], [15.4, 5.2, 2]]) {
+    const fl = (f + Math.round(x)) % 2 ? 0.6 : 0;
+    PF.line(p, x, y + b, x - 0.6, y - hgt - fl + b, R.ember[1]); PF.px(p, x - 0.6, y - hgt - fl + b, R.ember[3]);
+  }
+  // a wisp of smoke off the crest
+  PF.px(p, 15.6 - (f % 2), 0.6 + b, ASHSCALE[3]);
+  return PF.outline(p, { color: '#0c0608' });
+}
+// Жаркое яйцо: a pale, ash-speckled shell warm from inside, the heat glowing through cracks; frames 0..2 as it nears hatching
+const EGGSHELL = ['#4a2e26', '#8a5e4a', '#c89a78', '#ecd2b0', '#fff0dc'];
+function mkEmberEgg(f) {
+  const p = PF.create(10, 12), k = f % 3;
+  PF.ellipse(p, 5, 6.8, 3.9, 4.9, EGGSHELL, { bias: 0.42 });
+  for (const [x, y] of [[3.4, 7.6], [6.4, 9.2], [6.6, 5.4], [4.2, 10]]) PF.px(p, x, y, EGGSHELL[1]);   // flecks of soot
+  PF.px(p, 3.6, 4.2, EGGSHELL[4]);
+  const hot = k === 0 ? R.ember[1] : k === 1 ? R.ember[2] : R.ember[3];
+  PF.line(p, 2.4, 7, 4.4, 8.2, hot); PF.line(p, 4.4, 8.2, 6.4, 7, hot);
+  if (k >= 1) { PF.line(p, 6.4, 7, 7.8, 8, R.ember[2]); PF.line(p, 4.6, 3.2, 5.4, 5.2, R.ember[1]); PF.px(p, 5.4, 5.2, R.ember[2]); }
+  if (k >= 2) {
+    PF.line(p, 1.8, 6.6, 2.4, 7, R.ember[3]); PF.line(p, 5.4, 5.2, 7.2, 4.6, R.ember[3]); PF.line(p, 3.6, 9.6, 5.2, 10.2, R.ember[2]);
+    PF.px(p, 4.4, 8.2, R.ember[4]); PF.px(p, 6.4, 7, R.ember[4]); PF.px(p, 5.4, 5.2, R.ember[4]);
+  }
+  return PF.outline(p, { color: '#1a0c08' });
+}
 function mkSalamander(f) {
   const p = PF.create(26, 13);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.3, tail = Math.sin(ph + 1) * 1.2;
@@ -4186,6 +4239,9 @@ const SPRITES = {
   rootling: { n: 4, make: f => mkRootling(f, false) },
   hedgehog: { n: 4, make: mkHedgehog },
   salamander: { n: 4, make: mkSalamander },
+  brooder: { n: 4, make: f => mkBrooder(f) },
+  brooderSquat: { n: 1, make: () => mkBrooder(0, 'squat') },
+  emberEgg: { n: 3, make: mkEmberEgg },
   hedgehogCurl: { n: 2, make: mkHedgehogCurl },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },

@@ -557,7 +557,7 @@ function showAchievements(back) {
 }
 
 // Bestiary: a card per enemy type, unknown ones as silhouettes; a known card opens its page
-const speedWord = v => v < 22 ? 'медленный' : v < 35 ? 'средний' : 'быстрый';
+const speedWord = v => v <= 0 ? 'не ходит' : v < 22 ? 'медленный' : v < 35 ? 'средний' : 'быстрый';
 function showBestiary(back) {
   const ids = Object.keys(ENEMIES), known = beastsKnown(meta);
   const total = ids.reduce((n, id) => n + (meta.beasts[id] || 0), 0), W = meta.wounds || {};
@@ -666,6 +666,8 @@ function showBeast(id, back) {
     ...(d.ring ? [['Кольцо', `бьёт на ${d.ring.hurt}, в нём ${d.ring.gaps} просвета`]] : []),
     ...(d.slam ? [['Глыба', `издали, бьёт на ${Math.round(d.dmg * CONFIG.guardThrow.mul)}`]] : []),
     ...(d.blow ? [['Порыв', `клин на ${d.blow.len} шагов, песок сечёт на ${Math.round(d.dmg * d.blow.sting)}`]] : []),
+    ...(d.lay ? [['Кладка', `яйцо раз в ${d.lay.every} секунд, не больше ${d.lay.max} сразу`]] : []),
+    ...(d.egg ? [['Вылупится', `через ${d.egg.hatch} секунд, ${d.egg.n} уголька`]] : []),
     ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
@@ -1479,6 +1481,8 @@ const HURT_TIP = {
   face: 'Песня лика идёт по кругу: уйди за круг или туда, где она уже прошла',
   vulture: 'Гриф пикирует по полосе на песке: сойди с неё, пока он не упал',
   scorpion: 'Скорпион жалит туда, куда ты идёшь: сверни, когда загорелся круг',
+  brooder: 'Наседка медленная, её легко обойти. А яйца бей сразу, пока не треснули',
+  emberEgg: 'Яйцо не ранит само: бей его, пока не треснуло',
   blower: 'Ветродуй дует по светлому клину на песке: пока он надувает щёки, уйди из клина вбок или проскочи порыв рывком',
   dusklord: 'Владыка замирает перед броском напролом: отойди вбок с его пути',
 };
@@ -2263,6 +2267,7 @@ function handleEvents() {
     else if (ev === 'ringtell') wantTip('ringer', 0.1);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'blowtell') wantTip('blower', 0.1);
+    else if (ev === 'lay') wantTip('brooder', 0.6);
     else if (ev === 'heft') wantTip('guardthrow', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'sentrylit') wantTip('sentry', 0.1);

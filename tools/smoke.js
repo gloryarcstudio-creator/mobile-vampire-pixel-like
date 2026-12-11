@@ -2054,6 +2054,51 @@ const META = {
       && gasT.boom.t >= 0.58 && gasT.boom.t <= 0.64 && gasT.boom.hitA >= 60 && gasT.boom.hitA <= 80 && gasT.boom.pushed > 3 && gasT.boom.out === 1000 && gasT.boom.hurt === 14 && gasT.boom.bLit
       && gasT.chain.b && gasT.chain.hitB >= 60 && gasT.chain.d && gasT.chain.booms === 2 && gasT.chain.hits === 1 && gasT.after.left === 0 && gasT.after.booms === 2
       && gasT.safe.gone && gasT.safe.hurt === 0 && gasT.ev === '2,2,1/4' && gasT.spr > 10, JSON.stringify(gasT));
+  // Пепельная наседка: squats 0.8 s and lays an egg 8 behind her (on the side away from the hero); the egg lies still and
+  // doesn't bite, hatches 6 s later into three cinders worth 1 each, climbing out round it; one broken first hatches
+  // nothing; she keeps no more than three eggs about; the egg's bestiary page says where (own states)
+  const broodT = await game(() => {
+    const S = window.__sr, ev = [];
+    const mk = () => {
+      const g = createGame(8, { map: 'ash' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0;
+      return g;
+    };
+    const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) if (['squat', 'lay', 'hatch'].includes(v)) ev.push(v + '@' + g.t.toFixed(2)); g.events.length = 0; } };
+    const g = mk(), h = g.hero, hx = h.x, hy = h.y, t0 = g.t;
+    const hen = S.spawnEnemy(g, 'brooder', h.x + 40, h.y); hen.layCd = 0; hen.speed = 0; hen.dmg = 0;
+    step(g, 1);
+    const squat = hen.state + '/' + hen.spr;
+    step(g, 50);
+    const eggs = () => g.enemies.filter(e => e.type === 'emberEgg' && !e.dead), egg = eggs()[0];
+    const laid = egg ? { dx: Math.round(egg.x - hen.x), dy: Math.round(egg.y - hen.y), mine: egg.mother === hen.id, n: eggs().length } : null;
+    const hp0 = h.hp; h.x = egg.x; h.y = egg.y; step(g, 60);
+    const bite = hp0 - h.hp; h.x = hx; h.y = hy;
+    let k = 0; while (!egg.dead && k++ < 600) step(g, 1);
+    const kids = g.enemies.filter(e => e.hatched && !e.dead);
+    const hatch = { kids: kids.length, type: kids.map(e => e.type).join(), xp: kids.map(e => e.xp).join(), rising: kids.every(e => e.riseT > 0),
+      ring: kids.map(e => Math.round(Math.hypot(e.x - egg.x, (e.y - egg.y) / 0.7))).join(), xpGems: g.gems.length };
+    k = 0; while (!eggs().length && k++ < 600) step(g, 1);
+    const egg2 = eggs()[0]; S.damageEnemy(g, egg2, 1e4, 0, 0, 0);
+    step(g, 60 * 7);
+    const broke = { dead: egg2.dead, kids: g.enemies.filter(e => e.hatched).length };
+    const g2 = mk(), hen2 = S.spawnEnemy(g2, 'brooder', g2.hero.x + 40, g2.hero.y); hen2.speed = 0; hen2.dmg = 0; hen2.layCd = 0;
+    let lays = 0;
+    for (let i = 0; i < 360; i++) {
+      S.stepGame(g2, 1 / 60, { x: 0, y: 0 }); lays += g2.events.filter(v => v === 'lay').length; g2.events.length = 0;
+      if (hen2.layCd > 0.6) hen2.layCd = 0;
+      for (const e of g2.enemies) if (e.type === 'emberEgg') e.hatchT = 1e9;
+    }
+    return { squat, laid, bite, hatch, broke, max: { lays, eggs: g2.enemies.filter(e => e.type === 'emberEgg' && !e.dead).length, state: hen2.state },
+      ev: ev.slice(0, 4).map(v => v.split('@')[0] + '@' + (+v.split('@')[1] - t0).toFixed(1)).join(), where: beastMaps('emberEgg').join(),
+      spr: [S.renderer.spriteSize('brooder').w, S.renderer.spriteSize('brooderSquat').w, S.renderer.spriteSize('emberEgg').w].join() };
+  });
+  check('Пепельная наседка: присаживается и кладёт яйцо позади; яйцо не кусается, через 6 с из него три уголька по 1 опыта; разбитое не вылупляется; яиц не больше трёх',
+    broodT.squat === 'squat/brooderSquat' && broodT.laid && broodT.laid.dx >= 8 && broodT.laid.dx <= 10 && Math.abs(broodT.laid.dy) <= 2 && broodT.laid.mine && broodT.bite === 0
+      && broodT.hatch.kids === 3 && broodT.hatch.type === 'cinder,cinder,cinder' && broodT.hatch.xp === '1,1,1' && broodT.hatch.rising && broodT.hatch.ring === '8,8,8'
+      && broodT.broke.dead && broodT.broke.kids === 3 && broodT.max.lays === 3 && broodT.max.eggs === 3 && broodT.max.state === null
+      && broodT.ev === 'squat@0.0,lay@0.8,hatch@6.8,squat@7.8' && broodT.where === 'ash' && broodT.spr === '23,23,10', JSON.stringify(broodT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {

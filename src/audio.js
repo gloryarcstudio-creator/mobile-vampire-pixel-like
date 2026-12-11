@@ -662,6 +662,9 @@ function createAudio() {
     cavein:  [400, () => { tone(110, 28, 0.8, 'square', 0.08); tone(70, 22, 1.0, 'sawtooth', 0.06, 0.03);   // the roof comes down: a crash, then rocks settling
                            for (let i = 0; i < 5; i++) tone(520 - i * 60, 140, 0.07, 'square', 0.02, 0.12 + i * 0.09); }],
     caveinfar: [400, () => { tone(90, 26, 0.7, 'square', 0.04); tone(60, 22, 0.8, 'sawtooth', 0.03, 0.03); }],
+    squat:   [600, () => { tone(180, 120, 0.35, 'square', 0.02); tone(240, 160, 0.3, 'triangle', 0.018, 0.12); roar(0.5, 0.02, 0.5); }],   // Пепельная наседка strains: a croaking cluck and a hiss of heat
+    lay:     [300, () => { tone(140, 70, 0.12, 'sine', 0.05); tone(900, 1400, 0.25, 'sawtooth', 0.004, 0.05); }],   // a soft plop and a sizzle
+    hatch:   [150, () => { tone(1800, 600, 0.05, 'square', 0.02); tone(1200, 400, 0.05, 'square', 0.016, 0.04); for (let i = 0; i < 3; i++) tone(500 + i * 120, 900 + i * 150, 0.05, 'triangle', 0.012, 0.08 + i * 0.06); }],   // the shell cracks, the cinders pop out
     gasup:   [900, () => { roar(1.6, 0.028, 0.7); for (let i = 0; i < 5; i++) tone(260 + i * 40, 420 + i * 50, 0.05, 'sine', 0.012, 0.25 + i * 0.27); }],   // firedamp seeps up: a low breath, bubbles popping
     gaslit:  [150, () => { scrape(0.6, 0.03); tone(1300, 2600, 0.5, 'sawtooth', 0.004); tone(220, 330, 0.5, 'triangle', 0.012); }],   // a spark catches: a fizz that climbs
     gasboom: [200, () => { roar(0.7, 0.1, 0.06); tone(95, 28, 0.7, 'sine', 0.09); tone(170, 45, 0.35, 'square', 0.04); tone(600, 180, 0.12, 'sawtooth', 0.015, 0.02); }],   // the cloud bursts: a deep whoomp

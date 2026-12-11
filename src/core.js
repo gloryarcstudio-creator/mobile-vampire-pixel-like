@@ -43,6 +43,7 @@ function createGame(seed, opts = {}) {
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
+    eggsLaid: 0, eggsHatched: 0,   // Пепельная наседка
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
@@ -664,6 +665,7 @@ function spawnEnemy(s, type, x, y) {
   if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
   if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
   if (d.shield) e.shield = d.shield.hits;   // Ледяной щитоносец: shots left before the slab bursts
+  if (d.egg) e.hatchT = d.egg.hatch;   // Жаркое яйцо: seconds until it hatches
   s.enemies.push(e);
   return e;
 }
@@ -777,6 +779,7 @@ function enemySystem(s, dt) {
     }
     if (e.trait) eliteTrait(s, e, dt);
     if (e.blink) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
+    if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
     if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put)
@@ -850,6 +853,8 @@ function enemySystem(s, dt) {
       [vx, vy] = ringerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.blow) {
       [vx, vy] = blowerAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.lay) {
+      [vx, vy] = brooderAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -2278,6 +2283,43 @@ function ringerAct(s, e, dt, dx, dy, d, spd) {
 }
 // Ветродуй: keeps his distance; ready, he plants his feet and fills his cheeks (the wedge shows on the sand), then blows:
 // a hero in the wedge (not dashing) is pushed away from his mouth, hardest close by, and stung once a blast
+// Пепельная наседка: waddles on; when due and near the hero (and fewer than `max` of her eggs lie about), she squats
+// and lays a Жаркое яйцо behind her, on the side away from him
+function brooderAct(s, e, dt, dx, dy, d, spd) {
+  const L = ENEMIES[e.type].lay;
+  if (e.layCd === undefined) e.layCd = L.first;
+  if (e.state === 'squat') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.state = null; e.spr = null; e.layCd = L.every;
+    const egg = spawnEnemy(s, L.egg, e.x - dx / d * L.back, e.y - dy / d * L.back + 2);
+    egg.mother = e.id;
+    s.eggsLaid++; s.events.push('lay');
+    return [0, 0];
+  }
+  if ((e.layCd -= dt) <= 0) {
+    if (d < L.near && s.enemies.filter(o => o.mother === e.id && !o.dead).length < L.max) {
+      e.state = 'squat'; e.stateT = L.squat; e.spr = 'brooderSquat'; e.cdx = dx > 0 ? 1 : -1;
+      s.events.push('squat');
+      return [0, 0];
+    }
+    e.layCd = 0.5;   // too far, or her clutch is full: she looks again a little later
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+// Жаркое яйцо: when its time is up it bursts, and `n` cinders worth `xp` each climb out round it
+function eggAct(s, e, dt) {
+  const E = ENEMIES[e.type].egg;
+  if ((e.hatchT -= dt) > 0) return;
+  e.dead = true; s.eggsHatched++;
+  for (let i = 0; i < E.n; i++) {
+    const a = e.phase + i / E.n * Math.PI * 2;
+    const m = spawnEnemy(s, E.into, e.x + Math.cos(a) * E.ring, e.y + Math.sin(a) * E.ring * 0.7);
+    m.xp = E.xp; m.riseT = m.riseMax = E.rise; m.hatched = true;
+  }
+  addFx(s, { type: 'egghatch', x: e.x, y: e.y, seed: e.phase, t: 0, life: 0.55 });
+  s.events.push('hatch');
+}
+
 function blowerAct(s, e, dt, dx, dy, d, spd) {
   const K = ENEMIES[e.type].blow, h = s.hero;
   if (e.blowCd === undefined) e.blowCd = K.first;
@@ -2848,7 +2890,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { brooder: '#ff7a24', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -4834,6 +4876,7 @@ function loadRun(json) {
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
+  s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
@@ -5011,6 +5054,7 @@ function bankBeasts(s, meta, fell = false) {
 }
 // maps where a type turns up: in the roster, as a swarm or as the guardian; the final boss comes everywhere
 function beastMaps(id) {
+  if (ENEMIES[id].egg) return beastMaps(ENEMIES[id].egg.by);   // an egg turns up where the one who lays it does
   return Object.keys(MAPS).filter(m => ENEMIES[id].final || ENEMIES[id].thief || ENEMIES[id].mimic || MAPS[m].roster.includes(id) || MAPS[m].swarm.includes(id) || MAPS[m].boss === id);
 }
 
