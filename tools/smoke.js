@@ -129,11 +129,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, alarm: 1, cavein: 1, funnel: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, cavein: 1, funnel: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 18' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 19' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -199,7 +199,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 10,Дары элиты · 1 из 8' && evCodex.cards === 10 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 11,Дары элиты · 1 из 8' && evCodex.cards === 11 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -2012,6 +2012,56 @@ const META = {
       && captT.fight.shots >= 4 && captT.fight.kills >= 1 && captT.fight.dist < 25
       && captT.bye.state === 'leave' && captT.bye.gold >= 15 && captT.bye.ev === 1 && captT.bye.after === null && captT.bye.next > 200
       && captT.alone.captive === null && captT.alone.gone === 1 && captT.alone.freed === 0 && captT.spr.every(w => w > 10), JSON.stringify(captT));
+
+  // Болотные огни: a light kindles 55–80 off; caught, it leaves a coin and flits on (5 times); the sixth sets the path
+  // alight from its end back: foes standing on it burn, one away from it is untouched; a chest is left. A light left alone goes out;
+  // none in the finale; the same seed puts the first light on the same spot (own states)
+  const wispT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.wisps, F = S.CONFIG.bog.foot, ev = {};
+    const mk = seed => {
+      const g = createGame(seed, { map: 'marsh', god: true });
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.traderT = g.altarT = g.captiveT = g.tideT = 1e9; g.weapons.length = 0; g.wispT = 0;
+      return g;
+    };
+    const step = (g, n, inp) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+    const g = mk(5), h = g.hero;
+    step(g, 1);
+    const w = g.wisps, first = { up: ev.wispup || 0, d: Math.round(Math.hypot(w.pts[0].x - h.x, (w.pts[0].y - h.y - F) / 0.8)) };
+    const gold0 = g.gold, foes = [];
+    let walk = 0;
+    for (; walk < 4000 && g.wisps && !g.wisps.flare; walk++) {
+      if (w.k === 5 && !foes.length) {   // foes waiting on the path between the 4th and 5th lights, and one well off it
+        const a = w.pts[3], b = w.pts[4];
+        for (let i = 0; i < 3; i++) { const q = 0.3 + i * 0.2, e = S.spawnEnemy(g, 'skeleton', a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q - 3); foes.push(e); }
+        foes.push(S.spawnEnemy(g, 'skeleton', (a.x + b.x) / 2 + 90, (a.y + b.y) / 2 + 90));
+        for (const e of foes) { e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 5000; }
+      }
+      const p = w.pts[w.k], dx = p.x - h.x, dy = p.y - (h.y + F), d = Math.hypot(dx, dy);
+      step(g, 1, d < 2 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d });
+    }
+    const legs = w.pts.slice(1).map((p, i) => Math.round(Math.hypot(p.x - w.pts[i].x, p.y - w.pts[i].y)));
+    const caught = { k: w.k, caught: g.wispCaught, chains: g.wispChains, catchEv: ev.wispcatch || 0, doneEv: ev.wispdone || 0, flare: !!w.flare, bog: w.pts.filter(p => bogAt(g, p.x, p.y)).length };
+    step(g, 240);
+    const burn = { hurt: foes.slice(0, 3).map(e => e.maxHp - e.hp), lit: foes.slice(0, 3).filter(e => e.burnT > 0 || e.hp < e.maxHp - 40).length, far: foes[3].maxHp - foes[3].hp,
+      burnt: g.wispBurnt, gold: g.gold - gold0, coins: ev.coin || 0, chest: ev.chest || 0, after: g.wisps, next: Math.round(g.wispT - g.t) };
+    const g2 = mk(5);
+    step(g2, 1);
+    const same = g2.wisps.pts[0].x === w.pts[0].x && g2.wisps.pts[0].y === w.pts[0].y;
+    step(g2, Math.ceil(C.wait * 60) + 2);
+    const alone = { end: g2.wisps && g2.wisps.end, out: g2.wispOut, gone: ev.wispgone || 0, caught: g2.wispCaught };
+    step(g2, 60);
+    alone.after = g2.wisps;
+    const g3 = mk(5); g3.finale = true; step(g3, 2);
+    return { first, walk, legs, caught, burn, same, alone, finale: g3.wisps, spr: S.renderer.sprite('bogLight', 0).width };
+  });
+  check('Болотные огни: огонёк в 55–80 от героя, пойманный даёт монету и перелетает дальше, шестой поджигает весь путь (враги на нём горят, дальний цел) и оставляет сундук; непойманный гаснет; в финале нет',
+    wispT.first.up === 1 && wispT.first.d >= 50 && wispT.first.d <= 82 && wispT.walk > 300 && wispT.walk < 2000
+      && wispT.legs.length === 5 && wispT.legs.every(d => d >= 43 && d <= 81)
+      && wispT.caught.k === 5 && wispT.caught.caught === 6 && wispT.caught.chains === 1 && wispT.caught.catchEv === 5 && wispT.caught.doneEv === 1 && wispT.caught.flare
+      && wispT.burn.hurt.every(v => v >= 30) && wispT.burn.lit === 3 && wispT.burn.far === 0 && wispT.burn.burnt >= 3
+      && wispT.burn.coins >= 6 && wispT.burn.gold >= 27 && wispT.burn.chest === 1 && wispT.burn.after === null && wispT.burn.next > 100
+      && wispT.same && wispT.alone.end === 'gone' && wispT.alone.out === 1 && wispT.alone.gone === 1 && wispT.alone.caught === 0 && wispT.alone.after === null
+      && wispT.finale === null && wispT.spr > 6, JSON.stringify(wispT));
 
   // Знак ловчего: the toughest foe on the screen is marked and struck 30% harder; struck down it heals and leaves twice the
   // crystals, and the next mark comes 1.2 s later; a mark that slips off the screen is dropped (own states)

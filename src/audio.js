@@ -655,6 +655,10 @@ function createAudio() {
     fairyup: [900, () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, f * 1.004, 0.32, 'sine', 0.009, i * 0.09)); tone(180, 260, 0.1, 'triangle', 0.018); tone(240, 330, 0.1, 'triangle', 0.012, 0.12); }],   // Ведьмин круг: mushrooms pop up with a soft rising chime
     fairylit: [60, () => { tone(1568, 1576, 0.14, 'sine', 0.007); tone(3136, 3130, 0.08, 'sine', 0.002, 0.01); }],   // one more mushroom lights: a tiny bell
     fairydone: [500, () => { [523, 659, 784, 1047].forEach(f => tone(f, f * 1.002, 0.7, 'sine', 0.008)); tone(260, 1300, 0.35, 'triangle', 0.016, 0.02); for (let i = 0; i < 6; i++) tone(2400 + i * 260, 2300 + i * 260, 0.06, 'sine', 0.004, 0.08 + i * 0.05); }],   // the ring wakes: a bright chord, a rush of spores, sparkles
+    wispup: [800, () => { wispStep = 0; tone(620, 940, 0.7, 'sine', 0.008); tone(627, 951, 0.7, 'sine', 0.006, 0.05); tone(1240, 1880, 0.5, 'sine', 0.003, 0.12); hiss(0, 0.6, 'bandpass', 2400, 0.008, 2, 0.2); }],   // Болотные огни: a light kindles over the mire, a ghostly rising whistle on a breath
+    wispcatch: [80, () => { const f = WISP_SCALE[Math.min(WISP_SCALE.length - 1, wispStep++)]; tone(f, f * 1.01, 0.35, 'sine', 0.012); tone(f * 2, f * 2.01, 0.2, 'sine', 0.004, 0.02); tone(f * 1.5, f * 1.5, 0.25, 'triangle', 0.004, 0.06); }],   // caught: a glassy note, a step higher each light
+    wispgone: [400, () => { tone(520, 300, 0.5, 'sine', 0.008); hiss(0, 0.4, 'lowpass', 900, 0.008); }],   // a light nobody reached goes out
+    wispdone: [700, () => { wispStep = 0; [659, 831, 988, 1319].forEach((f, i) => tone(f, f * 1.003, 0.6, 'sine', 0.008, i * 0.05)); hiss(0.05, 1.3, 'bandpass', 700, 0.05, 0.8, 0.2); hiss(0.1, 1.0, 'lowpass', 300, 0.04, 1, 0.1); tone(90, 50, 0.6, 'sawtooth', 0.02, 0.05); }],   // the last one: a chord and the gas along the path goes up in a rushing whoosh
     fairygone: [400, () => { tone(392, 262, 0.6, 'sine', 0.01); tone(294, 196, 0.6, 'sine', 0.006, 0.1); }],   // a ring left alone withers: a soft falling sigh
     meteornear: [110, () => { tone(130, 30, 0.45, 'square', 0.06); tone(70, 25, 0.5, 'sawtooth', 0.04, 0.02); }],
     slam:    [300, () => { tone(140, 30, 0.45, 'square', 0.07); tone(90, 20, 0.6, 'sawtooth', 0.05, 0.02); tone(1200, 200, 0.15, 'triangle', 0.02); }],
@@ -729,6 +733,8 @@ function createAudio() {
   };
 
   let songBus = null, gemStep = 0, gemAt = -1;
+  let wispStep = 0;   // Болотные огни: the lights caught in this chain, for the rising notes
+  const WISP_SCALE = [659, 740, 831, 988, 1109];
   const GEM_SCALE = [880, 988, 1109, 1319, 1480, 1760, 1976, 2217];   // A major pentatonic, two octaves
 
   // The mix. In a thick fight hits, kills, crystals and shots come 40 times a second; at full volume they turn into a

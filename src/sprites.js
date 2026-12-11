@@ -1788,6 +1788,24 @@ function mkMushrooms() {
 // Ведьмин круг: a tuft of two pale mushrooms with spotted caps; lit (frame 0), the caps glow mint and the spots shine
 const FAIRY_DIM = ['#3c3552', '#6e6690', '#aaa3c8', '#dcd6ee'];
 const FAIRY_LIT = ['#2c5a48', '#5fae86', '#a8f0c4', '#eafff2'];
+// Болотный огонёк: a cold flame, round at the bottom and drawn up into a tip that sways from frame to frame; a white
+// core low in the round, cyan round it, a deep teal rim
+function mkBogLight(f) {
+  const p = PF.create(11, 15), sway = [0, 1, 1, 0, -1, -1][f % 6], tip = [1, 0, 1, 2, 1, 0][f % 6];
+  const RAMP = ['#1f6a7a', '#36a2b4', '#6cd8e4', '#b4f4f8', '#f4ffff'];
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 11; x++) {
+    let hw, cx;
+    if (y >= 9) { const dy = y - 9.5; hw = Math.sqrt(Math.max(0, 3.9 * 3.9 - dy * dy * 1.6)); cx = 5; }
+    else { const q = (9 - y) / (9 - tip); hw = 3.7 * (1 - q) + 0.4 * q; cx = 5 + sway * q * q * 1.6; }
+    if (y < tip || hw <= 0) continue;
+    const d = Math.abs(x - cx) / hw;
+    if (d > 1) continue;
+    const core = Math.hypot((x - 5) / 2.2, (y - 10) / 2.6), up = y < 6 ? (6 - y) / 6 : 0;
+    const k = Math.max(0, Math.min(4, Math.round(4.4 - d * 2.6 - (core > 1 ? 1 : 0) - up * 1.6)));
+    PF.px(p, x, y, RAMP[k]);
+  }
+  return PF.outline(p, { color: '#0c2a30' });
+}
 function mkFairyShroom(lit) {
   const p = PF.create(10, 11), cap = lit ? FAIRY_LIT : FAIRY_DIM;
   for (const [x, y, r, h] of [[3.5, 4, 3, 10], [7.6, 6.6, 2, 10]]) {
@@ -4075,6 +4093,7 @@ const SPRITES = {
   stone:    { n: 2, make: mkStone },
   mushroom: { n: 1, make: mkMushrooms },
   fairyShroom: { n: 2, make: f => mkFairyShroom(f === 0) },
+  bogLight:  { n: 6, make: mkBogLight },
   bones:    { n: 1, make: mkBones },
   bush:     { n: 1, make: mkBush },
   stump:    { n: 1, make: mkStump },

@@ -43,6 +43,7 @@ function createGame(seed, opts = {}) {
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
+    wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
@@ -91,6 +92,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
   if (MAPS[s.mapId].fairy) s.fairyT = CONFIG.fairy.first;
+  if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   addWeapon(s, HEROES[s.heroId].weapon);
   s.hero.hp = s.hero.maxHp;
@@ -293,6 +295,7 @@ function stepGame(s, dt, input) {
   caveSystem(s, dt);
   funnelSystem(s, dt);
   fairySystem(s, dt);
+  wispSystem(s, dt);
   enemySystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
@@ -1376,6 +1379,94 @@ function fairySystem(s, dt) {
   const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + C.heal);
   if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
   s.pickups.push({ kind: 'chest', x: f.x, y: f.y - CONFIG.bog.foot });
+}
+
+// Болотные огни (maps with `wisps`): a pale light kindles near the hero; reaching it catches it (a coin) and it flits on,
+// most often into the mire. The n-th light sets the whole path alight: the flame starts at the hero and runs back over
+// the way he came, burning whatever followed him along it. Placed by a hash of the run's seed, not s.rng, so a run that never
+// catches one plays out exactly as before
+function wispSpot(s, w, k) {   // where light k kindles: `dist` on from the last one, along its course; the mire first
+  const C = CONFIG.wisps, h = s.hero, u = j => bogHash(s.bogSeed, 1300 + w.n * 16 + k, j);
+  const from = k ? w.pts[k - 1] : { x: h.x, y: h.y + CONFIG.bog.foot };
+  const base = k > 1 ? Math.atan2(w.pts[k - 1].y - w.pts[k - 2].y, w.pts[k - 1].x - w.pts[k - 2].x)
+    : k === 1 ? Math.atan2(w.pts[0].y - (h.y + CONFIG.bog.foot), w.pts[0].x - h.x)
+    : h.moving ? Math.atan2(h.dirY, h.dirX) : u(0) * Math.PI * 2;
+  let spot = null;
+  for (let i = 0; i < C.tries; i++) {
+    const a = base + (u(1 + i * 2) - 0.5) * 2 * C.turn, d = C.dist[0] + u(2 + i * 2) * (C.dist[1] - C.dist[0]);
+    spot = { x: from.x + Math.cos(a) * d, y: from.y + Math.sin(a) * d * 0.8 };
+    if (bogAt(s, spot.x, spot.y)) break;
+  }
+  return spot;
+}
+function wispSystem(s, dt) {
+  const C = CONFIG.wisps, h = s.hero;
+  if (!s.wisps && s.t >= s.wispT) {
+    s.wispT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const w = { n: ++s.wispN, pts: [], k: 0, t: 0, fly: 0, end: null, endT: 0, flare: null, seed: bogHash(s.bogSeed, 1299, s.wispN) };
+    w.pts.push(wispSpot(s, w, 0));
+    s.wisps = w;
+    s.events.push('wispup');
+  }
+  const w = s.wisps;
+  if (!w) return;
+  if (w.flare) {   // the gas along the path burns: the flame's front runs from the first light to the last
+    const F = C.flare, fl = w.flare, d0 = fl.d;
+    fl.d += F.speed * dt;
+    if (fl.d - fl.len < F.glow * F.speed) {
+      const src = s.dmgSrc, dmg = F.dmg + F.perMin * s.t / 60;
+      s.dmgSrc = null;   // not a weapon: stays out of the damage report
+      for (let d = d0; d < Math.min(fl.d, fl.len) + 0.01; d += 4) {
+        const p = wispAlong(fl.pts, Math.min(d, fl.len));
+        forEnemiesNear(s, p.x, p.y, F.w + 8, e => {
+          if (e.dead || e.prop || e.sleep || e.under || fl.hit.has(e.id)) return;
+          if (Math.hypot(e.x - p.x, e.y + e.r * 0.6 - p.y) > F.w + e.r * 0.5) return;
+          fl.hit.add(e.id); s.wispBurnt++;
+          s.softHit = true;
+          damageEnemy(s, e, dmg * (e.boss ? F.boss : e.elite ? F.elite : 1), 0, 0, 0);
+          s.softHit = false;
+          if (e.dead) { if (!e.boss && !e.elite) s.wispKills++; }
+          else if (!(e.burnT > 0)) { e.burnT = F.burn; e.burnDmg = dmg * 0.3; e.burnSrc = null; e.burnAcc = 0; }
+        });
+      }
+      s.dmgSrc = src;
+      return;
+    }
+    s.wisps = null;
+    return;
+  }
+  w.t += dt;
+  if (w.end) { if ((w.endT += dt) >= C.fade) s.wisps = null; return; }
+  if (w.fly > 0) { w.fly = Math.max(0, w.fly - dt); return; }   // still flitting to its new spot
+  const p = w.pts[w.k];
+  if (Math.hypot(h.x - p.x, (h.y + CONFIG.bog.foot - p.y) / 0.8) < C.r && h.hp > 0) {   // caught
+    s.wispCaught++;
+    s.pickups.push({ kind: 'coin', x: p.x, y: p.y - CONFIG.bog.foot, v: C.gold + C.goldStep * w.k });
+    addFx(s, { type: 'wispcatch', x: p.x, y: p.y - C.hover, seed: w.seed + w.k, t: 0, life: 0.6 });
+    if (w.k + 1 >= C.n) {   // the last one: the path goes up in flame, a chest is left where it burnt out
+      s.wispChains++;
+      s.events.push('wispdone');
+      const pts = w.pts.slice().reverse();   // it catches at the last light, by the hero, and runs back the way he came
+      w.flare = { d: 0, len: wispLen(pts), pts, hit: new Set() };
+      s.pickups.push({ kind: 'chest', x: p.x, y: p.y - CONFIG.bog.foot });
+      return;
+    }
+    s.events.push('wispcatch');
+    w.k++; w.t = 0; w.fly = C.fly;
+    w.pts.push(wispSpot(s, w, w.k));
+    return;
+  }
+  if (w.t >= C.wait) { w.end = 'gone'; s.wispOut++; s.events.push('wispgone'); }
+}
+function wispLen(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); return L; }
+function wispAlong(pts, d) {   // the point `d` along the path through pts
+  for (let i = 1; i < pts.length; i++) {
+    const L = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (d <= L || i === pts.length - 1) { const q = L ? Math.min(1, d / L) : 0; return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * q, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * q }; }
+    d -= L;
+  }
+  return { x: pts[0].x, y: pts[0].y };
 }
 
 // Воронка (maps with `funnel`): the sand sings, then a funnel opens near the hero and drags walkers to its middle,
@@ -4523,6 +4614,7 @@ function loadRun(json) {
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
+  s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
@@ -4555,7 +4647,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

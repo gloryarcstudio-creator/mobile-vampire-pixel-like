@@ -1016,6 +1016,103 @@ function createRenderer(canvas) {
     l.fillStyle = '#ff5a48'; l.fillRect(Math.round(cx) - 2, top - 1, 5, 1); l.fillRect(Math.round(cx) - 1, top, 3, 1); l.fillRect(Math.round(cx), top + 1, 1, 1);
     l.fillStyle = '#ffcabd'; l.fillRect(Math.round(cx) - 1, top - 1, 1, 1);
   }
+  // Болотные огни. wispPos: where the light is now (flitting from the last spot to the new one along a low arc)
+  function wispPos(w) {
+    const p = w.pts[w.k];
+    if (!(w.fly > 0) || !w.k) return p;
+    const q = 1 - w.fly / CONFIG.wisps.fly, e = q * q * (3 - 2 * q), o = w.pts[w.k - 1];
+    return { x: o.x + (p.x - o.x) * e, y: o.y + (p.y - o.y) * e, lift: Math.sin(Math.PI * e) * 10 };
+  }
+  // the ground under the lights: a shimmer of gas left along the way the hero followed them (it is what will burn),
+  // the cold glow of the light on the mire; then the flame running back along the path from the last light, brightest at its front
+  function wispGround(s, X, Y) {
+    const w = s.wisps, C = CONFIG.wisps, F = C.flare;
+    if (w.flare) {
+      const fl = w.flare, top = Math.min(fl.d, fl.len), fr = Math.floor(s.t * 14);
+      l.globalCompositeOperation = 'lighter';
+      for (let d = 0; d < top; d += 3) {
+        const age = (fl.d - d) / F.speed; if (age >= F.glow) continue;
+        const a = 1 - age / F.glow, p = wispAlong(w.flare.pts, d), x = X(p.x), y = Y(p.y);
+        if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+        glow(x, y - 3, 11, 'rgba(255,120,40,A)', 0.3 * a);
+      }
+      if (fl.d < fl.len) { const p = wispAlong(w.flare.pts, fl.d); glow(X(p.x), Y(p.y) - 4, 22, 'rgba(255,230,150,A)', 0.9); glow(X(p.x), Y(p.y) - 3, 8, 'rgba(255,255,230,A)', 0.9); }
+      l.globalCompositeOperation = 'source-over';
+      for (let d = 0, i = 0; d < top; d += 3, i++) {   // tongues of flame, tallest just behind the front
+        const age = (fl.d - d) / F.speed; if (age >= F.glow) continue;
+        const a = 1 - age / F.glow, p = wispAlong(w.flare.pts, d), bx = X(p.x), by = Y(p.y);
+        if (bx < -20 || by < -20 || bx > W + 20 || by > H + 20) continue;
+        l.globalAlpha = Math.min(1, a * 1.6);
+        for (let j = 0; j < 2; j++) {
+          const x = Math.round(bx + (hash(i, j * 3 + 1) - 0.5) * 8), y = Math.round(by + (hash(i, j * 3 + 2) - 0.5) * 4);
+          const ht = Math.max(2, Math.round((4 + 9 * hash(i * 2 + j, fr)) * Math.pow(a, 0.7) * (age < 0.25 ? 1.25 : 1)));
+          l.fillStyle = '#a02a12'; l.fillRect(x - 1, y - Math.round(ht * 0.55), 3, Math.round(ht * 0.55) + 1);
+          l.fillStyle = a > 0.35 ? '#ff8a2a' : '#d8501e'; l.fillRect(x - (ht > 6 ? 1 : 0), y - Math.round(ht * 0.85), ht > 6 ? 2 : 1, Math.round(ht * 0.85));
+          l.fillRect(x, y - ht, 1, 1);
+          if (a > 0.45) { l.fillStyle = '#ffe680'; l.fillRect(x, y - Math.round(ht * 0.55), 1, Math.max(1, Math.round(ht * 0.45))); }
+        }
+        if (age > 0.4 && hash(i, fr + 7) < 0.35) { l.fillStyle = '#ffb060'; l.fillRect(Math.round(bx + (hash(i, fr) - 0.5) * 8), Math.round(by - 6 - age * 12), 1, 1); }   // embers
+      }
+      l.globalAlpha = 1;
+      return;
+    }
+    const fade = w.end ? 1 - w.endT / C.fade : 1, cur = wispPos(w);
+    const trail = w.pts.slice(0, w.k).concat(w.k ? [cur] : []);
+    for (let i = 1; i < trail.length; i++) {   // the gas the lights left behind: dotted, faintly shimmering
+      const a = trail[i - 1], b = trail[i], L = Math.hypot(b.x - a.x, b.y - a.y);
+      for (let d = 0, j = 0; d < L; d += 4, j++) {
+        const x = Math.round(X(a.x + (b.x - a.x) * d / L)), y = Math.round(Y(a.y + (b.y - a.y) * d / L));
+        if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue;
+        const sh = 0.5 + 0.5 * Math.sin(s.t * 3 - (i * 40 + d) * 0.15);
+        if (j % 3 === 0) { l.globalCompositeOperation = 'lighter'; glow(x, y, 8, 'rgba(120,230,200,A)', 0.3 * fade); l.globalCompositeOperation = 'source-over'; }
+        l.fillStyle = `rgba(190,255,230,${((0.5 + 0.4 * sh) * fade).toFixed(3)})`;
+        l.fillRect(x + (j % 2 ? 1 : -1), y, 2, 1);
+        if (hash(i * 97 + j, 11) < 0.18) {   // a bubble of gas rising off the trail
+          const u = (s.t * 0.8 + hash(j, i)) % 1;
+          l.fillStyle = `rgba(200,255,235,${(0.6 * (1 - u) * fade).toFixed(3)})`;
+          l.fillRect(x + 2, Math.round(y - 2 - u * 7), 1, 1);
+        }
+      }
+    }
+    const gx = X(cur.x), gy = Y(cur.y);
+    l.globalCompositeOperation = 'lighter';
+    glow(gx, gy, 12, 'rgba(110,220,255,A)', 0.3 * fade);
+    l.globalCompositeOperation = 'source-over';
+  }
+  // the light itself: a cold flickering flame over the mire, bobbing, a row of pips above it (lights caught out of n);
+  // it blinks in its last seconds and goes out in a wisp of smoke; flitting on, it leaves a short streak
+  function drawWisp(s, w, X, Y) {
+    const C = CONFIG.wisps, p = wispPos(w), bob = Math.sin(s.t * 3 + w.seed * 9) * 2;
+    const sx = X(p.x), sy = Y(p.y) - C.hover * PPU + bob - (p.lift || 0) * PPU;
+    if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 30) return;
+    const fade = w.end ? 1 - w.endT / C.fade : 1, late = !w.end && w.t > C.wait - C.blink, blink = late && Math.floor(w.t * 6) % 2 === 1;
+    const al = fade * (blink ? 0.4 : 1), fr = Math.floor(s.t * 9 + w.seed * 4);
+    if (w.fly > 0 && w.k) for (let j = 1; j <= 3; j++) {   // the streak behind a flitting light
+      const q = Math.max(0, 1 - w.fly / C.fly - j * 0.08), e = q * q * (3 - 2 * q), o = w.pts[w.k - 1], n = w.pts[w.k];
+      const tx = X(o.x + (n.x - o.x) * e), ty = Y(o.y + (n.y - o.y) * e) - C.hover * PPU - Math.sin(Math.PI * e) * 10 * PPU + bob;
+      spr('bogLight', fr + j, tx, ty, false, false, 0.3 / j);
+    }
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, sy + 1, 18, 'rgba(110,220,255,A)', 0.45 * al);
+    glow(sx, sy + 2, 6, 'rgba(230,255,255,A)', 0.6 * al);
+    l.globalCompositeOperation = 'source-over';
+    spr('bogLight', fr, sx, w.end ? sy - (1 - fade) * 6 : sy, false, false, al);
+    if (w.end) {   // gone out: a curl of grey smoke
+      for (let i = 0; i < 5; i++) {
+        l.fillStyle = `rgba(150,160,160,${(0.6 * fade).toFixed(3)})`;
+        l.fillRect(Math.round(sx + Math.sin(i * 1.7 + w.endT * 6) * 2), Math.round(sy - 4 - i * 2 - (1 - fade) * 10), 1, 1);
+      }
+      return;
+    }
+    const n = C.n, px0 = Math.round(sx - (n - 1) * 2), py = Math.round(sy - 13);
+    for (let i = 0; i < n; i++) {   // lights caught so far, out of n
+      const x = px0 + i * 4;
+      l.fillStyle = '#10262c'; l.fillRect(x - 1, py - 1, 4, 4);
+      l.fillStyle = i < w.k ? '#e8ffff' : i === w.k ? (Math.floor(s.t * 4) % 2 ? '#7fd8e8' : '#3a7a88') : '#2a4a52';
+      l.fillRect(x, py, 2, 2);
+    }
+  }
+
   function drawCaptive(s, c, X, Y) {
     const sx = Math.round(X(c.x)), sy = Math.round(Y(c.y)) - 11;
     if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 30) return;
@@ -2094,6 +2191,8 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
+
     // Разлом: the crack runs along its course and glows hotter as it is about to open; then a seam of lava, crusted at
     // its edges, bubbling, with embers rising off it; it narrows and darkens to a scar as it cools
     if (s.rift) {
@@ -2242,6 +2341,7 @@ function createRenderer(canvas) {
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
+    if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
@@ -2413,6 +2513,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.captive) { drawCaptive(s, a.captive, X, Y); continue; }
+      if (a.wispL) { drawWisp(s, a.wispL, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -3136,6 +3237,14 @@ function createRenderer(canvas) {
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
+        if (s.wisps) {   // the marsh light shows from afar in the dark; the burning path lights its way
+          const w = s.wisps, C = CONFIG.wisps;
+          if (!w.flare) { const p = wispPos(w); light(X(p.x), Y(p.y) - C.hover * PPU, 34, 0.8 * (w.end ? 1 - w.endT / C.fade : 1)); }
+          else for (let d = 0; d < Math.min(w.flare.d, w.flare.len); d += 22) {
+            const age = (w.flare.d - d) / C.flare.speed; if (age >= C.flare.glow) continue;
+            const p = wispAlong(w.flare.pts, d); light(X(p.x), Y(p.y), 30, 0.85 * (1 - age / C.flare.glow));
+          }
+        }
         if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
@@ -3164,6 +3273,7 @@ function createRenderer(canvas) {
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
@@ -3369,6 +3479,17 @@ function createRenderer(canvas) {
           const a = i / 24 * 6.283 + hash(i, Math.floor(f.seed * 1e4)) * 0.3, d = R * (0.85 + hash(i + 3, 7) * 0.3);
           l.fillStyle = i % 3 ? '#e8ffe0' : '#9af0b0';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - 6 * k), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'wispcatch') {   // a caught marsh light bursts into cold sparks before it flits on
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 14 + 8 * k, 'rgba(120,230,255,A)', 0.7 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * 6.283 + f.seed * 7, d = 3 + 15 * Math.sqrt(k) * (0.7 + 0.3 * hash(i, 5));
+          l.fillStyle = i % 2 ? '#e8ffff' : '#7fe0f0'; l.globalAlpha = 1 - k;
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 - 9 * k), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'revenge') {   // Медальон возмездия: a wound strikes back, a bronze-red ring with spikes flies out to its reach
@@ -3813,7 +3934,8 @@ function createRenderer(canvas) {
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
-    if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);   // a ring of mushrooms off screen
+    if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
+    if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
       const h = s.hero, near = Math.max(W, H) * 2, far = [], thirsty = wantsPotion(s);
