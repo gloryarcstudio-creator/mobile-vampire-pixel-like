@@ -373,17 +373,17 @@ const META = {
   // weapon cards: the next level in the weapon's own numbers. Where they say all the level does they stand in place of
   // its text; the holy flame's tongue and the prism's sweep keep the text over the numbers; the hammer's blow behind
   // keeps only its text, the flail's faster turn shows only its damage under the text, and the vine's longer reach only
-  // its range. 97 levels of 19 weapons: 92 lines alone, 4 under the text. Counts include the mirror
+  // its range. 102 levels of 20 weapons: 97 lines alone, 4 under the text. Counts include the mirror
   const wl = await game(() => {
     const g = window.__sr.game, W = (id, level) => weaponLine({ kind: 'weapon', id, level }), txt = w => w && w.html.replace(/<[^>]+>/g, '');
     let swap = 0, under = 0, none = [], bad = [];
-    for (const id of ['bolt', 'orbit', 'aura', 'lightning', 'axe', 'spear', 'thorns', 'sickle', 'hammer', 'spirit', 'rune', 'prism', 'idol', 'stride', 'sling', 'gust', 'well', 'flail', 'vine'])
+    for (const id of ['bolt', 'orbit', 'aura', 'lightning', 'axe', 'spear', 'thorns', 'sickle', 'hammer', 'spirit', 'rune', 'prism', 'idol', 'stride', 'sling', 'gust', 'well', 'flail', 'vine', 'disc'])
       for (let L = 2; L <= 9; L++) { const w = W(id, L); if (w) { w.swap ? swap++ : under++; if (/undefined|NaN|null/.test(w.html)) bad.push(id + L); } else if (L <= 6) none.push(id + L); }
     const amt = g.stats.amount; g.stats.amount = 1; const mirror = txt(W('bolt', 2)); g.stats.amount = amt;
     return { swap, under, none, bad, bolt4: txt(W('bolt', 4)), aura4: txt(W('aura', 4)), aura6: W('aura', 6), mirror, first: W('bolt', 1), evo: weaponLine({ kind: 'evolve', id: 'bolt', level: 1 }) };
   });
   check('карточка оружия: «Перезарядка 1 → 0,8 с», «Жжёт раз в 0,5 → 0,4 с»; где числа говорят всё, они вместо текста',
-    wl.swap === 92 && wl.under === 4 && wl.none.join() === 'hammer5' && !wl.bad.length && wl.bolt4 === 'Перезарядка 1 → 0,8 с' && wl.aura4 === 'Жжёт раз в 0,5 → 0,4 с'
+    wl.swap === 97 && wl.under === 4 && wl.none.join() === 'hammer5' && !wl.bad.length && wl.bolt4 === 'Перезарядка 1 → 0,8 с' && wl.aura4 === 'Жжёт раз в 0,5 → 0,4 с'
       && wl.aura6 && !wl.aura6.swap && wl.mirror === 'Стрелы 2 → 3' && wl.first === null && wl.evo === null, JSON.stringify(wl));
   // and on the card itself: the line in place of the text, in the text's own style; a heal card closes the cards unchanged
   await game(() => { const g = window.__sr.game; g.offer = [{ kind: 'weapon', id: 'axe', level: 4 }, { kind: 'heal' }, { kind: 'weapon', id: 'aura', level: 6 }]; g.pendingLevels = 1; });
@@ -1908,6 +1908,61 @@ const META = {
       && vineT.gorge.id === 'gorge' && vineT.gorge.n === 5 && vineT.gorge.on === 5 && vineT.gorge.late >= vineT.gorge.early * 1.6 && vineT.gorge.leap > 0 && vineT.gorge.leap <= 0.2
       && vineT.card.join('|') === 'Побеги 1 → 2|Урон 7 → 10 · Лечит за глоток 0,2 → 0,3|+Дальность 70 → 90|Урон 10 → 15 · Пьёт раз в 0,5 → 0,4 с' && vineT.icon > 400,
     JSON.stringify(vineT));
+  // Зеркальный диск: flung at the foe, it cuts it on the way out and again on every pass back; it glances off the frame
+  // inside the view (deeper under the bar at the top), each glance faster by an eighth of its first speed, and fades
+  // after its life; three discs fan out at the last level; «Перламутровое зерцало»: four discs, and a foe's shot one
+  // flies through goes back as a pearl (the plain disc lets it by) (own states)
+  const discT = await game(() => {
+    const S = window.__sr, setup = (lv, evo) => {
+      const g = createGame(4, {});
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.weapons.length = 0; g.view = { w: 220, h: 400 };
+      for (let l = 1; l <= lv; l++) S.applyUpgrade(g, { kind: 'weapon', id: 'disc', level: l });
+      if (evo) S.applyUpgrade(g, { kind: 'evolve', id: 'pearlmirror', from: 'disc' });
+      g.stats.crit = -1;
+      return g;
+    };
+    const foe = (g, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; e.px = e.x; e.py = e.y; return e; };
+    const run = (g, sec, fn) => { for (let i = 0; i < sec * 60; i++) { for (const e of g.enemies) if (e.px !== undefined) { e.x = e.px; e.y = e.py; e.kbx = e.kby = 0; }
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (fn) fn(g); g.events.length = 0; } };
+    // one disc at a foe to the right: out, back and out again
+    const a = setup(1), h = a.hero, e = foe(a, 60, 0), gl = [], hits = [];
+    let hp = e.hp, born = null, gone = null, disc = null;
+    run(a, 6, g => {
+      const d = g.projectiles.find(p => p.kind === 'disc');
+      if (d && born === null) { born = g.t; disc = d; g.weapons[0].cd = 99; }   // just the one
+      if (!d && born !== null && gone === null) gone = +(g.t - born).toFixed(2);
+      if (e.hp < hp) { hits.push(+(g.t - born).toFixed(2)); hp = e.hp; }
+      if (g.events.includes('discglance')) gl.push({ at: +(g.t - born).toFixed(2), x: Math.round(disc.x - h.x), sp: Math.round(Math.hypot(disc.vx, disc.vy)) });
+    });
+    const fx = a.fx.some(f => f.type === 'discglint') || a.discGlances > 0;
+    // straight up and straight down: the frame is deeper at the top
+    const edge = dy => { const b = setup(1), f = foe(b, 0, dy); let y = null; run(b, 2, g => { const d = g.projectiles.find(p => p.kind === 'disc'); if (y === null && d && g.events.includes('discglance')) y = Math.round(d.y - g.hero.y); }); return y; };
+    // the last level: three discs fanned, bigger, longer
+    const c = setup(6); foe(c, 60, 0); run(c, 0.4);
+    const ds = c.projectiles.filter(p => p.kind === 'disc');
+    const fan = { n: ds.length, r: +ds[0].r.toFixed(2), life: +ds[0].maxLife.toFixed(2), dmg: ds[0].dmg, spread: +(Math.atan2(ds[2].vy, ds[2].vx) - Math.atan2(ds[0].vy, ds[0].vx)).toFixed(2) };
+    // a foe's arrow in the disc's way: the evolution turns it back as a pearl, the plain disc lets it by
+    const shot = evo => {
+      const g = setup(evo ? 6 : 1, evo); foe(g, 90, 0); run(g, 0.4);
+      const d = g.projectiles.find(p => p.kind === 'disc');
+      g.hazards.push({ x: d.x + 20, y: d.y, vx: -60, vy: 0, r: 2.5, dmg: 5, t: 0.5, life: 3, dead: false, arrow: true, by: 'archer' });
+      let glance = 0, pearl = null; run(g, 0.3, q => { glance += q.events.filter(v => v === 'glance').length; pearl = pearl || q.projectiles.find(p => p.kind === 'gale' && p.pearl); });
+      return { n: g.projectiles.filter(p => p.kind === 'disc').length, pearls: g.discPearls, glance, src: pearl ? pearl.src : null, dmg: pearl ? pearl.dmg : 0, left: g.hazards.filter(z => !z.dead && z.arrow).length };
+    };
+    const st = a.stats, am = st.amount; st.amount = 0;
+    const card = [2, 3, 4, 6].map(L => weaponLine({ kind: 'weapon', id: 'disc', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')); st.amount = am;
+    return { gl, hits, gone, fx, up: edge(-150), down: edge(150), fan, plain: shot(false), evo: shot(true), card,
+      icon: S.renderer.iconURL('iDisc').length + S.renderer.iconURL('iPearlDisc').length };
+  });
+  check('Зеркальный диск: отскакивает от краёв экрана, с каждым отскоком быстрее, режет врага на каждом пролёте; Перламутровое зерцало отбивает выстрелы',
+    discT.gl.length === 3 && discT.gl[0].x >= 102 && discT.gl[0].x <= 106 && discT.gl[1].x <= -102 && discT.gl[1].x >= -106
+      && discT.gl.map(q => q.sp).join() === '168,186,204' && discT.hits.length === 4 && discT.gone === 4 && discT.fx
+      && discT.up <= -178 && discT.up >= -183 && discT.down >= 192 && discT.down <= 197
+      && discT.fan.n === 3 && discT.fan.r === 7.8 && discT.fan.life === 5.5 && discT.fan.dmg === 22 && discT.fan.spread === 1
+      && discT.plain.n === 1 && discT.plain.pearls === 0 && discT.plain.glance === 0 && discT.plain.left === 1
+      && discT.evo.n === 4 && discT.evo.pearls === 1 && discT.evo.glance === 1 && discT.evo.src === 'pearlmirror' && discT.evo.dmg === 30 && discT.evo.left === 0
+      && discT.card.join('|') === 'Диски 1 → 2|Урон 10 → 15|Летает 4 → 5,5 с|Урон 15 → 22 · Размер ×1 → ×1,3' && discT.icon > 400,
+    JSON.stringify(discT));
   // Мельник: starts with the wind ward; its ring carries the crystals it passes over to him (one beyond it stays), and
   // the shot it blows away flies back at a foe. The same ward in the Странник's hands does neither (own states)
   const millerT = await game(() => {

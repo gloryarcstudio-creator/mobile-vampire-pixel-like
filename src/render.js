@@ -3362,6 +3362,8 @@ function createRenderer(canvas) {
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
     for (const p of s.projectiles) if (p.kind === 'stone' && p.lucky) glow(X(p.x), Y(p.y), 9, 'rgba(150,240,120,A)', 0.45);   // Счастливый камень
+    for (const p of s.projectiles) if (p.kind === 'disc')   // Зеркальный диск: a warm gleam round it, brighter as it glances off an edge
+      glow(X(p.x), Y(p.y), p.pearl ? 14 : p.big ? 12 : 10, p.pearl ? 'rgba(255,215,245,A)' : 'rgba(255,236,190,A)', (0.3 + (p.flash > 0 ? 0.25 : 0)) * Math.min(1, p.life / DISC.fade));
     for (const p of s.projectiles) if (p.kind === 'spear') {   // an ice spear sheds rime behind it: a fading streak and a few glinting flakes
       glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
       const v = Math.hypot(p.vx, p.vy) || 1, nx = -p.vy / v, ny = p.vx / v, big = p.size > 1.2;
@@ -3442,6 +3444,16 @@ function createRenderer(canvas) {
         for (let k = 1; k <= 3; k++) { l.globalAlpha = 0.5 - k * 0.13; l.fillRect(Math.round(sx - p.vx / v * k * 3) - 1, Math.round(sy - p.vy / v * k * 3) - 1, 2, 2); }
         l.globalAlpha = 1;
         l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - sp.h / 2));
+      }
+      else if (p.kind === 'disc') {   // Зеркальный диск: the glint turns an eighth a frame as it spins, two fading copies behind it,
+        // a white flash as it glances off an edge, and it dims away at the end of its flight
+        const sp = SP[p.pearl ? 'discPearl' : p.big ? 'discBig' : 'disc'], fr = sp[((Math.floor(p.rot / (Math.PI / 4)) % 4) + 4) % 4];
+        const sx = X(p.x), sy = Y(p.y), fade = Math.min(1, p.life / DISC.fade);
+        for (let k = 2; k >= 1; k--) {
+          l.globalAlpha = (k === 1 ? 0.35 : 0.15) * fade;
+          l.drawImage(fr.n, Math.round(sx - p.vx * 0.01 * k * PPU - fr.w / 2), Math.round(sy - p.vy * 0.01 * k * PPU - fr.h / 2));
+        }
+        l.globalAlpha = fade; l.drawImage(p.flash > 0.1 ? fr.wn : fr.n, Math.round(sx - fr.w / 2), Math.round(sy - fr.h / 2)); l.globalAlpha = 1;
       }
       else if (p.kind === 'sickle') {   // spins in eighth turns, like the axes
         const sk = SP[p.big ? 'sickleBig' : 'sickle'][0];
@@ -3568,6 +3580,7 @@ function createRenderer(canvas) {
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
           else if (p.kind === 'thorn') light(X(p.x), Y(p.y), p.r * PPU, 0.15);
           else if (p.kind === 'sickle') light(X(p.x), Y(p.y), p.big ? 22 : 14, 0.6);
+          else if (p.kind === 'disc') light(X(p.x), Y(p.y), p.pearl ? 20 : 15, (p.flash > 0 ? 0.8 : 0.55) * Math.min(1, p.life / DISC.fade));
           else if (p.kind === 'stone' && p.lucky) light(X(p.x), Y(p.y), 12, 0.5);
           else if (p.kind === 'crack') light(X(p.x), Y(p.y) + 4, 18, 0.7);
           else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
@@ -3862,6 +3875,18 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+      } else if (f.type === 'discglint') {   // Зеркальный диск glances off an edge of the view: a four-pointed star flashes there,
+        // its long arms along the edge it struck, and a couple of sparks fly off it
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), long = 4 + Math.round(7 * Math.sqrt(k)), short = 2 + Math.round(2 * Math.sqrt(k));
+        const C = f.pearl ? ['#ffffff', '#ffd6ec', '#d6f4ff'] : ['#ffffff', '#ffe08a', '#fff1c4'], ax = f.side === 1 ? short : long, ay = f.side === 1 ? long : short;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 9 + 4 * k, f.pearl ? 'rgba(255,210,245,A)' : 'rgba(255,230,170,A)', 0.8 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k;
+        l.fillStyle = C[1]; l.fillRect(cx - ax, cy, ax * 2 + 1, 1); l.fillRect(cx, cy - ay, 1, ay * 2 + 1);
+        l.fillStyle = C[0]; l.fillRect(cx - Math.ceil(ax / 2), cy, ax + 1, 1); l.fillRect(cx, cy - Math.ceil(ay / 2), 1, ay + 1); l.fillRect(cx - 1, cy - 1, 3, 3);
+        l.fillStyle = C[2]; for (const q of [-1, 1]) l.fillRect(cx + q * (2 + Math.round(4 * k)), cy + q * (2 + Math.round(4 * k)), 1, 1);
+        l.globalAlpha = 1;
       } else if (f.type === 'glance') {   // Перламутровая раковина: a shot glances off the hero: a pearly shell-shaped flash opening
         // towards where it flies back, and a few rainbow glints
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = 5 + 6 * Math.sqrt(k), PEARL = ['#ffd6ec', '#d6f4ff', '#fff1c4', '#ffffff'];

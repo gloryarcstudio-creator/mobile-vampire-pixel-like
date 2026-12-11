@@ -509,6 +509,21 @@ const WEAPONS = {
       { text: '+5 урона, пьёт чаще', mod: { dmg: 5, tick: -0.1 } },
     ],
   },
+  // Зеркальный диск: a polished disc flung at the nearest foe (fanned out when there are several). It glances off the
+  // edges of the view and cuts whatever it passes, each foe at most every 0.4 s; every glance speeds it up (DISC in
+  // core.js) and after `life` s it fades. Size × area, life × duration
+  disc: {
+    name: 'Зеркальный диск', icon: 'iDisc', kind: 'disc', max: 6,
+    desc: 'Блестящий диск летит к врагу и отскакивает от краёв экрана, рассекая всех на пути. С каждым отскоком летит быстрее.',
+    base: { dmg: 10, cd: 3.5, count: 1, speed: 150, life: 4, size: 1 },
+    levels: [
+      { text: '+1 диск', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Летает дольше', mod: { life: 1.5 } },
+      { text: '+1 диск', mod: { count: 1 } },
+      { text: '+7 урона, диски крупнее', mod: { dmg: 7, size: 0.3 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -622,6 +637,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Ненасытный вьюн', icon: 'iGorge', kind: 'vine', from: 'vine', needs: 'mark', evolved: true, max: 1,
     desc: 'Пять побегов. Чем дольше держат врага, тем сильнее пьют, а с павшего сразу перекидываются на соседа.',
     base: { dmg: 16, tick: 0.35, count: 5, range: 105, snap: 135, sip: 0.4, cap: 3, grow: 0.15, rest: 0.4, ramp: 0.12, rampMax: 2.5, jump: 1 },
+  },
+  // `mirror`: a foe's shot the disc flies through is turned back as a pearl at the nearest foe, with the disc's own damage
+  pearlmirror: {
+    name: 'Перламутровое зерцало', icon: 'iPearlDisc', kind: 'disc', from: 'disc', needs: 'shell', evolved: true, max: 1,
+    desc: 'Четыре перламутровых диска летают дольше, а выстрелы врагов, сквозь которые пролетают, отбивают назад жемчужинами.',
+    base: { dmg: 30, cd: 3, count: 4, speed: 165, life: 6.5, size: 1.4, mirror: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

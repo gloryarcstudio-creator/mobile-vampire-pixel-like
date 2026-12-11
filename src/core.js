@@ -71,6 +71,7 @@ function createGame(seed, opts = {}) {
     lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,   // Ветродуй: when one last blew, blasts, blasts that caught the hero, how far they pushed him, when last
     flailHits: 0,                      // Цепной кистень: blows its balls struck
     vineLatches: 0, vineSips: 0, vineHealed: 0,   // Жадная лоза: foes its shoots caught, sips they drank, health they gave back
+    discThrows: 0, discGlances: 0, discPearls: 0,   // Зеркальный диск: discs flung, glances off the edges of the view, shots its evolution turned back
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     full: CONFIG.hunger.max, starveT: 0, starved: 0, starveDmg: 0, fed: 0,   // «Голодный край»: fullness, the next bite of hunger, seconds and health lost starving, fullness eaten
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -3005,15 +3006,22 @@ function nearestEnemies(s, n) {
 // Перламутровая раковина: the shot that would wound the hero glances off (with the shell's chance) and flies straight
 // back at whoever shot it (the foe nearest to where it was shot from), or back the way it came; no wound. Returns whether it did
 function shellTurn(s, z) {
-  const S = CONFIG.hero.shell, lv = s.stats.shell, h = s.hero;
+  const S = CONFIG.hero.shell, lv = s.stats.shell;
   if (s.rng() >= S.chance + S.chancePer * lv) return false;
-  z.dead = true; s.shellTurned++;
+  s.shellTurned++;
+  pearlBack(s, z, (S.dmg + S.dmgPer * lv) * s.stats.might);
+  return true;
+}
+// a foe's shot turned back as a pearl: straight at the nearest foe to where it came from (no homing: it went to the
+// nearest foe to the hero, a slime, rather than the shooter), else back the way it came. `src`: the weapon credited
+function pearlBack(s, z, dmg, src) {
+  const S = CONFIG.hero.shell;
+  z.dead = true;
   const t = nearestTo(s, z.x - z.vx * z.t, z.y - z.vy * z.t, S.seek), a = t ? Math.atan2(t.y - z.y, t.x - z.x) : Math.atan2(-z.vy, -z.vx);
-  s.projectiles.push({ kind: 'gale', pearl: true, x: z.x, y: z.y, vx: Math.cos(a) * S.speed, vy: Math.sin(a) * S.speed, dmg: (S.dmg + S.dmgPer * lv) * s.stats.might,
-    pierce: 1, r: 3, life: 1.2, hit: new Set(), kb: 40 });
+  s.projectiles.push({ kind: 'gale', pearl: true, x: z.x, y: z.y, vx: Math.cos(a) * S.speed, vy: Math.sin(a) * S.speed, dmg,
+    pierce: 1, r: 3, life: 1.2, hit: new Set(), kb: 40, ...(src ? { src } : {}) });
   addFx(s, { type: 'glance', x: z.x, y: z.y, a, t: 0, life: 0.35 });
   s.events.push('glance');
-  return true;
 }
 // Ветряной оберег: a foe's shot in flight (a plain one: arrows, fire, quills, orbs; not a ground patch or a rolling snowball)
 const flyingShot = z => !z.dead && !z.kind && (z.vx || z.vy);
@@ -3445,6 +3453,23 @@ function weaponSystem(s, dt) {
         s.events.push('sickle');
         break;
       }
+      case 'disc': {   // Зеркальный диск: flung at the nearest foe (or ahead), fanned out when there are several
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const t = nearestEnemies(s, 1)[0];
+        if (!t) { w.cd = 0.1; break; }
+        w.cd = ws.cd * st.cd;
+        const base = Math.atan2(t.y - h.y, t.x - h.x), life = ws.life * st.dur;
+        for (let i = 0; i < ws.count; i++) {
+          const a = base + (i - (ws.count - 1) / 2) * DISC.fan;
+          s.projectiles.push({ kind: 'disc', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, sp0: ws.speed,
+            dmg: ws.dmg, pierce: 1e9, r: DISC.r * ws.size * st.area, life, maxLife: life, rot: 0, spin: 14 * (i % 2 ? -1 : 1), hitT: new Map(), kb: 30,
+            glances: 0, flash: 0, mirror: ws.mirror || 0, pearl: !!ws.mirror, big: ws.size > 1.2 });
+          s.discThrows++;
+        }
+        s.events.push('disc');
+        break;
+      }
       case 'hammer': {   // Боевой молот: raised for HAMMER.windup s, then brought down in front (and behind with count 2)
         w.cd -= dt;
         if (w.swing) {
@@ -3874,6 +3899,33 @@ function idolStep(s, p, dt) {
   s.events.push('idolshot');
 }
 
+// Зеркальный диск: `r` its reach at size 1; it glances off a frame `edge` inside the view (`top` under the bar at the top
+// of the screen), each glance speeding it up by `ramp` of its first speed (up to `rampMax` times); several are fanned
+// `fan` apart; the last `fade` s it dims away (the look only). «Перламутровое зерцало» catches shots within r + `catch`
+const DISC = { r: 6, edge: 8, top: 22, ramp: 0.12, rampMax: 1.6, fan: 0.5, fade: 0.3, catch: 3 };
+function discStep(s, p, dt) {
+  const h = s.hero, hw = s.view.w / 2 - DISC.edge, top = s.view.h / 2 - DISC.top, bot = s.view.h / 2 - DISC.edge;
+  p.x += p.vx * dt; p.y += p.vy * dt;
+  if (p.flash > 0) p.flash -= dt;
+  let side = 0;   // a glance only when it is going out through the frame: a hero running at it pushes the frame over it
+  if (p.x > h.x + hw && p.vx > 0) { p.vx = -p.vx; side = 1; }
+  else if (p.x < h.x - hw && p.vx < 0) { p.vx = -p.vx; side = 1; }
+  if (p.y > h.y + bot && p.vy > 0) { p.vy = -p.vy; side = 2; }
+  else if (p.y < h.y - top && p.vy < 0) { p.vy = -p.vy; side = 2; }
+  if (side) {
+    p.glances++; s.discGlances++; p.flash = 0.15;
+    const sp = Math.hypot(p.vx, p.vy), want = Math.min(p.sp0 * DISC.rampMax, sp + p.sp0 * DISC.ramp);
+    p.vx *= want / sp; p.vy *= want / sp;
+    addFx(s, { type: 'discglint', x: p.x, y: p.y, side, pearl: p.pearl, t: 0, life: 0.3 });
+    s.events.push('discglance');
+  }
+  if (p.mirror) for (const z of s.hazards) {   // Перламутровое зерцало: a shot it flies through goes back as a pearl
+    if (!flyingShot(z) || Math.abs(z.x - p.x) > p.r + DISC.catch + z.r || Math.abs(z.y - p.y) > p.r + DISC.catch + z.r) continue;
+    if (Math.hypot(z.x - p.x, z.y - p.y) > p.r + DISC.catch + z.r) continue;
+    pearlBack(s, z, p.dmg, p.src); s.discPearls++;
+  }
+}
+
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
@@ -3888,6 +3940,8 @@ function projectileSystem(s, dt) {
       const k = p.age / p.maxLife, R = p.range * Math.sin(Math.PI * Math.min(1, k)), a = p.a0 + p.age * 4.2;
       const nx = h.x + Math.cos(a) * R, ny = h.y + Math.sin(a) * R * 0.85;
       p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; p.x = nx; p.y = ny;
+    } else if (p.kind === 'disc') {
+      discStep(s, p, dt);
     } else if (p.kind === 'sickle') {
       // boomerang: slows down on the way out, turns, then homes back into the hero's hand
       const dx = h.x - p.x, dy = h.y - 3 - p.y, d = Math.hypot(dx, dy) || 1;
@@ -3945,7 +3999,7 @@ function projectileSystem(s, dt) {
       if (p.pierce <= 0) return false;
     });
     if (p.pierce <= 0) p.life = 0;
-    if (p.kind !== 'whirl' && p.kind !== 'thorn' && p.kind !== 'sickle' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
+    if (p.kind !== 'whirl' && p.kind !== 'thorn' && p.kind !== 'sickle' && p.kind !== 'disc' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
   }
   s.projectiles = s.projectiles.filter(p => p.life > 0);
 }
@@ -4895,7 +4949,7 @@ function loadRun(json) {
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
   s.boulders = s.boulders || 0; s.boulderHits = s.boulderHits || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.discThrows = s.discThrows || 0; s.discGlances = s.discGlances || 0; s.discPearls = s.discPearls || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];

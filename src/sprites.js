@@ -1959,6 +1959,29 @@ const ICON_MAKERS = {
   iMedal1: p => medal(p, BRONZE, R.green),
   iMedal2: p => medal(p, R.steel.slice(0, 4), R.blue),
   iMedal3: p => medal(p, R.gold, R.red, true),
+  iDisc: p => {   // Зеркальный диск: a silver disc in a brass rim, a glint across it, and a dotted path that glanced off a wall on the left
+    PF.line(p, 0, 3, 0, 15, '#8d97b6');
+    for (const [x, y] of [[4, 15], [2, 13], [1, 11], [2, 9], [3, 7.5]]) PF.px(p, x, y, '#dfe8f6');
+    const c = 9.5, R = 6;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - c, dy = y + 0.5 - 6.5, d = Math.hypot(dx, dy), lit = -(dx + dy) / (d || 1) / Math.SQRT2;
+      if (d > R) continue;
+      if (d > R - 1.3) PF.px(p, x, y, ['#7a4c18', '#c4903a', '#ffe08a'][lit > 0.35 ? 2 : lit > -0.35 ? 1 : 0]);
+      else PF.px(p, x, y, ['#6f7b9c', '#aab6d0', '#dfe8f6'][lit * d / R > 0.25 ? 2 : lit * d / R > -0.3 ? 1 : 0]);
+    }
+    for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 6 - t, Math.abs(t) < 2 ? '#ffffff' : '#dfe8f6');
+    PF.px(p, 9, 6, '#ffd56a'); },
+  iPearlDisc: p => {   // Перламутровое зерцало: a pearly disc with a rainbow sheen, a pearl flying off it and a broken arrow it turned
+    const PE = ['#ffd6ec', '#d6f4ff', '#fff1c4', '#e8dcf0'], c = 9, R = 6.4;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - c, dy = y + 0.5 - 9, d = Math.hypot(dx, dy), lit = -(dx + dy) / (d || 1) / Math.SQRT2;
+      if (d > R) continue;
+      if (d > R - 1.3) PF.px(p, x, y, ['#7a6496', '#c8b0dc', '#fff6fc'][lit > 0.35 ? 2 : lit > -0.35 ? 1 : 0]);
+      else PF.px(p, x, y, PE[Math.floor((dx * 0.6 + dy * 0.4 + d * 0.5 + 40) / 1.6) % 4]);
+    }
+    for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 9 - t, Math.abs(t) < 2 ? '#ffffff' : '#fff6fc');
+    PF.line(p, 1, 1, 4, 4, '#8a6a3a'); PF.px(p, 1, 3, '#d8d0c0'); PF.px(p, 3, 1, '#d8d0c0');   // the arrow it turned, snapped
+    PF.ellipse(p, 1.5, 7, 1.4, 1.4, ['#b8a8d0', '#e8dcf0', '#ffffff'], { rim: false }); PF.px(p, 3, 6, '#ffd6ec'); PF.px(p, 4, 5, '#d6f4ff'); },
   iShell: p => {   // Перламутровая раковина: a scallop fanned out from its hinge, pearly ribs with a rainbow sheen, a pearl by it
     const PE = ['#3a2a4a', '#6e5488', '#b49ac6', '#e2cfea', '#fff6fc'], hx = 7.5, hy = 14;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
@@ -4073,6 +4096,32 @@ function mkSickleBig() {
   return PF.outline(p, { color: '#120a26' });
 }
 
+// Зеркальный диск: a polished silver disc in a brass rim with a little brass boss, lit from the upper left; the glint across
+// its face turns an eighth each frame (it is drawn by its spin, not rotated, so the pixels stay square). `kind`: 'disc',
+// 'discBig' (крупнее, the last level) or 'discPearl' (Перламутровое зерцало: a pearly rim, a face washed with rainbow sheen)
+const DISC_LOOK = {
+  disc:      { n: 11, rim: ['#7a4c18', '#c4903a', '#ffe08a'], face: ['#6f7b9c', '#aab6d0', '#dfe8f6'], boss: '#ffd56a', line: '#1c2448' },
+  discBig:   { n: 13, rim: ['#7a4c18', '#c4903a', '#ffe08a'], face: ['#6f7b9c', '#aab6d0', '#dfe8f6'], boss: '#ffd56a', line: '#1c2448' },
+  discPearl: { n: 15, rim: ['#7a6496', '#c8b0dc', '#fff6fc'], face: ['#ffd6ec', '#d6f4ff', '#fff1c4', '#e8dcf0'], boss: '#ffffff', line: '#3a2a4a', sheen: true },
+};
+function mkDisc(kind, f) {
+  const L = DISC_LOOK[kind], N = L.n, c = N / 2, R = N / 2 - 0.6, p = PF.create(N, N), ga = f * Math.PI / 4;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy);
+    if (d > R) continue;
+    const lit = -(dx + dy) / (d || 1) / Math.SQRT2;   // 1 toward the upper left
+    if (d > R - 1.3) { PF.px(p, x, y, L.rim[lit > 0.35 ? 2 : lit > -0.35 ? 1 : 0]); continue; }
+    if (L.sheen) { PF.px(p, x, y, L.face[Math.floor((dx * 0.6 + dy * 0.4 + d * 0.5 + 40) / 1.6) % 4]); continue; }
+    const k = lit * d / R + ((x + y) % 2 ? 0.08 : -0.08);   // a soft dither between the three shades
+    PF.px(p, x, y, L.face[k > 0.25 ? 2 : k > -0.3 ? 1 : 0]);
+  }
+  const gx = Math.cos(ga), gy = Math.sin(ga), G = R - 2;   // the glint across the face through the boss
+  for (let t = -G; t <= G; t += 0.5) PF.px(p, Math.floor(c + gx * t), Math.floor(c + gy * t), Math.abs(t) < G * 0.55 ? '#ffffff' : (L.sheen ? '#fff6fc' : L.face[2]));
+  PF.px(p, Math.floor(c), Math.floor(c), L.boss);
+  if (N > 11) for (const [x, y] of [[-1, 0], [0, -1]]) PF.px(p, Math.floor(c) + x, Math.floor(c) + y, L.boss);
+  return PF.outline(p, { color: L.line });
+}
+
 // Громовой свиток: a sealed scroll with a lightning rune
 function mkScroll() {
   const p = PF.create(15, 12);
@@ -4375,6 +4424,9 @@ const SPRITES = {
   scroll:   { n: 1, make: mkScroll },
   sickle:   { n: 1, make: mkSickle },
   sickleBig:{ n: 1, make: mkSickleBig },
+  disc:     { n: 4, make: f => mkDisc('disc', f) },
+  discBig:  { n: 4, make: f => mkDisc('discBig', f) },
+  discPearl:{ n: 4, make: f => mkDisc('discPearl', f) },
   freeze:   { n: 1, make: mkFreeze },
   drum:     { n: 1, make: mkDrum },
   flies:    { n: 2, make: mkFlies },

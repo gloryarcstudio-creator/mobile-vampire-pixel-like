@@ -1209,6 +1209,21 @@ const WEAPONS = {
       { text: '+5 урона, пьёт чаще', mod: { dmg: 5, tick: -0.1 } },
     ],
   },
+  // Зеркальный диск: a polished disc flung at the nearest foe (fanned out when there are several). It glances off the
+  // edges of the view and cuts whatever it passes, each foe at most every 0.4 s; every glance speeds it up (DISC in
+  // core.js) and after `life` s it fades. Size × area, life × duration
+  disc: {
+    name: 'Зеркальный диск', icon: 'iDisc', kind: 'disc', max: 6,
+    desc: 'Блестящий диск летит к врагу и отскакивает от краёв экрана, рассекая всех на пути. С каждым отскоком летит быстрее.',
+    base: { dmg: 10, cd: 3.5, count: 1, speed: 150, life: 4, size: 1 },
+    levels: [
+      { text: '+1 диск', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Летает дольше', mod: { life: 1.5 } },
+      { text: '+1 диск', mod: { count: 1 } },
+      { text: '+7 урона, диски крупнее', mod: { dmg: 7, size: 0.3 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1322,6 +1337,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Ненасытный вьюн', icon: 'iGorge', kind: 'vine', from: 'vine', needs: 'mark', evolved: true, max: 1,
     desc: 'Пять побегов. Чем дольше держат врага, тем сильнее пьют, а с павшего сразу перекидываются на соседа.',
     base: { dmg: 16, tick: 0.35, count: 5, range: 105, snap: 135, sip: 0.4, cap: 3, grow: 0.15, rest: 0.4, ramp: 0.12, rampMax: 2.5, jump: 1 },
+  },
+  // `mirror`: a foe's shot the disc flies through is turned back as a pearl at the nearest foe, with the disc's own damage
+  pearlmirror: {
+    name: 'Перламутровое зерцало', icon: 'iPearlDisc', kind: 'disc', from: 'disc', needs: 'shell', evolved: true, max: 1,
+    desc: 'Четыре перламутровых диска летают дольше, а выстрелы врагов, сквозь которые пролетают, отбивают назад жемчужинами.',
+    base: { dmg: 30, cd: 3, count: 4, speed: 165, life: 6.5, size: 1.4, mirror: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -4113,6 +4134,29 @@ const ICON_MAKERS = {
   iMedal1: p => medal(p, BRONZE, R.green),
   iMedal2: p => medal(p, R.steel.slice(0, 4), R.blue),
   iMedal3: p => medal(p, R.gold, R.red, true),
+  iDisc: p => {   // Зеркальный диск: a silver disc in a brass rim, a glint across it, and a dotted path that glanced off a wall on the left
+    PF.line(p, 0, 3, 0, 15, '#8d97b6');
+    for (const [x, y] of [[4, 15], [2, 13], [1, 11], [2, 9], [3, 7.5]]) PF.px(p, x, y, '#dfe8f6');
+    const c = 9.5, R = 6;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - c, dy = y + 0.5 - 6.5, d = Math.hypot(dx, dy), lit = -(dx + dy) / (d || 1) / Math.SQRT2;
+      if (d > R) continue;
+      if (d > R - 1.3) PF.px(p, x, y, ['#7a4c18', '#c4903a', '#ffe08a'][lit > 0.35 ? 2 : lit > -0.35 ? 1 : 0]);
+      else PF.px(p, x, y, ['#6f7b9c', '#aab6d0', '#dfe8f6'][lit * d / R > 0.25 ? 2 : lit * d / R > -0.3 ? 1 : 0]);
+    }
+    for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 6 - t, Math.abs(t) < 2 ? '#ffffff' : '#dfe8f6');
+    PF.px(p, 9, 6, '#ffd56a'); },
+  iPearlDisc: p => {   // Перламутровое зерцало: a pearly disc with a rainbow sheen, a pearl flying off it and a broken arrow it turned
+    const PE = ['#ffd6ec', '#d6f4ff', '#fff1c4', '#e8dcf0'], c = 9, R = 6.4;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - c, dy = y + 0.5 - 9, d = Math.hypot(dx, dy), lit = -(dx + dy) / (d || 1) / Math.SQRT2;
+      if (d > R) continue;
+      if (d > R - 1.3) PF.px(p, x, y, ['#7a6496', '#c8b0dc', '#fff6fc'][lit > 0.35 ? 2 : lit > -0.35 ? 1 : 0]);
+      else PF.px(p, x, y, PE[Math.floor((dx * 0.6 + dy * 0.4 + d * 0.5 + 40) / 1.6) % 4]);
+    }
+    for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 9 - t, Math.abs(t) < 2 ? '#ffffff' : '#fff6fc');
+    PF.line(p, 1, 1, 4, 4, '#8a6a3a'); PF.px(p, 1, 3, '#d8d0c0'); PF.px(p, 3, 1, '#d8d0c0');   // the arrow it turned, snapped
+    PF.ellipse(p, 1.5, 7, 1.4, 1.4, ['#b8a8d0', '#e8dcf0', '#ffffff'], { rim: false }); PF.px(p, 3, 6, '#ffd6ec'); PF.px(p, 4, 5, '#d6f4ff'); },
   iShell: p => {   // Перламутровая раковина: a scallop fanned out from its hinge, pearly ribs with a rainbow sheen, a pearl by it
     const PE = ['#3a2a4a', '#6e5488', '#b49ac6', '#e2cfea', '#fff6fc'], hx = 7.5, hy = 14;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
@@ -6227,6 +6271,32 @@ function mkSickleBig() {
   return PF.outline(p, { color: '#120a26' });
 }
 
+// Зеркальный диск: a polished silver disc in a brass rim with a little brass boss, lit from the upper left; the glint across
+// its face turns an eighth each frame (it is drawn by its spin, not rotated, so the pixels stay square). `kind`: 'disc',
+// 'discBig' (крупнее, the last level) or 'discPearl' (Перламутровое зерцало: a pearly rim, a face washed with rainbow sheen)
+const DISC_LOOK = {
+  disc:      { n: 11, rim: ['#7a4c18', '#c4903a', '#ffe08a'], face: ['#6f7b9c', '#aab6d0', '#dfe8f6'], boss: '#ffd56a', line: '#1c2448' },
+  discBig:   { n: 13, rim: ['#7a4c18', '#c4903a', '#ffe08a'], face: ['#6f7b9c', '#aab6d0', '#dfe8f6'], boss: '#ffd56a', line: '#1c2448' },
+  discPearl: { n: 15, rim: ['#7a6496', '#c8b0dc', '#fff6fc'], face: ['#ffd6ec', '#d6f4ff', '#fff1c4', '#e8dcf0'], boss: '#ffffff', line: '#3a2a4a', sheen: true },
+};
+function mkDisc(kind, f) {
+  const L = DISC_LOOK[kind], N = L.n, c = N / 2, R = N / 2 - 0.6, p = PF.create(N, N), ga = f * Math.PI / 4;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy);
+    if (d > R) continue;
+    const lit = -(dx + dy) / (d || 1) / Math.SQRT2;   // 1 toward the upper left
+    if (d > R - 1.3) { PF.px(p, x, y, L.rim[lit > 0.35 ? 2 : lit > -0.35 ? 1 : 0]); continue; }
+    if (L.sheen) { PF.px(p, x, y, L.face[Math.floor((dx * 0.6 + dy * 0.4 + d * 0.5 + 40) / 1.6) % 4]); continue; }
+    const k = lit * d / R + ((x + y) % 2 ? 0.08 : -0.08);   // a soft dither between the three shades
+    PF.px(p, x, y, L.face[k > 0.25 ? 2 : k > -0.3 ? 1 : 0]);
+  }
+  const gx = Math.cos(ga), gy = Math.sin(ga), G = R - 2;   // the glint across the face through the boss
+  for (let t = -G; t <= G; t += 0.5) PF.px(p, Math.floor(c + gx * t), Math.floor(c + gy * t), Math.abs(t) < G * 0.55 ? '#ffffff' : (L.sheen ? '#fff6fc' : L.face[2]));
+  PF.px(p, Math.floor(c), Math.floor(c), L.boss);
+  if (N > 11) for (const [x, y] of [[-1, 0], [0, -1]]) PF.px(p, Math.floor(c) + x, Math.floor(c) + y, L.boss);
+  return PF.outline(p, { color: L.line });
+}
+
 // Громовой свиток: a sealed scroll with a lightning rune
 function mkScroll() {
   const p = PF.create(15, 12);
@@ -6529,6 +6599,9 @@ const SPRITES = {
   scroll:   { n: 1, make: mkScroll },
   sickle:   { n: 1, make: mkSickle },
   sickleBig:{ n: 1, make: mkSickleBig },
+  disc:     { n: 4, make: f => mkDisc('disc', f) },
+  discBig:  { n: 4, make: f => mkDisc('discBig', f) },
+  discPearl:{ n: 4, make: f => mkDisc('discPearl', f) },
   freeze:   { n: 1, make: mkFreeze },
   drum:     { n: 1, make: mkDrum },
   flies:    { n: 2, make: mkFlies },
@@ -6735,6 +6808,7 @@ function createGame(seed, opts = {}) {
     lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,   // Ветродуй: when one last blew, blasts, blasts that caught the hero, how far they pushed him, when last
     flailHits: 0,                      // Цепной кистень: blows its balls struck
     vineLatches: 0, vineSips: 0, vineHealed: 0,   // Жадная лоза: foes its shoots caught, sips they drank, health they gave back
+    discThrows: 0, discGlances: 0, discPearls: 0,   // Зеркальный диск: discs flung, glances off the edges of the view, shots its evolution turned back
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     full: CONFIG.hunger.max, starveT: 0, starved: 0, starveDmg: 0, fed: 0,   // «Голодный край»: fullness, the next bite of hunger, seconds and health lost starving, fullness eaten
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -9669,15 +9743,22 @@ function nearestEnemies(s, n) {
 // Перламутровая раковина: the shot that would wound the hero glances off (with the shell's chance) and flies straight
 // back at whoever shot it (the foe nearest to where it was shot from), or back the way it came; no wound. Returns whether it did
 function shellTurn(s, z) {
-  const S = CONFIG.hero.shell, lv = s.stats.shell, h = s.hero;
+  const S = CONFIG.hero.shell, lv = s.stats.shell;
   if (s.rng() >= S.chance + S.chancePer * lv) return false;
-  z.dead = true; s.shellTurned++;
+  s.shellTurned++;
+  pearlBack(s, z, (S.dmg + S.dmgPer * lv) * s.stats.might);
+  return true;
+}
+// a foe's shot turned back as a pearl: straight at the nearest foe to where it came from (no homing: it went to the
+// nearest foe to the hero, a slime, rather than the shooter), else back the way it came. `src`: the weapon credited
+function pearlBack(s, z, dmg, src) {
+  const S = CONFIG.hero.shell;
+  z.dead = true;
   const t = nearestTo(s, z.x - z.vx * z.t, z.y - z.vy * z.t, S.seek), a = t ? Math.atan2(t.y - z.y, t.x - z.x) : Math.atan2(-z.vy, -z.vx);
-  s.projectiles.push({ kind: 'gale', pearl: true, x: z.x, y: z.y, vx: Math.cos(a) * S.speed, vy: Math.sin(a) * S.speed, dmg: (S.dmg + S.dmgPer * lv) * s.stats.might,
-    pierce: 1, r: 3, life: 1.2, hit: new Set(), kb: 40 });
+  s.projectiles.push({ kind: 'gale', pearl: true, x: z.x, y: z.y, vx: Math.cos(a) * S.speed, vy: Math.sin(a) * S.speed, dmg,
+    pierce: 1, r: 3, life: 1.2, hit: new Set(), kb: 40, ...(src ? { src } : {}) });
   addFx(s, { type: 'glance', x: z.x, y: z.y, a, t: 0, life: 0.35 });
   s.events.push('glance');
-  return true;
 }
 // Ветряной оберег: a foe's shot in flight (a plain one: arrows, fire, quills, orbs; not a ground patch or a rolling snowball)
 const flyingShot = z => !z.dead && !z.kind && (z.vx || z.vy);
@@ -10109,6 +10190,23 @@ function weaponSystem(s, dt) {
         s.events.push('sickle');
         break;
       }
+      case 'disc': {   // Зеркальный диск: flung at the nearest foe (or ahead), fanned out when there are several
+        w.cd -= dt;
+        if (w.cd > 0) break;
+        const t = nearestEnemies(s, 1)[0];
+        if (!t) { w.cd = 0.1; break; }
+        w.cd = ws.cd * st.cd;
+        const base = Math.atan2(t.y - h.y, t.x - h.x), life = ws.life * st.dur;
+        for (let i = 0; i < ws.count; i++) {
+          const a = base + (i - (ws.count - 1) / 2) * DISC.fan;
+          s.projectiles.push({ kind: 'disc', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, sp0: ws.speed,
+            dmg: ws.dmg, pierce: 1e9, r: DISC.r * ws.size * st.area, life, maxLife: life, rot: 0, spin: 14 * (i % 2 ? -1 : 1), hitT: new Map(), kb: 30,
+            glances: 0, flash: 0, mirror: ws.mirror || 0, pearl: !!ws.mirror, big: ws.size > 1.2 });
+          s.discThrows++;
+        }
+        s.events.push('disc');
+        break;
+      }
       case 'hammer': {   // Боевой молот: raised for HAMMER.windup s, then brought down in front (and behind with count 2)
         w.cd -= dt;
         if (w.swing) {
@@ -10538,6 +10636,33 @@ function idolStep(s, p, dt) {
   s.events.push('idolshot');
 }
 
+// Зеркальный диск: `r` its reach at size 1; it glances off a frame `edge` inside the view (`top` under the bar at the top
+// of the screen), each glance speeding it up by `ramp` of its first speed (up to `rampMax` times); several are fanned
+// `fan` apart; the last `fade` s it dims away (the look only). «Перламутровое зерцало» catches shots within r + `catch`
+const DISC = { r: 6, edge: 8, top: 22, ramp: 0.12, rampMax: 1.6, fan: 0.5, fade: 0.3, catch: 3 };
+function discStep(s, p, dt) {
+  const h = s.hero, hw = s.view.w / 2 - DISC.edge, top = s.view.h / 2 - DISC.top, bot = s.view.h / 2 - DISC.edge;
+  p.x += p.vx * dt; p.y += p.vy * dt;
+  if (p.flash > 0) p.flash -= dt;
+  let side = 0;   // a glance only when it is going out through the frame: a hero running at it pushes the frame over it
+  if (p.x > h.x + hw && p.vx > 0) { p.vx = -p.vx; side = 1; }
+  else if (p.x < h.x - hw && p.vx < 0) { p.vx = -p.vx; side = 1; }
+  if (p.y > h.y + bot && p.vy > 0) { p.vy = -p.vy; side = 2; }
+  else if (p.y < h.y - top && p.vy < 0) { p.vy = -p.vy; side = 2; }
+  if (side) {
+    p.glances++; s.discGlances++; p.flash = 0.15;
+    const sp = Math.hypot(p.vx, p.vy), want = Math.min(p.sp0 * DISC.rampMax, sp + p.sp0 * DISC.ramp);
+    p.vx *= want / sp; p.vy *= want / sp;
+    addFx(s, { type: 'discglint', x: p.x, y: p.y, side, pearl: p.pearl, t: 0, life: 0.3 });
+    s.events.push('discglance');
+  }
+  if (p.mirror) for (const z of s.hazards) {   // Перламутровое зерцало: a shot it flies through goes back as a pearl
+    if (!flyingShot(z) || Math.abs(z.x - p.x) > p.r + DISC.catch + z.r || Math.abs(z.y - p.y) > p.r + DISC.catch + z.r) continue;
+    if (Math.hypot(z.x - p.x, z.y - p.y) > p.r + DISC.catch + z.r) continue;
+    pearlBack(s, z, p.dmg, p.src); s.discPearls++;
+  }
+}
+
 function projectileSystem(s, dt) {
   const h = s.hero;
   for (const p of s.projectiles) {
@@ -10552,6 +10677,8 @@ function projectileSystem(s, dt) {
       const k = p.age / p.maxLife, R = p.range * Math.sin(Math.PI * Math.min(1, k)), a = p.a0 + p.age * 4.2;
       const nx = h.x + Math.cos(a) * R, ny = h.y + Math.sin(a) * R * 0.85;
       p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; p.x = nx; p.y = ny;
+    } else if (p.kind === 'disc') {
+      discStep(s, p, dt);
     } else if (p.kind === 'sickle') {
       // boomerang: slows down on the way out, turns, then homes back into the hero's hand
       const dx = h.x - p.x, dy = h.y - 3 - p.y, d = Math.hypot(dx, dy) || 1;
@@ -10609,7 +10736,7 @@ function projectileSystem(s, dt) {
       if (p.pierce <= 0) return false;
     });
     if (p.pierce <= 0) p.life = 0;
-    if (p.kind !== 'whirl' && p.kind !== 'thorn' && p.kind !== 'sickle' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
+    if (p.kind !== 'whirl' && p.kind !== 'thorn' && p.kind !== 'sickle' && p.kind !== 'disc' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
   }
   s.projectiles = s.projectiles.filter(p => p.life > 0);
 }
@@ -11559,7 +11686,7 @@ function loadRun(json) {
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
   s.boulders = s.boulders || 0; s.boulderHits = s.boulderHits || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.discThrows = s.discThrows || 0; s.discGlances = s.discGlances || 0; s.discPearls = s.discPearls || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
@@ -15175,6 +15302,8 @@ function createRenderer(canvas) {
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
     for (const p of s.projectiles) if (p.kind === 'stone' && p.lucky) glow(X(p.x), Y(p.y), 9, 'rgba(150,240,120,A)', 0.45);   // Счастливый камень
+    for (const p of s.projectiles) if (p.kind === 'disc')   // Зеркальный диск: a warm gleam round it, brighter as it glances off an edge
+      glow(X(p.x), Y(p.y), p.pearl ? 14 : p.big ? 12 : 10, p.pearl ? 'rgba(255,215,245,A)' : 'rgba(255,236,190,A)', (0.3 + (p.flash > 0 ? 0.25 : 0)) * Math.min(1, p.life / DISC.fade));
     for (const p of s.projectiles) if (p.kind === 'spear') {   // an ice spear sheds rime behind it: a fading streak and a few glinting flakes
       glow(X(p.x), Y(p.y), p.size > 1.2 ? 12 : 9, 'rgba(140,215,255,A)', 0.45);
       const v = Math.hypot(p.vx, p.vy) || 1, nx = -p.vy / v, ny = p.vx / v, big = p.size > 1.2;
@@ -15255,6 +15384,16 @@ function createRenderer(canvas) {
         for (let k = 1; k <= 3; k++) { l.globalAlpha = 0.5 - k * 0.13; l.fillRect(Math.round(sx - p.vx / v * k * 3) - 1, Math.round(sy - p.vy / v * k * 3) - 1, 2, 2); }
         l.globalAlpha = 1;
         l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - sp.h / 2));
+      }
+      else if (p.kind === 'disc') {   // Зеркальный диск: the glint turns an eighth a frame as it spins, two fading copies behind it,
+        // a white flash as it glances off an edge, and it dims away at the end of its flight
+        const sp = SP[p.pearl ? 'discPearl' : p.big ? 'discBig' : 'disc'], fr = sp[((Math.floor(p.rot / (Math.PI / 4)) % 4) + 4) % 4];
+        const sx = X(p.x), sy = Y(p.y), fade = Math.min(1, p.life / DISC.fade);
+        for (let k = 2; k >= 1; k--) {
+          l.globalAlpha = (k === 1 ? 0.35 : 0.15) * fade;
+          l.drawImage(fr.n, Math.round(sx - p.vx * 0.01 * k * PPU - fr.w / 2), Math.round(sy - p.vy * 0.01 * k * PPU - fr.h / 2));
+        }
+        l.globalAlpha = fade; l.drawImage(p.flash > 0.1 ? fr.wn : fr.n, Math.round(sx - fr.w / 2), Math.round(sy - fr.h / 2)); l.globalAlpha = 1;
       }
       else if (p.kind === 'sickle') {   // spins in eighth turns, like the axes
         const sk = SP[p.big ? 'sickleBig' : 'sickle'][0];
@@ -15381,6 +15520,7 @@ function createRenderer(canvas) {
           else if (p.kind === 'spear') light(X(p.x), Y(p.y), p.size > 1.2 ? 18 : 14, 0.6);
           else if (p.kind === 'thorn') light(X(p.x), Y(p.y), p.r * PPU, 0.15);
           else if (p.kind === 'sickle') light(X(p.x), Y(p.y), p.big ? 22 : 14, 0.6);
+          else if (p.kind === 'disc') light(X(p.x), Y(p.y), p.pearl ? 20 : 15, (p.flash > 0 ? 0.8 : 0.55) * Math.min(1, p.life / DISC.fade));
           else if (p.kind === 'stone' && p.lucky) light(X(p.x), Y(p.y), 12, 0.5);
           else if (p.kind === 'crack') light(X(p.x), Y(p.y) + 4, 18, 0.7);
           else if (p.kind === 'rune') light(X(p.x), Y(p.y), p.gold ? 16 : 12, p.arm <= 0 ? 0.45 : 0.15);
@@ -15675,6 +15815,18 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+      } else if (f.type === 'discglint') {   // Зеркальный диск glances off an edge of the view: a four-pointed star flashes there,
+        // its long arms along the edge it struck, and a couple of sparks fly off it
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), long = 4 + Math.round(7 * Math.sqrt(k)), short = 2 + Math.round(2 * Math.sqrt(k));
+        const C = f.pearl ? ['#ffffff', '#ffd6ec', '#d6f4ff'] : ['#ffffff', '#ffe08a', '#fff1c4'], ax = f.side === 1 ? short : long, ay = f.side === 1 ? long : short;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 9 + 4 * k, f.pearl ? 'rgba(255,210,245,A)' : 'rgba(255,230,170,A)', 0.8 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - k;
+        l.fillStyle = C[1]; l.fillRect(cx - ax, cy, ax * 2 + 1, 1); l.fillRect(cx, cy - ay, 1, ay * 2 + 1);
+        l.fillStyle = C[0]; l.fillRect(cx - Math.ceil(ax / 2), cy, ax + 1, 1); l.fillRect(cx, cy - Math.ceil(ay / 2), 1, ay + 1); l.fillRect(cx - 1, cy - 1, 3, 3);
+        l.fillStyle = C[2]; for (const q of [-1, 1]) l.fillRect(cx + q * (2 + Math.round(4 * k)), cy + q * (2 + Math.round(4 * k)), 1, 1);
+        l.globalAlpha = 1;
       } else if (f.type === 'glance') {   // Перламутровая раковина: a shot glances off the hero: a pearly shell-shaped flash opening
         // towards where it flies back, and a few rainbow glints
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = 5 + 6 * Math.sqrt(k), PEARL = ['#ffd6ec', '#d6f4ff', '#fff1c4', '#ffffff'];
@@ -16987,6 +17139,8 @@ function createAudio() {
     vinelatch:[140, () => { tone(220, 330, 0.09, 'triangle', 0.016); tone(1400, 900, 0.03, 'square', 0.003, 0.02); }],   // Жадная лоза: a shoot whips out and bites in
     vinesip:[260, () => { tone(180, 120, 0.12, 'sine', 0.02); tone(420, 640, 0.06, 'sine', 0.006, 0.05); }],   // a soft gulp as they drink
     vinesnap:[200, () => { tone(900, 300, 0.07, 'sawtooth', 0.006); tone(160, 90, 0.08, 'triangle', 0.012); }],   // a shoot torn loose
+    disc:[180, () => { tone(520, 980, 0.14, 'triangle', 0.012); tone(2600, 3100, 0.1, 'sine', 0.004, 0.02); }],   // Зеркальный диск: flung with a rising whirr and a glassy shimmer
+    discglance:[90, () => { tone(2900, 2500, 0.07, 'sine', 0.008); tone(4400, 4200, 0.05, 'triangle', 0.003, 0.005); tone(700, 520, 0.04, 'square', 0.003); }],   // a bright ting as it glances off an edge
     flailrage:[400, () => { tone(110, 220, 0.3, 'sawtooth', 0.02); [0, 0.05, 0.1].forEach((d, i) => tone(1800 + i * 300, 1500, 0.05, 'square', 0.004, d)); }],   // a wound sets the chain raging: a growl and its links rattle
     wellopen:[400, () => { tone(240, 70, 0.4, 'sine', 0.035); tone(700, 330, 0.3, 'triangle', 0.007, 0.03); tone(1320, 1250, 0.32, 'sine', 0.004, 0.06); }],   // Сумеречный омут: the ground gives way with a low gulp
     wellburst:[250, () => { tone(150, 40, 0.32, 'sine', 0.06); tone(95, 40, 0.2, 'square', 0.018); tone(1500, 700, 0.12, 'triangle', 0.012, 0.02); tone(2100, 1800, 0.2, 'sine', 0.005, 0.04); }],   // and closes with a thump and a glassy crack
@@ -17167,8 +17321,8 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap']);
-  const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
+  const WOBBLE = { discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, gameover: 900, victory: 1000 };
@@ -19212,6 +19366,7 @@ const W_NUM_BY = {
   well: { count: 'Омуты', burst: 'Взрыв', r: 'Омут шириной', cd: 'Открывается раз в', dmg: 'Жало' },
   flail: { count: 'Шары', len: 'Цепь', spin: '' },
   vine: { count: 'Побеги', sip: 'Лечит за глоток', tick: 'Пьёт раз в', snap: '' },
+  disc: { count: 'Диски', life: 'Летает' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»
