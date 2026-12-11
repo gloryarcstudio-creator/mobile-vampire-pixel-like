@@ -3234,6 +3234,12 @@ function createRenderer(canvas) {
         l.fillStyle = '#3a3e4a'; l.fillRect(Math.round(sx + ux * 3), Math.round(sy + uy * 3), 1, 1); l.fillRect(Math.round(sx + ux * 4), Math.round(sy + uy * 4), 1, 1);
         l.fillStyle = '#e8eef8'; for (const q of [-1, 1]) l.fillRect(Math.round(sx - ux * 3 - uy * q), Math.round(sy - uy * 3 + ux * q), 1, 1);
       }
+      else if (p.kind === 'gale' && p.pearl) {   // Перламутровая раковина: the glanced shot flies back, a pearl with a shimmering trail
+        const v = Math.hypot(p.vx, p.vy) || 1, sx = Math.round(X(p.x)), sy = Math.round(Y(p.y)), PEARL = ['#ffd6ec', '#d6f4ff', '#fff1c4'];
+        for (let k = 1; k <= 4; k++) { l.globalAlpha = 0.75 - k * 0.15; l.fillStyle = PEARL[(k + Math.floor(s.t * 12)) % 3]; l.fillRect(Math.round(sx - p.vx / v * k * 2.5), Math.round(sy - p.vy / v * k * 2.5), 2, 2); }
+        l.globalAlpha = 1; l.fillStyle = '#e8dcf0'; l.fillRect(sx - 1, sy - 1, 3, 3); l.fillStyle = '#ffffff'; l.fillRect(sx - 1, sy - 1, 1, 1);
+        l.fillStyle = '#b8a8d0'; l.fillRect(sx + 1, sy + 1, 1, 1);
+      }
       else if (p.kind === 'gale') {   // Око бури: a blown shot thrown back at the foes, a pale gold spark with a streak of wind behind
         const v = Math.hypot(p.vx, p.vy) || 1, sx = Math.round(X(p.x)), sy = Math.round(Y(p.y));
         l.fillStyle = '#cfe6ff';
@@ -3624,6 +3630,19 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+      } else if (f.type === 'glance') {   // Перламутровая раковина: a shot glances off the hero: a pearly shell-shaped flash opening
+        // towards where it flies back, and a few rainbow glints
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = 5 + 6 * Math.sqrt(k), PEARL = ['#ffd6ec', '#d6f4ff', '#fff1c4', '#ffffff'];
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 10 + 6 * k, 'rgba(230,200,255,A)', 0.7 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 7; i++) {   // the ribs of a scallop fanned out away from where it flies, as if it rang off the shell
+          const an = f.a + Math.PI + (i - 3) * 0.32;
+          l.globalAlpha = 1 - k; l.fillStyle = PEARL[i % 4];
+          l.fillRect(Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r), 1, 1);
+          l.fillRect(Math.round(cx + Math.cos(an) * r * 0.6), Math.round(cy + Math.sin(an) * r * 0.6), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'mirageburst') {   // Морок: the double tears apart row by row and the haze bursts out in a lilac ring
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = CONFIG.props.mirage.burst * PPU * (0.25 + 0.75 * Math.sqrt(k));
         if (k < 0.6) hazeDraw(mirageImg(s, f.flip, 4), cx, cy - Math.round(5 * k), s.t, 1, 16 * Math.sqrt(k / 0.6), 0.7 * (1 - k / 0.6));

@@ -15,7 +15,11 @@ const CONFIG = {
           // dmg + dmgPer × level stronger (×1.3 at the first level, ×1.7 at the fifth). Struck down, it heals heal +
           // healPer × level and leaves xp times more crystals; the next mark comes gap s later. A mark that slips off the
           // screen by more than `margin` is dropped
-          mark: { dmg: 0.2, dmgPer: 0.1, heal: 3, healPer: 1, xp: 1, gap: 1.2, margin: 10 } },
+          mark: { dmg: 0.2, dmgPer: 0.1, heal: 3, healPer: 1, xp: 1, gap: 1.2, margin: 10 },
+          // Перламутровая раковина: a foe's shot that would wound the hero glances off with chance + chancePer × level
+          // and flies straight back at `speed` at the foe nearest (within `seek`) to where it was shot from, or back the way it
+          // came: dmg + dmgPer × level (× might)
+          shell: { chance: 0.1, chancePer: 0.1, dmg: 14, dmgPer: 6, speed: 220, seek: 40 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -642,10 +646,13 @@ const PASSIVES = {
   revenge: { name: 'Медальон возмездия', icon: 'iRevenge', max: 5, stat: 'revenge', per: 1, text: 'Каждая рана бьёт в ответ: волна вокруг тебя ранит и отбрасывает врагов' },
   // Знак ловчего: the toughest foe in sight wears the hunter's mark (CONFIG.hero.mark, markSystem in core.js)
   mark:    { name: 'Знак ловчего', icon: 'iMark', max: 5, stat: 'mark', per: 1, text: 'Метит самого крепкого врага на экране: по нему урон +30%. Сражённый, он лечит тебя и даёт вдвое больше опыта' },
+  // Перламутровая раковина: a foe's shot (arrows, hexes, quills, fire; not a thrown clump, a ring or a snowball) that would
+  // wound the hero glances off it now and then and flies back at the foes (CONFIG.hero.shell, hazardSystem → shellTurn)
+  shell:   { name: 'Перламутровая раковина', icon: 'iShell', max: 5, stat: 'shell', per: 1, text: 'Выстрел врага, который ранил бы тебя, иногда отскакивает и летит обратно в стрелка. +10% к шансу за уровень' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).

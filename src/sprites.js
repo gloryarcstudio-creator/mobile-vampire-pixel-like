@@ -1901,6 +1901,22 @@ const ICON_MAKERS = {
   iMedal1: p => medal(p, BRONZE, R.green),
   iMedal2: p => medal(p, R.steel.slice(0, 4), R.blue),
   iMedal3: p => medal(p, R.gold, R.red, true),
+  iShell: p => {   // Перламутровая раковина: a scallop fanned out from its hinge, pearly ribs with a rainbow sheen, a pearl by it
+    const PE = ['#3a2a4a', '#6e5488', '#b49ac6', '#e2cfea', '#fff6fc'], hx = 7.5, hy = 14;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - hx, dy = hy - (y + 0.5), an = Math.atan2(dx, dy), d = Math.hypot(dx, dy);
+      if (Math.abs(an) > 0.98 || d > 11.6 - 0.9 * Math.abs(Math.sin((an + 0.19) * 8.27))) continue;   // a bump between each pair of ribs
+      PF.px(p, x, y, PE[d > 7.5 ? 3 : 2]);
+    }
+    for (const an of [-0.76, -0.38, 0, 0.38, 0.76]) {   // the ribs: a groove, and light along its left side
+      const ux = Math.sin(an), uy = -Math.cos(an);
+      PF.line(p, hx + ux * 2.5, hy + uy * 2.5, hx + ux * 10.6, hy + uy * 10.6, PE[1]);
+      PF.line(p, hx + ux * 4 - 0.9, hy + uy * 4, hx + ux * 9.6 - 0.9, hy + uy * 9.6, PE[4]);
+    }
+    PF.box(p, 4.6, 12.2, 6, 2.8, ['#3a2a4a', '#6e5488', '#b49ac6'], { r: 0.6 });   // the hinge and its little ears
+    for (const [x, y, c] of [[4, 6, '#ffd6ec'], [6, 4, '#d6f4ff'], [9, 4, '#fff1c4']]) PF.px(p, x, y, c);   // a rainbow sheen
+    PF.ellipse(p, 13.2, 13.2, 1.8, 1.8, ['#8a7aa0', '#d8cce8', '#fbf4ff'], { bias: 0.3 });   // a pearl
+    PF.px(p, 12.7, 12.5, '#ffffff'); },
   iRevenge: p => {   // Медальон возмездия: a bronze medallion with a red gem like an angry eye, steel spikes standing out round its rim
     for (let i = 0; i < 8; i++) {   // the spikes, between the compass points so the round face reads first
       const a = (i + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);

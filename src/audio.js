@@ -495,6 +495,8 @@ function createAudio() {
     // Кварцевый звонарь: the fork lifted hums up; struck, it rings out like glass; the ring catching the hero clangs sour,
     // and letting it by through an opening is a soft bright chime
     // Ветродуй: a long rising breath in through pursed lips, then the blast of sand roars out; the grit stings in a rattle
+    // Перламутровая раковина: a shot rings off the shell, a bright glassy ping that bends up as it flies back
+    glance:   [120, () => { tone(2093, 2637, 0.12, 'sine', 0.02); tone(3136, 3520, 0.18, 'triangle', 0.008, 0.02); tone(1200, 1500, 0.05, 'square', 0.008); }],
     blowtell: [500, () => { roar(0.9, 0.045, 0.95); tone(170, 430, 0.85, 'triangle', 0.008); }],
     blow:     [400, () => { roar(1.1, 0.09, 0.08); tone(110, 55, 0.5, 'sine', 0.03); }],
     blowhit:  [250, () => { [0, 0.035, 0.07, 0.1].forEach((d, i) => tone(2600 - i * 250, 1400, 0.04, 'square', 0.011, d)); }],

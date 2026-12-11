@@ -2973,6 +2973,35 @@ const META = {
   check('Медальон возмездия: рана бьёт в ответ волной вокруг героя, ранит и отбрасывает ближних, дальнего не трогает; без медальона ничего',
     revT.lv === 2 && revT.lost.slice(0, 3).every(v => v >= 28 && v <= 71) && revT.lost[3] === 0 && revT.pushed > 1 && revT.rings === 1 && revT.ev && revT.dealt === revT.lost.reduce((a, b) => a + b, 0)
       && revT.r === 48 && revT.text === '32' && revT.plain === 0 && revT.pic === 16 && revT.offered, JSON.stringify(revT));
+  // Перламутровая раковина: at the fifth level a foe's shot that would wound the hero glances off with a 60% chance (no
+  // wound), and flies straight back at the foe that shot it for 14 + 6 a level; when the roll fails it wounds; without the shell it
+  // always wounds (own states; the roll is pinned)
+  const shellT = await game(() => {
+    const S = window.__sr;
+    const run = (lv, roll) => {
+      const g = createGame(6, { map: 'forest' }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.nextElite = 1e9; g.nextSwarm = 1e9; g.herdT = 1e9; g.fairyT = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+      for (let i = 1; i <= lv; i++) S.applyUpgrade(g, { kind: 'passive', id: 'shell', level: i });
+      g.stats.crit = -1;
+      const foe = S.spawnEnemy(g, 'skeleton', h.x + 80, h.y); foe.speed = 0; foe.dmg = 0; foe.hp = foe.maxHp = 1e4;
+      g.rng = () => roll;
+      g.hazards.push({ x: h.x + 74, y: h.y, vx: -150, vy: 0, r: 2, dmg: 9, t: 0, life: 2, dead: false, by: 'shaman' });   // shot by the foe
+      const hp0 = h.hp; let ev = false, pearl = null;
+      for (let i = 0; i < 60; i++) {
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        if (g.events.includes('glance')) ev = true;
+        const pr = g.projectiles.find(p => p.pearl); if (pr && !pearl) pearl = { vx: Math.round(pr.vx), dmg: Math.round(pr.dmg) };
+        g.events.length = 0;
+      }
+      return { lost: Math.round(hp0 - h.hp), turned: g.shellTurned, ev, pearl, foe: Math.round(1e4 - foe.hp), fx: g.fx.some(f => f.type === 'glance') || ev, text: shellText(g.stats) };
+    };
+    const offered = (() => { const g = createGame(6, { map: 'forest' }); return S.getUpgradeChoices(g, 99).some(c => c.id === 'shell'); })();
+    return { glance: run(5, 0.5), miss: run(5, 0.7), plain: run(0, 0.5), offered, pic: S.renderer.sprite('iShell', 0).width };
+  });
+  check('Перламутровая раковина: выстрел отскакивает от героя и бьёт врага, неудачный бросок ранит, без раковины ранит всегда',
+    shellT.glance.lost === 0 && shellT.glance.turned === 1 && shellT.glance.ev && shellT.glance.pearl && shellT.glance.pearl.vx > 150 && shellT.glance.pearl.dmg === 44
+      && shellT.glance.foe === 44 && shellT.glance.text === '60%' && shellT.miss.lost === 9 && shellT.miss.turned === 0 && shellT.miss.foe === 0
+      && shellT.plain.lost === 9 && shellT.plain.turned === 0 && shellT.plain.text === '0' && shellT.offered && shellT.pic === 16, JSON.stringify(shellT));
   // Ледяной щитоносец (pass): shots flying into his face shatter on his slab (no damage) six times, then it bursts and
   // he runs half as fast again; a shot from the side and the holy flame round the hero get through at once (own state)
   const shieldT = await game(() => {

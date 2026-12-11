@@ -57,7 +57,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0,        // Медальон возмездия: the rings its wounds struck back with, and what they dealt
+    revenges: 0, revengeDmg: 0, shellTurned: 0,        // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
@@ -2488,6 +2488,7 @@ function hazardSystem(s, dt) {
       continue;
     }
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
+      if (s.stats.shell > 0 && flyingShot(z) && shellTurn(s, z)) continue;   // Перламутровая раковина: it glances off
       z.dead = true; hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from
       addFx(s, { type: 'puff', x: z.x, y: z.y, r: 4, t: 0, life: 0.3 });
     } else if (!z.kind && !z.grazed) {   // a near miss: it came within a step of him (not while he blinks after a blow; a dash counts)
@@ -2840,6 +2841,19 @@ function nearestEnemies(s, n) {
   return list.slice(0, n).map(p => p[1]);
 }
 
+// Перламутровая раковина: the shot that would wound the hero glances off (with the shell's chance) and flies straight
+// back at whoever shot it (the foe nearest to where it was shot from), or back the way it came; no wound. Returns whether it did
+function shellTurn(s, z) {
+  const S = CONFIG.hero.shell, lv = s.stats.shell, h = s.hero;
+  if (s.rng() >= S.chance + S.chancePer * lv) return false;
+  z.dead = true; s.shellTurned++;
+  const t = nearestTo(s, z.x - z.vx * z.t, z.y - z.vy * z.t, S.seek), a = t ? Math.atan2(t.y - z.y, t.x - z.x) : Math.atan2(-z.vy, -z.vx);
+  s.projectiles.push({ kind: 'gale', pearl: true, x: z.x, y: z.y, vx: Math.cos(a) * S.speed, vy: Math.sin(a) * S.speed, dmg: (S.dmg + S.dmgPer * lv) * s.stats.might,
+    pierce: 1, r: 3, life: 1.2, hit: new Set(), kb: 40 });
+  addFx(s, { type: 'glance', x: z.x, y: z.y, a, t: 0, life: 0.35 });
+  s.events.push('glance');
+  return true;
+}
 // Ветряной оберег: a foe's shot in flight (a plain one: arrows, fire, quills, orbs; not a ground patch or a rolling snowball)
 const flyingShot = z => !z.dead && !z.kind && (z.vx || z.vy);
 const GUST_FADE = 0.12;   // s the ring lingers at its full size after it has run out (no new blows then)
@@ -4677,7 +4691,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
