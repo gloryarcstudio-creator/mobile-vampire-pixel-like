@@ -60,7 +60,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0,   // …Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0,   // …Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -2730,6 +2730,11 @@ function hurtHero(s, dmg, by, fx, fy) {
   s.events.push('hurt');
   if (s.stats.grace > 0) s.events.push('chime');
   if (s.stats.revenge > 0) revengeBurst(s);
+  for (const w of s.weapons) if (w.st.alarm && w.motes) {   // Гнев улья: the whole hive flies at them
+    let n = 0;
+    for (const m of w.motes) if (m.st === 'ring') { m.cd = 0; n++; }
+    if (n) s.events.push('hiveup');
+  }
 }
 // Медальон возмездия: the wound strikes back, a ring round the hero hurts and throws back every foe in it. Not a weapon:
 // it stays out of the damage report and is counted on its own (s.revengeDmg, s.revenges)
@@ -3117,6 +3122,73 @@ function familiarAct(s, w, ws, dt) {
         damageEnemy(s, e, dmg * 0.6, (e.x - t.x) / q, (e.y - t.y) / q, 30);
       });
       s.events.push('bite');
+    }
+  }
+}
+
+// Пчелиный рой: the bees hover round the hero on a loose ring, each on its own wobble. One whose cooldown is up darts
+// at the foe nearest to it within `range` of the hero (two never on one), stings it and flies back to the ring; the
+// evolved hive's sting leaps on to `hop` more foes within `hopR` first. A bee left far behind is back at once.
+// No rng: the wobble and the order come from the bee's index and the clock
+const BEES = { follow: 9, reach: 2.5, kb: 18, lost: 3, rise: 6 };
+function beePos(s, ws, i, n) {   // where bee i hangs on the ring now
+  const h = s.hero, a = (i / n) * Math.PI * 2 + s.t * 1.3, R = ws.ring * (1 + 0.22 * Math.sin(s.t * 2.3 + i * 1.7));
+  return [h.x + Math.cos(a) * R, h.y - BEES.rise + Math.sin(a) * R * 0.6 + Math.sin(s.t * 3.1 + i * 2.3) * 2];
+}
+function beesAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, n = ws.count, range = ws.range * st.area;
+  w.motes = w.motes || [];
+  while (w.motes.length < n) { const [x, y] = beePos(s, ws, w.motes.length, n); w.motes.push({ x, y, st: 'ring', cd: 0.2 + 0.25 * w.motes.length, tgt: 0, hops: 0, hit: [], face: 1 }); }
+  if (w.motes.length > n) w.motes.length = n;
+  const taken = new Set();
+  for (const m of w.motes) if (m.st === 'go' && m.tgt) taken.add(m.tgt);
+  for (let i = 0; i < n; i++) {
+    const m = w.motes[i];
+    if (Math.hypot(m.x - h.x, m.y - h.y) > range * BEES.lost) { [m.x, m.y] = beePos(s, ws, i, n); m.st = 'ring'; m.tgt = 0; }
+    if (m.st === 'ring') {
+      const [gx, gy] = beePos(s, ws, i, n), k = Math.min(1, BEES.follow * dt);
+      m.x += (gx - m.x) * k; m.y += (gy - m.y) * k;
+      if ((m.cd -= dt) > 0) continue;
+      let t = null, bd = 1e9;
+      for (const e of s.enemies) {
+        if (e.dead || e.under || e.sleep || e.riseT > 0 || taken.has(e.id)) continue;
+        if (Math.hypot(e.x - h.x, e.y - h.y) > range) continue;
+        const d = Math.hypot(e.x - m.x, e.y - m.y);
+        if (d < bd) { bd = d; t = e; }
+      }
+      if (!t) { m.cd = 0.1; continue; }
+      m.st = 'go'; m.tgt = t.id; m.hops = ws.hop || 0; m.hit = []; taken.add(t.id);
+      s.events.push('beego');
+    }
+    if (m.st === 'go') {
+      const t = s.enemies.find(e => e.id === m.tgt && !e.dead && !e.under);
+      if (!t) { m.st = 'back'; m.tgt = 0; continue; }
+      const dx = t.x - m.x, dy = t.y - m.y, d = Math.hypot(dx, dy) || 1, step = ws.speed * dt;
+      if (Math.abs(dx) > 0.5) m.face = dx > 0 ? 1 : -1;
+      if (d > t.r + BEES.reach + step) { m.x += dx / d * step; m.y += dy / d * step; continue; }
+      m.x = t.x - dx / d * (t.r + 1); m.y = t.y - dy / d * (t.r + 1);
+      damageEnemy(s, t, ws.dmg, dx / d, dy / d, BEES.kb);
+      m.hit.push(t.id); s.beeStings++;
+      addFx(s, { type: 'bsting', x: m.x, y: m.y, t: 0, life: 0.25, evo: !!ws.alarm });
+      s.events.push('bsting');
+      let next = null;
+      if (m.hops > 0) {   // the evolved sting leaps on to the nearest foe it has not struck yet
+        let nd = 1e9;
+        for (const e of s.enemies) {
+          if (e.dead || e.under || e.sleep || e.riseT > 0 || m.hit.includes(e.id) || taken.has(e.id)) continue;
+          const q = Math.hypot(e.x - t.x, e.y - t.y);
+          if (q <= ws.hopR * st.area && q < nd) { nd = q; next = e; }
+        }
+      }
+      if (next) { m.hops--; m.tgt = next.id; taken.add(next.id); s.beeHops++; }
+      else { m.st = 'back'; m.tgt = 0; }
+      continue;
+    }
+    if (m.st === 'back') {
+      const [gx, gy] = beePos(s, ws, i, n), dx = gx - m.x, dy = gy - m.y, d = Math.hypot(dx, dy) || 1, step = ws.speed * dt;
+      if (Math.abs(dx) > 0.5) m.face = dx > 0 ? 1 : -1;
+      if (d > step + 1) { m.x += dx / d * step; m.y += dy / d * step; }
+      else { m.x = gx; m.y = gy; m.st = 'ring'; m.cd = ws.cd * st.cd; }
     }
   }
 }
@@ -3542,6 +3614,7 @@ function weaponSystem(s, dt) {
         break;
       }
       case 'familiar': familiarAct(s, w, ws, dt); break;
+      case 'bees': beesAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -5094,7 +5167,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

@@ -485,6 +485,7 @@ function createRenderer(canvas) {
 
   // the hero's outline, for when a crowd closes over him: a 1-px warm ring round the sprite, nothing inside
   const lineCache = new WeakMap();
+  const moteTrail = new WeakMap();   // Пчелиный рой: each bee's last few places on screen
   function outlined(img) {
     let c = lineCache.get(img);
     if (!c) {
@@ -3481,6 +3482,37 @@ function createRenderer(canvas) {
       }
     }
 
+    // Пчелиный рой: each bee is a little striped body with a dark head and wings beating fast; it hovers bobbing on its
+    // ring and, darting at a foe or flying back, leaves a short dotted buzz line behind (its last few places, kept here:
+    // the simulation never sees them). Гнев улья: angry rust-red bees, their lines red
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'bees' && w.motes && !s.over) {
+      const evo = !!w.st.alarm, C = evo ? ['#ff5a2a', '#2a1410', '#ffb08a'] : ['#ffd23a', '#2a2014', '#fff2a8'];
+      for (let i = 0; i < w.motes.length; i++) {
+        const m = w.motes[i], x = Math.round(X(m.x)), y = Math.round(Y(m.y));
+        let tr = moteTrail.get(m);
+        if (!tr) { tr = []; moteTrail.set(m, tr); }
+        tr.unshift([x, y]); if (tr.length > 6) tr.length = 6;
+        if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
+        const fly = m.st !== 'ring', f = m.face < 0 ? -1 : 1, wing = Math.floor(s.t * 30 + i * 7) % 2;
+        if (fly) for (let k = 2; k < tr.length; k += 1) {   // the buzz line: every other of its last places, fading
+          if (k % 2) continue;
+          l.globalAlpha = 0.6 * (1 - k / tr.length); l.fillStyle = evo ? '#ff8a5a' : '#fff6c8';
+          l.fillRect(tr[k][0], tr[k][1] + 1, 1, 1);
+        }
+        l.globalAlpha = 1;
+        l.fillStyle = 'rgba(12,8,30,0.25)'; l.fillRect(x - 2, y + 6, 5, 1);   // a speck of shadow on the ground below
+        const P = (dx, dy, c) => { l.fillStyle = c; l.fillRect(x + f * dx - (f < 0 ? 0 : 0), y + dy, 1, 1); };
+        for (const dx of [-2, 0, 2]) P(dx, 0, C[0]);   // the body: yellow (or red) bands…
+        P(0, -1, C[2]); P(0, 1, C[0]);
+        for (const dx of [-1, 1]) { P(dx, -1, C[1]); P(dx, 0, C[1]); P(dx, 1, C[1]); }   // …between black ones
+        P(3, 0, C[1]); P(3, -1, C[1]);   // the head
+        P(-3, 0, evo && fly ? C[2] : '#5a4a30');   // the sting
+        l.fillStyle = 'rgba(235,245,255,0.9)';   // the wings, a blur of up and down
+        if (wing) { l.fillRect(x + f * -1 - (f < 0 ? 1 : 0), y - 3, 2, 2); }
+        else { l.fillRect(x + f * -1 - (f < 0 ? 1 : 0), y - 2, 2, 1); l.fillRect(x + f * -2 - (f < 0 ? 1 : 0), y - 2, 1, 1); }
+      }
+    }
+
     // Кристальная призма: the crystal turns over the hero's head; a beam is a soft glow down its length with a crisp
     // body and a white core, a flare at the crystal and a spark at the tip. The rainbow one shifts hue along the beam
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'prism' && w.px !== undefined && !s.over) {
@@ -4159,6 +4191,12 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + px * sd * q + f.nx * fw), Math.round(cy + py * sd * q * 0.7 + f.ny * fw - 4 * k), 2, 1);
         }
         if (f.n > 1) { l.globalAlpha = (1 - k) * 0.8; l.strokeStyle = f.n > 2 ? '#ffd54a' : '#f0e6d0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, 4 + 10 * k + f.n, (4 + 10 * k + f.n) * 0.6, 0, 0, Math.PI * 2); l.stroke(); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'bsting') {   // Пчелиный рой: a bee stings: a tiny white prick with four short rays, gold (red for the angry hive)
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), r = 1 + Math.round(3 * Math.sqrt(k));
+        l.globalAlpha = 1 - k; l.fillStyle = f.evo ? '#ff9a6a' : '#ffe27a';
+        l.fillRect(cx - r - 1, cy, 2, 1); l.fillRect(cx + r, cy, 2, 1); l.fillRect(cx, cy - r - 1, 1, 2); l.fillRect(cx, cy + r, 1, 2);
+        if (k < 0.4) { l.fillStyle = '#ffffff'; l.fillRect(cx, cy, 1, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'ballhit') {   // Каторжник's ball smacks into one of his own: a grey-white burst at the ball,
         // up where it flies, and chips of stone flung out

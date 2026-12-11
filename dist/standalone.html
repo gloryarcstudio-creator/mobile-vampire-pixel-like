@@ -1248,6 +1248,23 @@ const WEAPONS = {
       { text: '+7 урона, диски крупнее', mod: { dmg: 7, size: 0.3 } },
     ],
   },
+  // Пчелиный рой: `count` bees hover round the hero on a loose ring (`ring` out). When its `cd` is up, each darts at a foe
+  // within `range` of the hero (the one nearest to it, two never on one), stings it for `dmg`, leaps on to `hop` more foes
+  // within `hopR` of it and flies back to the ring at `speed`; on the way back it stings nothing. Range × area.
+  // A first version (one sting a flight, 9 a sting, rest 1.1 s) dealt 55 a second while held, 20th of 21 weapons;
+  // two stings a flight at 10 → 20 dealt 90, 14th; 12 → 24 about 100, 15th (forest 96: 54 wins, 61 before)
+  bees: {
+    name: 'Пчелиный рой', icon: 'iBees', kind: 'bees', max: 6,
+    desc: 'Пчёлы кружат вокруг тебя и бросаются на врагов рядом: каждая жалит двоих и возвращается.',
+    base: { dmg: 12, cd: 0.6, count: 3, range: 70, speed: 230, ring: 18, hop: 1, hopR: 34 },
+    levels: [
+      { text: '+1 пчела', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Бросаются чаще', mod: { cd: -0.2 } },
+      { text: '+1 пчела', mod: { count: 1 } },
+      { text: '+7 урона, летают дальше', mod: { dmg: 7, range: 25 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1367,6 +1384,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Перламутровое зерцало', icon: 'iPearlDisc', kind: 'disc', from: 'disc', needs: 'shell', evolved: true, max: 1,
     desc: 'Четыре перламутровых диска летают дольше, а выстрелы врагов, сквозь которые пролетают, отбивают назад жемчужинами.',
     base: { dmg: 30, cd: 3, count: 4, speed: 165, life: 6.5, size: 1.4, mirror: 1 },
+  },
+  // `alarm`: when the hero is wounded, every bee on the ring darts out at once
+  hiverage: {
+    name: 'Гнев улья', icon: 'iHive', kind: 'bees', from: 'bees', needs: 'bell', evolved: true, max: 1,
+    desc: 'Семь злых пчёл, каждая жалит троих за вылет. А стоит тебя ранить, весь рой разом бросается в бой.',
+    base: { dmg: 22, cd: 0.4, count: 7, range: 95, speed: 250, ring: 22, hop: 2, hopR: 40, alarm: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -4260,6 +4283,26 @@ const ICON_MAKERS = {
     for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 9 - t, Math.abs(t) < 2 ? '#ffffff' : '#fff6fc');
     PF.line(p, 1, 1, 4, 4, '#8a6a3a'); PF.px(p, 1, 3, '#d8d0c0'); PF.px(p, 3, 1, '#d8d0c0');   // the arrow it turned, snapped
     PF.ellipse(p, 1.5, 7, 1.4, 1.4, ['#b8a8d0', '#e8dcf0', '#ffffff'], { rim: false }); PF.px(p, 3, 6, '#ffd6ec'); PF.px(p, 4, 5, '#d6f4ff'); },
+  iBees: p => {   // Пчелиный рой: three striped bees in flight, wings up, the dotted lines of their flight behind them
+    for (const [x, y] of [[1, 12], [3, 13], [5, 12], [9, 14], [11, 15], [13, 6], [14, 8]]) PF.px(p, x, y, '#e8dca0');
+    const bee = (x, y, big) => {
+      PF.ellipse(p, x, y, big ? 2.6 : 2.1, big ? 1.8 : 1.5, ['#b07a10', '#ffd23a', '#fff0a0'], { bias: 0.4 });   // the body
+      PF.line(p, x, Math.round(y - 1.5), x, Math.round(y + 1.5), '#2a2014');   // stripes
+      if (big) PF.line(p, x - 2, Math.round(y - 1), x - 2, Math.round(y + 1), '#2a2014');
+      PF.px(p, Math.round(x + (big ? 3 : 2.5)), Math.round(y), '#2a2014');   // the head
+      PF.px(p, Math.round(x - (big ? 3 : 2.5)), Math.round(y), '#4a3a24');   // the sting
+      PF.ellipse(p, x - 0.5, y - 2.6, 1.4, 1, ['#a8c0e0', '#e8f0ff', '#ffffff'], { rim: false });   // the wing
+    };
+    bee(5, 9, true); bee(11, 3.5, false); bee(11.5, 11, true); },
+  iHive: p => {   // Гнев улья: a straw skep with its dark doorway, and red angry bees boiling out of it
+    PF.ellipse(p, 7.5, 9, 5.6, 5.4, ['#7a4c18', '#c4903a', '#ecc06a'], { bias: 0.4 });   // the dome of straw
+    for (const y of [6, 9, 12]) PF.line(p, 3, y, 12, y, '#8a5a1e');   // its coils
+    PF.line(p, 2, 14, 13, 14, '#5a3410');   // the board it stands on
+    PF.ellipse(p, 7.5, 12.6, 1.6, 1.2, ['#1a1008', '#2a1810', '#3a2414'], { rim: false });   // the doorway
+    for (const [x, y] of [[2, 2], [12, 1], [14, 5]]) {   // angry bees round it
+      PF.px(p, x, y, '#ff6a3a'); PF.px(p, x + 1, y, '#2a1410'); PF.px(p, x - 1, y, '#ff6a3a'); PF.px(p, x, y - 1, '#ffffff');
+    }
+    PF.px(p, 4, 4, '#ff9a6a'); PF.px(p, 10, 3, '#ff9a6a'); },
   iShell: p => {   // Перламутровая раковина: a scallop fanned out from its hinge, pearly ribs with a rainbow sheen, a pearl by it
     const PE = ['#3a2a4a', '#6e5488', '#b49ac6', '#e2cfea', '#fff6fc'], hx = 7.5, hy = 14;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
@@ -7021,7 +7064,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0,   // …Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0,   // …Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -9691,6 +9734,11 @@ function hurtHero(s, dmg, by, fx, fy) {
   s.events.push('hurt');
   if (s.stats.grace > 0) s.events.push('chime');
   if (s.stats.revenge > 0) revengeBurst(s);
+  for (const w of s.weapons) if (w.st.alarm && w.motes) {   // Гнев улья: the whole hive flies at them
+    let n = 0;
+    for (const m of w.motes) if (m.st === 'ring') { m.cd = 0; n++; }
+    if (n) s.events.push('hiveup');
+  }
 }
 // Медальон возмездия: the wound strikes back, a ring round the hero hurts and throws back every foe in it. Not a weapon:
 // it stays out of the damage report and is counted on its own (s.revengeDmg, s.revenges)
@@ -10078,6 +10126,73 @@ function familiarAct(s, w, ws, dt) {
         damageEnemy(s, e, dmg * 0.6, (e.x - t.x) / q, (e.y - t.y) / q, 30);
       });
       s.events.push('bite');
+    }
+  }
+}
+
+// Пчелиный рой: the bees hover round the hero on a loose ring, each on its own wobble. One whose cooldown is up darts
+// at the foe nearest to it within `range` of the hero (two never on one), stings it and flies back to the ring; the
+// evolved hive's sting leaps on to `hop` more foes within `hopR` first. A bee left far behind is back at once.
+// No rng: the wobble and the order come from the bee's index and the clock
+const BEES = { follow: 9, reach: 2.5, kb: 18, lost: 3, rise: 6 };
+function beePos(s, ws, i, n) {   // where bee i hangs on the ring now
+  const h = s.hero, a = (i / n) * Math.PI * 2 + s.t * 1.3, R = ws.ring * (1 + 0.22 * Math.sin(s.t * 2.3 + i * 1.7));
+  return [h.x + Math.cos(a) * R, h.y - BEES.rise + Math.sin(a) * R * 0.6 + Math.sin(s.t * 3.1 + i * 2.3) * 2];
+}
+function beesAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, n = ws.count, range = ws.range * st.area;
+  w.motes = w.motes || [];
+  while (w.motes.length < n) { const [x, y] = beePos(s, ws, w.motes.length, n); w.motes.push({ x, y, st: 'ring', cd: 0.2 + 0.25 * w.motes.length, tgt: 0, hops: 0, hit: [], face: 1 }); }
+  if (w.motes.length > n) w.motes.length = n;
+  const taken = new Set();
+  for (const m of w.motes) if (m.st === 'go' && m.tgt) taken.add(m.tgt);
+  for (let i = 0; i < n; i++) {
+    const m = w.motes[i];
+    if (Math.hypot(m.x - h.x, m.y - h.y) > range * BEES.lost) { [m.x, m.y] = beePos(s, ws, i, n); m.st = 'ring'; m.tgt = 0; }
+    if (m.st === 'ring') {
+      const [gx, gy] = beePos(s, ws, i, n), k = Math.min(1, BEES.follow * dt);
+      m.x += (gx - m.x) * k; m.y += (gy - m.y) * k;
+      if ((m.cd -= dt) > 0) continue;
+      let t = null, bd = 1e9;
+      for (const e of s.enemies) {
+        if (e.dead || e.under || e.sleep || e.riseT > 0 || taken.has(e.id)) continue;
+        if (Math.hypot(e.x - h.x, e.y - h.y) > range) continue;
+        const d = Math.hypot(e.x - m.x, e.y - m.y);
+        if (d < bd) { bd = d; t = e; }
+      }
+      if (!t) { m.cd = 0.1; continue; }
+      m.st = 'go'; m.tgt = t.id; m.hops = ws.hop || 0; m.hit = []; taken.add(t.id);
+      s.events.push('beego');
+    }
+    if (m.st === 'go') {
+      const t = s.enemies.find(e => e.id === m.tgt && !e.dead && !e.under);
+      if (!t) { m.st = 'back'; m.tgt = 0; continue; }
+      const dx = t.x - m.x, dy = t.y - m.y, d = Math.hypot(dx, dy) || 1, step = ws.speed * dt;
+      if (Math.abs(dx) > 0.5) m.face = dx > 0 ? 1 : -1;
+      if (d > t.r + BEES.reach + step) { m.x += dx / d * step; m.y += dy / d * step; continue; }
+      m.x = t.x - dx / d * (t.r + 1); m.y = t.y - dy / d * (t.r + 1);
+      damageEnemy(s, t, ws.dmg, dx / d, dy / d, BEES.kb);
+      m.hit.push(t.id); s.beeStings++;
+      addFx(s, { type: 'bsting', x: m.x, y: m.y, t: 0, life: 0.25, evo: !!ws.alarm });
+      s.events.push('bsting');
+      let next = null;
+      if (m.hops > 0) {   // the evolved sting leaps on to the nearest foe it has not struck yet
+        let nd = 1e9;
+        for (const e of s.enemies) {
+          if (e.dead || e.under || e.sleep || e.riseT > 0 || m.hit.includes(e.id) || taken.has(e.id)) continue;
+          const q = Math.hypot(e.x - t.x, e.y - t.y);
+          if (q <= ws.hopR * st.area && q < nd) { nd = q; next = e; }
+        }
+      }
+      if (next) { m.hops--; m.tgt = next.id; taken.add(next.id); s.beeHops++; }
+      else { m.st = 'back'; m.tgt = 0; }
+      continue;
+    }
+    if (m.st === 'back') {
+      const [gx, gy] = beePos(s, ws, i, n), dx = gx - m.x, dy = gy - m.y, d = Math.hypot(dx, dy) || 1, step = ws.speed * dt;
+      if (Math.abs(dx) > 0.5) m.face = dx > 0 ? 1 : -1;
+      if (d > step + 1) { m.x += dx / d * step; m.y += dy / d * step; }
+      else { m.x = gx; m.y = gy; m.st = 'ring'; m.cd = ws.cd * st.cd; }
     }
   }
 }
@@ -10503,6 +10618,7 @@ function weaponSystem(s, dt) {
         break;
       }
       case 'familiar': familiarAct(s, w, ws, dt); break;
+      case 'bees': beesAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -12055,7 +12171,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -12839,6 +12955,7 @@ function createRenderer(canvas) {
 
   // the hero's outline, for when a crowd closes over him: a 1-px warm ring round the sprite, nothing inside
   const lineCache = new WeakMap();
+  const moteTrail = new WeakMap();   // Пчелиный рой: each bee's last few places on screen
   function outlined(img) {
     let c = lineCache.get(img);
     if (!c) {
@@ -15835,6 +15952,37 @@ function createRenderer(canvas) {
       }
     }
 
+    // Пчелиный рой: each bee is a little striped body with a dark head and wings beating fast; it hovers bobbing on its
+    // ring and, darting at a foe or flying back, leaves a short dotted buzz line behind (its last few places, kept here:
+    // the simulation never sees them). Гнев улья: angry rust-red bees, their lines red
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'bees' && w.motes && !s.over) {
+      const evo = !!w.st.alarm, C = evo ? ['#ff5a2a', '#2a1410', '#ffb08a'] : ['#ffd23a', '#2a2014', '#fff2a8'];
+      for (let i = 0; i < w.motes.length; i++) {
+        const m = w.motes[i], x = Math.round(X(m.x)), y = Math.round(Y(m.y));
+        let tr = moteTrail.get(m);
+        if (!tr) { tr = []; moteTrail.set(m, tr); }
+        tr.unshift([x, y]); if (tr.length > 6) tr.length = 6;
+        if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
+        const fly = m.st !== 'ring', f = m.face < 0 ? -1 : 1, wing = Math.floor(s.t * 30 + i * 7) % 2;
+        if (fly) for (let k = 2; k < tr.length; k += 1) {   // the buzz line: every other of its last places, fading
+          if (k % 2) continue;
+          l.globalAlpha = 0.6 * (1 - k / tr.length); l.fillStyle = evo ? '#ff8a5a' : '#fff6c8';
+          l.fillRect(tr[k][0], tr[k][1] + 1, 1, 1);
+        }
+        l.globalAlpha = 1;
+        l.fillStyle = 'rgba(12,8,30,0.25)'; l.fillRect(x - 2, y + 6, 5, 1);   // a speck of shadow on the ground below
+        const P = (dx, dy, c) => { l.fillStyle = c; l.fillRect(x + f * dx - (f < 0 ? 0 : 0), y + dy, 1, 1); };
+        for (const dx of [-2, 0, 2]) P(dx, 0, C[0]);   // the body: yellow (or red) bands…
+        P(0, -1, C[2]); P(0, 1, C[0]);
+        for (const dx of [-1, 1]) { P(dx, -1, C[1]); P(dx, 0, C[1]); P(dx, 1, C[1]); }   // …between black ones
+        P(3, 0, C[1]); P(3, -1, C[1]);   // the head
+        P(-3, 0, evo && fly ? C[2] : '#5a4a30');   // the sting
+        l.fillStyle = 'rgba(235,245,255,0.9)';   // the wings, a blur of up and down
+        if (wing) { l.fillRect(x + f * -1 - (f < 0 ? 1 : 0), y - 3, 2, 2); }
+        else { l.fillRect(x + f * -1 - (f < 0 ? 1 : 0), y - 2, 2, 1); l.fillRect(x + f * -2 - (f < 0 ? 1 : 0), y - 2, 1, 1); }
+      }
+    }
+
     // Кристальная призма: the crystal turns over the hero's head; a beam is a soft glow down its length with a crisp
     // body and a white core, a flare at the crystal and a spark at the tip. The rainbow one shifts hue along the beam
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'prism' && w.px !== undefined && !s.over) {
@@ -16513,6 +16661,12 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + px * sd * q + f.nx * fw), Math.round(cy + py * sd * q * 0.7 + f.ny * fw - 4 * k), 2, 1);
         }
         if (f.n > 1) { l.globalAlpha = (1 - k) * 0.8; l.strokeStyle = f.n > 2 ? '#ffd54a' : '#f0e6d0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, 4 + 10 * k + f.n, (4 + 10 * k + f.n) * 0.6, 0, 0, Math.PI * 2); l.stroke(); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'bsting') {   // Пчелиный рой: a bee stings: a tiny white prick with four short rays, gold (red for the angry hive)
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), r = 1 + Math.round(3 * Math.sqrt(k));
+        l.globalAlpha = 1 - k; l.fillStyle = f.evo ? '#ff9a6a' : '#ffe27a';
+        l.fillRect(cx - r - 1, cy, 2, 1); l.fillRect(cx + r, cy, 2, 1); l.fillRect(cx, cy - r - 1, 1, 2); l.fillRect(cx, cy + r, 1, 2);
+        if (k < 0.4) { l.fillStyle = '#ffffff'; l.fillRect(cx, cy, 1, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'ballhit') {   // Каторжник's ball smacks into one of his own: a grey-white burst at the ball,
         // up where it flies, and chips of stone flung out
@@ -17856,6 +18010,9 @@ function createAudio() {
     vinesip:[260, () => { tone(180, 120, 0.12, 'sine', 0.02); tone(420, 640, 0.06, 'sine', 0.006, 0.05); }],   // a soft gulp as they drink
     vinesnap:[200, () => { tone(900, 300, 0.07, 'sawtooth', 0.006); tone(160, 90, 0.08, 'triangle', 0.012); }],   // a shoot torn loose
     disc:[180, () => { tone(520, 980, 0.14, 'triangle', 0.012); tone(2600, 3100, 0.1, 'sine', 0.004, 0.02); }],   // Зеркальный диск: flung with a rising whirr and a glassy shimmer
+    beego:   [110, () => { tone(210, 260, 0.09, 'sawtooth', 0.004); tone(420, 520, 0.07, 'square', 0.002, 0.01); }],   // Пчелиный рой: a bee darts off with a short buzz
+    bsting:  [70, () => { tone(2600, 2100, 0.035, 'triangle', 0.006); tone(900, 700, 0.03, 'sine', 0.003, 0.01); }],   // ... and stings: a tiny sharp tick
+    hiveup:  [500, () => { for (let i = 0; i < 4; i++) tone(180 + i * 23, 240 + i * 31, 0.35, 'sawtooth', 0.004, i * 0.03); }],   // Гнев улья: the whole hive rises with an angry swelling hum
     discglance:[90, () => { tone(2900, 2500, 0.07, 'sine', 0.008); tone(4400, 4200, 0.05, 'triangle', 0.003, 0.005); tone(700, 520, 0.04, 'square', 0.003); }],   // a bright ting as it glances off an edge
     flailrage:[400, () => { tone(110, 220, 0.3, 'sawtooth', 0.02); [0, 0.05, 0.1].forEach((d, i) => tone(1800 + i * 300, 1500, 0.05, 'square', 0.004, d)); }],   // a wound sets the chain raging: a growl and its links rattle
     wellopen:[400, () => { tone(240, 70, 0.4, 'sine', 0.035); tone(700, 330, 0.3, 'triangle', 0.007, 0.03); tone(1320, 1250, 0.32, 'sine', 0.004, 0.06); }],   // Сумеречный омут: the ground gives way with a low gulp
@@ -18062,9 +18219,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
-  const WOBBLE = { discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, gameover: 900, victory: 1000 };
@@ -20146,6 +20303,7 @@ const W_NUM_BY = {
   flail: { count: 'Шары', len: 'Цепь', spin: '' },
   vine: { count: 'Побеги', sip: 'Лечит за глоток', tick: 'Пьёт раз в', snap: '' },
   disc: { count: 'Диски', life: 'Летает' },
+  bees: { count: 'Пчёлы', cd: 'Бросается раз в', range: 'Летает на' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»

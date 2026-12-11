@@ -539,6 +539,23 @@ const WEAPONS = {
       { text: '+7 урона, диски крупнее', mod: { dmg: 7, size: 0.3 } },
     ],
   },
+  // Пчелиный рой: `count` bees hover round the hero on a loose ring (`ring` out). When its `cd` is up, each darts at a foe
+  // within `range` of the hero (the one nearest to it, two never on one), stings it for `dmg`, leaps on to `hop` more foes
+  // within `hopR` of it and flies back to the ring at `speed`; on the way back it stings nothing. Range × area.
+  // A first version (one sting a flight, 9 a sting, rest 1.1 s) dealt 55 a second while held, 20th of 21 weapons;
+  // two stings a flight at 10 → 20 dealt 90, 14th; 12 → 24 about 100, 15th (forest 96: 54 wins, 61 before)
+  bees: {
+    name: 'Пчелиный рой', icon: 'iBees', kind: 'bees', max: 6,
+    desc: 'Пчёлы кружат вокруг тебя и бросаются на врагов рядом: каждая жалит двоих и возвращается.',
+    base: { dmg: 12, cd: 0.6, count: 3, range: 70, speed: 230, ring: 18, hop: 1, hopR: 34 },
+    levels: [
+      { text: '+1 пчела', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Бросаются чаще', mod: { cd: -0.2 } },
+      { text: '+1 пчела', mod: { count: 1 } },
+      { text: '+7 урона, летают дальше', mod: { dmg: 7, range: 25 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -658,6 +675,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Перламутровое зерцало', icon: 'iPearlDisc', kind: 'disc', from: 'disc', needs: 'shell', evolved: true, max: 1,
     desc: 'Четыре перламутровых диска летают дольше, а выстрелы врагов, сквозь которые пролетают, отбивают назад жемчужинами.',
     base: { dmg: 30, cd: 3, count: 4, speed: 165, life: 6.5, size: 1.4, mirror: 1 },
+  },
+  // `alarm`: when the hero is wounded, every bee on the ring darts out at once
+  hiverage: {
+    name: 'Гнев улья', icon: 'iHive', kind: 'bees', from: 'bees', needs: 'bell', evolved: true, max: 1,
+    desc: 'Семь злых пчёл, каждая жалит троих за вылет. А стоит тебя ранить, весь рой разом бросается в бой.',
+    base: { dmg: 22, cd: 0.4, count: 7, range: 95, speed: 250, ring: 22, hop: 2, hopR: 40, alarm: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

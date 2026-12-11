@@ -2035,6 +2035,26 @@ const ICON_MAKERS = {
     for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 9 - t, Math.abs(t) < 2 ? '#ffffff' : '#fff6fc');
     PF.line(p, 1, 1, 4, 4, '#8a6a3a'); PF.px(p, 1, 3, '#d8d0c0'); PF.px(p, 3, 1, '#d8d0c0');   // the arrow it turned, snapped
     PF.ellipse(p, 1.5, 7, 1.4, 1.4, ['#b8a8d0', '#e8dcf0', '#ffffff'], { rim: false }); PF.px(p, 3, 6, '#ffd6ec'); PF.px(p, 4, 5, '#d6f4ff'); },
+  iBees: p => {   // Пчелиный рой: three striped bees in flight, wings up, the dotted lines of their flight behind them
+    for (const [x, y] of [[1, 12], [3, 13], [5, 12], [9, 14], [11, 15], [13, 6], [14, 8]]) PF.px(p, x, y, '#e8dca0');
+    const bee = (x, y, big) => {
+      PF.ellipse(p, x, y, big ? 2.6 : 2.1, big ? 1.8 : 1.5, ['#b07a10', '#ffd23a', '#fff0a0'], { bias: 0.4 });   // the body
+      PF.line(p, x, Math.round(y - 1.5), x, Math.round(y + 1.5), '#2a2014');   // stripes
+      if (big) PF.line(p, x - 2, Math.round(y - 1), x - 2, Math.round(y + 1), '#2a2014');
+      PF.px(p, Math.round(x + (big ? 3 : 2.5)), Math.round(y), '#2a2014');   // the head
+      PF.px(p, Math.round(x - (big ? 3 : 2.5)), Math.round(y), '#4a3a24');   // the sting
+      PF.ellipse(p, x - 0.5, y - 2.6, 1.4, 1, ['#a8c0e0', '#e8f0ff', '#ffffff'], { rim: false });   // the wing
+    };
+    bee(5, 9, true); bee(11, 3.5, false); bee(11.5, 11, true); },
+  iHive: p => {   // Гнев улья: a straw skep with its dark doorway, and red angry bees boiling out of it
+    PF.ellipse(p, 7.5, 9, 5.6, 5.4, ['#7a4c18', '#c4903a', '#ecc06a'], { bias: 0.4 });   // the dome of straw
+    for (const y of [6, 9, 12]) PF.line(p, 3, y, 12, y, '#8a5a1e');   // its coils
+    PF.line(p, 2, 14, 13, 14, '#5a3410');   // the board it stands on
+    PF.ellipse(p, 7.5, 12.6, 1.6, 1.2, ['#1a1008', '#2a1810', '#3a2414'], { rim: false });   // the doorway
+    for (const [x, y] of [[2, 2], [12, 1], [14, 5]]) {   // angry bees round it
+      PF.px(p, x, y, '#ff6a3a'); PF.px(p, x + 1, y, '#2a1410'); PF.px(p, x - 1, y, '#ff6a3a'); PF.px(p, x, y - 1, '#ffffff');
+    }
+    PF.px(p, 4, 4, '#ff9a6a'); PF.px(p, 10, 3, '#ff9a6a'); },
   iShell: p => {   // Перламутровая раковина: a scallop fanned out from its hinge, pearly ribs with a rainbow sheen, a pearl by it
     const PE = ['#3a2a4a', '#6e5488', '#b49ac6', '#e2cfea', '#fff6fc'], hx = 7.5, hy = 14;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {

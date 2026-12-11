@@ -1968,7 +1968,7 @@ const META = {
       let glance = 0, pearl = null; run(g, 0.3, q => { glance += q.events.filter(v => v === 'glance').length; pearl = pearl || q.projectiles.find(p => p.kind === 'gale' && p.pearl); });
       return { n: g.projectiles.filter(p => p.kind === 'disc').length, pearls: g.discPearls, glance, src: pearl ? pearl.src : null, dmg: pearl ? pearl.dmg : 0, left: g.hazards.filter(z => !z.dead && z.arrow).length };
     };
-    const st = a.stats, am = st.amount; st.amount = 0;
+    const st = window.__sr.game.stats, am = st.amount; st.amount = 0;   // the card adds the live hero's extra count (it read the test game's, and failed when the run had taken a mirror)
     const card = [2, 3, 4, 6].map(L => weaponLine({ kind: 'weapon', id: 'disc', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')); st.amount = am;
     return { gl, hits, gone, fx, up: edge(-150), down: edge(150), fan, plain: shot(false), evo: shot(true), card,
       icon: S.renderer.iconURL('iDisc').length + S.renderer.iconURL('iPearlDisc').length };
@@ -1982,6 +1982,51 @@ const META = {
       && discT.evo.n === 4 && discT.evo.pearls === 1 && discT.evo.glance === 1 && discT.evo.src === 'pearlmirror' && discT.evo.dmg === 30 && discT.evo.left === 0
       && discT.card.join('|') === 'Диски 1 → 2|Урон 10 → 15|Летает 4 → 5,5 с|Урон 15 → 22 · Размер ×1 → ×1,3' && discT.icon > 400,
     JSON.stringify(discT));
+  // Пчелиный рой: three bees; one darts at a foe 40 out, stings it for 12 and flies back, the next goes when the foe is
+  // free (two never on one); with a second foe beside the first, one flight stings both; a foe past the range is let be;
+  // the last level: five bees, 24 a sting, 95 out; «Гнев улья»: seven, a sting leaps on to two more foes beside, and a
+  // wound sends every bee on the ring out at once
+  const beeT = await game(() => {
+    const S = window.__sr, setup = (lv, evo) => {
+      const g = createGame(4, {});
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.weapons.length = 0; g.rng = () => 0.5;
+      for (let l = 1; l <= lv; l++) S.applyUpgrade(g, { kind: 'weapon', id: 'bees', level: l });
+      if (evo) S.applyUpgrade(g, { kind: 'evolve', id: 'hiverage', from: 'bees' });
+      g.stats.crit = -1; g.hero.hp = g.hero.maxHp = 1e4;
+      return g;
+    };
+    const foe = (g, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; e.px = e.x; e.py = e.y; return e; };
+    const run = (g, sec, fn) => { for (let i = 0; i < sec * 60; i++) { for (const e of g.enemies) if (e.px !== undefined) { e.x = e.px; e.y = e.py; e.kbx = e.kby = 0; }
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (fn) fn(g); g.events.length = 0; } };
+    const a = setup(1), e = foe(a, 40, 0), ev = [], dm = []; let hp = e.hp, most = 0;
+    run(a, 3, g => {
+      for (const k of g.events) if (k === 'beego' || k === 'bsting') ev.push(k);
+      if (e.hp < hp) { dm.push(+(hp - e.hp).toFixed(1)); hp = e.hp; }
+      most = Math.max(most, g.weapons[0].motes.filter(m => m.st === 'go').length);
+    });
+    const two = setup(1); foe(two, 40, 0); foe(two, 56, 6); let first = null; run(two, 1, g => { if (first === null && g.weapons[0].motes[0].st === 'back') first = g.beeStings; });
+    const far = setup(1); foe(far, 75, 0); run(far, 3);
+    const c = setup(6); foe(c, 90, 0); run(c, 2);
+    const d = setup(6, true); foe(d, 40, 0); foe(d, 52, 6); foe(d, 60, -8); run(d, 0.6);
+    const z = setup(6, true); for (let i = 0; i < 6; i++) foe(z, 150 + i * 10, 0); run(z, 1);
+    for (const f of z.enemies) { f.px = z.hero.x + 30 + (f.px - z.hero.x - 150); }   // all six come within reach
+    for (const m of z.weapons[0].motes) m.cd = 5;
+    hurtHero(z, 5, 'skeleton', z.hero.x + 5, z.hero.y);
+    const hive = z.events.includes('hiveup'); z.events.length = 0;
+    let goes = 0; run(z, 0.05, g => { goes = Math.max(goes, g.weapons[0].motes.filter(m => m.st === 'go').length); });
+    const st = window.__sr.game.stats, am = st.amount; st.amount = 0;
+    const card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'bees', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')); st.amount = am;
+    return { flits: ev.filter(k => k === 'beego').length, stings: a.beeStings, first, twoHops: two.beeHops, dm: [...new Set(dm)].join(), most, motes: a.weapons[0].motes.length, far: far.beeStings,
+      lv6: { n: c.weapons[0].motes.length, dmg: c.weapons[0].st.dmg, stings: c.beeStings },
+      evo: { n: d.weapons[0].motes.length, stings: d.beeStings, hops: d.beeHops }, hive, goes, card,
+      icon: S.renderer.iconURL('iBees').length + S.renderer.iconURL('iHive').length };
+  });
+  check('Пчелиный рой: пчела жалит врага рядом и соседа и возвращается, дальнего не трогают; Гнев улья жалит троих и от раны бросается весь',
+    beeT.motes === 3 && beeT.stings >= 7 && beeT.flits >= 7 && beeT.dm === '12' && beeT.most === 1 && beeT.far === 0 && beeT.first === 2 && beeT.twoHops >= 1
+      && beeT.lv6.n === 5 && beeT.lv6.dmg === 24 && beeT.lv6.stings >= 2
+      && beeT.evo.n === 7 && beeT.evo.stings >= 3 && beeT.evo.hops >= 2 && beeT.hive && beeT.goes === 6
+      && beeT.card.join('|') === 'Пчёлы 3 → 4|Урон 12 → 17|Бросается раз в 0,6 → 0,4 с|Пчёлы 4 → 5|Урон 17 → 24 · Летает на 70 → 95' && beeT.icon > 400,
+    JSON.stringify(beeT));
   // Мельник: starts with the wind ward; its ring carries the crystals it passes over to him (one beyond it stays), and
   // the shot it blows away flies back at a foe. The same ward in the Странник's hands does neither (own states)
   const millerT = await game(() => {
