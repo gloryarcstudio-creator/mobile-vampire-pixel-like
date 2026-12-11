@@ -28,7 +28,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -170,7 +170,8 @@ function recalcStats(s) {
   let omenHp = 1;   // Знамения
   for (const id of s.omens) { const o = OMENS[id]; if (o.mods) for (const k in o.mods) st[k] += o.mods[k]; omenHp *= o.hpMul || 1; }
   if (hasOmen(s, 'wrath')) { const W = CONFIG.omen.wrath; st.might += Math.min(W.cap, Math.floor(s.kills / W.per) * W.step); }
-  if (hasOmen(s, 'hunt')) { const H = CONFIG.omen.hunt; st.might += Math.min(H.cap, s.trophies) * H.step; }   // Охотничий азарт: the elites felled since
+  if (hasOmen(s, 'hunt')) { const H = CONFIG.omen.hunt; st.might += Math.min(H.cap, s.trophies) * H.step; }
+  if (hasOmen(s, 'poise')) st.might += s.poise * CONFIG.omen.poise.step;   // Без царапины: the steps grown since the last wound   // Охотничий азарт: the elites felled since
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
@@ -2600,6 +2601,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
   h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
   if (s.firstHurt === null) s.firstHurt = s.t;
+  if (hasOmen(s, 'poise')) poiseBreak(s);
   s.events.push('hurt');
   if (s.stats.grace > 0) s.events.push('chime');
   if (s.stats.revenge > 0) revengeBurst(s);
@@ -4618,6 +4620,14 @@ function omenSystem(s, dt) {
       addFx(s, { type: 'flash', c: '170,130,255', t: 0, life: 0.7 });
     }
   }
+  if (hasOmen(s, 'poise') && !s.over) {   // Без царапины: one more step for every `every` s since the last wound
+    const P = O.poise, n = Math.min(P.cap, Math.floor((s.poiseT += dt) / P.every));
+    if (n > s.poise) {
+      s.poise = n; s.poiseBest = Math.max(s.poiseBest, n); recalcStats(s);
+      addFx(s, { type: 'poiseup', n, full: n >= P.cap, t: 0, life: n >= P.cap ? 0.8 : 0.45 });
+      s.events.push(n >= P.cap ? 'poisefull' : 'poiseup');
+    }
+  }
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -4631,6 +4641,15 @@ function omenSystem(s, dt) {
     s.dmgSrc = src;
     s.events.push('zap');
   }
+}
+// a wound: the steps fall away (they scatter off the ring at his feet) and the count starts again from nothing
+function poiseBreak(s) {
+  const n = s.poise, h = s.hero;
+  s.poiseT = 0;
+  if (!n) return;
+  s.poise = 0; s.poiseBreaks++; recalcStats(s);
+  addFx(s, { type: 'poisebreak', x: h.x, y: h.y, n, t: 0, life: 0.55, seed: Math.floor(s.t * 977) % 1000 });
+  s.events.push('poisebreak');
 }
 function omenKill(s, e) {
   const O = CONFIG.omen;
@@ -4922,7 +4941,7 @@ function loadRun(json) {
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
-  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0;
+  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0;
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};

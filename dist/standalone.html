@@ -941,7 +941,8 @@ const CONFIG = {
           gleam: { dmg: 40, r: 60, heal: 5, arcs: 6 },   // Зарница: each new level strikes every foe in `r`, `arcs` bolts to the nearest, heals `heal`
           lull: { still: 0.4, rate: 1.3 },              // Затишье: standing still `still` s, the weapons' clocks run × `rate`
           beast: { below: 0.5, might: 0.3, speed: 0.1, cue: 4 },   // Загнанный зверь: under half health, damage and speed up; the growl at most once in `cue` s
-          hunt: { every: 0.7, step: 0.06, cap: 6, fly: 0.7 } },   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
+          hunt: { every: 0.7, step: 0.06, cap: 6, fly: 0.7 },
+          poise: { every: 5, step: 0.04, cap: 10 } },   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1830,6 +1831,7 @@ const OMENS = {
   gleam: { name: 'Зарница',  icon: 'iOmenGleam', text: 'Каждый новый уровень зажигает зарницу: она ранит врагов вокруг и лечит 5 здоровья' },
   lull:  { name: 'Затишье',  icon: 'iOmenLull',  text: 'Пока стоишь на месте, оружие бьёт на 30% чаще' },
   beast: { name: 'Загнанный зверь', icon: 'iOmenBeast', text: 'Пока здоровья меньше половины, урон +30% и бег на 10% быстрее' },
+  poise: { name: 'Без царапины', icon: 'iOmenPoise', text: 'Пока тебя не ранят, урон растёт: +4% каждые 5 секунд, до +40%. Рана сбрасывает всё' },
   hunt:  { name: 'Охотничий азарт', icon: 'iOmenHunt', text: 'Элита приходит чаще, а каждая сражённая даёт +6% урона до конца забега, до +36%' },
 };
 
@@ -6689,6 +6691,15 @@ Object.assign(ICON_MAKERS, {
     PF.px(p, 8, 9, R.red[3]); PF.px(p, 6, 9, '#7fd8e8'); PF.px(p, 10, 9, '#7fd8e8');   // its gems
     for (let i = 0; i <= 10; i++) { const x = 2 + i, y = 13 - i; if (i < 3) { PF.px(p, x, y, R.red[3]); PF.px(p, x, y - 1, R.red[2]); PF.px(p, x + 1, y, R.red[2]); } else if (i < 9) PF.px(p, x, y, R.wood ? R.wood[3] : '#a07040'); }   // the arrow: fletching, shaft
     PF.px(p, 11, 4, '#e8eef4'); PF.px(p, 12, 3, '#ffffff'); PF.px(p, 11, 3, '#b8c4d0'); PF.px(p, 12, 4, '#b8c4d0'); },   // and its head
+  iOmenPoise: p => { omenSky(p);   // Без царапины: a clean upright blade in a ring of sparks, most of them lit gold, the last few still dark
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 2 + i / 8 * Math.PI * 2, x = Math.round(8 + Math.cos(a) * 4.8), y = Math.round(8 + Math.sin(a) * 4.8);
+      PF.px(p, x, y, i < 5 ? '#ffe070' : '#5c5294');
+    }
+    for (let y = 4; y <= 8; y++) { PF.px(p, 8, y, '#ffffff'); if (y > 4) PF.px(p, 9, y, R.steel[2]); }   // the blade
+    PF.line(p, 6, 9, 11, 9, R.gold[3]); PF.px(p, 6, 9, R.gold[2]); PF.px(p, 11, 9, R.gold[2]);   // the guard
+    PF.px(p, 8, 10, '#8a5a32'); PF.px(p, 9, 10, '#5a3820');   // the grip
+    PF.px(p, 8, 11, R.gold[3]); PF.px(p, 9, 11, R.gold[2]); },   // and its pommel
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
@@ -6778,7 +6789,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -6920,7 +6931,8 @@ function recalcStats(s) {
   let omenHp = 1;   // Знамения
   for (const id of s.omens) { const o = OMENS[id]; if (o.mods) for (const k in o.mods) st[k] += o.mods[k]; omenHp *= o.hpMul || 1; }
   if (hasOmen(s, 'wrath')) { const W = CONFIG.omen.wrath; st.might += Math.min(W.cap, Math.floor(s.kills / W.per) * W.step); }
-  if (hasOmen(s, 'hunt')) { const H = CONFIG.omen.hunt; st.might += Math.min(H.cap, s.trophies) * H.step; }   // Охотничий азарт: the elites felled since
+  if (hasOmen(s, 'hunt')) { const H = CONFIG.omen.hunt; st.might += Math.min(H.cap, s.trophies) * H.step; }
+  if (hasOmen(s, 'poise')) st.might += s.poise * CONFIG.omen.poise.step;   // Без царапины: the steps grown since the last wound   // Охотничий азарт: the elites felled since
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
@@ -9350,6 +9362,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
   h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
   if (s.firstHurt === null) s.firstHurt = s.t;
+  if (hasOmen(s, 'poise')) poiseBreak(s);
   s.events.push('hurt');
   if (s.stats.grace > 0) s.events.push('chime');
   if (s.stats.revenge > 0) revengeBurst(s);
@@ -11368,6 +11381,14 @@ function omenSystem(s, dt) {
       addFx(s, { type: 'flash', c: '170,130,255', t: 0, life: 0.7 });
     }
   }
+  if (hasOmen(s, 'poise') && !s.over) {   // Без царапины: one more step for every `every` s since the last wound
+    const P = O.poise, n = Math.min(P.cap, Math.floor((s.poiseT += dt) / P.every));
+    if (n > s.poise) {
+      s.poise = n; s.poiseBest = Math.max(s.poiseBest, n); recalcStats(s);
+      addFx(s, { type: 'poiseup', n, full: n >= P.cap, t: 0, life: n >= P.cap ? 0.8 : 0.45 });
+      s.events.push(n >= P.cap ? 'poisefull' : 'poiseup');
+    }
+  }
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -11381,6 +11402,15 @@ function omenSystem(s, dt) {
     s.dmgSrc = src;
     s.events.push('zap');
   }
+}
+// a wound: the steps fall away (they scatter off the ring at his feet) and the count starts again from nothing
+function poiseBreak(s) {
+  const n = s.poise, h = s.hero;
+  s.poiseT = 0;
+  if (!n) return;
+  s.poise = 0; s.poiseBreaks++; recalcStats(s);
+  addFx(s, { type: 'poisebreak', x: h.x, y: h.y, n, t: 0, life: 0.55, seed: Math.floor(s.t * 977) % 1000 });
+  s.events.push('poisebreak');
 }
 function omenKill(s, e) {
   const O = CONFIG.omen;
@@ -11672,7 +11702,7 @@ function loadRun(json) {
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
-  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0;
+  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0;
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
@@ -12814,6 +12844,33 @@ function createRenderer(canvas) {
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI + Math.PI, d = 4 + r * 12; l.globalAlpha = 1 - r; l.fillRect(Math.round(cx + Math.cos(a) * d * 1.3), Math.round(gy - 3 + Math.sin(a) * d * 0.5 - r * 4), 2, 2); }
       l.globalAlpha = 1;
     }
+  }
+  // Без царапины: a ring of `cap` sparks round the hero's feet, one lit for each step grown since the last wound, from the
+  // front round to his left; the half behind him is drawn before him (`back`). All lit, the ring itself shines gold
+  // (wide enough that the health bar under his feet sits inside it and the sparks show round its ends)
+  const POISE_RX = 17, POISE_RY = 6.5, POISE_Y = 13.5;
+  const poiseAt = (i, n) => { const a = Math.PI / 2 + i / n * Math.PI * 2; return [Math.cos(a) * POISE_RX, POISE_Y + Math.sin(a) * POISE_RY, Math.sin(a)]; };
+  function poiseRing(s, sx, sy, back) {
+    if (!(s.omens || []).includes('poise')) return;
+    const P = CONFIG.omen.poise, full = s.poise >= P.cap, cy = sy + POISE_Y;
+    if (full) {   // all lit: a gold ring joins them, breathing, with a soft glow under him
+      const a = (0.45 + 0.2 * Math.sin(s.t * 4)).toFixed(2);
+      if (back) { l.globalCompositeOperation = 'lighter'; glow(sx, cy, 22, 'rgba(255,214,110,A)', 0.2 + 0.08 * Math.sin(s.t * 4)); l.globalCompositeOperation = 'source-over'; }
+      l.strokeStyle = `rgba(255,220,120,${a})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(sx, cy, POISE_RX, POISE_RY, 0, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI); l.stroke();
+    }
+    for (let i = 0; i < P.cap; i++) {
+      const [x, y, z] = poiseAt(i, P.cap);
+      if ((z < 0) !== back) continue;
+      const px = Math.round(sx + x), py = Math.round(sy + y);
+      if (i < s.poise) {   // a lit spark: a small gold cross with a white heart, on a dark shadow so it shows on any ground
+        l.globalAlpha = full ? 0.8 + 0.2 * Math.sin(s.t * 6 + i) : 1;
+        l.fillStyle = '#2a1608'; l.fillRect(px - 2, py - 2, 5, 3); l.fillRect(px - 1, py - 3, 3, 5);   // its dark rim
+        l.fillStyle = '#f0a828'; l.fillRect(px - 1, py - 1, 3, 1); l.fillRect(px, py - 2, 1, 3);
+        l.fillStyle = '#fff6d0'; l.fillRect(px, py - 1, 1, 1);
+      } else { l.globalAlpha = 0.7; l.fillStyle = '#14101f'; l.fillRect(px - 1, py - 1, 2, 2); l.fillStyle = '#5a4a3a'; l.fillRect(px - 1, py - 1, 1, 1); }   // a dark slot
+    }
+    l.globalAlpha = 1;
   }
   // Рябиновый оберег: the berries circling the hero's waist, the ones behind him (`back`) drawn before his sprite and the
   // ones in front after it; each a glossy red bead with a leaf trailing it, blinking in the last 3 s
@@ -14590,7 +14647,9 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         wardBerries(s, X, Y, true);
+        poiseRing(s, sx, sy, true);
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
           const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
@@ -15837,6 +15896,29 @@ function createRenderer(canvas) {
             const a = i / 8 * 6.283 + f.n, d = R * 0.8;
             l.fillStyle = i % 2 ? '#ff7a3c' : '#ffe680';
             l.fillRect(Math.round(hx + Math.cos(a) * d), Math.round(hy + 6 + Math.sin(a) * d * 0.55 - 10 * k), 1, 2);
+          }
+          l.globalAlpha = 1;
+        }
+      } else if (f.type === 'poiseup' || f.type === 'poisebreak') {   // Без царапины: the new spark flashes (all lit: a gold ring runs out);
+        // a wound: the lit sparks fly off the ring as glassy shards and a pale ring bursts at his feet
+        const P = CONFIG.omen.poise, k = f.t / f.life, hx = X(s.hero.x), hy = Y(s.hero.y);
+        if (f.type === 'poiseup') {
+          const [x, y] = poiseAt(f.n - 1, P.cap), cx = Math.round(hx + x), cy = Math.round(hy + y), r = 1 + Math.round(4 * Math.sqrt(k));
+          l.globalCompositeOperation = 'lighter'; glow(cx, cy, 7, 'rgba(255,220,130,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
+          l.globalAlpha = 1 - k; l.fillStyle = '#fff6d0';
+          l.fillRect(cx - r, cy, r * 2 + 1, 1); l.fillRect(cx, cy - r, 1, r * 2 + 1);
+          if (f.full) { l.strokeStyle = `rgba(255,214,110,${(0.9 * (1 - k)).toFixed(2)})`; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy + POISE_Y, POISE_RX + k * 16, POISE_RY + k * 6, 0, 0, Math.PI * 2); l.stroke(); }
+          l.globalAlpha = 1;
+        } else {
+          l.globalCompositeOperation = 'lighter'; glow(hx, hy + POISE_Y, 24, 'rgba(220,235,255,A)', 0.5 * (1 - k)); l.globalCompositeOperation = 'source-over';
+          l.strokeStyle = `rgba(235,244,255,${(0.9 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(hx, hy + POISE_Y, POISE_RX + k * 12, POISE_RY + k * 5, 0, 0, Math.PI * 2); l.stroke();
+          for (let i = 0; i < f.n; i++) {   // each lit spark flies off outward as a glassy shard, arcs up and falls
+            const [x, y] = poiseAt(i, P.cap), q = ((f.seed * (i + 3) * 7) % 13) / 13, dx = x / POISE_RX, dy = (y - POISE_Y) / POISE_RY;
+            const out = (14 + 14 * q) * Math.sqrt(k), px = Math.round(hx + x + dx * out), py = Math.round(hy + y + dy * out * 0.5 - 16 * k + 26 * k * k);
+            l.globalAlpha = Math.min(1, 1.6 * (1 - k)); l.fillStyle = 'rgba(20,12,30,0.5)'; l.fillRect(px - 1, py + 1, 3, 1);
+            l.fillStyle = i % 2 ? '#ffcf4a' : '#e6f2ff';
+            if (k < 0.5) { l.fillRect(px - 1, py - 1, 2, 2); l.fillStyle = '#ffffff'; l.fillRect(px - 1, py - 1, 1, 1); } else l.fillRect(px, py, 1 + (i % 2), 1);
           }
           l.globalAlpha = 1;
         }
@@ -17258,6 +17340,11 @@ function createAudio() {
     fairydone: [500, () => { [523, 659, 784, 1047].forEach(f => tone(f, f * 1.002, 0.7, 'sine', 0.008)); tone(260, 1300, 0.35, 'triangle', 0.016, 0.02); for (let i = 0; i < 6; i++) tone(2400 + i * 260, 2300 + i * 260, 0.06, 'sine', 0.004, 0.08 + i * 0.05); }],   // the ring wakes: a bright chord, a rush of spores, sparkles
     trophy: [300, () => { tone(392, 396, 0.16, 'sawtooth', 0.016); tone(587, 590, 0.32, 'sawtooth', 0.016, 0.15); tone(784, 788, 0.22, 'square', 0.004, 0.17); tone(70, 40, 0.18, 'sine', 0.05); }],   // Охотничий азарт: a trophy taken, a short hunting-horn call over a drum
     trophyfull: [300, () => { tone(587, 590, 0.18, 'sawtooth', 0.008); tone(70, 40, 0.14, 'sine', 0.03); }],   // past the last that counts: a short note only
+    // Без царапины: a spark lights in the ring, a soft glassy tick a little higher each time; the last one chimes;
+    // a wound shatters the lot, a crack and a spill of falling glass
+    poiseup: [200, () => { const f = 880 * Math.pow(2, Math.min(9, poiseN++) * 2 / 12); tone(f, f * 1.01, 0.12, 'sine', 0.012); tone(f * 2, f * 2.02, 0.06, 'triangle', 0.004, 0.01); }],
+    poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
+    poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
     wispup: [800, () => { wispStep = 0; tone(620, 940, 0.7, 'sine', 0.008); tone(627, 951, 0.7, 'sine', 0.006, 0.05); tone(1240, 1880, 0.5, 'sine', 0.003, 0.12); hiss(0, 0.6, 'bandpass', 2400, 0.008, 2, 0.2); }],   // Болотные огни: a light kindles over the mire, a ghostly rising whistle on a breath
     wispcatch: [80, () => { const f = WISP_SCALE[Math.min(WISP_SCALE.length - 1, wispStep++)]; tone(f, f * 1.01, 0.35, 'sine', 0.012); tone(f * 2, f * 2.01, 0.2, 'sine', 0.004, 0.02); tone(f * 1.5, f * 1.5, 0.25, 'triangle', 0.004, 0.06); }],   // caught: a glassy note, a step higher each light
     wispgone: [400, () => { tone(520, 300, 0.5, 'sine', 0.008); hiss(0, 0.4, 'lowpass', 900, 0.008); }],   // a light nobody reached goes out
@@ -17340,6 +17427,7 @@ function createAudio() {
   let songBus = null, gemStep = 0, gemAt = -1;
   let wispStep = 0;   // Болотные огни: the lights caught in this chain, for the rising notes
   const WISP_SCALE = [659, 740, 831, 988, 1109];
+  let poiseN = 0;   // Без царапины: how many sparks have ticked since the ring last broke or filled
   const GEM_SCALE = [880, 988, 1109, 1319, 1480, 1760, 1976, 2217];   // A major pentatonic, two octaves
 
   // The mix. In a thick fight hits, kills, crystals and shots come 40 times a second; at full volume they turn into a
@@ -19185,7 +19273,7 @@ function damageList() {
   }).join('');
   const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
     Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('') +   // Сверх предела
-    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies)
+    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : id === 'poise' && game.poise ? `<b>×${game.poise}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies, Без царапины its sparks)
   return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
     <ul class="dmg">${rows}</ul>
     ${pas ? `<div class="pas">${pas}</div>` : ''}`;
@@ -19482,6 +19570,7 @@ function heroStats() {
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...((g.omens || []).includes('hunt') ? [['iOmenHunt', 'Трофеи', `${Math.min(g.trophies || 0, CONFIG.omen.hunt.cap)} из ${CONFIG.omen.hunt.cap}`, g.trophies || 0]] : []),
+    ...((g.omens || []).includes('poise') ? [['iOmenPoise', 'Без царапины', `+${Math.round((g.poise || 0) * CONFIG.omen.poise.step * 100)}%`, g.poise || 0]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
     ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],

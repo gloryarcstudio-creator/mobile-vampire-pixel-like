@@ -4501,6 +4501,15 @@ Object.assign(ICON_MAKERS, {
     PF.px(p, 8, 9, R.red[3]); PF.px(p, 6, 9, '#7fd8e8'); PF.px(p, 10, 9, '#7fd8e8');   // its gems
     for (let i = 0; i <= 10; i++) { const x = 2 + i, y = 13 - i; if (i < 3) { PF.px(p, x, y, R.red[3]); PF.px(p, x, y - 1, R.red[2]); PF.px(p, x + 1, y, R.red[2]); } else if (i < 9) PF.px(p, x, y, R.wood ? R.wood[3] : '#a07040'); }   // the arrow: fletching, shaft
     PF.px(p, 11, 4, '#e8eef4'); PF.px(p, 12, 3, '#ffffff'); PF.px(p, 11, 3, '#b8c4d0'); PF.px(p, 12, 4, '#b8c4d0'); },   // and its head
+  iOmenPoise: p => { omenSky(p);   // Без царапины: a clean upright blade in a ring of sparks, most of them lit gold, the last few still dark
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 2 + i / 8 * Math.PI * 2, x = Math.round(8 + Math.cos(a) * 4.8), y = Math.round(8 + Math.sin(a) * 4.8);
+      PF.px(p, x, y, i < 5 ? '#ffe070' : '#5c5294');
+    }
+    for (let y = 4; y <= 8; y++) { PF.px(p, 8, y, '#ffffff'); if (y > 4) PF.px(p, 9, y, R.steel[2]); }   // the blade
+    PF.line(p, 6, 9, 11, 9, R.gold[3]); PF.px(p, 6, 9, R.gold[2]); PF.px(p, 11, 9, R.gold[2]);   // the guard
+    PF.px(p, 8, 10, '#8a5a32'); PF.px(p, 9, 10, '#5a3820');   // the grip
+    PF.px(p, 8, 11, R.gold[3]); PF.px(p, 9, 11, R.gold[2]); },   // and its pommel
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });

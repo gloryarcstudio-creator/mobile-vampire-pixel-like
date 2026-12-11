@@ -2471,6 +2471,30 @@ const META = {
     huntT.off.soon === 100 && huntT.off.gap === 100 && huntT.off.trophies === 0 && huntT.off.kills.every(v => v === 0) && huntT.off.fx === '00000000'
       && huntT.on.soon === 70 && huntT.on.gap === 70 && huntT.on.trophies === 8 && huntT.on.kills.join() === '0.06,0.12,0.18,0.24,0.3,0.36,0.36,0.36'
       && huntT.on.ev === 'trophy,trophy,trophy,trophy,trophy,trophy,trophyfull,trophyfull' && huntT.on.fx === '11111111' && huntT.icon && huntT.fang > 4, JSON.stringify(huntT));
+  // Без царапины, the thirteenth omen: unhurt, damage grows +4% every 5 s up to +40% (ten sparks); a wound puts it back
+  // to nothing and the count starts over; a blow the rowan ward turns aside is no wound; without the omen nothing grows
+  const poiseT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(6, { god: false }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = 1e9; g.weapons.length = 0; g.stats.regen = 0;
+      if (on) { g.omenOffer = ['poise']; takeOmen(g, 0); }
+      const m0 = g.stats.might, ev = [], step = sec => { for (let i = 0; i < Math.round(sec * 60); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^poise/.test(v))); } };
+      step(26); const at26 = [g.poise, +(g.stats.might / m0).toFixed(3)];
+      step(34); const at60 = [g.poise, +(g.stats.might / m0).toFixed(3)], ev60 = ev.join(); ev.length = 0;
+      g.wardN = 1; g.wardT = 10; hurtHero(g, 5, 'skeleton'); const warded = [g.poise, g.wardN];
+      h.iframes = 0; g.events.length = 0; hurtHero(g, 5, 'skeleton'); g.events.forEach(v => /^poise/.test(v) && ev.push(v));
+      const hurt = [g.poise, +(g.stats.might / m0).toFixed(3), g.poiseBreaks, g.poiseBest, g.fx.filter(f => f.type === 'poisebreak').length];
+      ev.length = 0; step(5.1); const again = [g.poise, ev.join()];
+      return { at26, at60, ev60, warded, hurt, again };
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenPoise', 2)) };
+  });
+  check('Без царапины: без ран урон растёт +4% раз в 5 с, до +40%; рана сбрасывает всё и счёт начинается заново; оберег — не рана; без знамения как прежде',
+    poiseT.off.at26.join() === '0,1' && poiseT.off.at60.join() === '0,1' && poiseT.off.ev60 === '' && poiseT.off.hurt.join() === '0,1,0,0,0'
+      && poiseT.on.at26.join() === '5,1.2' && poiseT.on.at60.join() === '10,1.4'
+      && poiseT.on.ev60 === 'poiseup,poiseup,poiseup,poiseup,poiseup,poiseup,poiseup,poiseup,poiseup,poisefull'
+      && poiseT.on.warded.join() === '10,0' && poiseT.on.hurt.join() === '0,1,1,10,1' && poiseT.on.again.join() === '1,poiseup' && poiseT.icon, JSON.stringify(poiseT));
   // Ветродуй (Поющие пески): ready, he fills his cheeks 0.9 s with the wedge aimed at the hero, then blows 1.1 s: a hero
   // standing in it is pushed away (out past its end) and stung once; one who stepped aside out of the wedge is neither;
   // a second blower waits out the first one's pause; the poses have sprites (own states)

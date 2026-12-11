@@ -684,6 +684,11 @@ function createAudio() {
     fairydone: [500, () => { [523, 659, 784, 1047].forEach(f => tone(f, f * 1.002, 0.7, 'sine', 0.008)); tone(260, 1300, 0.35, 'triangle', 0.016, 0.02); for (let i = 0; i < 6; i++) tone(2400 + i * 260, 2300 + i * 260, 0.06, 'sine', 0.004, 0.08 + i * 0.05); }],   // the ring wakes: a bright chord, a rush of spores, sparkles
     trophy: [300, () => { tone(392, 396, 0.16, 'sawtooth', 0.016); tone(587, 590, 0.32, 'sawtooth', 0.016, 0.15); tone(784, 788, 0.22, 'square', 0.004, 0.17); tone(70, 40, 0.18, 'sine', 0.05); }],   // Охотничий азарт: a trophy taken, a short hunting-horn call over a drum
     trophyfull: [300, () => { tone(587, 590, 0.18, 'sawtooth', 0.008); tone(70, 40, 0.14, 'sine', 0.03); }],   // past the last that counts: a short note only
+    // Без царапины: a spark lights in the ring, a soft glassy tick a little higher each time; the last one chimes;
+    // a wound shatters the lot, a crack and a spill of falling glass
+    poiseup: [200, () => { const f = 880 * Math.pow(2, Math.min(9, poiseN++) * 2 / 12); tone(f, f * 1.01, 0.12, 'sine', 0.012); tone(f * 2, f * 2.02, 0.06, 'triangle', 0.004, 0.01); }],
+    poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
+    poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
     wispup: [800, () => { wispStep = 0; tone(620, 940, 0.7, 'sine', 0.008); tone(627, 951, 0.7, 'sine', 0.006, 0.05); tone(1240, 1880, 0.5, 'sine', 0.003, 0.12); hiss(0, 0.6, 'bandpass', 2400, 0.008, 2, 0.2); }],   // Болотные огни: a light kindles over the mire, a ghostly rising whistle on a breath
     wispcatch: [80, () => { const f = WISP_SCALE[Math.min(WISP_SCALE.length - 1, wispStep++)]; tone(f, f * 1.01, 0.35, 'sine', 0.012); tone(f * 2, f * 2.01, 0.2, 'sine', 0.004, 0.02); tone(f * 1.5, f * 1.5, 0.25, 'triangle', 0.004, 0.06); }],   // caught: a glassy note, a step higher each light
     wispgone: [400, () => { tone(520, 300, 0.5, 'sine', 0.008); hiss(0, 0.4, 'lowpass', 900, 0.008); }],   // a light nobody reached goes out
@@ -766,6 +771,7 @@ function createAudio() {
   let songBus = null, gemStep = 0, gemAt = -1;
   let wispStep = 0;   // Болотные огни: the lights caught in this chain, for the rising notes
   const WISP_SCALE = [659, 740, 831, 988, 1109];
+  let poiseN = 0;   // Без царапины: how many sparks have ticked since the ring last broke or filled
   const GEM_SCALE = [880, 988, 1109, 1319, 1480, 1760, 1976, 2217];   // A major pentatonic, two octaves
 
   // The mix. In a thick fight hits, kills, crystals and shots come 40 times a second; at full volume they turn into a

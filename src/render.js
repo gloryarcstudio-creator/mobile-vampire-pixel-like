@@ -850,6 +850,33 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
   }
+  // Без царапины: a ring of `cap` sparks round the hero's feet, one lit for each step grown since the last wound, from the
+  // front round to his left; the half behind him is drawn before him (`back`). All lit, the ring itself shines gold
+  // (wide enough that the health bar under his feet sits inside it and the sparks show round its ends)
+  const POISE_RX = 17, POISE_RY = 6.5, POISE_Y = 13.5;
+  const poiseAt = (i, n) => { const a = Math.PI / 2 + i / n * Math.PI * 2; return [Math.cos(a) * POISE_RX, POISE_Y + Math.sin(a) * POISE_RY, Math.sin(a)]; };
+  function poiseRing(s, sx, sy, back) {
+    if (!(s.omens || []).includes('poise')) return;
+    const P = CONFIG.omen.poise, full = s.poise >= P.cap, cy = sy + POISE_Y;
+    if (full) {   // all lit: a gold ring joins them, breathing, with a soft glow under him
+      const a = (0.45 + 0.2 * Math.sin(s.t * 4)).toFixed(2);
+      if (back) { l.globalCompositeOperation = 'lighter'; glow(sx, cy, 22, 'rgba(255,214,110,A)', 0.2 + 0.08 * Math.sin(s.t * 4)); l.globalCompositeOperation = 'source-over'; }
+      l.strokeStyle = `rgba(255,220,120,${a})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(sx, cy, POISE_RX, POISE_RY, 0, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI); l.stroke();
+    }
+    for (let i = 0; i < P.cap; i++) {
+      const [x, y, z] = poiseAt(i, P.cap);
+      if ((z < 0) !== back) continue;
+      const px = Math.round(sx + x), py = Math.round(sy + y);
+      if (i < s.poise) {   // a lit spark: a small gold cross with a white heart, on a dark shadow so it shows on any ground
+        l.globalAlpha = full ? 0.8 + 0.2 * Math.sin(s.t * 6 + i) : 1;
+        l.fillStyle = '#2a1608'; l.fillRect(px - 2, py - 2, 5, 3); l.fillRect(px - 1, py - 3, 3, 5);   // its dark rim
+        l.fillStyle = '#f0a828'; l.fillRect(px - 1, py - 1, 3, 1); l.fillRect(px, py - 2, 1, 3);
+        l.fillStyle = '#fff6d0'; l.fillRect(px, py - 1, 1, 1);
+      } else { l.globalAlpha = 0.7; l.fillStyle = '#14101f'; l.fillRect(px - 1, py - 1, 2, 2); l.fillStyle = '#5a4a3a'; l.fillRect(px - 1, py - 1, 1, 1); }   // a dark slot
+    }
+    l.globalAlpha = 1;
+  }
   // Рябиновый оберег: the berries circling the hero's waist, the ones behind him (`back`) drawn before his sprite and the
   // ones in front after it; each a glossy red bead with a leaf trailing it, blinking in the last 3 s
   function wardBerries(s, X, Y, back) {
@@ -2625,7 +2652,9 @@ function createRenderer(canvas) {
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
         const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
         wardBerries(s, X, Y, true);
+        poiseRing(s, sx, sy, true);
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
           const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
@@ -3872,6 +3901,29 @@ function createRenderer(canvas) {
             const a = i / 8 * 6.283 + f.n, d = R * 0.8;
             l.fillStyle = i % 2 ? '#ff7a3c' : '#ffe680';
             l.fillRect(Math.round(hx + Math.cos(a) * d), Math.round(hy + 6 + Math.sin(a) * d * 0.55 - 10 * k), 1, 2);
+          }
+          l.globalAlpha = 1;
+        }
+      } else if (f.type === 'poiseup' || f.type === 'poisebreak') {   // Без царапины: the new spark flashes (all lit: a gold ring runs out);
+        // a wound: the lit sparks fly off the ring as glassy shards and a pale ring bursts at his feet
+        const P = CONFIG.omen.poise, k = f.t / f.life, hx = X(s.hero.x), hy = Y(s.hero.y);
+        if (f.type === 'poiseup') {
+          const [x, y] = poiseAt(f.n - 1, P.cap), cx = Math.round(hx + x), cy = Math.round(hy + y), r = 1 + Math.round(4 * Math.sqrt(k));
+          l.globalCompositeOperation = 'lighter'; glow(cx, cy, 7, 'rgba(255,220,130,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
+          l.globalAlpha = 1 - k; l.fillStyle = '#fff6d0';
+          l.fillRect(cx - r, cy, r * 2 + 1, 1); l.fillRect(cx, cy - r, 1, r * 2 + 1);
+          if (f.full) { l.strokeStyle = `rgba(255,214,110,${(0.9 * (1 - k)).toFixed(2)})`; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy + POISE_Y, POISE_RX + k * 16, POISE_RY + k * 6, 0, 0, Math.PI * 2); l.stroke(); }
+          l.globalAlpha = 1;
+        } else {
+          l.globalCompositeOperation = 'lighter'; glow(hx, hy + POISE_Y, 24, 'rgba(220,235,255,A)', 0.5 * (1 - k)); l.globalCompositeOperation = 'source-over';
+          l.strokeStyle = `rgba(235,244,255,${(0.9 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(hx, hy + POISE_Y, POISE_RX + k * 12, POISE_RY + k * 5, 0, 0, Math.PI * 2); l.stroke();
+          for (let i = 0; i < f.n; i++) {   // each lit spark flies off outward as a glassy shard, arcs up and falls
+            const [x, y] = poiseAt(i, P.cap), q = ((f.seed * (i + 3) * 7) % 13) / 13, dx = x / POISE_RX, dy = (y - POISE_Y) / POISE_RY;
+            const out = (14 + 14 * q) * Math.sqrt(k), px = Math.round(hx + x + dx * out), py = Math.round(hy + y + dy * out * 0.5 - 16 * k + 26 * k * k);
+            l.globalAlpha = Math.min(1, 1.6 * (1 - k)); l.fillStyle = 'rgba(20,12,30,0.5)'; l.fillRect(px - 1, py + 1, 3, 1);
+            l.fillStyle = i % 2 ? '#ffcf4a' : '#e6f2ff';
+            if (k < 0.5) { l.fillRect(px - 1, py - 1, 2, 2); l.fillStyle = '#ffffff'; l.fillRect(px - 1, py - 1, 1, 1); } else l.fillRect(px, py, 1 + (i % 2), 1);
           }
           l.globalAlpha = 1;
         }
