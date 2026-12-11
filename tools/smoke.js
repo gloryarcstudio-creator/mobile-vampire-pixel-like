@@ -1833,6 +1833,49 @@ const META = {
   check('Кочевница: с Цепным кистенем на цепи длиннее на 6, на бегу прибавка к удару вдвое; у Странника кистень как был',
     nomadT.n.weapon === 'flail' && nomadT.n.maxHp === 85 && nomadT.n.len === 38 && nomadT.n.hi >= 1.5 && nomadT.n.lo >= 0.6 && nomadT.n.lo < 0.9
       && nomadT.w.weapon === 'flail' && nomadT.w.len === 32 && nomadT.w.hi < 1.5 && nomadT.frames > 15 && nomadT.alt > 15 && nomadT.card === 3, JSON.stringify(nomadT));
+  // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
+  // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
+  const captT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.captive, ev = {};
+    const mk = () => {
+      const g = createGame(4, { god: true });
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.traderT = g.altarT = 1e9; g.weapons.length = 0; g.captiveT = 0;
+      return g;
+    };
+    const step = (g, n, inp) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+    const g = mk(), h = g.hero;
+    step(g, 1);
+    const c = g.captive, placed = { state: c.state, dx: Math.abs(c.x - h.x), dy: Math.abs(c.y - h.y) };
+    let walk = 0;
+    for (; walk < 900 && g.captive.state === 'tied'; walk++) {
+      const dx = c.x - h.x, dy = c.y - (h.y + S.CONFIG.bog.foot), d = Math.hypot(dx, dy);
+      step(g, 1, d < 3 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d });
+    }
+    const freeAt = { state: g.captive.state, freed: g.captivesFreed, cutEv: ev.captivecut || 0, freeEv: ev.captivefree || 0 };
+    for (let i = 0; i < 6; i++) { const e = S.spawnEnemy(g, 'skeleton', h.x + 60 + i * 9, h.y - 24 + i * 9); e.speed = 0; e.dmg = 0; }
+    step(g, 300);
+    const fight = { shots: g.allyShots, kills: g.allyKills, dist: Math.round(Math.hypot(g.captive.x - h.x, g.captive.y - h.y)) };
+    const gold0 = g.gold;
+    step(g, Math.ceil((C.serve - g.captive.t) * 60) + 2);
+    const bye = { state: g.captive && g.captive.state, ev: ev.captivebye || 0 };
+    step(g, 30);
+    bye.gold = g.gold - gold0;
+    step(g, 60);
+    bye.after = g.captive; bye.next = Math.round(g.captiveT - g.t);
+    const g2 = mk();
+    step(g2, 1);
+    g2.captive.t = C.life - 0.05;
+    step(g2, 10);
+    const alone = { captive: g2.captive, gone: ev.captivegone || 0, freed: g2.captivesFreed };
+    const spr = ['bowman', 'bowmanShoot', 'captiveTied'].map(k => S.renderer.sprite(k, 0).width);
+    return { placed, walk, freeAt, fight, bye, alone, spr };
+  });
+  check('Пленный стрелок: у края экрана, постоять 2 с у столба освобождает, стреляет по врагам рядом с героем, уходит с кошелём; без героя уходит сам',
+    captT.placed.state === 'tied' && (captT.placed.dx > 80 || captT.placed.dy > 180) && captT.walk > 100 && captT.walk < 700
+      && captT.freeAt.state === 'free' && captT.freeAt.freed === 1 && captT.freeAt.cutEv === 1 && captT.freeAt.freeEv === 1
+      && captT.fight.shots >= 4 && captT.fight.kills >= 1 && captT.fight.dist < 25
+      && captT.bye.state === 'leave' && captT.bye.gold >= 15 && captT.bye.ev === 1 && captT.bye.after === null && captT.bye.next > 200
+      && captT.alone.captive === null && captT.alone.gone === 1 && captT.alone.freed === 0 && captT.spr.every(w => w > 10), JSON.stringify(captT));
 
   // Боевой барабан, a find in the lanterns: for 8 s every weapon's clock runs one and a half times as fast; a second drum
   // starts the count again rather than adding to it (own states, off screen)

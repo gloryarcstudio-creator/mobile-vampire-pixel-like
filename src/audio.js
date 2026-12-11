@@ -552,6 +552,12 @@ function createAudio() {
     chime:   [300, () => [[1, 0.55, 0.022], [2.72, 0.35, 0.009], [5.1, 0.2, 0.004]].forEach(([m, d, a]) => tone(1180 * m, 1180 * m * 0.998, d, 'sine', a))],   // Медный колокольчик rings as the hurt holds off
     gust:    [400, () => { tone(180, 620, 0.26, 'triangle', 0.016); tone(620, 300, 0.22, 'sine', 0.008, 0.06); tone(1400, 900, 0.16, 'sine', 0.003, 0.04); }],   // Ветряной оберег: a ring of wind runs out
     blowoff: [90, () => tone(1500, 600, 0.06, 'sine', 0.007)],   // a foe's shot torn apart by it
+    captive: [600, () => { tone(880, 1320, 0.12, 'sine', 0.012); tone(1320, 990, 0.16, 'sine', 0.01, 0.14); }],   // Пленный стрелок: a whistle from the edge of the screen
+    captivecut:[400, () => { [0, 0.08, 0.16].forEach(d => tone(2400, 1200, 0.05, 'sawtooth', 0.004, d)); }],   // a blade sawing at the rope
+    captivefree:[500, () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.014, i * 0.06)); tone(330, 520, 0.12, 'sine', 0.01); }],   // cut free: a bright run up
+    allyshot:[160, () => { tone(310, 150, 0.08, 'triangle', 0.012); tone(1900, 1500, 0.04, 'sine', 0.004, 0.01); }],   // his bow: a twang and a hiss
+    captivebye:[600, () => { [784, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.12, 'sine', 0.01, i * 0.09)); }],   // a farewell tune as he goes
+    captivegone:[600, () => tone(520, 300, 0.25, 'sine', 0.008)],   // he slipped away unhelped
     flailhit:[110, () => { tone(150, 70, 0.09, 'sine', 0.035); tone(520, 300, 0.05, 'square', 0.006); tone(2300, 1900, 0.04, 'triangle', 0.004, 0.01); }],   // Цепной кистень: a heavy iron thump and a clink of spikes
     flailhitr:[110, () => { tone(130, 55, 0.12, 'sine', 0.04); tone(420, 210, 0.08, 'sawtooth', 0.008); tone(1700, 1200, 0.06, 'triangle', 0.005, 0.01); }],   // a raging ball of Цепь возмездия hits deeper
     flailswish:[500, () => { tone(260, 520, 0.16, 'triangle', 0.005); tone(900, 1300, 0.12, 'sine', 0.002, 0.03); }],   // a soft swish each time it comes round
@@ -708,7 +714,7 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish']);
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot']);
   const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,

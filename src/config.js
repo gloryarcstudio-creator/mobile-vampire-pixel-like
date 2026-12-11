@@ -147,6 +147,14 @@ const CONFIG = {
   // of its health (guardians and the Lord take only `dmg`), and leaves a star shard that burns `life` s. Picking the
   // shard up fills the experience bar (a level-up) and heals `heal`. Not in the finale
   starfall: { first: 150, every: 210, beyond: 40, fall: 1.1, r: 28, dmg: 30, pct: 0.5, life: 30, heal: 15 },
+  // Пленный стрелок: from `first` s, and `every` s after he goes, an archer tied to a stake waits just past the edge of the
+  // screen ahead for `life` s. Standing by him (within `r` of his feet) for `need` s cuts his ropes (the cut grows back
+  // at `heal` speed while the hero is away); then for `serve` s he walks at the hero's back (`behind` from him, at least
+  // `speed`, faster when left behind) and looses an arrow every `rate` s at the nearest foe within `range`: `dmg` and
+  // `perMin` more for each minute of the run, through `pierce` foes, flying at `arrow`. Foes don't touch him. At the end
+  // he bows and goes, leaving a purse of `gold` (+`goldMin` a minute). One who waits tied into the finale slips away
+  captive: { first: 320, every: 220, life: 40, r: 14, need: 2, heal: 0.5, serve: 45, behind: 16, speed: 60, range: 100, rate: 0.7,
+    dmg: 14, perMin: 1.5, pierce: 2, arrow: 230, gold: 15, goldMin: 1 },
   trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
     wares: {
       potion: { name: 'Целебный отвар', icon: 'potion', text: 'Лечит половину здоровья', base: 20, perMin: 2 },
@@ -998,6 +1006,7 @@ const TIPS = {
   shot:   { run: true, text: 'Этот враг бьёт издали: огонёк у него в руке значит, что сейчас бросок. Выстрел летит туда, где ты стоишь, так что шагни в сторону, и он пролетит мимо' },
   tick: { run: true, text: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок стряхивает всех клещей разом', desk: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок (пробел) стряхивает всех клещей разом' },
   starfall: { run: true, text: 'Падает звезда! Беги по белой стрелке: осколок сразу даёт новый уровень, но через 30 секунд гаснет' },
+  captive: { run: true, text: 'У края экрана ждёт пленный стрелок. Постой рядом, пока не перережешь верёвки, и он пойдёт с тобой и будет стрелять во врагов' },
   trader: { run: true, text: 'За краем экрана ждёт торговец. Подойди к нему: зелье, свиток и другое за золото этого забега' },
   alarm:  { run: true, text: 'Набат: враги бегут быстрее, зато опыта с них вдвое. Самое время собирать кристаллы' },
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },

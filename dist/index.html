@@ -835,6 +835,14 @@ const CONFIG = {
   // of its health (guardians and the Lord take only `dmg`), and leaves a star shard that burns `life` s. Picking the
   // shard up fills the experience bar (a level-up) and heals `heal`. Not in the finale
   starfall: { first: 150, every: 210, beyond: 40, fall: 1.1, r: 28, dmg: 30, pct: 0.5, life: 30, heal: 15 },
+  // Пленный стрелок: from `first` s, and `every` s after he goes, an archer tied to a stake waits just past the edge of the
+  // screen ahead for `life` s. Standing by him (within `r` of his feet) for `need` s cuts his ropes (the cut grows back
+  // at `heal` speed while the hero is away); then for `serve` s he walks at the hero's back (`behind` from him, at least
+  // `speed`, faster when left behind) and looses an arrow every `rate` s at the nearest foe within `range`: `dmg` and
+  // `perMin` more for each minute of the run, through `pierce` foes, flying at `arrow`. Foes don't touch him. At the end
+  // he bows and goes, leaving a purse of `gold` (+`goldMin` a minute). One who waits tied into the finale slips away
+  captive: { first: 320, every: 220, life: 40, r: 14, need: 2, heal: 0.5, serve: 45, behind: 16, speed: 60, range: 100, rate: 0.7,
+    dmg: 14, perMin: 1.5, pierce: 2, arrow: 230, gold: 15, goldMin: 1 },
   trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
     wares: {
       potion: { name: 'Целебный отвар', icon: 'potion', text: 'Лечит половину здоровья', base: 20, perMin: 2 },
@@ -1686,6 +1694,7 @@ const TIPS = {
   shot:   { run: true, text: 'Этот враг бьёт издали: огонёк у него в руке значит, что сейчас бросок. Выстрел летит туда, где ты стоишь, так что шагни в сторону, и он пролетит мимо' },
   tick: { run: true, text: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок стряхивает всех клещей разом', desk: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок (пробел) стряхивает всех клещей разом' },
   starfall: { run: true, text: 'Падает звезда! Беги по белой стрелке: осколок сразу даёт новый уровень, но через 30 секунд гаснет' },
+  captive: { run: true, text: 'У края экрана ждёт пленный стрелок. Постой рядом, пока не перережешь верёвки, и он пойдёт с тобой и будет стрелять во врагов' },
   trader: { run: true, text: 'За краем экрана ждёт торговец. Подойди к нему: зелье, свиток и другое за золото этого забега' },
   alarm:  { run: true, text: 'Набат: враги бегут быстрее, зато опыта с них вдвое. Самое время собирать кристаллы' },
   herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
@@ -2586,6 +2595,61 @@ function mkFerry(f) {
   PF.ellipse(p, 11, 5 + b, 6.2, 1.2, R.leather, { bias: 0.55 });   // its wide brim
   PF.line(p, 8.2, 4.2 + b, 13.4, 4.2 + b, R.arcane[1]); PF.px(p, 9.4, 4.2 + b, R.arcane[2]);   // the band
   PF.line(p, 5.4, 5.6 + b, 16.4, 5.6 + b, R.leather[0]);   // the brim's shadow edge
+  return PF.outline(p);
+}
+
+// Пленный стрелок: a young archer in a faded blue-grey tunic under a leather jerkin, a leather cap with a red feather, a
+// quiver of arrows on his back, a short bow. `look`: 'walk' (frames as a hero's), 'shoot' (the bow up, its string drawn
+// back to his cheek), 'tied' (hands bound behind him to a stake, ropes round his chest; frame 1 he strains at them)
+const TUNIC = ['#1a2230', '#2e3e52', '#4a6078', '#7690a8', '#a8c0d4'];
+function mkBowman(f, look) {
+  const p = PF.create(21, 27);
+  const tied = look === 'tied', shoot = look === 'shoot', { walk, sw, b, flow } = tied || shoot ? { walk: false, sw: 0, b: 0, flow: 0 } : heroGait(f), ink = '#0c0a12';
+  const lean = tied && f === 1 ? 1 : 0;
+  if (tied) {   // the stake behind him, taller than he is, its top cut to a point
+    PF.box(p, 4, 2, 3, 24, R.wood.slice(0, 4), { r: 0, rim: false, flat: 0.5 });
+    PF.px(p, 5, 1, R.wood[2]); PF.px(p, 5, 0, R.wood[3]);
+  }
+  // the quiver on his back, fletchings showing over his shoulder
+  PF.capsule(p, 7.4 - flow * 0.3, 9.6 + b, 6.6 - flow * 0.3, 16 + b, 1.4, 1.2, R.leather);
+  for (const [x, y, c] of [[7, 8.2, '#e8eef8'], [8, 7.6, '#d84a3a'], [6.4, 8.8, '#e8eef8']]) PF.px(p, x - flow * 0.3, y + b, c);
+  // the far arm (behind him when bound)
+  if (!tied && !shoot) { PF.capsule(p, 8.4, 12.2 + b, 7.4 - flow * 0.3, 15.8 + b, 1.2, 1.1, TUNIC.slice(1, 4)); PF.ellipse(p, 7.2 - flow * 0.3, 16.4 + b, 1.1, 1.1, R.skin); }
+  // legs in brown trousers, short boots
+  PF.capsule(p, 9.4, 18.6 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.wood.slice(0, 4));
+  PF.capsule(p, 11.8, 18.6 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.wood.slice(0, 4));
+  PF.ellipse(p, 9.6 - sw, 24.6, 1.9, 1.2, R.leather);
+  PF.ellipse(p, 12.2 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2, 1.3, R.leather);
+  // the tunic to mid-thigh, a leather jerkin over it, a belt
+  PF.poly(p, [[8.2 + lean, 10.8 + b], [13.6 + lean, 10.8 + b], [14.2 + lean, 16 + b], [14.6 + flow * 0.4, 19.6 + b], [7.4 - flow * 0.4, 19.6 + b], [7.8 + lean, 16 + b]], TUNIC, { vShade: 0.5, bias: 0.4 });
+  PF.poly(p, [[8.6 + lean, 11 + b], [13.2 + lean, 11 + b], [13.6 + lean, 15.6 + b], [8.2 + lean, 15.6 + b]], R.leather.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 7.8 + lean, 16.2 + b, 14.2 + lean, 16.2 + b, R.wood[1]); PF.px(p, 11 + lean, 16.2 + b, R.gold[2]);
+  if (tied) {   // the ropes round his chest and the stake
+    for (const y of [12.4, 14.8]) { PF.line(p, 4.4, y - 0.6, 14.2 + lean, y + 0.4, '#c8a46a'); PF.px(p, 9 + lean, y, '#8a6a3a'); PF.px(p, 12.4 + lean, y + 0.4, '#8a6a3a'); PF.px(p, 5.4, y - 0.5, '#8a6a3a'); }
+  }
+  // head: brown hair, a young face, a leather cap with a red feather
+  const hx = lean;
+  PF.ellipse(p, 10.8 + hx, 6.8 + b, 3.8, 3.9, R.wood.slice(1, 4), { bias: 0.5 });
+  PF.ellipse(p, 12.2 + hx, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2 + hx, 7.4 + b, ink); PF.px(p, 14.6 + hx, 8.2 + b, R.skin[2]); PF.px(p, 13.4 + hx, 9.8 + b, tied ? R.skin[0] : R.skin[1]);
+  PF.ellipse(p, 10.8 + hx, 4.4 + b, 3.6, 1.9, R.leather, { bias: 0.5 });
+  PF.line(p, 7.6 + hx, 5.4 + b, 14.6 + hx, 5.4 + b, R.leather[0]);
+  PF.line(p, 8.4 + hx, 3.6 + b, 6 + hx - flow * 0.5, 1.6 + b, '#d84a3a'); PF.px(p, 5.6 + hx - flow * 0.5, 1.2 + b, '#ff8a6a');   // the feather
+  if (tied) return PF.outline(p);
+  if (shoot) {   // both arms up: the bow held out in front, the string drawn back to the cheek, an arrow on it
+    PF.line(p, 17.8, 4.4, 19, 9.6, R.wood[2]); PF.line(p, 19, 9.6, 17.8, 15, R.wood[2]); PF.px(p, 18.6, 9.6, R.wood[3]);   // the bow
+    PF.line(p, 17.8, 4.4, 14.2, 9.4, '#e8e0c8'); PF.line(p, 14.2, 9.4, 17.8, 15, '#e8e0c8');   // the drawn string
+    PF.line(p, 14.4, 9.4, 20, 9.4, '#d8c49a'); PF.px(p, 20, 9.4, R.steel[2]);   // the arrow
+    PF.capsule(p, 13, 11.6, 18.2, 10.2, 1.3, 1.1, TUNIC.slice(1, 4)); PF.ellipse(p, 18.6, 9.8, 1.1, 1.1, R.skin);
+    PF.capsule(p, 12.6, 12, 14.4, 10, 1.3, 1.1, TUNIC.slice(1, 4)); PF.ellipse(p, 14.4, 9.6, 1.1, 1.1, R.skin);
+    return PF.outline(p);
+  }
+  // the near arm, the short bow held low by its grip
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 13.4, 12 + b, 15.6 + ax, 14.4 + b, 1.3, 1.1, TUNIC.slice(1, 4));
+  PF.line(p, 16.6 + ax, 9 + b, 17.4 + ax, 14.4 + b, R.wood[2]); PF.line(p, 17.4 + ax, 14.4 + b, 16.6 + ax, 19.6 + b, R.wood[2]);
+  PF.line(p, 16.4 + ax, 9.2 + b, 16.4 + ax, 19.4 + b, '#e8e0c8');
+  PF.ellipse(p, 16.4 + ax, 14.6 + b, 1.1, 1.1, R.skin);
   return PF.outline(p);
 }
 
@@ -5765,6 +5829,9 @@ const SPRITES = {
   miller: { n: 6, make: mkMiller },
   ferry:  { n: 6, make: mkFerry },
   nomad:  { n: 6, make: mkNomad },
+  bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
+  bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
+  captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
@@ -6089,6 +6156,7 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
+    captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
@@ -6341,6 +6409,7 @@ function stepGame(s, dt, input) {
   enemySystem(s, dt);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
   if (s.fliesT > 0) fliesSystem(s, dt);
+  captiveSystem(s, dt);
   projectileSystem(s, dt);
   burnSystem(s, dt);
   hazardSystem(s, dt);
@@ -9402,6 +9471,7 @@ function projectileSystem(s, dt) {
       const sp = Math.hypot(p.vx, p.vy) || 1;
       if (p.slow) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'ice'; }   // (the slow's kind is only for the look)
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+      if (p.ally && e.dead) s.allyKills++;   // Пленный стрелок's arrow felled it
       p.pierce--;
       if (p.pierce <= 0) return false;
     });
@@ -9621,6 +9691,72 @@ function traderSystem(s, dt) {
     return;
   }
   s.traderT = s.t + 5;   // all spots were wet: try again a little later
+}
+// Пленный стрелок (CONFIG.captive): tied to a stake at the edge of the screen ahead (spots by the run's bog hash, like the
+// merchant's: a run that never frees him stays the same); cut free he walks at the hero's back and shoots (his arrows
+// count for no weapon), then bows, leaves a purse and goes
+function captiveSystem(s, dt) {
+  const C = CONFIG.captive, h = s.hero, c = s.captive, st = s.stats;
+  if (c) {
+    c.t += dt;
+    if (c.state === 'tied') {
+      const near = Math.hypot(c.x - h.x, c.y - (h.y + CONFIG.bog.foot)) < C.r;
+      if (near) { if (!c.cut) s.events.push('captivecut'); c.cut += dt; }
+      else c.cut = Math.max(0, c.cut - dt * C.heal);
+      if (c.cut >= C.need) {
+        c.state = 'free'; c.t = 0; c.shotT = 0.5; s.captivesFreed++;
+        addFx(s, { type: 'ropes', x: c.x, y: c.y, t: 0, life: 0.6 });
+        s.events.push('captivefree');
+      } else if (!c.cut && (c.t > C.life || (s.finale && !s.endless))) {
+        addFx(s, { type: 'puff', x: c.x, y: c.y, r: 10, t: 0, life: 0.5 });
+        s.captive = null; s.captiveT = s.t + C.every; s.events.push('captivegone');
+      }
+      return;
+    }
+    if (c.state === 'free') {
+      const tx = h.x - h.facing * C.behind, ty = h.y + 3, dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+      const sp = Math.max(C.speed, CONFIG.hero.speed * st.speed * 1.15) * (d > 50 ? 2.5 : 1);
+      c.moving = d > 4;
+      if (c.moving) { const k = Math.min(d, sp * dt) / d; c.x += dx * k; c.y += dy * k; if (Math.abs(dx) > 2) c.face = dx > 0 ? 1 : -1; }
+      if (c.aim > 0) c.aim -= dt;
+      if ((c.shotT -= dt) <= 0) {
+        const e = nearestTo(s, c.x, c.y, C.range);
+        if (e) {
+          const ax = e.x - c.x, ay = e.y - (c.y - 3), ad = Math.hypot(ax, ay) || 1;
+          s.projectiles.push({ kind: 'allyarrow', x: c.x, y: c.y - 3, vx: ax / ad * C.arrow, vy: ay / ad * C.arrow, dmg: C.dmg + C.perMin * s.t / 60,
+            pierce: C.pierce, r: 2.5, life: C.range / C.arrow + 0.15, hit: new Set(), kb: 30, ally: true });
+          c.shotT = C.rate; c.aim = 0.22; c.face = ax > 0 ? 1 : -1; s.allyShots++;
+          s.events.push('allyshot');
+        } else c.shotT = 0.1;
+      }
+      if (c.t >= C.serve) {   // his time is up: a bow, a purse left on the ground, and he goes
+        s.pickups.push({ kind: 'coin', x: c.x + c.face * 6, y: c.y + 2, v: Math.round(C.gold + C.goldMin * s.t / 60) });
+        c.state = 'leave'; c.t = 0; c.lx = c.x - h.x || 1; c.ly = c.y - h.y;
+        s.events.push('captivebye');
+      }
+      return;
+    }
+    // leaving: he walks off away from the hero and fades
+    const l = Math.hypot(c.lx, c.ly) || 1;
+    c.x += c.lx / l * C.speed * dt; c.y += c.ly / l * C.speed * dt; c.moving = true; c.face = c.lx > 0 ? 1 : -1;
+    if (c.t >= 1.2) { s.captive = null; s.captiveT = s.t + C.every; }
+    return;
+  }
+  if ((s.finale && !s.endless) || s.t < s.captiveT) return;
+  s.captiveN++;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {
+    const u = bogHash(s.bogSeed, 700 + s.captiveN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2.2 : u * Math.PI * 2, cs = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(cs), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 20;
+    const x = h.x + cs * R, y = h.y + sn * R;
+    if (bogAt(s, x, y) || bogAt(s, x + C.r, y) || bogAt(s, x - C.r, y)) continue;
+    if ((s.altar && Math.hypot(s.altar.x - x, s.altar.y - y) < 40) || (s.trader && Math.hypot(s.trader.x - x, s.trader.y - y) < 40)) continue;
+    s.captive = { x, y, t: 0, cut: 0, state: 'tied', face: x > h.x ? -1 : 1, n: s.captiveN, shotT: 0, aim: 0, moving: false };
+    s.events.push('captive');
+    return;
+  }
+  s.captiveT = s.t + 5;   // all spots were wet: try again a little later
 }
 function traderLeaves(s) {
   const tr = s.trader;
@@ -10184,6 +10320,7 @@ function loadRun(json) {
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
+  s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];
@@ -11266,6 +11403,23 @@ function createRenderer(canvas) {
     if (rage) glow(bx, by, 12, 'rgba(255,90,60,A)', 0.45 + 0.15 * Math.sin(s.t * 18));
     spr(name, fr, bx, by, false, false);
   }
+  // Пленный стрелок: tied, he stands bound to a stake, struggling now and then, a «!» bobbing over him; the hero's cutting
+  // shakes the stake. Freed, he walks at the hero's back with his bow, drawing it as he shoots; leaving, he fades away
+  function drawCaptive(s, c, X, Y) {
+    const sx = Math.round(X(c.x)), sy = Math.round(Y(c.y)) - 11;
+    if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 30) return;
+    shadow(sx, sy + 11, 9);
+    if (c.state === 'tied') {
+      const shake = c.cut > 0 ? Math.round(Math.sin(s.t * 40)) : 0, tug = Math.floor(s.t * 1.3 + c.n) % 4 === 0 ? Math.floor(s.t * 8) % 2 : 0;
+      spr('captiveTied', tug, sx + shake, sy, c.face < 0);
+      const bob = Math.round(Math.sin(s.t * 4) * 1.5);
+      if (!(c.cut > 0)) { l.fillStyle = '#1a1020'; l.fillRect(sx - 1, sy - 22 + bob, 3, 7); l.fillStyle = '#9fe07a'; l.fillRect(sx, sy - 21 + bob, 1, 4); l.fillRect(sx, sy - 16 + bob, 1, 1); }
+      return;
+    }
+    const fade = c.state === 'leave' ? Math.max(0, 1 - c.t / 1.2) : 1;
+    const fr = c.aim > 0 ? 0 : c.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
+    spr(c.aim > 0 ? 'bowmanShoot' : 'bowman', fr, sx, sy, c.face < 0, false, fade);
+  }
   // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
   // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
   function drawHeel(s, e, X, Y) {
@@ -11642,6 +11796,24 @@ function createRenderer(canvas) {
       }
     }
 
+    const cap = s.captive;   // Пленный стрелок: a ring at the stake that fills while the hero cuts the ropes
+    if (cap && cap.state === 'tied') {
+      const cx = X(cap.x), cy = Y(cap.y);
+      if (cx > -40 && cy > -40 && cx < W + 40 && cy < H + 40) {
+        const C = CONFIG.captive, R = C.r * PPU;
+        if (cap.cut > 0) {
+          const k = Math.min(1, cap.cut / C.need);
+          l.strokeStyle = 'rgba(18,10,28,0.45)'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = '#9fe07a'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); l.stroke();
+        } else {
+          const k = (s.t * 0.8) % 1;
+          l.strokeStyle = `rgba(160,230,120,${(0.5 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy - k * 3, R * (0.85 + k * 0.3), R * 0.45 * (0.85 + k * 0.3), 0, 0, Math.PI * 2); l.stroke();
+        }
+      }
+    }
     const tr = s.trader;   // Странствующий торговец: a rug spread on the ground, a ring that fills while the hero stands by
     if (tr) {
       const cx = X(tr.x), cy = Y(tr.y);
@@ -12403,6 +12575,7 @@ function createRenderer(canvas) {
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
+    if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
@@ -12573,6 +12746,7 @@ function createRenderer(canvas) {
         spr('stag', fr, sx, sy, dir < 0, false, 0.92);
         continue;
       }
+      if (a.captive) { drawCaptive(s, a.captive, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -13168,6 +13342,15 @@ function createRenderer(canvas) {
         l.fillStyle = '#ffe890'; l.fillRect(tx - 1, ty - 1, 2, 2);
         l.globalAlpha = 1;
       }
+      else if (p.kind === 'allyarrow') {   // Пленный стрелок's arrow: a pale shaft with a dark head and two fletchings, drawn along its flight
+        const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, sx = X(p.x), sy = Y(p.y);
+        l.fillStyle = '#c8f0a0';   // a pale green streak behind, the colour of his ring, so his shots read apart from the foes'
+        for (let k = 4; k <= 9; k++) { l.globalAlpha = 0.55 - k * 0.05; l.fillRect(Math.round(sx - ux * k), Math.round(sy - uy * k), 1, 1); }
+        l.globalAlpha = 1; l.fillStyle = '#d8c49a';
+        for (let k = -3; k <= 2; k++) l.fillRect(Math.round(sx + ux * k), Math.round(sy + uy * k), 1, 1);
+        l.fillStyle = '#3a3e4a'; l.fillRect(Math.round(sx + ux * 3), Math.round(sy + uy * 3), 1, 1); l.fillRect(Math.round(sx + ux * 4), Math.round(sy + uy * 4), 1, 1);
+        l.fillStyle = '#e8eef8'; for (const q of [-1, 1]) l.fillRect(Math.round(sx - ux * 3 - uy * q), Math.round(sy - uy * 3 + ux * q), 1, 1);
+      }
       else if (p.kind === 'gale') {   // Око бури: a blown shot thrown back at the foes, a pale gold spark with a streak of wind behind
         const v = Math.hypot(p.vx, p.vy) || 1, sx = Math.round(X(p.x)), sy = Math.round(Y(p.y));
         l.fillStyle = '#cfe6ff';
@@ -13277,6 +13460,7 @@ function createRenderer(canvas) {
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
+        if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
@@ -13540,6 +13724,13 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 + k * k * 6), i % 3 ? 2 : 1, i % 3 ? 2 : 1);
         }
         l.fillStyle = '#4f8f3a'; l.fillRect(Math.round(cx + 2 + k * 8), Math.round(cy - 3 - k * 10 + k * k * 14), 2, 1);
+        l.globalAlpha = 1;
+      } else if (f.type === 'ropes') {   // Пленный стрелок cut free: bits of rope fly off and a green ring of joy goes up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 12;
+        l.strokeStyle = `rgba(170,240,130,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 10, 8 + k * 14, (8 + k * 14) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1 - k; l.fillStyle = '#c8a46a';
+        for (let j = 0; j < 7; j++) { const a = j / 7 * Math.PI * 2 + 0.3, d = 3 + k * 12; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 + k * k * 10), j % 2 ? 2 : 1, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'flailhit') {   // Цепной кистень struck hard: sparks spray on along its flight, a ring of dust where it hit
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - FLAIL.lift * PPU, a0 = Math.atan2(f.vy, f.vx), R = 3 + k * 7;
@@ -13899,6 +14090,7 @@ function createRenderer(canvas) {
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 22, null, 1.4 * (1 + 0.5 * Math.exp(-(performance.now() - thumpAt) / 110)));   // bigger, and it jumps at each footfall
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
+    if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
@@ -14673,6 +14865,12 @@ function createAudio() {
     chime:   [300, () => [[1, 0.55, 0.022], [2.72, 0.35, 0.009], [5.1, 0.2, 0.004]].forEach(([m, d, a]) => tone(1180 * m, 1180 * m * 0.998, d, 'sine', a))],   // Медный колокольчик rings as the hurt holds off
     gust:    [400, () => { tone(180, 620, 0.26, 'triangle', 0.016); tone(620, 300, 0.22, 'sine', 0.008, 0.06); tone(1400, 900, 0.16, 'sine', 0.003, 0.04); }],   // Ветряной оберег: a ring of wind runs out
     blowoff: [90, () => tone(1500, 600, 0.06, 'sine', 0.007)],   // a foe's shot torn apart by it
+    captive: [600, () => { tone(880, 1320, 0.12, 'sine', 0.012); tone(1320, 990, 0.16, 'sine', 0.01, 0.14); }],   // Пленный стрелок: a whistle from the edge of the screen
+    captivecut:[400, () => { [0, 0.08, 0.16].forEach(d => tone(2400, 1200, 0.05, 'sawtooth', 0.004, d)); }],   // a blade sawing at the rope
+    captivefree:[500, () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.014, i * 0.06)); tone(330, 520, 0.12, 'sine', 0.01); }],   // cut free: a bright run up
+    allyshot:[160, () => { tone(310, 150, 0.08, 'triangle', 0.012); tone(1900, 1500, 0.04, 'sine', 0.004, 0.01); }],   // his bow: a twang and a hiss
+    captivebye:[600, () => { [784, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.12, 'sine', 0.01, i * 0.09)); }],   // a farewell tune as he goes
+    captivegone:[600, () => tone(520, 300, 0.25, 'sine', 0.008)],   // he slipped away unhelped
     flailhit:[110, () => { tone(150, 70, 0.09, 'sine', 0.035); tone(520, 300, 0.05, 'square', 0.006); tone(2300, 1900, 0.04, 'triangle', 0.004, 0.01); }],   // Цепной кистень: a heavy iron thump and a clink of spikes
     flailhitr:[110, () => { tone(130, 55, 0.12, 'sine', 0.04); tone(420, 210, 0.08, 'sawtooth', 0.008); tone(1700, 1200, 0.06, 'triangle', 0.005, 0.01); }],   // a raging ball of Цепь возмездия hits deeper
     flailswish:[500, () => { tone(260, 520, 0.16, 'triangle', 0.005); tone(900, 1300, 0.12, 'sine', 0.002, 0.03); }],   // a soft swish each time it comes round
@@ -14829,7 +15027,7 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish']);
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot']);
   const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
@@ -17256,6 +17454,10 @@ const BANNERS = {
   tideend: ['Вода спадает', ''],
   alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
   trader: ['Пришёл торговец! Ищи стрелку', 'good'],
+  captive: ['У края экрана пленный стрелок! Ищи зелёную стрелку', 'good'],
+  captivefree: ['Стрелок свободен и идёт с тобой', 'good'],
+  captivebye: ['Стрелок уходит и оставляет кошель', 'good'],
+  captivegone: ['Пленник выпутался сам и ушёл', ''],
   starfall: ['Падает звезда! Подбери осколок, пока не погас', 'good'],
   starfade: ['Звёздный осколок погас', ''],
   alarmend: ['Набат стих', ''],
@@ -17372,6 +17574,7 @@ function handleEvents() {
     else if (ev === 'faceup') wantTip('face', 0.1);
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
+    else if (ev === 'captive') wantTip('captive', 1.2);
     else if (ev === 'starfall') wantTip('starfall', 1.2);
     else if (ev === 'latch') wantTip('tick', 0.3);
     else if (ev === 'herd') wantTip('herd', 0.3);

@@ -2056,6 +2056,10 @@ const BANNERS = {
   tideend: ['Вода спадает', ''],
   alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
   trader: ['Пришёл торговец! Ищи стрелку', 'good'],
+  captive: ['У края экрана пленный стрелок! Ищи зелёную стрелку', 'good'],
+  captivefree: ['Стрелок свободен и идёт с тобой', 'good'],
+  captivebye: ['Стрелок уходит и оставляет кошель', 'good'],
+  captivegone: ['Пленник выпутался сам и ушёл', ''],
   starfall: ['Падает звезда! Подбери осколок, пока не погас', 'good'],
   starfade: ['Звёздный осколок погас', ''],
   alarmend: ['Набат стих', ''],
@@ -2172,6 +2176,7 @@ function handleEvents() {
     else if (ev === 'faceup') wantTip('face', 0.1);
     else if (ev === 'mimic') wantTip('mimic', 0.5);
     else if (ev === 'trader') wantTip('trader', 1.2);
+    else if (ev === 'captive') wantTip('captive', 1.2);
     else if (ev === 'starfall') wantTip('starfall', 1.2);
     else if (ev === 'latch') wantTip('tick', 0.3);
     else if (ev === 'herd') wantTip('herd', 0.3);

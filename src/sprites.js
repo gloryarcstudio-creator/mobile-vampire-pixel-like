@@ -598,6 +598,61 @@ function mkFerry(f) {
   return PF.outline(p);
 }
 
+// Пленный стрелок: a young archer in a faded blue-grey tunic under a leather jerkin, a leather cap with a red feather, a
+// quiver of arrows on his back, a short bow. `look`: 'walk' (frames as a hero's), 'shoot' (the bow up, its string drawn
+// back to his cheek), 'tied' (hands bound behind him to a stake, ropes round his chest; frame 1 he strains at them)
+const TUNIC = ['#1a2230', '#2e3e52', '#4a6078', '#7690a8', '#a8c0d4'];
+function mkBowman(f, look) {
+  const p = PF.create(21, 27);
+  const tied = look === 'tied', shoot = look === 'shoot', { walk, sw, b, flow } = tied || shoot ? { walk: false, sw: 0, b: 0, flow: 0 } : heroGait(f), ink = '#0c0a12';
+  const lean = tied && f === 1 ? 1 : 0;
+  if (tied) {   // the stake behind him, taller than he is, its top cut to a point
+    PF.box(p, 4, 2, 3, 24, R.wood.slice(0, 4), { r: 0, rim: false, flat: 0.5 });
+    PF.px(p, 5, 1, R.wood[2]); PF.px(p, 5, 0, R.wood[3]);
+  }
+  // the quiver on his back, fletchings showing over his shoulder
+  PF.capsule(p, 7.4 - flow * 0.3, 9.6 + b, 6.6 - flow * 0.3, 16 + b, 1.4, 1.2, R.leather);
+  for (const [x, y, c] of [[7, 8.2, '#e8eef8'], [8, 7.6, '#d84a3a'], [6.4, 8.8, '#e8eef8']]) PF.px(p, x - flow * 0.3, y + b, c);
+  // the far arm (behind him when bound)
+  if (!tied && !shoot) { PF.capsule(p, 8.4, 12.2 + b, 7.4 - flow * 0.3, 15.8 + b, 1.2, 1.1, TUNIC.slice(1, 4)); PF.ellipse(p, 7.2 - flow * 0.3, 16.4 + b, 1.1, 1.1, R.skin); }
+  // legs in brown trousers, short boots
+  PF.capsule(p, 9.4, 18.6 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.wood.slice(0, 4));
+  PF.capsule(p, 11.8, 18.6 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.wood.slice(0, 4));
+  PF.ellipse(p, 9.6 - sw, 24.6, 1.9, 1.2, R.leather);
+  PF.ellipse(p, 12.2 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2, 1.3, R.leather);
+  // the tunic to mid-thigh, a leather jerkin over it, a belt
+  PF.poly(p, [[8.2 + lean, 10.8 + b], [13.6 + lean, 10.8 + b], [14.2 + lean, 16 + b], [14.6 + flow * 0.4, 19.6 + b], [7.4 - flow * 0.4, 19.6 + b], [7.8 + lean, 16 + b]], TUNIC, { vShade: 0.5, bias: 0.4 });
+  PF.poly(p, [[8.6 + lean, 11 + b], [13.2 + lean, 11 + b], [13.6 + lean, 15.6 + b], [8.2 + lean, 15.6 + b]], R.leather.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 7.8 + lean, 16.2 + b, 14.2 + lean, 16.2 + b, R.wood[1]); PF.px(p, 11 + lean, 16.2 + b, R.gold[2]);
+  if (tied) {   // the ropes round his chest and the stake
+    for (const y of [12.4, 14.8]) { PF.line(p, 4.4, y - 0.6, 14.2 + lean, y + 0.4, '#c8a46a'); PF.px(p, 9 + lean, y, '#8a6a3a'); PF.px(p, 12.4 + lean, y + 0.4, '#8a6a3a'); PF.px(p, 5.4, y - 0.5, '#8a6a3a'); }
+  }
+  // head: brown hair, a young face, a leather cap with a red feather
+  const hx = lean;
+  PF.ellipse(p, 10.8 + hx, 6.8 + b, 3.8, 3.9, R.wood.slice(1, 4), { bias: 0.5 });
+  PF.ellipse(p, 12.2 + hx, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2 + hx, 7.4 + b, ink); PF.px(p, 14.6 + hx, 8.2 + b, R.skin[2]); PF.px(p, 13.4 + hx, 9.8 + b, tied ? R.skin[0] : R.skin[1]);
+  PF.ellipse(p, 10.8 + hx, 4.4 + b, 3.6, 1.9, R.leather, { bias: 0.5 });
+  PF.line(p, 7.6 + hx, 5.4 + b, 14.6 + hx, 5.4 + b, R.leather[0]);
+  PF.line(p, 8.4 + hx, 3.6 + b, 6 + hx - flow * 0.5, 1.6 + b, '#d84a3a'); PF.px(p, 5.6 + hx - flow * 0.5, 1.2 + b, '#ff8a6a');   // the feather
+  if (tied) return PF.outline(p);
+  if (shoot) {   // both arms up: the bow held out in front, the string drawn back to the cheek, an arrow on it
+    PF.line(p, 17.8, 4.4, 19, 9.6, R.wood[2]); PF.line(p, 19, 9.6, 17.8, 15, R.wood[2]); PF.px(p, 18.6, 9.6, R.wood[3]);   // the bow
+    PF.line(p, 17.8, 4.4, 14.2, 9.4, '#e8e0c8'); PF.line(p, 14.2, 9.4, 17.8, 15, '#e8e0c8');   // the drawn string
+    PF.line(p, 14.4, 9.4, 20, 9.4, '#d8c49a'); PF.px(p, 20, 9.4, R.steel[2]);   // the arrow
+    PF.capsule(p, 13, 11.6, 18.2, 10.2, 1.3, 1.1, TUNIC.slice(1, 4)); PF.ellipse(p, 18.6, 9.8, 1.1, 1.1, R.skin);
+    PF.capsule(p, 12.6, 12, 14.4, 10, 1.3, 1.1, TUNIC.slice(1, 4)); PF.ellipse(p, 14.4, 9.6, 1.1, 1.1, R.skin);
+    return PF.outline(p);
+  }
+  // the near arm, the short bow held low by its grip
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 13.4, 12 + b, 15.6 + ax, 14.4 + b, 1.3, 1.1, TUNIC.slice(1, 4));
+  PF.line(p, 16.6 + ax, 9 + b, 17.4 + ax, 14.4 + b, R.wood[2]); PF.line(p, 17.4 + ax, 14.4 + b, 16.6 + ax, 19.6 + b, R.wood[2]);
+  PF.line(p, 16.4 + ax, 9.2 + b, 16.4 + ax, 19.4 + b, '#e8e0c8');
+  PF.ellipse(p, 16.4 + ax, 14.6 + b, 1.1, 1.1, R.skin);
+  return PF.outline(p);
+}
+
 // Кочевница: a rider of the open steppe, on foot: a tall felt cap of deep crimson with a fur brim and a tassel at its
 // tip, two long black braids, a saffron quilted coat to the knee trimmed with fur and tied with a crimson sash, its ends
 // flying, tall boots; the near hand holds the short grip of her flail, a few links hanging from it (the ball itself
@@ -3774,6 +3829,9 @@ const SPRITES = {
   miller: { n: 6, make: mkMiller },
   ferry:  { n: 6, make: mkFerry },
   nomad:  { n: 6, make: mkNomad },
+  bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
+  bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
+  captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
   stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },

@@ -34,6 +34,7 @@ function createGame(seed, opts = {}) {
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
     props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
+    captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
     altar: null, vow: null, altarT: CONFIG.altar.first, altarN: 0, vowsKept: 0, kps: 0, killsSeen: 0,   // Алтарь обета
     eliteKinds: [],                    // elite gifts beaten this run
@@ -286,6 +287,7 @@ function stepGame(s, dt, input) {
   enemySystem(s, dt);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster
   if (s.fliesT > 0) fliesSystem(s, dt);
+  captiveSystem(s, dt);
   projectileSystem(s, dt);
   burnSystem(s, dt);
   hazardSystem(s, dt);
@@ -3347,6 +3349,7 @@ function projectileSystem(s, dt) {
       const sp = Math.hypot(p.vx, p.vy) || 1;
       if (p.slow) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'ice'; }   // (the slow's kind is only for the look)
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+      if (p.ally && e.dead) s.allyKills++;   // Пленный стрелок's arrow felled it
       p.pierce--;
       if (p.pierce <= 0) return false;
     });
@@ -3566,6 +3569,72 @@ function traderSystem(s, dt) {
     return;
   }
   s.traderT = s.t + 5;   // all spots were wet: try again a little later
+}
+// Пленный стрелок (CONFIG.captive): tied to a stake at the edge of the screen ahead (spots by the run's bog hash, like the
+// merchant's: a run that never frees him stays the same); cut free he walks at the hero's back and shoots (his arrows
+// count for no weapon), then bows, leaves a purse and goes
+function captiveSystem(s, dt) {
+  const C = CONFIG.captive, h = s.hero, c = s.captive, st = s.stats;
+  if (c) {
+    c.t += dt;
+    if (c.state === 'tied') {
+      const near = Math.hypot(c.x - h.x, c.y - (h.y + CONFIG.bog.foot)) < C.r;
+      if (near) { if (!c.cut) s.events.push('captivecut'); c.cut += dt; }
+      else c.cut = Math.max(0, c.cut - dt * C.heal);
+      if (c.cut >= C.need) {
+        c.state = 'free'; c.t = 0; c.shotT = 0.5; s.captivesFreed++;
+        addFx(s, { type: 'ropes', x: c.x, y: c.y, t: 0, life: 0.6 });
+        s.events.push('captivefree');
+      } else if (!c.cut && (c.t > C.life || (s.finale && !s.endless))) {
+        addFx(s, { type: 'puff', x: c.x, y: c.y, r: 10, t: 0, life: 0.5 });
+        s.captive = null; s.captiveT = s.t + C.every; s.events.push('captivegone');
+      }
+      return;
+    }
+    if (c.state === 'free') {
+      const tx = h.x - h.facing * C.behind, ty = h.y + 3, dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+      const sp = Math.max(C.speed, CONFIG.hero.speed * st.speed * 1.15) * (d > 50 ? 2.5 : 1);
+      c.moving = d > 4;
+      if (c.moving) { const k = Math.min(d, sp * dt) / d; c.x += dx * k; c.y += dy * k; if (Math.abs(dx) > 2) c.face = dx > 0 ? 1 : -1; }
+      if (c.aim > 0) c.aim -= dt;
+      if ((c.shotT -= dt) <= 0) {
+        const e = nearestTo(s, c.x, c.y, C.range);
+        if (e) {
+          const ax = e.x - c.x, ay = e.y - (c.y - 3), ad = Math.hypot(ax, ay) || 1;
+          s.projectiles.push({ kind: 'allyarrow', x: c.x, y: c.y - 3, vx: ax / ad * C.arrow, vy: ay / ad * C.arrow, dmg: C.dmg + C.perMin * s.t / 60,
+            pierce: C.pierce, r: 2.5, life: C.range / C.arrow + 0.15, hit: new Set(), kb: 30, ally: true });
+          c.shotT = C.rate; c.aim = 0.22; c.face = ax > 0 ? 1 : -1; s.allyShots++;
+          s.events.push('allyshot');
+        } else c.shotT = 0.1;
+      }
+      if (c.t >= C.serve) {   // his time is up: a bow, a purse left on the ground, and he goes
+        s.pickups.push({ kind: 'coin', x: c.x + c.face * 6, y: c.y + 2, v: Math.round(C.gold + C.goldMin * s.t / 60) });
+        c.state = 'leave'; c.t = 0; c.lx = c.x - h.x || 1; c.ly = c.y - h.y;
+        s.events.push('captivebye');
+      }
+      return;
+    }
+    // leaving: he walks off away from the hero and fades
+    const l = Math.hypot(c.lx, c.ly) || 1;
+    c.x += c.lx / l * C.speed * dt; c.y += c.ly / l * C.speed * dt; c.moving = true; c.face = c.lx > 0 ? 1 : -1;
+    if (c.t >= 1.2) { s.captive = null; s.captiveT = s.t + C.every; }
+    return;
+  }
+  if ((s.finale && !s.endless) || s.t < s.captiveT) return;
+  s.captiveN++;
+  const fw = h.moving ? Math.atan2(h.dirY, h.dirX) : 0;
+  for (let k = 0; k < 6; k++) {
+    const u = bogHash(s.bogSeed, 700 + s.captiveN, k);
+    const ang = h.moving ? fw + (u - 0.5) * 2.2 : u * Math.PI * 2, cs = Math.cos(ang), sn = Math.sin(ang);
+    const R = Math.min(s.view.w / 2 / Math.max(Math.abs(cs), 1e-3), s.view.h / 2 / Math.max(Math.abs(sn), 1e-3)) + 20;
+    const x = h.x + cs * R, y = h.y + sn * R;
+    if (bogAt(s, x, y) || bogAt(s, x + C.r, y) || bogAt(s, x - C.r, y)) continue;
+    if ((s.altar && Math.hypot(s.altar.x - x, s.altar.y - y) < 40) || (s.trader && Math.hypot(s.trader.x - x, s.trader.y - y) < 40)) continue;
+    s.captive = { x, y, t: 0, cut: 0, state: 'tied', face: x > h.x ? -1 : 1, n: s.captiveN, shotT: 0, aim: 0, moving: false };
+    s.events.push('captive');
+    return;
+  }
+  s.captiveT = s.t + 5;   // all spots were wet: try again a little later
 }
 function traderLeaves(s) {
   const tr = s.trader;
@@ -4129,6 +4198,7 @@ function loadRun(json) {
   s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
+  s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
   s.eliteKinds = s.eliteKinds || [];

@@ -808,6 +808,23 @@ function createRenderer(canvas) {
     if (rage) glow(bx, by, 12, 'rgba(255,90,60,A)', 0.45 + 0.15 * Math.sin(s.t * 18));
     spr(name, fr, bx, by, false, false);
   }
+  // Пленный стрелок: tied, he stands bound to a stake, struggling now and then, a «!» bobbing over him; the hero's cutting
+  // shakes the stake. Freed, he walks at the hero's back with his bow, drawing it as he shoots; leaving, he fades away
+  function drawCaptive(s, c, X, Y) {
+    const sx = Math.round(X(c.x)), sy = Math.round(Y(c.y)) - 11;
+    if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 30) return;
+    shadow(sx, sy + 11, 9);
+    if (c.state === 'tied') {
+      const shake = c.cut > 0 ? Math.round(Math.sin(s.t * 40)) : 0, tug = Math.floor(s.t * 1.3 + c.n) % 4 === 0 ? Math.floor(s.t * 8) % 2 : 0;
+      spr('captiveTied', tug, sx + shake, sy, c.face < 0);
+      const bob = Math.round(Math.sin(s.t * 4) * 1.5);
+      if (!(c.cut > 0)) { l.fillStyle = '#1a1020'; l.fillRect(sx - 1, sy - 22 + bob, 3, 7); l.fillStyle = '#9fe07a'; l.fillRect(sx, sy - 21 + bob, 1, 4); l.fillRect(sx, sy - 16 + bob, 1, 1); }
+      return;
+    }
+    const fade = c.state === 'leave' ? Math.max(0, 1 - c.t / 1.2) : 1;
+    const fr = c.aim > 0 ? 0 : c.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
+    spr(c.aim > 0 ? 'bowmanShoot' : 'bowman', fr, sx, sy, c.face < 0, false, fade);
+  }
   // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
   // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
   function drawHeel(s, e, X, Y) {
@@ -1184,6 +1201,24 @@ function createRenderer(canvas) {
       }
     }
 
+    const cap = s.captive;   // Пленный стрелок: a ring at the stake that fills while the hero cuts the ropes
+    if (cap && cap.state === 'tied') {
+      const cx = X(cap.x), cy = Y(cap.y);
+      if (cx > -40 && cy > -40 && cx < W + 40 && cy < H + 40) {
+        const C = CONFIG.captive, R = C.r * PPU;
+        if (cap.cut > 0) {
+          const k = Math.min(1, cap.cut / C.need);
+          l.strokeStyle = 'rgba(18,10,28,0.45)'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = '#9fe07a'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); l.stroke();
+        } else {
+          const k = (s.t * 0.8) % 1;
+          l.strokeStyle = `rgba(160,230,120,${(0.5 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy - k * 3, R * (0.85 + k * 0.3), R * 0.45 * (0.85 + k * 0.3), 0, 0, Math.PI * 2); l.stroke();
+        }
+      }
+    }
     const tr = s.trader;   // Странствующий торговец: a rug spread on the ground, a ring that fills while the hero stands by
     if (tr) {
       const cx = X(tr.x), cy = Y(tr.y);
@@ -1945,6 +1980,7 @@ function createRenderer(canvas) {
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
+    if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
@@ -2115,6 +2151,7 @@ function createRenderer(canvas) {
         spr('stag', fr, sx, sy, dir < 0, false, 0.92);
         continue;
       }
+      if (a.captive) { drawCaptive(s, a.captive, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -2710,6 +2747,15 @@ function createRenderer(canvas) {
         l.fillStyle = '#ffe890'; l.fillRect(tx - 1, ty - 1, 2, 2);
         l.globalAlpha = 1;
       }
+      else if (p.kind === 'allyarrow') {   // Пленный стрелок's arrow: a pale shaft with a dark head and two fletchings, drawn along its flight
+        const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, sx = X(p.x), sy = Y(p.y);
+        l.fillStyle = '#c8f0a0';   // a pale green streak behind, the colour of his ring, so his shots read apart from the foes'
+        for (let k = 4; k <= 9; k++) { l.globalAlpha = 0.55 - k * 0.05; l.fillRect(Math.round(sx - ux * k), Math.round(sy - uy * k), 1, 1); }
+        l.globalAlpha = 1; l.fillStyle = '#d8c49a';
+        for (let k = -3; k <= 2; k++) l.fillRect(Math.round(sx + ux * k), Math.round(sy + uy * k), 1, 1);
+        l.fillStyle = '#3a3e4a'; l.fillRect(Math.round(sx + ux * 3), Math.round(sy + uy * 3), 1, 1); l.fillRect(Math.round(sx + ux * 4), Math.round(sy + uy * 4), 1, 1);
+        l.fillStyle = '#e8eef8'; for (const q of [-1, 1]) l.fillRect(Math.round(sx - ux * 3 - uy * q), Math.round(sy - uy * 3 + ux * q), 1, 1);
+      }
       else if (p.kind === 'gale') {   // Око бури: a blown shot thrown back at the foes, a pale gold spark with a streak of wind behind
         const v = Math.hypot(p.vx, p.vy) || 1, sx = Math.round(X(p.x)), sy = Math.round(Y(p.y));
         l.fillStyle = '#cfe6ff';
@@ -2819,6 +2865,7 @@ function createRenderer(canvas) {
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
+        if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
@@ -3082,6 +3129,13 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 + k * k * 6), i % 3 ? 2 : 1, i % 3 ? 2 : 1);
         }
         l.fillStyle = '#4f8f3a'; l.fillRect(Math.round(cx + 2 + k * 8), Math.round(cy - 3 - k * 10 + k * k * 14), 2, 1);
+        l.globalAlpha = 1;
+      } else if (f.type === 'ropes') {   // Пленный стрелок cut free: bits of rope fly off and a green ring of joy goes up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 12;
+        l.strokeStyle = `rgba(170,240,130,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 10, 8 + k * 14, (8 + k * 14) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1 - k; l.fillStyle = '#c8a46a';
+        for (let j = 0; j < 7; j++) { const a = j / 7 * Math.PI * 2 + 0.3, d = 3 + k * 12; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 + k * k * 10), j % 2 ? 2 : 1, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'flailhit') {   // Цепной кистень struck hard: sparks spray on along its flight, a ring of dust where it hit
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - FLAIL.lift * PPU, a0 = Math.atan2(f.vy, f.vx), R = 3 + k * 7;
@@ -3441,6 +3495,7 @@ function createRenderer(canvas) {
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 22, null, 1.4 * (1 + 0.5 * Math.exp(-(performance.now() - thumpAt) / 110)));   // bigger, and it jumps at each footfall
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
+    if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
