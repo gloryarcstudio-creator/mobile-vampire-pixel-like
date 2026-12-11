@@ -3385,6 +3385,45 @@ function mkDrowned(f) {
   return PF.outline(p, { ink: '#08140f' });
 }
 
+// Кикимора: a hunched marsh hag under a mane of weed that trails to the ground, a ragged peat-brown shawl, grey-green
+// skin, a long hooked nose, small glowing marsh-light eyes, a lily pad on her head, long thin arms with claws.
+// Frames 0-3 shuffle along; `heave` (kikimoraHeave) has both arms up over her head, ready to fling a clump of mire
+function mkKikimora(f, heave) {
+  const p = PF.create(24, 30), SK = ['#1c2a22', '#34483a', '#567060', '#7e9a84', '#b0c8b0'];
+  const ph = f / 4 * Math.PI * 2, sw = heave ? 0 : Math.sin(ph) * 1.6, b = heave ? 0 : (f % 2 ? 1 : 0), up = heave ? -1 : 0;
+  // weed hair falling from her crown down her back to the ground, in dark wet strands
+  PF.poly(p, [[9, 5 + b + up], [13, 4 + b + up], [11, 13 + b], [8.5, 21 + b], [7, 28], [3.5, 28], [4.5, 20 + b], [6, 11 + b]], R.weed.slice(0, 3), { vShade: 0.6 });
+  for (const [x0, x1, c] of [[6, 4.5, 2], [8, 6.5, 3], [10, 8, 2], [7, 5, 1]]) PF.line(p, x0, 9 + b, x1, 27, R.weed[c]);
+  // back arm
+  if (heave) PF.capsule(p, 11, 12, 10.5, 3, 1.2, 1, SK.slice(0, 4));
+  else PF.capsule(p, 11, 13 + b, 10 - sw * 0.4, 19 + b, 1.2, 1, SK.slice(0, 4));
+  // feet: webbed, peeking under the hem
+  PF.ellipse(p, 11.5 + sw, 27.6, 2, 1, SK.slice(0, 3)); PF.ellipse(p, 15.5 - sw, 27.6, 2.2, 1, SK);
+  // ragged peat-brown skirt with a torn hem, a muddy shawl over the hunched back
+  PF.poly(p, [[9, 12 + b], [16, 11 + b], [17.5, 18 + b], [18, 25], [16.5, 27], [15, 25.5], [13.5, 27.5], [12, 25.5], [10.5, 27.5], [9.5, 25], [8.5, 18 + b]], R.peat.slice(0, 4), { vShade: 0.7 });
+  PF.poly(p, [[8.5, 11 + b], [16.5, 10 + b], [17.5, 14.5 + b], [13, 16.5 + b], [8.5, 15.5 + b]], R.mud.slice(0, 4), { vShade: 0.5 });
+  for (const [x, y] of [[11, 19], [14, 21], [16, 23], [12, 23]]) PF.px(p, x, y + b, R.weed[3]);   // duckweed stuck to it
+  // head thrust forward: a long hooked nose, a toothy grin, a marsh-light eye
+  PF.ellipse(p, 14.5, 8 + b + up, 4, 3.8, SK, { bias: 0.45 });
+  PF.poly(p, [[17, 6.5 + b + up], [21.5, 10 + b + up], [20.5, 11 + b + up], [17.5, 10 + b + up]], SK.slice(1, 4), { rim: false });
+  PF.line(p, 18, 10.5 + b + up, 20.5, 11.2 + b + up, SK[0]);
+  PF.line(p, 15, 11 + b + up, 17.5, 11 + b + up, '#120a0a'); PF.px(p, 16, 11 + b + up, '#e8e0b0'); PF.px(p, 17, 11.6 + b + up, SK[1]);
+  PF.px(p, 16, 6.5 + b + up, '#3a2a10'); PF.px(p, 17, 6.5 + b + up, '#3a2a10'); PF.px(p, 16, 7.3 + b + up, '#ffe860'); PF.px(p, 17, 7.3 + b + up, '#fff8c0');
+  // hair over her brow, a lily pad with a pink bud on top
+  PF.poly(p, [[10.5, 5 + b + up], [14.5, 3.6 + b + up], [17, 5 + b + up], [13.5, 6.2 + b + up], [11.5, 9 + b + up]], R.weed.slice(1, 4), { rim: false });
+  PF.ellipse(p, 13.5, 3.4 + b + up, 3.6, 1.1, R.toad.slice(1), { rim: false }); PF.px(p, 14.5, 2.8 + b + up, R.toad[0]);
+  PF.px(p, 12, 2 + b + up, '#f6b8e0'); PF.px(p, 12, 1 + b + up, '#ffd8f0');
+  // front arm: hanging forward with long pale claws, or both raised over her head
+  if (heave) {
+    PF.capsule(p, 17, 12, 18.5, 3, 1.3, 1.1, SK);
+    for (const x of [16.5, 18.5, 20.5]) PF.px(p, x, 1.5, '#d8e8c8');
+  } else {
+    PF.capsule(p, 16, 12.5 + b, 19 + sw * 0.5, 17 + b, 1.3, 1.1, SK);
+    for (const [dx, dy] of [[1, 1], [2, 0], [0, 2]]) PF.px(p, 19.5 + sw * 0.5 + dx, 17.5 + b + dy, '#d8e8c8');
+  }
+  return PF.outline(p, { ink: '#0a120a' });
+}
+
 function mkReed(v) {
   const p = PF.create(10, 15);
   const stems = [[2, 14, 1, 3], [4, 14, 5, 1], [6, 14, 8, 4], [5, 14, 3, 6], [7, 14, 9, 8]];
@@ -3776,6 +3815,8 @@ const SPRITES = {
   brazier:  { n: 4, make: mkBrazier },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
+  kikimora: { n: 4, make: f => mkKikimora(f, false) },
+  kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
   boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },

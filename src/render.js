@@ -80,7 +80,7 @@ function createRenderer(canvas) {
   // A beaten foe bursts into chunks of its own sprite: they fly out, bounce and settle, then fade. Each kind leaves
   // a mark on the ground for a few seconds: bones, a splat, a scorch, frost or a small stain. Spirits rise and thin
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
-  const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
+  const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
     frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
@@ -761,6 +761,33 @@ function createRenderer(canvas) {
     }
   }
 
+  // Кикимора: a clump of mire, a dark brown blob with a wet top and drips (`k` 0..1 how gathered); held over her head
+  function muckBlob(x, y, k, t) {
+    const r = 1 + Math.round(3 * k);
+    pxEllipse(l, x, y, r + 1, r * 0.8 + 1, '#1a160c');
+    pxEllipse(l, x, y, r, r * 0.8, '#4a3e22');
+    if (r > 1) { l.fillStyle = '#7c6a3e'; l.fillRect(Math.round(x - r / 2), Math.round(y - r * 0.6), Math.max(1, r - 1), 1); l.fillStyle = '#6a9234'; l.fillRect(Math.round(x + r / 2), Math.round(y - 1), 1, 1); }
+    l.fillStyle = '#3a3220';
+    for (let i = 0; i < 2; i++) { const q = (t * 2 + i * 0.5) % 1; if (k > 0.3) l.fillRect(Math.round(x - 1 + i * 2), Math.round(y + r * 0.8 + q * 6), 1, 2); }
+  }
+  // a puddle of thrown mire: it splats out, lies dark and wet with a bubble now and then, and dries pale at the end
+  function muckPuddle(s, z, X, Y) {
+    const cx = Math.round(X(z.x)), cy = Math.round(Y(z.y)), R = z.r * PPU;
+    if (cx < -R || cy < -R || cx > W + R || cy > H + R) return;
+    const grow = Math.min(1, z.t / 0.2), sp = 1 - (1 - grow) * (1 - grow), dry = Math.max(0, Math.min(1, (z.life - z.t) / 1.5)), rx = R * sp, ry = rx * CONFIG.bog.flat;
+    l.globalAlpha = 0.4 + 0.6 * dry;
+    pxEllipse(l, cx, cy + 1, rx + 2, ry + 1.5, '#272414', z.seed + 1);
+    pxEllipse(l, cx, cy, rx, ry, dry < 1 ? '#3a341e' : '#1c2618', z.seed + 2);
+    pxEllipse(l, cx - rx * 0.12, cy - ry * 0.15, rx * 0.72, ry * 0.6, '#24321f');
+    l.fillStyle = '#5a6a3a';
+    for (let i = 0; i < 3; i++) l.fillRect(Math.round(cx - rx * 0.5 + hash(i, Math.floor(z.seed * 97)) * rx * 0.8), Math.round(cy - ry * 0.4 + i * ry * 0.3), 2 + i, 1);
+    if (dry > 0.5) for (let i = 0; i < 2; i++) {   // a bubble swells and pops
+      const q = (z.t * 0.8 + i * 0.5 + z.seed) % 1, bx = Math.round(cx + (hash(i + 3, Math.floor(z.seed * 89)) - 0.5) * rx), by = Math.round(cy + (hash(i + 7, Math.floor(z.seed * 83)) - 0.5) * ry);
+      l.strokeStyle = `rgba(150,170,110,${(0.7 * (1 - q)).toFixed(2)})`; l.lineWidth = 1;
+      l.beginPath(); l.arc(bx, by, 0.5 + q * 2, 0, Math.PI * 2); l.stroke();
+    }
+    l.globalAlpha = 1;
+  }
   // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
   // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
   function drawHeel(s, e, X, Y) {
@@ -1681,6 +1708,15 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Кикимора: puddles of thrown mire, and where a clump in flight will come down the ground darkens under a closing ring
+    for (const z of s.hazards) if (!z.dead && z.kind === 'muck') muckPuddle(s, z, X, Y);
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'muckball') continue;
+      const k = Math.min(1, z.t / z.life), R = z.r * PPU * 1.3, cx = X(z.x), cy = Y(z.y);
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(30,24,10,${(0.2 + 0.35 * k).toFixed(3)})`);
+    }
+
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'meteor') continue;
@@ -2352,6 +2388,7 @@ function createRenderer(canvas) {
         }
       }
       if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
+      if (d.muck && a.state === 'gather' && !ice) muckBlob(sx, sy + bob - Math.floor(sz.h / 2) - 3, 1 - a.stateT / d.muck.windup, s.t);   // Кикимора gathers her clump of mire
       if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU), sy + bob + Math.round(d.hook.lure[1] * PPU), ice ? 0 : a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
         const k = 1 - a.stateT / d.raise.windup, [ox, oy] = d.raise.hand;
@@ -2446,6 +2483,9 @@ function createRenderer(canvas) {
       } else if (z.kind === 'roots' && z.t < z.warn) {
         const k = Math.min(1, z.t / z.warn), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.6, '214,160,96', 0.2 + 0.45 * k, [3, 3], -s.t * 10);
+      } else if (z.kind === 'muckball') {   // Кикимора: where her clump of mire will land
+        const k = Math.min(1, z.t / z.life), R = z.r * PPU * 1.3, cx = X(z.x), cy = Y(z.y);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R * (1.25 - 0.25 * k), R * (1.25 - 0.25 * k) * 0.62, `${Math.round(200 + 55 * k)},${Math.round(150 - 70 * k)},70`, 0.4 + 0.5 * k, [3, 3], -s.t * 18);
       } else if (z.kind === 'powder') {   // Пороховая ночь: where the charge will burst
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
@@ -2847,6 +2887,15 @@ function createRenderer(canvas) {
       spr('meteor', Math.floor(s.t * 12) % 2, mx - 4, my - 4);
     }
 
+    // Кикимора: clumps of mire arc through the air to their marks, a shadow sliding over the ground below
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'muckball') continue;
+      const q = Math.min(1, z.t / z.life), gx = X(z.x0 + (z.x - z.x0) * q), gy = Y(z.y0 + 12 + (z.y - z.y0 - 12) * q), arc = 4 * q * (1 - q) * 34 + (1 - q) * 12 * PPU;
+      if (gx < -30 || gy < -60 || gx > W + 30 || gy > H + 30) continue;
+      shadow(Math.round(gx), Math.round(gy), 4);
+      muckBlob(Math.round(gx), Math.round(gy - arc), 1, s.t);
+    }
+
     // Обвал: grit and pebbles trickle from the roof into the oval, thicker as it gives way
     if (s.cave) {
       const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y), sd = Math.floor(c.seed * 1000);
@@ -2992,6 +3041,14 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'mucksplash') {   // Кикимора: the clump splats, mire flies out in drops
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + 0.2, d = 3 + k * (12 + (i % 3) * 4);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#3a3220' : '#7c6a3e';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(k * Math.PI) * 6), 2, 2);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'wardpop') {   // Рябиновый оберег: a berry bursts as it turns a blow aside, red juice and a leaf fly off, a ring flashes round the hero
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), hx = X(s.hero.x), hy = Y(s.hero.y);
         l.strokeStyle = `rgba(255,190,170,${(0.85 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;

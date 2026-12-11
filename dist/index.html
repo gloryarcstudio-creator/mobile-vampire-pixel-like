@@ -1331,6 +1331,12 @@ const ENEMIES = {
               hook: { keep: 62, range: 105, near: 26, first: 2, every: 8, gap: 3, windup: 0.9, speed: 160, len: 115, r: 3, back: 240,
                       pull: 210, to: 16, hit: 0.6, lure: [5, -6] } },   // casts a hook down the line he shows; on the hero it drags him in.
                                                                       // `lure`: where the line starts, in world units from his centre (facing right)
+  // Кикимора (marsh): keeps at a distance like a caster and now and then (ready, on screen, `near`..`range` from the hero,
+  // no other one just threw: `gap`) gathers a clump of mire over her head for `windup` s, then flings it where the hero
+  // will be `lead` s on if he keeps going. It flies `fly` s (the spot is marked on the ground); a hero within `hit` of
+  // it is struck (`dmg`); it leaves a puddle `r` across for `life` s in which he wades as in the mire
+  kikimora: { name: 'Кикимора',         sprite: 'kikimora', hp: 32,  speed: 20, dmg: 6,  r: 6,  xp: 5, from: 270, weight: 1.1,
+              muck: { keep: 70, range: 125, near: 24, first: 2.5, every: 7, gap: 2.5, windup: 0.75, fly: 0.85, lead: 0.1, reach: 130, hit: 9, dmg: 8, r: 15, life: 8, rest: 0.4 } },
   drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
   // Fallen outpost (ruins)
@@ -1455,6 +1461,7 @@ const LORE = {
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
   gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
   toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
+  kikimora: 'Болотная хозяйка в космах тины. Держится поодаль, набирает над головой ком грязи и швыряет туда, куда ты идёшь: на земле заранее темнеет метка. Ком бьёт, а растёкшаяся лужа держит, как трясина. Сверни, пока ком летит.',
   angler: 'Сидит в тине, над пастью качается светящаяся приманка. Закидывает крючок по прямой: зацепит героя, подтянет к самой пасти. Перед броском приманка разгорается, а красная линия показывает, куда полетит крючок. Рывок срывает с крючка.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
   rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
@@ -1506,9 +1513,9 @@ const MAPS = {
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
-  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. В прилив трясина разливается.',
+  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина. В прилив трясина разливается.',
     cost: 450, unlockAt: 780, bog: true, tide: true,
-    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler'], from: { wraith: 170, troll: 240 },
+    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
     look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
@@ -1657,6 +1664,7 @@ const TIPS = {
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
   avalanche: { run: true, text: 'Лавина! Встань прямо под скалой, в светлую полосу: снег обойдёт скалу и тебя. Рывок тоже проносит сквозь снег' },
+  kikimora: { run: true, text: 'Кикимора швыряет ком тины туда, куда ты идёшь: где темнеет метка, туда он и упадёт. Сверни в сторону, а из лужи выходи: в ней вязнешь, как в трясине' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   shieldman: { run: true, text: 'Ледяной щитоносец закрывается щитом: выстрелы ему в лицо разбиваются. Шесть ударов, и щит рассыпется. Бей сбоку или тем, что бьёт вокруг тебя' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
@@ -5340,6 +5348,45 @@ function mkDrowned(f) {
   return PF.outline(p, { ink: '#08140f' });
 }
 
+// Кикимора: a hunched marsh hag under a mane of weed that trails to the ground, a ragged peat-brown shawl, grey-green
+// skin, a long hooked nose, small glowing marsh-light eyes, a lily pad on her head, long thin arms with claws.
+// Frames 0-3 shuffle along; `heave` (kikimoraHeave) has both arms up over her head, ready to fling a clump of mire
+function mkKikimora(f, heave) {
+  const p = PF.create(24, 30), SK = ['#1c2a22', '#34483a', '#567060', '#7e9a84', '#b0c8b0'];
+  const ph = f / 4 * Math.PI * 2, sw = heave ? 0 : Math.sin(ph) * 1.6, b = heave ? 0 : (f % 2 ? 1 : 0), up = heave ? -1 : 0;
+  // weed hair falling from her crown down her back to the ground, in dark wet strands
+  PF.poly(p, [[9, 5 + b + up], [13, 4 + b + up], [11, 13 + b], [8.5, 21 + b], [7, 28], [3.5, 28], [4.5, 20 + b], [6, 11 + b]], R.weed.slice(0, 3), { vShade: 0.6 });
+  for (const [x0, x1, c] of [[6, 4.5, 2], [8, 6.5, 3], [10, 8, 2], [7, 5, 1]]) PF.line(p, x0, 9 + b, x1, 27, R.weed[c]);
+  // back arm
+  if (heave) PF.capsule(p, 11, 12, 10.5, 3, 1.2, 1, SK.slice(0, 4));
+  else PF.capsule(p, 11, 13 + b, 10 - sw * 0.4, 19 + b, 1.2, 1, SK.slice(0, 4));
+  // feet: webbed, peeking under the hem
+  PF.ellipse(p, 11.5 + sw, 27.6, 2, 1, SK.slice(0, 3)); PF.ellipse(p, 15.5 - sw, 27.6, 2.2, 1, SK);
+  // ragged peat-brown skirt with a torn hem, a muddy shawl over the hunched back
+  PF.poly(p, [[9, 12 + b], [16, 11 + b], [17.5, 18 + b], [18, 25], [16.5, 27], [15, 25.5], [13.5, 27.5], [12, 25.5], [10.5, 27.5], [9.5, 25], [8.5, 18 + b]], R.peat.slice(0, 4), { vShade: 0.7 });
+  PF.poly(p, [[8.5, 11 + b], [16.5, 10 + b], [17.5, 14.5 + b], [13, 16.5 + b], [8.5, 15.5 + b]], R.mud.slice(0, 4), { vShade: 0.5 });
+  for (const [x, y] of [[11, 19], [14, 21], [16, 23], [12, 23]]) PF.px(p, x, y + b, R.weed[3]);   // duckweed stuck to it
+  // head thrust forward: a long hooked nose, a toothy grin, a marsh-light eye
+  PF.ellipse(p, 14.5, 8 + b + up, 4, 3.8, SK, { bias: 0.45 });
+  PF.poly(p, [[17, 6.5 + b + up], [21.5, 10 + b + up], [20.5, 11 + b + up], [17.5, 10 + b + up]], SK.slice(1, 4), { rim: false });
+  PF.line(p, 18, 10.5 + b + up, 20.5, 11.2 + b + up, SK[0]);
+  PF.line(p, 15, 11 + b + up, 17.5, 11 + b + up, '#120a0a'); PF.px(p, 16, 11 + b + up, '#e8e0b0'); PF.px(p, 17, 11.6 + b + up, SK[1]);
+  PF.px(p, 16, 6.5 + b + up, '#3a2a10'); PF.px(p, 17, 6.5 + b + up, '#3a2a10'); PF.px(p, 16, 7.3 + b + up, '#ffe860'); PF.px(p, 17, 7.3 + b + up, '#fff8c0');
+  // hair over her brow, a lily pad with a pink bud on top
+  PF.poly(p, [[10.5, 5 + b + up], [14.5, 3.6 + b + up], [17, 5 + b + up], [13.5, 6.2 + b + up], [11.5, 9 + b + up]], R.weed.slice(1, 4), { rim: false });
+  PF.ellipse(p, 13.5, 3.4 + b + up, 3.6, 1.1, R.toad.slice(1), { rim: false }); PF.px(p, 14.5, 2.8 + b + up, R.toad[0]);
+  PF.px(p, 12, 2 + b + up, '#f6b8e0'); PF.px(p, 12, 1 + b + up, '#ffd8f0');
+  // front arm: hanging forward with long pale claws, or both raised over her head
+  if (heave) {
+    PF.capsule(p, 17, 12, 18.5, 3, 1.3, 1.1, SK);
+    for (const x of [16.5, 18.5, 20.5]) PF.px(p, x, 1.5, '#d8e8c8');
+  } else {
+    PF.capsule(p, 16, 12.5 + b, 19 + sw * 0.5, 17 + b, 1.3, 1.1, SK);
+    for (const [dx, dy] of [[1, 1], [2, 0], [0, 2]]) PF.px(p, 19.5 + sw * 0.5 + dx, 17.5 + b + dy, '#d8e8c8');
+  }
+  return PF.outline(p, { ink: '#0a120a' });
+}
+
 function mkReed(v) {
   const p = PF.create(10, 15);
   const stems = [[2, 14, 1, 3], [4, 14, 5, 1], [6, 14, 8, 4], [5, 14, 3, 6], [7, 14, 9, 8]];
@@ -5731,6 +5778,8 @@ const SPRITES = {
   brazier:  { n: 4, make: mkBrazier },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
+  kikimora: { n: 4, make: f => mkKikimora(f, false) },
+  kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
   boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },
@@ -5942,6 +5991,7 @@ function createGame(seed, opts = {}) {
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
+    lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
@@ -6087,7 +6137,7 @@ function stepGame(s, dt, input) {
   const il = Math.hypot(ix, iy);
   if (il > 1) { ix /= il; iy /= il; }
   if (h.chillT > 0) h.chillT -= dt;
-  h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
+  h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot) || (s.hazards.length > 0 && !!muckAt(s, h.x, h.y + CONFIG.bog.foot));   // knee-deep in the mire (or in a puddle a Кикимора threw)
   const B = CONFIG.omen.beast, beast = hasOmen(s, 'beast') && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
   if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.push('beast'); }   // the growl, not again while health hovers at the line
   s.beastOn = beast;
@@ -6645,6 +6695,8 @@ function enemySystem(s, dt) {
       [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
     } else if (def.roll) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.muck) {
+      [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -7730,6 +7782,55 @@ function anglerAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Кикимора: keeps at a distance like a caster; ready, on screen and no other one just threw, she gathers a clump of mire
+// over her head ('gather'), then flings it where the hero will be if he keeps going (no further than `reach` from her).
+// The clump flies as a 'muckball' hazard to its spot; a moment to straighten up ('rest'), and she shuffles on
+function kikimoraAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].muck, h = s.hero;
+  if (e.muckCd === undefined) e.muckCd = K.first;
+  if (e.state === 'gather') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    const go = h.moving ? CONFIG.hero.speed * s.stats.speed * (K.fly + K.lead) : 0;
+    let mx = h.x + h.dirX * go - e.x, my = h.y + CONFIG.bog.foot + h.dirY * go - e.y;   // at his feet
+    const ml = Math.hypot(mx, my) || 1;
+    if (ml > K.reach) { mx *= K.reach / ml; my *= K.reach / ml; }
+    const x0 = e.x + (mx < 0 ? -3 : 3), y0 = e.y - 12;
+    s.hazards.push({ kind: 'muckball', x: e.x + mx, y: e.y + my, x0, y0, vx: 0, vy: 0, r: K.hit, dmg: K.dmg, t: 0, life: K.fly, by: e.type, seed: (e.id * 0.618) % 1 });
+    e.spr = null; e.state = 'rest'; e.stateT = K.rest; e.cdx = mx < 0 ? -1 : 1; e.cdy = 0;
+    s.mucks++; s.events.push('muckthrow');
+    return [0, 0];
+  }
+  if (e.state === 'rest') { if ((e.stateT -= dt) <= 0) { e.state = null; e.muckCd = K.every * (0.85 + (e.id % 4) * 0.1); } return [0, 0]; }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < K.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.muckCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastMuck < K.gap)) {
+    e.state = 'gather'; e.spr = 'kikimoraHeave'; e.stateT = K.windup; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastMuck = s.t;
+    s.events.push('muckup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// the clump comes down: a hero within reach of the spot (not dashing) is struck; a puddle of mire spreads where it fell
+function muckLand(s, z) {
+  const h = s.hero, K = ENEMIES[z.by] ? ENEMIES[z.by].muck : ENEMIES.kikimora.muck;
+  if (h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - z.x, h.y + CONFIG.bog.foot - z.y) < z.r + h.r) {
+    hurtHero(s, z.dmg, z.by, z.x0, z.y0); s.muckHits++; s.events.push('mucked');
+  }
+  s.hazards.push({ kind: 'muck', x: z.x, y: z.y, vx: 0, vy: 0, r: K.r, t: 0, life: K.life, seed: z.seed });
+  addFx(s, { type: 'mucksplash', x: z.x, y: z.y, t: 0, life: 0.5 });
+  s.events.push('muckland');
+}
+// a puddle of thrown mire under (x, y), once it has spread (the same oval as a pool of the mire: r across, flat)
+function muckAt(s, x, y) {
+  for (const z of s.hazards) {
+    if (z.kind !== 'muck' || z.dead || z.t < 0.15) continue;
+    const dx = (x - z.x) / z.r, dy = (y - z.y) / (z.r * CONFIG.bog.flat);
+    if (dx * dx + dy * dy < 1) return z;
+  }
+  return null;
+}
 // Барханный скорпион: close to the hero he stops and rears his tail; the spot it will come down on (where the hero
 // stood, no further than `reach`) is marked on the sand. After the windup the sting falls: a hero still within `r`
 // of the spot takes `mul` times his bite. Then a moment to recover, and he crawls on.
@@ -7968,8 +8069,10 @@ function hazardSystem(s, dt) {
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
+    if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+    if (z.kind === 'muck') continue;   // a puddle of mire: the hero wades in it (muckAt)
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
       if (dx * dx + dy * dy < z.r * z.r) { h.chill = z.slow; h.chillT = 0.25; }
       continue;
@@ -8209,7 +8312,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -8804,7 +8907,7 @@ function runeLures(s) {
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -9913,6 +10016,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
@@ -10245,7 +10349,7 @@ function createRenderer(canvas) {
   // A beaten foe bursts into chunks of its own sprite: they fly out, bounce and settle, then fade. Each kind leaves
   // a mark on the ground for a few seconds: bones, a splat, a scorch, frost or a small stain. Spirits rise and thin
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
-  const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat',
+  const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
     frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
@@ -10926,6 +11030,33 @@ function createRenderer(canvas) {
     }
   }
 
+  // Кикимора: a clump of mire, a dark brown blob with a wet top and drips (`k` 0..1 how gathered); held over her head
+  function muckBlob(x, y, k, t) {
+    const r = 1 + Math.round(3 * k);
+    pxEllipse(l, x, y, r + 1, r * 0.8 + 1, '#1a160c');
+    pxEllipse(l, x, y, r, r * 0.8, '#4a3e22');
+    if (r > 1) { l.fillStyle = '#7c6a3e'; l.fillRect(Math.round(x - r / 2), Math.round(y - r * 0.6), Math.max(1, r - 1), 1); l.fillStyle = '#6a9234'; l.fillRect(Math.round(x + r / 2), Math.round(y - 1), 1, 1); }
+    l.fillStyle = '#3a3220';
+    for (let i = 0; i < 2; i++) { const q = (t * 2 + i * 0.5) % 1; if (k > 0.3) l.fillRect(Math.round(x - 1 + i * 2), Math.round(y + r * 0.8 + q * 6), 1, 2); }
+  }
+  // a puddle of thrown mire: it splats out, lies dark and wet with a bubble now and then, and dries pale at the end
+  function muckPuddle(s, z, X, Y) {
+    const cx = Math.round(X(z.x)), cy = Math.round(Y(z.y)), R = z.r * PPU;
+    if (cx < -R || cy < -R || cx > W + R || cy > H + R) return;
+    const grow = Math.min(1, z.t / 0.2), sp = 1 - (1 - grow) * (1 - grow), dry = Math.max(0, Math.min(1, (z.life - z.t) / 1.5)), rx = R * sp, ry = rx * CONFIG.bog.flat;
+    l.globalAlpha = 0.4 + 0.6 * dry;
+    pxEllipse(l, cx, cy + 1, rx + 2, ry + 1.5, '#272414', z.seed + 1);
+    pxEllipse(l, cx, cy, rx, ry, dry < 1 ? '#3a341e' : '#1c2618', z.seed + 2);
+    pxEllipse(l, cx - rx * 0.12, cy - ry * 0.15, rx * 0.72, ry * 0.6, '#24321f');
+    l.fillStyle = '#5a6a3a';
+    for (let i = 0; i < 3; i++) l.fillRect(Math.round(cx - rx * 0.5 + hash(i, Math.floor(z.seed * 97)) * rx * 0.8), Math.round(cy - ry * 0.4 + i * ry * 0.3), 2 + i, 1);
+    if (dry > 0.5) for (let i = 0; i < 2; i++) {   // a bubble swells and pops
+      const q = (z.t * 0.8 + i * 0.5 + z.seed) % 1, bx = Math.round(cx + (hash(i + 3, Math.floor(z.seed * 89)) - 0.5) * rx), by = Math.round(cy + (hash(i + 7, Math.floor(z.seed * 83)) - 0.5) * ry);
+      l.strokeStyle = `rgba(150,170,110,${(0.7 * (1 - q)).toFixed(2)})`; l.lineWidth = 1;
+      l.beginPath(); l.arc(bx, by, 0.5 + q * 2, 0, Math.PI * 2); l.stroke();
+    }
+    l.globalAlpha = 1;
+  }
   // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
   // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
   function drawHeel(s, e, X, Y) {
@@ -11846,6 +11977,15 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Кикимора: puddles of thrown mire, and where a clump in flight will come down the ground darkens under a closing ring
+    for (const z of s.hazards) if (!z.dead && z.kind === 'muck') muckPuddle(s, z, X, Y);
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'muckball') continue;
+      const k = Math.min(1, z.t / z.life), R = z.r * PPU * 1.3, cx = X(z.x), cy = Y(z.y);
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(30,24,10,${(0.2 + 0.35 * k).toFixed(3)})`);
+    }
+
     // Огненный дождь: where a stone will land the ground darkens and a ring tightens to the mark
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'meteor') continue;
@@ -12517,6 +12657,7 @@ function createRenderer(canvas) {
         }
       }
       if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
+      if (d.muck && a.state === 'gather' && !ice) muckBlob(sx, sy + bob - Math.floor(sz.h / 2) - 3, 1 - a.stateT / d.muck.windup, s.t);   // Кикимора gathers her clump of mire
       if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU), sy + bob + Math.round(d.hook.lure[1] * PPU), ice ? 0 : a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
         const k = 1 - a.stateT / d.raise.windup, [ox, oy] = d.raise.hand;
@@ -12611,6 +12752,9 @@ function createRenderer(canvas) {
       } else if (z.kind === 'roots' && z.t < z.warn) {
         const k = Math.min(1, z.t / z.warn), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.6, '214,160,96', 0.2 + 0.45 * k, [3, 3], -s.t * 10);
+      } else if (z.kind === 'muckball') {   // Кикимора: where her clump of mire will land
+        const k = Math.min(1, z.t / z.life), R = z.r * PPU * 1.3, cx = X(z.x), cy = Y(z.y);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R * (1.25 - 0.25 * k), R * (1.25 - 0.25 * k) * 0.62, `${Math.round(200 + 55 * k)},${Math.round(150 - 70 * k)},70`, 0.4 + 0.5 * k, [3, 3], -s.t * 18);
       } else if (z.kind === 'powder') {   // Пороховая ночь: where the charge will burst
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
@@ -13012,6 +13156,15 @@ function createRenderer(canvas) {
       spr('meteor', Math.floor(s.t * 12) % 2, mx - 4, my - 4);
     }
 
+    // Кикимора: clumps of mire arc through the air to their marks, a shadow sliding over the ground below
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'muckball') continue;
+      const q = Math.min(1, z.t / z.life), gx = X(z.x0 + (z.x - z.x0) * q), gy = Y(z.y0 + 12 + (z.y - z.y0 - 12) * q), arc = 4 * q * (1 - q) * 34 + (1 - q) * 12 * PPU;
+      if (gx < -30 || gy < -60 || gx > W + 30 || gy > H + 30) continue;
+      shadow(Math.round(gx), Math.round(gy), 4);
+      muckBlob(Math.round(gx), Math.round(gy - arc), 1, s.t);
+    }
+
     // Обвал: grit and pebbles trickle from the roof into the oval, thicker as it gives way
     if (s.cave) {
       const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y), sd = Math.floor(c.seed * 1000);
@@ -13157,6 +13310,14 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'mucksplash') {   // Кикимора: the clump splats, mire flies out in drops
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + 0.2, d = 3 + k * (12 + (i % 3) * 4);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#3a3220' : '#7c6a3e';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(k * Math.PI) * 6), 2, 2);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'wardpop') {   // Рябиновый оберег: a berry bursts as it turns a blow aside, red juice and a leaf fly off, a ring flashes round the hero
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), hx = X(s.hero.x), hy = Y(s.hero.y);
         l.strokeStyle = `rgba(255,190,170,${(0.85 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
@@ -14228,6 +14389,11 @@ function createAudio() {
     dive:    [300, () => { tone(300, 900, 0.22, 'triangle', 0.02); tone(1800, 600, 0.2, 'sine', 0.012, 0.04); }],   // the rush of its dive
     sting:   [250, () => { tone(900, 160, 0.12, 'sawtooth', 0.03); tone(120, 60, 0.12, 'square', 0.03, 0.02); }],   // the sting strikes the sand
     stung:   [250, () => { tone(1300, 500, 0.14, 'triangle', 0.03); }],
+    // Кикимора: a wet slurp as she gathers the mire, a heavy whoosh as she flings it, a splat where it lands (a thud if it struck)
+    muckup:   [500, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(260, 180, 0.35, 'sine', 0.025, 0.05); tone(90, 70, 0.3, 'triangle', 0.02, 0.2); }],
+    muckthrow:[250, () => { tone(400, 180, 0.22, 'triangle', 0.025); }],
+    muckland: [200, () => { tone(180, 60, 0.18, 'sawtooth', 0.03); tone(110, 50, 0.25, 'sine', 0.04, 0.02); }],
+    mucked:   [300, () => { tone(90, 40, 0.25, 'square', 0.04); }],
     hookup:  [400, () => { tone(520, 980, 0.8, 'sine', 0.03); tone(780, 1470, 0.7, 'triangle', 0.012, 0.1); }],   // the lure hums brighter
     hookcast:[200, () => { tone(1500, 300, 0.16, 'sawtooth', 0.025); }],   // the line whips out
     hooked:  [250, () => { tone(200, 70, 0.2, 'square', 0.05); [0, 0.05, 0.1, 0.15, 0.2].forEach(d => tone(900, 700, 0.025, 'square', 0.012, d)); }],   // caught, the reel clicks
@@ -15469,6 +15635,7 @@ function showBeast(id, back) {
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
+    ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
     ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
@@ -16256,6 +16423,7 @@ const HURT_TIP = {
   boar: 'Вепрь бросается по красной дорожке: пока он дрожит, сойди с неё вбок',
   toad: 'Жаба прыгает туда, где ты стоишь: не стой на месте',
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
+  kikimora: 'Кикимора швыряет ком туда, куда ты идёшь: сверни, пока он летит, а из лужи выходи сразу, в ней вязнешь',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   shieldman: 'Щитоносец без щита бежит быстрее. Сбивай щит заранее или бей его тем, что бьёт вокруг тебя',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
@@ -16820,7 +16988,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -16966,6 +17134,7 @@ function handleEvents() {
     else if (ev === 'block') wantTip('shieldman', 0.2);
     else if (ev === 'bannerup') wantTip('bannerman', 2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
+    else if (ev === 'muckup') wantTip('kikimora', 0.2);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'sentrylit') wantTip('sentry', 0.1);

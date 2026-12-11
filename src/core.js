@@ -58,6 +58,7 @@ function createGame(seed, opts = {}) {
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
+    lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
     trace: [], traceLow: 1, traceEvery: CONFIG.trace.every, traceT: CONFIG.trace.every,   // Ход забега: [time, lowest health %] per stretch
@@ -203,7 +204,7 @@ function stepGame(s, dt, input) {
   const il = Math.hypot(ix, iy);
   if (il > 1) { ix /= il; iy /= il; }
   if (h.chillT > 0) h.chillT -= dt;
-  h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire
+  h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot) || (s.hazards.length > 0 && !!muckAt(s, h.x, h.y + CONFIG.bog.foot));   // knee-deep in the mire (or in a puddle a Кикимора threw)
   const B = CONFIG.omen.beast, beast = hasOmen(s, 'beast') && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
   if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.push('beast'); }   // the growl, not again while health hovers at the line
   s.beastOn = beast;
@@ -761,6 +762,8 @@ function enemySystem(s, dt) {
       [vx, vy] = necroAct(s, e, dt, dx, dy, d, spd);
     } else if (def.roll) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.muck) {
+      [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -1846,6 +1849,55 @@ function anglerAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Кикимора: keeps at a distance like a caster; ready, on screen and no other one just threw, she gathers a clump of mire
+// over her head ('gather'), then flings it where the hero will be if he keeps going (no further than `reach` from her).
+// The clump flies as a 'muckball' hazard to its spot; a moment to straighten up ('rest'), and she shuffles on
+function kikimoraAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].muck, h = s.hero;
+  if (e.muckCd === undefined) e.muckCd = K.first;
+  if (e.state === 'gather') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    const go = h.moving ? CONFIG.hero.speed * s.stats.speed * (K.fly + K.lead) : 0;
+    let mx = h.x + h.dirX * go - e.x, my = h.y + CONFIG.bog.foot + h.dirY * go - e.y;   // at his feet
+    const ml = Math.hypot(mx, my) || 1;
+    if (ml > K.reach) { mx *= K.reach / ml; my *= K.reach / ml; }
+    const x0 = e.x + (mx < 0 ? -3 : 3), y0 = e.y - 12;
+    s.hazards.push({ kind: 'muckball', x: e.x + mx, y: e.y + my, x0, y0, vx: 0, vy: 0, r: K.hit, dmg: K.dmg, t: 0, life: K.fly, by: e.type, seed: (e.id * 0.618) % 1 });
+    e.spr = null; e.state = 'rest'; e.stateT = K.rest; e.cdx = mx < 0 ? -1 : 1; e.cdy = 0;
+    s.mucks++; s.events.push('muckthrow');
+    return [0, 0];
+  }
+  if (e.state === 'rest') { if ((e.stateT -= dt) <= 0) { e.state = null; e.muckCd = K.every * (0.85 + (e.id % 4) * 0.1); } return [0, 0]; }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < K.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.muckCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastMuck < K.gap)) {
+    e.state = 'gather'; e.spr = 'kikimoraHeave'; e.stateT = K.windup; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastMuck = s.t;
+    s.events.push('muckup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// the clump comes down: a hero within reach of the spot (not dashing) is struck; a puddle of mire spreads where it fell
+function muckLand(s, z) {
+  const h = s.hero, K = ENEMIES[z.by] ? ENEMIES[z.by].muck : ENEMIES.kikimora.muck;
+  if (h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - z.x, h.y + CONFIG.bog.foot - z.y) < z.r + h.r) {
+    hurtHero(s, z.dmg, z.by, z.x0, z.y0); s.muckHits++; s.events.push('mucked');
+  }
+  s.hazards.push({ kind: 'muck', x: z.x, y: z.y, vx: 0, vy: 0, r: K.r, t: 0, life: K.life, seed: z.seed });
+  addFx(s, { type: 'mucksplash', x: z.x, y: z.y, t: 0, life: 0.5 });
+  s.events.push('muckland');
+}
+// a puddle of thrown mire under (x, y), once it has spread (the same oval as a pool of the mire: r across, flat)
+function muckAt(s, x, y) {
+  for (const z of s.hazards) {
+    if (z.kind !== 'muck' || z.dead || z.t < 0.15) continue;
+    const dx = (x - z.x) / z.r, dy = (y - z.y) / (z.r * CONFIG.bog.flat);
+    if (dx * dx + dy * dy < 1) return z;
+  }
+  return null;
+}
 // Барханный скорпион: close to the hero he stops and rears his tail; the spot it will come down on (where the hero
 // stood, no further than `reach`) is marked on the sand. After the windup the sting falls: a hero still within `r`
 // of the spot takes `mul` times his bite. Then a moment to recover, and he crawls on.
@@ -2084,8 +2136,10 @@ function hazardSystem(s, dt) {
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
+    if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
+    if (z.kind === 'muck') continue;   // a puddle of mire: the hero wades in it (muckAt)
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
       if (dx * dx + dy * dy < z.r * z.r) { h.chill = z.slow; h.chillT = 0.25; }
       continue;
@@ -2325,7 +2379,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -2920,7 +2974,7 @@ function runeLures(s) {
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -4029,6 +4083,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];

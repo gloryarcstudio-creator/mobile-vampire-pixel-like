@@ -1891,6 +1891,33 @@ const META = {
     beastT.off.growls === 0 && !beastT.off.on && beastT.high.growls === 0 && !beastT.high.on && Math.abs(beastT.high.dmg - beastT.off.dmg) < 0.01 && beastT.high.dx === beastT.off.dx
       && beastT.low.growls === 1 && beastT.low.on && beastT.low.dmg / beastT.off.dmg > 1.27 && beastT.low.dmg / beastT.off.dmg < 1.33
       && Math.abs(beastT.low.dx / beastT.off.dx - 1.1) < 0.005 && beastT.low.up === false && beastT.low.again === 0 && beastT.low.later === 1 && beastT.icon, JSON.stringify(beastT));
+  // Кикимора (marsh): she gathers a clump over her head (her arms-up look), flings it at the feet of a hero who stands; it
+  // strikes him and leaves a puddle he wades in (slower), which dries up after 8 s; a hero who walks off while it flies is spared
+  const kikiT = await game(() => {
+    const S = window.__sr, g = createGame(5, { map: 'marsh', god: true }), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = g.starT = g.tideT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0;
+    const k = S.spawnEnemy(g, 'kikimora', h.x + 60, h.y - 10); k.muckCd = 0.1; k.dmg = 0;
+    const log = [], step = (n, inp) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const v of g.events) if (/^muck/.test(v)) log.push([v, +g.t.toFixed(2)]); } };
+    let look = null; for (let i = 0; i < 40 && !look; i++) { step(1); if (k.state === 'gather') look = k.spr; }
+    step(60); const ball = g.hazards.find(z => z.kind === 'muckball');
+    const r = { look, aim: ball ? +Math.hypot(ball.x - h.x, ball.y - h.y - 5).toFixed(1) : -1 };
+    step(60); r.hits = g.muckHits; r.hurt = Math.round(g.hurtBy.kikimora || 0); r.puddle = g.hazards.some(z => z.kind === 'muck'); r.wade = h.wade;
+    const x0 = h.x; step(10, { x: 1, y: 0 }); r.mud = +(h.x - x0).toFixed(2); step(60, { x: 0, y: -1 }); r.out = h.wade;
+    const x1 = h.x; step(10, { x: 1, y: 0 }); r.dry = +(h.x - x1).toFixed(2);
+    const t = (a, b) => { const i = log.findIndex(v => v[0] === a), j = log.findIndex(v => v[0] === b); return i < 0 || j < 0 ? -1 : +(log[j][1] - log[i][1]).toFixed(2); };
+    r.gather = t('muckup', 'muckthrow'); r.fly = t('muckthrow', 'muckland');
+    k.muckCd = 99; step(60 * 9); r.gone = !g.hazards.some(z => z.kind === 'muck') && !h.wade;   // dried up
+    // the next clump: he stands till it is thrown, then walks off up the screen while it flies
+    k.muckCd = 0; g.lastMuck = -9; const hits = g.muckHits; let thrown = false;
+    for (let i = 0; i < 300 && !thrown; i++) { step(1); thrown = log.some(v => v[0] === 'muckthrow' && v[1] > g.t - 0.02); }
+    step(70, { x: 0, y: -1 }); r.dodged = g.muckHits === hits && log.filter(v => v[0] === 'muckland').length === 2;
+    r.sprites = S.renderer.sprite('kikimora', 0).width > 10 && S.renderer.sprite('kikimoraHeave', 0).width > 10;
+    return r;
+  });
+  check('Кикимора: набирает ком над головой и швыряет к ногам стоящего, ком бьёт, лужа держит и сохнет, отошедшего не задевает',
+    kikiT.look === 'kikimoraHeave' && kikiT.aim < 1 && kikiT.hits === 1 && kikiT.hurt >= 8 && kikiT.puddle && kikiT.wade && !kikiT.out
+      && kikiT.mud > 0 && kikiT.mud / kikiT.dry > 0.55 && kikiT.mud / kikiT.dry < 0.65 && Math.abs(kikiT.gather - 0.75) < 0.05 && Math.abs(kikiT.fly - 0.85) < 0.05
+      && kikiT.gone && kikiT.dodged && kikiT.sprites, JSON.stringify(kikiT));
   // Тень по пятам: the shadow walks the hero's path 3 s behind; it rises 3 s into the run; standing still brings it to
   // him (the warning a second before, then a blow); walking back the way he came meets it; a dash goes through; no trial, no shadow
   const heelT = await game(() => {
