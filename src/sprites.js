@@ -2957,6 +2957,47 @@ function mkMiner(f) {
   PF.px(p, 15.6, 3.6 + b, '#fff3b8'); PF.px(p, 16.4, 3.6 + b, '#ffd27a'); PF.px(p, 15.6, 2.8 + b, '#ffd27a');
   return PF.outline(p);
 }
+// Кварцевый звонарь: a stooped cave dweller in a hooded rag robe, quartz grown through the hump on his back, pale eyes
+// in the hood; in his near hand a tuning fork of violet quartz on a stone haft, taller than he is. Frames 0-3 shuffle
+// along, the fork upright; `tell` (ringerTell) has it raised over his head in both hands, its prongs ringing white
+function mkRinger(f, tell) {
+  const p = PF.create(22, 32);
+  const ROBE = ['#241a16', '#43302a', '#674a38', '#8c6a4c', '#b08c62'], SK = ['#1e2230', '#3a4258', '#5c6882', '#8a98b4'];
+  const ph = f / 4 * Math.PI * 2, sw = tell ? 0 : Math.sin(ph) * 1.3, b = tell ? 0 : (f % 2 ? 1 : 0);
+  const fork = (cx, top, h, hot) => {   // two quartz prongs joined at a base, on a stone haft below
+    PF.box(p, cx - 2.6, top, 1.8, h, CRYST.slice(hot ? 1 : 0, hot ? 5 : 4), { r: 0.6 });
+    PF.box(p, cx + 0.8, top, 1.8, h, CRYST.slice(hot ? 1 : 0, hot ? 5 : 4), { r: 0.6 });
+    PF.box(p, cx - 2.6, top + h - 1.4, 5.2, 2, CRYST.slice(0, 4), { r: 0.8 });
+    PF.px(p, cx - 2, top, hot ? '#ffffff' : CRYST[3]); PF.px(p, cx + 1.4, top, hot ? '#ffffff' : CRYST[3]);
+  };
+  // the back arm
+  if (tell) PF.capsule(p, 9.5, 15, 11, 8.5, 1.1, 1, SK.slice(0, 3));
+  else PF.capsule(p, 9, 16 + b, 8 - sw * 0.4, 22 + b, 1.1, 1, SK.slice(0, 3));
+  // bare grey feet under the hem
+  PF.ellipse(p, 9.5 + sw, 30.4, 2, 1, SK.slice(0, 3)); PF.ellipse(p, 13.5 - sw, 30.4, 2.2, 1, SK);
+  // the robe: hunched, hooded, its hem in rags
+  PF.poly(p, [[7, 14 + b], [13.5, 12.5 + b], [16, 20 + b], [16.5, 28.5], [15, 30], [13.5, 28.6], [12, 30.2], [10.5, 28.6], [9, 30], [7.4, 28.4], [6, 20 + b]], ROBE.slice(0, 4), { vShade: 0.6 });
+  PF.line(p, 8, 21 + b, 15, 21 + b, ROBE[0]);   // a rope belt
+  crystalTuft(p, 8.6, 15 + b, 5.5, 3, f * 0.4);   // quartz grown through the hump
+  // the hood thrust forward, a grey face deep in it, two pale eyes
+  PF.ellipse(p, 13.4, 12.6 + b, 4.4, 4, ROBE, { bias: 0.45 });
+  PF.ellipse(p, 15.6, 13.8 + b, 2.3, 2.3, ['#0c080c', '#160f14', '#21181c'], { rim: false });   // the dark of the hood
+  PF.px(p, 16.6, 13.4 + b, '#d8fcff'); PF.px(p, 15.2, 13.4 + b, '#56d8e2');   // two pale eyes
+  PF.px(p, 16, 15.2 + b, SK[2]); PF.px(p, 17, 15.4 + b, SK[1]);   // a grey chin
+  if (tell) {   // raised overhead in both hands, ringing
+    PF.line(p, 11.6, 9, 11.6, 3.5, R.stone[3]); PF.line(p, 12.4, 9, 12.4, 3.5, R.stone[1]);
+    fork(12, 0, 4.5, true);
+    PF.capsule(p, 12.6, 16.5, 12.4, 8.8, 1.2, 1, SK);
+    PF.ellipse(p, 12, 8.4, 1.4, 1.1, SK);
+  } else {   // held upright in his near hand, swinging a little as he shuffles
+    const k = -sw * 0.35;
+    PF.line(p, 17.6 + k, 26 + b, 18.2 + k, 10 + b, R.stone[3]); PF.line(p, 18.4 + k, 26 + b, 19 + k, 10 + b, R.stone[1]);
+    fork(18.6 + k, 2 + b, 9, false);
+    PF.capsule(p, 15, 17 + b, 17.6 + k, 19.5 + b, 1.2, 1, SK);
+    PF.ellipse(p, 18.2 + k, 19.6 + b, 1.3, 1.1, SK);
+  }
+  return PF.outline(p, { color: '#07060c' });
+}
 function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
   const p = PF.create(v ? 18 : 13, v ? 20 : 14);
   const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
@@ -3995,6 +4036,8 @@ const SPRITES = {
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
   kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
+  ringer: { n: 4, make: f => mkRinger(f, false) },
+  ringerTell: { n: 1, make: () => mkRinger(0, true) },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
   boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },

@@ -1437,6 +1437,12 @@ const ENEMIES = {
   // `bodyDmg` ×. A part whose front falls grows a head and hunts on its own: cut in the middle, it is two. `max` chains at once
   crawler:  { name: 'Жильный многоног', sprite: 'crawler', hp: 12,  speed: 27, dmg: 9,  r: 5,  xp: 1, from: 230, weight: 1.1,
               chain: { part: 'crawlerSeg', n: 8, gap: 5.5, max: 2, weave: 0.7, weaveF: 2.4, catchup: 1.9, pull: 20, headHp: 2, bodyDmg: 0.6 } },
+  // Кварцевый звонарь: keeps about `keep` off like a caster. Ready, on screen and no other one rang in the last `gap` s, he
+  // raises his quartz fork for `tell` s (pale lanes already run out from him where the ring will open), then strikes it:
+  // a ring of sound `band` thick runs out from his feet at `speed` to `reach`. It has `gaps` openings `gapW` rad wide;
+  // a hero whose foot the band crosses outside an opening (not dashing) is struck for `hurt`, once a ring. Again after `every` s
+  ringer:   { name: 'Кварцевый звонарь', sprite: 'ringer', hp: 34, speed: 19, dmg: 7, r: 6, xp: 5, from: 260, weight: 1,
+              ring: { keep: 58, range: 105, near: 22, first: 3, every: 9, gap: 3.5, tell: 0.9, speed: 62, reach: 125, band: 5, gaps: 3, gapW: 0.62, hurt: 7, rest: 0.5 } },
   // Singing sands
   sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true, whirl: true },   // `whirl`: wobbles like a bat but stays on the sand, so a funnel takes it
   // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood
@@ -1540,6 +1546,7 @@ const LORE = {
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
   crawler: 'Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух.',
+  ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
   bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
   sentry: 'Стоял в дозоре, когда застава пала, и до сих пор обходит стены с фонарём. Идёт мимо, светя перед собой. Попадёшь в свет, он заметит, остановится и затрубит в рог, и из-под плит встанет гарнизон. Пока трубит, его можно успеть сразить.',
   necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
@@ -1593,9 +1600,9 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
-  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Страж копей выбивает из пола осколышей.',
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Страж копей выбивает из пола осколышей.',
     cost: 550, unlockAt: 900,
-    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler'], from: { wraith: 160, troll: 250 },
+    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer'], from: { wraith: 160, troll: 250 },
     swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
@@ -1754,6 +1761,7 @@ const TIPS = {
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
+  ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
@@ -4991,6 +4999,47 @@ function mkMiner(f) {
   PF.px(p, 15.6, 3.6 + b, '#fff3b8'); PF.px(p, 16.4, 3.6 + b, '#ffd27a'); PF.px(p, 15.6, 2.8 + b, '#ffd27a');
   return PF.outline(p);
 }
+// Кварцевый звонарь: a stooped cave dweller in a hooded rag robe, quartz grown through the hump on his back, pale eyes
+// in the hood; in his near hand a tuning fork of violet quartz on a stone haft, taller than he is. Frames 0-3 shuffle
+// along, the fork upright; `tell` (ringerTell) has it raised over his head in both hands, its prongs ringing white
+function mkRinger(f, tell) {
+  const p = PF.create(22, 32);
+  const ROBE = ['#241a16', '#43302a', '#674a38', '#8c6a4c', '#b08c62'], SK = ['#1e2230', '#3a4258', '#5c6882', '#8a98b4'];
+  const ph = f / 4 * Math.PI * 2, sw = tell ? 0 : Math.sin(ph) * 1.3, b = tell ? 0 : (f % 2 ? 1 : 0);
+  const fork = (cx, top, h, hot) => {   // two quartz prongs joined at a base, on a stone haft below
+    PF.box(p, cx - 2.6, top, 1.8, h, CRYST.slice(hot ? 1 : 0, hot ? 5 : 4), { r: 0.6 });
+    PF.box(p, cx + 0.8, top, 1.8, h, CRYST.slice(hot ? 1 : 0, hot ? 5 : 4), { r: 0.6 });
+    PF.box(p, cx - 2.6, top + h - 1.4, 5.2, 2, CRYST.slice(0, 4), { r: 0.8 });
+    PF.px(p, cx - 2, top, hot ? '#ffffff' : CRYST[3]); PF.px(p, cx + 1.4, top, hot ? '#ffffff' : CRYST[3]);
+  };
+  // the back arm
+  if (tell) PF.capsule(p, 9.5, 15, 11, 8.5, 1.1, 1, SK.slice(0, 3));
+  else PF.capsule(p, 9, 16 + b, 8 - sw * 0.4, 22 + b, 1.1, 1, SK.slice(0, 3));
+  // bare grey feet under the hem
+  PF.ellipse(p, 9.5 + sw, 30.4, 2, 1, SK.slice(0, 3)); PF.ellipse(p, 13.5 - sw, 30.4, 2.2, 1, SK);
+  // the robe: hunched, hooded, its hem in rags
+  PF.poly(p, [[7, 14 + b], [13.5, 12.5 + b], [16, 20 + b], [16.5, 28.5], [15, 30], [13.5, 28.6], [12, 30.2], [10.5, 28.6], [9, 30], [7.4, 28.4], [6, 20 + b]], ROBE.slice(0, 4), { vShade: 0.6 });
+  PF.line(p, 8, 21 + b, 15, 21 + b, ROBE[0]);   // a rope belt
+  crystalTuft(p, 8.6, 15 + b, 5.5, 3, f * 0.4);   // quartz grown through the hump
+  // the hood thrust forward, a grey face deep in it, two pale eyes
+  PF.ellipse(p, 13.4, 12.6 + b, 4.4, 4, ROBE, { bias: 0.45 });
+  PF.ellipse(p, 15.6, 13.8 + b, 2.3, 2.3, ['#0c080c', '#160f14', '#21181c'], { rim: false });   // the dark of the hood
+  PF.px(p, 16.6, 13.4 + b, '#d8fcff'); PF.px(p, 15.2, 13.4 + b, '#56d8e2');   // two pale eyes
+  PF.px(p, 16, 15.2 + b, SK[2]); PF.px(p, 17, 15.4 + b, SK[1]);   // a grey chin
+  if (tell) {   // raised overhead in both hands, ringing
+    PF.line(p, 11.6, 9, 11.6, 3.5, R.stone[3]); PF.line(p, 12.4, 9, 12.4, 3.5, R.stone[1]);
+    fork(12, 0, 4.5, true);
+    PF.capsule(p, 12.6, 16.5, 12.4, 8.8, 1.2, 1, SK);
+    PF.ellipse(p, 12, 8.4, 1.4, 1.1, SK);
+  } else {   // held upright in his near hand, swinging a little as he shuffles
+    const k = -sw * 0.35;
+    PF.line(p, 17.6 + k, 26 + b, 18.2 + k, 10 + b, R.stone[3]); PF.line(p, 18.4 + k, 26 + b, 19 + k, 10 + b, R.stone[1]);
+    fork(18.6 + k, 2 + b, 9, false);
+    PF.capsule(p, 15, 17 + b, 17.6 + k, 19.5 + b, 1.2, 1, SK);
+    PF.ellipse(p, 18.2 + k, 19.6 + b, 1.3, 1.1, SK);
+  }
+  return PF.outline(p, { color: '#07060c' });
+}
 function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
   const p = PF.create(v ? 18 : 13, v ? 20 : 14);
   const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
@@ -6029,6 +6078,8 @@ const SPRITES = {
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
   kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
+  ringer: { n: 4, make: f => mkRinger(f, false) },
+  ringerTell: { n: 1, make: () => mkRinger(0, true) },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
   boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },
@@ -6245,6 +6296,7 @@ function createGame(seed, opts = {}) {
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
+    lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
     flailHits: 0,                      // Цепной кистень: blows its balls struck
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -7005,6 +7057,8 @@ function enemySystem(s, dt) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.muck) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.ring) {
+      [vx, vy] = ringerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -8186,6 +8240,52 @@ function kikimoraAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Кварцевый звонарь: keeps his distance like the kikimora; ready, he raises his fork ('tell': the openings of the ring are
+// picked now, so the lanes show), then strikes it and a 'ringwave' runs out from his feet; a moment ('rest') and on he goes
+function ringerAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].ring;
+  if (e.ringCd === undefined) e.ringCd = K.first;
+  if (e.state === 'tell') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    s.hazards.push({ kind: 'ringwave', x: e.x, y: e.y + CONFIG.bog.foot, vx: 0, vy: 0, r: 0, R: 0, off: e.ringOff, n: K.gaps, gw: K.gapW, band: K.band,
+      speed: K.speed, dmg: K.hurt, t: 0, life: K.reach / K.speed, by: e.type, hit: false, slip: false });
+    e.spr = null; e.state = 'rest'; e.stateT = K.rest;
+    s.rings++; s.events.push('ringwave');
+    return [0, 0];
+  }
+  if (e.state === 'rest') { if ((e.stateT -= dt) <= 0) { e.state = null; e.ringCd = K.every * (0.85 + (e.id % 4) * 0.1); } return [0, 0]; }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < K.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.ringCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastRing < K.gap)) {
+    e.state = 'tell'; e.spr = 'ringerTell'; e.stateT = K.tell; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastRing = s.t;
+    e.ringOff = s.rng() * Math.PI * 2 / K.gaps;   // where the openings will be
+    s.events.push('ringtell');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// is direction `a` (from the ring's centre) inside one of its openings?
+function ringGap(z, a) {
+  const step = Math.PI * 2 / z.n;
+  let u = (a - z.off) % step; if (u < 0) u += step;
+  return u < z.gw / 2 || u > step - z.gw / 2;
+}
+// the ring runs out; as its band crosses the hero's foot he is struck, unless he stands in an opening or is dashing
+function ringStep(s, z) {
+  const h = s.hero;
+  z.R = Math.min(z.t, z.life) * z.speed;
+  if (z.hit || z.slip) return;
+  const fx = h.x - z.x, fy = h.y + CONFIG.bog.foot - z.y, d = Math.hypot(fx, fy);
+  if (Math.abs(d - z.R) > z.band / 2 + 2) return;
+  if (ringGap(z, Math.atan2(fy, fx))) { z.slip = true; s.ringGaps++; s.events.push('ringslip'); return; }
+  if (h.iframes > 0 || h.dashT > 0) return;
+  z.hit = true; s.ringHits++;
+  hurtHero(s, z.dmg, z.by, z.x, z.y);
+  addFx(s, { type: 'ringhit', x: h.x, y: h.y + CONFIG.bog.foot, t: 0, life: 0.4 });
+  s.events.push('ringhit');
+}
 // the clump comes down: a hero within reach of the spot (not dashing) is struck; a puddle of mire spreads where it fell
 function muckLand(s, z) {
   const h = s.hero, K = ENEMIES[z.by] ? ENEMIES[z.by].muck : ENEMIES.kikimora.muck;
@@ -8444,6 +8544,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
+    if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'muck') continue;   // a puddle of mire: the hero wades in it (muckAt)
@@ -8694,7 +8795,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { ringer: '#9a72e8', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -9355,7 +9456,7 @@ function runeLures(s) {
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -10572,7 +10673,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.flailHits = s.flailHits || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
@@ -10907,7 +11008,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -11700,6 +11801,57 @@ function createRenderer(canvas) {
           l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
         }
       }
+    }
+  }
+  // Кварцевый звонарь: while he raises his fork, pale lanes run out from his feet where the ring will open (brighter as the
+  // strike nears); then the ring of sound runs out over the floor: a bright band between dim edges, broken at the lanes,
+  // with quartz glints at each opening's sides. Over the crowd and the night: where the openings are must always be seen
+  function ringLanes(cx, cy, off, n, gw, L, a, r0) {
+    if (a <= 0.01) return;
+    for (let i = 0; i < n; i++) {
+      const an = off + i * Math.PI * 2 / n, ux = Math.cos(an), uy = Math.sin(an);
+      l.globalAlpha = a;
+      const th = a > 0.5 ? 2 : 1;
+      for (let d = Math.max(6, r0 + 6); d < L; d += 4) { l.fillStyle = '#e2f6ff'; l.fillRect(Math.round(cx + ux * d), Math.round(cy + uy * d), 2, th); }
+      l.globalAlpha = a * 0.55;
+      for (const sd of [-1, 1]) {
+        const ex = Math.cos(an + sd * gw / 2), ey = Math.sin(an + sd * gw / 2);
+        for (let d = Math.max(10, r0 + 6); d < L; d += 7) { l.fillStyle = '#9a86e8'; l.fillRect(Math.round(cx + ex * d), Math.round(cy + ey * d), 1, 1); }
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  function drawRings(s, X, Y) {
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'tell' || !ENEMIES[e.type].ring || e.ringOff === undefined) continue;
+      const K = ENEMIES[e.type].ring, q = 1 - e.stateT / K.tell;
+      ringLanes(X(e.x), Y(e.y + CONFIG.bog.foot), e.ringOff, K.gaps, K.gapW, K.reach * PPU, 0.2 + 0.6 * q, 0);
+    }
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'ringwave') continue;
+      const cx = X(z.x), cy = Y(z.y), R = z.R * PPU, reach = z.life * z.speed * PPU;
+      if (cx < -reach - 20 || cy < -reach - 20 || cx > W + reach + 20 || cy > H + reach + 20) continue;
+      const fade = z.t > z.life ? Math.max(0, 1 - (z.t - z.life) / 0.25) : 1, k = Math.min(1, z.t / z.life);
+      ringLanes(cx, cy, z.off, z.n, z.gw, reach, 0.5 * (1 - k) * fade, R);
+      if (R < 2) continue;
+      const hb = z.band * PPU / 2, step = Math.min(0.2, 1.6 / R), gstep = Math.max(step, 11 / R);
+      l.globalCompositeOperation = 'lighter';
+      for (let an = 0, g = 0; an < Math.PI * 2; an += gstep, g++) if (!ringGap(z, an)) glow(cx + Math.cos(an) * R, cy + Math.sin(an) * R, 7, 'rgba(160,130,255,A)', 0.3 * fade);
+      l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = fade;
+      for (let an = 0; an < Math.PI * 2; an += step) {
+        if (ringGap(z, an)) continue;
+        const ux = Math.cos(an), uy = Math.sin(an);
+        l.fillStyle = '#7a62d0'; l.fillRect(Math.round(cx + ux * (R - hb)), Math.round(cy + uy * (R - hb)), 1, 1); l.fillRect(Math.round(cx + ux * (R + hb)), Math.round(cy + uy * (R + hb)), 1, 1);
+        l.fillStyle = '#b8a4ff'; l.fillRect(Math.round(cx + ux * (R - hb / 2)), Math.round(cy + uy * (R - hb / 2)), 1, 1);
+        l.fillStyle = '#f2ecff'; l.fillRect(Math.round(cx + ux * R), Math.round(cy + uy * R), 2, 2);
+      }
+      for (let i = 0; i < z.n; i++) for (const sd of [-1, 1]) {   // quartz glints at the sides of each opening
+        const an = z.off + i * Math.PI * 2 / z.n + sd * z.gw / 2, px = Math.round(cx + Math.cos(an) * R), py = Math.round(cy + Math.sin(an) * R);
+        l.fillStyle = '#2a1650'; l.fillRect(px - 1, py - 2, 3, 5);
+        l.fillStyle = '#c6faff'; l.fillRect(px, py - 1, 1, 3); l.fillStyle = '#ffffff'; l.fillRect(px, py - 1, 1, 1);
+      }
+      l.globalAlpha = 1;
     }
   }
   function drawMark(s, e, X, Y) {
@@ -13406,6 +13558,12 @@ function createRenderer(canvas) {
         }
       }
       if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
+      if (d.ring && a.state === 'tell' && !ice) {   // Кварцевый звонарь: the raised fork rings, white light swelling at its prongs
+        const q = 1 - a.stateT / d.ring.tell, fy = sy + bob - Math.floor(sz.h / 2) + 2, fx = sx + (flip ? -1 : 1);
+        l.globalCompositeOperation = 'lighter'; glow(fx, fy, 8 + q * 8, 'rgba(190,160,255,A)', 0.35 + q * 0.5); l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(230,220,255,${(0.3 + 0.6 * q).toFixed(2)})`; l.lineWidth = 1;
+        for (const k of [0, 1]) { const rr = 4 + ((s.t * 14 + k * 4) % 8); l.beginPath(); l.arc(fx, fy, rr, Math.PI * 1.1, Math.PI * 1.9); l.stroke(); }
+      }
       if (d.muck && a.state === 'gather' && !ice) muckBlob(sx, sy + bob - Math.floor(sz.h / 2) - 3, 1 - a.stateT / d.muck.windup, s.t);   // Кикимора gathers her clump of mire
       if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU), sy + bob + Math.round(d.hook.lure[1] * PPU), ice ? 0 : a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
@@ -13880,8 +14038,9 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
-    // Связующая элита's chains, over the night and the crowd
+    // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
+    drawRings(s, X, Y);
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
@@ -14315,6 +14474,12 @@ function createRenderer(canvas) {
             l.fillStyle = i < from + 5 ? '#ffffff' : '#bfe6ff'; l.fillRect(px, py, 1, 1);
           }
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'ringhit') {   // the ring struck the hero: a sharp white ring and violet chips flying off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = '#f2ecff'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, 4 + k * 14, 2 + k * 7, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3, d = 3 + k * 12; l.fillStyle = i % 2 ? '#d4c0ff' : '#9a72e8'; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy - 4 + Math.sin(a) * d * 0.6 - k * 4), 2, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'bindsnap') {   // a chain snaps: a spark, and its links fly apart and drop
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
@@ -15209,6 +15374,12 @@ function createAudio() {
     sting:   [250, () => { tone(900, 160, 0.12, 'sawtooth', 0.03); tone(120, 60, 0.12, 'square', 0.03, 0.02); }],   // the sting strikes the sand
     stung:   [250, () => { tone(1300, 500, 0.14, 'triangle', 0.03); }],
     // Кикимора: a wet slurp as she gathers the mire, a heavy whoosh as she flings it, a splat where it lands (a thud if it struck)
+    // Кварцевый звонарь: the fork lifted hums up; struck, it rings out like glass; the ring catching the hero clangs sour,
+    // and letting it by through an opening is a soft bright chime
+    ringtell: [500, () => { tone(880, 1320, 0.8, 'sine', 0.012); tone(1760, 2640, 0.75, 'sine', 0.006, 0.05); }],
+    ringwave: [400, () => { tone(1568, 1568, 1.2, 'sine', 0.03); tone(2349, 2349, 0.9, 'sine', 0.016, 0.01); tone(3136, 3100, 0.6, 'triangle', 0.008, 0.02); tone(392, 380, 0.5, 'triangle', 0.02); }],
+    ringhit:  [300, () => { tone(1480, 1400, 0.3, 'square', 0.014); tone(1570, 1500, 0.3, 'square', 0.012); tone(160, 70, 0.22, 'sine', 0.05); }],
+    ringslip: [500, () => { tone(2093, 2093, 0.25, 'sine', 0.012); tone(2637, 2637, 0.3, 'sine', 0.01, 0.06); }],
     muckup:   [500, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(260, 180, 0.35, 'sine', 0.025, 0.05); tone(90, 70, 0.3, 'triangle', 0.02, 0.2); }],
     muckthrow:[250, () => { tone(400, 180, 0.22, 'triangle', 0.025); }],
     muckland: [200, () => { tone(180, 60, 0.18, 'sawtooth', 0.03); tone(110, 50, 0.25, 'sine', 0.04, 0.02); }],
@@ -16475,6 +16646,7 @@ function showBeast(id, back) {
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
+    ...(d.ring ? [['Кольцо', `бьёт на ${d.ring.hurt}, в нём ${d.ring.gaps} просвета`]] : []),
     ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
     ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
     ['Побеждено', fmtNum(meta.beasts[id] || 0)],
@@ -17268,6 +17440,7 @@ const HURT_TIP = {
   toad: 'Жаба прыгает туда, где ты стоишь: не стой на месте',
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
   kikimora: 'Кикимора швыряет ком туда, куда ты идёшь: сверни, пока он летит, а из лужи выходи сразу, в ней вязнешь',
+  ringer: 'Когда звонарь поднял камертон, от него бегут светлые дорожки: встань на дорожку, и кольцо пройдёт мимо. Или проскочи его рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   shieldman: 'Щитоносец без щита бежит быстрее. Сбивай щит заранее или бей его тем, что бьёт вокруг тебя',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
@@ -17839,7 +18012,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -18034,6 +18207,7 @@ function handleEvents() {
     else if (ev === 'bannerup') wantTip('bannerman', 2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'muckup') wantTip('kikimora', 0.2);
+    else if (ev === 'ringtell') wantTip('ringer', 0.1);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'sentrylit') wantTip('sentry', 0.1);

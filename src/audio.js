@@ -492,6 +492,12 @@ function createAudio() {
     sting:   [250, () => { tone(900, 160, 0.12, 'sawtooth', 0.03); tone(120, 60, 0.12, 'square', 0.03, 0.02); }],   // the sting strikes the sand
     stung:   [250, () => { tone(1300, 500, 0.14, 'triangle', 0.03); }],
     // Кикимора: a wet slurp as she gathers the mire, a heavy whoosh as she flings it, a splat where it lands (a thud if it struck)
+    // Кварцевый звонарь: the fork lifted hums up; struck, it rings out like glass; the ring catching the hero clangs sour,
+    // and letting it by through an opening is a soft bright chime
+    ringtell: [500, () => { tone(880, 1320, 0.8, 'sine', 0.012); tone(1760, 2640, 0.75, 'sine', 0.006, 0.05); }],
+    ringwave: [400, () => { tone(1568, 1568, 1.2, 'sine', 0.03); tone(2349, 2349, 0.9, 'sine', 0.016, 0.01); tone(3136, 3100, 0.6, 'triangle', 0.008, 0.02); tone(392, 380, 0.5, 'triangle', 0.02); }],
+    ringhit:  [300, () => { tone(1480, 1400, 0.3, 'square', 0.014); tone(1570, 1500, 0.3, 'square', 0.012); tone(160, 70, 0.22, 'sine', 0.05); }],
+    ringslip: [500, () => { tone(2093, 2093, 0.25, 'sine', 0.012); tone(2637, 2637, 0.3, 'sine', 0.01, 0.06); }],
     muckup:   [500, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(260, 180, 0.35, 'sine', 0.025, 0.05); tone(90, 70, 0.3, 'triangle', 0.02, 0.2); }],
     muckthrow:[250, () => { tone(400, 180, 0.22, 'triangle', 0.025); }],
     muckland: [200, () => { tone(180, 60, 0.18, 'sawtooth', 0.03); tone(110, 50, 0.25, 'sine', 0.04, 0.02); }],

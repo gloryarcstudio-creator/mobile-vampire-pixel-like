@@ -82,7 +82,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -875,6 +875,57 @@ function createRenderer(canvas) {
           l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
         }
       }
+    }
+  }
+  // Кварцевый звонарь: while he raises his fork, pale lanes run out from his feet where the ring will open (brighter as the
+  // strike nears); then the ring of sound runs out over the floor: a bright band between dim edges, broken at the lanes,
+  // with quartz glints at each opening's sides. Over the crowd and the night: where the openings are must always be seen
+  function ringLanes(cx, cy, off, n, gw, L, a, r0) {
+    if (a <= 0.01) return;
+    for (let i = 0; i < n; i++) {
+      const an = off + i * Math.PI * 2 / n, ux = Math.cos(an), uy = Math.sin(an);
+      l.globalAlpha = a;
+      const th = a > 0.5 ? 2 : 1;
+      for (let d = Math.max(6, r0 + 6); d < L; d += 4) { l.fillStyle = '#e2f6ff'; l.fillRect(Math.round(cx + ux * d), Math.round(cy + uy * d), 2, th); }
+      l.globalAlpha = a * 0.55;
+      for (const sd of [-1, 1]) {
+        const ex = Math.cos(an + sd * gw / 2), ey = Math.sin(an + sd * gw / 2);
+        for (let d = Math.max(10, r0 + 6); d < L; d += 7) { l.fillStyle = '#9a86e8'; l.fillRect(Math.round(cx + ex * d), Math.round(cy + ey * d), 1, 1); }
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  function drawRings(s, X, Y) {
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'tell' || !ENEMIES[e.type].ring || e.ringOff === undefined) continue;
+      const K = ENEMIES[e.type].ring, q = 1 - e.stateT / K.tell;
+      ringLanes(X(e.x), Y(e.y + CONFIG.bog.foot), e.ringOff, K.gaps, K.gapW, K.reach * PPU, 0.2 + 0.6 * q, 0);
+    }
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'ringwave') continue;
+      const cx = X(z.x), cy = Y(z.y), R = z.R * PPU, reach = z.life * z.speed * PPU;
+      if (cx < -reach - 20 || cy < -reach - 20 || cx > W + reach + 20 || cy > H + reach + 20) continue;
+      const fade = z.t > z.life ? Math.max(0, 1 - (z.t - z.life) / 0.25) : 1, k = Math.min(1, z.t / z.life);
+      ringLanes(cx, cy, z.off, z.n, z.gw, reach, 0.5 * (1 - k) * fade, R);
+      if (R < 2) continue;
+      const hb = z.band * PPU / 2, step = Math.min(0.2, 1.6 / R), gstep = Math.max(step, 11 / R);
+      l.globalCompositeOperation = 'lighter';
+      for (let an = 0, g = 0; an < Math.PI * 2; an += gstep, g++) if (!ringGap(z, an)) glow(cx + Math.cos(an) * R, cy + Math.sin(an) * R, 7, 'rgba(160,130,255,A)', 0.3 * fade);
+      l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = fade;
+      for (let an = 0; an < Math.PI * 2; an += step) {
+        if (ringGap(z, an)) continue;
+        const ux = Math.cos(an), uy = Math.sin(an);
+        l.fillStyle = '#7a62d0'; l.fillRect(Math.round(cx + ux * (R - hb)), Math.round(cy + uy * (R - hb)), 1, 1); l.fillRect(Math.round(cx + ux * (R + hb)), Math.round(cy + uy * (R + hb)), 1, 1);
+        l.fillStyle = '#b8a4ff'; l.fillRect(Math.round(cx + ux * (R - hb / 2)), Math.round(cy + uy * (R - hb / 2)), 1, 1);
+        l.fillStyle = '#f2ecff'; l.fillRect(Math.round(cx + ux * R), Math.round(cy + uy * R), 2, 2);
+      }
+      for (let i = 0; i < z.n; i++) for (const sd of [-1, 1]) {   // quartz glints at the sides of each opening
+        const an = z.off + i * Math.PI * 2 / z.n + sd * z.gw / 2, px = Math.round(cx + Math.cos(an) * R), py = Math.round(cy + Math.sin(an) * R);
+        l.fillStyle = '#2a1650'; l.fillRect(px - 1, py - 2, 3, 5);
+        l.fillStyle = '#c6faff'; l.fillRect(px, py - 1, 1, 3); l.fillStyle = '#ffffff'; l.fillRect(px, py - 1, 1, 1);
+      }
+      l.globalAlpha = 1;
     }
   }
   function drawMark(s, e, X, Y) {
@@ -2581,6 +2632,12 @@ function createRenderer(canvas) {
         }
       }
       if (heave) heldSnowball(a, d, sx, sy - Math.floor(sz.h / 2), 1);
+      if (d.ring && a.state === 'tell' && !ice) {   // Кварцевый звонарь: the raised fork rings, white light swelling at its prongs
+        const q = 1 - a.stateT / d.ring.tell, fy = sy + bob - Math.floor(sz.h / 2) + 2, fx = sx + (flip ? -1 : 1);
+        l.globalCompositeOperation = 'lighter'; glow(fx, fy, 8 + q * 8, 'rgba(190,160,255,A)', 0.35 + q * 0.5); l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(230,220,255,${(0.3 + 0.6 * q).toFixed(2)})`; l.lineWidth = 1;
+        for (const k of [0, 1]) { const rr = 4 + ((s.t * 14 + k * 4) % 8); l.beginPath(); l.arc(fx, fy, rr, Math.PI * 1.1, Math.PI * 1.9); l.stroke(); }
+      }
       if (d.muck && a.state === 'gather' && !ice) muckBlob(sx, sy + bob - Math.floor(sz.h / 2) - 3, 1 - a.stateT / d.muck.windup, s.t);   // Кикимора gathers her clump of mire
       if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU), sy + bob + Math.round(d.hook.lure[1] * PPU), ice ? 0 : a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
       if (a.state === 'raise' && !ice) {   // the skull on the staff blazes while the priest calls
@@ -3055,8 +3112,9 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
-    // Связующая элита's chains, over the night and the crowd
+    // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
+    drawRings(s, X, Y);
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
@@ -3490,6 +3548,12 @@ function createRenderer(canvas) {
             l.fillStyle = i < from + 5 ? '#ffffff' : '#bfe6ff'; l.fillRect(px, py, 1, 1);
           }
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'ringhit') {   // the ring struck the hero: a sharp white ring and violet chips flying off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = '#f2ecff'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, 4 + k * 14, 2 + k * 7, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3, d = 3 + k * 12; l.fillStyle = i % 2 ? '#d4c0ff' : '#9a72e8'; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy - 4 + Math.sin(a) * d * 0.6 - k * 4), 2, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'bindsnap') {   // a chain snaps: a spark, and its links fly apart and drop
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);

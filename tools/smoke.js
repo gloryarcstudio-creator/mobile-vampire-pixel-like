@@ -2092,6 +2092,43 @@ const META = {
     beastT.off.growls === 0 && !beastT.off.on && beastT.high.growls === 0 && !beastT.high.on && Math.abs(beastT.high.dmg - beastT.off.dmg) < 0.01 && beastT.high.dx === beastT.off.dx
       && beastT.low.growls === 1 && beastT.low.on && beastT.low.dmg / beastT.off.dmg > 1.27 && beastT.low.dmg / beastT.off.dmg < 1.33
       && Math.abs(beastT.low.dx / beastT.off.dx - 1.1) < 0.005 && beastT.low.up === false && beastT.low.again === 0 && beastT.low.later === 1 && beastT.icon, JSON.stringify(beastT));
+  // Кварцевый звонарь (mines): he raises his fork (his own look) for 0.9 s, strikes it, and a ring runs out from his feet;
+  // a hero 50 off who stands outside its openings is struck once for 7; one who steps onto a lane lets it by; a dash
+  // carries him through; a second ringer near him waits out the first one's pause before he rings
+  const ringT = await game(() => {
+    const S = window.__sr, run = mode => {
+      const g = createGame(5, { map: 'mines' }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.caveT = 1e9; g.weapons.length = 0;
+      const e = S.spawnEnemy(g, 'ringer', h.x + 50, h.y); e.ringCd = 0;
+      const two = mode === 'two' ? S.spawnEnemy(g, 'ringer', h.x - 50, h.y) : null; if (two) two.ringCd = 0;
+      const ev = [], t0 = g.t, hp0 = h.hp; let z = null, look = null;
+      for (let i = 0; i < 60 * 3; i++) {
+        e.x = h.x + 50; e.y = h.y; if (two) { two.x = h.x - 50; two.y = h.y; }
+        if (e.state === 'tell' && !look) look = e.spr;
+        if (z && mode === 'lane' && !z.moved) {   // step onto the lane nearest to where he stands, 50 from the ringer
+          const cur = Math.PI; let best = 0, bd = 9;
+          for (let k = 0; k < z.n; k++) { const a = z.off + k * Math.PI * 2 / z.n, dd = Math.abs(((a - cur) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); if (dd < bd) { bd = dd; best = a; } }
+          h.x = z.x + Math.cos(best) * 50; h.y = z.y + Math.sin(best) * 50 - S.CONFIG.bog.foot; z.moved = true;
+        }
+        if (z && mode === 'dash' && Math.abs(z.R - 50) < 10) h.dashT = 0.05;
+        g.events.length = 0;
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        if (mode !== 'lane') { h.x = e.x - 50; h.y = e.y; }
+        for (const v of g.events) if (/^ring/.test(v)) ev.push(v + '@' + (g.t - t0).toFixed(2));
+        z = z || g.hazards.find(q => q.kind === 'ringwave') || null;
+      }
+      const at = n => { const x = ev.find(v => v.startsWith(n + '@')); return x ? +x.split('@')[1] : -1; };
+      return { ev: ev.join(' '), tell: at('ringtell'), wave: +(at('ringwave') - at('ringtell')).toFixed(2), hit: +(at('ringhit') - at('ringwave')).toFixed(2), lost: Math.round(hp0 - h.hp), hits: g.ringHits, by: g.ringGaps, rings: g.rings, look };
+    };
+    const gz = { off: 0, n: 3, gw: 0.62 };
+    return { plain: run('plain'), lane: run('lane'), dash: run('dash'), two: run('two'), gapFn: [ringGap(gz, 0), ringGap(gz, 0.3), ringGap(gz, 0.32), ringGap(gz, Math.PI * 2 / 3 + 0.2), ringGap(gz, Math.PI / 3)].join(),
+      sprites: [S.renderer.spriteSize('ringer').h, S.renderer.spriteSize('ringerTell').h].join() };
+  });
+  check('Кварцевый звонарь: поднял камертон на 0,9 с, ударил, кольцо бьёт стоящего вне просвета на 7 один раз; в просвете и рывком мимо; второй ждёт паузу',
+    ringT.plain.ev.split(' ').map(v => v.split('@')[0]).join() === 'ringtell,ringwave,ringhit' && ringT.plain.tell < 0.05 && ringT.plain.wave >= 0.88 && ringT.plain.wave <= 0.94
+      && ringT.plain.hit >= 0.68 && ringT.plain.hit <= 0.8 && ringT.plain.lost === 7 && ringT.plain.hits === 1 && ringT.plain.look === 'ringerTell'
+      && ringT.lane.lost === 0 && ringT.lane.by === 1 && /ringslip/.test(ringT.lane.ev) && ringT.dash.lost === 0 && ringT.dash.hits === 0
+      && ringT.two.rings === 1 && ringT.gapFn === 'true,true,false,true,false' && ringT.sprites === '32,32', JSON.stringify(ringT));
   // Кикимора (marsh): she gathers a clump over her head (her arms-up look), flings it at the feet of a hero who stands; it
   // strikes him and leaves a puddle he wades in (slower), which dries up after 8 s; a hero who walks off while it flies is spared
   const kikiT = await game(() => {

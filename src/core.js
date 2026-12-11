@@ -63,6 +63,7 @@ function createGame(seed, opts = {}) {
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
+    lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
     flailHits: 0,                      // Цепной кистень: blows its balls struck
     trail: [], heel: null, heelFrom: 0, heelHits: 0, heelWarn: false,   // «Тень по пятам»: the hero's path [t, x, y], his shadow on it, when it set out, its blows, the warning given
     melted: 0,                         // crystals that melted away on the ground («Тающие кристаллы»)
@@ -823,6 +824,8 @@ function enemySystem(s, dt) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.muck) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.ring) {
+      [vx, vy] = ringerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -2004,6 +2007,52 @@ function kikimoraAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Кварцевый звонарь: keeps his distance like the kikimora; ready, he raises his fork ('tell': the openings of the ring are
+// picked now, so the lanes show), then strikes it and a 'ringwave' runs out from his feet; a moment ('rest') and on he goes
+function ringerAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].ring;
+  if (e.ringCd === undefined) e.ringCd = K.first;
+  if (e.state === 'tell') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    s.hazards.push({ kind: 'ringwave', x: e.x, y: e.y + CONFIG.bog.foot, vx: 0, vy: 0, r: 0, R: 0, off: e.ringOff, n: K.gaps, gw: K.gapW, band: K.band,
+      speed: K.speed, dmg: K.hurt, t: 0, life: K.reach / K.speed, by: e.type, hit: false, slip: false });
+    e.spr = null; e.state = 'rest'; e.stateT = K.rest;
+    s.rings++; s.events.push('ringwave');
+    return [0, 0];
+  }
+  if (e.state === 'rest') { if ((e.stateT -= dt) <= 0) { e.state = null; e.ringCd = K.every * (0.85 + (e.id % 4) * 0.1); } return [0, 0]; }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < K.keep * 1.15) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.ringCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastRing < K.gap)) {
+    e.state = 'tell'; e.spr = 'ringerTell'; e.stateT = K.tell; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastRing = s.t;
+    e.ringOff = s.rng() * Math.PI * 2 / K.gaps;   // where the openings will be
+    s.events.push('ringtell');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// is direction `a` (from the ring's centre) inside one of its openings?
+function ringGap(z, a) {
+  const step = Math.PI * 2 / z.n;
+  let u = (a - z.off) % step; if (u < 0) u += step;
+  return u < z.gw / 2 || u > step - z.gw / 2;
+}
+// the ring runs out; as its band crosses the hero's foot he is struck, unless he stands in an opening or is dashing
+function ringStep(s, z) {
+  const h = s.hero;
+  z.R = Math.min(z.t, z.life) * z.speed;
+  if (z.hit || z.slip) return;
+  const fx = h.x - z.x, fy = h.y + CONFIG.bog.foot - z.y, d = Math.hypot(fx, fy);
+  if (Math.abs(d - z.R) > z.band / 2 + 2) return;
+  if (ringGap(z, Math.atan2(fy, fx))) { z.slip = true; s.ringGaps++; s.events.push('ringslip'); return; }
+  if (h.iframes > 0 || h.dashT > 0) return;
+  z.hit = true; s.ringHits++;
+  hurtHero(s, z.dmg, z.by, z.x, z.y);
+  addFx(s, { type: 'ringhit', x: h.x, y: h.y + CONFIG.bog.foot, t: 0, life: 0.4 });
+  s.events.push('ringhit');
+}
 // the clump comes down: a hero within reach of the spot (not dashing) is struck; a puddle of mire spreads where it fell
 function muckLand(s, z) {
   const h = s.hero, K = ENEMIES[z.by] ? ENEMIES[z.by].muck : ENEMIES.kikimora.muck;
@@ -2262,6 +2311,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
+    if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'muck') continue;   // a puddle of mire: the hero wades in it (muckAt)
@@ -2512,7 +2562,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { ringer: '#9a72e8', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -3173,7 +3223,7 @@ function runeLures(s) {
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -4390,7 +4440,7 @@ function loadRun(json) {
   s.dashCd = s.dashCd || 0; s.hero.dashT = 0; s.hero.vx = s.hero.vx || 0; s.hero.vy = s.hero.vy || 0; s.hero.slip = s.hero.slip || 0;
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
-  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.flailHits = s.flailHits || 0;
+  s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
