@@ -819,6 +819,13 @@ const ENEMIES = {
   // After `hits` shots the slab bursts (drawn `cracked` from `crack` left on, `bare` after), and bare he walks `fast` × as fast
   shieldman: { name: 'Ледяной щитоносец', sprite: 'shieldman', hp: 44, speed: 18, dmg: 10, r: 6, xp: 5, from: 240, weight: 1.6,
               shield: { hits: 6, crack: 3, arc: 0.35, fast: 1.5, cracked: 'shieldmanCracked', bare: 'shieldmanBare' } },
+  // Ледяная ворожея (pass): keeps her distance like a shaman, and every `every` s spins a hex of frost on her staff for
+  // `windup` s and lets it fly where the hero stands: slow (`speed`), for `life` s. It bites lightly, and a hero it touches
+  // is numbed for `numb.t` s: every one of his weapons runs on a clock `numb.rate` as fast (blades turn slower, bolts and
+  // axes come seldom). Another hex while numbed starts the time again. A dash goes through it; a rowan ward takes it whole
+  frostwitch: { name: 'Ледяная ворожея', sprite: 'frostwitch', hp: 30, speed: 22, dmg: 6, r: 5, xp: 5, from: 300, weight: 1.3,
+              ranged: { keep: 82, every: 6.5, windup: 0.9, speed: 50, dmg: 4, r: 4, life: 4.5, hand: [6, -12], hex: true },
+              numb: { t: 4, rate: 0.55 } },
   // Ash wastes
   cinder:   { name: 'Тлеющий уголёк',   sprite: 'cinder',   hp: 9,   speed: 21, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   beetle:   { name: 'Огнежук',          sprite: 'beetle',   hp: 16,  speed: 28, dmg: 7,  r: 5,  xp: 2, from: 60,  weight: 5,
@@ -992,6 +999,7 @@ const LORE = {
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  frostwitch: 'Отшельница с перевала, что разговаривает со стужей. Держится поодаль, а на конце её ледяного посоха медленно закручивается белый вихрь: она отпускает его туда, где стоит герой. Вихрь летит неспешно, ранит слабо, но морозит руки: несколько секунд всё оружие героя бьёт реже, клинки вокруг него кружат медленнее. Рывок проносит сквозь вихрь, рябиновый оберег принимает его целиком.',
   shieldman: 'Воин, вмёрзший в перевал. Идёт на героя за глыбой прозрачного льда: стрелы, копья, топоры и камни, летящие ему в лицо, разбиваются о неё. После шести таких ударов лёд трескается и рассыпается, и без щита он бежит в полтора раза быстрее. Святое пламя, Вихрь секир, Лунный серп, молнии и всё, что бьёт сбоку, его щит не держит.',
   yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
   golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. От удара по земле бегут три трещины, одна прямо к тебе, и из них рвутся корни: сойди с трещины, а схватили — вырвись рывком. Роняет сундук.',
@@ -1046,9 +1054,9 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее. Ледяные щитоносцы закрываются щитом, и выстрелы в лицо о него разбиваются. Временами налетает метель, а со склона сходит лавина: от неё укрывают скалы.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом от выстрелов в лицо, а ворожеи морозят руки: оружие бьёт реже. Налетает метель, со склона сходит лавина: от неё укрывают скалы.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman'], from: { wraith: 150, troll: 210 },
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
@@ -1239,6 +1247,7 @@ const TIPS = {
   avalanche: { run: true, text: 'Лавина! Встань прямо под скалой, в светлую полосу: снег обойдёт скалу и тебя. Рывок тоже проносит сквозь снег' },
   kikimora: { run: true, text: 'Кикимора швыряет ком тины туда, куда ты идёшь: где темнеет метка, туда он и упадёт. Сверни в сторону, а из лужи выходи: в ней вязнешь, как в трясине' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
+  frostwitch: { run: true, text: 'Ледяная ворожея закручивает на посохе снежный вихрь. Попадёт — обморозит руки, и несколько секунд всё оружие будет бить реже. Сверни с пути вихря или проскочи его рывком' },
   shieldman: { run: true, text: 'Ледяной щитоносец закрывается щитом: выстрелы ему в лицо разбиваются. Шесть ударов, и щит рассыпется. Бей сбоку или тем, что бьёт вокруг тебя' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },

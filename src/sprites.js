@@ -1388,6 +1388,43 @@ function mkShaman(f) {
   return PF.outline(p);
 }
 
+// Ледяная ворожея (pass): a tall frost-blue hood trimmed with white fur, a pale face with ice-blue eyes, a long robe
+// stitched with snowflakes, and a crooked staff of ice crowned with a crystal (her hexes spin on it: hand [6, -12])
+function mkFrostwitch(f) {
+  const p = PF.create(22, 28), WR = ['#0e1838', '#1c3270', '#2f58a8', '#4f86d0', '#86b8ec'];   // deep winter blue: she must stand out on the snow
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 1 : 0;
+  // hem shuffling over the snow (no feet show)
+  PF.ellipse(p, 8 - sw, 26.4, 2, 0.9, WR.slice(0, 3));
+  PF.ellipse(p, 12.5 + sw, 26.4, 2, 0.9, WR.slice(0, 3));
+  // back arm in a wide sleeve
+  PF.capsule(p, 7, 13 + b, 4.5, 19 + b, 1.5, 1.2, WR.slice(0, 4));
+  PF.ellipse(p, 4.6, 19.8 + b, 1.1, 1.1, R.snow.slice(1, 4));
+  // the robe, flaring to the ground, fur along the hem, snowflakes stitched on it
+  PF.poly(p, [[7, 11 + b], [14, 11 + b], [17, 26], [4, 26]], WR, { vShade: -0.4 });
+  for (let x = 4; x <= 17; x++) PF.px(p, x, 25.6, x % 2 ? R.snow[4] : R.snow[3]);
+  for (const [cx, cy] of [[8, 19], [13, 22], [11, 16]]) {
+    PF.px(p, cx, cy + b * (cy < 20 ? 1 : 0), R.ice[3]); PF.px(p, cx - 1, cy + b * (cy < 20 ? 1 : 0), R.ice[2]); PF.px(p, cx + 1, cy + b * (cy < 20 ? 1 : 0), R.ice[2]);
+    PF.px(p, cx, cy - 1 + b * (cy < 20 ? 1 : 0), R.ice[2]); PF.px(p, cx, cy + 1 + b * (cy < 20 ? 1 : 0), R.ice[2]);
+  }
+  PF.line(p, 7, 14.5 + b, 14, 14.5 + b, R.ice[1]);   // a sash of ice-blue
+  // the hood: tall, its tip bent back, fur round the face
+  PF.poly(p, [[6, 12 + b], [5.5, 6 + b], [8, 2 + b], [6.5, 0 + b], [11, 1.5 + b], [15, 5 + b], [15.5, 12 + b]], WR, { vShade: -0.3 });
+  PF.ellipse(p, 11.6, 7.6 + b, 3.2, 3.4, R.snow.slice(2));   // fur ruff
+  PF.ellipse(p, 12, 7.8 + b, 2.3, 2.5, R.skin.slice(1).map((c, i) => PF.mix(c, '#cfe4ff', 0.45 + i * 0.05)));   // a face pale with cold
+  PF.px(p, 12, 7 + b, '#e8fbff'); PF.px(p, 13, 7 + b, R.ice[2]);   // ice-blue eyes
+  PF.px(p, 11, 7 + b, WR[1]);
+  PF.line(p, 12, 9.5 + b, 13, 9.5 + b, WR[1]);   // thin blue lips
+  // the staff of ice, crooked at the top round its crystal
+  PF.capsule(p, 17.2, 26, 17.6, 6, 0.6, 0.6, R.ice.slice(0, 4), { rim: false });
+  PF.line(p, 17.6, 6, 16, 3.5, R.ice[2]); PF.line(p, 17.6, 6, 19.4, 3.8, R.ice[2]);
+  PF.poly(p, [[17.6, 0], [19.6, 2.6], [17.6, 5.4], [15.6, 2.6]], R.ice);
+  PF.px(p, 17, 2, '#ffffff');
+  // front arm reaching for the staff
+  PF.capsule(p, 12.5, 12.5 + b, 15.8, 16 + b, 1.5, 1.2, WR.slice(0, 4));
+  PF.ellipse(p, 17, 16 + b, 1.2, 1.2, R.snow.slice(1, 4));
+  return PF.outline(p);
+}
+
 function mkBoar(f) {
   const p = PF.create(30, 20);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? 1 : 0;
@@ -4513,6 +4550,7 @@ const SPRITES = {
   rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   shieldman: { n: 4, make: f => mkShieldman(f, 0) },
+  frostwitch: { n: 4, make: mkFrostwitch },
   shieldmanCracked: { n: 4, make: f => mkShieldman(f, 1) },
   shieldmanBare: { n: 4, make: f => mkShieldman(f, 2) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },

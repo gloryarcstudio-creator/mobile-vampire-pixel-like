@@ -467,6 +467,12 @@ function createAudio() {
     cast:    [220, () => tone(420, 980, 0.12, 'sine', 0.025)],
     // a ranged foe winds up (0.5–0.6 s before the shot): a hex gathers with a soft rising shimmer, a bowstring creaks
     // as it is drawn. Quiet, and in the busy mix, so a few shamans read as a warning and not a drone
+    // Ледяная ворожея: a hex of frost spins up on her staff (a glassy shimmer climbing), and flies off with a cold breath;
+    // when it numbs the hero, ice cracks and the sound goes dull; as the hands thaw, a soft rising drip
+    hexup:   [300, () => { tone(1400, 2600, 0.8, 'sine', 0.007); tone(2100, 3900, 0.7, 'triangle', 0.004, 0.1); tone(700, 1300, 0.8, 'sine', 0.006, 0.05); }],
+    hex:     [250, () => { scrape(0.28, 0.02); tone(1800, 900, 0.22, 'sine', 0.012); }],
+    numbed:  [500, () => { tone(3200, 1400, 0.08, 'square', 0.012); tone(1900, 700, 0.12, 'square', 0.008, 0.03); tone(180, 110, 0.5, 'triangle', 0.03, 0.04); tone(90, 70, 0.6, 'sine', 0.03, 0.06); }],
+    numbend: [500, () => { tone(900, 1500, 0.12, 'sine', 0.012); tone(1300, 2200, 0.1, 'sine', 0.008, 0.08); }],
     castup:  [260, () => { tone(260, 520, 0.42, 'sine', 0.012); tone(390, 780, 0.42, 'triangle', 0.006, 0.05); tone(1300, 2100, 0.3, 'sine', 0.004, 0.18); }],
     draw:    [260, () => { tone(150, 185, 0.32, 'sawtooth', 0.006); tone(300, 370, 0.3, 'triangle', 0.007, 0.03); }],
     // the arrow leaves the string: a low twang that drops, the string's buzz, and the swish of the shaft

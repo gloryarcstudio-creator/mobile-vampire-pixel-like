@@ -90,7 +90,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -315,6 +315,24 @@ function createRenderer(canvas) {
     let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  // Ледяная ворожея's hex: a six-spoked snowflake of radius r turned by a, side ticks once it is big enough
+  function snowflake(cx, cy, r, a, alpha = 1) {
+    for (const [c, lw] of [['30,60,110', 3], ['232,251,255', 1]]) { snowSpokes(cx, cy, r, a, `rgba(${c},${(alpha * (lw > 1 ? 0.55 : 1)).toFixed(3)})`, lw); }
+  }
+  function snowSpokes(cx, cy, r, a, col, lw) {
+    l.strokeStyle = col; l.lineWidth = lw;
+    l.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const c = Math.cos(a + i * Math.PI / 3), sn = Math.sin(a + i * Math.PI / 3);
+      l.moveTo(cx + 0.5, cy + 0.5); l.lineTo(cx + 0.5 + c * r, cy + 0.5 + sn * r);
+      if (r >= 3.5) {
+        const mx = cx + 0.5 + c * r * 0.6, my = cy + 0.5 + sn * r * 0.6, t = r * 0.3;
+        l.moveTo(mx, my); l.lineTo(mx + Math.cos(a + i * Math.PI / 3 + 0.8) * t, my + Math.sin(a + i * Math.PI / 3 + 0.8) * t);
+        l.moveTo(mx, my); l.lineTo(mx + Math.cos(a + i * Math.PI / 3 - 0.8) * t, my + Math.sin(a + i * Math.PI / 3 - 0.8) * t);
+      }
+    }
+    l.stroke();
   }
 
   function resize() {
@@ -2914,6 +2932,23 @@ function createRenderer(canvas) {
           l.fillStyle = '#efeaff';
           for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.t * 2; l.fillRect(Math.round(sx + Math.cos(a) * R), Math.round(sy + 11 + Math.sin(a) * R * 0.36) - 1, 1, 2); }
         }
+        if (s.numbT > 0 && !blink) {   // Ледяная ворожея: numb hands: a pale ring at his feet runs down with the time left, ice glints round him
+          const k = Math.min(1, s.numbT / ENEMIES.frostwitch.numb.t), fade = Math.min(1, s.numbT / 0.5);
+          l.strokeStyle = `rgba(20,40,70,${(0.45 * fade).toFixed(2)})`; l.lineWidth = 3;
+          l.beginPath(); l.ellipse(sx, sy + 11, 13, 4.7, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); l.stroke();
+          l.strokeStyle = `rgba(190,235,255,${(0.9 * fade).toFixed(2)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, sy + 11, 13, 4.7, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); l.stroke();
+          for (let i = 0; i < 5; i++) {
+            const a = i / 5 * Math.PI * 2 + s.t * 0.8, tw = 0.5 + 0.5 * Math.sin(s.t * 7 + i * 1.7);
+            const gx = Math.round(sx + Math.cos(a) * 10), gy = Math.round(sy - 1 + Math.sin(a) * 7);
+            l.fillStyle = `rgba(220,248,255,${(fade * (0.35 + 0.65 * tw)).toFixed(2)})`;
+            l.fillRect(gx, gy, 1, 1); if (tw > 0.8) { l.fillRect(gx - 1, gy, 3, 1); l.fillRect(gx, gy - 1, 1, 3); }
+          }
+          for (let i = 0; i < 3; i++) {   // flakes falling off his hands
+            const q = (s.t * 0.9 + i / 3) % 1, fx2 = Math.round(sx + (i - 1) * 6 + Math.sin(s.t * 3 + i) * 1.5), fy2 = Math.round(sy - 2 + q * 14);
+            l.fillStyle = `rgba(240,252,255,${(fade * 0.8 * (1 - q)).toFixed(2)})`; l.fillRect(fx2, fy2, 1, 1);
+          }
+        }
         heroBar(h, sx, sy, s);
         seenHero = { fr, sx, sy, blink };
         continue;
@@ -3356,8 +3391,9 @@ function createRenderer(canvas) {
         const k = a.state === 'spin' ? 0.8 : 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
         l.globalCompositeOperation = 'lighter';
-        glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), d.ranged && d.ranged.arrow ? 'rgba(255,200,120,A)' : 'rgba(255,60,110,A)', (d.ranged && d.ranged.arrow ? 0.25 : 0.5) + k * 0.4);
+        glow(sx + (flip ? -ox : ox), sy + bob + oy, (d.lord ? 8 : 4) + k * (d.lord ? 14 : 8), d.ranged && d.ranged.arrow ? 'rgba(255,200,120,A)' : d.ranged && d.ranged.hex ? 'rgba(150,215,255,A)' : 'rgba(255,60,110,A)', (d.ranged && d.ranged.arrow ? 0.25 : 0.5) + k * 0.4);
         l.globalCompositeOperation = 'source-over';
+        if (d.ranged && d.ranged.hex) snowflake(Math.round(sx + (flip ? -ox : ox)), Math.round(sy + bob + oy), 1.5 + k * 3, s.t * (3 + k * 6), 0.6 + 0.4 * k);   // Ледяная ворожея: the hex spins up on her staff
       }
     }
 
@@ -3937,6 +3973,14 @@ function createRenderer(canvas) {
       if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
       if (z.arrow) { glow(zx, zy, 7, 'rgba(255,210,140,A)', 0.3); continue; }
       if (z.quill) continue;
+      if (z.numb) {   // Ледяная ворожея's hex: a cold glow, snow dust left hanging behind it
+        glow(zx, zy, 13 + Math.sin(s.t * 9 + z.x) * 1.5, 'rgba(140,210,255,A)', 0.6);
+        for (let k = 1; k <= 5; k++) {
+          const q = hash(k, Math.floor(z.t * 20)), tx = X(z.x - z.vx * 0.05 * k) + (q - 0.5) * 4, ty = Y(z.y - z.vy * 0.05 * k) + (hash(Math.floor(z.t * 20), k) - 0.5) * 4;
+          l.fillStyle = `rgba(220,245,255,${(0.6 - k * 0.1).toFixed(2)})`; l.fillRect(Math.round(tx), Math.round(ty), 1, 1);
+        }
+        continue;
+      }
       glow(zx, zy, 10 + Math.sin(s.t * 12 + z.x) * 1.5, 'rgba(255,50,100,A)', 0.55);
       for (let k = 1; k <= 3; k++) {
         l.fillStyle = `rgba(255,90,140,${0.5 - k * 0.13})`;
@@ -3956,6 +4000,11 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
       else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
+      else if (z.numb) {
+        const zx = Math.round(X(z.x)), zy = Math.round(Y(z.y));
+        snowflake(zx, zy, 5.5, s.t * 5 + z.x);
+        l.fillStyle = '#ffffff'; l.fillRect(zx - 1, zy - 1, 2, 2);
+      }
       else spr('hex', Math.floor(s.t * 8), X(z.x), Y(z.y));
     }
 
@@ -4494,6 +4543,18 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx - 14 + i * 4 + Math.sin(i * 2.3) * 2), Math.round(gy - 2 - k * (16 + (i % 3) * 8)), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'numb') {   // Ледяная ворожея: a hex bursts on the hero: a cold flash, a ring of rime, shards of ice flung out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 3;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 14, 'rgba(150,215,255,A)', 0.7 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(220,248,255,${(1 - k).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 14, 6 + 14 * k, (6 + 14 * k) * 0.36, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2 + 0.3, d = 3 + 16 * Math.sqrt(k);
+          l.fillStyle = i % 2 ? `rgba(191,232,255,${(1 - k).toFixed(3)})` : `rgba(255,255,255,${(1 - k).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8), i % 3 ? 1 : 2, 1);
+        }
       } else if (f.type === 'iceblock') {   // a shot shatters on a shieldman's slab: a white flash, a brief arc of the slab lit, flecks of ice thrown back
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), a0 = Math.atan2(f.dy, f.dx);
         l.globalCompositeOperation = 'lighter';
@@ -4796,6 +4857,27 @@ function createRenderer(canvas) {
       const k = Math.min(1, s.drumT), q = 1 - (s.t % DRUM_BEAT) / DRUM_BEAT;
       l.fillStyle = `rgba(255,150,60,${((opt.flash ? 0.12 + 0.3 * q * q : 0.2) * k).toFixed(3)})`;
       l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
+    }
+    if (s.numbT > 0) {   // Ледяная ворожея: numb hands: frost creeps in from the corners of the screen while the weapons run slow
+      const k = Math.min(1, s.numbT / 0.6), grow = Math.min(1, (ENEMIES.frostwitch.numb.t - s.numbT + 0.25) / 0.35);
+      l.fillStyle = `rgba(170,220,255,${(0.16 * k).toFixed(3)})`;
+      l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
+      l.lineWidth = 1;
+      for (let c = 0; c < 4; c++) {
+        const cx = c % 2 ? W : 0, cy = c < 2 ? 0 : H, sx2 = c % 2 ? -1 : 1, sy2 = c < 2 ? 1 : -1;
+        for (let i = 0; i < 7; i++) {   // jagged frost spikes fanning out of the corner, each with a twig
+          const a = (i + 0.5) / 7 * Math.PI / 2 + (hash(i, c) - 0.5) * 0.15, L = (22 + hash(c, i + 9) * 36) * grow;
+          const ex = cx + Math.cos(a) * L * sx2, ey = cy + Math.sin(a) * L * sy2, mx = cx + Math.cos(a) * L * 0.55 * sx2, my = cy + Math.sin(a) * L * 0.55 * sy2;
+          for (const [c2, lw, al] of [['40,80,140', 3, 0.4], ['215,242,255', 1, 0.85]]) {   // a dark edge under it, so it shows on snow too
+            l.strokeStyle = `rgba(${c2},${(al * k).toFixed(3)})`; l.lineWidth = lw;
+            l.beginPath(); l.moveTo(cx, cy); l.lineTo(ex, ey);
+            l.moveTo(mx, my); l.lineTo(mx + Math.cos(a + 0.7) * L * 0.25 * sx2, my + Math.sin(a + 0.7) * L * 0.25 * sy2); l.stroke();
+          }
+        }
+        l.lineWidth = 1;
+        l.fillStyle = `rgba(110,170,235,${(0.22 * k).toFixed(3)})`;
+        l.beginPath(); l.moveTo(cx, cy); l.arc(cx, cy, 30 * grow, c === 0 ? 0 : c === 1 ? Math.PI / 2 : c === 2 ? -Math.PI / 2 : Math.PI, (c === 0 ? 0 : c === 1 ? Math.PI / 2 : c === 2 ? -Math.PI / 2 : Math.PI) + Math.PI / 2); l.fill();
+      }
     }
     if (opt.flash) for (const f of s.fx) if (f.type === 'flash') { l.fillStyle = `rgba(${f.c},${(0.45 * (1 - f.t / f.life)).toFixed(3)})`; l.fillRect(0, 0, W, H); }
 

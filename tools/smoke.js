@@ -661,6 +661,33 @@ const META = {
     lagT.out === 120 && lagT.outAge === 1 && Math.abs(lagT.in - 40) < 0.5 && Math.abs(lagT.inAge - 1 / 3) < 0.02 && lagT.caught === 1
       && lagT.born === 120 && lagT.bornFree && lagT.caught2 === 1 && lagT.second && lagT.caught3 === 2 && lagT.rings === 'lagfirst'
       && lagT.under === 120 && !lagT.underLag && Math.abs(lagT.thorn - 1) < 0.02 && !lagT.thornLag && lagT.skel >= 18 && lagT.sign, JSON.stringify(lagT));
+  // Ледяная ворожея (pass): winds up a hex on her staff (0.9 s), lets it fly at the hero; it numbs him for 4 s: every
+  // weapon's clock runs at 0.55, then the hands thaw. A rowan ward takes the hex whole (no numb); while he blinks it flies by
+  const witchT = await game(() => {
+    const S = window.__sr, g = createGame(6, { map: 'pass' }), h = g.hero, R = S.ENEMIES.frostwitch.ranged;
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.stats.regen = 0; h.hp = h.maxHp = 500;
+    for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'numbT') g[k] = 1e9;
+    const w = S.spawnEnemy(g, 'frostwitch', h.x + 60, h.y), bolt = g.weapons[0], ev = [], hx = h.x, hy = h.y;
+    const step = n => { for (let i = 0; i < n; i++) { w.x = hx + 60; w.y = hy; h.x = hx; h.y = hy; bolt.cd = Math.max(bolt.cd, 5); g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) if (/^hex|^numb/.test(v)) ev.push(v + '@' + (g.t - t0).toFixed(1)); } };
+    const cast = () => { w.actCd = 0; w.state = null; };
+    let t0 = g.t; cast(); step(1); w.actCd = 99;
+    for (let i = 0; i < 300 && !g.numbs; i++) step(1);
+    const out = { ev: ev.join(' '), numbT: +g.numbT.toFixed(2), rate: g.numbRate, hurt: Math.round(500 - h.hp) > 0 };
+    bolt.cd = 10; let c0 = bolt.cd; for (let i = 0; i < 60; i++) { w.x = hx + 60; w.y = hy; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) if (/^numb/.test(v)) ev.push(v + '@' + (g.t - t0).toFixed(1)); }
+    out.slow = +(c0 - bolt.cd).toFixed(2);
+    step(200); out.thaw = ev.filter(v => /^numbend/.test(v)).length; out.time = +g.numbTime.toFixed(2);
+    bolt.cd = 10; c0 = bolt.cd; for (let i = 0; i < 60; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); } out.fast = +(c0 - bolt.cd).toFixed(2);
+    g.wardN = 1; g.wardT = 30; ev.length = 0; t0 = g.t; cast(); step(1); w.actCd = 99; for (let i = 0; i < 300 && g.wardN; i++) step(1);
+    out.ward = { left: g.wardN, numbs: g.numbs, numbT: g.numbT };
+    step(90); h.iframes = 0; ev.length = 0; t0 = g.t; cast(); step(1); w.actCd = 99;
+    let flew = 0; for (let i = 0; i < 200; i++) { h.iframes = 1; step(1); if (g.hazards.some(z => z.numb && !z.dead && z.x < hx - 5)) { flew = 1; break; } }
+    out.blink = { flew, numbs: g.numbs };
+    return { ...out, roster: S.MAPS.pass.roster.includes('frostwitch'), from: S.ENEMIES.frostwitch.from, pics: [0, 1, 2, 3].map(f => S.renderer.sprite('frostwitch', f).width).join() };
+  });
+  check('Ледяная ворожея: вихрь на посохе 0,9 с, летит в героя; обморожение 4 с, всё оружие бьёт в 0,55 силы, потом руки оттаивают; оберег принимает вихрь целиком, мигающего героя вихрь минует',
+    /^hexup@0\.0 hex@0\.9 numbed@1\.[789]$/.test(witchT.ev) && witchT.numbT > 3.9 && witchT.rate === 0.55 && witchT.hurt && Math.abs(witchT.slow - 0.55) < 0.02
+      && witchT.thaw === 1 && Math.abs(witchT.time - 4) < 0.05 && Math.abs(witchT.fast - 1) < 0.02 && witchT.ward.left === 0 && witchT.ward.numbs === 1 && witchT.ward.numbT === 0
+      && witchT.blink.flew === 1 && witchT.blink.numbs === 1 && witchT.roster && witchT.from === 300 && /^(2[2-6],){3}2[2-6]$/.test(witchT.pics), JSON.stringify(witchT));
   // Разлом (Пепельная пустошь): a jagged crack across the screen near the hero; for 2.2 s it runs and glows, then lava
   // wells up in it: a hero standing on it is burnt as it opens (a dash goes over), foes walking on it burn, fliers and
   // foes beside it are untouched; it cools and is gone (own states)
