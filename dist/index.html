@@ -1760,6 +1760,11 @@ const HEROES = {
   herbalist: { name: 'Травница',      sprite: 'herbalist', weapon: 'vine', cost: 400, alt: 180,
                perks: [['+', 'Лоза лечит на 50% больше'], ['+', 'С павшего врага побег сразу перекидывается на соседа'], ['-', 'Здоровья на 15 меньше']],
                mods: { vineSip: 0.5, vineJump: 1, maxHp: -15 } },
+  // Вестница: two dashes back to back from the start (`dashMore`, as Ветер в сапогах, and with it three), and each dash
+  // cuts the foes it passes as Перо буревестника's first level does (`feather`, which the item's cards add to)
+  herald:    { name: 'Вестница',      sprite: 'herald',    weapon: 'gust', cost: 400, alt: 160,
+               perks: [['+', 'Два рывка подряд'], ['+', 'Рывок рассекает врагов на пути'], ['-', 'Здоровья на 15 меньше']],
+               mods: { dashMore: 1, feather: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -2883,6 +2888,55 @@ function mkHerbalist(f) {
   PF.line(p, 8.4, 4.6 + b, 14.8, 4.4 + b, HEATHER[2]);   // the band
   for (const x of [6.4, 9, 13.4, 16.4]) PF.px(p, x, 5 + b, STRAW[4]);   // light on the weave of the brim
   PF.px(p, 8.6, 3.6 + b, '#fff2b0'); PF.px(p, 9.2, 3 + b, R.red[3]); PF.px(p, 8, 4 + b, R.leaf[3]);   // the sprig
+  return PF.outline(p);
+}
+
+// Вестница: the outpost's herald. A sky-blue tunic with a gold belt, a short saffron cape flying behind, a leather
+// satchel on her far hip with a sealed letter in it, a cap with a long white feather, little wings at her heels, and
+// wind curling off the fingers of her near hand
+const HERALD = ['#0c2232', '#173f58', '#24668a', '#3c94b8', '#74c4dc'];
+const HAIRD = ['#140c0a', '#2e1c14', '#4a3020', '#6c4a30'];
+function mkHerald(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the short cape flying out behind her shoulders, longer as she runs
+  PF.poly(p, [[8.4, 10 + b], [11, 10 + b], [9.6, 16 + b], [5.6 - flow * 1.4, 17.4 + b], [4.4 - flow * 1.6, 15 + b], [6.2 - flow, 12 + b]], SCARF, { bias: 0.45, vShade: 0.4 });
+  PF.px(p, 5 - flow * 1.6, 16.6 + b, SCARF[0]); PF.px(p, 6.6 - flow * 1.2, 17.2 + b, SCARF[1]);   // its ragged edge
+  // the far arm low behind, its hand on the satchel's strap
+  PF.capsule(p, 9, 12 + b, 7.6 - flow * 0.2, 15.6 + b, 1.2, 1.1, HERALD.slice(0, 4));
+  PF.ellipse(p, 7.4 - flow * 0.2, 16 + b, 1, 1, R.skin);
+  // the satchel on her far hip: leather flap, a brass stud, the sealed letter sticking out with its red wax
+  PF.poly(p, [[5.4, 15.6 + b], [10, 15.6 + b], [10, 19.6 + b], [5.6, 19.6 + b]], R.leather, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 5.6, 16.4 + b, 9.8, 16.4 + b, R.leather[3]); PF.px(p, 7.8, 17.4 + b, R.gold[3]);
+  PF.line(p, 6.2, 14.2 + b, 6.8, 15.6 + b, R.bone[3]); PF.px(p, 6, 13.8 + b, R.bone[2]); PF.px(p, 6.6, 15 + b, R.red[2]);
+  // legs in pale breeches, short boots with little white wings at the heels
+  PF.capsule(p, 9.8, 19 + b, 9.8 - sw, 23.2, 1.2, 1.1, R.pants);
+  PF.capsule(p, 12, 19 + b, 12 + sw, 23.2, 1.2, 1.1, R.pants.slice(1).concat(['#6a5c80']));
+  PF.ellipse(p, 9.8 - sw, 24.3, 1.9, 1.1, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.1 - (walk && sw > 1 ? 0.6 : 0), 2, 1.2, R.leather);
+  for (const [x, y] of [[8 - sw, 23.4], [10.4 + sw, 23.2 - (walk && sw > 1 ? 0.6 : 0)]]) { PF.px(p, x, y, R.petalW[2]); PF.px(p, x - 0.8, y - 0.8, R.petalW[1]); PF.px(p, x - 1.4, y - 0.2, R.petalW[0]); }
+  // the tunic, belted, its skirt flaring a little as she runs
+  PF.poly(p, [[8.6, 10.6 + b], [13.6, 10.6 + b], [14.2, 15 + b], [15 + flow * 0.4, 19.6 + b], [7.6 - flow * 0.4, 19.6 + b], [8.2, 15 + b]], HERALD, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 8.2, 15.6 + b, 14.2, 15.6 + b, R.leather[2]); PF.px(p, 12.4, 15.6 + b, R.gold[3]); PF.px(p, 12.4, 15 + b, R.gold[2]);   // belt and buckle
+  PF.line(p, 9.4, 11 + b, 13.4, 15 + b, R.leather[1]);   // the satchel's strap across her chest
+  PF.line(p, 7.8 - flow * 0.4, 19.4 + b, 14.8 + flow * 0.4, 19.4 + b, HERALD[1]);
+  // the near arm forward, the hand open; the wind curls off her fingers
+  const ax = walk ? -sw * 0.3 : 0, hx = 16.2 + ax, hy = 13.6 + b, gust = (f % 4) * 0.5;
+  PF.capsule(p, 13.4, 11.8 + b, hx - 0.6, hy, 1.3, 1.1, HERALD.slice(1, 5));
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin);
+  for (const [x, y, c] of [[17.8, 12.4, R.ice[3]], [18.8, 11.4, R.ice[2]], [19.2, 10.2, R.ice[3]], [18.4, 9.4, R.ice[4]], [17.4, 9.8, R.ice[2]]]) PF.px(p, x + ax + (y < 10.5 ? gust * 0.4 : 0), y + b, c);
+  // head: a bright face, dark hair cut short at the nape
+  PF.ellipse(p, 12.2, 7.9 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2, 7.6 + b, ink); PF.px(p, 14.6, 8.4 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]); PF.px(p, 12.6, 8.8 + b, '#e08a7a');
+  PF.capsule(p, 10, 6.6 + b, 10.2, 10 + b, 1.1, 0.9, HAIRD);
+  PF.px(p, 11, 6 + b, HAIRD[2]); PF.px(p, 10.6, 10.6 + b, HAIRD[1]);
+  // the cap, sky blue with a gold band, and a long white feather sweeping back off it
+  PF.ellipse(p, 11.8, 5 + b, 3.2, 2, HERALD.slice(1), { bias: 0.4 });
+  PF.capsule(p, 9, 5.8 + b, 15.2, 5.8 + b, 0.7, 0.7, HERALD.slice(0, 3));
+  PF.line(p, 9.4, 5.2 + b, 14.6, 5.2 + b, R.gold[2]);
+  const fx = flow * 0.6;
+  PF.capsule(p, 10.4, 4 + b, 4.6 - fx, 2.4 + b + fx * 0.4, 1, 0.6, R.petalW);
+  PF.line(p, 10, 4 + b, 5.2 - fx, 2.8 + b + fx * 0.4, R.petalW[1]);
   return PF.outline(p);
 }
 
@@ -6199,6 +6253,7 @@ const SPRITES = {
   ferry:  { n: 6, make: mkFerry },
   nomad:  { n: 6, make: mkNomad },
   herbalist: { n: 6, make: mkHerbalist },
+  herald: { n: 6, make: mkHerald },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -6505,7 +6560,8 @@ function hueTurn(p, rot, keep = []) {
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
 const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
-  herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]] };
+  herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
+  herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };
@@ -6750,7 +6806,10 @@ function stepGame(s, dt, input) {
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
     * (beast ? 1 + B.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
-  if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) { s.dashSpare++; s.events.push('dashback'); }   // Ветер в сапогах: the stored dash is back
+  if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
+    s.dashSpare++; s.events.push('dashback');
+    if (s.dashSpare < st.dashMore) s.spareCd += s.spareMax;   // and the next one starts to fill (two in store: the herald with the boots)
+  }
   const grip = iceGrip(s);
   let puller = null;
   if (h.pullT > 0) {   // on a marsh angler's line: a dash tears free, and so does his death
@@ -18814,6 +18873,7 @@ function heroStats() {
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),
+    ...(st.feather ? [['iFeather', 'Рывок рассекает', String(Math.round(CONFIG.dash.feather.cut * st.feather * st.might)), st.feather]] : []),
     ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),

@@ -1060,6 +1060,11 @@ const HEROES = {
   herbalist: { name: 'Травница',      sprite: 'herbalist', weapon: 'vine', cost: 400, alt: 180,
                perks: [['+', 'Лоза лечит на 50% больше'], ['+', 'С павшего врага побег сразу перекидывается на соседа'], ['-', 'Здоровья на 15 меньше']],
                mods: { vineSip: 0.5, vineJump: 1, maxHp: -15 } },
+  // Вестница: two dashes back to back from the start (`dashMore`, as Ветер в сапогах, and with it three), and each dash
+  // cuts the foes it passes as Перо буревестника's first level does (`feather`, which the item's cards add to)
+  herald:    { name: 'Вестница',      sprite: 'herald',    weapon: 'gust', cost: 400, alt: 160,
+               perks: [['+', 'Два рывка подряд'], ['+', 'Рывок рассекает врагов на пути'], ['-', 'Здоровья на 15 меньше']],
+               mods: { dashMore: 1, feather: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

@@ -230,7 +230,10 @@ function stepGame(s, dt, input) {
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
     * (beast ? 1 + B.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
-  if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) { s.dashSpare++; s.events.push('dashback'); }   // Ветер в сапогах: the stored dash is back
+  if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
+    s.dashSpare++; s.events.push('dashback');
+    if (s.dashSpare < st.dashMore) s.spareCd += s.spareMax;   // and the next one starts to fill (two in store: the herald with the boots)
+  }
   const grip = iceGrip(s);
   let puller = null;
   if (h.pullT > 0) {   // on a marsh angler's line: a dash tears free, and so does his death

@@ -1989,6 +1989,27 @@ const META = {
   check('Травница: с Жадной лозой, глоток лечит в полтора раза сильнее, с павшего побег сразу перекидывается; у Странника лоза как была',
     herbT.h.weapon === 'vine' && herbT.h.maxHp === 85 && herbT.h.held && herbT.h.healed === 1.8 && herbT.h.leap > 0 && herbT.h.leap <= 0.25
       && herbT.w.weapon === 'vine' && herbT.w.held && herbT.w.healed === 1.2 && herbT.w.leap >= 0.75 && herbT.w.leap <= 0.95 && herbT.frames > 15 && herbT.alt > 15 && herbT.card === 3, JSON.stringify(herbT));
+  // Вестница: starts with Ветряной оберег and 15 less health; two dashes back to back (the wanderer's second waits), the
+  // dash cuts a foe on its way (18 before its hide); with Ветер в сапогах she holds three, the two in store come back one by one (own states)
+  const heraldT = await game(() => {
+    const S = window.__sr, run = (hero, meta) => {
+      const g = createGame(4, { hero, meta: meta || {} }), h = g.hero, ev = [];
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.stats.crit = -1; g.weapons.length = 0;
+      const e = S.spawnEnemy(g, 'skeleton', h.x + 22, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5;
+      const step = (n, inp) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^dash/.test(v))); } };
+      step(1, { x: 1, y: 0, dash: true }); step(20); const cut = Math.round(1e5 - e.hp);
+      for (let k = 0; k < 3; k++) { step(1, { x: 0, y: 1, dash: true }); step(20); }
+      step(60 * 13);
+      return { maxHp: h.maxHp, cut, ev: ev.join(), spare: g.dashSpare };
+    };
+    const g0 = createGame(4, { hero: 'herald' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp + '/' + g0.dashSpare, h: run('herald'), w: run('wanderer'), hb: run('herald', { boots: 1 }),
+      frames: S.renderer.sprite('herald', 5).width, alt: S.renderer.sprite('heraldAlt', 0).width, card: S.HEROES.herald.perks.length };
+  });
+  check('Вестница: с Ветряным оберегом, два рывка подряд, рывок рассекает врага; у Странника второй ждёт; с Ветром в сапогах три, запасные копятся по одному',
+    heraldT.start === 'gust/85/1' && heraldT.h.cut >= 15 && heraldT.h.cut <= 18 && heraldT.h.ev === 'dash,dash2,dashback' && heraldT.h.spare === 1
+      && heraldT.w.cut === 0 && heraldT.w.ev === 'dash' && heraldT.hb.ev === 'dash,dash2,dash2,dashback,dashback' && heraldT.hb.spare === 2
+      && heraldT.frames > 15 && heraldT.alt > 15 && heraldT.card === 3, JSON.stringify(heraldT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {

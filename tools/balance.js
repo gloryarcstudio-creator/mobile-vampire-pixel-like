@@ -179,7 +179,7 @@ const circleInput = s => ({ x: Math.cos(s.t * 0.25) * 0.6, y: Math.sin(s.t * 0.2
 // it), when the crowd closes in (`crowd` foes within 30) or when two ticks cling on. Without the flag it never dashes
 function wantDash(S, s, crowd = 3) {
   const h = s.hero;
-  if (s.dashCd > 0 || h.dashT > 0) return false;
+  if ((s.dashCd > 0 && !(s.dashSpare > 0)) || h.dashT > 0) return false;   // (a dash in store counts: Ветер в сапогах, the herald)
   if (s.latchN >= 2) return true;   // Лесной клещ: shake them off
   if (h.iframes > 0) return false;
   let near = 0;
@@ -197,7 +197,7 @@ function wantDash(S, s, crowd = 3) {
 // `min`), as long as the spot it lands on is not in the thick of them. Returns the direction, or null
 function cutDash(S, s, min = 3) {
   const h = s.hero, D = S.CONFIG.dash, F = D.feather;
-  if (!(s.stats.feather > 0) || s.dashCd > 0 || h.dashT > 0) return null;
+  if (!(s.stats.feather > 0) || (s.dashCd > 0 && !(s.dashSpare > 0)) || h.dashT > 0) return null;
   let best = null, bestV = min - 0.5;
   for (let k = 0; k < 12; k++) {
     const a = k / 12 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a), ex = h.x + ux * D.dist, ey = h.y + uy * D.dist;
