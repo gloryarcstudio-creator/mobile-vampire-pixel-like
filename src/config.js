@@ -164,6 +164,9 @@ const CONFIG = {
   // are ever more foes to eat), an elite `elite` s, a guardian `boss`. Potions heal but don't feed: at 1.2% a foe they
   // came so often late in a run that they alone kept the bar full. Under `warn` s the bar under the hero flashes;
   // empty, he loses `starve` health a second, a bite every `tick` s
+  // Серия: foes beaten less than `gap` s apart are one streak, and a wound ends it. From `show` the HUD counts it with a line that drains to
+  // the gap; at each of `marks` it flares (a gold count rising over the hero, a chime). Nothing in the fight changes
+  streak: { gap: 2, show: 10, marks: [100, 250, 500, 1000, 2500, 5000, 10000] },
   hunger: { max: 30, from: 15, kill: 1, fade: 33, elite: 8, boss: 20, warn: 10, starve: 4, tick: 0.5 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero

@@ -114,6 +114,24 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #dashPip{position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;border:2px solid var(--edge);box-sizing:border-box;background:conic-gradient(rgba(8,5,18,.92) var(--pcd,0deg),rgba(120,96,40,.95) 0);box-shadow:0 0 0 1px var(--gold2);display:none;pointer-events:none}
 #dashBtn.two #dashPip{display:block}
 #dashBtn.held #dashPip{background:radial-gradient(circle at 38% 35%,#fff6c8 0 2px,var(--gold) 3px,#b88a1e 9px);box-shadow:0 0 0 1px var(--gold),0 0 8px rgba(255,213,74,.6)}
+/* Серия: foes beaten without a pause or a wound; at the right edge under the HUD rows, a line drains to the pause that
+   ends it. Each mark pops it and warms its colour; the end fades it out, after a wound in red */
+#streak{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--band,70px) + 8px);display:grid;justify-items:end;gap:3px;text-shadow:1px 1px 0 var(--edge);transition:top .2s steps(4)}
+#streak b{font:14px/1 "Press Start 2P",monospace;color:var(--ink);transform-origin:right center}
+#streak span{font:7px/1 "Press Start 2P",monospace;color:var(--mute)}
+#streak>i{display:block;width:46px;height:3px;background:var(--edge);box-shadow:0 0 0 1px var(--edge)}
+#streak>i>i{display:block;width:100%;height:100%;background:var(--ink)}
+#streak.t1 b{color:#ffd54a}#streak.t1>i>i{background:#ffd54a}
+#streak.t2 b{color:#ffa040}#streak.t2>i>i{background:#ffa040}
+#streak.t3 b{color:#ff6a5a}#streak.t3>i>i{background:#ff6a5a}
+#streak.t4 b{color:#d9a0ff}#streak.t4>i>i{background:#d9a0ff}
+#streak.pop b{animation:streakPop .5s steps(5)}
+@keyframes streakPop{0%{transform:scale(1.9);color:#fff}100%{transform:none}}
+#streak.end{animation:streakEnd .9s steps(6) forwards}
+#streak.cut{animation:streakCut .9s steps(6) forwards}#streak.cut b{color:#9a8ab4;text-decoration:line-through 2px #ff4a4a}#streak.cut span{color:#ff8a7a}
+@keyframes streakEnd{0%{opacity:1}100%{opacity:0}}
+@keyframes streakCut{0%{transform:translateX(-4px);opacity:1}12%{transform:translateX(4px)}24%{transform:none;opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#streak.pop b,#streak.end,#streak.cut{animation:none}#streak.end,#streak.cut{opacity:.5}}
 #bossbar{margin:10px auto 0;max-width:320px;text-align:center}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 #bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
@@ -458,7 +476,7 @@ h2.dead{color:var(--red)}
   .panel.shrine:has(.shrinelist){width:min(1240px,100%);padding-top:18px;padding-bottom:16px}.slist.shrinelist{grid-template-columns:repeat(4,minmax(0,1fr));max-height:calc(100vh - 218px)}   /* seventeen rows: five rows of four still fit 720 px */
   .bgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.crecs.heroes{grid-template-columns:repeat(8,minmax(0,1fr))}
   .split .maps{grid-template-columns:repeat(4,minmax(0,1fr))}.split .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .crecs{grid-template-columns:repeat(7,minmax(0,1fr))}.rtops{grid-template-columns:repeat(5,minmax(0,1fr))}.rtop{grid-template-columns:28px minmax(0,1fr)}.rtop img{grid-row:span 3}.rtop i{grid-column:2}.slist.chron{grid-template-columns:1fr 1fr}.cempty{grid-column:1/-1}
+  .crecs{grid-template-columns:repeat(7,minmax(0,1fr))}.rtops{grid-template-columns:repeat(3,minmax(0,1fr))}.rtop{grid-template-columns:28px minmax(0,1fr)}.rtop img{grid-row:span 3}.rtop i{grid-column:2}.slist.chron{grid-template-columns:1fr 1fr}.cempty{grid-column:1/-1}
   /* trials as one strip under maps and heroes: a seventh trial made a third row in the map column, past 720 px */
   .split.trials{grid-template-areas:"map hero" "trial trial"}.split.trials .sleft{display:contents}
   .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
@@ -696,6 +714,7 @@ h2.dead{color:var(--red)}
     <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
     <div id="vowbar" hidden><span id="vowtext">Обет</span><div><i id="vowfill"></i><i id="vowtime"></i></div></div>
     <div id="evbar" hidden><span id="evtext">Прилив</span><div><i id="evfill"></i></div></div>
+    <div id="streak" hidden><b id="streakN">0</b><span id="streakL">серия</span><i><i id="streakFill"></i></i></div>
     <div id="banner" hidden></div>
     <button id="dashBtn" aria-label="Рывок"><img id="dashIcon" alt=""><span id="dashPip"></span></button>
   </div>
@@ -873,6 +892,9 @@ const CONFIG = {
   // are ever more foes to eat), an elite `elite` s, a guardian `boss`. Potions heal but don't feed: at 1.2% a foe they
   // came so often late in a run that they alone kept the bar full. Under `warn` s the bar under the hero flashes;
   // empty, he loses `starve` health a second, a bite every `tick` s
+  // Серия: foes beaten less than `gap` s apart are one streak, and a wound ends it. From `show` the HUD counts it with a line that drains to
+  // the gap; at each of `marks` it flares (a gold count rising over the hero, a chime). Nothing in the fight changes
+  streak: { gap: 2, show: 10, marks: [100, 250, 500, 1000, 2500, 5000, 10000] },
   hunger: { max: 30, from: 15, kill: 1, fade: 33, elite: 8, boss: 20, warn: 10, starve: 4, tick: 0.5 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
@@ -4647,6 +4669,11 @@ const ICON_MAKERS = {
     PF.capsule(p, 2, 2, 13, 2, 1.4, 1.4, PAPER); PF.capsule(p, 2, 14, 13, 14, 1.4, 1.4, PAPER);
     for (const [y, w] of [[5, 7], [7, 8], [9, 6], [11, 7]]) PF.line(p, 4, y, 3 + w, y, '#6a4a2a');
     PF.line(p, 15, 0, 9, 10, '#f4f4ff'); PF.line(p, 14, 0, 10, 7, '#c0c8e8'); PF.line(p, 15, 1, 11, 7, '#c0c8e8'); PF.px(p, 9, 11, INK); },
+  iStreak: p => {   // Серия: a skull flying on, three gold streaks trailing behind it
+    for (const [y, x0, c] of [[4, 1, R.gold[2]], [8, 0, R.gold[3]], [12, 2, R.gold[2]]]) { PF.line(p, x0, y, x0 + 5, y, c); PF.px(p, x0 + 6, y, R.gold[4]); }
+    PF.ellipse(p, 10.5, 6.5, 4.6, 4.4, R.bone); PF.box(p, 7.5, 9.5, 6, 3.5, R.bone, { r: 1 });
+    PF.ellipse(p, 9, 7, 1.2, 1.4, R.void, { flat: 0, rim: false }); PF.ellipse(p, 12.4, 7, 1.2, 1.4, R.void, { flat: 0, rim: false });
+    PF.px(p, 10.7, 9, R.bone[0]); for (let x = 8; x <= 13; x += 2) PF.px(p, x, 12, R.bone[1]); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -7000,7 +7027,7 @@ const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
-const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101' };   // for «+12%» over the hero
+const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101', '×': '000101010101000' };   // for «+12%» and «×100» over the hero
 // ---- core.js ----
 // core.js — the whole simulation. Pure logic: no DOM, no canvas, no audio.
 // Renderer reads `state`; input is a plain {x, y} vector; side effects go to state.events.
@@ -7064,7 +7091,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0,   // …Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -7240,6 +7267,7 @@ function dashHero(s, ix, iy) {
 function stepGame(s, dt, input) {
   if (s.over) return;
   s.t += dt;
+  if (s.streak && s.t - s.streakAt > CONFIG.streak.gap) streakEnd(s);
   const h = s.hero, st = s.stats;
 
   // hero movement
@@ -9731,6 +9759,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
   if (s.firstHurt === null) s.firstHurt = s.t;
   if (hasOmen(s, 'poise')) poiseBreak(s);
+  if (s.streak) streakEnd(s, true);   // Серия: a wound cuts it short
   s.events.push('hurt');
   if (s.stats.grace > 0) s.events.push('chime');
   if (s.stats.revenge > 0) revengeBurst(s);
@@ -9912,6 +9941,24 @@ function tickNum(s, e, v, crit) {
   return false;
 }
 
+// Серия: foes beaten less than CONFIG.streak.gap s apart run on as one streak, until a pause or a wound ends it; each
+// mark it reaches flares once. Only counted (no rng, no change to the fight)
+function streakKill(s) {
+  const K = CONFIG.streak;
+  if (s.t - s.streakAt > K.gap) streakEnd(s);
+  s.streak++; s.streakAt = s.t;
+  if (s.streak > s.streakBest) s.streakBest = s.streak;
+  if (s.streak === K.marks[s.streakMark]) {
+    s.streakMark++; s.streakMarks++;
+    addFx(s, { type: 'streak', n: s.streak, tier: s.streakMark, x: s.hero.x, y: s.hero.y, t: 0, life: 1.4 });
+    s.events.push('streakmark');
+  }
+}
+function streakEnd(s, hurt) {
+  if (s.streak >= CONFIG.streak.show) { s.streaks++; s.streakCut = hurt ? 'hurt' : 'gap'; s.events.push(hurt ? 'streakcut' : 'streakend'); }
+  s.streak = 0; s.streakMark = 0;
+}
+
 function killEnemy(s, e) {
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
@@ -9924,6 +9971,7 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  streakKill(s);
   if (hungerOn(s)) feedHero(s, e.boss ? CONFIG.hunger.boss : e.elite ? CONFIG.hunger.elite : CONFIG.hunger.kill / Math.max(1, s.t / CONFIG.hunger.fade));   // «Голодный край»
   if (s.dmgSrc && WEAPONS[s.dmgSrc]) s.killsW[s.dmgSrc] = (s.killsW[s.dmgSrc] || 0) + 1;   // Мастерство оружия
   if (s.alarmOn) s.alarmEv++;   // «Под набат»
@@ -12171,7 +12219,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -12308,7 +12356,7 @@ function chronicleEntry(s, result, day, gold) {
   for (const id in s.dmgBy || {}) if (s.dmgBy[id] > most) { most = s.dmgBy[id]; top = id; }
   return { day, r: result, h: s.heroId, m: s.mapId, t: Math.round(s.t), lv: s.level, k: s.kills, g: gold,
     w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
-    td: Math.round(most), n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0, by: !s.ended && (!s.won || s.endless) ? s.lastHurt || null : null };   // who struck the last blow of a fall
+    td: Math.round(most), n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, st: s.streakBest || 0, lords: s.lordsDown || 0, by: !s.ended && (!s.won || s.endless) ? s.lastHurt || null : null };   // who struck the last blow of a fall
 }
 // runs, wins and the longest run of each hero; an older save rebuilds them from the runs it still keeps
 function heroRecs(meta) {
@@ -12330,7 +12378,7 @@ function heroesWon(meta, s) {
 }
 // Рекорды: the best of all runs by each measure (foes beaten, level, gold, the damage of one weapon, the length of
 // Вечная ночь), with the hero, the map and the day (meta.recs.top); an older save starts them from the runs it keeps
-const REC_KEYS = ['k', 'lv', 'g', 'td', 'n'];
+const REC_KEYS = ['k', 'lv', 'g', 'td', 'n', 'st'];   // …and Серия, the most foes beaten in one streak
 function bankRecords(top, e) {
   for (const k of REC_KEYS) if ((e[k] || 0) > ((top[k] || {}).v || 0)) top[k] = { v: e[k], h: e.h, m: e.m, day: e.day, ...(k === 'td' && e.top ? { w: e.top } : {}) };
 }
@@ -14161,6 +14209,7 @@ function createRenderer(canvas) {
     }
     return c;
   }
+  const STREAK_TINT = ['#ffd54a', '#ffd54a', '#ffa040', '#ff6a5a', '#ff6a5a', '#d9a0ff', '#d9a0ff'];   // Серия: by the mark, gold to violet
   function digits(x, y, n, color, k = 1) {
     const str = String(n), w = (str.length * 4 - 1) * k;
     let cx = Math.round(x - w / 2); const py = Math.round(y);
@@ -17084,6 +17133,18 @@ function createRenderer(canvas) {
       else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate
       l.globalAlpha = 1;
     }
+    // Серия: a mark reached, «×100» swells in over the hero, rises and fades, a ring of its colour runs out at his feet
+    for (const f of s.fx) if (f.type === 'streak') {
+      const q = f.t / f.life, c = STREAK_TINT[Math.min(STREAK_TINT.length - 1, f.tier - 1)], hx = X(h.x), hy = Y(h.y);
+      if (q < 0.4) {
+        const r = 10 + q / 0.4 * 44;
+        l.globalAlpha = 0.75 * (1 - q / 0.4); l.strokeStyle = c; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(hx, hy + 12, r, r * 0.4, 0, 0, Math.PI * 2); l.stroke();
+      }
+      l.globalAlpha = q < 0.7 ? 1 : 1 - (q - 0.7) / 0.3;
+      digits(hx, hy - 34 - Math.round(Math.min(1, q * 1.6) * 12), '×' + f.n, f.t < 0.08 ? '#ffffff' : c, f.t < 0.16 ? 3 : 2);
+      l.globalAlpha = 1;
+    }
 
     // atmosphere
     l.drawImage(vignette, 0, 0);
@@ -18111,6 +18172,11 @@ function createAudio() {
     poiseup: [200, () => { const f = 880 * Math.pow(2, Math.min(9, poiseN++) * 2 / 12); tone(f, f * 1.01, 0.12, 'sine', 0.012); tone(f * 2, f * 2.02, 0.06, 'triangle', 0.004, 0.01); }],
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
+    // Серия: a mark reached, a bright square-wave arpeggio, a step higher with each mark of the same streak; the streak
+    // ends after a mark: three falling notes, or after a wound a crack. A streak that reached no mark ends quietly
+    streakmark: [150, () => { const b = 523 * Math.pow(2, Math.min(6, streakN++) * 2 / 12); [1, 1.26, 1.5, 2].forEach((m, i) => tone(b * m, b * m * 1.003, 0.16 + i * 0.04, 'square', 0.006, i * 0.055)); tone(b / 2, b / 2, 0.3, 'triangle', 0.012, 0.05); }],
+    streakend: [200, () => { if (streakN) [784, 659, 523].forEach((f, i) => tone(f, f * 0.998, 0.16, 'triangle', 0.007, i * 0.07)); streakN = 0; }],
+    streakcut: [200, () => { if (streakN) { tone(1800, 600, 0.12, 'square', 0.006); tone(300, 140, 0.2, 'triangle', 0.012, 0.03); } streakN = 0; }],
     // Медвежья лапа: a foe thrown into another, a dull thump and a knock; down a long run of skittles a wooden clatter on top
     whirlup: [300, () => { [0, 0.12, 0.24].forEach((d, i) => tone(300 + i * 40, 220 + i * 40, 0.05, 'square', 0.008, d)); }],   // Каторжник: the chain clinks as the ball lifts
     whirl:   [400, () => { roar(0.35, 0.02, 0.6); tone(90, 160, 0.3, 'sawtooth', 0.01); }],   // up to speed: a heavy whoosh
@@ -18211,6 +18277,7 @@ function createAudio() {
   let songBus = null, gemStep = 0, gemAt = -1;
   let wispStep = 0;   // Болотные огни: the lights caught in this chain, for the rising notes
   const WISP_SCALE = [659, 740, 831, 988, 1109];
+  let streakN = 0;   // Серия: marks the running streak has reached
   let poiseN = 0;   // Без царапины: how many sparks have ticked since the ring last broke or filled
   const GEM_SCALE = [880, 988, 1109, 1319, 1480, 1760, 1976, 2217];   // A major pentatonic, two octaves
 
@@ -18972,7 +19039,7 @@ function continueRun() {
   for (const b in mNow) for (let r = 1; r <= masteryRank(mNow[b]); r++) game.seenBeasts.add('#' + b + r);
   input.reset();
   acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
-  $('banner').hidden = true; renderer.setOptions({ covers: [] });
+  streakShown = 0; $('streak').hidden = true; $('banner').hidden = true; renderer.setOptions({ covers: [] });
   resetTips();
   $('hud').hidden = false;
   updateHud();
@@ -19200,6 +19267,7 @@ const REC_INFO = {
   g:  { pic: 'iCoin', label: 'золота за забег', short: 'золото за забег', val: v => fmtNum(v) },
   td: { pic: 'iMight', label: 'урона одним оружием', short: 'урон одного оружия', val: v => fmtNum(v) },
   n:  { pic: 'iEclipse', label: 'в Вечной ночи', short: 'Вечная ночь', val: fmt },
+  st: { pic: 'iStreak', label: 'врагов одной серией', short: 'серия', val: v => fmtNum(v) },
 };
 const CHRON_RES = { win: ['Победа', 'win'], night: ['Вечная ночь', 'night'], dead: ['Пал', 'dead'], quit: ['Брошен', 'quit'] };
 function showChronicle(back) {
@@ -19754,7 +19822,7 @@ function startGame(o) {
   showIntro(game);
   input.reset();
   acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
-  $('banner').hidden = true; renderer.setOptions({ covers: [] });
+  streakShown = 0; $('streak').hidden = true; $('banner').hidden = true; renderer.setOptions({ covers: [] });
   resetTips();
   wantTip('move', 0.5);
   closePanel();
@@ -20387,6 +20455,7 @@ const dayKey = (shift = 0) => { const d = new Date(); d.setDate(d.getDate() + sh
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const dayLabel = key => { const [, m, d] = key.split('-').map(Number); return d + ' ' + MONTHS[m - 1]; };
+const foeWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'враг' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'врага' : 'врагов'; };
 const dayWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };
 const dailyOpen = () => best >= CONFIG.daily.unlock || meta.daily.last !== null;
 const skulls = n => [1, 2, 3].map(i => `<img class="${i <= (n || 1) ? '' : 'off'}" src="${icon('iSkull')}" alt="">`).join('');
@@ -20485,6 +20554,7 @@ function showGameOver() {
       <div${recNew.includes('k') ? ' class="rec"' : ''}><b class="roll c">${game.kills}</b><span>${recNew.includes('k') ? 'рекорд врагов' : 'побеждено'}</span></div>
     </div>
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b class="roll">${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
+    ${game.streakBest >= CONFIG.streak.show ? `<p class="dline"><img src="${icon('iStreak')}" alt="">Лучшая серия: ${fmtNum(game.streakBest)} ${foeWord(game.streakBest)} подряд</p>` : ''}
     ${game.daily ? `<p class="dline"><img src="${icon('iDaily')}" alt="">Вызов дня: ${game.dailyRec ? 'рекорд дня' : `лучшее сегодня ${fmt(meta.daily.best)}`} · серия ${meta.daily.streak} ${dayWord(meta.daily.streak)}</p>` : ''}
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
@@ -20574,6 +20644,7 @@ function updateHud() {
   if (nk !== nightShown) { nightShown = nk; $('nightk').textContent = nk; $('nightk').hidden = !nk; }
   chaseTick(g);
   $('kills').textContent = g.kills < 1e5 ? g.kills : Math.floor(g.kills / 1000) + 'к';   // a deep night's six digits shrink to «123к»
+  streakHud(g);
   if (!coinsFlying.size) goldShown = g.gold;   // while coins fly the purse shows what it held before them
   $('gold').textContent = coinsFlying.size ? Math.min(goldShown, g.gold) : g.gold;
   if (g.buildVersion !== shownBuild) {   // the slots answer a pick: a new one drops in, a levelled one flashes; top level is a gold chip,
@@ -20638,10 +20709,40 @@ function updateHud() {
     hudBand = band;
     let top = document.querySelector('#hud .bar').getBoundingClientRect().bottom;
     for (const id of ['bossbar', 'vowbar', 'evbar']) if (!$(id).hidden) top = Math.max(top, $(id).getBoundingClientRect().bottom);
+    $('hud').style.setProperty('--band', Math.round(top - $('hud').getBoundingClientRect().top) + 'px');   // Серия stands under these rows
     const d = $('dashBtn').getBoundingClientRect();
     renderer.setOptions({ hudTop: Math.ceil(top), dashBox: { left: d.left, right: d.right, top: d.top, bottom: d.bottom } });
     parkToast();   // a boss bar shown under the banner pushes it down: a pop-up placed under the banner a moment ago steps down too
   }
+}
+
+// Серия: from CONFIG.streak.show foes in a row the count stands at the right edge under the HUD rows, a line draining
+// to the pause that would end it; past each mark it warms a colour (gold, orange, red, violet). Ended, the last count
+// fades out (shaken red after a wound)
+let streakShown = 0, streakEndAt = 0;
+const streakTier = n => n >= 5000 ? 4 : n >= 1000 ? 3 : n >= 500 ? 2 : n >= 100 ? 1 : 0;
+function streakHud(g) {
+  const K = CONFIG.streak, n = g.streak >= K.show ? g.streak : 0, el = $('streak');
+  if (n) {
+    if (n !== streakShown) {
+      if (!streakShown) { el.classList.remove('end', 'cut'); el.hidden = false; $('streakL').textContent = 'серия'; }
+      streakShown = n; $('streakN').textContent = n < 1e5 ? n : Math.floor(n / 1000) + 'к';
+      const t = streakTier(n);
+      for (let i = 1; i <= 4; i++) el.classList.toggle('t' + i, t === i);
+    }
+    $('streakFill').style.width = (Math.max(0, 1 - (g.t - g.streakAt) / K.gap) * 100).toFixed(1) + '%';
+    streakPlace(el);
+  } else if (streakShown) {
+    streakShown = 0; streakEndAt = performance.now(); $('streakFill').style.width = '0%';
+    el.classList.remove('pop'); el.classList.add(g.streakCut === 'hurt' ? 'cut' : 'end');
+    if (g.streakCut === 'hurt') $('streakL').textContent = 'оборвана';
+  } else if (!el.hidden && performance.now() - streakEndAt > 950) el.hidden = true;
+}
+// under the HUD rows, or under a banner wide enough to reach it (a phone's), back up when the banner goes
+function streakPlace(el) {
+  const b = $('banner'), r = b.hidden ? null : steadyRect(b);
+  const top = r && r.right > innerWidth - el.offsetWidth - 16 ? Math.round(r.bottom - $('hud').getBoundingClientRect().top + 6) + 'px' : '';
+  if (el.style.top !== top) el.style.top = top;
 }
 
 // ---------- first-run tips ----------
@@ -20857,6 +20958,7 @@ function handleEvents() {
     if (ev === 'dusk' || ((ev === 'boss' || ev === 'bossdown') && !game.over && !game.won)) sfx.music(fieldMusic(game));   // a guardian up keeps its theme past dusk
     else if (ev === 'finale') sfx.music('finale');
     else if (game.endless && (ev === 'endless' || ev === 'lordback' || ev === 'lorddown')) sfx.music(fieldMusic(game));
+    if (ev === 'streakmark') { const k = $('streak'); k.classList.remove('pop'); void k.offsetWidth; k.classList.add('pop'); }
     if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
     if (ev === 'coin') flyCoin();

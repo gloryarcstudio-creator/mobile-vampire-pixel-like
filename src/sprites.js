@@ -2399,6 +2399,11 @@ const ICON_MAKERS = {
     PF.capsule(p, 2, 2, 13, 2, 1.4, 1.4, PAPER); PF.capsule(p, 2, 14, 13, 14, 1.4, 1.4, PAPER);
     for (const [y, w] of [[5, 7], [7, 8], [9, 6], [11, 7]]) PF.line(p, 4, y, 3 + w, y, '#6a4a2a');
     PF.line(p, 15, 0, 9, 10, '#f4f4ff'); PF.line(p, 14, 0, 10, 7, '#c0c8e8'); PF.line(p, 15, 1, 11, 7, '#c0c8e8'); PF.px(p, 9, 11, INK); },
+  iStreak: p => {   // Серия: a skull flying on, three gold streaks trailing behind it
+    for (const [y, x0, c] of [[4, 1, R.gold[2]], [8, 0, R.gold[3]], [12, 2, R.gold[2]]]) { PF.line(p, x0, y, x0 + 5, y, c); PF.px(p, x0 + 6, y, R.gold[4]); }
+    PF.ellipse(p, 10.5, 6.5, 4.6, 4.4, R.bone); PF.box(p, 7.5, 9.5, 6, 3.5, R.bone, { r: 1 });
+    PF.ellipse(p, 9, 7, 1.2, 1.4, R.void, { flat: 0, rim: false }); PF.ellipse(p, 12.4, 7, 1.2, 1.4, R.void, { flat: 0, rim: false });
+    PF.px(p, 10.7, 9, R.bone[0]); for (let x = 8; x <= 13; x += 2) PF.px(p, x, 12, R.bone[1]); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -4752,4 +4757,4 @@ const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
-const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101' };   // for «+12%» over the hero
+const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101', '×': '000101010101000' };   // for «+12%» and «×100» over the hero

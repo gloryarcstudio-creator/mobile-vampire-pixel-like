@@ -1691,6 +1691,7 @@ function createRenderer(canvas) {
     }
     return c;
   }
+  const STREAK_TINT = ['#ffd54a', '#ffd54a', '#ffa040', '#ff6a5a', '#ff6a5a', '#d9a0ff', '#d9a0ff'];   // Серия: by the mark, gold to violet
   function digits(x, y, n, color, k = 1) {
     const str = String(n), w = (str.length * 4 - 1) * k;
     let cx = Math.round(x - w / 2); const py = Math.round(y);
@@ -4612,6 +4613,18 @@ function createRenderer(canvas) {
       if (f.gold || f.heal || f.starve) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : f.starve ? '#ff8a4a' : '#ffd54a');   // gold picked up, health back, health hunger took
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
       else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate
+      l.globalAlpha = 1;
+    }
+    // Серия: a mark reached, «×100» swells in over the hero, rises and fades, a ring of its colour runs out at his feet
+    for (const f of s.fx) if (f.type === 'streak') {
+      const q = f.t / f.life, c = STREAK_TINT[Math.min(STREAK_TINT.length - 1, f.tier - 1)], hx = X(h.x), hy = Y(h.y);
+      if (q < 0.4) {
+        const r = 10 + q / 0.4 * 44;
+        l.globalAlpha = 0.75 * (1 - q / 0.4); l.strokeStyle = c; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(hx, hy + 12, r, r * 0.4, 0, 0, Math.PI * 2); l.stroke();
+      }
+      l.globalAlpha = q < 0.7 ? 1 : 1 - (q - 0.7) / 0.3;
+      digits(hx, hy - 34 - Math.round(Math.min(1, q * 1.6) * 12), '×' + f.n, f.t < 0.08 ? '#ffffff' : c, f.t < 0.16 ? 3 : 2);
       l.globalAlpha = 1;
     }
 

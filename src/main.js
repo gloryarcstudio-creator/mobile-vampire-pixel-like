@@ -381,7 +381,7 @@ function continueRun() {
   for (const b in mNow) for (let r = 1; r <= masteryRank(mNow[b]); r++) game.seenBeasts.add('#' + b + r);
   input.reset();
   acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
-  $('banner').hidden = true; renderer.setOptions({ covers: [] });
+  streakShown = 0; $('streak').hidden = true; $('banner').hidden = true; renderer.setOptions({ covers: [] });
   resetTips();
   $('hud').hidden = false;
   updateHud();
@@ -609,6 +609,7 @@ const REC_INFO = {
   g:  { pic: 'iCoin', label: 'золота за забег', short: 'золото за забег', val: v => fmtNum(v) },
   td: { pic: 'iMight', label: 'урона одним оружием', short: 'урон одного оружия', val: v => fmtNum(v) },
   n:  { pic: 'iEclipse', label: 'в Вечной ночи', short: 'Вечная ночь', val: fmt },
+  st: { pic: 'iStreak', label: 'врагов одной серией', short: 'серия', val: v => fmtNum(v) },
 };
 const CHRON_RES = { win: ['Победа', 'win'], night: ['Вечная ночь', 'night'], dead: ['Пал', 'dead'], quit: ['Брошен', 'quit'] };
 function showChronicle(back) {
@@ -1163,7 +1164,7 @@ function startGame(o) {
   showIntro(game);
   input.reset();
   acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
-  $('banner').hidden = true; renderer.setOptions({ covers: [] });
+  streakShown = 0; $('streak').hidden = true; $('banner').hidden = true; renderer.setOptions({ covers: [] });
   resetTips();
   wantTip('move', 0.5);
   closePanel();
@@ -1796,6 +1797,7 @@ const dayKey = (shift = 0) => { const d = new Date(); d.setDate(d.getDate() + sh
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const dayLabel = key => { const [, m, d] = key.split('-').map(Number); return d + ' ' + MONTHS[m - 1]; };
+const foeWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'враг' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'врага' : 'врагов'; };
 const dayWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };
 const dailyOpen = () => best >= CONFIG.daily.unlock || meta.daily.last !== null;
 const skulls = n => [1, 2, 3].map(i => `<img class="${i <= (n || 1) ? '' : 'off'}" src="${icon('iSkull')}" alt="">`).join('');
@@ -1894,6 +1896,7 @@ function showGameOver() {
       <div${recNew.includes('k') ? ' class="rec"' : ''}><b class="roll c">${game.kills}</b><span>${recNew.includes('k') ? 'рекорд врагов' : 'побеждено'}</span></div>
     </div>
     <p class="purse"><img src="${icon('iCoin')}" alt="">+<b class="roll">${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
+    ${game.streakBest >= CONFIG.streak.show ? `<p class="dline"><img src="${icon('iStreak')}" alt="">Лучшая серия: ${fmtNum(game.streakBest)} ${foeWord(game.streakBest)} подряд</p>` : ''}
     ${game.daily ? `<p class="dline"><img src="${icon('iDaily')}" alt="">Вызов дня: ${game.dailyRec ? 'рекорд дня' : `лучшее сегодня ${fmt(meta.daily.best)}`} · серия ${meta.daily.streak} ${dayWord(meta.daily.streak)}</p>` : ''}
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
     ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
@@ -1983,6 +1986,7 @@ function updateHud() {
   if (nk !== nightShown) { nightShown = nk; $('nightk').textContent = nk; $('nightk').hidden = !nk; }
   chaseTick(g);
   $('kills').textContent = g.kills < 1e5 ? g.kills : Math.floor(g.kills / 1000) + 'к';   // a deep night's six digits shrink to «123к»
+  streakHud(g);
   if (!coinsFlying.size) goldShown = g.gold;   // while coins fly the purse shows what it held before them
   $('gold').textContent = coinsFlying.size ? Math.min(goldShown, g.gold) : g.gold;
   if (g.buildVersion !== shownBuild) {   // the slots answer a pick: a new one drops in, a levelled one flashes; top level is a gold chip,
@@ -2047,10 +2051,40 @@ function updateHud() {
     hudBand = band;
     let top = document.querySelector('#hud .bar').getBoundingClientRect().bottom;
     for (const id of ['bossbar', 'vowbar', 'evbar']) if (!$(id).hidden) top = Math.max(top, $(id).getBoundingClientRect().bottom);
+    $('hud').style.setProperty('--band', Math.round(top - $('hud').getBoundingClientRect().top) + 'px');   // Серия stands under these rows
     const d = $('dashBtn').getBoundingClientRect();
     renderer.setOptions({ hudTop: Math.ceil(top), dashBox: { left: d.left, right: d.right, top: d.top, bottom: d.bottom } });
     parkToast();   // a boss bar shown under the banner pushes it down: a pop-up placed under the banner a moment ago steps down too
   }
+}
+
+// Серия: from CONFIG.streak.show foes in a row the count stands at the right edge under the HUD rows, a line draining
+// to the pause that would end it; past each mark it warms a colour (gold, orange, red, violet). Ended, the last count
+// fades out (shaken red after a wound)
+let streakShown = 0, streakEndAt = 0;
+const streakTier = n => n >= 5000 ? 4 : n >= 1000 ? 3 : n >= 500 ? 2 : n >= 100 ? 1 : 0;
+function streakHud(g) {
+  const K = CONFIG.streak, n = g.streak >= K.show ? g.streak : 0, el = $('streak');
+  if (n) {
+    if (n !== streakShown) {
+      if (!streakShown) { el.classList.remove('end', 'cut'); el.hidden = false; $('streakL').textContent = 'серия'; }
+      streakShown = n; $('streakN').textContent = n < 1e5 ? n : Math.floor(n / 1000) + 'к';
+      const t = streakTier(n);
+      for (let i = 1; i <= 4; i++) el.classList.toggle('t' + i, t === i);
+    }
+    $('streakFill').style.width = (Math.max(0, 1 - (g.t - g.streakAt) / K.gap) * 100).toFixed(1) + '%';
+    streakPlace(el);
+  } else if (streakShown) {
+    streakShown = 0; streakEndAt = performance.now(); $('streakFill').style.width = '0%';
+    el.classList.remove('pop'); el.classList.add(g.streakCut === 'hurt' ? 'cut' : 'end');
+    if (g.streakCut === 'hurt') $('streakL').textContent = 'оборвана';
+  } else if (!el.hidden && performance.now() - streakEndAt > 950) el.hidden = true;
+}
+// under the HUD rows, or under a banner wide enough to reach it (a phone's), back up when the banner goes
+function streakPlace(el) {
+  const b = $('banner'), r = b.hidden ? null : steadyRect(b);
+  const top = r && r.right > innerWidth - el.offsetWidth - 16 ? Math.round(r.bottom - $('hud').getBoundingClientRect().top + 6) + 'px' : '';
+  if (el.style.top !== top) el.style.top = top;
 }
 
 // ---------- first-run tips ----------
@@ -2266,6 +2300,7 @@ function handleEvents() {
     if (ev === 'dusk' || ((ev === 'boss' || ev === 'bossdown') && !game.over && !game.won)) sfx.music(fieldMusic(game));   // a guardian up keeps its theme past dusk
     else if (ev === 'finale') sfx.music('finale');
     else if (game.endless && (ev === 'endless' || ev === 'lordback' || ev === 'lorddown')) sfx.music(fieldMusic(game));
+    if (ev === 'streakmark') { const k = $('streak'); k.classList.remove('pop'); void k.offsetWidth; k.classList.add('pop'); }
     if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
     if (ev === 'coin') flyCoin();

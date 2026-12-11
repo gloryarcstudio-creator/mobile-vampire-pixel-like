@@ -113,6 +113,24 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #dashPip{position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;border:2px solid var(--edge);box-sizing:border-box;background:conic-gradient(rgba(8,5,18,.92) var(--pcd,0deg),rgba(120,96,40,.95) 0);box-shadow:0 0 0 1px var(--gold2);display:none;pointer-events:none}
 #dashBtn.two #dashPip{display:block}
 #dashBtn.held #dashPip{background:radial-gradient(circle at 38% 35%,#fff6c8 0 2px,var(--gold) 3px,#b88a1e 9px);box-shadow:0 0 0 1px var(--gold),0 0 8px rgba(255,213,74,.6)}
+/* Серия: foes beaten without a pause or a wound; at the right edge under the HUD rows, a line drains to the pause that
+   ends it. Each mark pops it and warms its colour; the end fades it out, after a wound in red */
+#streak{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--band,70px) + 8px);display:grid;justify-items:end;gap:3px;text-shadow:1px 1px 0 var(--edge);transition:top .2s steps(4)}
+#streak b{font:14px/1 "Press Start 2P",monospace;color:var(--ink);transform-origin:right center}
+#streak span{font:7px/1 "Press Start 2P",monospace;color:var(--mute)}
+#streak>i{display:block;width:46px;height:3px;background:var(--edge);box-shadow:0 0 0 1px var(--edge)}
+#streak>i>i{display:block;width:100%;height:100%;background:var(--ink)}
+#streak.t1 b{color:#ffd54a}#streak.t1>i>i{background:#ffd54a}
+#streak.t2 b{color:#ffa040}#streak.t2>i>i{background:#ffa040}
+#streak.t3 b{color:#ff6a5a}#streak.t3>i>i{background:#ff6a5a}
+#streak.t4 b{color:#d9a0ff}#streak.t4>i>i{background:#d9a0ff}
+#streak.pop b{animation:streakPop .5s steps(5)}
+@keyframes streakPop{0%{transform:scale(1.9);color:#fff}100%{transform:none}}
+#streak.end{animation:streakEnd .9s steps(6) forwards}
+#streak.cut{animation:streakCut .9s steps(6) forwards}#streak.cut b{color:#9a8ab4;text-decoration:line-through 2px #ff4a4a}#streak.cut span{color:#ff8a7a}
+@keyframes streakEnd{0%{opacity:1}100%{opacity:0}}
+@keyframes streakCut{0%{transform:translateX(-4px);opacity:1}12%{transform:translateX(4px)}24%{transform:none;opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#streak.pop b,#streak.end,#streak.cut{animation:none}#streak.end,#streak.cut{opacity:.5}}
 #bossbar{margin:10px auto 0;max-width:320px;text-align:center}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
 #bossbar div{height:8px;margin-top:5px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--red)}
@@ -457,7 +475,7 @@ h2.dead{color:var(--red)}
   .panel.shrine:has(.shrinelist){width:min(1240px,100%);padding-top:18px;padding-bottom:16px}.slist.shrinelist{grid-template-columns:repeat(4,minmax(0,1fr));max-height:calc(100vh - 218px)}   /* seventeen rows: five rows of four still fit 720 px */
   .bgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.crecs.heroes{grid-template-columns:repeat(8,minmax(0,1fr))}
   .split .maps{grid-template-columns:repeat(4,minmax(0,1fr))}.split .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .crecs{grid-template-columns:repeat(7,minmax(0,1fr))}.rtops{grid-template-columns:repeat(5,minmax(0,1fr))}.rtop{grid-template-columns:28px minmax(0,1fr)}.rtop img{grid-row:span 3}.rtop i{grid-column:2}.slist.chron{grid-template-columns:1fr 1fr}.cempty{grid-column:1/-1}
+  .crecs{grid-template-columns:repeat(7,minmax(0,1fr))}.rtops{grid-template-columns:repeat(3,minmax(0,1fr))}.rtop{grid-template-columns:28px minmax(0,1fr)}.rtop img{grid-row:span 3}.rtop i{grid-column:2}.slist.chron{grid-template-columns:1fr 1fr}.cempty{grid-column:1/-1}
   /* trials as one strip under maps and heroes: a seventh trial made a third row in the map column, past 720 px */
   .split.trials{grid-template-areas:"map hero" "trial trial"}.split.trials .sleft{display:contents}
   .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
@@ -695,6 +713,7 @@ h2.dead{color:var(--red)}
     <div id="bossbar" hidden><span id="bossname">Каменный страж</span><div><i id="bossfill"></i></div></div>
     <div id="vowbar" hidden><span id="vowtext">Обет</span><div><i id="vowfill"></i><i id="vowtime"></i></div></div>
     <div id="evbar" hidden><span id="evtext">Прилив</span><div><i id="evfill"></i></div></div>
+    <div id="streak" hidden><b id="streakN">0</b><span id="streakL">серия</span><i><i id="streakFill"></i></i></div>
     <div id="banner" hidden></div>
     <button id="dashBtn" aria-label="Рывок"><img id="dashIcon" alt=""><span id="dashPip"></span></button>
   </div>

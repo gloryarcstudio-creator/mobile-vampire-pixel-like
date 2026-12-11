@@ -697,6 +697,11 @@ function createAudio() {
     poiseup: [200, () => { const f = 880 * Math.pow(2, Math.min(9, poiseN++) * 2 / 12); tone(f, f * 1.01, 0.12, 'sine', 0.012); tone(f * 2, f * 2.02, 0.06, 'triangle', 0.004, 0.01); }],
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
+    // Серия: a mark reached, a bright square-wave arpeggio, a step higher with each mark of the same streak; the streak
+    // ends after a mark: three falling notes, or after a wound a crack. A streak that reached no mark ends quietly
+    streakmark: [150, () => { const b = 523 * Math.pow(2, Math.min(6, streakN++) * 2 / 12); [1, 1.26, 1.5, 2].forEach((m, i) => tone(b * m, b * m * 1.003, 0.16 + i * 0.04, 'square', 0.006, i * 0.055)); tone(b / 2, b / 2, 0.3, 'triangle', 0.012, 0.05); }],
+    streakend: [200, () => { if (streakN) [784, 659, 523].forEach((f, i) => tone(f, f * 0.998, 0.16, 'triangle', 0.007, i * 0.07)); streakN = 0; }],
+    streakcut: [200, () => { if (streakN) { tone(1800, 600, 0.12, 'square', 0.006); tone(300, 140, 0.2, 'triangle', 0.012, 0.03); } streakN = 0; }],
     // Медвежья лапа: a foe thrown into another, a dull thump and a knock; down a long run of skittles a wooden clatter on top
     whirlup: [300, () => { [0, 0.12, 0.24].forEach((d, i) => tone(300 + i * 40, 220 + i * 40, 0.05, 'square', 0.008, d)); }],   // Каторжник: the chain clinks as the ball lifts
     whirl:   [400, () => { roar(0.35, 0.02, 0.6); tone(90, 160, 0.3, 'sawtooth', 0.01); }],   // up to speed: a heavy whoosh
@@ -797,6 +802,7 @@ function createAudio() {
   let songBus = null, gemStep = 0, gemAt = -1;
   let wispStep = 0;   // Болотные огни: the lights caught in this chain, for the rising notes
   const WISP_SCALE = [659, 740, 831, 988, 1109];
+  let streakN = 0;   // Серия: marks the running streak has reached
   let poiseN = 0;   // Без царапины: how many sparks have ticked since the ring last broke or filled
   const GEM_SCALE = [880, 988, 1109, 1319, 1480, 1760, 1976, 2217];   // A major pentatonic, two octaves
 

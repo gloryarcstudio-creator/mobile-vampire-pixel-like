@@ -60,7 +60,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0,   // …Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -236,6 +236,7 @@ function dashHero(s, ix, iy) {
 function stepGame(s, dt, input) {
   if (s.over) return;
   s.t += dt;
+  if (s.streak && s.t - s.streakAt > CONFIG.streak.gap) streakEnd(s);
   const h = s.hero, st = s.stats;
 
   // hero movement
@@ -2727,6 +2728,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
   if (s.firstHurt === null) s.firstHurt = s.t;
   if (hasOmen(s, 'poise')) poiseBreak(s);
+  if (s.streak) streakEnd(s, true);   // Серия: a wound cuts it short
   s.events.push('hurt');
   if (s.stats.grace > 0) s.events.push('chime');
   if (s.stats.revenge > 0) revengeBurst(s);
@@ -2908,6 +2910,24 @@ function tickNum(s, e, v, crit) {
   return false;
 }
 
+// Серия: foes beaten less than CONFIG.streak.gap s apart run on as one streak, until a pause or a wound ends it; each
+// mark it reaches flares once. Only counted (no rng, no change to the fight)
+function streakKill(s) {
+  const K = CONFIG.streak;
+  if (s.t - s.streakAt > K.gap) streakEnd(s);
+  s.streak++; s.streakAt = s.t;
+  if (s.streak > s.streakBest) s.streakBest = s.streak;
+  if (s.streak === K.marks[s.streakMark]) {
+    s.streakMark++; s.streakMarks++;
+    addFx(s, { type: 'streak', n: s.streak, tier: s.streakMark, x: s.hero.x, y: s.hero.y, t: 0, life: 1.4 });
+    s.events.push('streakmark');
+  }
+}
+function streakEnd(s, hurt) {
+  if (s.streak >= CONFIG.streak.show) { s.streaks++; s.streakCut = hurt ? 'hurt' : 'gap'; s.events.push(hurt ? 'streakcut' : 'streakend'); }
+  s.streak = 0; s.streakMark = 0;
+}
+
 function killEnemy(s, e) {
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
@@ -2920,6 +2940,7 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  streakKill(s);
   if (hungerOn(s)) feedHero(s, e.boss ? CONFIG.hunger.boss : e.elite ? CONFIG.hunger.elite : CONFIG.hunger.kill / Math.max(1, s.t / CONFIG.hunger.fade));   // «Голодный край»
   if (s.dmgSrc && WEAPONS[s.dmgSrc]) s.killsW[s.dmgSrc] = (s.killsW[s.dmgSrc] || 0) + 1;   // Мастерство оружия
   if (s.alarmOn) s.alarmEv++;   // «Под набат»
@@ -5167,7 +5188,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -5304,7 +5325,7 @@ function chronicleEntry(s, result, day, gold) {
   for (const id in s.dmgBy || {}) if (s.dmgBy[id] > most) { most = s.dmgBy[id]; top = id; }
   return { day, r: result, h: s.heroId, m: s.mapId, t: Math.round(s.t), lv: s.level, k: s.kills, g: gold,
     w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
-    td: Math.round(most), n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, lords: s.lordsDown || 0, by: !s.ended && (!s.won || s.endless) ? s.lastHurt || null : null };   // who struck the last blow of a fall
+    td: Math.round(most), n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, st: s.streakBest || 0, lords: s.lordsDown || 0, by: !s.ended && (!s.won || s.endless) ? s.lastHurt || null : null };   // who struck the last blow of a fall
 }
 // runs, wins and the longest run of each hero; an older save rebuilds them from the runs it still keeps
 function heroRecs(meta) {
@@ -5326,7 +5347,7 @@ function heroesWon(meta, s) {
 }
 // Рекорды: the best of all runs by each measure (foes beaten, level, gold, the damage of one weapon, the length of
 // Вечная ночь), with the hero, the map and the day (meta.recs.top); an older save starts them from the runs it keeps
-const REC_KEYS = ['k', 'lv', 'g', 'td', 'n'];
+const REC_KEYS = ['k', 'lv', 'g', 'td', 'n', 'st'];   // …and Серия, the most foes beaten in one streak
 function bankRecords(top, e) {
   for (const k of REC_KEYS) if ((e[k] || 0) > ((top[k] || {}).v || 0)) top[k] = { v: e[k], h: e.h, m: e.m, day: e.day, ...(k === 'td' && e.top ? { w: e.top } : {}) };
 }

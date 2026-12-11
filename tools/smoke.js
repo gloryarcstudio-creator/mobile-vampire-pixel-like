@@ -2027,6 +2027,40 @@ const META = {
       && beeT.evo.n === 7 && beeT.evo.stings >= 3 && beeT.evo.hops >= 2 && beeT.hive && beeT.goes === 6
       && beeT.card.join('|') === 'Пчёлы 3 → 4|Урон 12 → 17|Бросается раз в 0,6 → 0,4 с|Пчёлы 4 → 5|Урон 17 → 24 · Летает на 70 → 95' && beeT.icon > 400,
     JSON.stringify(beeT));
+  // Серия: foes beaten less than 2 s apart are one streak; a pause ends it, and so does a wound; each mark flares once
+  // (an event and «×100» over the hero) and counts again in the next streak; from 10 the HUD shows the count with a
+  // line draining to the pause, warmer past each mark, and fades it out when it ends (red after a wound); the best of
+  // the run goes to the chronicle entry for the records
+  const strT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.streak, g = createGame(9, {}), h = g.hero, ev = [];
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.nextElite = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4;
+    const grab = () => { for (const v of g.events) if (/^streak/.test(v)) ev.push(v + '@' + g.streak); g.events.length = 0; };
+    const step = sec => { for (let i = 0; i < Math.round(sec * 60); i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); grab(); } };
+    const kill = n => { for (let i = 0; i < n; i++) { S.killEnemy(g, S.spawnEnemy(g, 'skeleton', h.x + 90, h.y)); grab(); } };
+    const out = {};
+    kill(9); step(1); kill(1); out.ten = g.streak; step(K.gap + 0.1); out.gap = [g.streak, g.streaks, g.streakCut].join();
+    kill(5); step(K.gap + 0.1); out.short = [g.streak, g.streaks].join();
+    kill(250); out.marks = [g.streakMarks, g.streakBest, g.fx.filter(f => f.type === 'streak').map(f => f.n + ':' + f.tier).join(' ')].join('/');
+    hurtHero(g, 5, 'skeleton'); grab(); out.cut = [g.streak, g.streaks, g.streakCut].join();
+    kill(100); out.again = [g.streakMarks, g.streakBest].join();
+    out.ev = ev.join(); out.rec = chronicleEntry(g, 'dead', 'd1', 0).st;
+    // the HUD, on the live run
+    const L = S.game, el = document.getElementById('streak'), keep = [L.streak, L.streakAt, L.streakCut];
+    streakShown = 0; el.hidden = true; el.className = '';   // whatever the smoke run's own streak left there
+    const look = () => [el.hidden ? 'hidden' : 'shown', document.getElementById('streakN').textContent, el.className || '-', Math.round(parseFloat(document.getElementById('streakFill').style.width) || 0)].join('/');
+    L.streak = 9; L.streakAt = L.t; updateHud(); out.hud9 = look();
+    L.streak = 37; L.streakAt = L.t - K.gap / 2; updateHud(); out.hud37 = look();
+    L.streak = 120; L.streakAt = L.t; updateHud(); out.hud120 = look();
+    L.streak = 0; L.streakCut = 'hurt'; updateHud(); out.hudCut = look();
+    [L.streak, L.streakAt, L.streakCut] = keep;
+    out.icon = S.renderer.iconURL('iStreak').length;
+    return out;
+  });
+  check('Серия: победы без паузы в 2 с идут одной серией, пауза и рана её обрывают; вехи 100 и 250 вспыхивают; на экране счёт с 10, за вехой золотой, оборванная раной краснеет',
+    strT.ten === 10 && strT.gap === '0,1,gap' && strT.short === '0,1' && strT.marks === '2/250/100:1 250:2' && strT.cut === '0,2,hurt'
+      && strT.again === '3,250' && strT.ev === 'streakend@0,streakmark@100,streakmark@250,streakcut@0,streakmark@100' && strT.rec === 250
+      && strT.hud9.startsWith('hidden/') && strT.hud37 === 'shown/37/-/50' && strT.hud120 === 'shown/120/t1/100' && strT.hudCut.startsWith('shown/120/t1 cut') && strT.icon > 300,
+    JSON.stringify(strT));
   // Мельник: starts with the wind ward; its ring carries the crystals it passes over to him (one beyond it stays), and
   // the shot it blows away flies back at a foe. The same ward in the Странник's hands does neither (own states)
   const millerT = await game(() => {
@@ -3771,13 +3805,15 @@ const META = {
     JSON.stringify({ runs: end.runs.length, first: end.runs[0], n: end.recs.n }));
   // Рекорды: the results mark a beaten level or foe count on its tile and name every new record in one line
   const recUi = await game(() => {
-    const g = window.__sr.game, keep = g.recNew; g.recNew = ['k', 'g', 'td']; showGameOver();
-    const out = { recTiles: [...document.querySelectorAll('.stats div.rec span')].map(x => x.textContent), line: (document.querySelector('.ptip.recs') || {}).textContent || '' };
+    const g = window.__sr.game, keep = g.recNew, sb = g.streakBest; g.recNew = ['k', 'g', 'td', 'st']; g.streakBest = 137; showGameOver();
+    const out = { recTiles: [...document.querySelectorAll('.stats div.rec span')].map(x => x.textContent), line: (document.querySelector('.ptip.recs') || {}).textContent || '',
+      streak: [...document.querySelectorAll('.dline')].map(x => x.textContent).join('|') };
+    g.streakBest = sb;
     g.recNew = keep; showGameOver(); out.after = !!document.querySelector('.ptip.recs') === !!(keep && keep.length);
     return out;
   });
-  check('итоги: побитый рекорд врагов подсвечен, новые рекорды названы строкой', recUi.recTiles.includes('рекорд врагов') && !recUi.recTiles.includes('рекорд уровня')
-    && /Новые рекорды: враги за забег, золото за забег, урон одного оружия/.test(recUi.line) && recUi.after, JSON.stringify(recUi));
+  check('итоги: побитый рекорд врагов подсвечен, новые рекорды названы строкой, лучшая серия забега своей строкой', recUi.recTiles.includes('рекорд врагов') && !recUi.recTiles.includes('рекорд уровня')
+    && /Новые рекорды: враги за забег, золото за забег, урон одного оружия, серия/.test(recUi.line) && recUi.streak.includes('Лучшая серия: 137 врагов подряд') && recUi.after, JSON.stringify(recUi));
   // Мастерство оружия: each weapon's kills (its evolution's too) add up over the runs; 1 000, 5 000 and 20 000 give bronze,
   // silver and gold with 50, 100 and 200 gold; a night after the win banks only what is new; the run just banked its kills
   // (META started at bolt 1200, axe 4990); the results name new ranks, the armory shows the medal and the way to the next
@@ -3824,8 +3860,8 @@ const META = {
       saved: [top.k && top.k.v === max('k'), top.lv && top.lv.v === max('lv'), top.g && top.g.v === max('g')].join(), maxK: max('k'),
       derived: t0.includes('"k":{"v":100'), k: T.k.v + T.k.day, lv: T.lv.v + T.lv.day, g: T.g.v + T.g.day, td: T.td.v + T.td.w + T.td.day };
   });
-  check('Летопись: рекорды за все забеги (враги, уровень, золото, урон оружия, ночь) с героем, картой и днём',
-    recs.rows === 5 && recs.saved === 'true,true,true' && recs.firstRow.replace(/\s/g, '').includes(String(recs.maxK)) && recs.derived
+  check('Летопись: рекорды за все забеги (враги, уровень, золото, урон оружия, ночь, серия) с героем, картой и днём',
+    recs.rows === 6 && recs.saved === 'true,true,true' && recs.firstRow.replace(/\s/g, '').includes(String(recs.maxK)) && recs.derived
       && recs.k === '150d2' && recs.lv === '10d1' && recs.g === '20d1' && recs.td === '900axed2', JSON.stringify(recs));
   const hw = end.recs.heroes && end.recs.heroes.warden;   // the old save had no hero records: they are rebuilt from the kept runs
   check('у героя свой счёт забегов и побед', hw && hw.runs === 3 && hw.wins === 1 && hw.best === 900 &&
