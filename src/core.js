@@ -2913,7 +2913,8 @@ function vineAct(s, w, ws, dt) {
   const hx = h.x + h.facing * VINE.hand[0], hy = h.y + VINE.hand[1];
   if (!w.vines) w.vines = [];
   while (w.vines.length < ws.count) w.vines.push({ id: 0, k: 0, tick: 0, sips: 0, rest: w.vines.length * 0.15, fall: 0, x: hx, y: hy });
-  w.cup = Math.min(ws.cap, (w.cup ?? ws.cap) + ws.cap * dt);
+  const cap = ws.cap * (1 + st.vineSip), jump = ws.jump || st.vineJump;   // Травница: drinks more, leaps on
+  w.cup = Math.min(cap, (w.cup ?? cap) + cap * dt);
   const held = new Set();
   for (const v of w.vines) if (v.id) held.add(v.id);
   let sips = 0, heal = 0;
@@ -2925,7 +2926,7 @@ function vineAct(s, w, ws, dt) {
       held.delete(v.id);
       if (e) { v.x = e.x; v.y = e.y; }
       v.id = 0; v.fall = VINE.fall; v.fk = v.k; v.sips = 0; v.k = 0;
-      v.rest = fell && ws.jump ? 0 : ws.rest;
+      v.rest = fell && jump ? 0 : ws.rest;
       if (!fell) s.events.push('vinesnap');
       e = null;
     }
@@ -2933,7 +2934,7 @@ function vineAct(s, w, ws, dt) {
       if ((v.rest -= dt) > 0) continue;
       e = vinePick(s, hx, hy, R, held);
       if (!e) { v.rest = 0.2; continue; }
-      v.id = e.id; v.k = v.fall > 0 && ws.jump ? 0.5 : 0; v.tick = VINE.first; v.sips = 0; v.at = s.t;
+      v.id = e.id; v.k = v.fall > 0 && jump ? 0.5 : 0; v.tick = VINE.first; v.sips = 0; v.at = s.t;
       held.add(e.id); s.vineLatches++;
       s.events.push('vinelatch');
     }
@@ -2944,7 +2945,7 @@ function vineAct(s, w, ws, dt) {
     v.tick += ws.tick * st.cd;
     const ramp = ws.ramp ? Math.min(ws.rampMax, 1 + ws.ramp * v.sips) : 1;
     v.sips++; v.sipT = s.t; sips++;
-    const gain = h.hp > 0 ? Math.max(0, Math.min(ws.sip, w.cup, h.maxHp - h.hp)) : 0;   // a fallen hero drinks nothing back (it held off his death)
+    const gain = h.hp > 0 ? Math.max(0, Math.min(ws.sip * (1 + st.vineSip), w.cup, h.maxHp - h.hp)) : 0;   // a fallen hero drinks nothing back (it held off his death)
     if (gain > 0) { h.hp += gain; w.cup -= gain; heal += gain; }
     s.softHit = true; damageEnemy(s, e, ws.dmg * ramp, 0, 0, 0); s.softHit = false;   // a sip: a scorch, its number adds up over the foe
   }

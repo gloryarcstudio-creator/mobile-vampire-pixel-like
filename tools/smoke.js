@@ -1948,6 +1948,27 @@ const META = {
   check('Кочевница: с Цепным кистенем на цепи длиннее на 6, на бегу прибавка к удару вдвое; у Странника кистень как был',
     nomadT.n.weapon === 'flail' && nomadT.n.maxHp === 85 && nomadT.n.len === 38 && nomadT.n.hi >= 1.5 && nomadT.n.lo >= 0.6 && nomadT.n.lo < 0.9
       && nomadT.w.weapon === 'flail' && nomadT.w.len === 32 && nomadT.w.hi < 1.5 && nomadT.frames > 15 && nomadT.alt > 15 && nomadT.card === 3, JSON.stringify(nomadT));
+  // Травница: starts with Жадная лоза; her sips heal half as much again (6 sips in 3 s: 1.8, the wanderer's 1.2), and from
+  // a fallen foe her shoot leaps straight on to the next (the wanderer's rests 0.6 s first) (own states)
+  const herbT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero }), h = g.hero;   // no god: it would refill the health every step
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.stats.crit = -1; g.stats.regen = 0;
+      if (hero !== 'herbalist') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'vine', level: 1 }); }
+      const foe = (dx, hp) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+      const a = foe(40, 1e5); h.hp = 50;
+      for (let i = 0; i < 180; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const healed = +(h.hp - 50).toFixed(2), v = g.weapons[0].vines[0], held = v.id === a.id;
+      const next = foe(-30, 1e5); a.hp = 1;
+      let leap = -1, t0 = -1;   // from the sip that fells it
+      for (let i = 0; i < 120 && leap < 0; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (a.dead && t0 < 0) t0 = g.t; if (t0 >= 0 && v.id === next.id && v.k >= 1) leap = +(g.t - t0).toFixed(2); }
+      return { weapon: g.weapons.map(x => x.id).join(), maxHp: h.maxHp, healed, held, leap };
+    };
+    return { h: run('herbalist'), w: run('wanderer'), frames: S.renderer.sprite('herbalist', 5).width, alt: S.renderer.sprite('herbalistAlt', 0).width, card: S.HEROES.herbalist.perks.length };
+  });
+  check('Травница: с Жадной лозой, глоток лечит в полтора раза сильнее, с павшего побег сразу перекидывается; у Странника лоза как была',
+    herbT.h.weapon === 'vine' && herbT.h.maxHp === 85 && herbT.h.held && herbT.h.healed === 1.8 && herbT.h.leap > 0 && herbT.h.leap <= 0.25
+      && herbT.w.weapon === 'vine' && herbT.w.held && herbT.w.healed === 1.2 && herbT.w.leap >= 0.75 && herbT.w.leap <= 0.95 && herbT.frames > 15 && herbT.alt > 15 && herbT.card === 3, JSON.stringify(herbT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {

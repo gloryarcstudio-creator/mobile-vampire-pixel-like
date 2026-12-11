@@ -1328,7 +1328,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -1715,6 +1715,11 @@ const HEROES = {
   nomad:     { name: 'Кочевница',     sprite: 'nomad',     weapon: 'flail', cost: 400, alt: 200,
                perks: [['+', 'Прибавка к удару кистеня на бегу вдвое больше'], ['+', 'Цепь кистеня длиннее на 6'], ['-', 'Здоровья на 15 меньше']],
                mods: { flailRun: 1, flailLen: 6, maxHp: -15 } },
+  // Травница: her vine drinks `vineSip` more a sip (and its cup holds that much more a second), and when a held foe
+  // falls its shoot leaps straight on to the next (`vineJump`, like Ненасытный вьюн)
+  herbalist: { name: 'Травница',      sprite: 'herbalist', weapon: 'vine', cost: 400, alt: 180,
+               perks: [['+', 'Лоза лечит на 50% больше'], ['+', 'С павшего врага побег сразу перекидывается на соседа'], ['-', 'Здоровья на 15 меньше']],
+               mods: { vineSip: 0.5, vineJump: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -2778,6 +2783,60 @@ function mkNomad(f) {
   PF.px(p, 8.8, 1.2 + b, FELT[3]); PF.px(p, 8 - flow * 0.4, 1.6 + b, R.gold[2]); PF.px(p, 7.6 - flow * 0.5, 2.4 + b, R.gold[1]);   // the tip leaning back, its tassel
   PF.capsule(p, 7.4, 5.6 + b, 14.8, 5.6 + b, 1.2, 1.2, STEPFUR.slice(0, 4), { bias: 0.5 });   // the fur brim
   for (const x of [8.4, 10.4, 12.4, 14.2]) PF.px(p, x, 5.2 + b, STEPFUR[3]);
+  return PF.outline(p);
+}
+
+// Травница: a gatherer of meadow herbs under a wide straw hat with a sprig of flowers in its band, a heather-plum shawl
+// tied over a long sage-green dress, an auburn braid at her shoulder, a wicker basket of herbs and red berries on her
+// far hip; round her near forearm a living vine winds, its tip curling up from her hand (the shoots grow from it in play)
+const STRAW = ['#3a2a0c', '#6e5418', '#a8862e', '#d4b452', '#f2dc8a'];
+const HEATHER = ['#24101e', '#4a1e3a', '#743058', '#a04c7a', '#c87aa2'];
+const SAGE = ['#16241a', '#2c4430', '#4a6a48', '#6e9068', '#9cb890'];
+const WICKER = ['#3a220e', '#6a4420', '#9a6c34', '#c49a58'];
+const AUBURN = ['#2a0e06', '#5a2210', '#8a3c1c', '#b45e2e'];
+function mkHerbalist(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm low behind, its hand on the basket's handle
+  PF.capsule(p, 8.4, 12.2 + b, 6.6 - flow * 0.2, 15.6 + b, 1.2, 1.1, HEATHER.slice(1, 4));
+  PF.ellipse(p, 6.4 - flow * 0.2, 16 + b, 1, 1, R.skin);
+  // the wicker basket on her far hip: woven rows, a heap of green herbs and red berries in it, the handle arching over
+  PF.line(p, 4 - flow * 0.2, 16.4 + b, 6.4 - flow * 0.2, 14.6 + b, WICKER[2]); PF.line(p, 6.4 - flow * 0.2, 14.6 + b, 8.6 - flow * 0.2, 16.4 + b, WICKER[2]);
+  PF.poly(p, [[3.2, 16.6 + b], [9.6, 16.6 + b], [8.8, 20.4 + b], [4, 20.4 + b]].map(([x, y]) => [x - flow * 0.2, y]), WICKER, { vShade: 0.5, bias: 0.4 });
+  for (let x = 4; x <= 8; x += 2) { PF.px(p, x - flow * 0.2, 18 + b, WICKER[1]); PF.px(p, x + 1 - flow * 0.2, 19.2 + b, WICKER[1]); }   // the weave
+  for (const [x, y, c] of [[4, 16, R.leaf[2]], [5, 15.4, R.leaf[3]], [7, 15.6, R.leaf[2]], [8, 16, R.leaf[3]], [6, 16, R.red[2]], [7.2, 16.4, R.red[3]], [4.8, 16.6, R.red[3]]]) PF.px(p, x - flow * 0.2, y + b, c);
+  // legs in dark stockings, low shoes, peeping out under the hem
+  PF.capsule(p, 9.6, 20 + b, 9.6 - sw, 23.4, 1.1, 1, R.peat);
+  PF.capsule(p, 11.8, 20 + b, 11.8 + sw, 23.4, 1.2, 1.1, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.4, 1.8, 1.1, R.leather);
+  PF.ellipse(p, 12.2 + sw, 24.2 - (walk && sw > 1 ? 0.6 : 0), 1.9, 1.2, R.leather);
+  // the long sage dress, swaying as she walks, a darker hem
+  PF.poly(p, [[8.2, 11 + b], [13.6, 11 + b], [14.6, 16 + b], [15.6 + flow * 0.5, 22 + b], [6.6 - flow * 0.5, 22 + b], [7.4, 16 + b]], SAGE, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 6.8 - flow * 0.5, 22 + b, 15.4 + flow * 0.5, 22 + b, SAGE[1]);
+  for (let x = 8; x <= 14; x += 3) PF.px(p, x + (x < 11 ? -flow * 0.4 : flow * 0.4), 20.6 + b, SAGE[4]);   // little white flowers stitched on the hem
+  // the heather shawl over her shoulders, its two ends knotted at her breast, a fringe below
+  PF.poly(p, [[7.6, 10.4 + b], [14.2, 10.4 + b], [14.6, 13.4 + b], [11.6, 15.6 + b], [8, 14.2 + b]], HEATHER, { bias: 0.4 });
+  PF.px(p, 12, 13.6 + b, HEATHER[4]); PF.px(p, 11.4, 14.4 + b, HEATHER[3]);   // the knot
+  for (const x of [8.4, 9.6, 10.8]) PF.px(p, x, 14.8 + b + (x === 9.6 ? 0.6 : 0), HEATHER[1]);   // the fringe
+  // the near arm forward; a vine winds round the forearm, leaves on it, its tip curling up past her fingers
+  const ax = walk ? -sw * 0.3 : 0, hx = 16 + ax, hy = 14 + b;
+  PF.capsule(p, 13.4, 12 + b, hx - 0.6, hy, 1.3, 1.1, HEATHER.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin);
+  const curl = walk ? Math.sin(f / 4 * Math.PI * 2) * 0.5 : (f === 5 ? 0.4 : 0);
+  for (const [x, y, c] of [[13.6, 12.6, R.leaf[1]], [14.4, 13.6, R.leaf[2]], [15.2, 12.8, R.leaf[1]], [16, 13, R.leaf[2]]]) PF.px(p, x + ax * 0.6, y + b, c);   // round the arm
+  for (const [x, y, c] of [[17, 13, R.leaf[2]], [17.8, 12, R.leaf[3]], [18.2, 10.8, R.leaf[2]], [17.8, 9.8, R.leaf[3]], [17, 9.6, R.leaf[2]]]) PF.px(p, x + ax + curl, y + b, c);   // the tip curling up
+  PF.px(p, 19 + ax + curl, 11.6 + b, R.green[3]); PF.px(p, 16.6 + ax + curl, 9 + b, R.bone[3]);   // a leaf and a thorn
+  // head: a kind face, rosy cheek, an auburn braid over the near shoulder
+  PF.ellipse(p, 12.2, 7.9 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2, 7.6 + b, ink); PF.px(p, 14.6, 8.4 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]); PF.px(p, 12.6, 8.8 + b, '#e08a7a');
+  PF.capsule(p, 10.2, 7 + b, 10.6, 11.6 + b, 1, 0.8, AUBURN);   // hair at the nape and the braid
+  PF.px(p, 10.6, 12.4 + b, R.green[2]);   // a green tie at its end
+  // the wide straw hat: a flat crown, a broad brim tilted a little, a plum band with a sprig of flowers
+  PF.ellipse(p, 11.6, 3.6 + b, 3.6, 2.6, STRAW, { bias: 0.4 });
+  PF.capsule(p, 5.4, 5.6 + b, 17.8, 5.2 + b, 1.1, 1.1, STRAW.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 8.4, 4.6 + b, 14.8, 4.4 + b, HEATHER[2]);   // the band
+  for (const x of [6.4, 9, 13.4, 16.4]) PF.px(p, x, 5 + b, STRAW[4]);   // light on the weave of the brim
+  PF.px(p, 8.6, 3.6 + b, '#fff2b0'); PF.px(p, 9.2, 3 + b, R.red[3]); PF.px(p, 8, 4 + b, R.leaf[3]);   // the sprig
   return PF.outline(p);
 }
 
@@ -5987,6 +6046,7 @@ const SPRITES = {
   miller: { n: 6, make: mkMiller },
   ferry:  { n: 6, make: mkFerry },
   nomad:  { n: 6, make: mkNomad },
+  herbalist: { n: 6, make: mkHerbalist },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -6269,7 +6329,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'] };
+const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+  herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };
@@ -9196,7 +9257,8 @@ function vineAct(s, w, ws, dt) {
   const hx = h.x + h.facing * VINE.hand[0], hy = h.y + VINE.hand[1];
   if (!w.vines) w.vines = [];
   while (w.vines.length < ws.count) w.vines.push({ id: 0, k: 0, tick: 0, sips: 0, rest: w.vines.length * 0.15, fall: 0, x: hx, y: hy });
-  w.cup = Math.min(ws.cap, (w.cup ?? ws.cap) + ws.cap * dt);
+  const cap = ws.cap * (1 + st.vineSip), jump = ws.jump || st.vineJump;   // Травница: drinks more, leaps on
+  w.cup = Math.min(cap, (w.cup ?? cap) + cap * dt);
   const held = new Set();
   for (const v of w.vines) if (v.id) held.add(v.id);
   let sips = 0, heal = 0;
@@ -9208,7 +9270,7 @@ function vineAct(s, w, ws, dt) {
       held.delete(v.id);
       if (e) { v.x = e.x; v.y = e.y; }
       v.id = 0; v.fall = VINE.fall; v.fk = v.k; v.sips = 0; v.k = 0;
-      v.rest = fell && ws.jump ? 0 : ws.rest;
+      v.rest = fell && jump ? 0 : ws.rest;
       if (!fell) s.events.push('vinesnap');
       e = null;
     }
@@ -9216,7 +9278,7 @@ function vineAct(s, w, ws, dt) {
       if ((v.rest -= dt) > 0) continue;
       e = vinePick(s, hx, hy, R, held);
       if (!e) { v.rest = 0.2; continue; }
-      v.id = e.id; v.k = v.fall > 0 && ws.jump ? 0.5 : 0; v.tick = VINE.first; v.sips = 0; v.at = s.t;
+      v.id = e.id; v.k = v.fall > 0 && jump ? 0.5 : 0; v.tick = VINE.first; v.sips = 0; v.at = s.t;
       held.add(e.id); s.vineLatches++;
       s.events.push('vinelatch');
     }
@@ -9227,7 +9289,7 @@ function vineAct(s, w, ws, dt) {
     v.tick += ws.tick * st.cd;
     const ramp = ws.ramp ? Math.min(ws.rampMax, 1 + ws.ramp * v.sips) : 1;
     v.sips++; v.sipT = s.t; sips++;
-    const gain = h.hp > 0 ? Math.max(0, Math.min(ws.sip, w.cup, h.maxHp - h.hp)) : 0;   // a fallen hero drinks nothing back (it held off his death)
+    const gain = h.hp > 0 ? Math.max(0, Math.min(ws.sip * (1 + st.vineSip), w.cup, h.maxHp - h.hp)) : 0;   // a fallen hero drinks nothing back (it held off his death)
     if (gain > 0) { h.hp += gain; w.cup -= gain; heal += gain; }
     s.softHit = true; damageEnemy(s, e, ws.dmg * ramp, 0, 0, 0); s.softHit = false;   // a sip: a scorch, its number adds up over the foe
   }
@@ -17925,6 +17987,8 @@ function heroStats() {
     ...(st.wellSlow ? [['iAbyss', 'Вязнут', String(st.wellSlow).replace('.', ',') + ' с', st.wellSlow]] : []),
     ...(st.flailRun ? [['iFlail', 'Разгон кистеня', '×' + (1 + st.flailRun), st.flailRun]] : []),
     ...(st.flailLen ? [['iChainWrath', 'Цепь', '+' + st.flailLen, st.flailLen]] : []),
+    ...(st.vineSip ? [['iVine', 'Глоток лозы', '+' + Math.round(st.vineSip * 100) + '%', st.vineSip]] : []),
+    ...(st.vineJump ? [['iGorge', 'Перескок лозы', 'да', st.vineJump]] : []),
     ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
     ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
