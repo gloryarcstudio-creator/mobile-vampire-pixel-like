@@ -728,7 +728,13 @@ const CONFIG = {
           // Перламутровая раковина: a foe's shot that would wound the hero glances off with chance + chancePer × level
           // and flies straight back at `speed` at the foe nearest (within `seek`) to where it was shot from, or back the way it
           // came: dmg + dmgPer × level (× might)
-          shell: { chance: 0.1, chancePer: 0.1, dmg: 14, dmgPer: 6, speed: 220, seek: 40 } },
+          shell: { chance: 0.1, chancePer: 0.1, dmg: 14, dmgPer: 6, speed: 220, seek: 40 },
+          // Медвежья лапа: every blow throws foes back kb × level harder; a foe flying faster than `min` that crashes into
+          // another (ahead of it, touching) knocks it over: share + sharePer × level of the blow that threw it (at least
+          // dmg + dmgPer × level; × might), times its speed over `ref` (at most `cap`), and sends it on at `pass` of that
+          // speed (elites less), so a pack goes over like skittles. The flyer keeps `keep` of its speed; one foe is knocked
+          // again only after `cool` s
+          paw: { kb: 0.2, min: 40, dmg: 6, dmgPer: 3, share: 0.8, sharePer: 0.1, ref: 100, cap: 1.5, pass: 0.6, keep: 0.35, cool: 0.3 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1402,10 +1408,11 @@ const PASSIVES = {
   // Перламутровая раковина: a foe's shot (arrows, hexes, quills, fire; not a thrown clump, a ring or a snowball) that would
   // wound the hero glances off it now and then and flies back at the foes (CONFIG.hero.shell, hazardSystem → shellTurn)
   shell:   { name: 'Перламутровая раковина', icon: 'iShell', max: 5, stat: 'shell', per: 1, text: 'Выстрел врага, который ранил бы тебя, иногда отскакивает и летит обратно в стрелка. +10% к шансу за уровень' },
+  paw:     { name: 'Медвежья лапа', icon: 'iPaw', max: 5, stat: 'shove', per: 1, text: 'Удары отбрасывают врагов на 20% сильнее, а отброшенный враг сшибает тех, в кого врежется' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0 };
+const BASE_STATS = { might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -4188,6 +4195,7 @@ function medal(p, metal, ribbon, laurel) {
   if (laurel) for (const [x, y] of [[2, 11], [2, 13], [3, 14], [14, 11], [14, 13], [13, 14]]) PF.px(p, x, y, R.leaf ? R.leaf[2] : '#6abe30');
 }
 
+const PAW_PAD = ['#160a0e', '#2e1820', '#4a2a34'], BEAR_FUR = ['#24130c', '#5a331c', '#8a5530', '#b47a46', '#d9a468'];   // Медвежья лапа's pads and fur
 const ICON_MAKERS = {
   iSpirit: p => { PF.poly(p, [[2.5, 7], [3.5, 0.5], [7, 4.5]], SPIRIT.slice(0, 4)); PF.poly(p, [[9, 4.5], [12.5, 0.5], [13.5, 7]], SPIRIT.slice(0, 4));
     PF.ellipse(p, 8, 8, 6, 5, SPIRIT.slice(0, 4), { bias: 0.45 }); PF.poly(p, [[4.5, 9], [11.5, 9], [9.5, 15], [6.5, 15]], SPIRIT.slice(2), { flat: 0.5 });
@@ -4512,6 +4520,13 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iPaw: p => {   // Медвежья лапа: a shaggy brown paw held up: four toes with dark pads and pale claws, a big pad under them
+    for (const [x, y] of [[3.2, 6.2], [6.4, 4.4], [9.8, 4.4], [13, 6.2]]) PF.ellipse(p, x, y, 2.3, 2.3, BEAR_FUR, { bias: 0.45 });
+    PF.ellipse(p, 8.1, 10.6, 6.6, 4.9, BEAR_FUR, { bias: 0.45 });
+    for (const [x, y] of [[1.5, 10], [14.8, 10.5], [4, 14.8], [12, 14.8]]) PF.px(p, x, y, BEAR_FUR[1]);
+    PF.ellipse(p, 8.1, 11.2, 3.5, 2.5, PAW_PAD, { rim: false, bias: 0.3 });
+    for (const [x, y] of [[3.2, 6.6], [6.4, 4.8], [9.8, 4.8], [13, 6.6]]) PF.ellipse(p, x, y, 1.1, 1.1, PAW_PAD, { rim: false });
+    for (const [x, y, dx] of [[2.5, 3.2, -1], [6, 1.4, 0], [10, 1.4, 0], [13.6, 3.2, 1]]) { PF.px(p, x, y, R.bone[3]); PF.px(p, x + dx * 0.5, y - 1, R.bone[4]); } },
   iForge: p => {   // Кузня: a hammer comes down on a glowing bar laid across an anvil, sparks flying off it
     PF.poly(p, [[0.5, 7.5], [14.5, 7.5], [14.5, 10], [11, 10.5], [10.5, 12.5], [12.5, 13], [13.5, 15.5], [2.5, 15.5], [3.5, 13], [5.5, 12.5], [5, 10.5], [3, 10], [0.5, 8.5]], R.stone, { bias: 0.35 });
     PF.line(p, 1, 8, 14, 8, R.stone[4]); PF.line(p, 3, 15, 13, 15, R.stone[0]);
@@ -6939,7 +6954,8 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0,        // Медальон возмездия: the rings its wounds struck back with, and what they dealt
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0,   // …Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+           // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
@@ -7847,6 +7863,10 @@ function enemySystem(s, dt) {
     }
     e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
     e.kbx *= 0.86; e.kby *= 0.86;
+    if (s.stats.shove > 0 && !e.boss && !e.dead && e.kbx * e.kbx + e.kby * e.kby > CONFIG.hero.paw.min * CONFIG.hero.paw.min) {   // Медвежья лапа
+      if (Math.floor(s.t * 24) !== Math.floor((s.t - dt) * 24)) addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.7, r: 2.5, t: 0, life: 0.4 });   // dust kicked up where it flies
+      pawBowl(s, e);
+    }
     if (e.flash > 0) e.flash -= dt;
     if (e.orbitCd > 0) e.orbitCd -= dt;
     if (e.stepCd > 0) e.stepCd -= dt;
@@ -9646,7 +9666,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
   if (e.prop) { breakProp(s, e); return; }
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
-  const crit = s.rng() < CONFIG.critChance + s.stats.crit;
+  const crit = s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
@@ -9668,7 +9688,10 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   e.hp -= dmg;
   if (s.gas.length) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
-  if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
+  if (kb && !e.boss) {
+    const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1) * (1 + CONFIG.hero.paw.kb * s.stats.shove);   // Медвежья лапа throws harder
+    e.kbx += nx * k; e.kby += ny * k; e.kbSrc = s.dmgSrc; e.kbHit = raw; e.bowl = 0;   // whose blow sent it flying, and how hard: what it knocks over counts for that weapon
+  }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
   const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
   if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
@@ -9679,6 +9702,31 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     e.state = 'curl'; e.stateT = ENEMIES[e.type].quills.tell; e.quillCd = ENEMIES[e.type].quills.every;
     s.events.push('bristle');
   }
+}
+
+// Медвежья лапа: a foe sent flying crashes into the first one ahead of it that it touches and knocks it over: a blow of its
+// own (for the weapon that threw the flyer, so it shows in the damage list there), and the struck one flies on along the
+// same line at `pass` of the speed, so a pack goes over like skittles. The flyer is checked into a stop (`keep`)
+function pawBowl(s, e) {
+  const P = CONFIG.hero.paw, sp = Math.hypot(e.kbx, e.kby), nx = e.kbx / sp, ny = e.kby / sp, src = s.dmgSrc, soft = s.softHit;
+  forEnemiesNear(s, e.x, e.y, e.r, o => {
+    if (o === e || o.prop || o.sleep || o.boss || o.blink || o.riseT > 0 || o.bumpT > s.t) return;
+    const dx = o.x - e.x, dy = o.y - e.y;
+    if (dx * nx + dy * ny <= 0) return;   // only what it flies into, not what it leaves behind
+    o.bumpT = s.t + P.cool;
+    const d = Math.hypot(dx, dy) || 1, hp0 = o.hp + (o.ward || 0), at = sp * P.pass * (o.elite ? 0.3 : 1), lv = s.stats.shove;
+    const hit = Math.max(P.dmg + P.dmgPer * lv, (e.kbHit || 0) * (P.share + P.sharePer * lv)) * Math.min(P.cap, sp / P.ref);   // a share of the blow that threw it
+    s.dmgSrc = e.kbSrc || null; s.softHit = false;
+    damageEnemy(s, o, hit, 0, 0, 0);
+    o.kbx += nx * at; o.kby += ny * at; o.kbSrc = e.kbSrc; o.kbHit = hit; o.bowl = (e.bowl || 0) + 1;
+    e.kbx *= P.keep; e.kby *= P.keep;
+    s.bumps++; s.bumpDmg += Math.max(0, hp0 - Math.max(0, o.hp + (o.ward || 0)));
+    if (o.bowl > s.bowlBest) s.bowlBest = o.bowl;
+    addFx(s, { type: 'bump', x: e.x + dx / d * e.r, y: e.y + dy / d * e.r, nx, ny, n: o.bowl, t: 0, life: 0.45 });
+    s.events.push(o.bowl > 2 ? 'bumpbig' : 'bump');
+    return false;   // one at a time: slowed by the crash, it may knock the next over a step later
+  });
+  s.dmgSrc = src; s.softHit = soft;
 }
 
 // The holy flame and burns tick every foe in the ring twice a second; a fresh number for each tick piled a cloud of
@@ -11886,7 +11934,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -15307,6 +15355,18 @@ function createRenderer(canvas) {
       const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = a.state === 'slam' ? 0 : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : undefined;
+      if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
+        const kv = Math.hypot(a.kbx, a.kby), P = CONFIG.hero.paw;
+        if (kv > P.min) {
+          const ux = a.kbx / kv, uy = a.kby / kv, cx = sx + jit - ux * sz.w * 0.35, cy = py - uy * sz.h * 0.2, len = Math.min(22, 6 + kv * 0.06);
+          l.fillStyle = '#efe6d2';
+          for (const [o, f] of [[-0.28, 0.7], [0, 1], [0.28, 0.8]]) for (let i = 0; i < len * f; i++) {
+            l.globalAlpha = Math.min(0.9, (kv - P.min) / 90 + 0.45) * (1 - i / (len * f));
+            l.fillRect(Math.round(cx - ux * i - uy * o * sz.h), Math.round(cy - uy * i + ux * o * sz.h), 1, 1);
+          }
+          l.globalAlpha = 1;
+        }
+      }
       spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
@@ -16254,6 +16314,24 @@ function createRenderer(canvas) {
             l.fillRect(Math.round(px + cx * d - cy * k), Math.round(py + cy * d + cx * k), 1, 1);
           }
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'bump') {   // Медвежья лапа: one foe crashes into another: a white star at the point of the crash,
+        // a puff of dust thrown out sideways and, down a long run of skittles, a gold ring growing with the count
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), arm = 3 + Math.round(5 * Math.sqrt(k)), px = -f.ny, py = f.nx;
+        l.globalAlpha = 1 - k; l.fillStyle = '#ffffff';
+        l.fillRect(cx - arm, cy, arm * 2 + 1, 1); l.fillRect(cx, cy - arm, 1, arm * 2 + 1);
+        l.fillStyle = '#ffe08a';
+        for (let i = 0; i < 4; i++) {   // and four short rays between its arms
+          const ra = (i + 0.5) * Math.PI / 2, r0 = 2 + Math.round(3 * Math.sqrt(k));
+          for (let j = 0; j < 2; j++) l.fillRect(Math.round(cx + Math.cos(ra) * (r0 + j)), Math.round(cy + Math.sin(ra) * (r0 + j)), 1, 1);
+        }
+        if (k < 0.4) { l.fillStyle = '#fff6d0'; l.fillRect(cx - 1, cy - 1, 3, 3); }
+        for (let i = 0; i < 6; i++) {   // dust flung out either side of the line of flight
+          const sd = i % 2 ? 1 : -1, q = 3 + (i >> 1) * 3 + 10 * Math.sqrt(k), fw = ((i >> 1) - 1) * 2;
+          l.fillStyle = i < 2 ? '#e8dcc0' : '#bfae8c'; l.globalAlpha = (1 - k) * 0.85;
+          l.fillRect(Math.round(cx + px * sd * q + f.nx * fw), Math.round(cy + py * sd * q * 0.7 + f.ny * fw - 4 * k), 2, 1);
+        }
+        if (f.n > 1) { l.globalAlpha = (1 - k) * 0.8; l.strokeStyle = f.n > 2 ? '#ffd54a' : '#f0e6d0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, 4 + 10 * k + f.n, (4 + 10 * k + f.n) * 0.6, 0, 0, Math.PI * 2); l.stroke(); }
         l.globalAlpha = 1;
       } else if (f.type === 'discglint') {   // Зеркальный диск glances off an edge of the view: a four-pointed star flashes there,
         // its long arms along the edge it struck, and a couple of sparks fly off it
@@ -17684,6 +17762,9 @@ function createAudio() {
     poiseup: [200, () => { const f = 880 * Math.pow(2, Math.min(9, poiseN++) * 2 / 12); tone(f, f * 1.01, 0.12, 'sine', 0.012); tone(f * 2, f * 2.02, 0.06, 'triangle', 0.004, 0.01); }],
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
+    // Медвежья лапа: a foe thrown into another, a dull thump and a knock; down a long run of skittles a wooden clatter on top
+    bump:    [70, () => { tone(150, 70, 0.07, 'sine', 0.03); tone(420, 300, 0.04, 'square', 0.004); }],
+    bumpbig: [120, () => { tone(150, 60, 0.09, 'sine', 0.035); [700, 900, 620].forEach((f, i) => tone(f, f * 0.8, 0.05, 'triangle', 0.007, i * 0.045)); }],
     // Кузня: as a run opens the forged weapon rings under the hammer, a bright anvil clang and a spit of sparks a blow
     forge:  [500, () => anvil(0.3)],
     forge2: [500, () => { anvil(0.3); anvil(0.66, 1.12); }],
@@ -19827,6 +19908,7 @@ const CARD_STAT = {
   grace: ['Передышка', st => (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с'],   // Медный колокольчик: unhurtable after a wound
   revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
   shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
+  shove: ['Толчок', st => statPct(CONFIG.hero.paw.kb * st.shove), 'swap'],   // Медвежья лапа: how much harder blows throw foes
   mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
 };
 function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.round((S.chance + S.chancePer * st.shell) * 100) + '%' : '0'; }
@@ -19894,6 +19976,7 @@ function heroStats() {
     ...(st.grace ? [['iBell', 'Передышка', (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с', st.grace]] : []),
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
+    ...(st.shove ? [['iPaw', 'Толчок', '+' + Math.round(CONFIG.hero.paw.kb * st.shove * 100) + '%', st.shove]] : []),
     ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),
     ...(st.forge ? [['iForge', 'Кузня', `+${st.forge} ур.`, st.forge]] : []),
     ...(st.feather ? [['iFeather', 'Рывок рассекает', String(Math.round(CONFIG.dash.feather.cut * st.feather * st.might)), st.feather]] : []),

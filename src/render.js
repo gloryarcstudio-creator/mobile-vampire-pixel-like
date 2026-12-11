@@ -3122,6 +3122,18 @@ function createRenderer(canvas) {
       const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = a.state === 'slam' ? 0 : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : undefined;
+      if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
+        const kv = Math.hypot(a.kbx, a.kby), P = CONFIG.hero.paw;
+        if (kv > P.min) {
+          const ux = a.kbx / kv, uy = a.kby / kv, cx = sx + jit - ux * sz.w * 0.35, cy = py - uy * sz.h * 0.2, len = Math.min(22, 6 + kv * 0.06);
+          l.fillStyle = '#efe6d2';
+          for (const [o, f] of [[-0.28, 0.7], [0, 1], [0.28, 0.8]]) for (let i = 0; i < len * f; i++) {
+            l.globalAlpha = Math.min(0.9, (kv - P.min) / 90 + 0.45) * (1 - i / (len * f));
+            l.fillRect(Math.round(cx - ux * i - uy * o * sz.h), Math.round(cy - uy * i + ux * o * sz.h), 1, 1);
+          }
+          l.globalAlpha = 1;
+        }
+      }
       spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
@@ -4069,6 +4081,24 @@ function createRenderer(canvas) {
             l.fillRect(Math.round(px + cx * d - cy * k), Math.round(py + cy * d + cx * k), 1, 1);
           }
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'bump') {   // Медвежья лапа: one foe crashes into another: a white star at the point of the crash,
+        // a puff of dust thrown out sideways and, down a long run of skittles, a gold ring growing with the count
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), arm = 3 + Math.round(5 * Math.sqrt(k)), px = -f.ny, py = f.nx;
+        l.globalAlpha = 1 - k; l.fillStyle = '#ffffff';
+        l.fillRect(cx - arm, cy, arm * 2 + 1, 1); l.fillRect(cx, cy - arm, 1, arm * 2 + 1);
+        l.fillStyle = '#ffe08a';
+        for (let i = 0; i < 4; i++) {   // and four short rays between its arms
+          const ra = (i + 0.5) * Math.PI / 2, r0 = 2 + Math.round(3 * Math.sqrt(k));
+          for (let j = 0; j < 2; j++) l.fillRect(Math.round(cx + Math.cos(ra) * (r0 + j)), Math.round(cy + Math.sin(ra) * (r0 + j)), 1, 1);
+        }
+        if (k < 0.4) { l.fillStyle = '#fff6d0'; l.fillRect(cx - 1, cy - 1, 3, 3); }
+        for (let i = 0; i < 6; i++) {   // dust flung out either side of the line of flight
+          const sd = i % 2 ? 1 : -1, q = 3 + (i >> 1) * 3 + 10 * Math.sqrt(k), fw = ((i >> 1) - 1) * 2;
+          l.fillStyle = i < 2 ? '#e8dcc0' : '#bfae8c'; l.globalAlpha = (1 - k) * 0.85;
+          l.fillRect(Math.round(cx + px * sd * q + f.nx * fw), Math.round(cy + py * sd * q * 0.7 + f.ny * fw - 4 * k), 2, 1);
+        }
+        if (f.n > 1) { l.globalAlpha = (1 - k) * 0.8; l.strokeStyle = f.n > 2 ? '#ffd54a' : '#f0e6d0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, 4 + 10 * k + f.n, (4 + 10 * k + f.n) * 0.6, 0, 0, Math.PI * 2); l.stroke(); }
         l.globalAlpha = 1;
       } else if (f.type === 'discglint') {   // Зеркальный диск glances off an edge of the view: a four-pointed star flashes there,
         // its long arms along the edge it struck, and a couple of sparks fly off it

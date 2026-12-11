@@ -60,7 +60,8 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0,        // Медальон возмездия: the rings its wounds struck back with, and what they dealt
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0,   // …Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+           // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
@@ -968,6 +969,10 @@ function enemySystem(s, dt) {
     }
     e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
     e.kbx *= 0.86; e.kby *= 0.86;
+    if (s.stats.shove > 0 && !e.boss && !e.dead && e.kbx * e.kbx + e.kby * e.kby > CONFIG.hero.paw.min * CONFIG.hero.paw.min) {   // Медвежья лапа
+      if (Math.floor(s.t * 24) !== Math.floor((s.t - dt) * 24)) addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.7, r: 2.5, t: 0, life: 0.4 });   // dust kicked up where it flies
+      pawBowl(s, e);
+    }
     if (e.flash > 0) e.flash -= dt;
     if (e.orbitCd > 0) e.orbitCd -= dt;
     if (e.stepCd > 0) e.stepCd -= dt;
@@ -2767,7 +2772,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
   if (e.prop) { breakProp(s, e); return; }
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
-  const crit = s.rng() < CONFIG.critChance + s.stats.crit;
+  const crit = s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
@@ -2789,7 +2794,10 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   e.hp -= dmg;
   if (s.gas.length) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
-  if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
+  if (kb && !e.boss) {
+    const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1) * (1 + CONFIG.hero.paw.kb * s.stats.shove);   // Медвежья лапа throws harder
+    e.kbx += nx * k; e.kby += ny * k; e.kbSrc = s.dmgSrc; e.kbHit = raw; e.bowl = 0;   // whose blow sent it flying, and how hard: what it knocks over counts for that weapon
+  }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
   const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
   if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
@@ -2800,6 +2808,31 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     e.state = 'curl'; e.stateT = ENEMIES[e.type].quills.tell; e.quillCd = ENEMIES[e.type].quills.every;
     s.events.push('bristle');
   }
+}
+
+// Медвежья лапа: a foe sent flying crashes into the first one ahead of it that it touches and knocks it over: a blow of its
+// own (for the weapon that threw the flyer, so it shows in the damage list there), and the struck one flies on along the
+// same line at `pass` of the speed, so a pack goes over like skittles. The flyer is checked into a stop (`keep`)
+function pawBowl(s, e) {
+  const P = CONFIG.hero.paw, sp = Math.hypot(e.kbx, e.kby), nx = e.kbx / sp, ny = e.kby / sp, src = s.dmgSrc, soft = s.softHit;
+  forEnemiesNear(s, e.x, e.y, e.r, o => {
+    if (o === e || o.prop || o.sleep || o.boss || o.blink || o.riseT > 0 || o.bumpT > s.t) return;
+    const dx = o.x - e.x, dy = o.y - e.y;
+    if (dx * nx + dy * ny <= 0) return;   // only what it flies into, not what it leaves behind
+    o.bumpT = s.t + P.cool;
+    const d = Math.hypot(dx, dy) || 1, hp0 = o.hp + (o.ward || 0), at = sp * P.pass * (o.elite ? 0.3 : 1), lv = s.stats.shove;
+    const hit = Math.max(P.dmg + P.dmgPer * lv, (e.kbHit || 0) * (P.share + P.sharePer * lv)) * Math.min(P.cap, sp / P.ref);   // a share of the blow that threw it
+    s.dmgSrc = e.kbSrc || null; s.softHit = false;
+    damageEnemy(s, o, hit, 0, 0, 0);
+    o.kbx += nx * at; o.kby += ny * at; o.kbSrc = e.kbSrc; o.kbHit = hit; o.bowl = (e.bowl || 0) + 1;
+    e.kbx *= P.keep; e.kby *= P.keep;
+    s.bumps++; s.bumpDmg += Math.max(0, hp0 - Math.max(0, o.hp + (o.ward || 0)));
+    if (o.bowl > s.bowlBest) s.bowlBest = o.bowl;
+    addFx(s, { type: 'bump', x: e.x + dx / d * e.r, y: e.y + dy / d * e.r, nx, ny, n: o.bowl, t: 0, life: 0.45 });
+    s.events.push(o.bowl > 2 ? 'bumpbig' : 'bump');
+    return false;   // one at a time: slowed by the crash, it may knock the next over a step later
+  });
+  s.dmgSrc = src; s.softHit = soft;
 }
 
 // The holy flame and burns tick every foe in the ring twice a second; a fresh number for each tick piled a cloud of
@@ -5007,7 +5040,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

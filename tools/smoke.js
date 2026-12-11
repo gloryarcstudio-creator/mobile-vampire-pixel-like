@@ -3317,6 +3317,30 @@ const META = {
     shellT.glance.lost === 0 && shellT.glance.turned === 1 && shellT.glance.ev && shellT.glance.pearl && shellT.glance.pearl.vx > 150 && shellT.glance.pearl.dmg === 44
       && shellT.glance.foe === 44 && shellT.glance.text === '60%' && shellT.miss.lost === 9 && shellT.miss.turned === 0 && shellT.miss.foe === 0
       && shellT.plain.lost === 9 && shellT.plain.turned === 0 && shellT.plain.text === '0' && shellT.offered && shellT.pic === 16, JSON.stringify(shellT));
+  // Медвежья лапа: blows throw foes 20% harder a level; a thrown foe crashes into the one ahead and knocks it on, and that
+  // one the next, like skittles; what they deal counts for the weapon that threw the first. Without the paw nobody bowls
+  const pawT = await game(() => {
+    const S = window.__sr;
+    const run = lv => {
+      const g = createGame(6, { map: 'forest', god: true }), h = g.hero, ev = [];
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9; g.nextElite = 1e9; g.nextSwarm = 1e9; g.herdT = 1e9; g.fairyT = 1e9; g.weapons.length = 0;
+      for (let i = 1; i <= lv; i++) S.applyUpgrade(g, { kind: 'passive', id: 'paw', level: i });
+      g.rng = () => 0.5;   // no double blows, no spread in the numbers
+      const [A, B, C] = [30, 43, 56].map(x => { const e = S.spawnEnemy(g, 'skeleton', h.x + x, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 500; return e; });
+      g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      g.dmgSrc = 'bolt'; S.damageEnemy(g, A, 10, 1, 0, 100); g.dmgSrc = null; const kb = Math.round(A.kbx);
+      let fx = false;
+      for (let i = 0; i < 40; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) if (/^bump/.test(v)) ev.push(v); if (g.fx.some(f => f.type === 'bump')) fx = true; }
+      return { kb, hit: [A, B, C].map(e => 500 - e.hp).join(), bumps: g.bumps, dmg: Math.round(g.bumpDmg), best: g.bowlBest, bolt: g.dmgBy.bolt, ev: ev.join(), fx, kbB: Math.round(B.x - h.x) };
+    };
+    const offered = (() => { const g = createGame(6, { map: 'forest' }); return S.getUpgradeChoices(g, 99).some(c => c.id === 'paw'); })();
+    return { plain: run(0), one: run(1), five: run(5), offered, pic: S.renderer.sprite('iPaw', 0).width };
+  });
+  check('Медвежья лапа: удар отбрасывает сильнее, отброшенный враг сшибает соседей цепочкой, урон за оружием; без лапы никого не сшибает',
+    pawT.plain.kb === 100 && pawT.plain.hit === '10,0,0' && pawT.plain.bumps === 0 && pawT.plain.ev === '' && !pawT.plain.fx
+      && pawT.one.kb === 120 && pawT.one.bumps === 1 && /^10,[1-9]\d*,0$/.test(pawT.one.hit) && pawT.one.ev === 'bump' && pawT.one.fx
+      && pawT.five.kb === 200 && pawT.five.bumps === 2 && pawT.five.best === 2 && /^10,[1-9]\d+,[1-9]\d*$/.test(pawT.five.hit) && pawT.five.bolt === 10 + pawT.five.dmg
+      && pawT.five.kbB > pawT.plain.kbB && pawT.offered && pawT.pic === 16, JSON.stringify(pawT));
   // Ледяной щитоносец (pass): shots flying into his face shatter on his slab (no damage) six times, then it bursts and
   // he runs half as fast again; a shot from the side and the holy flame round the hero get through at once (own state)
   const shieldT = await game(() => {

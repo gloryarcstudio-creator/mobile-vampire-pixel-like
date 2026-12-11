@@ -1980,6 +1980,7 @@ function medal(p, metal, ribbon, laurel) {
   if (laurel) for (const [x, y] of [[2, 11], [2, 13], [3, 14], [14, 11], [14, 13], [13, 14]]) PF.px(p, x, y, R.leaf ? R.leaf[2] : '#6abe30');
 }
 
+const PAW_PAD = ['#160a0e', '#2e1820', '#4a2a34'], BEAR_FUR = ['#24130c', '#5a331c', '#8a5530', '#b47a46', '#d9a468'];   // Медвежья лапа's pads and fur
 const ICON_MAKERS = {
   iSpirit: p => { PF.poly(p, [[2.5, 7], [3.5, 0.5], [7, 4.5]], SPIRIT.slice(0, 4)); PF.poly(p, [[9, 4.5], [12.5, 0.5], [13.5, 7]], SPIRIT.slice(0, 4));
     PF.ellipse(p, 8, 8, 6, 5, SPIRIT.slice(0, 4), { bias: 0.45 }); PF.poly(p, [[4.5, 9], [11.5, 9], [9.5, 15], [6.5, 15]], SPIRIT.slice(2), { flat: 0.5 });
@@ -2304,6 +2305,13 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iPaw: p => {   // Медвежья лапа: a shaggy brown paw held up: four toes with dark pads and pale claws, a big pad under them
+    for (const [x, y] of [[3.2, 6.2], [6.4, 4.4], [9.8, 4.4], [13, 6.2]]) PF.ellipse(p, x, y, 2.3, 2.3, BEAR_FUR, { bias: 0.45 });
+    PF.ellipse(p, 8.1, 10.6, 6.6, 4.9, BEAR_FUR, { bias: 0.45 });
+    for (const [x, y] of [[1.5, 10], [14.8, 10.5], [4, 14.8], [12, 14.8]]) PF.px(p, x, y, BEAR_FUR[1]);
+    PF.ellipse(p, 8.1, 11.2, 3.5, 2.5, PAW_PAD, { rim: false, bias: 0.3 });
+    for (const [x, y] of [[3.2, 6.6], [6.4, 4.8], [9.8, 4.8], [13, 6.6]]) PF.ellipse(p, x, y, 1.1, 1.1, PAW_PAD, { rim: false });
+    for (const [x, y, dx] of [[2.5, 3.2, -1], [6, 1.4, 0], [10, 1.4, 0], [13.6, 3.2, 1]]) { PF.px(p, x, y, R.bone[3]); PF.px(p, x + dx * 0.5, y - 1, R.bone[4]); } },
   iForge: p => {   // Кузня: a hammer comes down on a glowing bar laid across an anvil, sparks flying off it
     PF.poly(p, [[0.5, 7.5], [14.5, 7.5], [14.5, 10], [11, 10.5], [10.5, 12.5], [12.5, 13], [13.5, 15.5], [2.5, 15.5], [3.5, 13], [5.5, 12.5], [5, 10.5], [3, 10], [0.5, 8.5]], R.stone, { bias: 0.35 });
     PF.line(p, 1, 8, 14, 8, R.stone[4]); PF.line(p, 3, 15, 13, 15, R.stone[0]);
