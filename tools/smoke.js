@@ -129,11 +129,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, cavein: 1, gas: 1, funnel: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 21' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 22' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -200,7 +200,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 13,Дары элиты · 1 из 8' && evCodex.cards === 13 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 14,Дары элиты · 1 из 8' && evCodex.cards === 14 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -3328,6 +3328,45 @@ const META = {
       && watchT.held.end === 'held' && watchT.held.held === 1 && watchT.held.ev && watchT.held.burnt >= 60 && watchT.held.burnt <= 64 && watchT.held.pushed > 10 && watchT.held.kept && watchT.held.chest && watchT.held.gone
       && watchT.out.end === 'out' && watchT.out.lost === 1 && watchT.out.ev && watchT.out.at > 3.9 && watchT.out.at < 4.4 && !watchT.out.chest
       && watchT.finale === null && watchT.forest === 1e9 && watchT.ach && watchT.pics[0] > 20 && watchT.pics[1] > 10, JSON.stringify(watchT));
+  // Песчаная ладья (Поющие пески): from 3:30 the wind beaches a sand yacht 55–75 from the hero; walking onto it he is aboard
+  // and it sets off the way he walked, fills its sail over half a second (about 95 in the first second), then turns toward
+  // the stick (2.6 rad a second) and the dash waits; its bow rams a foe ahead for 30 (+6 a minute, ±10% like any blow) and throws it aside, a foe
+  // off its course is left be; after 12 s the sail tears and he walks again; left alone 25 s the wind takes it; none in the
+  // finale or the forest
+  const sailT = await game(() => {
+    const S = window.__sr, foot = S.CONFIG.bog.foot;
+    const mk = map => { const g = createGame(5, { map }); g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.funnelT = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; return g; };
+    const step = (g, n, mv, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, mv || { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const g = mk('dunes'), h = g.hero, ev = [], first = g.sailT;
+    g.sailT = g.t; step(g, 1, null, ev); const b = g.sail, dist = Math.round(Math.hypot(b.x - h.x, b.y - h.y - foot));
+    h.x = b.x - 30; h.y = b.y - foot; step(g, 30, { x: 1, y: 0 }, ev);   // walks onto it from the left
+    const board = { ride: b.ride, rides: g.sailRides, a: +b.a.toFixed(2), ev: ev.includes('sailboard') };
+    const x0 = h.x; b.rt = 0; step(g, 60, { x: 1, y: 0 }); const run1 = Math.round(h.x - x0);
+    const y0 = h.y; step(g, 30, { x: 0, y: -1 }); const turn = { a: +b.a.toFixed(2), up: Math.round(y0 - h.y) };
+    g.dashCd = 0; step(g, 1, { x: 0, y: -1, dash: true }); const dash = h.dashT > 0;
+    b.a = 0; const e = S.spawnEnemy(g, 'skeleton', h.x + 30, h.y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4;
+    const off = S.spawnEnemy(g, 'skeleton', h.x + 30, h.y + 60); off.speed = 0; off.dmg = 0; off.hp = off.maxHp = 1e4;
+    let ram = null;
+    for (let i = 0; i < 40 && !ram; i++) { step(g, 1, { x: 0, y: 0 }, ev); if (e.hp < 1e4) ram = { dmg: Math.round(1e4 - e.hp), kb: Math.round(e.kbx) > 0 && Math.round(e.kby) > 0, rams: g.sailRams }; }
+    step(g, 30, { x: 0, y: 0 }, ev); ram.once = Math.round(1e4 - e.hp) === ram.dmg; ram.off = off.hp === 1e4;
+    for (let i = 0; i < 60 * 12 && !b.end; i++) step(g, 1, { x: 0, y: 0 }, ev);
+    const wreck = { end: b.end, rt: +b.rt.toFixed(1), ev: ev.includes('sailend'), best: g.sailBest };
+    const x1 = h.x; step(g, 30, { x: -1, y: 0 }); wreck.walk = Math.round(x1 - h.x);
+    step(g, 60); wreck.gone = g.sail === null;
+    const g2 = mk('dunes'), ev2 = []; g2.sailT = g2.t; step(g2, 1, null, ev2); g2.hero.x -= 200;
+    step(g2, 60 * 25 + 5, null, ev2); const left = { end: g2.sail && g2.sail.end, gone: g2.sailGone, ev: ev2.includes('sailgone'), rides: g2.sailRides };
+    const g3 = mk('dunes'); g3.finale = true; g3.sailT = g3.t; step(g3, 2);
+    const ga = createGame(1, { map: 'dunes' }); ga.sailBest = 30;
+    return { first, dist, up: ev.includes('sailup'), board, run1, turn, dash, ram, wreck, left, finale: g3.sail, forest: mk('forest').sailT,
+      ach: checkAchievements(ga, { ach: [], gold: 0 }).includes('sailRam'), pic: S.renderer.sprite('sailBoat', 1).width };
+  });
+  check('Песчаная ладья: ветер пригоняет её к герою; на борту мчит вдвое быстрее, рулит джойстиком, рывок ждёт; нос таранит врага впереди и отбрасывает, через 12 с рассыпается; брошенную уносит ветер',
+    sailT.first === 210 && sailT.dist >= 50 && sailT.dist <= 75 && sailT.up && sailT.board.ride && sailT.board.rides === 1 && sailT.board.a === 0 && sailT.board.ev
+      && sailT.run1 >= 85 && sailT.run1 <= 100 && sailT.turn.a === -1.3 && sailT.turn.up > 15 && !sailT.dash
+      && sailT.ram && sailT.ram.dmg >= 27 && sailT.ram.dmg <= 33 && sailT.ram.kb && sailT.ram.once && sailT.ram.off
+      && sailT.wreck.end === 'wreck' && sailT.wreck.rt === 12 && sailT.wreck.ev && sailT.wreck.best >= 1 && sailT.wreck.walk > 25 && sailT.wreck.gone
+      && sailT.left.end === 'gone' && sailT.left.gone === 1 && sailT.left.ev && sailT.left.rides === 0
+      && sailT.finale === null && sailT.forest === 1e9 && sailT.ach && sailT.pic > 30, JSON.stringify(sailT));
   // Явление Владыки: at 15:00 he no longer walks in from past the edge: a pool of shadow opens 60 ahead of the hero
   // (where he walks, or where he faces when he stands) and the Lord rises out of it, out of reach, for 2.4 s; then
   // 'lordcome' and he can be hurt. In Вечная ночь he comes back the same way (own states)

@@ -159,7 +159,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -944,6 +944,14 @@ const CONFIG = {
            gold: 2, goldStep: 1, flare: { w: 12, speed: 220, dmg: 30, perMin: 6, burn: 2, elite: 0.5, boss: 0.25, glow: 1.4 } },
   funnel: { first: 150, every: 100, warn: 1.6, dur: 8, ramp: 0.6, fade: 0.8, r: 52, core: 10, pull: 28, foe: 60, edge: 0.3,
             dist: [26, 38], bite: 40, tick: 0.3, hurt: 6 },
+  // Песчаная ладья (maps with `sail`): every `every` s (from `first`) the wind beaches a sand yacht `dist` from the hero; it
+  // waits `wait` s. A hero whose feet come within `board` of it steps aboard, and for `ride` s it carries him at `speed`
+  // (filling its sail over `hoist` s): it keeps its course and turns toward the stick at `turn` rad/s; it cannot stop and
+  // the dash waits. Its bow rams every foe within `reach` of a point `front` ahead: dmg + perMin a minute (an elite × elite,
+  // a guardian × boss and not thrown), thrown aside by `kb`, struck again no sooner than `again` s. Then the sail tears
+  // and it falls to planks. Placed by a hash of the run's seed, not s.rng: a run that never boards one plays as before
+  sail: { first: 210, every: 150, dist: [55, 75], wait: 25, board: 9, ride: 12, hoist: 0.5, speed: 112, turn: 2.6,
+          front: 8, reach: 13, dmg: 30, perMin: 6, elite: 0.6, boss: 0.3, kb: 150, again: 0.6, spray: 0.06, fade: 1.2 },
   // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
   // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
   // Падающая звезда: every `every` s (from `first`) a star falls `beyond` past the edge of the view, ahead of the
@@ -1751,7 +1759,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'watch', 'cavein', 'gas', 'funnel'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'watch', 'cavein', 'gas', 'funnel', 'sail'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -1799,10 +1807,10 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
     roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower'], from: { wraith: 160, troll: 250 },
-    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true,
+    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', prints: ['#86622f', '#d9b67e'], ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
             patch: 'duneShade', decor: [['ripple', 0], ['ripple', 1], ['sandRock', 0], ['sandRock', 1], ['statue', 0], ['ripple', 0], ['pillar', 0], ['hornSkull', 0],
@@ -1982,6 +1990,7 @@ const TIPS = {
   wisps:  { run: true, text: 'Болотный огонёк! Догони его: он даст золото и перелетит дальше. Шестой подожжёт весь путь, по которому ты шёл, и врагов на нём' },
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
+  sail:   { run: true, text: 'Песчаная ладья! Встань на неё: 12 секунд она мчит тебя по дюнам и таранит врагов. Рули джойстиком, остановить её нельзя' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
@@ -2057,6 +2066,7 @@ const ACHIEVEMENTS = {
   watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150 },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150 },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150 },
+  sailRam:    { name: 'Лихой кормчий', text: 'Протарань песчаной ладьёй 30 врагов за одну поездку', stat: 'sailBest', goal: 30, gold: 150 },
   starfall:  { name: 'Звездопад',        text: 'Подбери три звёздных осколка за один забег', stat: 'shards', goal: 3, gold: 150 },
   rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
@@ -6133,6 +6143,35 @@ function mkWatchFire() {
   return p;
 }
 
+// Песчаная ладья: a sand yacht, facing right. A boat-shaped wooden hull on two runners curled up at the front, a mast
+// two-thirds of the way forward and a striped lateen sail behind it on a boom. Frame 0: beached, the sail furled along the
+// boom (as it sinks into the sand); frames 1–2: the sail up, its trailing edge bellied out and the pennant streaming back.
+// The rider stands at the bow
+const SAIL_CLOTH = ['#6e4f32', '#b89a72', '#e4cfa6', '#fbf0d6'], SAIL_STRIPE = ['#5e1e14', '#9a3424', '#c4543a'];
+function mkSailBoat(f) {
+  const p = PF.create(42, 38), wood = R.wood, up = f > 0, bel = f === 2 ? 2.2 : 1.2;
+  PF.line(p, 8, 34, 36, 34, wood[2]); PF.line(p, 36, 34, 38, 32, wood[2]);   // the far runner
+  for (const x of [11, 30]) { PF.line(p, x, 31, x, 36, wood[0]); PF.line(p, x + 3, 31, x + 3, 34, wood[0]); }   // struts
+  PF.line(p, 4, 37, 37, 37, wood[3]); PF.line(p, 37, 37, 39, 36, wood[3]); PF.px(p, 40, 35, wood[4]); PF.px(p, 40, 34, wood[3]);   // the near one, its tip curled
+  PF.poly(p, [[5, 26], [35, 26], [40, 28], [35, 31], [8, 31], [4, 28.5]], wood.slice(1, 5), { vShade: 0.9, sideShade: 0.2 });   // hull
+  PF.line(p, 6, 26, 35, 26, wood[4]); PF.line(p, 7, 28.5, 36, 28.5, wood[1]);   // deck edge, a plank seam
+  for (const x of [12, 20, 28]) PF.px(p, x, 30, wood[1]);   // pegs
+  PF.box(p, 23, 2, 2, 25, wood.slice(0, 3), { r: 0 });   // mast
+  PF.line(p, 8, 22, 24, 22, wood[1]);   // boom
+  if (up) {   // under sail: the trailing edge bellies back, two rust stripes across
+    const sailPts = [[24, 3.5], [24, 21], [8.5, 21], [13 - bel, 13], [19 - bel * 0.6, 7]];
+    PF.poly(p, sailPts, SAIL_CLOTH.slice(1), { vShade: 0.5, sideShade: -0.5 });
+    for (const [y, w] of [[9, 0.32], [15, 0.62]]) for (let x = 24 - 1; x > 24 - 16 * w - bel; x--) if (PF.get(p, x, y)) PF.px(p, x, y, SAIL_STRIPE[1]), PF.get(p, x, y + 1) && PF.px(p, x, y + 1, SAIL_STRIPE[2]);
+    PF.line(p, 22, 6, 22, 20, SAIL_CLOTH[3]);   // light down the luff
+  } else {   // beached: the sail furled on the boom, tied in three places
+    PF.capsule(p, 9, 20.5, 23, 20, 1.6, 1.3, SAIL_CLOTH.slice(1));
+    for (const x of [12, 16, 20]) PF.line(p, x, 18.6, x, 22, SAIL_STRIPE[0]);
+  }
+  const fl = f === 2 ? 1 : 0;   // the pennant at the masthead, streaming back
+  PF.poly(p, [[23, 1], [23, 4], [17 - fl, 3 + fl], [19, 2]], SAIL_STRIPE, { vShade: 0.3 });
+  return PF.outline(p, { color: '#1a0f08' });
+}
+
 // ---------- misty marsh ----------
 
 // Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
@@ -6836,6 +6875,8 @@ const SPRITES = {
   watchHearth: { n: 1, make: mkWatchHearth },
   watchFlame: { n: 12, make: mkWatchFlame },
   watchFire: { n: 1, make: mkWatchFire },
+  sailBoat: { n: 3, make: mkSailBoat },
+  sailIcon: { n: 1, make: () => mkSailBoat(1) },   // under sail: for the bestiary and the achievement badge
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
@@ -7078,6 +7119,7 @@ function createGame(seed, opts = {}) {
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
+    sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
@@ -7131,6 +7173,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
+  if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
@@ -7293,13 +7336,15 @@ function stepGame(s, dt, input) {
     puller = s.enemies.find(e => e.id === h.pullBy && !e.dead);
     if (!puller || (input.dash && (s.dashCd <= 0 || s.dashSpare > 0) && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
   }
-  if (input.dash) dashHero(s, ix, iy);
+  const riding = !!(s.sail && s.sail.ride && !s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
+  if (input.dash && !riding) dashHero(s, ix, iy);
   if (h.dashT > 0 && s.latchN) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
   if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
     if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
     else h.snareT -= dt;
   }
-  if (puller) {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
+  if (riding) sailMove(s, h, ix, iy, dt);
+  else if (puller) {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
     const P = ENEMIES[puller.type].hook, px = puller.x - h.x, py = puller.y - h.y, pd = Math.hypot(px, py) || 1;
     const step = Math.min(P.pull * dt, Math.max(0, pd - P.to));
     h.x += px / pd * step; h.y += py / pd * step; h.pullT -= dt;
@@ -7326,13 +7371,16 @@ function stepGame(s, dt, input) {
     h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
   } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
   if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
-  h.moving = il > 0.05;
+  h.moving = il > 0.05 || riding;
   s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
   const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
   if (lull && !s.lullOn) s.events.push('lull');
   s.lullOn = lull;
-  if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
-  if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
+  if (riding) { h.dirX = Math.cos(s.sail.a); h.dirY = Math.sin(s.sail.a); if (Math.abs(h.dirX) > 0.1) h.facing = h.dirX > 0 ? 1 : -1; }
+  else {
+    if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
+    if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
+  }
   if (h.iframes > 0) h.iframes -= dt;
   if (h.hurt > 0) h.hurt -= dt;
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
@@ -7359,6 +7407,7 @@ function stepGame(s, dt, input) {
   caveSystem(s, dt);
   if (s.gas.length || s.t >= s.gasT) gasSystem(s, dt);
   funnelSystem(s, dt);
+  if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -8597,6 +8646,79 @@ function watchSystem(s, dt) {
   }
   s.dmgSrc = src;
   s.pickups.push({ kind: 'chest', x: f.x + 10, y: f.y - CONFIG.bog.foot + 2 });
+}
+
+// Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
+// its own course, turning toward the stick, and its bow rams the foes in its way. Then the sail tears. Placed by a hash of
+// the run's seed (no s.rng), so a run that never boards one plays out exactly as before
+function sailSystem(s, dt) {
+  const C = CONFIG.sail, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.sail && s.t >= s.sailT) {
+    s.sailT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.sailN, u = j => bogHash(s.bogSeed, 1900 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.6 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.sail = { x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, a: u(3) < 0.5 ? 0 : Math.PI, t: 0, ride: false, rt: 0, rams: 0, kills: 0, end: null, endT: 0, seed: u(4) };
+    s.events.push('sailup');
+  }
+  const b = s.sail;
+  if (!b) return;
+  if (b.end) { if ((b.endT += dt) >= C.fade) s.sail = null; return; }
+  b.t += dt;
+  if (!b.ride) {
+    if (h.hp > 0 && !s.over && Math.hypot(h.x - b.x, (h.y + foot - b.y) / 0.8) < C.board) {   // aboard: she sets off the way he was going
+      b.ride = true; b.rt = 0; s.sailRides++;
+      if (h.moving) b.a = Math.atan2(h.dirY, h.dirX);
+      h.x = b.x; h.y = b.y - foot; h.dashT = 0; h.snareT = 0; h.vx = h.vy = 0;
+      addFx(s, { type: 'puff', x: b.x, y: b.y, r: 10, sand: true, t: 0, life: 0.5 });
+      s.events.push('sailboard');
+    } else if (b.t >= C.wait) { b.end = 'gone'; s.sailGone++; s.events.push('sailgone'); }
+    return;
+  }
+  b.x = h.x; b.y = h.y + foot;
+  const was = b.rt;
+  b.rt += dt;
+  if (Math.floor(b.rt / C.spray) !== Math.floor(was / C.spray))   // sand thrown up behind the runners
+    addFx(s, { type: 'puff', x: h.x - Math.cos(b.a) * 12, y: h.y + foot + 2 - Math.sin(b.a) * 8, r: 3 + 2 * Math.min(1, b.rt / C.hoist), sand: true, t: 0, life: 0.45 });
+  if (b.rt >= C.hoist * 0.4) sailRam(s, b);
+  if (b.rt >= C.ride || h.hp <= 0) {   // the sail tears and she falls to planks; he lands on his feet
+    b.end = 'wreck'; b.ride = false;
+    s.sailBest = Math.max(s.sailBest, b.rams);
+    addFx(s, { type: 'sailwreck', x: h.x, y: h.y + foot, a: b.a, seed: b.seed, t: 0, life: 1.1 });
+    s.events.push('sailend');
+  }
+}
+// aboard: the course turns toward the stick (no stick: straight on) and she runs at full sail once it fills
+function sailMove(s, h, ix, iy, dt) {
+  const C = CONFIG.sail, b = s.sail, il = Math.hypot(ix, iy);
+  if (il > 0.2) {
+    const d = Math.atan2(Math.sin(Math.atan2(iy, ix) - b.a), Math.cos(Math.atan2(iy, ix) - b.a)), m = C.turn * dt;
+    b.a += Math.max(-m, Math.min(m, d));
+  }
+  const v = C.speed * (0.35 + 0.65 * Math.min(1, b.rt / C.hoist));
+  h.x += Math.cos(b.a) * v * dt; h.y += Math.sin(b.a) * v * dt;
+}
+// the bow: every foe close ahead is struck and thrown off to the side it stood on, a little forward
+function sailRam(s, b) {
+  const C = CONFIG.sail, h = s.hero, ca = Math.cos(b.a), sa = Math.sin(b.a), fx = h.x + ca * C.front, fy = h.y + sa * C.front;
+  const hit = [];
+  forEnemiesNear(s, fx, fy, C.reach + 12, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.ramT > s.t) return;
+    if (Math.hypot(e.x - fx, e.y - fy) < C.reach + e.r) hit.push(e);
+  });
+  if (!hit.length) return;
+  const src = s.dmgSrc, dmg = C.dmg + C.perMin * s.t / 60;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const e of hit) {
+    e.ramT = s.t + C.again;
+    const side = (e.y - h.y) * ca - (e.x - h.x) * sa >= 0 ? 1 : -1, nx = ca * 0.55 - sa * side * 0.85, ny = sa * 0.55 + ca * side * 0.85;
+    damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), nx, ny, e.boss ? 0 : C.kb);
+    b.rams++; s.sailRams++;
+    if (e.dead) { b.kills++; s.sailKills++; }
+    addFx(s, { type: 'ram', x: e.x, y: e.y, nx, ny, t: 0, life: 0.35 });
+  }
+  s.dmgSrc = src;
+  s.events.push(hit.length > 2 ? 'rambig' : 'ram');
 }
 
 // Болотные огни (maps with `wisps`): a pale light kindles near the hero; reaching it catches it (a coin) and it flits on,
@@ -12249,6 +12371,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
+  s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
@@ -12281,7 +12404,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, watchHeld: s.watchHeld || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -13956,6 +14079,42 @@ function createRenderer(canvas) {
     l.strokeStyle = '#ffd36a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 1, 17, 7, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
     l.lineWidth = 1;
   }
+  // Песчаная ладья, beached: a gold dashed ring round where to step aboard, breathing, and the last seconds it waits
+  // drawn as an arc that runs out
+  function sailGround(s, X, Y) {
+    const b = s.sail, C = CONFIG.sail;
+    if (b.ride || b.end) return;
+    const cx = X(b.x), cy = Y(b.y), R = (C.board + 3) * PPU * (1 + 0.06 * Math.sin(s.t * 5)), ry = R * 0.8;
+    if (cx < -80 || cy < -60 || cx > W + 80 || cy > H + 60) return;
+    const fade = Math.min(1, b.t / 0.4);
+    for (let i = 0; i < 28; i++) {
+      const a = i / 28 * Math.PI * 2 - s.t * 0.6;
+      l.fillStyle = `rgba(255,226,140,${(0.85 * fade).toFixed(2)})`;
+      l.fillRect(Math.round(cx + Math.cos(a) * R) - 1, Math.round(cy + Math.sin(a) * ry), 2, 1);
+    }
+    const q = Math.max(0, 1 - b.t / C.wait);
+    l.strokeStyle = 'rgba(40,24,10,0.55)'; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, 0, Math.PI * 2); l.stroke();
+    l.strokeStyle = q < 0.25 ? '#ff9a5a' : '#ffd36a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
+    l.lineWidth = 1;
+  }
+  // the yacht itself, beached among the actors: the sail up and flapping, a gold chevron bobbing over it; left to the wind,
+  // it sinks into the sand, the sail furled; under the hero (drawn with him, see the hero) under full sail
+  function drawSailBoat(s, b, X, Y) {
+    const C = CONFIG.sail, cx = X(b.x), cy = Y(b.y), flip = Math.cos(b.a) < 0;
+    if (b.end === 'gone') {
+      const k = Math.min(1, b.endT / C.fade);
+      shadow(cx, cy + 5, 30 * (1 - k));
+      l.save(); l.beginPath(); l.rect(cx - 30, cy - 60, 60, 60 + 6); l.clip();   // sinks below the sand line
+      spr('sailBoat', 0, cx, cy - 12 + Math.round(k * 26), flip, false, 1 - k * 0.6); l.restore();
+      return;
+    }
+    if (b.end || b.ride) return;
+    shadow(cx, cy + 5, 34);
+    spr('sailBoat', 1 + Math.floor(s.t * 2.5) % 2, cx, cy - 12, flip);   // the sail up, flapping slowly in the wind
+    const bob = Math.round(Math.sin(s.t * 6) * 2), ay = cy - 42 + bob;   // step aboard here
+    l.fillStyle = '#2a1608'; for (let i = 0; i < 4; i++) l.fillRect(cx - 4 + i, ay + i - 1, 9 - 2 * i, 3);
+    l.fillStyle = '#ffd36a'; for (let i = 0; i < 4; i++) l.fillRect(cx - 3 + i, ay + i, 7 - 2 * i, 1);
+  }
   // the fire itself, among the actors: the hearth, the flame as big as it is strong (it gutters and smokes when low and
   // throws sparks while the dead stamp on it), a strength bar over it; trampled out, a heap of smoke; held, a tall flame
   function drawWatch(s, f, X, Y) {
@@ -15102,6 +15261,7 @@ function createRenderer(canvas) {
     }
 
     if (s.watch) watchGround(s, X, Y);   // Сторожевой костёр: the warm circle round it and how long it has held
+    if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -15255,6 +15415,7 @@ function createRenderer(canvas) {
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
+    if (s.sail && !s.sail.ride && s.sail.end !== 'wreck') actors.push({ sailB: s.sail, x: s.sail.x, y: s.sail.y - CONFIG.bog.foot });
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
@@ -15267,8 +15428,12 @@ function createRenderer(canvas) {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
       if (a === h) {
-        const sx = X(h.x), sy = Y(h.y);
-        shadow(sx, sy + 12, 12);
+        const sx = X(h.x), sy = Y(h.y), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        if (sail) {   // Песчаная ладья: he stands at the bow of the yacht, the sail full behind him (two frames as it flaps)
+          const fl = h.facing < 0, bx = sx + (fl ? 9 : -9);
+          shadow(bx, sy + 23, 36);
+          spr('sailBoat', 1 + Math.floor(s.t * 7) % 2, bx, sy + 4, fl);
+        } else shadow(sx, sy + 12, 12);
         if (s.over && (!s.won || s.endless)) {   // fallen hero: struck down, he is drawn last, over the foes and the dark (see fallenHero)
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
@@ -15277,7 +15442,7 @@ function createRenderer(canvas) {
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
         const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
-        const fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;
+        const fr = h.moving && !sail ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
@@ -15431,6 +15596,7 @@ function createRenderer(canvas) {
       if (a.captive) { drawCaptive(s, a.captive, X, Y); continue; }
       if (a.wispL) { drawWisp(s, a.wispL, X, Y); continue; }
       if (a.watchF) { drawWatch(s, a.watchF, X, Y); continue; }
+      if (a.sailB) { drawSailBoat(s, a.sailB, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
@@ -16477,7 +16643,7 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
       } else if (f.type === 'puff') {
         const k = f.t / f.life, r = f.r * PPU * (0.6 + k), up = f.smoke ? k * 12 : 0;   // smoke (a gas burst) rolls upward
-        l.fillStyle = f.dark ? `rgba(180,120,255,${0.7 * (1 - k)})` : f.smoke ? `rgba(58,50,62,${0.6 * (1 - k)})` : `rgba(220,215,235,${0.45 * (1 - k)})`;   // dark: melted by the Lord's arrival
+        l.fillStyle = f.dark ? `rgba(180,120,255,${0.7 * (1 - k)})` : f.sand ? `rgba(232,204,150,${0.6 * (1 - k)})` : f.smoke ? `rgba(58,50,62,${0.6 * (1 - k)})` : `rgba(220,215,235,${0.45 * (1 - k)})`;   // dark: melted by the Lord's arrival
         for (let i = 0; i < 6; i++) {
           const a = i / 6 * Math.PI * 2 + f.x;
           const pr = Math.max(1, Math.round(3 * (1 - k) + 1));
@@ -16559,6 +16725,30 @@ function createRenderer(canvas) {
           const a = i / 9 * 6.283 + hash(i, f.seed) * 0.5, d = R * (0.2 + 0.9 * Math.sqrt(k)) * (0.7 + hash(i + 9, f.seed) * 0.5), z = 20 * k * (1 - k) * (0.6 + hash(i + 3, f.seed));
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - z), 2, 2);
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'ram') {   // Песчаная ладья rams a foe: a white star where the bow struck and sand thrown the way it flies
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, r = Math.round(3 + 5 * (1 - k));
+        l.globalAlpha = 1 - k; l.fillStyle = '#ffffff';
+        l.fillRect(cx - r, cy, r * 2 + 1, 1); l.fillRect(cx, cy - r, 1, r * 2 + 1);
+        l.fillStyle = '#ffe9a8'; l.fillRect(cx - 1, cy - 1, 3, 3);
+        l.fillStyle = '#e8cc96';
+        for (let i = 0; i < 6; i++) {
+          const d = (6 + i * 2.5) * k * PPU, sp = (i - 2.5) * 0.35;
+          l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'sailwreck') {   // the sail tears and the yacht falls to planks: boards tumble out, a strip of cloth flutters off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), back = Math.cos(f.a) < 0 ? 1 : -1;
+        l.globalAlpha = Math.min(1, 2.2 * (1 - k));
+        for (let i = 0; i < 9; i++) {
+          const a = -Math.PI / 2 + (hash(i, f.seed) - 0.5) * 2.6, v = 26 + hash(i + 9, f.seed) * 40, t = Math.min(k, 0.75) * f.life;
+          const x = cx + Math.cos(a) * v * t, y = cy - 4 + Math.sin(a) * v * t + 70 * t * t, long = i % 3 !== 0;
+          l.fillStyle = i % 2 ? '#824c25' : '#b5783c';
+          if (long) l.fillRect(Math.round(x) - 3, Math.round(y), 7, 2); else l.fillRect(Math.round(x), Math.round(y) - 3, 2, 6);
+        }
+        const cxk = cx + back * 30 * k, cyk = cy - 26 - 10 * k + Math.sin(k * 12) * 3;   // the torn sail blown off behind
+        l.fillStyle = '#e4cfa6'; l.fillRect(Math.round(cxk) - 4, Math.round(cyk), 8, 5); l.fillRect(Math.round(cxk) - 2 + Math.round(Math.sin(k * 20)), Math.round(cyk) + 5, 5, 2);
+        l.fillStyle = '#9a3424'; l.fillRect(Math.round(cxk) - 4, Math.round(cyk) + 2, 8, 1);
         l.globalAlpha = 1;
       } else if (f.type === 'watchflare' || f.type === 'watchout') {   // Сторожевой костёр held: a pillar of light goes up and a ring of
         // fire runs out to where it burns the dead; trampled out: a puff of ash and grey smoke
@@ -17253,6 +17443,7 @@ function createRenderer(canvas) {
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
+    if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);   // a beached sand yacht off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
@@ -18191,6 +18382,15 @@ function createAudio() {
     forge2: [500, () => { anvil(0.3); anvil(0.66, 1.12); }],
     // Сторожевой костёр: it catches with a whoosh and a crackle under a low horn note; the dead stamping on it, a
     // dull thud and a hiss of sparks; held, it roars up with a bright chord; trampled out, a long hiss of steam
+    // Песчаная ладья: the wind brings it, a long gust and a creak of wood; aboard, a snap of rope and the sail filling;
+    // the bow strikes, a dull wooden thud (a heavier crack through a crowd); the sail tears and the planks clatter down;
+    // left alone, it hisses down into the sand
+    sailup:    [800, () => { roar(1.1, 0.04, 0.5); tone(140, 190, 0.25, 'sawtooth', 0.006, 0.3); tone(190, 150, 0.2, 'sawtooth', 0.005, 0.55); }],
+    sailboard: [400, () => { tone(900, 300, 0.05, 'square', 0.01); roar(0.6, 0.05, 1.2); [392, 523, 659].forEach((f, i) => tone(f, f * 1.01, 0.25, 'triangle', 0.008, 0.08 + i * 0.07)); }],
+    ram:       [90, () => { tone(150, 70, 0.09, 'sine', 0.03); tone(420, 220, 0.05, 'square', 0.006); }],
+    rambig:    [160, () => { tone(120, 50, 0.14, 'sine', 0.045); tone(380, 160, 0.08, 'square', 0.01); scrape(0.12, 0.012); }],
+    sailend:   [600, () => { scrape(0.35, 0.03); for (let i = 0; i < 5; i++) tone(320 - i * 30, 200 - i * 20, 0.06, 'square', 0.008, 0.15 + i * 0.07); tone(110, 60, 0.3, 'sine', 0.03, 0.1); }],
+    sailgone:  [600, () => { scrape(0.9, 0.018); tone(240, 120, 0.5, 'triangle', 0.006); }],
     watchup:   [800, () => { roar(0.9, 0.05, 0.2); for (let i = 0; i < 6; i++) tone(2400 + i * 300, 1600, 0.03, 'square', 0.004, 0.1 + i * 0.09); tone(147, 150, 0.9, 'sawtooth', 0.01, 0.1); tone(220, 222, 0.7, 'triangle', 0.008, 0.35); }],
     watchbite: [400, () => { tone(90, 50, 0.1, 'sine', 0.02); scrape(0.18, 0.01); }],
     watchheld: [800, () => { roar(1.4, 0.09, 0.25); [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.003, 0.7, 'triangle', 0.01, 0.08 + i * 0.05)); tone(65, 40, 0.5, 'sine', 0.05); }],
@@ -18286,7 +18486,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -19157,7 +19357,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'fairyRings', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'sailRam', 'fairyRings', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'daily3']],
 ];
@@ -19165,7 +19365,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
-  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -19382,6 +19582,9 @@ const MAP_EVENTS = {
               tip: 'Встань прямо под скалой, в светлую полосу, и жди. Рывок тоже проносит сквозь снег' },
   funnel:   { name: 'Воронка', map: 'dunes', sprite: 'ripple', ev: 'funnelup', hurt: 'funnel',
               text: 'Пески поют, и рядом открывается воронка. Она тянет к середине и глотает врагов целиком, а в самой середине жжёт и тебя.' },
+  sail:     { name: 'Песчаная ладья', map: 'dunes', sprite: 'sailIcon', ev: 'sailup',
+              text: 'Ветер пригоняет к герою песчаную ладью на полозьях и ждёт 25 секунд. Встань на неё, и 12 секунд она мчит тебя по дюнам вдвое быстрее, чем ты бегаешь. Остановить её нельзя, а рывок ждёт, зато нос таранит каждого врага на пути и отбрасывает в сторону. Потом парус рвётся, и ладья рассыпается на доски.',
+              tip: 'Рули джойстиком прямо в толпу: таран бьёт сильнее, чем кажется. Только не правь на стража' },
 };
 const EV_MET = Object.fromEntries(Object.entries(MAP_EVENTS).map(([id, E]) => [E.ev, id]));
 function evPic(id, dark = false, box = 44) {
@@ -20695,7 +20898,8 @@ function updateHud() {
   // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
   const ev = g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
     : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
-    : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold] : null;   // Сторожевой костёр: how long yet to hold it
+    : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold]
+    : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait]) : null;   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
     const left = Math.max(0, ev[2] - g.t), txt = `${ev[1]} · ${Math.ceil(left)} с`;
@@ -20797,7 +21001,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -20840,6 +21044,8 @@ const BANNERS = {
   tideend: ['Вода спадает', ''],
   alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
   watchup: ['Вспыхнул сторожевой костёр: не дай его затоптать', 'good'],
+  sailup: ['Ветер пригнал песчаную ладью: встань на неё', 'good'],
+  sailgone: ['Ветер унёс ладью', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
   watchout: ['Мертвецы затоптали костёр', ''],
   trader: ['Пришёл торговец! Ищи стрелку', 'good'],
@@ -20975,6 +21181,7 @@ function handleEvents() {
     else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');
     else if ((ev === 'gasboom' || ev === 'gasboomfar') && game.gasEv >= CONFIG.gas.banner) showBanner(`Газ рванул: врагов ${game.gasEv}`, 'good');
     else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
+    else if (ev === 'sailend') { const b = game.sail; showBanner(b && b.rams ? `Ладья рассыпалась. Протаранено врагов: ${b.rams}` : 'Ладья рассыпалась', b && b.rams ? 'good' : ''); }
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
@@ -20992,6 +21199,7 @@ function handleEvents() {
     else if (ev === 'tide') wantTip('tide', 1.5);
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'watchup') wantTip('watch', 0.6);
+    else if (ev === 'sailup') wantTip('sail', 0.6);
     else if (ev === 'riftcrack') wantTip('rift', 0.3);
     else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'wormwarn') wantTip('worm', 0.3);

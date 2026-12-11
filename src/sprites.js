@@ -3863,6 +3863,35 @@ function mkWatchFire() {
   return p;
 }
 
+// Песчаная ладья: a sand yacht, facing right. A boat-shaped wooden hull on two runners curled up at the front, a mast
+// two-thirds of the way forward and a striped lateen sail behind it on a boom. Frame 0: beached, the sail furled along the
+// boom (as it sinks into the sand); frames 1–2: the sail up, its trailing edge bellied out and the pennant streaming back.
+// The rider stands at the bow
+const SAIL_CLOTH = ['#6e4f32', '#b89a72', '#e4cfa6', '#fbf0d6'], SAIL_STRIPE = ['#5e1e14', '#9a3424', '#c4543a'];
+function mkSailBoat(f) {
+  const p = PF.create(42, 38), wood = R.wood, up = f > 0, bel = f === 2 ? 2.2 : 1.2;
+  PF.line(p, 8, 34, 36, 34, wood[2]); PF.line(p, 36, 34, 38, 32, wood[2]);   // the far runner
+  for (const x of [11, 30]) { PF.line(p, x, 31, x, 36, wood[0]); PF.line(p, x + 3, 31, x + 3, 34, wood[0]); }   // struts
+  PF.line(p, 4, 37, 37, 37, wood[3]); PF.line(p, 37, 37, 39, 36, wood[3]); PF.px(p, 40, 35, wood[4]); PF.px(p, 40, 34, wood[3]);   // the near one, its tip curled
+  PF.poly(p, [[5, 26], [35, 26], [40, 28], [35, 31], [8, 31], [4, 28.5]], wood.slice(1, 5), { vShade: 0.9, sideShade: 0.2 });   // hull
+  PF.line(p, 6, 26, 35, 26, wood[4]); PF.line(p, 7, 28.5, 36, 28.5, wood[1]);   // deck edge, a plank seam
+  for (const x of [12, 20, 28]) PF.px(p, x, 30, wood[1]);   // pegs
+  PF.box(p, 23, 2, 2, 25, wood.slice(0, 3), { r: 0 });   // mast
+  PF.line(p, 8, 22, 24, 22, wood[1]);   // boom
+  if (up) {   // under sail: the trailing edge bellies back, two rust stripes across
+    const sailPts = [[24, 3.5], [24, 21], [8.5, 21], [13 - bel, 13], [19 - bel * 0.6, 7]];
+    PF.poly(p, sailPts, SAIL_CLOTH.slice(1), { vShade: 0.5, sideShade: -0.5 });
+    for (const [y, w] of [[9, 0.32], [15, 0.62]]) for (let x = 24 - 1; x > 24 - 16 * w - bel; x--) if (PF.get(p, x, y)) PF.px(p, x, y, SAIL_STRIPE[1]), PF.get(p, x, y + 1) && PF.px(p, x, y + 1, SAIL_STRIPE[2]);
+    PF.line(p, 22, 6, 22, 20, SAIL_CLOTH[3]);   // light down the luff
+  } else {   // beached: the sail furled on the boom, tied in three places
+    PF.capsule(p, 9, 20.5, 23, 20, 1.6, 1.3, SAIL_CLOTH.slice(1));
+    for (const x of [12, 16, 20]) PF.line(p, x, 18.6, x, 22, SAIL_STRIPE[0]);
+  }
+  const fl = f === 2 ? 1 : 0;   // the pennant at the masthead, streaming back
+  PF.poly(p, [[23, 1], [23, 4], [17 - fl, 3 + fl], [19, 2]], SAIL_STRIPE, { vShade: 0.3 });
+  return PF.outline(p, { color: '#1a0f08' });
+}
+
 // ---------- misty marsh ----------
 
 // Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
@@ -4566,6 +4595,8 @@ const SPRITES = {
   watchHearth: { n: 1, make: mkWatchHearth },
   watchFlame: { n: 12, make: mkWatchFlame },
   watchFire: { n: 1, make: mkWatchFire },
+  sailBoat: { n: 3, make: mkSailBoat },
+  sailIcon: { n: 1, make: () => mkSailBoat(1) },   // under sail: for the bestiary and the achievement badge
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
