@@ -129,11 +129,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, cavein: 1, funnel: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, cavein: 1, gas: 1, funnel: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 19' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 20' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -199,7 +199,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 11,Дары элиты · 1 из 8' && evCodex.cards === 11 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 12,Дары элиты · 1 из 8' && evCodex.cards === 12 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -2010,6 +2010,50 @@ const META = {
     heraldT.start === 'gust/85/1' && heraldT.h.cut >= 15 && heraldT.h.cut <= 18 && heraldT.h.ev === 'dash,dash2,dashback' && heraldT.h.spare === 1
       && heraldT.w.cut === 0 && heraldT.w.ev === 'dash' && heraldT.hb.ev === 'dash,dash2,dash2,dashback,dashback' && heraldT.hb.spare === 2
       && heraldT.frames > 15 && heraldT.alt > 15 && heraldT.card === 3, JSON.stringify(heraldT));
+  // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
+  // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
+  // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)
+  const gasT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.gas, F = S.CONFIG.bog.foot, ev = {};
+    const mk = () => {
+      const g = createGame(6, { map: 'mines' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && k !== 'gasT' && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0;
+      return g;
+    };
+    const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+    const setup = (g, heroIn) => {
+      const h = g.hero;
+      g.gasT = g.t; step(g, 1);
+      const spawn = { n: g.gas.length, d: g.gas.map(c => Math.round(Math.hypot(c.x - h.x, (c.y - h.y - F) / C.squash))) };
+      const [A, B, D] = g.gas;
+      A.x = h.x + (heroIn ? 0 : 60); A.y = h.y + F; B.x = A.x + 40; B.y = A.y; D.x = h.x - 200; D.y = A.y;
+      for (const c of g.gas) c.vx = c.vy = 0;
+      step(g, 60);   // grown in
+      const foe = (x, y) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1000; return e; };
+      return { spawn, A, B, D, inA: foe(A.x - 10, A.y), out: foe(A.x + 10, A.y + 40), inB: foe(B.x + 8, B.y) };
+    };
+    const g = mk(), h = g.hero, first = g.gasT, o = setup(g, true), hp0 = h.hp, x0 = o.inA.x;
+    S.damageEnemy(g, o.inA, 1, 0, 0, 0);   // a blow: A catches
+    const lit = { A: o.A.lit, B: o.B.lit, fuse: +o.A.fuse.toFixed(2) };
+    let t = 0;
+    for (; g.gas.includes(o.A) && t < 120; t++) step(g, 1);
+    const boom = { t: +(t / 60).toFixed(2), hitA: Math.round(1000 - o.inA.hp - 1), out: o.out.hp, hurt: hp0 - h.hp, bLit: o.B.lit };
+    step(g, 30);
+    boom.pushed = Math.round(x0 - o.inA.x);   // out, away from the middle of A (B burst on the far side)
+    const chain = { b: !g.gas.includes(o.B), hitB: Math.round(1000 - o.inB.hp), d: g.gas.includes(o.D) && !o.D.lit, booms: g.gasBooms, hits: g.gasHits };
+    step(g, 60 * 31);
+    const after = { left: g.gas.length, booms: g.gasBooms };
+    const g2 = mk(), o2 = setup(g2, false), hp2 = g2.hero.hp;
+    S.damageEnemy(g2, o2.inA, 1, 0, 0, 0); step(g2, 60);
+    return { first, spawn: o.spawn, lit, boom, chain, after, safe: { gone: !g2.gas.includes(o2.A), hurt: hp2 - g2.hero.hp }, ev: ['gasup', 'gaslit', 'gashit'].map(k => ev[k] || 0).join() + '/' + ((ev.gasboom || 0) + (ev.gasboomfar || 0)),
+      spr: S.renderer.sprite('gasPuff', 0).width };
+  });
+  check('Гремучий газ в копях: облака вокруг героя; удар по врагу в облаке поджигает его, через 0,6 с взрыв ранит и раскидывает врагов в нём и героя, соседнее облако рвёт следом, дальнее тает',
+    gasT.first === 200 && gasT.spawn.n === 3 && gasT.spawn.d.every(d => d >= 44 && d <= 96) && gasT.lit.A && !gasT.lit.B && gasT.lit.fuse === 0.6
+      && gasT.boom.t >= 0.58 && gasT.boom.t <= 0.64 && gasT.boom.hitA >= 60 && gasT.boom.hitA <= 80 && gasT.boom.pushed > 3 && gasT.boom.out === 1000 && gasT.boom.hurt === 14 && gasT.boom.bLit
+      && gasT.chain.b && gasT.chain.hitB >= 60 && gasT.chain.d && gasT.chain.booms === 2 && gasT.chain.hits === 1 && gasT.after.left === 0 && gasT.after.booms === 2
+      && gasT.safe.gone && gasT.safe.hurt === 0 && gasT.ev === '2,2,1/4' && gasT.spr > 10, JSON.stringify(gasT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {

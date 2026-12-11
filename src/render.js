@@ -1232,6 +1232,99 @@ function createRenderer(canvas) {
     glow(gx, gy, 12, 'rgba(110,220,255,A)', 0.3 * fade);
     l.globalCompositeOperation = 'source-over';
   }
+  // Гремучий газ. gasBlob: an oval of dithered haze, thicker to the middle, cached per size and colour (the cloud's body
+  // on the ground, its drifting wisps over the crowd). gasLook: how grown and how thick a cloud is now, and its size on screen
+  const gasCache = new Map();
+  function gasBlob(R, rgb) {
+    R = Math.max(3, Math.round(R / 2) * 2);
+    const key = R + ':' + rgb;
+    let c = gasCache.get(key);
+    if (c) return c;
+    if (gasCache.size > 80) gasCache.clear();
+    const ry = Math.max(2, Math.round(R * CONFIG.gas.squash)), [cr, cg, cb] = rgb.split(',').map(Number), w = R * 2, hh = ry * 2;
+    c = document.createElement('canvas'); c.width = w; c.height = hh;
+    const g = c.getContext('2d'), img = g.createImageData(w, hh), D = img.data;
+    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+      const d = Math.hypot((x + 0.5 - R) / R, (y + 0.5 - ry) / ry);
+      if (d >= 1) continue;
+      const band = Math.min(3, Math.floor(3 * Math.pow(1 - d, 0.6) + BAYER[(y & 3) * 4 + (x & 3)] / 16));
+      if (!band) continue;
+      const i = (y * w + x) * 4; D[i] = cr; D[i + 1] = cg; D[i + 2] = cb; D[i + 3] = band * 72;
+    }
+    g.putImageData(img, 0, 0);
+    gasCache.set(key, c);
+    return c;
+  }
+  function gasLook(c, X, Y) {
+    const C = CONFIG.gas, grow = Math.min(1, c.t / C.rise), a = c.lit ? 1 : Math.min(grow, Math.max(0, (c.life - c.t) / C.fade));
+    const R = c.r * C.reach * PPU * (0.55 + 0.45 * grow);
+    return { a, R, ry: R * C.squash, cx: X(c.x), cy: Y(c.y), q: c.lit ? Math.max(0, Math.min(1, 1 - c.fuse / (c.fuse0 || C.fuse))) : 0 };
+  }
+  // on the ground: a sickly yellow haze where the cloud lies, a dotted rim drifting round it, bubbles winking up out of the
+  // floor; once lit it glows red from the spark outward and the rim blinks orange
+  function gasGround(s, X, Y) {
+    for (const c of s.gas) {
+      const { a, R, ry, cx, cy, q } = gasLook(c, X, Y);
+      if (a <= 0 || cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+      const b = gasBlob(R, '176,198,78');
+      l.globalAlpha = a; l.drawImage(b, Math.round(cx - b.width / 2), Math.round(cy - b.height / 2));
+      if (c.lit) {   // the floor under the burnt part goes red
+        l.save(); l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.clip();
+        l.globalCompositeOperation = 'lighter';
+        glow(X(c.sx), Y(c.sy), Math.max(6, q * R * 2.2), 'rgba(255,110,30,A)', 0.55);
+        l.restore();
+      }
+      const blink = c.lit ? 0.6 + 0.4 * Math.sin(s.t * 40) : 1;
+      l.globalAlpha = 1;
+      l.strokeStyle = c.lit ? `rgba(255,150,60,${(0.9 * blink).toFixed(3)})` : `rgba(222,238,128,${(0.5 * a).toFixed(3)})`; l.lineWidth = 1;
+      l.setLineDash([2, 3]); l.lineDashOffset = s.t * (c.lit ? 30 : 4);
+      l.beginPath(); l.ellipse(Math.round(cx) + 0.5, Math.round(cy) + 0.5, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      const sd = Math.floor(c.seed * 1000);
+      for (let i = 0; i < 8; i++) {   // bubbles of gas rising out of cracks in the floor
+        const u = (s.t * 0.6 + hash(i, sd)) % 1, an = hash(i + 10, sd) * 6.283, d = Math.sqrt(hash(i + 20, sd)) * 0.8;
+        l.fillStyle = `rgba(236,248,150,${((1 - u) * 0.8 * a).toFixed(3)})`;
+        l.fillRect(Math.round(cx + Math.cos(an) * d * R), Math.round(cy + Math.sin(an) * d * ry - u * 9), 1, u < 0.3 ? 2 : 1);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // over the crowd: slow wisps of the cloud drift across whoever stands in it (thin, so foes stay readable); lit, a
+  // front of flame tongues runs out from the spark through the cloud and leaves embers behind
+  function gasVeil(s, X, Y) {
+    const fr = Math.floor(s.t * 14);
+    for (const c of s.gas) {
+      const { a, R, ry, cx, cy, q } = gasLook(c, X, Y);
+      if (a <= 0 || cx < -R || cy < -ry - 20 || cx > W + R || cy > H + ry) continue;
+      const sd = Math.floor(c.seed * 1000), pr = c.r * PPU * 0.32;
+      for (let i = 0; i < 8; i++) {
+        const an = hash(i, sd) * 6.283 + s.t * (0.12 + 0.1 * hash(i + 9, sd)) * (i % 2 ? 1 : -1), d = Math.sqrt(hash(i + 30, sd)) * 0.72;
+        const b = gasBlob(pr * (0.8 + 0.5 * hash(i + 40, sd)), '214,228,120');
+        l.globalAlpha = (c.lit ? 0.4 * (1 - q) : 0.42) * a;
+        l.drawImage(b, Math.round(cx + Math.cos(an) * d * R - b.width / 2), Math.round(cy + Math.sin(an) * d * ry - 5 - 3 * Math.sin(s.t * 0.7 + i) - b.height / 2));
+      }
+      l.globalAlpha = 1;
+      if (!c.lit) continue;
+      const sx = X(c.sx), sy = Y(c.sy), far = Math.hypot(Math.abs(sx - cx) + R, (Math.abs(sy - cy) + ry) / CONFIG.gas.squash), rf = q * far;
+      for (let i = 0, n = 26; i < n; i++) {   // the front: tongues of flame where it crosses the cloud
+        const an = i / n * 6.283 + hash(i, sd) * 0.2, x = sx + Math.cos(an) * rf, y = sy + Math.sin(an) * rf * CONFIG.gas.squash;
+        if (((x - cx) / R) ** 2 + ((y - cy) / ry) ** 2 >= 1) continue;
+        const bx = Math.round(x), by = Math.round(y), ht = Math.max(3, Math.round(5 + 8 * hash(i, fr)));
+        l.fillStyle = '#a02a12'; l.fillRect(bx - 1, by - Math.round(ht * 0.55), 3, Math.round(ht * 0.55) + 1);
+        l.fillStyle = '#ff8a2a'; l.fillRect(bx - (ht > 7 ? 1 : 0), by - Math.round(ht * 0.85), ht > 7 ? 2 : 1, Math.round(ht * 0.85));
+        l.fillRect(bx, by - ht, 1, 1);
+        l.fillStyle = '#ffe680'; l.fillRect(bx, by - Math.round(ht * 0.5), 1, Math.max(1, Math.round(ht * 0.4)));
+      }
+      for (let i = 0; i < 10; i++) {   // embers in the burnt part behind it
+        const an = hash(i + 70, sd) * 6.283, d = hash(i + 80, fr) * rf, x = sx + Math.cos(an) * d, y = sy + Math.sin(an) * d * CONFIG.gas.squash;
+        if (((x - cx) / R) ** 2 + ((y - cy) / ry) ** 2 >= 1) continue;
+        l.fillStyle = i % 2 ? '#ffb060' : '#ff6a20'; l.fillRect(Math.round(x), Math.round(y - 2 - hash(i, fr) * 6), 1, 1);
+      }
+      l.globalCompositeOperation = 'lighter';
+      glow(sx, sy - 3, 8 + q * 10, 'rgba(255,200,90,A)', 0.7);
+      l.globalCompositeOperation = 'source-over';
+    }
+  }
   // the light itself: a cold flickering flame over the mire, bobbing, a row of pips above it (lights caught out of n);
   // it blinks in its last seconds and goes out in a wisp of smoke; flitting on, it leaves a short streak
   function drawWisp(s, w, X, Y) {
@@ -2281,6 +2374,8 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
+
     // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
     // three spiral arms to a dark throat, quicker the deeper it goes; as it fills in, it all slows and fades
     if (s.funnel) {
@@ -3018,6 +3113,8 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.gas.length) gasVeil(s, X, Y);   // Гремучий газ: wisps of the clouds over the crowd, and the flame running through a lit one
+
     // the rims of the blows about to land, again over the crowd: the marks lie on the ground and a crowd standing on
     // them hid where a slam, a falling stone, the roof, the roots or a sting would strike. Only the edge comes up here
     // (dark under, the warning colour over it), so the foes stay readable
@@ -3106,6 +3203,10 @@ function createRenderer(canvas) {
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
       }
+    }
+    for (const c of s.gas) if (c.lit) {   // a lit cloud: its edge blinking orange, the way out
+      const { R, ry, cx, cy } = gasLook(c, X, Y);
+      if (onScreen(cx, cy, R)) rim(cx, cy, R, ry, '255,150,60', 0.6 + 0.4 * Math.sin(s.t * 40), [4, 3], s.t * 30);
     }
     if (s.cave) {
       const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y);
@@ -3433,6 +3534,7 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (s.mirage) light(X(s.mirage.x), Y(s.mirage.y), 30, 0.6);   // the double glimmers in the dark
+        for (const c of s.gas) light(X(c.x), Y(c.y), c.r * PPU * (c.lit ? 1.4 : 0.8), c.lit ? 0.8 : 0.16 * Math.min(1, c.t / CONFIG.gas.rise));   // Гремучий газ glows faintly; a lit one burns bright
         if (s.wisps) {   // the marsh light shows from afar in the dark; the burning path lights its way
           const w = s.wisps, C = CONFIG.wisps;
           if (!w.flare) { const p = wispPos(w); light(X(p.x), Y(p.y) - C.hover * PPU, 34, 0.8 * (w.end ? 1 - w.endT / C.fade : 1)); }
@@ -3470,6 +3572,7 @@ function createRenderer(canvas) {
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'gasboom') light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -3619,13 +3722,30 @@ function createRenderer(canvas) {
         for (let i = 0; i < 3; i++) l.fillRect(cx - 3 + i * 3, Math.round(cy - 8 + k * 7 + (i % 2) * 2), 1, 2);
         l.globalAlpha = 1;
       } else if (f.type === 'puff') {
-        const k = f.t / f.life, r = f.r * PPU * (0.6 + k);
-        l.fillStyle = f.dark ? `rgba(180,120,255,${0.7 * (1 - k)})` : `rgba(220,215,235,${0.45 * (1 - k)})`;   // dark: melted by the Lord's arrival
+        const k = f.t / f.life, r = f.r * PPU * (0.6 + k), up = f.smoke ? k * 12 : 0;   // smoke (a gas burst) rolls upward
+        l.fillStyle = f.dark ? `rgba(180,120,255,${0.7 * (1 - k)})` : f.smoke ? `rgba(58,50,62,${0.6 * (1 - k)})` : `rgba(220,215,235,${0.45 * (1 - k)})`;   // dark: melted by the Lord's arrival
         for (let i = 0; i < 6; i++) {
           const a = i / 6 * Math.PI * 2 + f.x;
           const pr = Math.max(1, Math.round(3 * (1 - k) + 1));
-          l.fillRect(Math.round(X(f.x) + Math.cos(a) * r) - pr, Math.round(Y(f.y) + Math.sin(a) * r * 0.5) - pr, pr * 2, pr * 2);
+          l.fillRect(Math.round(X(f.x) + Math.cos(a) * r) - pr, Math.round(Y(f.y) + Math.sin(a) * r * 0.5 - up) - pr, pr * 2, pr * 2);
         }
+      } else if (f.type === 'gasboom') {   // Гремучий газ bursts: a white-hot flash, a ball of fire rolling out to the cloud's edge, a ring of flame
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, sd = Math.floor(f.seed * 1000);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 6, R * (0.7 + 0.6 * k), 'rgba(255,140,40,A)', 0.85 * (1 - k));
+        if (k < 0.3) glow(cx, cy - 6, R * 0.55, 'rgba(255,248,210,A)', 1 - k / 0.3);
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 18; i++) {   // tongues of the fireball, white, then orange, then dark red as they cool
+          const a = hash(i, sd) * 6.283, d = Math.sqrt(hash(i + 30, sd)) * R * (0.35 + 0.75 * Math.sqrt(k));
+          const px = Math.round(cx + Math.cos(a) * d), py = Math.round(cy + Math.sin(a) * d * 0.7 - 4 - k * 14 * hash(i + 60, sd));
+          const pr = Math.max(1, Math.round((3 + 4 * hash(i + 90, sd)) * (1 - k * 0.8)));
+          l.fillStyle = k < 0.3 ? (i % 3 ? '#fff0a0' : '#ffffff') : k < 0.6 ? (i % 3 ? '#ff9a30' : '#ffd060') : (i % 2 ? '#c03a18' : '#7a2a1a');
+          l.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+        }
+        l.globalAlpha = 0.85 * (1 - k); l.strokeStyle = k < 0.4 ? '#ffd060' : '#ff7a28'; l.lineWidth = k < 0.4 ? 3 : 2;
+        const rr = R * (0.6 + 0.55 * Math.sqrt(k));
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * CONFIG.gas.squash, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
       } else if (f.type === 'quake') {   // a ring of dust rolls out and pebbles jump up
         const k = Math.min(1, f.t / 0.4), cx = X(f.x), cy = Y(f.y) + 4, R = f.r * PPU;
         if (k < 1) {

@@ -42,6 +42,7 @@ function createGame(seed, opts = {}) {
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
+    gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
@@ -92,6 +93,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
+  if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
   if (MAPS[s.mapId].fairy) s.fairyT = CONFIG.fairy.first;
   if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
@@ -304,6 +306,7 @@ function stepGame(s, dt, input) {
   buildGrid(s);
   herdSystem(s, dt);
   caveSystem(s, dt);
+  if (s.gas.length || s.t >= s.gasT) gasSystem(s, dt);
   funnelSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
@@ -1366,6 +1369,79 @@ function caveLand(s, c) {
     addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 3 ? '#6a6480' : '#c8a8ff', t: 0, life: 0.5 + s.rng() * 0.3 });
   }
   s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
+}
+
+// Гремучий газ (maps with `gas`): clouds of firedamp seep up round the hero and drift. A blow on a foe standing in
+// one lights it (gasSpark, from damageEnemy); the flame runs through it and it bursts (gasBoom). Not during the finale.
+function gasInside(c, x, y, pad) {
+  const C = CONFIG.gas, R = c.r * C.reach + pad, dx = (x - c.x) / R, dy = (y - c.y) / (R * C.squash);
+  return dx * dx + dy * dy < 1;
+}
+function gasSystem(s, dt) {
+  const C = CONFIG.gas, h = s.hero;
+  if (s.t >= s.gasT) {
+    s.gasT = s.t + C.every;
+    if (!(s.finale && !s.endless)) {
+      const a0 = s.rng() * Math.PI * 2, fy = h.y + CONFIG.bog.foot;
+      for (let i = 0; i < C.n; i++) {
+        let x = 0, y = 0;
+        for (let k = 0; k < 6; k++) {   // spread round the hero, clear of the other clouds
+          const a = a0 + (i + s.rng() * 0.6 - 0.3) * Math.PI * 2 / C.n, d = C.dist[0] + s.rng() * (C.dist[1] - C.dist[0]);
+          x = h.x + Math.cos(a) * d; y = fy + Math.sin(a) * d * C.squash;
+          if (!s.gas.some(o => Math.hypot(o.x - x, (o.y - y) / C.squash) < C.gap)) break;
+        }
+        const da = s.rng() * Math.PI * 2;
+        s.gas.push({ id: ++s.gasN, x, y, r: C.r, t: 0, life: C.life, vx: Math.cos(da) * C.drift, vy: Math.sin(da) * C.drift * C.squash, lit: false, fuse: 0, sx: x, sy: y, seed: s.rng() });
+      }
+      s.gasUps++;
+      s.events.push('gasup');
+    }
+  }
+  if (!s.gas.length) return;
+  for (const c of s.gas) {
+    c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt;
+    if (c.lit) c.fuse -= dt;
+  }
+  for (const c of s.gas.slice()) if (c.lit && c.fuse <= 0) gasBoom(s, c);
+  if (s.gas.some(c => c.t >= c.life && !c.lit)) s.gas = s.gas.filter(c => c.t < c.life || c.lit);
+}
+// a blow lands on a foe: a cloud it stands in catches (once grown in, not while thinning away)
+function gasSpark(s, e) {
+  const C = CONFIG.gas;
+  for (const c of s.gas) {
+    if (c.lit || c.t < C.rise * 0.5 || c.t > c.life - C.fade * 0.5 || !gasInside(c, e.x, e.y, 0)) continue;
+    c.lit = true; c.fuse = c.fuse0 = C.fuse; c.sx = e.x; c.sy = e.y;
+    s.events.push('gaslit');
+  }
+}
+// the burst: hurts the hero if he is still inside, throws out and wounds every foe in it, lights the clouds it touches
+function gasBoom(s, c) {
+  const C = CONFIG.gas, h = s.hero;
+  s.gas = s.gas.filter(o => o !== c);
+  if (gasInside(c, h.x, h.y + CONFIG.bog.foot, h.r * 0.5) && h.iframes <= 0 && !(h.dashT > 0)) { hurtHero(s, C.hurt, 'gas'); s.gasHits++; s.events.push('gashit'); }
+  const k0 = s.kills, src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  forEnemiesNear(s, c.x, c.y, c.r * C.reach + 8, e => {
+    if (!gasInside(c, e.x, e.y, e.r * 0.5)) return;
+    const q = Math.hypot(e.x - c.x, e.y - c.y) || 1;
+    damageEnemy(s, e, C.foe, (e.x - c.x) / q, (e.y - c.y) / q, C.kb);
+  });
+  s.dmgSrc = src;
+  for (const o of s.gas) if (!o.lit && Math.hypot(o.x - c.x, (o.y - c.y) / C.squash) < (o.r + c.r) * 0.95) {   // the fire leaps on
+    const q = c.r / (o.r + c.r);
+    o.lit = true; o.fuse = o.fuse0 = C.chain; o.sx = c.x + (o.x - c.x) * q; o.sy = c.y + (o.y - c.y) * q;
+  }
+  s.gasBooms++; s.gasEv = s.kills - k0; s.gasKills += s.gasEv; s.gasBest = Math.max(s.gasBest, s.gasEv);
+  addFx(s, { type: 'gasboom', x: c.x, y: c.y, r: c.r * C.reach, seed: c.seed, t: 0, life: 0.55 });
+  for (let i = 0; i < 8; i++) {   // smoke rolling off it
+    const a = i / 8 * Math.PI * 2 + c.seed * 6, d = c.r * (0.3 + 0.5 * ((i * 5) % 8) / 8);
+    addFx(s, { type: 'puff', x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * C.squash, r: 6 + (i % 3) * 2, t: 0, life: 0.7 + (i % 4) * 0.1, smoke: true });
+  }
+  for (let i = 0; i < 12; i++) {   // and burning flecks flung out
+    const a = i / 12 * Math.PI * 2 + c.seed * 3, v = 50 + ((i * 7) % 12) * 5;
+    addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, c: i % 3 ? '#ffb040' : '#fff0a0', t: 0, life: 0.45 + ((i * 3) % 5) * 0.06 });
+  }
+  s.events.push(Math.hypot(h.x - c.x, h.y + CONFIG.bog.foot - c.y) < C.near ? 'gasboom' : 'gasboomfar');
 }
 
 // Ведьмин круг (maps with `fairy`): a ring of mushrooms grows near the hero; standing in it `need` s in all lights its
@@ -2598,6 +2674,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     }
   }
   e.hp -= dmg;
+  if (s.gas.length) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
@@ -4756,6 +4833,7 @@ function loadRun(json) {
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
@@ -4791,7 +4869,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

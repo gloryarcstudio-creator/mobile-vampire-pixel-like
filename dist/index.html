@@ -869,6 +869,14 @@ const CONFIG = {
   // the hero (`hurt`) and every foe (`foe`) caught under it, then lies as a heap (`mound`: r, life) that walkers have to go
   // round and fliers and spirits pass over; `squash` flattens circles into the ovals of the floor
   cavein: { first: 120, every: 75, warn: 1.7, r: 40, hurt: 22, foe: 90, lead: 0.5, off: 14, squash: 0.7, near: 70, mound: { r: 15, life: 30 } },
+  // Гремучий газ (maps with `gas`): from `first`, every `every` s, `n` clouds seep up `dist` from the hero (at least `gap`
+  // apart), each an oval of `r` (`squash` deep) that swells over `rise`, drifts at `drift` and thins away over the last
+  // `fade` of its `life`. A blow on a foe standing in a cloud lights it: the flame runs through it for `fuse` s, then it
+  // bursts: foes within `reach`·r take `foe` (times might) and are thrown out at `kb`; the hero, if still in it and not
+  // dashing, `hurt`. A burst lights the clouds it touches, after `chain` s. `near`: closer than this the blast is loud;
+  // a burst felling `banner` or more says so
+  gas: { first: 200, every: 95, n: 3, dist: [48, 92], gap: 46, r: 24, squash: 0.7, rise: 1.5, life: 30, fade: 2.5, drift: 3,
+         fuse: 0.6, chain: 0.18, reach: 1.15, foe: 70, kb: 90, hurt: 14, near: 80, banner: 5 },
   // Поющие пески: Воронка. Every `every` s (from `first`) the sand starts to sing near the hero, and `warn` s later a funnel
   // opens there (`dist` from the hero's feet, towards where he is heading) for `dur` s, gathering strength over `ramp` s
   // and losing it over the last `fade` s. Within `r` it drags walkers to its middle: the hero at up to `pull`, foes at up
@@ -1630,7 +1638,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'cavein', 'funnel'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'cavein', 'gas', 'funnel'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -1670,10 +1678,10 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
-  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Страж копей выбивает из пола осколышей.',
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт.',
     cost: 550, unlockAt: 900,
     roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer'], from: { wraith: 160, troll: 250 },
-    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true,
+    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -1848,6 +1856,7 @@ const TIPS = {
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
+  gas:    { run: true, text: 'Гремучий газ: ударь врага в жёлтом облаке, и оно вспыхнет, а через миг рванёт. Заманивай толпу в облако, но сам из него выйди' },
   wisps:  { run: true, text: 'Болотный огонёк! Догони его: он даст золото и перелетит дальше. Шестой подожжёт весь путь, по которому ты шёл, и врагов на нём' },
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
@@ -1920,6 +1929,7 @@ const ACHIEVEMENTS = {
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
   caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
+  gasBlast:  { name: 'Гремучая смесь',   text: 'Пусть один взрыв газа унесёт 12 врагов',  stat: 'gasBest',    goal: 12,   gold: 120 },
   fairyRings: { name: 'Хоровод',       text: 'Разбуди три ведьминых круга за один забег', stat: 'fairies', goal: 3, gold: 150 },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150 },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150 },
@@ -3986,6 +3996,15 @@ function mkBogLight(f) {
     PF.px(p, x, y, RAMP[k]);
   }
   return PF.outline(p, { color: '#0c2a30' });
+}
+// Гремучий газ (the bestiary's picture): a lumpy cloud of yellow firedamp with bubbles in it and a spark catching at its edge
+const FIREDAMP = ['#4a5418', '#7a8a26', '#a8ba3c', '#d0e06a', '#eef6a8'];
+function mkGasPuff() {
+  const p = PF.create(19, 14);
+  for (const [x, y, rx, ry] of [[5, 8.4, 4.4, 3.8], [12.4, 8.6, 4.8, 3.8], [9, 5.4, 4.6, 4], [14.6, 5.6, 2.8, 2.6]]) PF.ellipse(p, x, y, rx, ry, FIREDAMP, { bias: 0.45 });
+  for (const [x, y] of [[7, 9], [11, 6], [13, 10]]) { PF.px(p, x, y, FIREDAMP[4]); PF.px(p, x + 1, y + 1, FIREDAMP[1]); }   // bubbles
+  PF.px(p, 17, 4, '#fff0a0'); PF.px(p, 18, 3, '#ff9a30'); PF.px(p, 16, 3, '#ff9a30'); PF.px(p, 17, 2, '#ff6a20'); PF.px(p, 18, 5, '#ff6a20');   // the spark
+  return PF.outline(p, { color: '#1e220a' });
 }
 function mkFairyShroom(lit) {
   const p = PF.create(10, 11), cap = lit ? FAIRY_LIT : FAIRY_DIM;
@@ -6364,6 +6383,7 @@ const SPRITES = {
   mushroom: { n: 1, make: mkMushrooms },
   fairyShroom: { n: 2, make: f => mkFairyShroom(f === 0) },
   bogLight:  { n: 6, make: mkBogLight },
+  gasPuff:   { n: 1, make: mkGasPuff },
   trophyFang: { n: 1, make: mkTrophyFang },
   bones:    { n: 1, make: mkBones },
   bush:     { n: 1, make: mkBush },
@@ -6618,6 +6638,7 @@ function createGame(seed, opts = {}) {
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
+    gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
@@ -6668,6 +6689,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
+  if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
   if (MAPS[s.mapId].fairy) s.fairyT = CONFIG.fairy.first;
   if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
@@ -6880,6 +6902,7 @@ function stepGame(s, dt, input) {
   buildGrid(s);
   herdSystem(s, dt);
   caveSystem(s, dt);
+  if (s.gas.length || s.t >= s.gasT) gasSystem(s, dt);
   funnelSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
@@ -7942,6 +7965,79 @@ function caveLand(s, c) {
     addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, c: i % 3 ? '#6a6480' : '#c8a8ff', t: 0, life: 0.5 + s.rng() * 0.3 });
   }
   s.events.push(Math.hypot(h.x - c.x, h.y - c.y) < C.near ? 'cavein' : 'caveinfar');
+}
+
+// Гремучий газ (maps with `gas`): clouds of firedamp seep up round the hero and drift. A blow on a foe standing in
+// one lights it (gasSpark, from damageEnemy); the flame runs through it and it bursts (gasBoom). Not during the finale.
+function gasInside(c, x, y, pad) {
+  const C = CONFIG.gas, R = c.r * C.reach + pad, dx = (x - c.x) / R, dy = (y - c.y) / (R * C.squash);
+  return dx * dx + dy * dy < 1;
+}
+function gasSystem(s, dt) {
+  const C = CONFIG.gas, h = s.hero;
+  if (s.t >= s.gasT) {
+    s.gasT = s.t + C.every;
+    if (!(s.finale && !s.endless)) {
+      const a0 = s.rng() * Math.PI * 2, fy = h.y + CONFIG.bog.foot;
+      for (let i = 0; i < C.n; i++) {
+        let x = 0, y = 0;
+        for (let k = 0; k < 6; k++) {   // spread round the hero, clear of the other clouds
+          const a = a0 + (i + s.rng() * 0.6 - 0.3) * Math.PI * 2 / C.n, d = C.dist[0] + s.rng() * (C.dist[1] - C.dist[0]);
+          x = h.x + Math.cos(a) * d; y = fy + Math.sin(a) * d * C.squash;
+          if (!s.gas.some(o => Math.hypot(o.x - x, (o.y - y) / C.squash) < C.gap)) break;
+        }
+        const da = s.rng() * Math.PI * 2;
+        s.gas.push({ id: ++s.gasN, x, y, r: C.r, t: 0, life: C.life, vx: Math.cos(da) * C.drift, vy: Math.sin(da) * C.drift * C.squash, lit: false, fuse: 0, sx: x, sy: y, seed: s.rng() });
+      }
+      s.gasUps++;
+      s.events.push('gasup');
+    }
+  }
+  if (!s.gas.length) return;
+  for (const c of s.gas) {
+    c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt;
+    if (c.lit) c.fuse -= dt;
+  }
+  for (const c of s.gas.slice()) if (c.lit && c.fuse <= 0) gasBoom(s, c);
+  if (s.gas.some(c => c.t >= c.life && !c.lit)) s.gas = s.gas.filter(c => c.t < c.life || c.lit);
+}
+// a blow lands on a foe: a cloud it stands in catches (once grown in, not while thinning away)
+function gasSpark(s, e) {
+  const C = CONFIG.gas;
+  for (const c of s.gas) {
+    if (c.lit || c.t < C.rise * 0.5 || c.t > c.life - C.fade * 0.5 || !gasInside(c, e.x, e.y, 0)) continue;
+    c.lit = true; c.fuse = c.fuse0 = C.fuse; c.sx = e.x; c.sy = e.y;
+    s.events.push('gaslit');
+  }
+}
+// the burst: hurts the hero if he is still inside, throws out and wounds every foe in it, lights the clouds it touches
+function gasBoom(s, c) {
+  const C = CONFIG.gas, h = s.hero;
+  s.gas = s.gas.filter(o => o !== c);
+  if (gasInside(c, h.x, h.y + CONFIG.bog.foot, h.r * 0.5) && h.iframes <= 0 && !(h.dashT > 0)) { hurtHero(s, C.hurt, 'gas'); s.gasHits++; s.events.push('gashit'); }
+  const k0 = s.kills, src = s.dmgSrc;
+  s.dmgSrc = null;                              // not a weapon: stays out of the damage report
+  forEnemiesNear(s, c.x, c.y, c.r * C.reach + 8, e => {
+    if (!gasInside(c, e.x, e.y, e.r * 0.5)) return;
+    const q = Math.hypot(e.x - c.x, e.y - c.y) || 1;
+    damageEnemy(s, e, C.foe, (e.x - c.x) / q, (e.y - c.y) / q, C.kb);
+  });
+  s.dmgSrc = src;
+  for (const o of s.gas) if (!o.lit && Math.hypot(o.x - c.x, (o.y - c.y) / C.squash) < (o.r + c.r) * 0.95) {   // the fire leaps on
+    const q = c.r / (o.r + c.r);
+    o.lit = true; o.fuse = o.fuse0 = C.chain; o.sx = c.x + (o.x - c.x) * q; o.sy = c.y + (o.y - c.y) * q;
+  }
+  s.gasBooms++; s.gasEv = s.kills - k0; s.gasKills += s.gasEv; s.gasBest = Math.max(s.gasBest, s.gasEv);
+  addFx(s, { type: 'gasboom', x: c.x, y: c.y, r: c.r * C.reach, seed: c.seed, t: 0, life: 0.55 });
+  for (let i = 0; i < 8; i++) {   // smoke rolling off it
+    const a = i / 8 * Math.PI * 2 + c.seed * 6, d = c.r * (0.3 + 0.5 * ((i * 5) % 8) / 8);
+    addFx(s, { type: 'puff', x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * C.squash, r: 6 + (i % 3) * 2, t: 0, life: 0.7 + (i % 4) * 0.1, smoke: true });
+  }
+  for (let i = 0; i < 12; i++) {   // and burning flecks flung out
+    const a = i / 12 * Math.PI * 2 + c.seed * 3, v = 50 + ((i * 7) % 12) * 5;
+    addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, c: i % 3 ? '#ffb040' : '#fff0a0', t: 0, life: 0.45 + ((i * 3) % 5) * 0.06 });
+  }
+  s.events.push(Math.hypot(h.x - c.x, h.y + CONFIG.bog.foot - c.y) < C.near ? 'gasboom' : 'gasboomfar');
 }
 
 // Ведьмин круг (maps with `fairy`): a ring of mushrooms grows near the hero; standing in it `need` s in all lights its
@@ -9174,6 +9270,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     }
   }
   e.hp -= dmg;
+  if (s.gas.length) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
   if (kb && !e.boss) { const k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1); e.kbx += nx * k; e.kby += ny * k; }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
@@ -11332,6 +11429,7 @@ function loadRun(json) {
   s.eliteKinds = s.eliteKinds || [];
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
@@ -11367,7 +11465,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -12835,6 +12933,99 @@ function createRenderer(canvas) {
     glow(gx, gy, 12, 'rgba(110,220,255,A)', 0.3 * fade);
     l.globalCompositeOperation = 'source-over';
   }
+  // Гремучий газ. gasBlob: an oval of dithered haze, thicker to the middle, cached per size and colour (the cloud's body
+  // on the ground, its drifting wisps over the crowd). gasLook: how grown and how thick a cloud is now, and its size on screen
+  const gasCache = new Map();
+  function gasBlob(R, rgb) {
+    R = Math.max(3, Math.round(R / 2) * 2);
+    const key = R + ':' + rgb;
+    let c = gasCache.get(key);
+    if (c) return c;
+    if (gasCache.size > 80) gasCache.clear();
+    const ry = Math.max(2, Math.round(R * CONFIG.gas.squash)), [cr, cg, cb] = rgb.split(',').map(Number), w = R * 2, hh = ry * 2;
+    c = document.createElement('canvas'); c.width = w; c.height = hh;
+    const g = c.getContext('2d'), img = g.createImageData(w, hh), D = img.data;
+    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+      const d = Math.hypot((x + 0.5 - R) / R, (y + 0.5 - ry) / ry);
+      if (d >= 1) continue;
+      const band = Math.min(3, Math.floor(3 * Math.pow(1 - d, 0.6) + BAYER[(y & 3) * 4 + (x & 3)] / 16));
+      if (!band) continue;
+      const i = (y * w + x) * 4; D[i] = cr; D[i + 1] = cg; D[i + 2] = cb; D[i + 3] = band * 72;
+    }
+    g.putImageData(img, 0, 0);
+    gasCache.set(key, c);
+    return c;
+  }
+  function gasLook(c, X, Y) {
+    const C = CONFIG.gas, grow = Math.min(1, c.t / C.rise), a = c.lit ? 1 : Math.min(grow, Math.max(0, (c.life - c.t) / C.fade));
+    const R = c.r * C.reach * PPU * (0.55 + 0.45 * grow);
+    return { a, R, ry: R * C.squash, cx: X(c.x), cy: Y(c.y), q: c.lit ? Math.max(0, Math.min(1, 1 - c.fuse / (c.fuse0 || C.fuse))) : 0 };
+  }
+  // on the ground: a sickly yellow haze where the cloud lies, a dotted rim drifting round it, bubbles winking up out of the
+  // floor; once lit it glows red from the spark outward and the rim blinks orange
+  function gasGround(s, X, Y) {
+    for (const c of s.gas) {
+      const { a, R, ry, cx, cy, q } = gasLook(c, X, Y);
+      if (a <= 0 || cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+      const b = gasBlob(R, '176,198,78');
+      l.globalAlpha = a; l.drawImage(b, Math.round(cx - b.width / 2), Math.round(cy - b.height / 2));
+      if (c.lit) {   // the floor under the burnt part goes red
+        l.save(); l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.clip();
+        l.globalCompositeOperation = 'lighter';
+        glow(X(c.sx), Y(c.sy), Math.max(6, q * R * 2.2), 'rgba(255,110,30,A)', 0.55);
+        l.restore();
+      }
+      const blink = c.lit ? 0.6 + 0.4 * Math.sin(s.t * 40) : 1;
+      l.globalAlpha = 1;
+      l.strokeStyle = c.lit ? `rgba(255,150,60,${(0.9 * blink).toFixed(3)})` : `rgba(222,238,128,${(0.5 * a).toFixed(3)})`; l.lineWidth = 1;
+      l.setLineDash([2, 3]); l.lineDashOffset = s.t * (c.lit ? 30 : 4);
+      l.beginPath(); l.ellipse(Math.round(cx) + 0.5, Math.round(cy) + 0.5, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      const sd = Math.floor(c.seed * 1000);
+      for (let i = 0; i < 8; i++) {   // bubbles of gas rising out of cracks in the floor
+        const u = (s.t * 0.6 + hash(i, sd)) % 1, an = hash(i + 10, sd) * 6.283, d = Math.sqrt(hash(i + 20, sd)) * 0.8;
+        l.fillStyle = `rgba(236,248,150,${((1 - u) * 0.8 * a).toFixed(3)})`;
+        l.fillRect(Math.round(cx + Math.cos(an) * d * R), Math.round(cy + Math.sin(an) * d * ry - u * 9), 1, u < 0.3 ? 2 : 1);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // over the crowd: slow wisps of the cloud drift across whoever stands in it (thin, so foes stay readable); lit, a
+  // front of flame tongues runs out from the spark through the cloud and leaves embers behind
+  function gasVeil(s, X, Y) {
+    const fr = Math.floor(s.t * 14);
+    for (const c of s.gas) {
+      const { a, R, ry, cx, cy, q } = gasLook(c, X, Y);
+      if (a <= 0 || cx < -R || cy < -ry - 20 || cx > W + R || cy > H + ry) continue;
+      const sd = Math.floor(c.seed * 1000), pr = c.r * PPU * 0.32;
+      for (let i = 0; i < 8; i++) {
+        const an = hash(i, sd) * 6.283 + s.t * (0.12 + 0.1 * hash(i + 9, sd)) * (i % 2 ? 1 : -1), d = Math.sqrt(hash(i + 30, sd)) * 0.72;
+        const b = gasBlob(pr * (0.8 + 0.5 * hash(i + 40, sd)), '214,228,120');
+        l.globalAlpha = (c.lit ? 0.4 * (1 - q) : 0.42) * a;
+        l.drawImage(b, Math.round(cx + Math.cos(an) * d * R - b.width / 2), Math.round(cy + Math.sin(an) * d * ry - 5 - 3 * Math.sin(s.t * 0.7 + i) - b.height / 2));
+      }
+      l.globalAlpha = 1;
+      if (!c.lit) continue;
+      const sx = X(c.sx), sy = Y(c.sy), far = Math.hypot(Math.abs(sx - cx) + R, (Math.abs(sy - cy) + ry) / CONFIG.gas.squash), rf = q * far;
+      for (let i = 0, n = 26; i < n; i++) {   // the front: tongues of flame where it crosses the cloud
+        const an = i / n * 6.283 + hash(i, sd) * 0.2, x = sx + Math.cos(an) * rf, y = sy + Math.sin(an) * rf * CONFIG.gas.squash;
+        if (((x - cx) / R) ** 2 + ((y - cy) / ry) ** 2 >= 1) continue;
+        const bx = Math.round(x), by = Math.round(y), ht = Math.max(3, Math.round(5 + 8 * hash(i, fr)));
+        l.fillStyle = '#a02a12'; l.fillRect(bx - 1, by - Math.round(ht * 0.55), 3, Math.round(ht * 0.55) + 1);
+        l.fillStyle = '#ff8a2a'; l.fillRect(bx - (ht > 7 ? 1 : 0), by - Math.round(ht * 0.85), ht > 7 ? 2 : 1, Math.round(ht * 0.85));
+        l.fillRect(bx, by - ht, 1, 1);
+        l.fillStyle = '#ffe680'; l.fillRect(bx, by - Math.round(ht * 0.5), 1, Math.max(1, Math.round(ht * 0.4)));
+      }
+      for (let i = 0; i < 10; i++) {   // embers in the burnt part behind it
+        const an = hash(i + 70, sd) * 6.283, d = hash(i + 80, fr) * rf, x = sx + Math.cos(an) * d, y = sy + Math.sin(an) * d * CONFIG.gas.squash;
+        if (((x - cx) / R) ** 2 + ((y - cy) / ry) ** 2 >= 1) continue;
+        l.fillStyle = i % 2 ? '#ffb060' : '#ff6a20'; l.fillRect(Math.round(x), Math.round(y - 2 - hash(i, fr) * 6), 1, 1);
+      }
+      l.globalCompositeOperation = 'lighter';
+      glow(sx, sy - 3, 8 + q * 10, 'rgba(255,200,90,A)', 0.7);
+      l.globalCompositeOperation = 'source-over';
+    }
+  }
   // the light itself: a cold flickering flame over the mire, bobbing, a row of pips above it (lights caught out of n);
   // it blinks in its last seconds and goes out in a wisp of smoke; flitting on, it leaves a short streak
   function drawWisp(s, w, X, Y) {
@@ -13884,6 +14075,8 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
+
     // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
     // three spiral arms to a dark throat, quicker the deeper it goes; as it fills in, it all slows and fades
     if (s.funnel) {
@@ -14621,6 +14814,8 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.gas.length) gasVeil(s, X, Y);   // Гремучий газ: wisps of the clouds over the crowd, and the flame running through a lit one
+
     // the rims of the blows about to land, again over the crowd: the marks lie on the ground and a crowd standing on
     // them hid where a slam, a falling stone, the roof, the roots or a sting would strike. Only the edge comes up here
     // (dark under, the warning colour over it), so the foes stay readable
@@ -14709,6 +14904,10 @@ function createRenderer(canvas) {
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
       }
+    }
+    for (const c of s.gas) if (c.lit) {   // a lit cloud: its edge blinking orange, the way out
+      const { R, ry, cx, cy } = gasLook(c, X, Y);
+      if (onScreen(cx, cy, R)) rim(cx, cy, R, ry, '255,150,60', 0.6 + 0.4 * Math.sin(s.t * 40), [4, 3], s.t * 30);
     }
     if (s.cave) {
       const c = s.cave, C = CONFIG.cavein, k = Math.min(1, c.t / c.life), R = c.r * PPU, cx = X(c.x), cy = Y(c.y);
@@ -15036,6 +15235,7 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (s.mirage) light(X(s.mirage.x), Y(s.mirage.y), 30, 0.6);   // the double glimmers in the dark
+        for (const c of s.gas) light(X(c.x), Y(c.y), c.r * PPU * (c.lit ? 1.4 : 0.8), c.lit ? 0.8 : 0.16 * Math.min(1, c.t / CONFIG.gas.rise));   // Гремучий газ glows faintly; a lit one burns bright
         if (s.wisps) {   // the marsh light shows from afar in the dark; the burning path lights its way
           const w = s.wisps, C = CONFIG.wisps;
           if (!w.flare) { const p = wispPos(w); light(X(p.x), Y(p.y) - C.hover * PPU, 34, 0.8 * (w.end ? 1 - w.endT / C.fade : 1)); }
@@ -15073,6 +15273,7 @@ function createRenderer(canvas) {
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'gasboom') light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -15222,13 +15423,30 @@ function createRenderer(canvas) {
         for (let i = 0; i < 3; i++) l.fillRect(cx - 3 + i * 3, Math.round(cy - 8 + k * 7 + (i % 2) * 2), 1, 2);
         l.globalAlpha = 1;
       } else if (f.type === 'puff') {
-        const k = f.t / f.life, r = f.r * PPU * (0.6 + k);
-        l.fillStyle = f.dark ? `rgba(180,120,255,${0.7 * (1 - k)})` : `rgba(220,215,235,${0.45 * (1 - k)})`;   // dark: melted by the Lord's arrival
+        const k = f.t / f.life, r = f.r * PPU * (0.6 + k), up = f.smoke ? k * 12 : 0;   // smoke (a gas burst) rolls upward
+        l.fillStyle = f.dark ? `rgba(180,120,255,${0.7 * (1 - k)})` : f.smoke ? `rgba(58,50,62,${0.6 * (1 - k)})` : `rgba(220,215,235,${0.45 * (1 - k)})`;   // dark: melted by the Lord's arrival
         for (let i = 0; i < 6; i++) {
           const a = i / 6 * Math.PI * 2 + f.x;
           const pr = Math.max(1, Math.round(3 * (1 - k) + 1));
-          l.fillRect(Math.round(X(f.x) + Math.cos(a) * r) - pr, Math.round(Y(f.y) + Math.sin(a) * r * 0.5) - pr, pr * 2, pr * 2);
+          l.fillRect(Math.round(X(f.x) + Math.cos(a) * r) - pr, Math.round(Y(f.y) + Math.sin(a) * r * 0.5 - up) - pr, pr * 2, pr * 2);
         }
+      } else if (f.type === 'gasboom') {   // Гремучий газ bursts: a white-hot flash, a ball of fire rolling out to the cloud's edge, a ring of flame
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, sd = Math.floor(f.seed * 1000);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 6, R * (0.7 + 0.6 * k), 'rgba(255,140,40,A)', 0.85 * (1 - k));
+        if (k < 0.3) glow(cx, cy - 6, R * 0.55, 'rgba(255,248,210,A)', 1 - k / 0.3);
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 18; i++) {   // tongues of the fireball, white, then orange, then dark red as they cool
+          const a = hash(i, sd) * 6.283, d = Math.sqrt(hash(i + 30, sd)) * R * (0.35 + 0.75 * Math.sqrt(k));
+          const px = Math.round(cx + Math.cos(a) * d), py = Math.round(cy + Math.sin(a) * d * 0.7 - 4 - k * 14 * hash(i + 60, sd));
+          const pr = Math.max(1, Math.round((3 + 4 * hash(i + 90, sd)) * (1 - k * 0.8)));
+          l.fillStyle = k < 0.3 ? (i % 3 ? '#fff0a0' : '#ffffff') : k < 0.6 ? (i % 3 ? '#ff9a30' : '#ffd060') : (i % 2 ? '#c03a18' : '#7a2a1a');
+          l.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+        }
+        l.globalAlpha = 0.85 * (1 - k); l.strokeStyle = k < 0.4 ? '#ffd060' : '#ff7a28'; l.lineWidth = k < 0.4 ? 3 : 2;
+        const rr = R * (0.6 + 0.55 * Math.sqrt(k));
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * CONFIG.gas.squash, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
       } else if (f.type === 'quake') {   // a ring of dust rolls out and pebbles jump up
         const k = Math.min(1, f.t / 0.4), cx = X(f.x), cy = Y(f.y) + 4, R = f.r * PPU;
         if (k < 1) {
@@ -16705,6 +16923,11 @@ function createAudio() {
     cavein:  [400, () => { tone(110, 28, 0.8, 'square', 0.08); tone(70, 22, 1.0, 'sawtooth', 0.06, 0.03);   // the roof comes down: a crash, then rocks settling
                            for (let i = 0; i < 5; i++) tone(520 - i * 60, 140, 0.07, 'square', 0.02, 0.12 + i * 0.09); }],
     caveinfar: [400, () => { tone(90, 26, 0.7, 'square', 0.04); tone(60, 22, 0.8, 'sawtooth', 0.03, 0.03); }],
+    gasup:   [900, () => { roar(1.6, 0.028, 0.7); for (let i = 0; i < 5; i++) tone(260 + i * 40, 420 + i * 50, 0.05, 'sine', 0.012, 0.25 + i * 0.27); }],   // firedamp seeps up: a low breath, bubbles popping
+    gaslit:  [150, () => { scrape(0.6, 0.03); tone(1300, 2600, 0.5, 'sawtooth', 0.004); tone(220, 330, 0.5, 'triangle', 0.012); }],   // a spark catches: a fizz that climbs
+    gasboom: [200, () => { roar(0.7, 0.1, 0.06); tone(95, 28, 0.7, 'sine', 0.09); tone(170, 45, 0.35, 'square', 0.04); tone(600, 180, 0.12, 'sawtooth', 0.015, 0.02); }],   // the cloud bursts: a deep whoomp
+    gasboomfar: [200, () => { roar(0.5, 0.045, 0.1); tone(85, 30, 0.5, 'sine', 0.04); }],
+    gashit:  [300, () => { tone(320, 110, 0.22, 'square', 0.035); roar(0.25, 0.04, 0.1); }],
     cut:     [70, () => { tone(2200, 700, 0.07, 'sawtooth', 0.016); tone(900, 300, 0.05, 'triangle', 0.012, 0.02); }],   // the feather's edge through a foe
     funnelup: [900, () => { tone(98, 104, 1.6, 'triangle', 0.06); tone(147, 139, 1.5, 'sine', 0.045, 0.15); tone(196, 208, 1.2, 'sine', 0.03, 0.4);   // the sands sing: a low wavering hum
                             tone(294, 277, 0.9, 'sine', 0.015, 0.7); }],
@@ -16809,7 +17032,7 @@ function createAudio() {
   const WOBBLE = { fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
-    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, avalhit: 450, gameover: 900, victory: 1000 };
+    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
   const mix = { level: 1, hushed: false };   // what the last small sound was played at (for the tests)
@@ -17675,7 +17898,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'fairyRings', 'alarmReap', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'daily3']],
 ];
@@ -17683,7 +17906,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
-  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonHunger: 'iBread', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -17882,6 +18105,9 @@ const MAP_EVENTS = {
               tip: 'Самое время собирать кристаллы, только не дай толпе себя догнать' },
   cavein:   { name: 'Обвал', map: 'mines', sprite: 'caveheap', ev: 'caveup', hurt: 'cavein',
               text: 'Свод копей трескается там, куда ты идёшь, и в тёмный круг рушатся камни. Они ранят тебя и давят врагов, а завал потом придётся обходить.' },
+  gas:      { name: 'Гремучий газ', map: 'mines', sprite: 'gasPuff', ev: 'gasup', hurt: 'gas',
+              text: 'Из трещин в полу сочится жёлтый газ, и вокруг тебя повисают три облака. Ударь врага, стоящего в облаке, и пламя побежит по нему, а через миг облако рванёт: врагов внутри ранит и раскидает, а соседнее облако загорится следом. Если ты сам в облаке, взрыв ранит и тебя.',
+              tip: 'Заманивай толпу в облако и бей, а сам держись снаружи. Вспыхнуло рядом: шаг или рывок из оранжевого круга' },
   fairy:    { name: 'Ведьмин круг', map: 'forest', sprite: 'fairyShroom', ev: 'fairyup',
               text: 'На поляне вырастает кольцо бледных грибов. Кто простоит в нём четыре секунды, пусть и урывками, тот разбудит круг: грибы загорятся один за другим, споры отбросят врагов вокруг, герой подлечится, а в середине останется сундук. Нетронутый круг через шестнадцать секунд увядает.',
               tip: 'Заходи в круг, пока толпа далеко, и кружи внутри него' },
@@ -18616,7 +18842,7 @@ function damageList() {
 
 // «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
 // marked (and kept in the list even if it took little). Map events have names and pictures of their own
-const HURT_SRC = { hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
+const HURT_SRC = { hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -18630,6 +18856,7 @@ const HURT_TIP = {
   meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
   rift: 'Трещина бежит по земле пару секунд, прежде чем в ней поднимется лава: сразу шагни в сторону. Через разлом проходит только рывок',
   cavein: 'Свод рушится в тёмный круг под трещинами: беги из него сразу',
+  gas: 'Облако газа рвёт через миг после вспышки: не бей врагов в облаке, пока стоишь в нём сам, а вспыхнуло, выходи из оранжевого круга',
   funnel: 'Воронка жжёт в самой середине: держись её края',
   ember: 'Тлеющие пятна жгут, пока не погаснут: обходи их',
   powder: 'Заряд взрывается через миг после смерти врага: отступи из красного круга',
@@ -19228,7 +19455,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
@@ -19261,6 +19488,7 @@ const BANNERS = {
   rainend: ['Огненный дождь стих', ''],
   riftcrack: ['Земля трескается! Сойди с трещины', 'boss'],
   caveup: ['Обвал! Беги из-под трещин', 'boss'],
+  gasup: ['Гремучий газ! Не стой в облаке, когда бьёшь', 'boss'],
   funnelup: ['Пески поют! Держись края воронки', 'boss'],
   blizzardend: ['Метель утихла', ''],
   avalanche: ['Лавина! Встань под скалой', 'boss'],
@@ -19399,6 +19627,7 @@ function handleEvents() {
     else if (ev === 'boss') showBanner('Пробудился ' + ENEMIES[game.boss ? game.boss.type : MAPS[game.mapId].boss].name, 'boss');   // each map's own guardian
     else if (ev === 'herdend') showBanner(game.herdEv ? `Стадо умчалось. Растоптано врагов: ${game.herdEv}` : 'Стадо умчалось', game.herdEv ? 'good' : '');
     else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');
+    else if ((ev === 'gasboom' || ev === 'gasboomfar') && game.gasEv >= CONFIG.gas.banner) showBanner(`Газ рванул: врагов ${game.gasEv}`, 'good');
     else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
@@ -19406,6 +19635,7 @@ function handleEvents() {
     else if (ev === 'hurt') wantTip('dash', 0.8);
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'caveup') wantTip('cavein', 0.1);
+    else if (ev === 'gasup') wantTip('gas', 0.6);
     else if (ev === 'funnelup') wantTip('funnel', 0.1);
     else if (ev === 'fairyup') wantTip('fairy', 0.4);
     else if (ev === 'wispup') wantTip('wisps', 0.4);

@@ -1855,6 +1855,15 @@ function mkBogLight(f) {
   }
   return PF.outline(p, { color: '#0c2a30' });
 }
+// Гремучий газ (the bestiary's picture): a lumpy cloud of yellow firedamp with bubbles in it and a spark catching at its edge
+const FIREDAMP = ['#4a5418', '#7a8a26', '#a8ba3c', '#d0e06a', '#eef6a8'];
+function mkGasPuff() {
+  const p = PF.create(19, 14);
+  for (const [x, y, rx, ry] of [[5, 8.4, 4.4, 3.8], [12.4, 8.6, 4.8, 3.8], [9, 5.4, 4.6, 4], [14.6, 5.6, 2.8, 2.6]]) PF.ellipse(p, x, y, rx, ry, FIREDAMP, { bias: 0.45 });
+  for (const [x, y] of [[7, 9], [11, 6], [13, 10]]) { PF.px(p, x, y, FIREDAMP[4]); PF.px(p, x + 1, y + 1, FIREDAMP[1]); }   // bubbles
+  PF.px(p, 17, 4, '#fff0a0'); PF.px(p, 18, 3, '#ff9a30'); PF.px(p, 16, 3, '#ff9a30'); PF.px(p, 17, 2, '#ff6a20'); PF.px(p, 18, 5, '#ff6a20');   // the spark
+  return PF.outline(p, { color: '#1e220a' });
+}
 function mkFairyShroom(lit) {
   const p = PF.create(10, 11), cap = lit ? FAIRY_LIT : FAIRY_DIM;
   for (const [x, y, r, h] of [[3.5, 4, 3, 10], [7.6, 6.6, 2, 10]]) {
@@ -4232,6 +4241,7 @@ const SPRITES = {
   mushroom: { n: 1, make: mkMushrooms },
   fairyShroom: { n: 2, make: f => mkFairyShroom(f === 0) },
   bogLight:  { n: 6, make: mkBogLight },
+  gasPuff:   { n: 1, make: mkGasPuff },
   trophyFang: { n: 1, make: mkTrophyFang },
   bones:    { n: 1, make: mkBones },
   bush:     { n: 1, make: mkBush },
