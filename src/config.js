@@ -645,6 +645,22 @@ const WEAPONS = {
       { text: '+1 слой яда, яд сильнее', mod: { stacks: 1, tox: 4 } },
     ],
   },
+  // Фонарь душ (C187), the first weapon fed by kills: a lantern hangs over the hero's back shoulder, and every foe that falls
+  // within `reach` (× area) of the hero, to any blow, gives it a soul, up to `cap`. Every `cd` s, once a foe is within
+  // `range`, it lets out `count` flames and every soul it holds as pale fires that home on the foes (`speed`, `pierce`).
+  // Its own flames feed it too, so in a thick crowd the volleys swell. Зеркало-двойник adds a flame to each volley
+  souls: {
+    name: 'Фонарь душ', icon: 'iSouls', kind: 'souls', max: 6,
+    desc: 'Враг, павший рядом с тобой, отдаёт душу фонарю за плечом. Фонарь выпускает души огоньками, и те сами находят врагов.',
+    base: { dmg: 12, cd: 1.5, count: 1, cap: 4, reach: 100, range: 130, speed: 115, pierce: 1 },
+    levels: [
+      { text: '+2 души в залпе', mod: { cap: 2 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Залп чаще', mod: { cd: -0.3 } },
+      { text: '+1 огонёк', mod: { count: 1 } },
+      { text: '+7 урона, +2 души', mod: { dmg: 7, cap: 2 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -776,6 +792,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Грибница', icon: 'iMycel', kind: 'spores', from: 'spores', needs: 'regen', evolved: true, max: 1,
     desc: 'Споры клубятся кольцом вокруг тебя. Яд копится до восьми слоёв, и отравленный враг получает больше урона от всего.',
     base: { dmg: 18, cd: 1.2, count: 1, range: 95, arc: 3.2, stacks: 8, tox: 16, dur: 3.5, frail: 0.02 },
+  },
+  // `burn`: each flame sets the foe it strikes alight that long (BURN.k of its damage, and fire leaps on from one that dies)
+  soulfire: {
+    name: 'Негасимый фонарь', icon: 'iSoulfire', kind: 'souls', from: 'souls', needs: 'flint', evolved: true, max: 1,
+    desc: 'Фонарь горит синим огнём и держит десять душ. Огоньки прошивают двоих и поджигают их, а сгоревший враг отдаёт фонарю душу.',
+    base: { dmg: 24, cd: 1.1, count: 3, cap: 10, reach: 120, range: 140, speed: 130, pierce: 2, burn: 2.5 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

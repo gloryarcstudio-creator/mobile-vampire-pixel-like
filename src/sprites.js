@@ -1930,6 +1930,45 @@ const hexOf = (h, s, l) => {   // hsl (degrees, 0–1, 0–1) to #rrggbb for PF
   return '#' + c(0) + c(8) + c(4);
 };
 const RAINBOW = [0, 32, 55, 130, 205, 275].map(h => [0.3, 0.5, 0.66, 0.8, 0.93].map(l => hexOf(h, 0.8, l)));
+// Фонарь душ: a little iron lantern with a ring to hang it by, a cap, glass panes between two posts and a pale blue soul
+// flame inside that leans and stretches from frame to frame. Негасимый фонарь: brass, and the flame burns a deeper blue
+const SOUL_FL = ['#2c6fb0', '#5fb4f0', '#a8e6ff', '#ffffff'], SOUL_FIRE = ['#2a3cc8', '#4f7dff', '#9cc4ff', '#f4f8ff'];
+const LAMP_IRON = ['#16161f', '#34364a', '#5c6078', '#9296ae'], LAMP_BRASS = ['#2a1a0c', '#6a4a22', '#b08a3c', '#f0d27a'];
+// the lantern as an icon (16x16), drawn a size up: ring, cap, glass with a cross bar, a teardrop flame, base and feet
+function lampIcon(p, M, F, G) {
+  const px = (x, y, c) => PF.px(p, x, y, c);
+  px(8, 0, M[3]); px(9, 0, M[2]); px(7, 1, M[2]); px(10, 1, M[1]); px(8, 2, M[2]); px(9, 2, M[1]);   // the ring
+  for (let x = 6; x <= 11; x++) px(x, 3, x === 7 ? M[3] : M[2]);   // the cap
+  for (let x = 5; x <= 12; x++) px(x, 4, x === 6 ? M[3] : M[1]);
+  for (let x = 4; x <= 13; x++) px(x, 5, x === 5 ? M[3] : M[1]);   // its brim
+  for (let y = 6; y <= 12; y++) { px(4, y, M[2]); px(13, y, M[0]); for (let x = 5; x <= 12; x++) px(x, y, G); }   // posts and glass
+  px(5, 6, '#5a7890'); px(5, 7, '#3e5a72');   // a gleam on the glass
+  for (const [x, y, c] of [[8, 6, F[1]], [9, 7, F[1]], [8, 7, F[2]], [7, 8, F[1]], [8, 8, F[2]], [9, 8, F[2]], [10, 8, F[1]], [7, 9, F[2]], [8, 9, F[3]], [9, 9, F[3]], [10, 9, F[2]],
+    [7, 10, F[1]], [8, 10, F[3]], [9, 10, F[2]], [10, 10, F[1]], [8, 11, F[1]], [9, 11, F[1]], [7, 11, F[0]], [10, 11, F[0]]]) px(x, y, c);   // the flame
+  for (let x = 4; x <= 13; x++) px(x, 13, x === 5 ? M[3] : M[1]);   // the base
+  for (let x = 5; x <= 12; x++) px(x, 14, M[0]);
+  px(5, 15, M[0]); px(12, 15, M[0]);
+}
+function mkSoulLamp(f, evo) {
+  const p = PF.create(9, 13), M = evo ? LAMP_BRASS : LAMP_IRON, F = evo ? SOUL_FIRE : SOUL_FL, G = evo ? '#1c1e4a' : '#163048';
+  const px = (x, y, c) => PF.px(p, x, y, c);
+  px(3, 0, M[2]); px(4, 0, M[3]); px(5, 0, M[2]); px(2, 1, M[1]); px(6, 1, M[1]); px(3, 2, M[1]); px(4, 2, M[2]); px(5, 2, M[1]);   // the ring
+  for (let x = 2; x <= 6; x++) px(x, 3, x === 3 ? M[3] : M[2]);   // the cap
+  for (let x = 1; x <= 7; x++) px(x, 4, x === 2 ? M[3] : M[1]);   // its brim
+  for (let y = 5; y <= 9; y++) { px(1, y, M[1]); px(7, y, M[0]); for (let x = 2; x <= 6; x++) px(x, y, G); }   // the posts and the glass
+  px(2, 5, '#5a7890');   // a gleam on the glass
+  const lean = [0, 1, 0, -1][f % 4], tall = f % 4 === 2;   // the flame: a tip that leans, a body, a white heart
+  if (tall) px(4, 5, F[1]);
+  px(4 + lean, 6, F[1]);
+  px(3, 7, F[1]); px(4, 7, F[2]); px(5, 7, F[1]);
+  px(3, 8, F[2]); px(4, 8, F[3]); px(5, 8, F[2]);
+  px(4, 9, F[1]); px(3, 9, F[0]); px(5, 9, F[0]);
+  for (let x = 1; x <= 7; x++) px(x, 10, x === 2 ? M[3] : M[1]);   // the base
+  for (let x = 2; x <= 6; x++) px(x, 11, M[0]);
+  px(2, 12, M[0]); px(6, 12, M[0]);   // its feet
+  return PF.outline(p, { ink: evo ? '#140a04' : '#0a0a12', amount: 0.6 });
+}
+
 function mkPrism(f, rainbow) {
   const p = PF.create(9, 15), cx = 4.5, my = 5.5, top = 0, bot = 15, R0 = 4.3, th = f * Math.PI / 12, F = Math.PI / 3;
   for (let y = 0; y < 15; y++) for (let x = 0; x < 9; x++) {
@@ -2217,6 +2256,17 @@ const ICON_MAKERS = {
     for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 9 - t, Math.abs(t) < 2 ? '#ffffff' : '#fff6fc');
     PF.line(p, 1, 1, 4, 4, '#8a6a3a'); PF.px(p, 1, 3, '#d8d0c0'); PF.px(p, 3, 1, '#d8d0c0');   // the arrow it turned, snapped
     PF.ellipse(p, 1.5, 7, 1.4, 1.4, ['#b8a8d0', '#e8dcf0', '#ffffff'], { rim: false }); PF.px(p, 3, 6, '#ffd6ec'); PF.px(p, 4, 5, '#d6f4ff'); },
+  iSouls: p => {   // Фонарь душ: an iron lantern with a pale blue flame, and a soul flying up into it from below on the left
+    const M = LAMP_IRON, F = SOUL_FL, G = '#163048';
+    lampIcon(p, M, F, G);
+    for (const [x, y, c] of [[0, 14, F[0]], [0, 12, F[0]], [1, 11, F[1]], [1, 9, F[1]], [2, 8, F[2]], [2, 7, F[2]], [3, 6, F[2]], [2, 6, F[3]], [3, 5, F[3]]]) PF.px(p, x, y, c);
+  },
+  iSoulfire: p => {   // Негасимый фонарь: a brass lantern burning deep blue, three souls circling it
+    const M = LAMP_BRASS, F = SOUL_FIRE, G = '#1c1e4a';
+    lampIcon(p, M, F, G);
+    for (const [x, y] of [[1, 4], [14, 7], [2, 13]]) { PF.px(p, x, y, F[3]); PF.px(p, x + 1, y, F[2]); PF.px(p, x, y + 1, F[1]); PF.px(p, x + 1, y + 1, F[2]); }
+    PF.px(p, 0, 7, F[1]); PF.px(p, 15, 10, F[1]); PF.px(p, 4, 15, F[1]); PF.px(p, 13, 2, F[0]);
+  },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -4863,6 +4913,8 @@ const SPRITES = {
   thorns:   { n: 3, make: mkThorns },
   runeMark: { n: 4, make: f => mkRuneMark(f, false) },
   sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
+  soulLamp: { n: 4, make: f => mkSoulLamp(f, false) },
+  soulLampFire: { n: 4, make: f => mkSoulLamp(f, true) },
   prism: { n: 4, make: f => mkPrism(f, false) },
   prismRainbow: { n: 4, make: f => mkPrism(f, true) },
   idol:     { n: 2, make: f => mkIdol(f, false) },

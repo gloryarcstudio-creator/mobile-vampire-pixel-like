@@ -3942,8 +3942,26 @@ function createRenderer(canvas) {
       spr(rb ? 'prismRainbow' : 'prism', Math.floor(s.t * 8), ox, oy + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
+    // Фонарь душ: the lantern hangs over the hero's back shoulder, swaying a little, its glow growing with the souls it
+    // holds; the souls circle it as pale motes. Brass and a deeper blue for Негасимый фонарь
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'souls' && w.lx !== undefined && !s.over) {
+      const evo = !!w.st.burn, n = w.souls || 0, ox = X(w.lx), oy = Y(w.ly) + Math.round(Math.sin(s.t * 2.6) * 1.2);
+      const sinceShot = w.st.cd * s.stats.cd - w.cd, flare = sinceShot >= 0 ? Math.max(0, 1 - sinceShot / 0.3) : 0;   // just after a volley
+      l.globalCompositeOperation = 'lighter';
+      glow(ox, oy, 9 + Math.min(10, n) * 0.9 + flare * 6, evo ? 'rgba(90,120,255,A)' : 'rgba(110,200,255,A)', 0.28 + Math.min(10, n) * 0.025 + flare * 0.4);
+      for (let i = 0; i < n; i++) {   // the souls it holds, round it
+        const a = s.t * 2.4 + i / n * Math.PI * 2, mx = Math.round(ox + Math.cos(a) * 8), my = Math.round(oy + 1 + Math.sin(a) * 5);
+        l.globalAlpha = 0.65 + 0.35 * Math.sin(s.t * 9 + i * 1.7);
+        l.fillStyle = evo ? '#6f8cff' : '#7fd0ff'; l.fillRect(mx - 1, my, 2, 2);
+        l.fillStyle = '#ffffff'; l.fillRect(mx, my, 1, 1);
+      }
+      l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      spr(evo ? 'soulLampFire' : 'soulLamp', Math.floor(s.t * 7), ox, oy);
+    }
+
     // projectiles
     l.globalCompositeOperation = 'lighter';
+    for (const p of s.projectiles) if (p.kind === 'soul') glow(X(p.x), Y(p.y), p.burn ? 11 : 9, p.burn ? 'rgba(80,120,255,A)' : 'rgba(110,200,255,A)', 0.5 * Math.min(1, p.life / 0.3));
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.lag) {   // Вязкая элита: a shot crawling through the thick time: an amber glow, and the
       const sp = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / sp, uy = p.vy / sp, x = X(p.x), y = Y(p.y);   // echoes it leaves behind
@@ -3991,6 +4009,18 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
       if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'soul') {   // Фонарь душ: a pale flame with a wavering tail back along its flight, a white heart
+        const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, sx = X(p.x), sy = Y(p.y), C = p.burn ? SOUL_FIRE : SOUL_FL, fade = Math.min(1, p.life / 0.3);
+        for (let k = 5; k >= 1; k--) {
+          const wv = Math.sin(s.t * 20 + k * 1.3 + p.seed) * k * 0.35;
+          l.globalAlpha = fade * (0.8 - k * 0.13); l.fillStyle = C[k > 3 ? 0 : 1];
+          l.fillRect(Math.round(sx - ux * k * 2.2 - uy * wv) - (k < 3 ? 1 : 0), Math.round(sy - uy * k * 2.2 + ux * wv) - (k < 3 ? 1 : 0), k < 3 ? 2 : 1, k < 3 ? 2 : 1);
+        }
+        const hx = Math.round(sx), hy = Math.round(sy);
+        l.globalAlpha = fade; l.fillStyle = C[1]; l.fillRect(hx - 2, hy, 5, 1); l.fillRect(hx, hy - 2, 1, 5);   // a little cross of flame
+        l.fillStyle = C[2]; l.fillRect(hx - 1, hy - 1, 3, 3);
+        l.fillStyle = C[3]; l.fillRect(hx, hy, 1, 1); l.fillRect(Math.round(sx + ux * 2), Math.round(sy + uy * 2), 1, 1); l.globalAlpha = 1;
+      }
       else if (p.kind === 'dart') {   // a stone dart, turned to where it flies (in sixteenth turns)
         const sp = SP[p.gold ? 'dartGold' : 'dart'][0], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
         l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
@@ -4472,6 +4502,39 @@ function createRenderer(canvas) {
           l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'soulin') {   // Фонарь душ: a soul rises off the fallen foe and arcs up into the lantern, trailing light
+        const w = s.weapons.find(q => WEAPONS[q.id].kind === 'souls');
+        if (w && w.lx !== undefined) {
+          const tx = X(w.lx), ty = Y(w.ly), x0 = X(f.x), y0 = Y(f.y), cx = (x0 + tx) / 2 + (hash(f.seed, 3) - 0.5) * 30, cy = Math.min(y0, ty) - 22, C = w.st.burn ? SOUL_FIRE : SOUL_FL;
+          const at = q => { q = Math.max(0, Math.min(1, q)); q = q * q * (3 - 2 * q); return [(1 - q) * (1 - q) * x0 + 2 * q * (1 - q) * cx + q * q * tx, (1 - q) * (1 - q) * y0 + 2 * q * (1 - q) * cy + q * q * ty]; };
+          const k = f.t / f.life;
+          l.globalCompositeOperation = 'lighter';
+          for (let j = 5; j >= 1; j--) {   // the trail of light behind it, thinning
+            const [x, y] = at(k - j * 0.05);
+            l.globalAlpha = (1 - j * 0.16) * (k < 0.1 ? k / 0.1 : 1); l.fillStyle = C[j < 3 ? 2 : j < 5 ? 1 : 0];
+            l.fillRect(Math.round(x) - (j < 3 ? 1 : 0), Math.round(y) - (j < 3 ? 1 : 0), j < 3 ? 2 : 1, j < 3 ? 2 : 1);
+          }
+          const [hx, hy] = at(k), rx = Math.round(hx), ry = Math.round(hy);
+          glow(hx, hy, 7, w.st.burn ? 'rgba(90,120,255,A)' : 'rgba(150,220,255,A)', 0.5);
+          l.globalAlpha = k < 0.1 ? k / 0.1 : 1; l.fillStyle = C[2]; l.fillRect(rx - 1, ry, 3, 1); l.fillRect(rx, ry - 1, 1, 3);   // the soul itself
+          l.fillStyle = C[3]; l.fillRect(rx, ry, 1, 1);
+          if (k > 0.85) glow(tx, ty, 8, 'rgba(220,245,255,A)', (k - 0.85) / 0.15 * 0.6);   // it reaches the lantern
+          l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+        }
+      } else if (f.type === 'soulburst') {   // the lantern lets its souls out: a flash and a ring of light round it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = 3 + k * (8 + Math.min(8, f.n));
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 10 + Math.min(10, f.n), f.fire ? 'rgba(90,120,255,A)' : 'rgba(150,225,255,A)', 0.6 * (1 - k));
+        l.strokeStyle = f.fire ? '#8fb0ff' : '#bff0ff'; l.globalAlpha = 0.7 * (1 - k); l.lineWidth = 1;
+        l.beginPath(); l.ellipse(Math.round(cx) + 0.5, Math.round(cy) + 0.5, r, r * 0.75, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'soulhit') {   // a soul flame strikes: a small pale flash, four motes thrown off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), C = f.fire ? SOUL_FIRE : SOUL_FL;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 7, f.fire ? 'rgba(90,120,255,A)' : 'rgba(150,225,255,A)', 0.6 * (1 - k));
+        l.globalAlpha = 1 - k; l.fillStyle = C[2];
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6, d = 2 + k * 6; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d - k * 3), 1, 1); }
+        l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'flint') {   // Огниво: steel strikes the flint on the foe: a white star, then sparks fan up and fall in arcs
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter';

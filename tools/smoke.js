@@ -2564,6 +2564,59 @@ const META = {
       && sporeT.three.cone === '3,3,3' && sporeT.three.puffs >= 4 && /^1[3-7],1[3-7]$/.test(sporeT.ticks) && sporeT.off.left <= 0 && sporeT.off.lost === 0
       && sporeT.ring.back >= 4 && sporeT.ring.far === 0 && sporeT.ring.plainHit === 100 && sporeT.ring.frail === Math.round(100 * (1 + 0.02 * sporeT.ring.back)) && sporeT.icons,
     JSON.stringify(sporeT));
+  // Фонарь душ: a foe that falls near the hero gives the lantern a soul (up to four at the first level), one far off does not;
+  // a volley lets out one flame and every soul, and they home on the foe; the lantern then holds none. Негасимый фонарь
+  // lets out three and the souls, its flames set the foe alight for that weapon, and a foe its flames fell gives a soul back.
+  // The lantern swings across to the other shoulder when the hero turns (own states)
+  const soulT = await game(() => {
+    const S = window.__sr, mk = id => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+      S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      const foe = (dx, dy, hp) => { const e = S.spawnEnemy(g, 'troll', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+      const fell = e => S.damageEnemy(g, e, e.hp * 1.2 + 2, 0, 0, 0);
+      return { g, h, w: g.weapons[0], foe, fell };
+    };
+    const r = {};
+    { const A = mk('souls'), g = A.g, w = A.w;
+      w.cd = 99; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const target = A.foe(40, 0, 1e5);
+      A.fell(A.foe(30, 20, 50)); r.one = w.souls;
+      A.fell(A.foe(150, 0, 50)); r.far = w.souls;
+      for (let i = 0; i < 5; i++) A.fell(A.foe(-30, 10 + i * 9, 50));
+      r.cap = w.souls; r.caught = g.soulsCaught; r.fxIn = g.fx.some(f => f.type === 'soulin');
+      w.cd = 0; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      r.flames = g.projectiles.filter(p => p.kind === 'soul').length; r.left = w.souls; r.ev = g.events.includes('soulvolley'); r.burst = g.fx.some(f => f.type === 'soulburst');
+      w.cd = 99; const hp0 = target.hp; let n = 0;
+      while (g.projectiles.some(p => p.kind === 'soul') && n++ < 240) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); target.x = A.h.x + 40; target.y = A.h.y; }
+      r.hit = Math.round(hp0 - target.hp); r.burn = target.burnT > 0; r.hitFx = g.fx.some(f => f.type === 'soulhit');
+      A.h.facing = 1; for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const x1 = w.lx - A.h.x; A.h.facing = -1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const x2 = w.lx - A.h.x; for (let i = 0; i < 60; i++) { A.h.facing = -1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); }
+      r.swing = [x1, x2, w.lx - A.h.x].map(v => Math.round(v)).join();
+      const st = g.stats, am = st.amount; st.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'souls', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); st.amount = am; }
+    { const A = mk('soulfire'), g = A.g, w = A.w;
+      w.cd = 99; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const target = A.foe(40, 0, 1e5);
+      A.fell(A.foe(30, 20, 50)); A.fell(A.foe(-30, 20, 50));
+      w.cd = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      r.evoFlames = g.projectiles.filter(p => p.kind === 'soul').length;
+      w.cd = 99; let n = 0;
+      while (g.projectiles.some(p => p.kind === 'soul') && n++ < 240) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); target.x = A.h.x + 40; target.y = A.h.y; }
+      r.evoBurn = [target.burnT > 0, target.burnSrc].join();
+      target.hp = 1e5; const weak = A.foe(30, -10, 5); weak.hp = 5;
+      w.souls = 0; w.cd = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); w.cd = 99; n = 0;
+      while (!weak.dead && n++ < 240) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      r.back = [weak.dead, w.souls].join(); }
+    r.icons = !!S.renderer.iconURL('iSouls', 3) && !!S.renderer.iconURL('iSoulfire', 3) && !!S.renderer.iconURL('soulLamp', 3) && !!S.renderer.iconURL('soulLampFire', 3);
+    return r;
+  });
+  check('Фонарь душ: павший рядом враг даёт душу (до четырёх), дальний нет; залп выпускает огонёк и все души, и те находят врага; Негасимый фонарь поджигает и получает душу от своих жертв; фонарь переходит на другое плечо',
+    soulT.one === 1 && soulT.far === 1 && soulT.cap === 4 && soulT.caught === 4 && soulT.fxIn && soulT.flames === 5 && soulT.left === 0 && soulT.ev && soulT.burst
+      && soulT.hit >= 54 && soulT.hit <= 66 && !soulT.burn && soulT.hitFx && soulT.swing === '-8,-4,8'
+      && soulT.card === 'Душ в залпе 4 → 6|Огонёк 12 → 17|Залп раз в 1,5 → 1,2 с|Огоньки 1 → 2|Огонёк 17 → 24 · Душ в залпе 6 → 8'
+      && soulT.evoFlames === 5 && soulT.evoBurn === 'true,soulfire' && soulT.back === 'true,1' && soulT.icons, JSON.stringify(soulT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)

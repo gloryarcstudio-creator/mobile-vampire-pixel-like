@@ -468,6 +468,9 @@ function createAudio() {
     }],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
     spore:   [250, () => { puff(0.26, 0.06); tone(190, 120, 0.12, 'sine', 0.012); }],   // Гриб-пылевик squeezed: a soft pff of spores
+    // Фонарь душ: a soul drawn in is a soft rising glassy whisper; a volley is an airy breath out with a low hollow note under it
+    soulin:  [90,  () => { tone(880, 1320, 0.09, 'sine', 0.006); tone(1760, 2200, 0.06, 'triangle', 0.002, 0.03); }],
+    soulvolley: [260, () => { puff(0.22, 0.035); tone(330, 495, 0.18, 'sine', 0.012); tone(660, 990, 0.14, 'triangle', 0.005, 0.04); }],
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     flint: [140, () => { scrape(0.05, 0.012); tone(3200, 2400, 0.04, 'square', 0.004); tone(5200, 4200, 0.09, 'sine', 0.003, 0.03); }],
@@ -888,7 +891,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,

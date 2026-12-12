@@ -67,7 +67,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -3484,6 +3484,7 @@ function killEnemy(s, e) {
   streakKill(s);
   if (hungerOn(s)) feedHero(s, e.boss ? CONFIG.hunger.boss : e.elite ? CONFIG.hunger.elite : CONFIG.hunger.kill / Math.max(1, s.t / CONFIG.hunger.fade));   // «Голодный край»
   if (s.dmgSrc && WEAPONS[s.dmgSrc]) s.killsW[s.dmgSrc] = (s.killsW[s.dmgSrc] || 0) + 1;   // Мастерство оружия
+  if (!e.prop) for (const w of s.weapons) if (WEAPONS[w.id].kind === 'souls') soulCatch(s, w, e);   // Фонарь душ
   if (s.alarmOn) s.alarmEv++;   // «Под набат»
   if (s.omens.length) omenKill(s, e);
   if (e.trait) {
@@ -4179,6 +4180,7 @@ function weaponSystem(s, dt) {
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'bees': beesAct(s, w, ws, dt); break;
       case 'spores': sporesAct(s, w, ws, dt); break;
+      case 'souls': soulsAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -4592,6 +4594,45 @@ function poisonSystem(s, dt) {
   if (!any && !s.weapons.some(w => (WEAPONS[w.id].kind || w.id) === 'spores')) s.psnOn = false;
 }
 
+// Фонарь душ: the lantern hangs over the hero's back shoulder (eased across when he turns, so it swings over rather than
+// jumps). A foe that falls within `reach` gives it a soul (soulCatch, from killEnemy, whatever felled it); every `cd` s,
+// once a foe is within `range`, it lets out `count` flames and all its souls, fanned out round the aim and homing in
+const SOULS = { side: 8, up: 6, ease: 9, fan: 0.42, life: 2.4, seek: 0.22, fxStep: 3 };
+function soulSpot(s, w, dt) {
+  const h = s.hero, tx = h.x - h.facing * SOULS.side, ty = h.y - SOULS.up;
+  if (w.lx === undefined) { w.lx = tx; w.ly = ty; }
+  const k = Math.min(1, dt * SOULS.ease);
+  w.lx += (tx - w.lx) * k; w.ly += (ty - w.ly) * k;
+}
+function soulCatch(s, w, e) {
+  const h = s.hero, ws = w.st;
+  if ((w.souls || 0) >= ws.cap || Math.hypot(e.x - h.x, e.y - h.y) > ws.reach * s.stats.area) return;
+  w.souls = (w.souls || 0) + 1; s.soulsCaught++;
+  if (s.soulFxAt !== s.t) { s.soulFxAt = s.t; s.soulFxN = 0; }
+  if (s.soulFxN++ < SOULS.fxStep) {   // the soul flies up to the lantern (a few a step: in a crowd it is the count that holds)
+    addFx(s, { type: 'soulin', x: e.x, y: e.y - e.r * 0.6, t: 0, life: 0.5, seed: e.id });
+    s.events.push('soulin');
+  }
+}
+function soulsAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  soulSpot(s, w, dt);
+  if ((w.cd -= dt) > 0) return;
+  const targets = nearestEnemies(s, ws.count + (w.souls || 0)).filter(t => Math.hypot(t.x - h.x, t.y - h.y) <= ws.range * st.area);
+  if (!targets.length) { w.cd = 0.15; return; }
+  w.cd = ws.cd * st.cd;
+  const n = ws.count + (w.souls || 0);
+  w.souls = 0; w.fired = n; s.soulVolleys++; s.soulFlames += n;
+  for (let i = 0; i < n; i++) {
+    const t = targets[i % targets.length], aim = Math.atan2(t.y - w.ly, t.x - w.lx);
+    const side = i % 2 ? 1 : -1, a = aim + side * SOULS.fan * (1 + Math.floor(i / 2)) * (n > 1 ? 1 : 0);   // fanned out each side, curling back in
+    s.projectiles.push({ kind: 'soul', x: w.lx, y: w.ly, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, dmg: ws.dmg, pierce: ws.pierce,
+      r: 4 * st.area, life: SOULS.life, hit: new Set(), kb: 30, homing: 1, seek: SOULS.seek, tx: t.x, ty: t.y, burn: ws.burn || 0, seed: s.soulFlames - i });
+  }
+  addFx(s, { type: 'soulburst', x: w.lx, y: w.ly, n, fire: !!ws.burn, t: 0, life: 0.35 });
+  s.events.push('soulvolley');
+}
+
 // Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
 // One that dies burning sets up to `spread` foes within `reach` alight for `spreadT` s, so fire runs through a pack
 const BURN = { every: 0.5, k: 0.6, reach: 16, spread: 3, spreadT: 1.6 };
@@ -4868,6 +4909,11 @@ function projectileSystem(s, dt) {
       const sp = Math.hypot(p.vx, p.vy) || 1;
       if (p.slow) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'ice'; }   // (the slow's kind is only for the look)
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+      if (p.burn && !e.dead && !e.prop) {   // Негасимый фонарь: the flame sets it alight (or keeps it burning)
+        if (!(e.burnT > 0)) { e.burnT = 0; e.burnAcc = 0; e.burnDmg = 0; e.burnSrc = p.src; }
+        e.burnT = Math.max(e.burnT, p.burn); e.burnDmg = Math.max(e.burnDmg, p.dmg * BURN.k);
+      }
+      if (p.kind === 'soul') addFx(s, { type: 'soulhit', x: e.x, y: e.y - e.r * 0.5, fire: !!p.burn, t: 0, life: 0.3 });
       if (p.ally && e.dead) s.allyKills++;   // Пленный стрелок's arrow felled it
       p.pierce--;
       if (p.pierce <= 0) return false;
@@ -5849,7 +5895,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

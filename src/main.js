@@ -1753,6 +1753,7 @@ const W_NUM_BY = {
   disc: { count: 'Диски', life: 'Летает' },
   bees: { count: 'Пчёлы', cd: 'Бросается раз в', range: 'Летает на' },
   spores: { count: 'Облака', cd: 'Пыхает раз в', stacks: 'Слоёв яда', tox: 'Яд за слой', dmg: 'Облако' },
+  souls: { count: 'Огоньки', cap: 'Душ в залпе', cd: 'Залп раз в', dmg: 'Огонёк', reach: '', range: '', speed: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»

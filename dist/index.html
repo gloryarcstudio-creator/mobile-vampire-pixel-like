@@ -1373,6 +1373,22 @@ const WEAPONS = {
       { text: '+1 слой яда, яд сильнее', mod: { stacks: 1, tox: 4 } },
     ],
   },
+  // Фонарь душ (C187), the first weapon fed by kills: a lantern hangs over the hero's back shoulder, and every foe that falls
+  // within `reach` (× area) of the hero, to any blow, gives it a soul, up to `cap`. Every `cd` s, once a foe is within
+  // `range`, it lets out `count` flames and every soul it holds as pale fires that home on the foes (`speed`, `pierce`).
+  // Its own flames feed it too, so in a thick crowd the volleys swell. Зеркало-двойник adds a flame to each volley
+  souls: {
+    name: 'Фонарь душ', icon: 'iSouls', kind: 'souls', max: 6,
+    desc: 'Враг, павший рядом с тобой, отдаёт душу фонарю за плечом. Фонарь выпускает души огоньками, и те сами находят врагов.',
+    base: { dmg: 12, cd: 1.5, count: 1, cap: 4, reach: 100, range: 130, speed: 115, pierce: 1 },
+    levels: [
+      { text: '+2 души в залпе', mod: { cap: 2 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Залп чаще', mod: { cd: -0.3 } },
+      { text: '+1 огонёк', mod: { count: 1 } },
+      { text: '+7 урона, +2 души', mod: { dmg: 7, cap: 2 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1504,6 +1520,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Грибница', icon: 'iMycel', kind: 'spores', from: 'spores', needs: 'regen', evolved: true, max: 1,
     desc: 'Споры клубятся кольцом вокруг тебя. Яд копится до восьми слоёв, и отравленный враг получает больше урона от всего.',
     base: { dmg: 18, cd: 1.2, count: 1, range: 95, arc: 3.2, stacks: 8, tox: 16, dur: 3.5, frail: 0.02 },
+  },
+  // `burn`: each flame sets the foe it strikes alight that long (BURN.k of its damage, and fire leaps on from one that dies)
+  soulfire: {
+    name: 'Негасимый фонарь', icon: 'iSoulfire', kind: 'souls', from: 'souls', needs: 'flint', evolved: true, max: 1,
+    desc: 'Фонарь горит синим огнём и держит десять душ. Огоньки прошивают двоих и поджигают их, а сгоревший враг отдаёт фонарю душу.',
+    base: { dmg: 24, cd: 1.1, count: 3, cap: 10, reach: 120, range: 140, speed: 130, pierce: 2, burn: 2.5 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -4354,6 +4376,45 @@ const hexOf = (h, s, l) => {   // hsl (degrees, 0–1, 0–1) to #rrggbb for PF
   return '#' + c(0) + c(8) + c(4);
 };
 const RAINBOW = [0, 32, 55, 130, 205, 275].map(h => [0.3, 0.5, 0.66, 0.8, 0.93].map(l => hexOf(h, 0.8, l)));
+// Фонарь душ: a little iron lantern with a ring to hang it by, a cap, glass panes between two posts and a pale blue soul
+// flame inside that leans and stretches from frame to frame. Негасимый фонарь: brass, and the flame burns a deeper blue
+const SOUL_FL = ['#2c6fb0', '#5fb4f0', '#a8e6ff', '#ffffff'], SOUL_FIRE = ['#2a3cc8', '#4f7dff', '#9cc4ff', '#f4f8ff'];
+const LAMP_IRON = ['#16161f', '#34364a', '#5c6078', '#9296ae'], LAMP_BRASS = ['#2a1a0c', '#6a4a22', '#b08a3c', '#f0d27a'];
+// the lantern as an icon (16x16), drawn a size up: ring, cap, glass with a cross bar, a teardrop flame, base and feet
+function lampIcon(p, M, F, G) {
+  const px = (x, y, c) => PF.px(p, x, y, c);
+  px(8, 0, M[3]); px(9, 0, M[2]); px(7, 1, M[2]); px(10, 1, M[1]); px(8, 2, M[2]); px(9, 2, M[1]);   // the ring
+  for (let x = 6; x <= 11; x++) px(x, 3, x === 7 ? M[3] : M[2]);   // the cap
+  for (let x = 5; x <= 12; x++) px(x, 4, x === 6 ? M[3] : M[1]);
+  for (let x = 4; x <= 13; x++) px(x, 5, x === 5 ? M[3] : M[1]);   // its brim
+  for (let y = 6; y <= 12; y++) { px(4, y, M[2]); px(13, y, M[0]); for (let x = 5; x <= 12; x++) px(x, y, G); }   // posts and glass
+  px(5, 6, '#5a7890'); px(5, 7, '#3e5a72');   // a gleam on the glass
+  for (const [x, y, c] of [[8, 6, F[1]], [9, 7, F[1]], [8, 7, F[2]], [7, 8, F[1]], [8, 8, F[2]], [9, 8, F[2]], [10, 8, F[1]], [7, 9, F[2]], [8, 9, F[3]], [9, 9, F[3]], [10, 9, F[2]],
+    [7, 10, F[1]], [8, 10, F[3]], [9, 10, F[2]], [10, 10, F[1]], [8, 11, F[1]], [9, 11, F[1]], [7, 11, F[0]], [10, 11, F[0]]]) px(x, y, c);   // the flame
+  for (let x = 4; x <= 13; x++) px(x, 13, x === 5 ? M[3] : M[1]);   // the base
+  for (let x = 5; x <= 12; x++) px(x, 14, M[0]);
+  px(5, 15, M[0]); px(12, 15, M[0]);
+}
+function mkSoulLamp(f, evo) {
+  const p = PF.create(9, 13), M = evo ? LAMP_BRASS : LAMP_IRON, F = evo ? SOUL_FIRE : SOUL_FL, G = evo ? '#1c1e4a' : '#163048';
+  const px = (x, y, c) => PF.px(p, x, y, c);
+  px(3, 0, M[2]); px(4, 0, M[3]); px(5, 0, M[2]); px(2, 1, M[1]); px(6, 1, M[1]); px(3, 2, M[1]); px(4, 2, M[2]); px(5, 2, M[1]);   // the ring
+  for (let x = 2; x <= 6; x++) px(x, 3, x === 3 ? M[3] : M[2]);   // the cap
+  for (let x = 1; x <= 7; x++) px(x, 4, x === 2 ? M[3] : M[1]);   // its brim
+  for (let y = 5; y <= 9; y++) { px(1, y, M[1]); px(7, y, M[0]); for (let x = 2; x <= 6; x++) px(x, y, G); }   // the posts and the glass
+  px(2, 5, '#5a7890');   // a gleam on the glass
+  const lean = [0, 1, 0, -1][f % 4], tall = f % 4 === 2;   // the flame: a tip that leans, a body, a white heart
+  if (tall) px(4, 5, F[1]);
+  px(4 + lean, 6, F[1]);
+  px(3, 7, F[1]); px(4, 7, F[2]); px(5, 7, F[1]);
+  px(3, 8, F[2]); px(4, 8, F[3]); px(5, 8, F[2]);
+  px(4, 9, F[1]); px(3, 9, F[0]); px(5, 9, F[0]);
+  for (let x = 1; x <= 7; x++) px(x, 10, x === 2 ? M[3] : M[1]);   // the base
+  for (let x = 2; x <= 6; x++) px(x, 11, M[0]);
+  px(2, 12, M[0]); px(6, 12, M[0]);   // its feet
+  return PF.outline(p, { ink: evo ? '#140a04' : '#0a0a12', amount: 0.6 });
+}
+
 function mkPrism(f, rainbow) {
   const p = PF.create(9, 15), cx = 4.5, my = 5.5, top = 0, bot = 15, R0 = 4.3, th = f * Math.PI / 12, F = Math.PI / 3;
   for (let y = 0; y < 15; y++) for (let x = 0; x < 9; x++) {
@@ -4641,6 +4702,17 @@ const ICON_MAKERS = {
     for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 9 - t, Math.abs(t) < 2 ? '#ffffff' : '#fff6fc');
     PF.line(p, 1, 1, 4, 4, '#8a6a3a'); PF.px(p, 1, 3, '#d8d0c0'); PF.px(p, 3, 1, '#d8d0c0');   // the arrow it turned, snapped
     PF.ellipse(p, 1.5, 7, 1.4, 1.4, ['#b8a8d0', '#e8dcf0', '#ffffff'], { rim: false }); PF.px(p, 3, 6, '#ffd6ec'); PF.px(p, 4, 5, '#d6f4ff'); },
+  iSouls: p => {   // Фонарь душ: an iron lantern with a pale blue flame, and a soul flying up into it from below on the left
+    const M = LAMP_IRON, F = SOUL_FL, G = '#163048';
+    lampIcon(p, M, F, G);
+    for (const [x, y, c] of [[0, 14, F[0]], [0, 12, F[0]], [1, 11, F[1]], [1, 9, F[1]], [2, 8, F[2]], [2, 7, F[2]], [3, 6, F[2]], [2, 6, F[3]], [3, 5, F[3]]]) PF.px(p, x, y, c);
+  },
+  iSoulfire: p => {   // Негасимый фонарь: a brass lantern burning deep blue, three souls circling it
+    const M = LAMP_BRASS, F = SOUL_FIRE, G = '#1c1e4a';
+    lampIcon(p, M, F, G);
+    for (const [x, y] of [[1, 4], [14, 7], [2, 13]]) { PF.px(p, x, y, F[3]); PF.px(p, x + 1, y, F[2]); PF.px(p, x, y + 1, F[1]); PF.px(p, x + 1, y + 1, F[2]); }
+    PF.px(p, 0, 7, F[1]); PF.px(p, 15, 10, F[1]); PF.px(p, 4, 15, F[1]); PF.px(p, 13, 2, F[0]);
+  },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -7287,6 +7359,8 @@ const SPRITES = {
   thorns:   { n: 3, make: mkThorns },
   runeMark: { n: 4, make: f => mkRuneMark(f, false) },
   sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
+  soulLamp: { n: 4, make: f => mkSoulLamp(f, false) },
+  soulLampFire: { n: 4, make: f => mkSoulLamp(f, true) },
   prism: { n: 4, make: f => mkPrism(f, false) },
   prismRainbow: { n: 4, make: f => mkPrism(f, true) },
   idol:     { n: 2, make: f => mkIdol(f, false) },
@@ -7649,7 +7723,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -11066,6 +11140,7 @@ function killEnemy(s, e) {
   streakKill(s);
   if (hungerOn(s)) feedHero(s, e.boss ? CONFIG.hunger.boss : e.elite ? CONFIG.hunger.elite : CONFIG.hunger.kill / Math.max(1, s.t / CONFIG.hunger.fade));   // «Голодный край»
   if (s.dmgSrc && WEAPONS[s.dmgSrc]) s.killsW[s.dmgSrc] = (s.killsW[s.dmgSrc] || 0) + 1;   // Мастерство оружия
+  if (!e.prop) for (const w of s.weapons) if (WEAPONS[w.id].kind === 'souls') soulCatch(s, w, e);   // Фонарь душ
   if (s.alarmOn) s.alarmEv++;   // «Под набат»
   if (s.omens.length) omenKill(s, e);
   if (e.trait) {
@@ -11761,6 +11836,7 @@ function weaponSystem(s, dt) {
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'bees': beesAct(s, w, ws, dt); break;
       case 'spores': sporesAct(s, w, ws, dt); break;
+      case 'souls': soulsAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -12174,6 +12250,45 @@ function poisonSystem(s, dt) {
   if (!any && !s.weapons.some(w => (WEAPONS[w.id].kind || w.id) === 'spores')) s.psnOn = false;
 }
 
+// Фонарь душ: the lantern hangs over the hero's back shoulder (eased across when he turns, so it swings over rather than
+// jumps). A foe that falls within `reach` gives it a soul (soulCatch, from killEnemy, whatever felled it); every `cd` s,
+// once a foe is within `range`, it lets out `count` flames and all its souls, fanned out round the aim and homing in
+const SOULS = { side: 8, up: 6, ease: 9, fan: 0.42, life: 2.4, seek: 0.22, fxStep: 3 };
+function soulSpot(s, w, dt) {
+  const h = s.hero, tx = h.x - h.facing * SOULS.side, ty = h.y - SOULS.up;
+  if (w.lx === undefined) { w.lx = tx; w.ly = ty; }
+  const k = Math.min(1, dt * SOULS.ease);
+  w.lx += (tx - w.lx) * k; w.ly += (ty - w.ly) * k;
+}
+function soulCatch(s, w, e) {
+  const h = s.hero, ws = w.st;
+  if ((w.souls || 0) >= ws.cap || Math.hypot(e.x - h.x, e.y - h.y) > ws.reach * s.stats.area) return;
+  w.souls = (w.souls || 0) + 1; s.soulsCaught++;
+  if (s.soulFxAt !== s.t) { s.soulFxAt = s.t; s.soulFxN = 0; }
+  if (s.soulFxN++ < SOULS.fxStep) {   // the soul flies up to the lantern (a few a step: in a crowd it is the count that holds)
+    addFx(s, { type: 'soulin', x: e.x, y: e.y - e.r * 0.6, t: 0, life: 0.5, seed: e.id });
+    s.events.push('soulin');
+  }
+}
+function soulsAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  soulSpot(s, w, dt);
+  if ((w.cd -= dt) > 0) return;
+  const targets = nearestEnemies(s, ws.count + (w.souls || 0)).filter(t => Math.hypot(t.x - h.x, t.y - h.y) <= ws.range * st.area);
+  if (!targets.length) { w.cd = 0.15; return; }
+  w.cd = ws.cd * st.cd;
+  const n = ws.count + (w.souls || 0);
+  w.souls = 0; w.fired = n; s.soulVolleys++; s.soulFlames += n;
+  for (let i = 0; i < n; i++) {
+    const t = targets[i % targets.length], aim = Math.atan2(t.y - w.ly, t.x - w.lx);
+    const side = i % 2 ? 1 : -1, a = aim + side * SOULS.fan * (1 + Math.floor(i / 2)) * (n > 1 ? 1 : 0);   // fanned out each side, curling back in
+    s.projectiles.push({ kind: 'soul', x: w.lx, y: w.ly, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, dmg: ws.dmg, pierce: ws.pierce,
+      r: 4 * st.area, life: SOULS.life, hit: new Set(), kb: 30, homing: 1, seek: SOULS.seek, tx: t.x, ty: t.y, burn: ws.burn || 0, seed: s.soulFlames - i });
+  }
+  addFx(s, { type: 'soulburst', x: w.lx, y: w.ly, n, fire: !!ws.burn, t: 0, life: 0.35 });
+  s.events.push('soulvolley');
+}
+
 // Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
 // One that dies burning sets up to `spread` foes within `reach` alight for `spreadT` s, so fire runs through a pack
 const BURN = { every: 0.5, k: 0.6, reach: 16, spread: 3, spreadT: 1.6 };
@@ -12450,6 +12565,11 @@ function projectileSystem(s, dt) {
       const sp = Math.hypot(p.vx, p.vy) || 1;
       if (p.slow) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'ice'; }   // (the slow's kind is only for the look)
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+      if (p.burn && !e.dead && !e.prop) {   // Негасимый фонарь: the flame sets it alight (or keeps it burning)
+        if (!(e.burnT > 0)) { e.burnT = 0; e.burnAcc = 0; e.burnDmg = 0; e.burnSrc = p.src; }
+        e.burnT = Math.max(e.burnT, p.burn); e.burnDmg = Math.max(e.burnDmg, p.dmg * BURN.k);
+      }
+      if (p.kind === 'soul') addFx(s, { type: 'soulhit', x: e.x, y: e.y - e.r * 0.5, fire: !!p.burn, t: 0, life: 0.3 });
       if (p.ally && e.dead) s.allyKills++;   // Пленный стрелок's arrow felled it
       p.pierce--;
       if (p.pierce <= 0) return false;
@@ -13431,7 +13551,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -17678,8 +17798,26 @@ function createRenderer(canvas) {
       spr(rb ? 'prismRainbow' : 'prism', Math.floor(s.t * 8), ox, oy + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
+    // Фонарь душ: the lantern hangs over the hero's back shoulder, swaying a little, its glow growing with the souls it
+    // holds; the souls circle it as pale motes. Brass and a deeper blue for Негасимый фонарь
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'souls' && w.lx !== undefined && !s.over) {
+      const evo = !!w.st.burn, n = w.souls || 0, ox = X(w.lx), oy = Y(w.ly) + Math.round(Math.sin(s.t * 2.6) * 1.2);
+      const sinceShot = w.st.cd * s.stats.cd - w.cd, flare = sinceShot >= 0 ? Math.max(0, 1 - sinceShot / 0.3) : 0;   // just after a volley
+      l.globalCompositeOperation = 'lighter';
+      glow(ox, oy, 9 + Math.min(10, n) * 0.9 + flare * 6, evo ? 'rgba(90,120,255,A)' : 'rgba(110,200,255,A)', 0.28 + Math.min(10, n) * 0.025 + flare * 0.4);
+      for (let i = 0; i < n; i++) {   // the souls it holds, round it
+        const a = s.t * 2.4 + i / n * Math.PI * 2, mx = Math.round(ox + Math.cos(a) * 8), my = Math.round(oy + 1 + Math.sin(a) * 5);
+        l.globalAlpha = 0.65 + 0.35 * Math.sin(s.t * 9 + i * 1.7);
+        l.fillStyle = evo ? '#6f8cff' : '#7fd0ff'; l.fillRect(mx - 1, my, 2, 2);
+        l.fillStyle = '#ffffff'; l.fillRect(mx, my, 1, 1);
+      }
+      l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      spr(evo ? 'soulLampFire' : 'soulLamp', Math.floor(s.t * 7), ox, oy);
+    }
+
     // projectiles
     l.globalCompositeOperation = 'lighter';
+    for (const p of s.projectiles) if (p.kind === 'soul') glow(X(p.x), Y(p.y), p.burn ? 11 : 9, p.burn ? 'rgba(80,120,255,A)' : 'rgba(110,200,255,A)', 0.5 * Math.min(1, p.life / 0.3));
     for (const p of s.projectiles) if (p.kind === 'whirl') glow(X(p.x), Y(p.y), 12, 'rgba(200,220,255,A)', 0.35);
     for (const p of s.projectiles) if (p.lag) {   // Вязкая элита: a shot crawling through the thick time: an amber glow, and the
       const sp = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / sp, uy = p.vy / sp, x = X(p.x), y = Y(p.y);   // echoes it leaves behind
@@ -17727,6 +17865,18 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
       if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
+      else if (p.kind === 'soul') {   // Фонарь душ: a pale flame with a wavering tail back along its flight, a white heart
+        const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, sx = X(p.x), sy = Y(p.y), C = p.burn ? SOUL_FIRE : SOUL_FL, fade = Math.min(1, p.life / 0.3);
+        for (let k = 5; k >= 1; k--) {
+          const wv = Math.sin(s.t * 20 + k * 1.3 + p.seed) * k * 0.35;
+          l.globalAlpha = fade * (0.8 - k * 0.13); l.fillStyle = C[k > 3 ? 0 : 1];
+          l.fillRect(Math.round(sx - ux * k * 2.2 - uy * wv) - (k < 3 ? 1 : 0), Math.round(sy - uy * k * 2.2 + ux * wv) - (k < 3 ? 1 : 0), k < 3 ? 2 : 1, k < 3 ? 2 : 1);
+        }
+        const hx = Math.round(sx), hy = Math.round(sy);
+        l.globalAlpha = fade; l.fillStyle = C[1]; l.fillRect(hx - 2, hy, 5, 1); l.fillRect(hx, hy - 2, 1, 5);   // a little cross of flame
+        l.fillStyle = C[2]; l.fillRect(hx - 1, hy - 1, 3, 3);
+        l.fillStyle = C[3]; l.fillRect(hx, hy, 1, 1); l.fillRect(Math.round(sx + ux * 2), Math.round(sy + uy * 2), 1, 1); l.globalAlpha = 1;
+      }
       else if (p.kind === 'dart') {   // a stone dart, turned to where it flies (in sixteenth turns)
         const sp = SP[p.gold ? 'dartGold' : 'dart'][0], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
         l.save(); l.translate(X(p.x), Y(p.y)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
@@ -18208,6 +18358,39 @@ function createRenderer(canvas) {
           l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'soulin') {   // Фонарь душ: a soul rises off the fallen foe and arcs up into the lantern, trailing light
+        const w = s.weapons.find(q => WEAPONS[q.id].kind === 'souls');
+        if (w && w.lx !== undefined) {
+          const tx = X(w.lx), ty = Y(w.ly), x0 = X(f.x), y0 = Y(f.y), cx = (x0 + tx) / 2 + (hash(f.seed, 3) - 0.5) * 30, cy = Math.min(y0, ty) - 22, C = w.st.burn ? SOUL_FIRE : SOUL_FL;
+          const at = q => { q = Math.max(0, Math.min(1, q)); q = q * q * (3 - 2 * q); return [(1 - q) * (1 - q) * x0 + 2 * q * (1 - q) * cx + q * q * tx, (1 - q) * (1 - q) * y0 + 2 * q * (1 - q) * cy + q * q * ty]; };
+          const k = f.t / f.life;
+          l.globalCompositeOperation = 'lighter';
+          for (let j = 5; j >= 1; j--) {   // the trail of light behind it, thinning
+            const [x, y] = at(k - j * 0.05);
+            l.globalAlpha = (1 - j * 0.16) * (k < 0.1 ? k / 0.1 : 1); l.fillStyle = C[j < 3 ? 2 : j < 5 ? 1 : 0];
+            l.fillRect(Math.round(x) - (j < 3 ? 1 : 0), Math.round(y) - (j < 3 ? 1 : 0), j < 3 ? 2 : 1, j < 3 ? 2 : 1);
+          }
+          const [hx, hy] = at(k), rx = Math.round(hx), ry = Math.round(hy);
+          glow(hx, hy, 7, w.st.burn ? 'rgba(90,120,255,A)' : 'rgba(150,220,255,A)', 0.5);
+          l.globalAlpha = k < 0.1 ? k / 0.1 : 1; l.fillStyle = C[2]; l.fillRect(rx - 1, ry, 3, 1); l.fillRect(rx, ry - 1, 1, 3);   // the soul itself
+          l.fillStyle = C[3]; l.fillRect(rx, ry, 1, 1);
+          if (k > 0.85) glow(tx, ty, 8, 'rgba(220,245,255,A)', (k - 0.85) / 0.15 * 0.6);   // it reaches the lantern
+          l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+        }
+      } else if (f.type === 'soulburst') {   // the lantern lets its souls out: a flash and a ring of light round it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = 3 + k * (8 + Math.min(8, f.n));
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 10 + Math.min(10, f.n), f.fire ? 'rgba(90,120,255,A)' : 'rgba(150,225,255,A)', 0.6 * (1 - k));
+        l.strokeStyle = f.fire ? '#8fb0ff' : '#bff0ff'; l.globalAlpha = 0.7 * (1 - k); l.lineWidth = 1;
+        l.beginPath(); l.ellipse(Math.round(cx) + 0.5, Math.round(cy) + 0.5, r, r * 0.75, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'soulhit') {   // a soul flame strikes: a small pale flash, four motes thrown off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), C = f.fire ? SOUL_FIRE : SOUL_FL;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 7, f.fire ? 'rgba(90,120,255,A)' : 'rgba(150,225,255,A)', 0.6 * (1 - k));
+        l.globalAlpha = 1 - k; l.fillStyle = C[2];
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6, d = 2 + k * 6; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d - k * 3), 1, 1); }
+        l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'flint') {   // Огниво: steel strikes the flint on the foe: a white star, then sparks fan up and fall in arcs
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter';
@@ -19875,6 +20058,9 @@ function createAudio() {
     }],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
     spore:   [250, () => { puff(0.26, 0.06); tone(190, 120, 0.12, 'sine', 0.012); }],   // Гриб-пылевик squeezed: a soft pff of spores
+    // Фонарь душ: a soul drawn in is a soft rising glassy whisper; a volley is an airy breath out with a low hollow note under it
+    soulin:  [90,  () => { tone(880, 1320, 0.09, 'sine', 0.006); tone(1760, 2200, 0.06, 'triangle', 0.002, 0.03); }],
+    soulvolley: [260, () => { puff(0.22, 0.035); tone(330, 495, 0.18, 'sine', 0.012); tone(660, 990, 0.14, 'triangle', 0.005, 0.04); }],
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     flint: [140, () => { scrape(0.05, 0.012); tone(3200, 2400, 0.04, 'square', 0.004); tone(5200, 4200, 0.09, 'sine', 0.003, 0.03); }],
@@ -20295,7 +20481,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -22420,6 +22606,7 @@ const W_NUM_BY = {
   disc: { count: 'Диски', life: 'Летает' },
   bees: { count: 'Пчёлы', cd: 'Бросается раз в', range: 'Летает на' },
   spores: { count: 'Облака', cd: 'Пыхает раз в', stacks: 'Слоёв яда', tox: 'Яд за слой', dmg: 'Облако' },
+  souls: { count: 'Огоньки', cap: 'Душ в залпе', cd: 'Залп раз в', dmg: 'Огонёк', reach: '', range: '', speed: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»
