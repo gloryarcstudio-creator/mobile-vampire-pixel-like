@@ -53,7 +53,7 @@ function createGame(seed, opts = {}) {
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
-    ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0,   // Чёрный ворон
+    ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -4860,8 +4860,10 @@ function ravenPrey(s, range, taken) {
 }
 function ravenStrike(s, ws, t, ux, uy) {
   const n0 = s.gems.length;
+  let fin = false;
   damageEnemy(s, t, ws.dmg, ux, uy, 25); s.ravenPecks++;
-  if (!t.dead && !t.boss && !t.elite && t.hp > 0 && t.hp <= t.maxHp * ws.execute / 100) {   // weak enough: finished
+  if (!t.dead && !t.boss && !t.elite && t.hp > 0 && t.hp <= t.maxHp * (ws.execute + (s.stats.ravenCut || 0)) / 100) {   // weak enough: finished (Вещунья's ravens sooner)
+    fin = true;
     if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + t.hp;
     t.hp = 0; killEnemy(s, t); s.ravenExec++;
     addFx(s, { type: 'ravenexec', x: t.x, y: t.y, t: 0, life: 0.5 });
@@ -4874,6 +4876,7 @@ function ravenStrike(s, ws, t, ux, uy) {
     if (ws.sage) { s.ravenSage += g.v; g.v *= 2; }
     g.mag = true; g.age = 0; g.raven = true; s.ravenGems++;
   }
+  return fin;
 }
 function ravenAct(s, w, ws, dt) {
   const h = s.hero, n = ws.count;
@@ -4900,8 +4903,9 @@ function ravenAct(s, w, ws, dt) {
       const dx = t.x - r.x, dy = t.y - r.y, d = Math.hypot(dx, dy) || 1;
       r.z = Math.max(3, Math.min(r.z, d * 0.3));
       if (d > t.r + 3) { ravenGlide(r, t.x, t.y, ws.speed, dt); return; }
-      ravenStrike(s, ws, t, dx / d, dy / d);
-      r.mode = 'back'; r.cd = ws.cd * s.stats.cd;
+      const fin = ravenStrike(s, ws, t, dx / d, dy / d);
+      r.mode = 'back'; r.cd = fin && s.stats.ravenChain ? 0 : ws.cd * s.stats.cd;   // Вещунья's raven goes straight on after a kill
+      if (fin && s.stats.ravenChain) { s.ravenChains++; addFx(s, { type: 'ravenchain', x: r.x, y: r.y, t: 0, life: 0.35 }); }
     } else {   // back over the hero, unless the next prey turns up first
       r.z += (RAVEN.up - r.z) * Math.min(1, dt * 3);
       if (ravenGlide(r, h.x, h.y - 4, ws.speed, dt) < 8) r.mode = 'circle';
@@ -6536,7 +6540,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains']) s[k] = s[k] || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;

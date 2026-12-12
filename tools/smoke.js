@@ -2551,6 +2551,27 @@ const META = {
   check('Пряха: с Серебряной нитью, держит на колышек больше, её нить задевает врагов вдвое шире; у Странника нить как была',
     spinT.start === 'thread/85' && spinT.s.kept === 4 && spinT.w.kept === 3 && spinT.s.hit && !spinT.w.hit
       && spinT.frames > 15 && spinT.alt > 15 && spinT.card === 3, JSON.stringify(spinT));
+  // Вещунья: she starts with Чёрный ворон and 85 health; her raven finishes a troll its peck leaves at 13–19 of 80 (30%
+  // with her 15 more) where the wanderer's (15%) does not, and having finished it is ready again at once (own states)
+  const seerT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.xpNext = 1e9;
+      if (hero !== 'seeress') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'raven', level: 1 }); }
+      const w = g.weapons[0], troll = S.spawnEnemy(g, 'troll', h.x - 50, h.y); troll.speed = 0; troll.dmg = 0; troll.hp = troll.maxHp * 0.6;
+      let cd = null;
+      for (let i = 0; i < 180 && !g.ravenPecks; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (g.ravenPecks) cd = +w.ravens[0].cd.toFixed(2); }
+      return { exec: g.ravenExec, dead: troll.dead, cd, chains: g.ravenChains, fx: g.fx.some(f => f.type === 'ravenchain') };
+    };
+    const g0 = createGame(4, { hero: 'seeress' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, s: run('seeress'), w: run('wanderer'),
+      frames: S.renderer.sprite('seeress', 5).width, alt: S.renderer.sprite('seeressAlt', 0).width, card: S.HEROES.seeress.perks.length };
+  });
+  check('Вещунья: с Чёрным вороном, её вороны добивают раненых с 30%, а добив, сразу бросаются на следующего; у Странника ворон как был',
+    seerT.start === 'raven/85' && seerT.s.exec === 1 && seerT.s.dead && seerT.s.cd === 0 && seerT.s.chains === 1 && seerT.s.fx
+      && seerT.w.exec === 0 && !seerT.w.dead && seerT.w.cd > 0.6 && seerT.w.chains === 0 && !seerT.w.fx
+      && seerT.frames > 15 && seerT.alt > 15 && seerT.card === 3, JSON.stringify(seerT));
   // Чаша мудреца: with the cup at the fifth level about 40% of the crystals count twice (600 crystals of 1 in a row: the
   // xp is 600 plus one for each double, 204–276 doubles), and the gold twin with its chime comes at most once in 0.12 s;
   // without the cup every crystal counts once (own states)

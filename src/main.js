@@ -1840,6 +1840,8 @@ function heroStats() {
     ...(st.sporeReach ? [['iMycel', 'Облако спор', pct(st.sporeReach), st.sporeReach]] : []),
     ...(st.soulCap ? [['iSouls', 'Души в фонаре', '+' + st.soulCap, st.soulCap]] : []),
     ...(st.soulPierce ? [['iSoulfire', 'Пробой огонька', '+' + st.soulPierce, st.soulPierce]] : []),
+    ...(st.ravenCut ? [['iRaven', 'Добивание', '+' + st.ravenCut + '%', st.ravenCut]] : []),
+    ...(st.ravenChain ? [['iSeers', 'Цепь охоты', 'да', st.ravenChain]] : []),
     ...(st.pegMore ? [['iThread', 'Колышки', '+' + st.pegMore, st.pegMore]] : []),
     ...(st.threadW ? [['iWeb', 'Нить шире', '×' + ((THREAD.w + st.threadW) / THREAD.w).toFixed(0), st.threadW]] : []),
     ...(st.discEdge ? [['iDisc', 'Отскок диска', '+' + Math.round(st.discEdge * 100) + '%', st.discEdge]] : []),

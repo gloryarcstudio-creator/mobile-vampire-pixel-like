@@ -5696,6 +5696,13 @@ function createRenderer(canvas) {
           l.fillStyle = '#16121f'; l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 4), 2, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'ravenchain') {   // Вещунья's raven goes straight on after a kill: a lilac flick of light round it, a gold spark
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 6, R = Math.round(2 + k * 7);
+        l.globalAlpha = 1 - k;
+        l.fillStyle = '#c8b8ff';
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + k * 2; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * 0.7), 1, 1); }
+        l.fillStyle = '#ffd860'; l.fillRect(cx, cy - Math.round(k * 4), 1, 2); l.fillRect(cx - 1, cy + 1 - Math.round(k * 4), 3, 1);
+        l.globalAlpha = 1;
       } else if (f.type === 'umbrahit') {   // Тень-спутница: the shade's touch, three dark claw marks raked across the foe and a violet glint
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 3, dir = f.flip ? -1 : 1;
         for (let i = -1; i <= 1; i++) for (let j = 0; j < 6; j++) {

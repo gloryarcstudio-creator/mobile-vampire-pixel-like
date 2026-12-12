@@ -1076,6 +1076,59 @@ function mkSpinner(f) {
   return q;
 }
 
+// Вещунья: a seeress who keeps ravens. A hooded cloak of raven-black with a violet sheen over a dusky plum robe, long
+// ash-grey hair falling out of the hood, a string of pale bone beads; her far hand leans on a crooked staff with black
+// feathers tied under a blue crystal; her near hand is held out, palm up, as if calling her raven down (a lilac mote
+// glows over it and rises with the frames)
+const RAVENCLOAK = ['#07060c', '#141020', '#241c38', '#3a2e58', '#5c4a8e'];   // each saturated enough (≥ 0.3) for the winner's look to turn it
+const SEERPLUM = ['#1e0c1c', '#3c1a36', '#5e2c52', '#844a72'];
+const SEERASH = ['#4a4652', '#76727e', '#a8a4b0', '#d6d4dc'];
+function mkSeeress(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the crooked staff in the far hand, planted by her far foot: black feathers tied under a blue crystal at its head
+  const st = 4.8 - flow * 0.3;
+  PF.line(p, st + 0.6, 4 + b, st - 0.2, 24.6, R.wood[1]);
+  PF.line(p, st + 1, 6 + b, st + 0.4, 15 + b, R.wood[2]);
+  PF.line(p, st + 0.6, 4 + b, st + 1.8, 2.6 + b, R.wood[1]);   // its crook
+  PF.ellipse(p, st + 1.6, 1.8 + b, 1.2, 1.4, R.blue.slice(1, 5), { bias: 0.3 });
+  PF.line(p, st - 0.4, 5 + b, st - 1.6, 8.6 + b, RAVENCLOAK[2]); PF.line(p, st + 0.2, 5.4 + b, st - 0.6, 9.6 + b, RAVENCLOAK[3]);   // the feathers
+  PF.px(p, st + 0.6, 5.2 + b, R.bone[3]);   // a bead tying them
+  // the far arm in its cloak sleeve, reaching to the staff
+  PF.capsule(p, 8.4, 12 + b, st + 1.4, 13 + b, 1.3, 1.1, RAVENCLOAK.slice(1, 4));
+  PF.ellipse(p, st + 1, 13 + b, 1.1, 1.1, R.skin);
+  // dark shoes under the hem
+  PF.ellipse(p, 9.6 - sw * 0.6, 24.6, 1.8, 1, R.peat);
+  PF.ellipse(p, 12.6 + sw * 0.6, 24.6 - (walk && sw > 1 ? 0.5 : 0), 1.9, 1.1, R.peat);
+  // the plum robe to the ground, and over it the long black cloak, open down the front, its hem ragged like feathers
+  PF.poly(p, [[8.6, 11 + b], [13.4, 11 + b], [14.2, 17 + b], [14.6 + flow * 0.4, 24], [7.4 - flow * 0.4, 24], [7.8, 17 + b]], SEERPLUM, { vShade: 0.5, bias: 0.4 });
+  PF.poly(p, [[8, 10 + b], [11, 10.6 + b], [10.4, 17 + b], [10, 23.8], [6.2 - flow * 0.6, 24.2], [6.8, 17 + b]], RAVENCLOAK, { vShade: 0.4, bias: 0.5 });
+  PF.poly(p, [[12, 10.6 + b], [14.2, 10.4 + b], [15, 17 + b], [15.8 + flow * 0.6, 24], [13.2, 23.6], [12.6, 17 + b]], RAVENCLOAK, { vShade: 0.4, bias: 0.5 });
+  for (let x = 6.6 - flow * 0.6; x <= 15.6 + flow * 0.6; x += 1.6) if (x < 10.2 || x > 12.8) PF.px(p, x, 24.4 + ((x * 1.3) % 2 > 1 ? 0.6 : 0), RAVENCLOAK[1]);   // ragged hem
+  PF.line(p, 7.2, 12 + b, 7, 22, RAVENCLOAK[4]); PF.line(p, 14.6, 12 + b, 15, 22, RAVENCLOAK[4]);   // violet sheen on the folds
+  // a string of pale bone beads at her throat, a black feather hung from it
+  for (const [x, y] of [[9.6, 11.4], [10.6, 12.2], [11.6, 12.4], [12.6, 12]]) PF.px(p, x, y + b, R.bone[3]);
+  PF.line(p, 11.6, 12.8 + b, 11.6, 14.6 + b, RAVENCLOAK[3]);
+  // head: an older face under the hood, ash-grey hair falling down both sides
+  PF.poly(p, [[7, 11 + b], [7.2, 5 + b], [9.4, 2 + b], [13, 1.6 + b], [15.2, 3.6 + b], [15.4, 6 + b], [14.6, 10.6 + b], [13, 11 + b], [9, 11 + b]], RAVENCLOAK, { bias: 0.45 });
+  PF.ellipse(p, 12.4, 7.4 + b, 2.4, 2.8, R.skin, { bias: 0.55, rim: false });
+  PF.line(p, 10, 5 + b, 9.4, 10.6 + b, SEERASH[2]); PF.line(p, 10.6, 4.6 + b, 10.4, 9 + b, SEERASH[3]);   // grey hair, far side
+  PF.line(p, 14.4, 6 + b, 14.6, 10.4 + b, SEERASH[2]);   // and near side
+  PF.line(p, 10.8, 4.4 + b, 14.4, 4.4 + b, SEERASH[3]);   // under the hood's edge
+  PF.px(p, 13.4, 7.2 + b, ink); PF.px(p, 14.6, 8 + b, R.skin[2]); PF.px(p, 13.4, 9.6 + b, R.skin[1]);   // eye, nose, mouth
+  PF.line(p, 9.4, 2.4 + b, 12.8, 2 + b, RAVENCLOAK[4]);   // light on the hood's crown
+  // the near arm held out, palm up
+  const ax = walk ? -sw * 0.2 : 0, hx = 17.6 + ax, hy = 15 + b;
+  PF.capsule(p, 13.6, 11.8 + b, hx - 0.8, hy, 1.3, 1.1, RAVENCLOAK.slice(1, 4));
+  PF.ellipse(p, hx + 0.2, hy - 0.2, 1.3, 1, R.skin);
+  const q = PF.outline(p, { ink });
+  // after the outline, so they stay fine: a lilac mote over her palm, rising and falling with the frames, a glint on the crystal
+  const my = Math.round(hy - 2.6 - [0, 1, 2, 1, 0, 1][f]);
+  PF.px(q, hx + 0.2, my, '#e2ccff'); PF.px(q, hx - 0.8, my, '#6a32c8'); PF.px(q, hx + 1.2, my, '#6a32c8'); PF.px(q, hx + 0.2, my - 1, '#a979ff'); PF.px(q, hx + 0.2, my + 1, '#a979ff');
+  PF.px(q, st + 1.2, 1.2 + b, '#ffffff');
+  return q;
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -5271,6 +5324,7 @@ const SPRITES = {
   forager: { n: 6, make: mkForager },
   guide: { n: 6, make: mkGuide },
   spinner: { n: 6, make: mkSpinner },
+  seeress: { n: 6, make: mkSeeress },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -5655,7 +5709,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
