@@ -499,7 +499,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'murkGhost', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'daily3']],
 ];
@@ -507,7 +507,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
-  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', wispChains: 's:bogLight', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -713,6 +713,9 @@ const MAP_EVENTS = {
   wisps:    { name: 'Болотные огни', map: 'marsh', sprite: 'bogLight', ev: 'wispup',
               text: 'Над топью загорается бледный огонёк. Догони его, и он рассыплется искрами, оставит монету и перелетит дальше, чаще всего прямо в трясину. Огонёк, которого долго никто не ловит, гаснет. Шестой поджигает болотный газ по всему пройденному пути: пламя бежит от первого огонька к последнему и жжёт всех врагов, что шли за тобой следом, а там, где оно догорело, остаётся сундук.',
               tip: 'Веди толпу за собой по следу огней: в конце он вспыхнет' },
+  murk:     { name: 'Болотный морок', map: 'marsh', sprite: 'murkBank', ev: 'murkup',
+              text: 'Над топью встаёт белый туман. В нём враги видят тебя только вблизи, а остальные теряют из виду: бредут туда, где видели тебя в последний раз, принюхиваются и идут наугад. Над потерявшим встаёт «?», над нашедшим «!». Стража, элиту и Владыку туман не обманет.',
+              tip: 'Не стой на месте: уйди в туман, и толпа побредёт к пустому месту' },
   alarm:    { name: 'Набат', map: 'ruins', sprite: 'sentryHorn', ev: 'alarm',
               text: 'Над заставой бьёт колокол. Мёртвые гарнизоны бегут на звон быстрее, зато опыта с каждого вдвое.',
               tip: 'Самое время собирать кристаллы, только не дай толпе себя догнать' },
@@ -2221,6 +2224,8 @@ const BANNERS = {
   fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
   thunderup: ['Сухая гроза: молния подожжёт траву', 'boss'],
   wispup: ['Над топью зажёгся болотный огонёк: догони его', 'good'],
+  murkup: ['Болотный морок: в тумане враги теряют тебя из виду', 'good'],
+  murkout: ['Туман рассеялся', ''],
   wispdone: ['Болотный газ вспыхнул по всему пути', 'good'],
   fairydone: ['Ведьмин круг проснулся и оставил сундук', 'good'],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
@@ -2415,6 +2420,7 @@ function handleEvents() {
     else if (ev === 'fairyup') wantTip('fairy', 0.4);
     else if (ev === 'thunderup') wantTip('thunder', 0.4);
     else if (ev === 'wispup') wantTip('wisps', 0.4);
+    else if (ev === 'murkup') wantTip('murk', 1.5);
     else if (ev === 'mirage') wantTip('mirage', 1.2);
     else if (ev === 'gulp') wantTip('gemeater', 0.4);
     else if (ev === 'charmglance') wantTip('charm', 0.6);

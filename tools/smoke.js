@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 29' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 30' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 17,Дары элиты · 1 из 12' && evCodex.cards === 17 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 18,Дары элиты · 1 из 12' && evCodex.cards === 18 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -3176,6 +3176,45 @@ const META = {
       && wispT.burn.coins >= 6 && wispT.burn.gold >= 27 && wispT.burn.chest === 1 && wispT.burn.after === null && wispT.burn.next > 100
       && wispT.same && wispT.alone.end === 'gone' && wispT.alone.out === 1 && wispT.alone.gone === 1 && wispT.alone.caught === 0 && wispT.alone.after === null
       && wispT.finale === null && wispT.spr > 6, JSON.stringify(wispT));
+
+  // Болотный морок (Туманная топь): the murk comes at its time and thickens (the sight closes from far off to 55); a foe
+  // far off loses the hero, goes where it last saw him and does not cast (a shaman); a foe by him keeps him; an elite
+  // never loses him; standing, the lost come back by guesses and find him again; it thins and is gone with all found;
+  // other maps never; not in the finale
+  const murkT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.murk, ev = {};
+    const mk = map => { const g = createGame(4, { map, god: true }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'murkT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; return g; };
+    const step = (g, sec, inp) => { for (let i = 0; i < Math.round(sec * 60); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; } };
+    const g = mk('marsh'), h = g.hero, first = g.murkT;
+    const dummy = (type, dx, dy) => { const e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e5; e.dmg = 0; e.shotDmg = 0; return e; };
+    g.murkT = g.t + 0.5;
+    const near = dummy('skeleton', 25, 0), far = dummy('skeleton', 0, 200), sham = dummy('shaman', -120, 0), el = dummy('skeleton', 0, -200);
+    el.elite = true; far.speed = el.speed = 20;
+    step(g, 0.6, { x: 0, y: 0 });
+    const r = { first, up: ev.murkup || 0, k0: +g.murk.k.toFixed(2) };
+    step(g, C.ramp, { x: 0, y: 0 });
+    const h0 = { x: h.x, y: h.y }, d0 = Math.hypot(far.x - h0.x, far.y - h0.y);
+    r.ramp = { k: g.murk.k, sight: Math.round(g.murk.sight), far: !!far.lost, sham: !!sham.lost, near: !!near.lost, elite: !!el.lost, lostN: g.murkLost };
+    const cast0 = ev.castup || 0;
+    step(g, 2, { x: 0, y: -1 });   // away from the far one, towards the elite
+    r.walk = { spot: far.lost ? Math.round(Math.hypot(far.lost.x - h0.x, far.lost.y - h0.y)) : -1, closer: Math.round(d0 - Math.hypot(far.x - h0.x, far.y - h0.y)),
+      off: Math.round(Math.abs(far.x - h0.x)), moved: Math.round(h0.y - h.y), casts: (ev.castup || 0) - cast0, elite: !!el.lost };
+    step(g, 10, { x: 0, y: 0 });
+    r.stand = { found: g.murkFound, ev: ev.murkfound || 0, lostNow: [far, sham].filter(e => e.lost).length };
+    for (let i = 0; i < 20 && g.murk; i++) step(g, 0.5, { x: 0, y: 0 });
+    r.end = { murk: g.murk, murks: g.murks, thin: ev.murkthin || 0, out: ev.murkout || 0, anyLost: g.enemies.some(e => e.lost), next: Math.round(g.murkT - g.t), best: g.murkBest };
+    const g2 = mk('forest'); step(g2, 1, { x: 0, y: 0 }); r.forest = [g2.murkT, g2.murk];
+    const g3 = mk('marsh'); g3.finale = true; g3.murkT = g3.t + 0.1; step(g3, 1, { x: 0, y: 0 }); r.finale = [g3.murk, g3.murkT > g3.t + 100];
+    r.spr = S.renderer.sprite('murkBank', 0).width;
+    return r;
+  });
+  check('Болотный морок: приходит в 3:20 и густеет; дальние враги теряют героя и идут, где видели его, шаман в тумане не колдует; ближний и элита не теряют; стоящего находят снова; рассеивается, все находят; на других картах и в финале нет',
+    murkT.first === 200 && murkT.up === 1 && murkT.k0 < 0.1 && murkT.ramp.k === 1 && murkT.ramp.sight === 55 && murkT.ramp.far && murkT.ramp.sham && !murkT.ramp.near && !murkT.ramp.elite
+      && murkT.walk.spot <= 2 && murkT.walk.closer >= 15 && murkT.walk.off <= 3 && murkT.walk.moved > 60 && murkT.walk.casts === 0 && !murkT.walk.elite
+      && murkT.stand.found >= 1 && murkT.stand.ev >= 1
+      && murkT.end.murk === null && murkT.end.murks === 1 && murkT.end.thin === 1 && murkT.end.out === 1 && !murkT.end.anyLost && murkT.end.next > 120 && murkT.end.best >= 2
+      && murkT.forest[0] === 1e9 && murkT.forest[1] === null && murkT.finale[0] === null && murkT.finale[1] && murkT.spr > 10, JSON.stringify(murkT));
 
   // Знак ловчего: the toughest foe on the screen is marked and struck 30% harder; struck down it heals and leaves twice the
   // crystals, and the next mark comes 1.2 s later; a mark that slips off the screen is dropped (own states)

@@ -52,6 +52,7 @@ function createGame(seed, opts = {}) {
     blasts: 0, blastHits: 0, blastsFelled: 0, blastKills: 0,   // Жаробрюх: burst by its own fuse, of them on the hero; felled first; foes the fire killed
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
+    murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -123,6 +124,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
   if (MAPS[s.mapId].fairy) s.fairyT = CONFIG.fairy.first;
   if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
+  if (MAPS[s.mapId].murk) s.murkT = CONFIG.murk.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   s.dashSpare = s.stats.dashMore;   // Ветер в сапогах: the second dash is ready from the start
   s.kitLeft = s.stats.kit || 0; s.kitTurn = false; s.kitsOpened = 0;   // Походный мешок: item choices yet to come at CONFIG.kit.at
@@ -420,6 +422,7 @@ function stepGame(s, dt, input) {
   blizzardSystem(s, dt);
   avalancheSystem(s, dt);
   tideSystem(s, dt);
+  if (s.murk || s.t >= s.murkT) murkSystem(s, dt);
   alarmSystem(s, dt);
   buildGrid(s);
   herdSystem(s, dt);
@@ -1062,6 +1065,7 @@ function enemySystem(s, dt) {
     }
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
+    if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
     const slow = e.slowT > 0 ? 0.45 : 1;
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
@@ -1093,6 +1097,8 @@ function enemySystem(s, dt) {
     if (e.actCd > 0) e.actCd -= dt;
     if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
+    } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
+      [vx, vy] = murkWander(s, e, dt, spd);
     } else if (def.ranged) {
       // keep at range, strafe, stop to cast an orb aimed where the hero stands
       const R = def.ranged;
@@ -4777,6 +4783,58 @@ function runeLures(s) {
   return out;
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
+// Болотный морок (maps with `murk`): a white murk thickens, lies and thins; while it lies a foe past the sight loses the
+// hero, walks to where it last saw him, sniffs about, guesses again, and finds him once he is within sight
+function murkSystem(s, dt) {
+  const C = CONFIG.murk;
+  if (!s.murk) {
+    if (s.t < s.murkT) return;
+    s.murkT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    s.murk = { n: ++s.murkN, t: 0, k: 0, sight: 1e9, lost: 0, most: 0, now: 0, thin: false };
+    s.events.push('murkup');
+  }
+  const M = s.murk, T = C.ramp + C.dur + C.fade;
+  M.t += dt;
+  M.k = M.t < C.ramp ? M.t / C.ramp : M.t < C.ramp + C.dur ? 1 : Math.max(0, (T - M.t) / C.fade);
+  M.sight = M.k > 0.05 ? C.sight / M.k : 1e9;   // as it comes in, the sight closes from far off to `sight`
+  let now = 0;
+  for (const e of s.enemies) if (!e.dead && e.lost) now++;
+  M.now = now; M.most = Math.max(M.most, now);
+  if (!M.thin && M.t >= C.ramp + C.dur) { M.thin = true; s.events.push('murkthin'); }
+  if (M.t >= T) {
+    for (const e of s.enemies) if (e.lost) e.lost = null;
+    s.murks++; s.murkBest = Math.max(s.murkBest, M.most); s.murk = null;
+    s.events.push('murkout');
+  }
+}
+function murkBlind(e, def) {   // who can lose the hero in the murk
+  return !e.boss && !e.elite && !e.prop && !def.lord && !def.thief && !def.song && !def.chain && !def.dive && !def.egg && !def.watch;
+}
+function murkSees(s, e, def, d) {
+  const M = s.murk, h = s.hero;
+  if (!murkBlind(e, def)) return;
+  if (d <= M.sight) {
+    if (e.lost) {
+      e.lost = null; e.foundAt = s.t; s.murkFound++;
+      if (s.t - s.murkCue >= 0.5) { s.murkCue = s.t; s.events.push('murkfound'); }
+    }
+    return;
+  }
+  if (e.lost || e.state || e.fearT > 0) return;
+  e.lost = { x: h.x, y: h.y, wait: 0 }; e.lostAt = s.t; s.murkLost++; M.lost++;
+}
+function murkWander(s, e, dt, spd) {
+  const C = CONFIG.murk, L = e.lost, lx = L.x - e.x, ly = L.y - e.y, ld = Math.hypot(lx, ly);
+  if (ld > 4) { e.cdx = lx / ld; e.cdy = ly / ld; return [lx / ld * spd * C.wander, ly / ld * spd * C.wander]; }
+  if ((L.wait += dt) < C.roam) {   // sniffing about the spot
+    const a = s.t * 1.7 + e.phase;
+    return [Math.cos(a) * spd * 0.15, Math.sin(a * 1.3) * spd * 0.15];
+  }
+  const h = s.hero;   // then a guess at where he went
+  L.x = h.x + (s.rng() * 2 - 1) * C.guess; L.y = h.y + (s.rng() * 2 - 1) * C.guess; L.wait = 0;
+  return [0, 0];
+}
 function lureOf(s, e, def, lures) {
   if (!lures || e.boss || e.state || def.ranged || def.lob || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
@@ -6404,6 +6462,7 @@ function loadRun(json) {
   s.watchT = s.watchT ?? (MAPS[s.mapId].watch ? s.t + 30 : 1e9); s.watch = s.watch || null; s.watchN = s.watchN || 0; s.watchHeld = s.watchHeld || 0; s.watchLost = s.watchLost || 0;
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
+  s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
@@ -6441,7 +6500,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

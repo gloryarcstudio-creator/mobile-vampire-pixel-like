@@ -3528,6 +3528,26 @@ function mkThunderGrass() {   // Сухая гроза: a dark thundercloud, a b
   for (const [x, y] of [[4, 11], [20, 12], [17, 15]]) PF.px(p, x, y, '#ff9a3a');   // sparks
   return p;
 }
+function mkMurk() {   // Болотный морок: reeds over dark water, a pale bank of murk, a foe's head sunk in it looking about, a «?» over it
+  const p = PF.create(24, 26);
+  PF.ellipse(p, 12, 22, 11.4, 3.2, ['#0c1612', '#182a22', '#284034', '#3a5444'], { bias: 0.4 });   // the bog
+  for (const [x, top, lean] of [[2, 12, 0], [4, 14, 1], [20, 11, 0], [22, 15, -1]]) {   // reeds, cattails on two of them
+    for (let y = 22; y >= top; y--) PF.px(p, x + (y < top + 3 ? lean : 0), y, y > 19 ? '#2c4626' : '#4a6a34');
+    if (x === 2 || x === 20) { PF.px(p, x, top, '#5a3a1e'); PF.px(p, x, top + 1, '#6e4826'); PF.px(p, x, top + 2, '#5a3a1e'); }
+  }
+  PF.ellipse(p, 12, 12.5, 3.6, 3.4, ['#2a3430', '#3c4a44', '#56665e'], { bias: 0.35 });   // the head of something in the murk
+  PF.box(p, 9, 13, 7, 4, ['#2a3430', '#3c4a44'], { r: 0.4 });
+  for (const [x, y, r] of [[5, 17.4, 4.6], [11, 16.6, 5.4], [17.6, 17.2, 4.8], [8, 19.4, 4.4], [15.6, 19.6, 4.6]])   // the bank of murk over it
+    PF.ellipse(p, x, y, r, r * 0.6, ['#7e928a', '#a6b8b0', '#cad8d2', '#e8f0ec'], { bias: 0.62, rim: false });
+  PF.outline(p, { color: '#0a1210' });
+  PF.px(p, 10, 13, '#ff6a40'); PF.px(p, 13, 13, '#ff6a40');   // its eyes
+  for (const [x, y, w] of [[15, 1, 3], [18, 2, 1], [17, 3, 1], [16, 4, 1], [16, 6, 1]]) {   // «?»
+    for (let i = 0; i < w; i++) PF.px(p, x + i + 1, y + 1, '#1a2420');
+  }
+  for (const [x, y, w] of [[15, 1, 3], [18, 2, 1], [17, 3, 1], [16, 4, 1], [16, 6, 1]])
+    for (let i = 0; i < w; i++) PF.px(p, x + i, y, '#f4fbf6');
+  return p;
+}
 function mkGeyserVent() {   // Гейзеры: a low cone of pale mineral crust round a dark wet throat, a column of steam over it
   const p = PF.create(24, 26);
   const CRUST = ['#3a3030', '#5e5248', '#8a7c66', '#b8aa86', '#ddd2aa'];
@@ -5347,6 +5367,7 @@ const SPRITES = {
   riftRock: { n: 1, make: mkRiftRock },
   geyserVent: { n: 1, make: mkGeyserVent },
   thunderGrass: { n: 1, make: mkThunderGrass },
+  murkBank: { n: 1, make: mkMurk },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },

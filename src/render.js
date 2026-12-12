@@ -662,6 +662,65 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Болотный морок: a pale murk over the field with a clear ring round the hero as wide as the foes' sight there (it
+  // closes in as the murk thickens), and slow banks of it rolling through; under the night
+  function drawMurk(s, X, Y, camX, camY) {
+    const M = s.murk, k = M.k;
+    if (k <= 0.01) return;
+    const hx = X(s.hero.x), hy = Y(s.hero.y) - 4, R = Math.min(M.sight * PPU, (W + H) * 2), A = 0.66 * k;
+    const g = l.createRadialGradient(hx, hy, R * 0.62, hx, hy, R * 1.18);
+    g.addColorStop(0, 'rgba(214,228,220,0)'); g.addColorStop(0.45, `rgba(208,224,216,${(A * 0.45).toFixed(3)})`); g.addColorStop(1, `rgba(200,218,210,${A.toFixed(3)})`);
+    l.fillStyle = g; l.fillRect(0, 0, W, H);
+    if (!mistPuff) return;   // (drawMist makes it: the murk lies only over maps with mist)
+    const P = 110, dx = s.t * 16, oy = Math.sin(s.t * 0.3) * 8;
+    for (let cx = Math.floor((camX - dx) / P) - 1; cx <= Math.floor((camX - dx + W) / P) + 1; cx++)
+      for (let cy = Math.floor(camY / P) - 1; cy <= Math.floor((camY + H) / P) + 1; cy++) {
+        const r = hash(cx * 7 + 3, cy * 5 + 17);
+        if (r > 0.7) continue;
+        const sc = 1.2 + r * 1.8, w = 128 * sc, hh = 64 * sc;
+        const px = cx * P + hash(cx + 4, cy + 9) * P + dx - camX, py = cy * P + hash(cx + 2, cy + 31) * P + oy - camY;
+        const far = Math.max(0, Math.min(1, (Math.hypot(px - hx, py - hy) - R * 0.5) / (R * 0.6)));   // the banks keep off the clear ring
+        if (far <= 0) continue;
+        l.globalAlpha = (0.12 + r * 0.22) * k * far;
+        l.drawImage(mistPuff, Math.round(px - w / 2), Math.round(py - hh / 2), Math.round(w), Math.round(hh));
+      }
+    l.globalAlpha = 1;
+  }
+  // Болотный морок: a «?» rises over a foe that has just lost the hero, a red «!» jumps over one that finds him again
+  // (bold glyphs with a dark rim, made once, so they read on the pale murk and in the night)
+  const MURK_GLYPH = { q: ['.####.', '##..##', '...##.', '..##..', '......', '..##..'], x: ['##', '##', '##', '##', '..', '##'] };
+  const murkGlyphs = {};
+  function murkGlyph(k, color) {
+    if (murkGlyphs[k]) return murkGlyphs[k];
+    const rows = MURK_GLYPH[k], w = rows[0].length + 2, h = rows.length + 2, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    x.fillStyle = '#16201c';
+    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '#') x.fillRect(i, j, 3, 3); }));
+    x.fillStyle = color;
+    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '#') x.fillRect(i + 1, j + 1, 1, 1); }));
+    return (murkGlyphs[k] = c);
+  }
+  function drawMurkMarks(s, X, Y) {
+    for (const e of s.enemies) {
+      if (e.dead) continue;
+      const lost = e.lost && s.t - e.lostAt < 1.6, found = !e.lost && e.foundAt !== undefined && s.t - e.foundAt < 0.8;
+      if (!lost && !found) continue;
+      const sx = X(e.x), sy = Y(e.y);
+      if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
+      const d = ENEMIES[e.type], sp = SP[e.spr || d.sprite], hh = sp ? sp[0].h : 12, top0 = sy - hh / 2 - 11 - (e.vet ? e.vet * 3 + 2 : 0);
+      if (lost) {
+        const q = (s.t - e.lostAt) / 1.6, g = murkGlyph('q', '#f2faf4');
+        l.globalAlpha = q < 0.15 ? q / 0.15 : Math.min(1, (1 - q) * 2.5);
+        l.drawImage(g, Math.round(sx - g.width / 2), Math.round(top0 - q * 5));
+      } else {
+        const q = (s.t - e.foundAt) / 0.8, g = murkGlyph('x', '#ff5a3a');
+        l.globalAlpha = Math.min(1, (1 - q) * 3);
+        l.drawImage(g, Math.round(sx - g.width / 2), Math.round(top0 - Math.sin(Math.min(1, q * 3) * Math.PI) * 4));
+      }
+      l.globalAlpha = 1;
+    }
+  }
+
   // Погода и живность (look.ambient / look.glowLife): small life over the field. `drawAmbient` runs over the actors
   // and under the night, so the dark covers it like everything else; `drawGlowLife` runs after the night and glows.
   const wrap = (a, m) => ((a % m) + m) % m;
@@ -3898,7 +3957,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || a.fearT > 0 ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -4531,6 +4590,7 @@ function createRenderer(canvas) {
     drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
 
     if (G.look.mist) drawMist(s.t, camX, camY);
+    if (s.murk) drawMurk(s, X, Y, camX, camY);
     if (opt.life && G.look.ambient) drawAmbient(G.look.ambient, s.t, camX, camY);
 
     // time of day: golden hour for two minutes before dusk, then night falls over four minutes
@@ -4709,6 +4769,7 @@ function createRenderer(canvas) {
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
+    if (s.murkN) drawMurkMarks(s, X, Y);
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
 
