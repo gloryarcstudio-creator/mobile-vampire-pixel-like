@@ -981,6 +981,12 @@ const ENEMIES = {
   // nothing hatches. `by`: who lays it (the bestiary's «Где»)
   emberEgg: { name: 'Жаркое яйцо', sprite: 'emberEgg', hp: 14, speed: 0, dmg: 0, r: 4, xp: 1, from: 0, weight: 0,
               egg: { hatch: 6, crack: 2, n: 3, into: 'cinder', ring: 8, xp: 1, rise: 0.35, by: 'brooder' } },
+  // Жаробрюх (ash): a bloated ash beast, embers smouldering in its belly. Walks at the hero, at `rush` times its pace once
+  // within `far`; within `near` it stops and swells for `fuse` s, a ring of radius `r` burning round it, then bursts: the
+  // hero within it takes `hurt`, every foe within it `foe` (guardians and the lord `boss` of that) and is flung `kb`.
+  // Felled before that, it bursts all the same `late` s later, but only on the foes: the fuse had not caught. Elites never swell
+  bloater:  { name: 'Жаробрюх', sprite: 'bloater', hp: 100, speed: 22, dmg: 6, r: 6, xp: 4, from: 230, weight: 1.2,
+              blast: { far: 70, rush: 1.7, near: 24, fuse: 1.1, r: 30, hurt: 18, foe: 40, boss: 0.25, kb: 120, late: 0.12 } },
   // Misty marsh
   mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
@@ -1149,6 +1155,7 @@ const LORE = {
   worm: 'Роется в горячем пепле, и под землёй его ничем не достать. Подкравшись, выжигает под героем кольцо трещин и вырывается оттуда. Наверху он недолго: бей, пока снова не ушёл в пепел.',
   salamander: 'Ящерица с огненным гребнем, в горячем пепле ей тепло. Забегает вокруг героя дугой, и позади неё загорается дорожка огоньков. Наступишь — обожжёт, но огоньки скоро гаснут.',
   brooder: 'Чешуйчатая тварь пустоши с горячим зобом. Ходит медленно и вразвалку, а время от времени присаживается и оставляет позади жаркое яйцо.',
+  bloater: 'Раздутая тварь пустоши: в брюхе у неё, как в горне, тлеют угли, и шкура на нём потрескалась от жара. Подобравшись, замирает, раздувается и лопается огнём, обжигая всех вокруг, и своих тоже. Срази его раньше, и огонь достанется только тем, кто стоит рядом с ним.',
   emberEgg: 'Кладка пепельной наседки. Пока цело, просто греется, но с каждой секундой горячее, а под конец трескается. Не разбил вовремя, и из него выкатятся три уголька.',
   ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
@@ -1202,9 +1209,9 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
     cost: 400, unlockAt: 720,
-    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder'], from: { wraith: 160, troll: 230 },
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater'], from: { wraith: 160, troll: 230 },
     swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
@@ -1419,6 +1426,7 @@ const TIPS = {
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   brooder: { run: true, text: 'Пепельная наседка кладёт жаркие яйца. Разбей яйцо, пока не треснуло, иначе из него выкатятся три уголька' },
+  bloater: { run: true, text: 'Жаробрюх раздувается и лопается огнём: выйди из красного круга. Убитый раньше, он взорвётся среди врагов, а тебя не тронет' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
   bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },

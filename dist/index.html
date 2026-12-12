@@ -1709,6 +1709,12 @@ const ENEMIES = {
   // nothing hatches. `by`: who lays it (the bestiary's «Где»)
   emberEgg: { name: 'Жаркое яйцо', sprite: 'emberEgg', hp: 14, speed: 0, dmg: 0, r: 4, xp: 1, from: 0, weight: 0,
               egg: { hatch: 6, crack: 2, n: 3, into: 'cinder', ring: 8, xp: 1, rise: 0.35, by: 'brooder' } },
+  // Жаробрюх (ash): a bloated ash beast, embers smouldering in its belly. Walks at the hero, at `rush` times its pace once
+  // within `far`; within `near` it stops and swells for `fuse` s, a ring of radius `r` burning round it, then bursts: the
+  // hero within it takes `hurt`, every foe within it `foe` (guardians and the lord `boss` of that) and is flung `kb`.
+  // Felled before that, it bursts all the same `late` s later, but only on the foes: the fuse had not caught. Elites never swell
+  bloater:  { name: 'Жаробрюх', sprite: 'bloater', hp: 100, speed: 22, dmg: 6, r: 6, xp: 4, from: 230, weight: 1.2,
+              blast: { far: 70, rush: 1.7, near: 24, fuse: 1.1, r: 30, hurt: 18, foe: 40, boss: 0.25, kb: 120, late: 0.12 } },
   // Misty marsh
   mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
@@ -1877,6 +1883,7 @@ const LORE = {
   worm: 'Роется в горячем пепле, и под землёй его ничем не достать. Подкравшись, выжигает под героем кольцо трещин и вырывается оттуда. Наверху он недолго: бей, пока снова не ушёл в пепел.',
   salamander: 'Ящерица с огненным гребнем, в горячем пепле ей тепло. Забегает вокруг героя дугой, и позади неё загорается дорожка огоньков. Наступишь — обожжёт, но огоньки скоро гаснут.',
   brooder: 'Чешуйчатая тварь пустоши с горячим зобом. Ходит медленно и вразвалку, а время от времени присаживается и оставляет позади жаркое яйцо.',
+  bloater: 'Раздутая тварь пустоши: в брюхе у неё, как в горне, тлеют угли, и шкура на нём потрескалась от жара. Подобравшись, замирает, раздувается и лопается огнём, обжигая всех вокруг, и своих тоже. Срази его раньше, и огонь достанется только тем, кто стоит рядом с ним.',
   emberEgg: 'Кладка пепельной наседки. Пока цело, просто греется, но с каждой секундой горячее, а под конец трескается. Не разбил вовремя, и из него выкатятся три уголька.',
   ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
@@ -1930,9 +1937,9 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
     cost: 400, unlockAt: 720,
-    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder'], from: { wraith: 160, troll: 230 },
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater'], from: { wraith: 160, troll: 230 },
     swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
@@ -2147,6 +2154,7 @@ const TIPS = {
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   brooder: { run: true, text: 'Пепельная наседка кладёт жаркие яйца. Разбей яйцо, пока не треснуло, иначе из него выкатятся три уголька' },
+  bloater: { run: true, text: 'Жаробрюх раздувается и лопается огнём: выйди из красного круга. Убитый раньше, он взорвётся среди врагов, а тебя не тронет' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
   bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },
@@ -6003,6 +6011,52 @@ function mkEmberEgg(f) {
   }
   return PF.outline(p, { color: '#1a0c08' });
 }
+// Жаробрюх: a round, bloated ash beast on four stubby legs, its charred hide cracked by the heat inside: embers glow
+// through a web of cracks over its belly, two ember eyes and a jagged glowing maw in front, a stub of a vent smoking on
+// its back. Faces right. `swell` 1..3: puffing up before it bursts, the hide stretched thin, the cracks white-hot
+const BLOATHIDE = ['#0a0507', '#180c10', '#261619', '#382325', '#523632'];
+function mkBloater(f, swell = 0) {
+  const W = swell ? 25 : 17, H = swell ? 22 : 15, p = PF.create(W, H), k = 1 + swell * 0.16;
+  const step = f % 4, b = swell ? 0 : (step % 2 ? 1 : 0), sw = swell ? 0 : Math.sin(step / 4 * Math.PI * 2) * 0.9;
+  const rx = 7 * k, ry = 5.6 * k, cx = W / 2 - 0.4, cy = H - 1.8 - ry - (swell ? 0.4 : 0.6) + b * 0.5;
+  // two stubby legs showing under the belly, waddling in turn (squashed away under it once swollen)
+  if (swell < 2) for (const [x, ph] of [[cx - 3.4, 1], [cx + 3, -1]]) {
+    PF.capsule(p, x + sw * ph * 0.5, cy + ry * 0.55, x + sw * ph, H - 1.4, 1.3, 1.1, BLOATHIDE.slice(0, 3));
+    PF.line(p, x + sw * ph - 1, H - 1, x + sw * ph + 1.2, H - 1, BLOATHIDE[0]);
+  }
+  // the hide: charred, stretched thin over the heat (redder as it swells)
+  const hide = swell ? ['#140608', swell > 1 ? '#3e140e' : '#2c1212', swell > 1 ? '#6a2414' : '#46201a', swell > 2 ? '#9a3a18' : '#683426', swell > 2 ? '#c8642a' : '#8a5038'] : BLOATHIDE;
+  PF.ellipse(p, cx, cy, rx, ry, hide, { bias: 0.42 });
+  // a web of cracks over the belly and flank, glowing; brighter, and more of them, as it swells
+  const hot = R.ember, lvl = Math.min(4, 1 + swell), jit = (f % 2) * 0.3;
+  const cracks = [[[-0.75, -0.1], [-0.5, 0.15], [-0.6, 0.45]], [[-0.25, -0.55], [-0.1, -0.2], [-0.3, 0.1], [-0.05, 0.45]],
+                  [[0.2, -0.3], [0.35, 0.05], [0.15, 0.35], [0.35, 0.6]], [[-0.55, -0.45], [-0.35, -0.3]], [[0.05, 0.1], [0.3, 0.1]]];
+  cracks.forEach((c, i) => {
+    if (!swell && i > 2) return;
+    for (let j = 1; j < c.length; j++) {
+      const [x0, y0] = c[j - 1], [x1, y1] = c[j];
+      PF.line(p, cx + x0 * rx, cy + y0 * ry + jit, cx + x1 * rx, cy + y1 * ry + jit, hot[Math.max(1, lvl - (j % 2))]);
+    }
+    const [xe, ye] = c[c.length - 1]; PF.px(p, cx + xe * rx, cy + ye * ry, hot[lvl]);
+  });
+  // a hot underside, lit from within
+  for (let x = Math.ceil(cx - rx * 0.7); x <= cx + rx * 0.6; x++) PF.px(p, x, cy + ry - 0.6 - Math.abs(x - cx) * 0.12, x % 2 ? hot[Math.max(0, lvl - 2)] : hot[Math.max(0, lvl - 1)]);
+  // the face, in front: two ember eyes, a jagged maw glowing, wider as it swells
+  const fx = cx + rx * 0.62, ey = cy - ry * 0.28;
+  PF.px(p, fx - 1, ey, '#1a0604'); PF.px(p, fx, ey, swell > 2 ? '#fff3b8' : '#ffc54a');
+  PF.px(p, fx + 2, ey + 0.4, '#1a0604'); PF.px(p, fx + 3, ey + 0.4, swell > 2 ? '#fff3b8' : '#ffc54a');
+  const my = cy + ry * 0.18, mw = 4 + swell;
+  for (let i = 0; i <= mw; i++) {
+    const x = fx - 2 + i * 1.05, y = my + (i % 2 ? 0.8 : 0) - i * 0.12;
+    PF.px(p, x, y, '#1a0604'); PF.px(p, x, y + 1, hot[Math.min(4, lvl + (i % 2))]);
+  }
+  // the vent stub on its back, an ember in its throat; a curl of smoke off it
+  const vx = cx - rx * 0.3, vy = cy - ry * 0.9;
+  PF.ellipse(p, vx, vy, 1.8, 1.2, hide.slice(1, 4), { bias: 0.4 });
+  PF.px(p, vx, vy - 0.6, hot[lvl]); PF.px(p, vx - 1, vy - 0.6, hot[Math.max(1, lvl - 1)]);
+  PF.px(p, vx - 1 - (f % 2), vy - 2.4, '#5c4a48'); PF.px(p, vx - 0.4 + (f % 2), vy - 3.6, '#7a6a66');
+  return PF.outline(p, { color: '#0c0608' });
+}
 function mkSalamander(f) {
   const p = PF.create(26, 13);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.3, tail = Math.sin(ph + 1) * 1.2;
@@ -7467,6 +7521,8 @@ const SPRITES = {
   brooder: { n: 4, make: f => mkBrooder(f) },
   brooderSquat: { n: 1, make: () => mkBrooder(0, 'squat') },
   emberEgg: { n: 3, make: mkEmberEgg },
+  bloater: { n: 4, make: f => mkBloater(f) },
+  bloaterSwell: { n: 3, make: f => mkBloater(f, f + 1) },
   hedgehogCurl: { n: 2, make: mkHedgehogCurl },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },
@@ -7840,6 +7896,7 @@ function createGame(seed, opts = {}) {
     ropeT: 0, ropeHits: 0, ropeTime: 0, ropePairs: 0, ropeDrops: 0,   // Снежные ловчие: the hero's feet tangled (s left), times caught, pairs met, ropes dropped
     geyserT: 1e9, geysers: [], geyserN: 0, geyserBlows: 0, geyserFlights: 0, geyserScalds: 0, geyserKills: 0, geyserLandHits: 0,   // Гейзеры
     eggsLaid: 0, eggsHatched: 0,   // Пепельная наседка
+    blasts: 0, blastHits: 0, blastsFelled: 0, blastKills: 0,   // Жаробрюх: burst by its own fuse, of them on the hero; felled first; foes the fire killed
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
@@ -8831,6 +8888,9 @@ function enemySystem(s, dt) {
       [vx, vy] = blowerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lay) {
       [vx, vy] = brooderAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.blast) {
+      [vx, vy] = bloaterAct(s, e, dt, d, vx, vy);
+      if (e.dead) continue;
     } else if (def.chainBall) {
       [vx, vy] = convictAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
@@ -10671,6 +10731,41 @@ function ringerAct(s, e, dt, dx, dy, d, spd) {
 }
 // Ветродуй: keeps his distance; ready, he plants his feet and fills his cheeks (the wedge shows on the sand), then blows:
 // a hero in the wedge (not dashing) is pushed away from his mouth, hardest close by, and stung once a blast
+// Жаробрюх: walks at the hero, waddling faster once close; near him it stops and swells, its fuse burning down, then
+// bursts where it stands (a 'blast' left in the hazards, so the fire is dealt in hazardSystem, not mid-march)
+function bloaterAct(s, e, dt, d, vx, vy) {
+  const B = ENEMIES[e.type].blast;
+  if (e.state === 'swell') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    e.dead = true; e.burst = true; s.blasts++;   // its own fire: no gem, no kill
+    s.hazards.push({ kind: 'blast', x: e.x, y: e.y, vx: 0, vy: 0, r: B.r, dmg: 0, t: 0, life: 0, safe: false });
+    return [0, 0];
+  }
+  if (e.elite) return [vx, vy];   // an elite fights on; it bursts only when felled
+  if (d < B.near) {
+    e.state = 'swell'; e.stateT = B.fuse; e.cdx = s.hero.x > e.x ? 1 : -1;
+    s.events.push('swellup');
+    return [0, 0];
+  }
+  return d < B.far ? [vx * B.rush, vy * B.rush] : [vx, vy];
+}
+// the burst: the hero within `r` is burnt (unless the fuse had not caught: `safe`), and every foe within it
+function blastAt(s, z) {
+  const B = ENEMIES.bloater.blast, h = s.hero;
+  if (!z.safe && h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - z.x, h.y - z.y) < B.r + h.r) {
+    if (hurtHero(s, B.hurt, 'bloater', z.x, z.y) !== false) { s.blastHits++; s.events.push('blasthit'); }
+  }
+  const k0 = s.kills, src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const o of s.enemies.slice()) {
+    if (o.dead || o.under || o.sleep || o.prop) continue;
+    const ox = o.x - z.x, oy = o.y - z.y, q = Math.hypot(ox, oy);
+    if (q < B.r + o.r) damageEnemy(s, o, o.boss ? B.foe * B.boss : B.foe, ox / (q || 1), oy / (q || 1), B.kb);
+  }
+  s.dmgSrc = src; s.blastKills += s.kills - k0;
+  addFx(s, { type: 'blast', x: z.x, y: z.y, r: B.r, t: 0, life: 0.55, safe: z.safe });
+  s.events.push('blast');
+}
 // Пепельная наседка: waddles on; when due and near the hero (and fewer than `max` of her eggs lie about), she squats
 // and lays a Жаркое яйцо behind her, on the side away from him
 function brooderAct(s, e, dt, dx, dy, d, spd) {
@@ -11096,6 +11191,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
+    if (z.kind === 'blast') { if (z.t >= z.life) { z.dead = true; blastAt(s, z); } continue; }   // Жаробрюх bursting
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
     if (z.kind === 'boulder') { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
@@ -11149,7 +11245,7 @@ function powderBurst(s, z) {
 
 function clearHazards(s, x, y, r) {
   for (const z of s.hazards) {
-    if (z.dead || z.kind === 'meteor' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone cannot be stopped
+    if (z.dead || z.kind === 'meteor' || z.kind === 'blast' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone (or a bursting belly) cannot be stopped
     z.dead = true;
     if (z.kind === 'hook' && z.mode === 'pull') s.hero.pullT = 0;   // the line snaps
     addFx(s, { type: 'puff', x: z.x, y: z.y, r: 3, t: 0, life: 0.3 });
@@ -11285,6 +11381,10 @@ function killEnemy(s, e) {
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
   streakKill(s);
+  if (ENEMIES[e.type].blast && !e.burst) {   // Жаробрюх felled: it bursts all the same, a moment later, but spares the hero
+    e.burst = true; s.blastsFelled++;
+    s.hazards.push({ kind: 'blast', x: e.x, y: e.y, vx: 0, vy: 0, r: ENEMIES[e.type].blast.r, dmg: 0, t: 0, life: ENEMIES[e.type].blast.late, safe: true });
+  }
   if (hungerOn(s)) feedHero(s, e.boss ? CONFIG.hunger.boss : e.elite ? CONFIG.hunger.elite : CONFIG.hunger.kill / Math.max(1, s.t / CONFIG.hunger.fade));   // «Голодный край»
   if (s.dmgSrc && WEAPONS[s.dmgSrc]) s.killsW[s.dmgSrc] = (s.killsW[s.dmgSrc] || 0) + 1;   // Мастерство оружия
   if (!e.prop) for (const w of s.weapons) if (WEAPONS[w.id].kind === 'souls') soulCatch(s, w, e);   // Фонарь душ
@@ -11420,7 +11520,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -13782,6 +13882,7 @@ function loadRun(json) {
   s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; s.hero.fly = null;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
+  s.blasts = s.blasts || 0; s.blastHits = s.blastHits || 0; s.blastsFelled = s.blastsFelled || 0; s.blastKills = s.blastKills || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
   s.millT = s.millT ?? (MAPS[s.mapId].mill ? s.t + 30 : 1e9); s.mill = s.mill || null; s.millN = s.millN || 0; s.millPushes = s.millPushes || 0; s.millKills = s.millKills || 0; s.millBest = s.millBest || 0; s.millHits = s.millHits || 0;
   s.watchT = s.watchT ?? (MAPS[s.mapId].watch ? s.t + 30 : 1e9); s.watch = s.watch || null; s.watchN = s.watchN || 0; s.watchHeld = s.watchHeld || 0; s.watchLost = s.watchLost || 0;
@@ -14150,7 +14251,7 @@ function createRenderer(canvas) {
   // a mark on the ground for a few seconds: bones, a splat, a scorch, frost or a small stain. Spirits rise and thin
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
-    wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', imp: 'scorch', ashgolem: 'scorch',
+    wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', bloater: 'scorch', imp: 'scorch', ashgolem: 'scorch',
     frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
@@ -17629,8 +17730,8 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const jit = (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
@@ -17644,6 +17745,11 @@ function createRenderer(canvas) {
       } else if (d.lay && !ice) {   // Пепельная наседка: her craw glows, brightest while she squats
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -4 : 4), sy + 3, a.state === 'squat' ? 14 : 9, 'rgba(255,120,40,A)', a.state === 'squat' ? 0.5 : 0.25);
+        l.globalCompositeOperation = 'source-over';
+      } else if (d.blast && !ice) {   // Жаробрюх: its belly glows through the cracks; swelling, hotter and faster to throb
+        const q = a.state === 'swell' ? 1 - a.stateT / d.blast.fuse : 0;
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 1, 9 + 12 * q, 'rgba(255,110,30,A)', (0.2 + 0.45 * q) * (0.8 + 0.2 * Math.sin(s.t * (5 + 30 * q) + a.phase)));
         l.globalCompositeOperation = 'source-over';
       }
       if (d.slam && a.rage && !ice) {   // Страж в ярости: a red heat throbs round it and cinders rise off its shoulders
@@ -17663,7 +17769,8 @@ function createRenderer(canvas) {
         for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
-      const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
+      const swelling = d.blast && a.state === 'swell' && !ice;   // Жаробрюх puffing up: a bigger body, frame by how far the fuse has burnt
+      const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : swelling ? Math.round((SP.bloaterSwell[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
       const curled = d.quills && a.state === 'curl' && !ice;   // Колючий ёж: rays mark where each quill will fly, growing out to their reach
       if (curled) {
         const Q = d.quills, k = Math.min(1, 1 - a.stateT / Q.tell), reach = Q.speed * Q.life * PPU, oy = sy - 3 * PPU;
@@ -17675,8 +17782,8 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
-      const pfr = a.state === 'slam' ? 0 : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
+      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pfr = a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
         const kv = Math.hypot(a.kbx, a.kby), P = CONFIG.hero.paw;
@@ -17863,6 +17970,12 @@ function createRenderer(canvas) {
       } else if (e.state === 'sting' && d.sting) {
         const k = 1 - e.stateT / d.sting.windup, R = d.sting.r * PPU, cx = X(e.stx), cy = Y(e.sty) + 4;
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.55, '255,90,110', 0.3 + 0.4 * k, [2, 3], 0);
+      } else if (e.state === 'swell' && d.blast) {   // Жаробрюх swelling: its reach burns on the ground, the heat filling it in from the middle
+        const k = 1 - e.stateT / d.blast.fuse, R = (d.blast.r + h.r) * PPU, cx = X(e.x), cy = Y(e.y) + 5;
+        if (onScreen(cx, cy, R)) {
+          l.globalAlpha = 0.1 + 0.16 * k; pxEllipse(l, cx, cy, Math.max(2, R * k), Math.max(1, R * k * 0.62), '#ff5a28'); l.globalAlpha = 1;
+          rim(cx, cy, R, R * 0.62, k > 0.7 && Math.floor(s.t * 14) % 2 ? '255,236,150' : '255,90,50', 0.4 + 0.5 * k, [4, 3], -s.t * 24);
+        }
       } else if (e.state === 'warn' && d.burrow) {
         const k = 1 - e.stateT / d.burrow.warn, R = d.burrow.r * PPU * (0.5 + 0.5 * k), cx = Math.round(X(e.wx)), cy = Math.round(Y(e.wy)) + 6;
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.55, k > 0.7 ? '255,232,144' : '255,122,36', 0.3 + 0.4 * k, [3, 3], -s.t * 16);
@@ -18313,6 +18426,7 @@ function createRenderer(canvas) {
           else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
           else if (ed.egg) { const k = Math.max(0, 1 - e.hatchT / ed.egg.hatch); light(X(e.x), Y(e.y), 12 + 10 * k, 0.4 + 0.4 * k); }   // Жаркое яйцо glows in the dark, hotter near hatching
           else if (ed.lay) light(X(e.x), Y(e.y) + 2, 16, e.state === 'squat' ? 0.7 : 0.45);   // and so does a brooder's craw
+          else if (ed.blast) light(X(e.x), Y(e.y), e.state === 'swell' ? 30 : 12, e.state === 'swell' ? 0.85 : 0.35);   // a bloater's cracked belly
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
@@ -18367,6 +18481,7 @@ function createRenderer(canvas) {
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'gasboom') light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
+          else if (f.type === 'blast') light(X(f.x), Y(f.y), f.r * PPU * 1.6, 1 - f.t / f.life);
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -18759,6 +18874,33 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - z), 2, 1 + (i % 2));
         }
         for (let i = 0; i < 6; i++) { const q = (k + i / 6) % 1; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#ffb040' : '#ff6a20'; l.fillRect(Math.round(cx - 5 + ((i * 7) % 11)), Math.round(cy - 2 - q * 14), 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'blast') {   // Жаробрюх bursts: a white-hot flash, fire running out over the ground to its reach and
+        // standing up in tongues there, scraps of charred hide and embers flung out (felled first, the same: only the hero is spared)
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 4, R = f.r * PPU, sd = Math.floor((f.x * 7 + f.y * 13) % 997);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 4, R * (0.6 + 0.5 * k), 'rgba(255,120,30,A)', 0.8 * (1 - k));
+        if (k < 0.25) glow(cx, cy - 4, R * 0.5, 'rgba(255,246,200,A)', 1 - k / 0.25);
+        l.globalCompositeOperation = 'source-over';
+        const rr = R * Math.min(1, 0.3 + k * 2.2);   // the fire runs out to the reach in a quarter of its life and burns there
+        l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx, cy, rr, rr * 0.62, '#2a0e08'); l.globalAlpha = 1;   // the scorch under it
+        l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = k < 0.3 ? '#fff0b0' : '#ff8a3a'; l.lineWidth = k < 0.3 ? 2 : 1;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 14; i++) {   // tongues of flame standing up round the ring, white, then orange, then dark red
+          const a = i / 14 * Math.PI * 2 + hash(i, sd) * 0.4, d = rr * (0.75 + 0.25 * hash(i + 20, sd));
+          const px = Math.round(cx + Math.cos(a) * d), py = Math.round(cy + Math.sin(a) * d * 0.62), ht = Math.round((4 + 6 * hash(i + 40, sd)) * Math.sin(Math.PI * Math.min(1, k * 1.6)));
+          if (ht < 1) continue;   // each a flame: wide and red at the root, thin and yellow up top, a pale tip; cooling to dark red
+          const sway = Math.round(Math.sin(s.t * 18 + i) * 0.6);
+          l.fillStyle = k < 0.55 ? '#e8501a' : '#7a2a1a'; l.fillRect(px - 1, py - Math.ceil(ht * 0.45), 3, Math.ceil(ht * 0.45));
+          l.fillStyle = k < 0.55 ? '#ffb040' : '#c03a18'; l.fillRect(px + sway, py - ht, 1, Math.ceil(ht * 0.6));
+          if (k < 0.55) { l.fillStyle = '#fff3b8'; l.fillRect(px + sway, py - ht, 1, 1); }
+        }
+        for (let i = 0; i < 12; i++) {   // scraps of hide and embers flung out, arcing down
+          const a = hash(i + 60, sd) * Math.PI * 2, v = R * (0.5 + 0.8 * hash(i + 80, sd)), q = Math.min(1, k * 1.3);
+          const px = Math.round(cx + Math.cos(a) * v * q), py = Math.round(cy - 4 + Math.sin(a) * v * q * 0.62 - Math.sin(Math.PI * q) * 14);
+          l.fillStyle = i % 3 === 0 ? '#1c0e10' : i % 3 === 1 ? '#ffc54a' : '#ff7a24';
+          l.fillRect(px, py, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'gasboom') {   // Гремучий газ bursts: a white-hot flash, a ball of fire rolling out to the cloud's edge, a ring of flame
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, sd = Math.floor(f.seed * 1000);
@@ -20642,6 +20784,8 @@ function createAudio() {
     squat:   [600, () => { tone(180, 120, 0.35, 'square', 0.02); tone(240, 160, 0.3, 'triangle', 0.018, 0.12); roar(0.5, 0.02, 0.5); }],   // Пепельная наседка strains: a croaking cluck and a hiss of heat
     lay:     [300, () => { tone(140, 70, 0.12, 'sine', 0.05); tone(900, 1400, 0.25, 'sawtooth', 0.004, 0.05); }],   // a soft plop and a sizzle
     hatch:   [150, () => { tone(1800, 600, 0.05, 'square', 0.02); tone(1200, 400, 0.05, 'square', 0.016, 0.04); for (let i = 0; i < 3; i++) tone(500 + i * 120, 900 + i * 150, 0.05, 'triangle', 0.012, 0.08 + i * 0.06); }],   // the shell cracks, the cinders pop out
+    swellup: [500, () => { tone(150, 460, 1.05, 'sawtooth', 0.01); roar(1.05, 0.022, 0.85); tone(700, 1700, 0.9, 'triangle', 0.005, 0.15); }],   // Жаробрюх swells: a rising hiss and whine of heat
+    blast:   [120, () => { tone(120, 38, 0.38, 'sine', 0.065); tone(300, 60, 0.24, 'square', 0.028); puff(0.4, 0.045); tone(1600, 300, 0.12, 'sawtooth', 0.008, 0.03); }],   // a deep whump, a crack and a rush of flame
     gasup:   [900, () => { roar(1.6, 0.028, 0.7); for (let i = 0; i < 5; i++) tone(260 + i * 40, 420 + i * 50, 0.05, 'sine', 0.012, 0.25 + i * 0.27); }],   // firedamp seeps up: a low breath, bubbles popping
     gaslit:  [150, () => { scrape(0.6, 0.03); tone(1300, 2600, 0.5, 'sawtooth', 0.004); tone(220, 330, 0.5, 'triangle', 0.012); }],   // a spark catches: a fizz that climbs
     gasboom: [200, () => { roar(0.7, 0.1, 0.06); tone(95, 28, 0.7, 'sine', 0.09); tone(170, 45, 0.35, 'square', 0.04); tone(600, 180, 0.12, 'sawtooth', 0.015, 0.02); }],   // the cloud bursts: a deep whoomp
@@ -20819,7 +20963,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['blast', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -21854,6 +21998,7 @@ function showBeast(id, back) {
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
+    ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
     ...(d.rope ? [['Верёвка', `ходят парой, верёвка бьёт на ${Math.round(d.dmg * d.rope.mul)} и путает ноги на ${String(d.rope.t).replace('.', ',')} с`]] : []),
     ...(d.dam ? [['Запруда', `${d.dam.n} брёвен поперёк пути, стоит ${d.dam.life} секунд, держит и врагов`]] : []),
@@ -22745,6 +22890,7 @@ const HURT_TIP = {
   vulture: 'Гриф пикирует по полосе на песке: сойди с неё, пока он не упал',
   scorpion: 'Скорпион жалит туда, куда ты идёшь: сверни, когда загорелся круг',
   brooder: 'Наседка медленная, её легко обойти. А яйца бей сразу, пока не треснули',
+  bloater: 'Жаробрюх лопается через секунду после того, как раздулся: выйди из красного круга. А лучше срази его раньше, рядом с толпой',
   emberEgg: 'Яйцо не ранит само: бей его, пока не треснуло',
   blower: 'Ветродуй дует по светлому клину на песке: пока он надувает щёки, уйди из клина вбок или проскочи порыв рывком',
   convict: 'Каторжник раскручивает ядро по красному кругу: отойди за круг или прижмись к нему вплотную, а когда он зашатается, бей',
@@ -23388,7 +23534,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { cacheopen: 2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -23620,6 +23766,7 @@ function handleEvents() {
     else if (ev === 'blowtell') wantTip('blower', 0.1);
     else if (ev === 'whirlup') wantTip('convict', 0.1);
     else if (ev === 'lay') wantTip('brooder', 0.6);
+    else if (ev === 'swellup') wantTip('bloater', 0.1);
     else if (ev === 'heft') wantTip('guardthrow', 0.1);
     else if (ev === 'vultureaim') wantTip('vulture', 0.1);
     else if (ev === 'sentrylit') wantTip('sentry', 0.1);

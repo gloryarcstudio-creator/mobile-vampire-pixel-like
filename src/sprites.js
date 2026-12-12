@@ -3537,6 +3537,52 @@ function mkEmberEgg(f) {
   }
   return PF.outline(p, { color: '#1a0c08' });
 }
+// Жаробрюх: a round, bloated ash beast on four stubby legs, its charred hide cracked by the heat inside: embers glow
+// through a web of cracks over its belly, two ember eyes and a jagged glowing maw in front, a stub of a vent smoking on
+// its back. Faces right. `swell` 1..3: puffing up before it bursts, the hide stretched thin, the cracks white-hot
+const BLOATHIDE = ['#0a0507', '#180c10', '#261619', '#382325', '#523632'];
+function mkBloater(f, swell = 0) {
+  const W = swell ? 25 : 17, H = swell ? 22 : 15, p = PF.create(W, H), k = 1 + swell * 0.16;
+  const step = f % 4, b = swell ? 0 : (step % 2 ? 1 : 0), sw = swell ? 0 : Math.sin(step / 4 * Math.PI * 2) * 0.9;
+  const rx = 7 * k, ry = 5.6 * k, cx = W / 2 - 0.4, cy = H - 1.8 - ry - (swell ? 0.4 : 0.6) + b * 0.5;
+  // two stubby legs showing under the belly, waddling in turn (squashed away under it once swollen)
+  if (swell < 2) for (const [x, ph] of [[cx - 3.4, 1], [cx + 3, -1]]) {
+    PF.capsule(p, x + sw * ph * 0.5, cy + ry * 0.55, x + sw * ph, H - 1.4, 1.3, 1.1, BLOATHIDE.slice(0, 3));
+    PF.line(p, x + sw * ph - 1, H - 1, x + sw * ph + 1.2, H - 1, BLOATHIDE[0]);
+  }
+  // the hide: charred, stretched thin over the heat (redder as it swells)
+  const hide = swell ? ['#140608', swell > 1 ? '#3e140e' : '#2c1212', swell > 1 ? '#6a2414' : '#46201a', swell > 2 ? '#9a3a18' : '#683426', swell > 2 ? '#c8642a' : '#8a5038'] : BLOATHIDE;
+  PF.ellipse(p, cx, cy, rx, ry, hide, { bias: 0.42 });
+  // a web of cracks over the belly and flank, glowing; brighter, and more of them, as it swells
+  const hot = R.ember, lvl = Math.min(4, 1 + swell), jit = (f % 2) * 0.3;
+  const cracks = [[[-0.75, -0.1], [-0.5, 0.15], [-0.6, 0.45]], [[-0.25, -0.55], [-0.1, -0.2], [-0.3, 0.1], [-0.05, 0.45]],
+                  [[0.2, -0.3], [0.35, 0.05], [0.15, 0.35], [0.35, 0.6]], [[-0.55, -0.45], [-0.35, -0.3]], [[0.05, 0.1], [0.3, 0.1]]];
+  cracks.forEach((c, i) => {
+    if (!swell && i > 2) return;
+    for (let j = 1; j < c.length; j++) {
+      const [x0, y0] = c[j - 1], [x1, y1] = c[j];
+      PF.line(p, cx + x0 * rx, cy + y0 * ry + jit, cx + x1 * rx, cy + y1 * ry + jit, hot[Math.max(1, lvl - (j % 2))]);
+    }
+    const [xe, ye] = c[c.length - 1]; PF.px(p, cx + xe * rx, cy + ye * ry, hot[lvl]);
+  });
+  // a hot underside, lit from within
+  for (let x = Math.ceil(cx - rx * 0.7); x <= cx + rx * 0.6; x++) PF.px(p, x, cy + ry - 0.6 - Math.abs(x - cx) * 0.12, x % 2 ? hot[Math.max(0, lvl - 2)] : hot[Math.max(0, lvl - 1)]);
+  // the face, in front: two ember eyes, a jagged maw glowing, wider as it swells
+  const fx = cx + rx * 0.62, ey = cy - ry * 0.28;
+  PF.px(p, fx - 1, ey, '#1a0604'); PF.px(p, fx, ey, swell > 2 ? '#fff3b8' : '#ffc54a');
+  PF.px(p, fx + 2, ey + 0.4, '#1a0604'); PF.px(p, fx + 3, ey + 0.4, swell > 2 ? '#fff3b8' : '#ffc54a');
+  const my = cy + ry * 0.18, mw = 4 + swell;
+  for (let i = 0; i <= mw; i++) {
+    const x = fx - 2 + i * 1.05, y = my + (i % 2 ? 0.8 : 0) - i * 0.12;
+    PF.px(p, x, y, '#1a0604'); PF.px(p, x, y + 1, hot[Math.min(4, lvl + (i % 2))]);
+  }
+  // the vent stub on its back, an ember in its throat; a curl of smoke off it
+  const vx = cx - rx * 0.3, vy = cy - ry * 0.9;
+  PF.ellipse(p, vx, vy, 1.8, 1.2, hide.slice(1, 4), { bias: 0.4 });
+  PF.px(p, vx, vy - 0.6, hot[lvl]); PF.px(p, vx - 1, vy - 0.6, hot[Math.max(1, lvl - 1)]);
+  PF.px(p, vx - 1 - (f % 2), vy - 2.4, '#5c4a48'); PF.px(p, vx - 0.4 + (f % 2), vy - 3.6, '#7a6a66');
+  return PF.outline(p, { color: '#0c0608' });
+}
 function mkSalamander(f) {
   const p = PF.create(26, 13);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.3, tail = Math.sin(ph + 1) * 1.2;
@@ -5001,6 +5047,8 @@ const SPRITES = {
   brooder: { n: 4, make: f => mkBrooder(f) },
   brooderSquat: { n: 1, make: () => mkBrooder(0, 'squat') },
   emberEgg: { n: 3, make: mkEmberEgg },
+  bloater: { n: 4, make: f => mkBloater(f) },
+  bloaterSwell: { n: 3, make: f => mkBloater(f, f + 1) },
   hedgehogCurl: { n: 2, make: mkHedgehogCurl },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },

@@ -90,7 +90,7 @@ function createRenderer(canvas) {
   // a mark on the ground for a few seconds: bones, a splat, a scorch, frost or a small stain. Spirits rise and thin
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
-    wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', imp: 'scorch', ashgolem: 'scorch',
+    wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', bloater: 'scorch', imp: 'scorch', ashgolem: 'scorch',
     frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
@@ -3569,8 +3569,8 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const jit = (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
@@ -3584,6 +3584,11 @@ function createRenderer(canvas) {
       } else if (d.lay && !ice) {   // Пепельная наседка: her craw glows, brightest while she squats
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -4 : 4), sy + 3, a.state === 'squat' ? 14 : 9, 'rgba(255,120,40,A)', a.state === 'squat' ? 0.5 : 0.25);
+        l.globalCompositeOperation = 'source-over';
+      } else if (d.blast && !ice) {   // Жаробрюх: its belly glows through the cracks; swelling, hotter and faster to throb
+        const q = a.state === 'swell' ? 1 - a.stateT / d.blast.fuse : 0;
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 1, 9 + 12 * q, 'rgba(255,110,30,A)', (0.2 + 0.45 * q) * (0.8 + 0.2 * Math.sin(s.t * (5 + 30 * q) + a.phase)));
         l.globalCompositeOperation = 'source-over';
       }
       if (d.slam && a.rage && !ice) {   // Страж в ярости: a red heat throbs round it and cinders rise off its shoulders
@@ -3603,7 +3608,8 @@ function createRenderer(canvas) {
         for (let i = 0; i < 6; i++) { const q = (s.t * 1.7 + i / 6) % 1; l.fillRect(Math.round(sx - 12 + ((i * 9) % 24)), Math.round(sy + 14 - q * 34), 2, 3); }
       }
       const heave = d.roll && a.state === 'heave' && !ice, rooting = d.snare && a.state === 'root' && !ice, rearing = d.sting && a.state === 'sting' && !ice;
-      const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
+      const swelling = d.blast && a.state === 'swell' && !ice;   // Жаробрюх puffing up: a bigger body, frame by how far the fuse has burnt
+      const rear = rearing ? Math.round((SP.scorpionSting[0].h - sz.h) / 2) : swelling ? Math.round((SP.bloaterSwell[0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
       const curled = d.quills && a.state === 'curl' && !ice;   // Колючий ёж: rays mark where each quill will fly, growing out to their reach
       if (curled) {
         const Q = d.quills, k = Math.min(1, 1 - a.stateT / Q.tell), reach = Q.speed * Q.life * PPU, oy = sy - 3 * PPU;
@@ -3615,8 +3621,8 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
-      const pfr = a.state === 'slam' ? 0 : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
+      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pfr = a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
         const kv = Math.hypot(a.kbx, a.kby), P = CONFIG.hero.paw;
@@ -3803,6 +3809,12 @@ function createRenderer(canvas) {
       } else if (e.state === 'sting' && d.sting) {
         const k = 1 - e.stateT / d.sting.windup, R = d.sting.r * PPU, cx = X(e.stx), cy = Y(e.sty) + 4;
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.55, '255,90,110', 0.3 + 0.4 * k, [2, 3], 0);
+      } else if (e.state === 'swell' && d.blast) {   // Жаробрюх swelling: its reach burns on the ground, the heat filling it in from the middle
+        const k = 1 - e.stateT / d.blast.fuse, R = (d.blast.r + h.r) * PPU, cx = X(e.x), cy = Y(e.y) + 5;
+        if (onScreen(cx, cy, R)) {
+          l.globalAlpha = 0.1 + 0.16 * k; pxEllipse(l, cx, cy, Math.max(2, R * k), Math.max(1, R * k * 0.62), '#ff5a28'); l.globalAlpha = 1;
+          rim(cx, cy, R, R * 0.62, k > 0.7 && Math.floor(s.t * 14) % 2 ? '255,236,150' : '255,90,50', 0.4 + 0.5 * k, [4, 3], -s.t * 24);
+        }
       } else if (e.state === 'warn' && d.burrow) {
         const k = 1 - e.stateT / d.burrow.warn, R = d.burrow.r * PPU * (0.5 + 0.5 * k), cx = Math.round(X(e.wx)), cy = Math.round(Y(e.wy)) + 6;
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.55, k > 0.7 ? '255,232,144' : '255,122,36', 0.3 + 0.4 * k, [3, 3], -s.t * 16);
@@ -4253,6 +4265,7 @@ function createRenderer(canvas) {
           else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
           else if (ed.egg) { const k = Math.max(0, 1 - e.hatchT / ed.egg.hatch); light(X(e.x), Y(e.y), 12 + 10 * k, 0.4 + 0.4 * k); }   // Жаркое яйцо glows in the dark, hotter near hatching
           else if (ed.lay) light(X(e.x), Y(e.y) + 2, 16, e.state === 'squat' ? 0.7 : 0.45);   // and so does a brooder's craw
+          else if (ed.blast) light(X(e.x), Y(e.y), e.state === 'swell' ? 30 : 12, e.state === 'swell' ? 0.85 : 0.35);   // a bloater's cracked belly
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
@@ -4307,6 +4320,7 @@ function createRenderer(canvas) {
           else if (f.type === 'fairyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'gasboom') light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
+          else if (f.type === 'blast') light(X(f.x), Y(f.y), f.r * PPU * 1.6, 1 - f.t / f.life);
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -4699,6 +4713,33 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - z), 2, 1 + (i % 2));
         }
         for (let i = 0; i < 6; i++) { const q = (k + i / 6) % 1; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#ffb040' : '#ff6a20'; l.fillRect(Math.round(cx - 5 + ((i * 7) % 11)), Math.round(cy - 2 - q * 14), 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'blast') {   // Жаробрюх bursts: a white-hot flash, fire running out over the ground to its reach and
+        // standing up in tongues there, scraps of charred hide and embers flung out (felled first, the same: only the hero is spared)
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 4, R = f.r * PPU, sd = Math.floor((f.x * 7 + f.y * 13) % 997);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 4, R * (0.6 + 0.5 * k), 'rgba(255,120,30,A)', 0.8 * (1 - k));
+        if (k < 0.25) glow(cx, cy - 4, R * 0.5, 'rgba(255,246,200,A)', 1 - k / 0.25);
+        l.globalCompositeOperation = 'source-over';
+        const rr = R * Math.min(1, 0.3 + k * 2.2);   // the fire runs out to the reach in a quarter of its life and burns there
+        l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx, cy, rr, rr * 0.62, '#2a0e08'); l.globalAlpha = 1;   // the scorch under it
+        l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = k < 0.3 ? '#fff0b0' : '#ff8a3a'; l.lineWidth = k < 0.3 ? 2 : 1;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 14; i++) {   // tongues of flame standing up round the ring, white, then orange, then dark red
+          const a = i / 14 * Math.PI * 2 + hash(i, sd) * 0.4, d = rr * (0.75 + 0.25 * hash(i + 20, sd));
+          const px = Math.round(cx + Math.cos(a) * d), py = Math.round(cy + Math.sin(a) * d * 0.62), ht = Math.round((4 + 6 * hash(i + 40, sd)) * Math.sin(Math.PI * Math.min(1, k * 1.6)));
+          if (ht < 1) continue;   // each a flame: wide and red at the root, thin and yellow up top, a pale tip; cooling to dark red
+          const sway = Math.round(Math.sin(s.t * 18 + i) * 0.6);
+          l.fillStyle = k < 0.55 ? '#e8501a' : '#7a2a1a'; l.fillRect(px - 1, py - Math.ceil(ht * 0.45), 3, Math.ceil(ht * 0.45));
+          l.fillStyle = k < 0.55 ? '#ffb040' : '#c03a18'; l.fillRect(px + sway, py - ht, 1, Math.ceil(ht * 0.6));
+          if (k < 0.55) { l.fillStyle = '#fff3b8'; l.fillRect(px + sway, py - ht, 1, 1); }
+        }
+        for (let i = 0; i < 12; i++) {   // scraps of hide and embers flung out, arcing down
+          const a = hash(i + 60, sd) * Math.PI * 2, v = R * (0.5 + 0.8 * hash(i + 80, sd)), q = Math.min(1, k * 1.3);
+          const px = Math.round(cx + Math.cos(a) * v * q), py = Math.round(cy - 4 + Math.sin(a) * v * q * 0.62 - Math.sin(Math.PI * q) * 14);
+          l.fillStyle = i % 3 === 0 ? '#1c0e10' : i % 3 === 1 ? '#ffc54a' : '#ff7a24';
+          l.fillRect(px, py, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'gasboom') {   // Гремучий газ bursts: a white-hot flash, a ball of fire rolling out to the cloud's edge, a ring of flame
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, sd = Math.floor(f.seed * 1000);

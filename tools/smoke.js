@@ -2799,6 +2799,48 @@ const META = {
       && broodT.hatch.kids === 3 && broodT.hatch.type === 'cinder,cinder,cinder' && broodT.hatch.xp === '1,1,1' && broodT.hatch.rising && broodT.hatch.ring === '8,8,8'
       && broodT.broke.dead && broodT.broke.kids === 3 && broodT.max.lays === 3 && broodT.max.eggs === 3 && broodT.max.state === null
       && broodT.ev === 'squat@0.0,lay@0.8,hatch@6.8,squat@7.8' && broodT.where === 'ash' && broodT.spr === '23,23,10', JSON.stringify(broodT));
+  // Жаробрюх: walks up, stops and swells for 1.1 s with its ring on the ground, then bursts: the hero within it takes 18,
+  // the foes round it the fire too; a hero who walks off in time is untouched; felled first, it bursts on the foes only;
+  // an elite one never swells (own states)
+  const bloatT = await game(() => {
+    const S = window.__sr;
+    const mk = () => {
+      const g = createGame(8, { map: 'ash' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.xpNext = 1e9;
+      return g;
+    };
+    const run = (g, n, inp, stop) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, typeof inp === 'function' ? inp(ev) : inp); for (const v of g.events) if (/swellup|blast/.test(v)) ev.push(v + '@' + g.t.toFixed(2)); g.events.length = 0; if (stop && stop(ev)) break; } return ev; };
+    const at = (ev, name) => { const v = ev.find(x => x.split('@')[0] === name); return v ? +v.split('@')[1] : null; };
+    // it walks up and bursts on the hero; a skeleton beside it takes the fire as well
+    let g = mk(), h = g.hero;
+    const b = S.spawnEnemy(g, 'bloater', h.x + 70, h.y), sk = S.spawnEnemy(g, 'skeleton', h.x + 30, h.y + 22); sk.speed = 0; sk.dmg = 0; sk.hp = sk.maxHp = 1000;
+    let gap = null, hp0 = h.hp;
+    const ev1 = run(g, 600, { x: 0, y: 0 }, ev => { if (gap === null && ev.length) gap = Math.round(Math.hypot(b.x - h.x, b.y - h.y)); return ev.some(v => v.startsWith('blast@')); });
+    const walk = { gap, fuse: +(at(ev1, 'blast') - at(ev1, 'swellup')).toFixed(2), hit: at(ev1, 'blasthit') !== null, lost: Math.round(hp0 - h.hp), sk: Math.round(1000 - sk.hp),
+      dead: b.dead, blasts: g.blasts, hits: g.blastHits, kills: g.kills, gems: g.gems.length };
+    // a hero who walks off when it swells is untouched
+    g = mk(); h = g.hero; const b2 = S.spawnEnemy(g, 'bloater', h.x + 60, h.y); hp0 = h.hp;
+    const ev2 = run(g, 600, ev => (ev.length ? { x: -1, y: 0 } : { x: 0, y: 0 }), ev => ev.some(v => v.startsWith('blast@')));
+    const dodge = { blast: at(ev2, 'blast') !== null, lost: Math.round(hp0 - h.hp), hits: g.blastHits };
+    // felled next to the hero: it bursts a moment later, on the cinder by it and not on him
+    g = mk(); h = g.hero; const b3 = S.spawnEnemy(g, 'bloater', h.x + 12, h.y), cin = S.spawnEnemy(g, 'cinder', h.x + 22, h.y + 8); cin.speed = 0; cin.dmg = 0; b3.speed = 0;
+    run(g, 1, { x: 0, y: 0 }); hp0 = h.hp; h.iframes = 0; const t3 = g.t;
+    S.damageEnemy(g, b3, 1e4, 1, 0, 0);
+    const ev3 = run(g, 30, { x: 0, y: 0 });
+    const felled = { late: +(at(ev3, 'blast') - t3).toFixed(2), lost: Math.round(hp0 - h.hp), cinder: cin.dead, felled: g.blastsFelled, fire: g.blastKills, self: g.blasts };
+    // an elite one never swells
+    g = mk(); h = g.hero; const b4 = S.spawnEnemy(g, 'bloater', h.x + 40, h.y); b4.elite = true; b4.dmg = 0;
+    const ev4 = run(g, 180, { x: 0, y: 0 });
+    return { walk, dodge, felled, elite: ev4.length + '/' + b4.state, where: beastMaps('bloater').join(),
+      spr: [S.renderer.spriteSize('bloater').w, S.renderer.spriteSize('bloaterSwell').w].join() };
+  });
+  check('Жаробрюх: подходит, раздувается 1,1 с и лопается огнём: герою 18, враги рядом тоже горят; ушёл вовремя — цел; убитый раньше лопается только на врагов; элитный не раздувается',
+    bloatT.walk.gap <= 24 && bloatT.walk.gap >= 20 && bloatT.walk.fuse >= 1.08 && bloatT.walk.fuse <= 1.12 && bloatT.walk.hit && bloatT.walk.lost === 18 && bloatT.walk.sk >= 30 && bloatT.walk.sk <= 50
+      && bloatT.walk.dead && bloatT.walk.blasts === 1 && bloatT.walk.hits === 1 && bloatT.walk.kills === 0 && bloatT.walk.gems === 0
+      && bloatT.dodge.blast && bloatT.dodge.lost === 0 && bloatT.dodge.hits === 0
+      && bloatT.felled.late >= 0.1 && bloatT.felled.late <= 0.15 && bloatT.felled.lost === 0 && bloatT.felled.cinder && bloatT.felled.felled === 1 && bloatT.felled.fire === 1 && bloatT.felled.self === 0
+      && bloatT.elite === '0/null' && bloatT.where === 'ash' && bloatT.spr === '17,25', JSON.stringify(bloatT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {
