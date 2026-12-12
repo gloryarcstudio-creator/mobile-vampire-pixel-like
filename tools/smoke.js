@@ -2651,7 +2651,7 @@ const META = {
       const x1 = w.lx - A.h.x; A.h.facing = -1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); S.stepGame(g, 1 / 60, { x: 0, y: 0 });
       const x2 = w.lx - A.h.x; for (let i = 0; i < 60; i++) { A.h.facing = -1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); }
       r.swing = [x1, x2, w.lx - A.h.x].map(v => Math.round(v)).join();
-      const st = g.stats, am = st.amount; st.amount = 0;
+      const st = (S.game || g).stats, am = st.amount; st.amount = 0;   // weaponLine counts the live run's mirror, not this state's
       r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'souls', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); st.amount = am; }
     { const A = mk('soulfire'), g = A.g, w = A.w;
       w.cd = 99; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
@@ -2674,6 +2674,63 @@ const META = {
       && soulT.hit >= 54 && soulT.hit <= 66 && !soulT.burn && soulT.hitFx && soulT.swing === '-8,-4,8'
       && soulT.card === 'Душ в залпе 4 → 6|Огонёк 12 → 17|Залп раз в 1,5 → 1,2 с|Огоньки 1 → 2|Огонёк 17 → 24 · Душ в залпе 6 → 8'
       && soulT.evoFlames === 5 && soulT.evoBurn === 'true,soulfire' && soulT.back === 'true,1' && soulT.icons, JSON.stringify(soulT));
+  // Серебряная нить: a peg is thrown 34–62 out, 0.55–1.05 rad off the nearest foe's bearing, the next one to the other
+  // side; two pegs hold one thread, three a closed triangle; a thread longer than 110 is none. A foe touching a thread makes
+  // it ring: every foe on it is struck (22) and slowed, one beside it is not; the thread rests 0.45 s, then rings again. The
+  // fourth peg pulls the oldest; a peg whose time is out goes. Поющая сеть ties every pair and throws the foes off the
+  // thread, each to its own side; it comes from the thread at its peak with the bear paw (own states)
+  const threadT = await game(() => {
+    const S = window.__sr, mk = id => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+      S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      const pins = [], foe = (dx, dy) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; pins.push([e, e.x, e.y]); return e; };
+      const peg = (n, dx, dy) => ({ n, x: h.x + dx, y: h.y + dy, x0: h.x, y0: h.y, age: 1, life: 5 });
+      return { g, h, w: g.weapons[0], foe, peg, pins };
+    };
+    const st0 = (A, n, pin) => { for (let i = 0; i < n; i++) {   // `pin`: the foes held where they stand (the ring throws them)
+      A.g.events.length = 0; S.stepGame(A.g, 1 / 60, { x: 0, y: 0 });
+      if (pin) for (const [e, x, y] of A.pins) { e.x = x; e.y = y; e.kbx = e.kby = 0; } } };
+    const r = {};
+    { const A = mk('thread'), g = A.g, h = A.h, w = A.w, t = A.foe(90, 0);
+      w.cd = 0; st0(A, 1);
+      const off = q => { const d = Math.hypot(q.x - h.x, q.y - h.y), a = Math.atan2(q.y - h.y, q.x - h.x) - Math.atan2(t.y - h.y, t.x - h.x); return [d, a]; };
+      const [d1, a1] = off(w.pegs[0]); r.first = [w.pegs.length, g.events.includes('pegthrow'), d1 >= 34 && d1 <= 62, Math.abs(a1) >= 0.55 && Math.abs(a1) <= 1.05].join();
+      w.cd = 0; st0(A, 1); const [, a2] = off(w.pegs[1]); r.sides = Math.sign(a1) !== Math.sign(a2);
+      t.dead = true; }
+    { const A = mk('thread'), g = A.g, w = A.w;
+      w.cd = 99; w.pegs = [A.peg(1, 40, -30), A.peg(2, 40, 30)]; w.tw = {}; w.n = 2;
+      const on1 = A.foe(40, 0), on2 = A.foe(41, 18), beside = A.foe(58, 0);
+      st0(A, 1, true); r.links = threadLinks(w, w.st, g.stats.area).length;
+      r.ring = [g.threadTwangs, g.events.includes('twang'), g.fx.some(f => f.type === 'twang')].join();
+      r.hit = [on1, on2, beside].map(e => Math.round(1e5 - e.hp)).join(); r.slow = [+on1.slowT.toFixed(2) >= 0.75, on1.slowBy, beside.slowT > 0].join();
+      st0(A, 20, true); r.rest = g.threadTwangs; st0(A, 22, true); r.again = g.threadTwangs;
+      w.pegs.push(A.peg(3, 80, 0)); w.n = 3; r.tri = threadLinks(w, w.st, g.stats.area).length;
+      w.pegs[2].x += 200; r.far = threadLinks(w, w.st, g.stats.area).length; w.pegs[2].x -= 200;
+      w.pegs[0].life = 0.01; st0(A, 1, true); r.gone = [w.pegs.map(q => q.n).join('/'), g.fx.some(f => f.type === 'pegout')].join();
+      w.pegs.unshift(A.peg(4, -40, 0)); w.pegs.push(A.peg(5, 0, 40)); w.pegs.push(A.peg(6, 0, -40)); w.n = 6;
+      w.cd = 0; st0(A, 1, true); r.count = [w.pegs.length, w.pegs.map(q => q.n).join('/')].join(':');
+      const live = (S.game || g).stats, am = live.amount; live.amount = 0;   // weaponLine counts the live run's mirror
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'thread', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); live.amount = am; }
+    { const A = mk('web'), g = A.g, w = A.w;
+      w.cd = 99; w.pegs = [A.peg(1, 40, -30), A.peg(2, 40, 30), A.peg(3, 90, -30), A.peg(4, 90, 30)]; w.tw = {}; w.n = 4;
+      r.web = threadLinks(w, w.st, g.stats.area).length;
+      w.pegs = [A.peg(1, 40, -30), A.peg(2, 40, 30)];
+      const left = A.foe(38, -8), right = A.foe(42, 8);
+      st0(A, 1); r.throw = [left.kbx < 0, right.kbx > 0, Math.round(1e5 - left.hp) >= 34].join(); }
+    { const g = createGame(4, { map: 'forest', god: true });
+      g.weapons.length = 0; for (let L = 1; L <= 6; L++) S.applyUpgrade(g, { kind: 'weapon', id: 'thread', level: L });
+      const before = getEvolutions(g).map(e => e.id).join(); S.applyUpgrade(g, { kind: 'passive', id: 'paw', level: 1 });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    r.icons = !!S.renderer.iconURL('iThread', 3) && !!S.renderer.iconURL('iWeb', 3) && !!S.renderer.iconURL('peg', 3) && !!S.renderer.iconURL('pegGold', 3);
+    return r;
+  });
+  check('Серебряная нить: колышки ложатся по обе стороны от врага, нить звенит от касания и ранит всех на ней, отдыхает и звенит снова; Поющая сеть связывает каждый с каждым и отбрасывает',
+    threadT.first === '1,true,true,true' && threadT.sides && threadT.links === 1 && threadT.ring === '1,true,true'
+      && /^(2[0-4]),(2[0-4]),0$/.test(threadT.hit) && threadT.slow === 'true,thread,false' && threadT.rest === 1 && threadT.again === 2
+      && threadT.tri === 3 && threadT.far === 1 && threadT.gone === '2/3,true' && threadT.count === '3:5/6/7'
+      && threadT.card === 'Колышки 3 → 4|Урон 22 → 29|Звенит раз в 0,45 → 0,35 с|Колышки 4 → 5 · Нить длиной 110 → 140|Урон 29 → 38'
+      && threadT.web === 6 && threadT.throw === 'true,true,true' && threadT.evo === '-/web' && threadT.icons, JSON.stringify(threadT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)

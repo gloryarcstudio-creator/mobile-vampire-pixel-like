@@ -68,7 +68,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, threadPegs: 0, threadTwangs: 0, threadHits: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -4237,6 +4237,7 @@ function weaponSystem(s, dt) {
       case 'bees': beesAct(s, w, ws, dt); break;
       case 'spores': sporesAct(s, w, ws, dt); break;
       case 'souls': soulsAct(s, w, ws, dt); break;
+      case 'thread': threadAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -4687,6 +4688,68 @@ function soulsAct(s, w, ws, dt) {
   }
   addFx(s, { type: 'soulburst', x: w.lx, y: w.ly, n, fire: !!ws.burn, t: 0, life: 0.35 });
   s.events.push('soulvolley');
+}
+
+// Серебряная нить: pegs thrown out round the hero, tied by threads (THREAD.ring from him, `fan` rad off the nearest foe's
+// bearing, to one side and then the other, so the threads cross the way the crowd comes). A peg flies `rise` s before it
+// stands and holds its threads. A thread is `w` thick; touched by a foe, it rings: all the foes on it are struck at once
+const THREAD = { ring: [34, 62], fan: [0.55, 1.05], rise: 0.25, w: 5 };
+// the threads standing now, as pairs of pegs: the next one in order (and the last to the first, three standing), or for
+// the Поющая сеть every pair; none longer than `span` × area
+function threadLinks(w, ws, area) {
+  const P = (w.pegs || []).filter(p => p.age >= THREAD.rise), out = [], max = ws.span * area;
+  const tie = (a, b) => { if (Math.hypot(b.x - a.x, b.y - a.y) <= max) out.push(a.n < b.n ? [a, b] : [b, a]); };
+  if (ws.web) { for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) tie(P[i], P[j]); }
+  else { for (let i = 0; i + 1 < P.length; i++) tie(P[i], P[i + 1]); if (P.length >= 3) tie(P[P.length - 1], P[0]); }
+  return out;
+}
+function threadAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  if (!w.pegs) { w.pegs = []; w.tw = {}; w.n = 0; }
+  for (const p of w.pegs) { p.age += dt; p.life -= dt; if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0; }   // left far behind
+  if (w.pegs.some(p => p.life <= 0)) {
+    for (const p of w.pegs) if (p.life <= 0) addFx(s, { type: 'pegout', x: p.x, y: p.y, evo: !!ws.web, t: 0, life: 0.35 });
+    w.pegs = w.pegs.filter(p => p.life > 0);
+  }
+  if ((w.cd -= dt) <= 0) {
+    const t = nearestTo(s, h.x, h.y, ws.range * st.area);
+    if (!t) w.cd = 0.2;
+    else {
+      w.cd = ws.cd * st.cd;
+      const side = w.n % 2 ? 1 : -1, F = THREAD.fan, R = THREAD.ring;
+      const a = Math.atan2(t.y - h.y, t.x - h.x) + side * (F[0] + s.rng() * (F[1] - F[0])), d = (R[0] + s.rng() * (R[1] - R[0])) * st.area;
+      w.pegs.push({ n: ++w.n, x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, x0: h.x, y0: h.y - 6, age: 0, life: ws.life * st.dur });
+      s.threadPegs++;
+      while (w.pegs.length > ws.count) { const o = w.pegs.shift(); addFx(s, { type: 'pegout', x: o.x, y: o.y, evo: !!ws.web, t: 0, life: 0.35 }); }
+      s.events.push('pegthrow');
+    }
+  }
+  const links = threadLinks(w, ws, st.area), keep = {};
+  for (const [a, b] of links) {
+    const key = a.n + ':' + b.n, ready = w.tw[key] ?? -1e9;
+    keep[key] = ready;
+    if (s.t < ready) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, on = [];
+    let wake = false;
+    forEnemiesNear(s, (a.x + b.x) / 2, (a.y + b.y) / 2, L / 2 + THREAD.w, e => {
+      const px = e.x - a.x, py = e.y - a.y, u = px * ux + py * uy, side = px * -uy + py * ux;
+      if (u < 0 || u > L || Math.abs(side) > e.r + THREAD.w) return;
+      on.push([e, side]);
+      if (!e.prop && !e.sleep) wake = true;   // a lantern or a sleeping mimic does not set it ringing
+    });
+    if (!wake) continue;
+    keep[key] = s.t + ws.twang;
+    s.threadTwangs++;
+    for (const [e, side] of on) {
+      const sg = side < 0 ? -1 : 1;
+      if (!e.prop && !e.boss) { e.slowT = Math.max(e.slowT || 0, ws.slow); e.slowBy = 'thread'; }
+      damageEnemy(s, e, ws.dmg, -uy * sg, ux * sg, ws.kb);
+      s.threadHits++;
+    }
+    addFx(s, { type: 'twang', x: a.x, y: a.y, x2: b.x, y2: b.y, n: on.length, evo: !!ws.web, t: 0, life: 0.3, seed: s.threadTwangs });
+    s.events.push('twang');
+  }
+  w.tw = keep;   // the rests of threads that are gone go with them
 }
 
 // Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
@@ -6006,7 +6069,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

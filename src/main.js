@@ -1757,8 +1757,9 @@ const W_NUM_BY = {
   bees: { count: 'Пчёлы', cd: 'Бросается раз в', range: 'Летает на' },
   spores: { count: 'Облака', cd: 'Пыхает раз в', stacks: 'Слоёв яда', tox: 'Яд за слой', dmg: 'Облако' },
   souls: { count: 'Огоньки', cap: 'Душ в залпе', cd: 'Залп раз в', dmg: 'Огонёк', reach: '', range: '', speed: '' },
+  thread: { count: 'Колышки', twang: 'Звенит раз в', span: 'Нить длиной', life: 'Стоят', range: '', kb: '', slow: '' },
 };
-const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»
 const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };
 function weaponLine(c) {

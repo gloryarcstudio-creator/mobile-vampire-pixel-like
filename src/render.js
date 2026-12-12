@@ -521,8 +521,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     const pal = SLOW_SPECKS[a.slowBy];
     if (!pal) return;
@@ -2515,6 +2515,51 @@ function createRenderer(canvas) {
       l.beginPath(); l.ellipse(cx, cy, R, R * ry, 0, 0, Math.PI * 2); l.stroke();
     }
 
+    // Серебряная нить: silver pegs in the ground, a thread strung between their heads at knee height, a faint shadow of
+    // it on the ground under it, a glint running along it; a peg just thrown flies there in a low arc. A thread that rings
+    // shivers (fx 'twang', over the foes). Поющая сеть: pale gold threads, every peg tied to every other one
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'thread' && w.pegs && !s.over) {
+      const evo = !!w.st.web, col = evo ? '255,226,150' : '222,236,255', HEAD = 5;
+      l.lineWidth = 1;
+      for (const [a, b] of threadLinks(w, w.st, s.stats.area)) {
+        const ax = X(a.x), ay = Y(a.y), bx = X(b.x), by = Y(b.y);
+        if (Math.max(ax, bx) < -4 || Math.min(ax, bx) > W + 4 || Math.max(ay, by) < -4 || Math.min(ay, by) > H + 12) continue;
+        const fade = Math.min(1, a.life / 0.4, b.life / 0.4), rang = (w.tw[a.n + ':' + b.n] ?? -1e9) > s.t;
+        l.strokeStyle = `rgba(20,16,32,${(0.24 * fade).toFixed(2)})`;
+        l.beginPath(); l.moveTo(ax + 0.5, ay + 2.5); l.lineTo(bx + 0.5, by + 2.5); l.stroke();   // its shadow on the ground
+        const on = (rang ? 0.45 : 0.8 + 0.15 * Math.sin(s.t * 3 + a.n)) * fade;
+        l.strokeStyle = `rgba(${col},${(on * 0.3).toFixed(2)})`; l.lineWidth = 3;   // a soft sheen round it
+        l.beginPath(); l.moveTo(ax + 0.5, ay - HEAD + 0.5); l.lineTo(bx + 0.5, by - HEAD + 0.5); l.stroke();
+        l.strokeStyle = `rgba(${col},${on.toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.moveTo(ax + 0.5, ay - HEAD + 0.5); l.lineTo(bx + 0.5, by - HEAD + 0.5); l.stroke();
+        const q = (s.t * 0.7 + a.n * 0.37 + b.n * 0.11) % 1;   // a glint running along it
+        l.fillStyle = `rgba(255,255,255,${(0.9 * fade).toFixed(2)})`;
+        l.fillRect(Math.round(ax + (bx - ax) * q), Math.round(ay - HEAD + (by - ay) * q), 1, 1);
+      }
+      for (const p of w.pegs) {
+        const k = Math.min(1, p.age / THREAD.rise), cx = X(p.x), cy = Y(p.y);
+        if (cx < -10 || cy < -16 || cx > W + 10 || cy > H + 16) continue;
+        const fade = Math.min(1, p.life / 0.4);
+        if (k < 1) {   // in flight: from the hero's hand out to its spot, a low arc, turning over; its shadow slides under it
+          const at = q => [X(p.x0 + (p.x - p.x0) * q), Y(p.y0 + (p.y - p.y0) * q) - Math.sin(q * Math.PI) * 14];
+          const [x, y] = at(k), gy = Y(p.y0 + 6 + (p.y - p.y0 - 6) * k);
+          pxEllipse(l, x, gy + 2, 2.5, 1, 'rgba(20,16,32,0.35)');
+          for (let j = 1; j <= 4; j++) {   // a silver streak behind it along the arc
+            const q = k - j * 0.08; if (q <= 0) break;
+            const [tx, ty] = at(q);
+            l.fillStyle = `rgba(${col},${(0.75 - j * 0.15).toFixed(2)})`; l.fillRect(Math.round(tx), Math.round(ty) - 7, j < 3 ? 2 : 1, 1);
+          }
+          spr(evo ? 'pegGold' : 'peg', 0, x, y - 3.5);
+          continue;
+        }
+        pxEllipse(l, cx, cy + 2, 3, 1, 'rgba(40,30,24,0.45)');   // the earth it went into
+        l.globalCompositeOperation = 'lighter';   // its ring glints; brighter as it bites
+        glow(cx, cy - 8, p.age < THREAD.rise + 0.15 ? 9 : 5, `rgba(${col},A)`, (p.age < THREAD.rise + 0.15 ? 0.7 : 0.22 + 0.08 * Math.sin(s.t * 4 + p.n)) * fade);
+        l.globalCompositeOperation = 'source-over';
+        spr(evo ? 'pegGold' : 'peg', 0, cx, cy - 3.5 + Math.round((1 - fade) * 4), false, false, fade);
+      }
+    }
+
     // Звёздная поступь: a trail of twinkling stars on the ground behind the hero, the hurting area a faint pool under each
     // (pale blue; violet-white, wider and denser for the Млечный путь); they flare up on landing and dim out at the end
     for (const p of s.projectiles) {
@@ -4230,6 +4275,7 @@ function createRenderer(canvas) {
           const k = WEAPONS[w.id].kind || w.id;
           if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
           if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
+          if (k === 'thread' && w.pegs) for (const p of w.pegs) light(X(p.x), Y(p.y) - 3, 10, 0.3);   // Серебряная нить: each peg glints in the dark
           if (k === 'flail' && w.balls && w.rage > 0) for (const b of w.balls) light(X(b.x), Y(b.y) - 5, 16, 0.6);
           if (k === 'vine' && w.vines) for (const v of w.vines) if (v.id && v.k >= 1) light(X(v.x), Y(v.y) + 2, 12, s.t - (v.sipT ?? -9) < 0.35 ? 0.45 : 0.2);   // a held foe stays in sight   // Цепь возмездия's balls glow red-hot in their rage
           if (k === 'prism' && w.px !== undefined) {   // the crystal glimmers; a beam lights the ground along its length
@@ -4518,6 +4564,38 @@ function createRenderer(canvas) {
           l.fillStyle = '#d6f04a'; l.fillRect(jx - 5, jy - open, 11, 1); l.fillRect(jx - 5, jy + open, 11, 1);
           for (let i = -4; i <= 4; i += 2) { l.fillRect(jx + i, jy - open + 1, 1, 1); l.fillRect(jx + i + 1, jy + open - 1, 1, 1); }
         }
+      } else if (f.type === 'twang') {   // Серебряная нить rings: the thread shivers between its pegs, bright, the wave dying out
+        const k = f.t / f.life, ax = X(f.x), ay = Y(f.y) - 5, bx = X(f.x2), by = Y(f.y2) - 5, L = Math.hypot(bx - ax, by - ay) || 1;
+        const nx = -(by - ay) / L, ny = (bx - ax) / L, A = 3 * (1 - k), m = Math.max(2, Math.round(L / 22)), steps = Math.max(8, Math.round(L / 3));
+        const col = f.evo ? '255,226,150' : '235,244,255';
+        l.globalCompositeOperation = 'lighter';
+        glow((ax + bx) / 2, (ay + by) / 2, Math.min(24, L / 2 + 4), `rgba(${col},A)`, 0.14 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.lineWidth = 1;
+        for (const [w, c] of [[2, `rgba(${col},${(0.35 * (1 - k)).toFixed(2)})`], [1, `rgba(255,255,255,${(0.95 * (1 - k)).toFixed(2)})`]]) {
+          l.strokeStyle = c; l.lineWidth = w; l.beginPath();
+          for (let j = 0; j <= steps; j++) {
+            const q = j / steps, o = Math.sin(q * Math.PI * m + f.t * 70) * Math.sin(q * Math.PI) * A;
+            const x = ax + (bx - ax) * q + nx * o, y = ay + (by - ay) * q + ny * o;
+            j ? l.lineTo(x, y) : l.moveTo(x, y);
+          }
+          l.stroke();
+        }
+        l.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {   // sparks shaken off it
+          const q = (hash(i, f.seed) * 0.8 + 0.1), d = k * 8, sx = ax + (bx - ax) * q, sy = ay + (by - ay) * q, sg = i % 2 ? 1 : -1;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#ffffff' : f.evo ? '#ffd98a' : '#cfe0ff';
+          l.fillRect(Math.round(sx + nx * d * sg), Math.round(sy + ny * d * sg + k * 3), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'pegout') {   // a peg's time is up: it pulls out of the ground and flakes away into silver dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + 0.4, d = 2 + k * 7;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#ffffff' : f.evo ? '#ffd98a' : '#b8c8e6';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy - 4 + Math.sin(a) * d * 0.6 - k * 6), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'ropesnap') {   // Снежные ловчие: the rope bites: ice chips burst off round his feet
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         for (let i = 0; i < 8; i++) {

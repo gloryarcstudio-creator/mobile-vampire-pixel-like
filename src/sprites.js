@@ -2019,6 +2019,21 @@ function mkSoulLamp(f, evo) {
   return PF.outline(p, { ink: evo ? '#140a04' : '#0a0a12', amount: 0.6 });
 }
 
+// Серебряная нить: a silver peg (gold for the Поющая сеть) for the ground: a ring for a head, a collar the thread is tied
+// round, a short shaft going down into the earth (drawn with its tip at the bottom row but one)
+function mkPeg(evo) {
+  const p = PF.create(9, 15), M = evo ? ['#3a2008', R.gold[1], R.gold[2], R.gold[3], '#fff6d0'] : R.steel, TH = evo ? '#ffe9a8' : '#eef4ff';
+  const px = (x, y, c) => PF.px(p, x, y, c);
+  px(3, 1, M[3]); px(4, 1, M[4]); px(5, 1, M[3]);   // the ring, lit from the upper left
+  px(2, 2, M[4]); px(6, 2, M[2]); px(2, 3, M[3]); px(6, 3, M[1]); px(2, 4, M[3]); px(6, 4, M[1]);
+  px(3, 5, M[2]); px(4, 5, M[1]); px(5, 5, M[1]);
+  px(3, 6, TH); px(4, 6, '#ffffff'); px(5, 6, TH); px(2, 7, TH); px(1, 8, TH);   // the collar, the thread wound round it, a loose end
+  px(3, 7, M[2]); px(4, 7, M[3]); px(5, 7, M[1]);
+  for (let y = 8; y <= 12; y++) { px(4, y, M[y < 11 ? 3 : 2]); if (y < 11) px(5, y, M[1]); if (y < 10) px(3, y, M[2]); }   // the shaft, narrowing
+  px(4, 13, M[1]);
+  return PF.outline(p, { ink: evo ? '#1a0c02' : '#0c0c18', amount: 0.7 });
+}
+
 function mkPrism(f, rainbow) {
   const p = PF.create(9, 15), cx = 4.5, my = 5.5, top = 0, bot = 15, R0 = 4.3, th = f * Math.PI / 12, F = Math.PI / 3;
   for (let y = 0; y < 15; y++) for (let x = 0; x < 9; x++) {
@@ -2317,6 +2332,25 @@ const ICON_MAKERS = {
     for (const [x, y] of [[1, 4], [14, 7], [2, 13]]) { PF.px(p, x, y, F[3]); PF.px(p, x + 1, y, F[2]); PF.px(p, x, y + 1, F[1]); PF.px(p, x + 1, y + 1, F[2]); }
     PF.px(p, 0, 7, F[1]); PF.px(p, 15, 10, F[1]); PF.px(p, 4, 15, F[1]); PF.px(p, 13, 2, F[0]);
   },
+  iThread: p => {   // Серебряная нить: two silver pegs, near and far, a thread between their heads shivering in the middle as it rings
+    const M = R.steel, peg = (x, y, tall) => {   // (x, y): the ring's top middle
+      PF.px(p, x - 1, y, M[3]); PF.px(p, x, y, M[4]); PF.px(p, x + 1, y, M[2]);
+      PF.px(p, x - 1, y + 1, M[3]); PF.px(p, x + 1, y + 1, M[1]); PF.px(p, x - 1, y + 2, M[2]); PF.px(p, x, y + 2, M[3]); PF.px(p, x + 1, y + 2, M[1]);
+      for (let k = 3; k <= tall; k++) { PF.px(p, x, y + k, M[k < tall - 2 ? 3 : 2]); if (k < tall - 1) PF.px(p, x + 1, y + k, M[1]); }
+      PF.px(p, x - 1, y + tall + 1, '#4a3a2a'); PF.px(p, x, y + tall + 1, '#4a3a2a'); PF.px(p, x + 1, y + tall + 1, '#4a3a2a');   // the earth it is in
+    };
+    peg(2, 1, 11); peg(13, 5, 8);
+    for (let x = 3; x <= 12; x++) {   // the thread, and two faint echoes of it either side in the middle: it shivers
+      const q = (x - 3) / 9, y = Math.round(3 + q * 4), mid = x >= 6 && x <= 9;
+      PF.px(p, x, y, x === 7 || x === 8 ? '#ffffff' : '#dfe8f6');
+      if (mid) { PF.px(p, x, y - 2, x === 6 || x === 9 ? '#4f5c80' : '#7f93bd'); PF.px(p, x, y + 2, x === 6 || x === 9 ? '#4f5c80' : '#7f93bd'); }
+    }
+    for (const [x, y] of [[7, 0], [8, 0], [6, 10], [9, 11]]) PF.px(p, x, y, '#9fb8e6'); },   // it rings
+  iWeb: p => {   // Поющая сеть: four gold pegs, every one tied to every other by a pale gold thread, the middle aglow
+    const P = [[2, 3], [13, 2], [14, 12], [2, 13]];
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) PF.line(p, P[i][0], P[i][1], P[j][0], P[j][1], (i + j) % 2 ? '#ffe9a8' : R.gold[2]);
+    for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) PF.px(p, x, y, '#ffffff');
+    for (const [x, y] of P) { PF.px(p, x, y - 1, R.gold[3]); PF.px(p, x - 1, y, R.gold[3]); PF.px(p, x + 1, y, R.gold[1]); PF.px(p, x, y + 1, R.gold[1]); PF.px(p, x, y, '#3a2008'); PF.px(p, x, y + 2, R.gold[2]); } },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -5069,6 +5103,8 @@ const SPRITES = {
   sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
   soulLamp: { n: 4, make: f => mkSoulLamp(f, false) },
   soulLampFire: { n: 4, make: f => mkSoulLamp(f, true) },
+  peg: { n: 1, make: () => mkPeg(false) },
+  pegGold: { n: 1, make: () => mkPeg(true) },
   prism: { n: 4, make: f => mkPrism(f, false) },
   prismRainbow: { n: 4, make: f => mkPrism(f, true) },
   idol:     { n: 2, make: f => mkIdol(f, false) },

@@ -1402,6 +1402,24 @@ const WEAPONS = {
       { text: '+7 урона, +2 души', mod: { dmg: 7, cap: 2 } },
     ],
   },
+  // Серебряная нить (C193), the first weapon of lines: every `cd` s, once a foe is within `range`, the hero throws a silver
+  // peg out `THREAD.ring` from him, to one side or the other of the nearest foe, by turns; he keeps `count` pegs (the oldest
+  // goes), each for `life` s (× Янтарная слеза's dur). Each peg is tied to the next, and the last to the first once three
+  // stand, by a thread no longer than `span` (× area). A foe that touches a thread makes it ring: every foe touching it
+  // takes `dmg`, is slowed for `slow` s and thrown `kb` off it, and that thread rests `twang` s. Зеркало-двойник: a peg more.
+  // First tried at dmg 14, rest 0.6, threads 3 thick: 74 dps, and --give thread:1 won 24 of 48 against 36 plain; now 98 dps, 32
+  thread: {
+    name: 'Серебряная нить', icon: 'iThread', kind: 'thread', max: 6,
+    desc: 'Герой втыкает в землю серебряные колышки, и между ними натягивается нить. Враг заденет нить, и она звенит: ранит и замедляет всех, кто её касается.',
+    base: { dmg: 22, cd: 1.3, count: 3, life: 7, span: 110, range: 140, twang: 0.45, slow: 0.8, kb: 20 },
+    levels: [
+      { text: '+1 колышек', mod: { count: 1 } },
+      { text: '+7 урона', mod: { dmg: 7 } },
+      { text: 'Нить звенит чаще', mod: { twang: -0.1 } },
+      { text: '+1 колышек, нить длиннее', mod: { count: 1, span: 30 } },
+      { text: '+9 урона', mod: { dmg: 9 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1540,6 +1558,12 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Фонарь горит синим огнём и держит десять душ. Огоньки прошивают двоих и поджигают их, а сгоревший враг отдаёт фонарю душу.',
     base: { dmg: 24, cd: 1.1, count: 3, cap: 10, reach: 120, range: 140, speed: 130, pierce: 2, burn: 2.5 },
   },
+  // `web`: every peg is tied to every other one (not only to the next), so six pegs hold fifteen threads
+  web: {
+    name: 'Поющая сеть', icon: 'iWeb', kind: 'thread', from: 'thread', needs: 'paw', evolved: true, max: 1,
+    desc: 'Каждый колышек связан нитью с каждым другим. Сеть звенит чаще и громче: задетых врагов отбрасывает прочь.',
+    base: { dmg: 38, cd: 0.9, count: 6, life: 6, span: 150, range: 150, twang: 0.35, slow: 1.0, kb: 80, web: 1 },
+  },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
@@ -1569,9 +1593,9 @@ const PASSIVES = {
   // `tweaks`: offered only once the cards were rerolled or banished this run, so it goes to one who weighs his cards
   // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
   // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
-  // Starry Stride's stars, and of their evolutions). `with` (a list): offered only beside one of those weapons
-  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride'],
-            text: '+15% к длительности: тернии, руны, идолы и звёзды на тропе держатся дольше' },
+  // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread'],
+            text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
   revenge: { name: 'Медальон возмездия', icon: 'iRevenge', max: 5, stat: 'revenge', per: 1, text: 'Каждая рана бьёт в ответ: волна вокруг тебя ранит и отбрасывает врагов' },
@@ -4493,6 +4517,21 @@ function mkSoulLamp(f, evo) {
   return PF.outline(p, { ink: evo ? '#140a04' : '#0a0a12', amount: 0.6 });
 }
 
+// Серебряная нить: a silver peg (gold for the Поющая сеть) for the ground: a ring for a head, a collar the thread is tied
+// round, a short shaft going down into the earth (drawn with its tip at the bottom row but one)
+function mkPeg(evo) {
+  const p = PF.create(9, 15), M = evo ? ['#3a2008', R.gold[1], R.gold[2], R.gold[3], '#fff6d0'] : R.steel, TH = evo ? '#ffe9a8' : '#eef4ff';
+  const px = (x, y, c) => PF.px(p, x, y, c);
+  px(3, 1, M[3]); px(4, 1, M[4]); px(5, 1, M[3]);   // the ring, lit from the upper left
+  px(2, 2, M[4]); px(6, 2, M[2]); px(2, 3, M[3]); px(6, 3, M[1]); px(2, 4, M[3]); px(6, 4, M[1]);
+  px(3, 5, M[2]); px(4, 5, M[1]); px(5, 5, M[1]);
+  px(3, 6, TH); px(4, 6, '#ffffff'); px(5, 6, TH); px(2, 7, TH); px(1, 8, TH);   // the collar, the thread wound round it, a loose end
+  px(3, 7, M[2]); px(4, 7, M[3]); px(5, 7, M[1]);
+  for (let y = 8; y <= 12; y++) { px(4, y, M[y < 11 ? 3 : 2]); if (y < 11) px(5, y, M[1]); if (y < 10) px(3, y, M[2]); }   // the shaft, narrowing
+  px(4, 13, M[1]);
+  return PF.outline(p, { ink: evo ? '#1a0c02' : '#0c0c18', amount: 0.7 });
+}
+
 function mkPrism(f, rainbow) {
   const p = PF.create(9, 15), cx = 4.5, my = 5.5, top = 0, bot = 15, R0 = 4.3, th = f * Math.PI / 12, F = Math.PI / 3;
   for (let y = 0; y < 15; y++) for (let x = 0; x < 9; x++) {
@@ -4791,6 +4830,25 @@ const ICON_MAKERS = {
     for (const [x, y] of [[1, 4], [14, 7], [2, 13]]) { PF.px(p, x, y, F[3]); PF.px(p, x + 1, y, F[2]); PF.px(p, x, y + 1, F[1]); PF.px(p, x + 1, y + 1, F[2]); }
     PF.px(p, 0, 7, F[1]); PF.px(p, 15, 10, F[1]); PF.px(p, 4, 15, F[1]); PF.px(p, 13, 2, F[0]);
   },
+  iThread: p => {   // Серебряная нить: two silver pegs, near and far, a thread between their heads shivering in the middle as it rings
+    const M = R.steel, peg = (x, y, tall) => {   // (x, y): the ring's top middle
+      PF.px(p, x - 1, y, M[3]); PF.px(p, x, y, M[4]); PF.px(p, x + 1, y, M[2]);
+      PF.px(p, x - 1, y + 1, M[3]); PF.px(p, x + 1, y + 1, M[1]); PF.px(p, x - 1, y + 2, M[2]); PF.px(p, x, y + 2, M[3]); PF.px(p, x + 1, y + 2, M[1]);
+      for (let k = 3; k <= tall; k++) { PF.px(p, x, y + k, M[k < tall - 2 ? 3 : 2]); if (k < tall - 1) PF.px(p, x + 1, y + k, M[1]); }
+      PF.px(p, x - 1, y + tall + 1, '#4a3a2a'); PF.px(p, x, y + tall + 1, '#4a3a2a'); PF.px(p, x + 1, y + tall + 1, '#4a3a2a');   // the earth it is in
+    };
+    peg(2, 1, 11); peg(13, 5, 8);
+    for (let x = 3; x <= 12; x++) {   // the thread, and two faint echoes of it either side in the middle: it shivers
+      const q = (x - 3) / 9, y = Math.round(3 + q * 4), mid = x >= 6 && x <= 9;
+      PF.px(p, x, y, x === 7 || x === 8 ? '#ffffff' : '#dfe8f6');
+      if (mid) { PF.px(p, x, y - 2, x === 6 || x === 9 ? '#4f5c80' : '#7f93bd'); PF.px(p, x, y + 2, x === 6 || x === 9 ? '#4f5c80' : '#7f93bd'); }
+    }
+    for (const [x, y] of [[7, 0], [8, 0], [6, 10], [9, 11]]) PF.px(p, x, y, '#9fb8e6'); },   // it rings
+  iWeb: p => {   // Поющая сеть: four gold pegs, every one tied to every other by a pale gold thread, the middle aglow
+    const P = [[2, 3], [13, 2], [14, 12], [2, 13]];
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) PF.line(p, P[i][0], P[i][1], P[j][0], P[j][1], (i + j) % 2 ? '#ffe9a8' : R.gold[2]);
+    for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) PF.px(p, x, y, '#ffffff');
+    for (const [x, y] of P) { PF.px(p, x, y - 1, R.gold[3]); PF.px(p, x - 1, y, R.gold[3]); PF.px(p, x + 1, y, R.gold[1]); PF.px(p, x, y + 1, R.gold[1]); PF.px(p, x, y, '#3a2008'); PF.px(p, x, y + 2, R.gold[2]); } },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -7543,6 +7601,8 @@ const SPRITES = {
   sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
   soulLamp: { n: 4, make: f => mkSoulLamp(f, false) },
   soulLampFire: { n: 4, make: f => mkSoulLamp(f, true) },
+  peg: { n: 1, make: () => mkPeg(false) },
+  pegGold: { n: 1, make: () => mkPeg(true) },
   prism: { n: 4, make: f => mkPrism(f, false) },
   prismRainbow: { n: 4, make: f => mkPrism(f, true) },
   idol:     { n: 2, make: f => mkIdol(f, false) },
@@ -7915,7 +7975,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, threadPegs: 0, threadTwangs: 0, threadHits: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -12084,6 +12144,7 @@ function weaponSystem(s, dt) {
       case 'bees': beesAct(s, w, ws, dt); break;
       case 'spores': sporesAct(s, w, ws, dt); break;
       case 'souls': soulsAct(s, w, ws, dt); break;
+      case 'thread': threadAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -12534,6 +12595,68 @@ function soulsAct(s, w, ws, dt) {
   }
   addFx(s, { type: 'soulburst', x: w.lx, y: w.ly, n, fire: !!ws.burn, t: 0, life: 0.35 });
   s.events.push('soulvolley');
+}
+
+// Серебряная нить: pegs thrown out round the hero, tied by threads (THREAD.ring from him, `fan` rad off the nearest foe's
+// bearing, to one side and then the other, so the threads cross the way the crowd comes). A peg flies `rise` s before it
+// stands and holds its threads. A thread is `w` thick; touched by a foe, it rings: all the foes on it are struck at once
+const THREAD = { ring: [34, 62], fan: [0.55, 1.05], rise: 0.25, w: 5 };
+// the threads standing now, as pairs of pegs: the next one in order (and the last to the first, three standing), or for
+// the Поющая сеть every pair; none longer than `span` × area
+function threadLinks(w, ws, area) {
+  const P = (w.pegs || []).filter(p => p.age >= THREAD.rise), out = [], max = ws.span * area;
+  const tie = (a, b) => { if (Math.hypot(b.x - a.x, b.y - a.y) <= max) out.push(a.n < b.n ? [a, b] : [b, a]); };
+  if (ws.web) { for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) tie(P[i], P[j]); }
+  else { for (let i = 0; i + 1 < P.length; i++) tie(P[i], P[i + 1]); if (P.length >= 3) tie(P[P.length - 1], P[0]); }
+  return out;
+}
+function threadAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  if (!w.pegs) { w.pegs = []; w.tw = {}; w.n = 0; }
+  for (const p of w.pegs) { p.age += dt; p.life -= dt; if (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h) p.life = 0; }   // left far behind
+  if (w.pegs.some(p => p.life <= 0)) {
+    for (const p of w.pegs) if (p.life <= 0) addFx(s, { type: 'pegout', x: p.x, y: p.y, evo: !!ws.web, t: 0, life: 0.35 });
+    w.pegs = w.pegs.filter(p => p.life > 0);
+  }
+  if ((w.cd -= dt) <= 0) {
+    const t = nearestTo(s, h.x, h.y, ws.range * st.area);
+    if (!t) w.cd = 0.2;
+    else {
+      w.cd = ws.cd * st.cd;
+      const side = w.n % 2 ? 1 : -1, F = THREAD.fan, R = THREAD.ring;
+      const a = Math.atan2(t.y - h.y, t.x - h.x) + side * (F[0] + s.rng() * (F[1] - F[0])), d = (R[0] + s.rng() * (R[1] - R[0])) * st.area;
+      w.pegs.push({ n: ++w.n, x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, x0: h.x, y0: h.y - 6, age: 0, life: ws.life * st.dur });
+      s.threadPegs++;
+      while (w.pegs.length > ws.count) { const o = w.pegs.shift(); addFx(s, { type: 'pegout', x: o.x, y: o.y, evo: !!ws.web, t: 0, life: 0.35 }); }
+      s.events.push('pegthrow');
+    }
+  }
+  const links = threadLinks(w, ws, st.area), keep = {};
+  for (const [a, b] of links) {
+    const key = a.n + ':' + b.n, ready = w.tw[key] ?? -1e9;
+    keep[key] = ready;
+    if (s.t < ready) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, on = [];
+    let wake = false;
+    forEnemiesNear(s, (a.x + b.x) / 2, (a.y + b.y) / 2, L / 2 + THREAD.w, e => {
+      const px = e.x - a.x, py = e.y - a.y, u = px * ux + py * uy, side = px * -uy + py * ux;
+      if (u < 0 || u > L || Math.abs(side) > e.r + THREAD.w) return;
+      on.push([e, side]);
+      if (!e.prop && !e.sleep) wake = true;   // a lantern or a sleeping mimic does not set it ringing
+    });
+    if (!wake) continue;
+    keep[key] = s.t + ws.twang;
+    s.threadTwangs++;
+    for (const [e, side] of on) {
+      const sg = side < 0 ? -1 : 1;
+      if (!e.prop && !e.boss) { e.slowT = Math.max(e.slowT || 0, ws.slow); e.slowBy = 'thread'; }
+      damageEnemy(s, e, ws.dmg, -uy * sg, ux * sg, ws.kb);
+      s.threadHits++;
+    }
+    addFx(s, { type: 'twang', x: a.x, y: a.y, x2: b.x, y2: b.y, n: on.length, evo: !!ws.web, t: 0, life: 0.3, seed: s.threadTwangs });
+    s.events.push('twang');
+  }
+  w.tw = keep;   // the rests of threads that are gone go with them
 }
 
 // Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
@@ -13853,7 +13976,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -14682,8 +14805,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     const pal = SLOW_SPECKS[a.slowBy];
     if (!pal) return;
@@ -16676,6 +16799,51 @@ function createRenderer(canvas) {
       l.beginPath(); l.ellipse(cx, cy, R, R * ry, 0, 0, Math.PI * 2); l.stroke();
     }
 
+    // Серебряная нить: silver pegs in the ground, a thread strung between their heads at knee height, a faint shadow of
+    // it on the ground under it, a glint running along it; a peg just thrown flies there in a low arc. A thread that rings
+    // shivers (fx 'twang', over the foes). Поющая сеть: pale gold threads, every peg tied to every other one
+    for (const w of s.weapons) if (WEAPONS[w.id].kind === 'thread' && w.pegs && !s.over) {
+      const evo = !!w.st.web, col = evo ? '255,226,150' : '222,236,255', HEAD = 5;
+      l.lineWidth = 1;
+      for (const [a, b] of threadLinks(w, w.st, s.stats.area)) {
+        const ax = X(a.x), ay = Y(a.y), bx = X(b.x), by = Y(b.y);
+        if (Math.max(ax, bx) < -4 || Math.min(ax, bx) > W + 4 || Math.max(ay, by) < -4 || Math.min(ay, by) > H + 12) continue;
+        const fade = Math.min(1, a.life / 0.4, b.life / 0.4), rang = (w.tw[a.n + ':' + b.n] ?? -1e9) > s.t;
+        l.strokeStyle = `rgba(20,16,32,${(0.24 * fade).toFixed(2)})`;
+        l.beginPath(); l.moveTo(ax + 0.5, ay + 2.5); l.lineTo(bx + 0.5, by + 2.5); l.stroke();   // its shadow on the ground
+        const on = (rang ? 0.45 : 0.8 + 0.15 * Math.sin(s.t * 3 + a.n)) * fade;
+        l.strokeStyle = `rgba(${col},${(on * 0.3).toFixed(2)})`; l.lineWidth = 3;   // a soft sheen round it
+        l.beginPath(); l.moveTo(ax + 0.5, ay - HEAD + 0.5); l.lineTo(bx + 0.5, by - HEAD + 0.5); l.stroke();
+        l.strokeStyle = `rgba(${col},${on.toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.moveTo(ax + 0.5, ay - HEAD + 0.5); l.lineTo(bx + 0.5, by - HEAD + 0.5); l.stroke();
+        const q = (s.t * 0.7 + a.n * 0.37 + b.n * 0.11) % 1;   // a glint running along it
+        l.fillStyle = `rgba(255,255,255,${(0.9 * fade).toFixed(2)})`;
+        l.fillRect(Math.round(ax + (bx - ax) * q), Math.round(ay - HEAD + (by - ay) * q), 1, 1);
+      }
+      for (const p of w.pegs) {
+        const k = Math.min(1, p.age / THREAD.rise), cx = X(p.x), cy = Y(p.y);
+        if (cx < -10 || cy < -16 || cx > W + 10 || cy > H + 16) continue;
+        const fade = Math.min(1, p.life / 0.4);
+        if (k < 1) {   // in flight: from the hero's hand out to its spot, a low arc, turning over; its shadow slides under it
+          const at = q => [X(p.x0 + (p.x - p.x0) * q), Y(p.y0 + (p.y - p.y0) * q) - Math.sin(q * Math.PI) * 14];
+          const [x, y] = at(k), gy = Y(p.y0 + 6 + (p.y - p.y0 - 6) * k);
+          pxEllipse(l, x, gy + 2, 2.5, 1, 'rgba(20,16,32,0.35)');
+          for (let j = 1; j <= 4; j++) {   // a silver streak behind it along the arc
+            const q = k - j * 0.08; if (q <= 0) break;
+            const [tx, ty] = at(q);
+            l.fillStyle = `rgba(${col},${(0.75 - j * 0.15).toFixed(2)})`; l.fillRect(Math.round(tx), Math.round(ty) - 7, j < 3 ? 2 : 1, 1);
+          }
+          spr(evo ? 'pegGold' : 'peg', 0, x, y - 3.5);
+          continue;
+        }
+        pxEllipse(l, cx, cy + 2, 3, 1, 'rgba(40,30,24,0.45)');   // the earth it went into
+        l.globalCompositeOperation = 'lighter';   // its ring glints; brighter as it bites
+        glow(cx, cy - 8, p.age < THREAD.rise + 0.15 ? 9 : 5, `rgba(${col},A)`, (p.age < THREAD.rise + 0.15 ? 0.7 : 0.22 + 0.08 * Math.sin(s.t * 4 + p.n)) * fade);
+        l.globalCompositeOperation = 'source-over';
+        spr(evo ? 'pegGold' : 'peg', 0, cx, cy - 3.5 + Math.round((1 - fade) * 4), false, false, fade);
+      }
+    }
+
     // Звёздная поступь: a trail of twinkling stars on the ground behind the hero, the hurting area a faint pool under each
     // (pale blue; violet-white, wider and denser for the Млечный путь); they flare up on landing and dim out at the end
     for (const p of s.projectiles) {
@@ -18391,6 +18559,7 @@ function createRenderer(canvas) {
           const k = WEAPONS[w.id].kind || w.id;
           if (k === 'aura' && w.radius) light(hx, hy + 2, w.radius * PPU + 14, 0.85);
           if (k === 'orbit') for (const b of w.blades) light(X(b.x), Y(b.y), 10, 0.4);
+          if (k === 'thread' && w.pegs) for (const p of w.pegs) light(X(p.x), Y(p.y) - 3, 10, 0.3);   // Серебряная нить: each peg glints in the dark
           if (k === 'flail' && w.balls && w.rage > 0) for (const b of w.balls) light(X(b.x), Y(b.y) - 5, 16, 0.6);
           if (k === 'vine' && w.vines) for (const v of w.vines) if (v.id && v.k >= 1) light(X(v.x), Y(v.y) + 2, 12, s.t - (v.sipT ?? -9) < 0.35 ? 0.45 : 0.2);   // a held foe stays in sight   // Цепь возмездия's balls glow red-hot in their rage
           if (k === 'prism' && w.px !== undefined) {   // the crystal glimmers; a beam lights the ground along its length
@@ -18679,6 +18848,38 @@ function createRenderer(canvas) {
           l.fillStyle = '#d6f04a'; l.fillRect(jx - 5, jy - open, 11, 1); l.fillRect(jx - 5, jy + open, 11, 1);
           for (let i = -4; i <= 4; i += 2) { l.fillRect(jx + i, jy - open + 1, 1, 1); l.fillRect(jx + i + 1, jy + open - 1, 1, 1); }
         }
+      } else if (f.type === 'twang') {   // Серебряная нить rings: the thread shivers between its pegs, bright, the wave dying out
+        const k = f.t / f.life, ax = X(f.x), ay = Y(f.y) - 5, bx = X(f.x2), by = Y(f.y2) - 5, L = Math.hypot(bx - ax, by - ay) || 1;
+        const nx = -(by - ay) / L, ny = (bx - ax) / L, A = 3 * (1 - k), m = Math.max(2, Math.round(L / 22)), steps = Math.max(8, Math.round(L / 3));
+        const col = f.evo ? '255,226,150' : '235,244,255';
+        l.globalCompositeOperation = 'lighter';
+        glow((ax + bx) / 2, (ay + by) / 2, Math.min(24, L / 2 + 4), `rgba(${col},A)`, 0.14 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.lineWidth = 1;
+        for (const [w, c] of [[2, `rgba(${col},${(0.35 * (1 - k)).toFixed(2)})`], [1, `rgba(255,255,255,${(0.95 * (1 - k)).toFixed(2)})`]]) {
+          l.strokeStyle = c; l.lineWidth = w; l.beginPath();
+          for (let j = 0; j <= steps; j++) {
+            const q = j / steps, o = Math.sin(q * Math.PI * m + f.t * 70) * Math.sin(q * Math.PI) * A;
+            const x = ax + (bx - ax) * q + nx * o, y = ay + (by - ay) * q + ny * o;
+            j ? l.lineTo(x, y) : l.moveTo(x, y);
+          }
+          l.stroke();
+        }
+        l.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {   // sparks shaken off it
+          const q = (hash(i, f.seed) * 0.8 + 0.1), d = k * 8, sx = ax + (bx - ax) * q, sy = ay + (by - ay) * q, sg = i % 2 ? 1 : -1;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#ffffff' : f.evo ? '#ffd98a' : '#cfe0ff';
+          l.fillRect(Math.round(sx + nx * d * sg), Math.round(sy + ny * d * sg + k * 3), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'pegout') {   // a peg's time is up: it pulls out of the ground and flakes away into silver dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + 0.4, d = 2 + k * 7;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#ffffff' : f.evo ? '#ffd98a' : '#b8c8e6';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy - 4 + Math.sin(a) * d * 0.6 - k * 6), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'ropesnap') {   // Снежные ловчие: the rope bites: ice chips burst off round his feet
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         for (let i = 0; i < 8; i++) {
@@ -20532,6 +20733,10 @@ function createAudio() {
     // Фонарь душ: a soul drawn in is a soft rising glassy whisper; a volley is an airy breath out with a low hollow note under it
     soulin:  [90,  () => { tone(880, 1320, 0.09, 'sine', 0.006); tone(1760, 2200, 0.06, 'triangle', 0.002, 0.03); }],
     soulvolley: [260, () => { puff(0.22, 0.035); tone(330, 495, 0.18, 'sine', 0.012); tone(660, 990, 0.14, 'triangle', 0.005, 0.04); }],
+    // Серебряная нить: a peg thrown is a short whistle and a dull tock as it bites the earth; a thread that rings is a plucked
+    // string, each one a note on from the last (a pentatonic run, so a web ringing in a crowd plays a little tune)
+    pegthrow: [200, () => { tone(1100, 600, 0.08, 'sine', 0.005); tone(150, 90, 0.05, 'square', 0.006, 0.22); }],
+    twang:   [140, () => { const f = TWANG[twangN++ % TWANG.length]; tone(f, f * 0.996, 0.34, 'triangle', 0.013); tone(f * 2, f * 1.99, 0.16, 'sine', 0.004); tone(f * 3.01, f * 3, 0.07, 'sine', 0.002); }],
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
@@ -20957,13 +21162,15 @@ function createAudio() {
   let streakN = 0;   // Серия: marks the running streak has reached
   let poiseN = 0;   // Без царапины: how many sparks have ticked since the ring last broke or filled
   const GEM_SCALE = [880, 988, 1109, 1319, 1480, 1760, 1976, 2217];   // A major pentatonic, two octaves
+  const TWANG = [587, 659, 784, 880, 988, 784, 659];   // Серебряная нить's strings: up a pentatonic run and back
+  let twangN = 0;
 
   // The mix. In a thick fight hits, kills, crystals and shots come 40 times a second; at full volume they turn into a
   // buzz that buries the music and the sounds that matter. So the small ones (BUSY) are counted as they play and
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['blast', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -23092,8 +23299,9 @@ const W_NUM_BY = {
   bees: { count: 'Пчёлы', cd: 'Бросается раз в', range: 'Летает на' },
   spores: { count: 'Облака', cd: 'Пыхает раз в', stacks: 'Слоёв яда', tox: 'Яд за слой', dmg: 'Облако' },
   souls: { count: 'Огоньки', cap: 'Душ в залпе', cd: 'Залп раз в', dmg: 'Огонёк', reach: '', range: '', speed: '' },
+  thread: { count: 'Колышки', twang: 'Звенит раз в', span: 'Нить длиной', life: 'Стоят', range: '', kb: '', slow: '' },
 };
-const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»
 const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };
 function weaponLine(c) {

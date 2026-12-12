@@ -674,6 +674,24 @@ const WEAPONS = {
       { text: '+7 урона, +2 души', mod: { dmg: 7, cap: 2 } },
     ],
   },
+  // Серебряная нить (C193), the first weapon of lines: every `cd` s, once a foe is within `range`, the hero throws a silver
+  // peg out `THREAD.ring` from him, to one side or the other of the nearest foe, by turns; he keeps `count` pegs (the oldest
+  // goes), each for `life` s (× Янтарная слеза's dur). Each peg is tied to the next, and the last to the first once three
+  // stand, by a thread no longer than `span` (× area). A foe that touches a thread makes it ring: every foe touching it
+  // takes `dmg`, is slowed for `slow` s and thrown `kb` off it, and that thread rests `twang` s. Зеркало-двойник: a peg more.
+  // First tried at dmg 14, rest 0.6, threads 3 thick: 74 dps, and --give thread:1 won 24 of 48 against 36 plain; now 98 dps, 32
+  thread: {
+    name: 'Серебряная нить', icon: 'iThread', kind: 'thread', max: 6,
+    desc: 'Герой втыкает в землю серебряные колышки, и между ними натягивается нить. Враг заденет нить, и она звенит: ранит и замедляет всех, кто её касается.',
+    base: { dmg: 22, cd: 1.3, count: 3, life: 7, span: 110, range: 140, twang: 0.45, slow: 0.8, kb: 20 },
+    levels: [
+      { text: '+1 колышек', mod: { count: 1 } },
+      { text: '+7 урона', mod: { dmg: 7 } },
+      { text: 'Нить звенит чаще', mod: { twang: -0.1 } },
+      { text: '+1 колышек, нить длиннее', mod: { count: 1, span: 30 } },
+      { text: '+9 урона', mod: { dmg: 9 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -812,6 +830,12 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Фонарь горит синим огнём и держит десять душ. Огоньки прошивают двоих и поджигают их, а сгоревший враг отдаёт фонарю душу.',
     base: { dmg: 24, cd: 1.1, count: 3, cap: 10, reach: 120, range: 140, speed: 130, pierce: 2, burn: 2.5 },
   },
+  // `web`: every peg is tied to every other one (not only to the next), so six pegs hold fifteen threads
+  web: {
+    name: 'Поющая сеть', icon: 'iWeb', kind: 'thread', from: 'thread', needs: 'paw', evolved: true, max: 1,
+    desc: 'Каждый колышек связан нитью с каждым другим. Сеть звенит чаще и громче: задетых врагов отбрасывает прочь.',
+    base: { dmg: 38, cd: 0.9, count: 6, life: 6, span: 150, range: 150, twang: 0.35, slow: 1.0, kb: 80, web: 1 },
+  },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
@@ -841,9 +865,9 @@ const PASSIVES = {
   // `tweaks`: offered only once the cards were rerolled or banished this run, so it goes to one who weighs his cards
   // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
   // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
-  // Starry Stride's stars, and of their evolutions). `with` (a list): offered only beside one of those weapons
-  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride'],
-            text: '+15% к длительности: тернии, руны, идолы и звёзды на тропе держатся дольше' },
+  // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread'],
+            text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
   revenge: { name: 'Медальон возмездия', icon: 'iRevenge', max: 5, stat: 'revenge', per: 1, text: 'Каждая рана бьёт в ответ: волна вокруг тебя ранит и отбрасывает врагов' },
