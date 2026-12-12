@@ -2264,6 +2264,28 @@ const META = {
     beeHeroT.start === 'bees/85' && beeHeroT.b.bees === beeHeroT.w.bees + 1 && beeHeroT.b.hop === beeHeroT.w.hop + 1
       && beeHeroT.b.stings > beeHeroT.w.stings && beeHeroT.b.hops > beeHeroT.w.hops
       && beeHeroT.frames > 15 && beeHeroT.alt > 15 && beeHeroT.card === 3, JSON.stringify(beeHeroT));
+  // Чаша мудреца: with the cup at the fifth level about 40% of the crystals count twice (600 crystals of 1 in a row: the
+  // xp is 600 plus one for each double, 204–276 doubles), and the gold twin with its chime comes at most once in 0.12 s;
+  // without the cup every crystal counts once (own states)
+  const sageT = await game(() => {
+    const S = window.__sr, run = lv => {
+      const g = createGame(7, { map: 'forest', god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.weapons.length = 0;
+      for (let i = 1; i <= lv; i++) S.applyUpgrade(g, { kind: 'passive', id: 'chalice', level: i });
+      g.xpNext = 1e9;
+      let ev = 0, gap = 1e9, last = -1e9;
+      for (let i = 0; i < 600; i++) {
+        g.gems.push({ x: h.x + 1, y: h.y, v: 1, born: g.t }); g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        if (g.events.includes('sagedouble')) { ev++; gap = Math.min(gap, g.t - last); last = g.t; }
+      }
+      return { xp: Math.round(g.xp), doubles: g.sageDoubles, ev, gap: +gap.toFixed(3), sage: g.stats.sage, fx: g.fx.filter(f => f.type === 'sage').length };
+    };
+    return { off: run(0), on: run(5), icon: !!S.renderer.iconURL('iChalice', 3), max: S.PASSIVES.chalice.max };
+  });
+  check('Чаша мудреца: на пятом уровне около 40% кристаллов засчитываются дважды, «×2» и звон не чаще раза в 0,12 с; без чаши каждый один раз',
+    sageT.off.xp === 600 && sageT.off.doubles === 0 && sageT.off.ev === 0 && sageT.on.sage === 0.4 && sageT.on.xp === 600 + sageT.on.doubles
+      && sageT.on.doubles >= 204 && sageT.on.doubles <= 276 && sageT.on.ev > 20 && sageT.on.ev <= 76 && sageT.on.gap >= 0.119
+      && sageT.icon && sageT.max === 5, JSON.stringify(sageT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)

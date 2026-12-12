@@ -754,7 +754,11 @@ const CONFIG = {
           // speed (elites less), so a pack goes over like skittles. The flyer keeps `keep` of its speed; one foe is knocked
           // again only after `cool` s. Three levels since C168 (was five at 0.2 / 3 / 0.1 a level): the last one as strong as
           // the fifth was, and it takes no item slot (`free` in PASSIVES)
-          paw: { kb: 1 / 3, min: 40, dmg: 6, dmgPer: 5, share: 0.8, sharePer: 0.17, ref: 100, cap: 1.5, pass: 0.6, keep: 0.35, cool: 0.3 } },
+          paw: { kb: 1 / 3, min: 40, dmg: 6, dmgPer: 5, share: 0.8, sharePer: 0.17, ref: 100, cap: 1.5, pass: 0.6, keep: 0.35, cool: 0.3 },
+          // Чаша мудреца: a crystal of experience picked up counts twice with the chance PASSIVES.chalice.per × level (all of
+          // its value, Мудрость and the druid's bonus included). Its gold twin and «×2» rise off the hero at most once in
+          // `fxGap` s (late in a run a vacuumed field brings hundreds a second), and so does its chime
+          sage: { fxGap: 0.12 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1474,10 +1478,12 @@ const PASSIVES = {
   // wound the hero glances off it now and then and flies back at the foes (CONFIG.hero.shell, hazardSystem → shellTurn)
   shell:   { name: 'Перламутровая раковина', icon: 'iShell', max: 5, stat: 'shell', per: 1, text: 'Выстрел врага, который ранил бы тебя, иногда отскакивает и летит обратно в стрелка. +10% к шансу за уровень' },
   paw:     { name: 'Медвежья лапа', icon: 'iPaw', max: 3, stat: 'shove', per: 1, free: true, text: 'Удары отбрасывают врагов на треть сильнее, а отброшенный враг сшибает тех, в кого врежется. Не занимает место под предмет' },
+  // Чаша мудреца: the only item that speeds up levelling (CONFIG.hero.sage, pickupSystem in core.js)
+  chalice: { name: 'Чаша мудреца', icon: 'iChalice', max: 5, stat: 'sage', per: 0.08, text: 'Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -4731,6 +4737,17 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iChalice: p => {   // Чаша мудреца: a silver goblet, a crystal of experience rising out of it and a little twin beside it
+    const SV = ['#262a40', '#4f5876', '#8d97b6', '#c4cce0'], BL = R.blue.slice(0, 4), GR = R.green.slice(0, 4);
+    const gem = (x, y, r, C) => { PF.poly(p, [[x, y - r], [x + r * 0.8, y], [x, y + r], [x - r * 0.8, y]], C, { bias: 0.35 }); PF.px(p, x - 0.5, y - r * 0.4, '#ffffff'); };
+    PF.ellipse(p, 8, 8.3, 5.6, 1.4, GR, { rim: false, bias: 0.2 });   // the crystals heaped inside
+    gem(7.4, 4.3, 3.5, BL);   // the one rising out of it
+    PF.poly(p, [[1.5, 8], [14.5, 8], [13.5, 10.5], [10.5, 12.2], [5.5, 12.2], [2.5, 10.5]], SV, { sideShade: -0.6, bias: 0.45 });   // the bowl
+    PF.line(p, 2, 8, 14, 8, SV[3]); PF.line(p, 4, 10, 12, 10, R.gold[2]); PF.px(p, 8, 10, R.gold[3]);   // the lip, a gold band
+    PF.box(p, 7, 11.8, 2, 2.2, SV, { flat: 0.6 });   // the stem
+    PF.box(p, 4, 13.6, 8, 2, SV, { r: 0.8 });   // the foot
+    gem(13, 2.2, 1.8, BL);   // its twin
+    PF.px(p, 2.5, 3, R.gold[3]); PF.px(p, 2, 4, R.gold[2]); PF.px(p, 3, 4, R.gold[2]); PF.px(p, 2.5, 5, R.gold[3]); },   // a gold glint
   iPaw: p => {   // Медвежья лапа: a shaggy brown paw held up: four toes with dark pads and pale claws, a big pad under them
     for (const [x, y] of [[3.2, 6.2], [6.4, 4.4], [9.8, 4.4], [13, 6.2]]) PF.ellipse(p, x, y, 2.3, 2.3, BEAR_FUR, { bias: 0.45 });
     PF.ellipse(p, 8.1, 10.6, 6.6, 4.9, BEAR_FUR, { bias: 0.45 });
@@ -7277,7 +7294,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -11667,11 +11684,19 @@ function pickupSystem(s, dt) {
     }
     if (pull(g)) {
       s.gems.splice(i, 1);
-      gainXp(s, g.v * s.stats.growth);
+      const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
+      let v = g.v * s.stats.growth;
+      if (s.stats.sage > 0 && s.rng() < s.stats.sage) {   // Чаша мудреца: this one counts twice
+        s.sageDoubles++; s.sageXp += v; v *= 2;
+        if (s.t - s.sageFxAt >= CONFIG.hero.sage.fxGap) {
+          s.sageFxAt = s.t; s.events.push('sagedouble');
+          addFx(s, { type: 'sage', x: h.x, y: h.y, c, side: s.sageDoubles % 2 ? 1 : -1, t: 0, life: 0.65 });
+        }
+      }
+      gainXp(s, v);
       if (s.windOn) s.windEv++;   // «По ветру»
       if (hasOmen(s, 'dew')) h.hp = Math.min(h.maxHp, h.hp + CONFIG.omen.dew.heal);   // Роса
       s.events.push('gem');
-      const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
       for (let k = 0; k < 2; k++) addFx(s, { type: 'spark', x: h.x + (s.rng() - 0.5) * 6, y: h.y - 2, vx: (s.rng() - 0.5) * 30, vy: -30 - s.rng() * 30, c, t: 0, life: 0.35 });
     }
   }
@@ -12574,7 +12599,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -17022,6 +17047,17 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k; l.fillStyle = '#eef8ff';
         for (let i = 0; i < 3; i++) { const o = (i - 1) * 3, r = 2 + k * 12 + i * 2; l.fillRect(Math.round(cx + ux * r - uy * o), Math.round(cy + uy * r + ux * o), 2, 1); }
         l.globalAlpha = 1;
+      } else if (f.type === 'sage') {   // Чаша мудреца: the crystal counted twice, its gold-rimmed twin rises off the hero's shoulder with «×2»
+        const k = f.t / f.life, cx = Math.round(X(f.x) + f.side * 9), cy = Math.round(Y(f.y) - 12 - Math.min(1, k * 1.8) * 12);
+        l.globalAlpha = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+        if (k < 0.35) {   // a gold glint runs out round it
+          const r = 3 + k / 0.35 * 7; l.strokeStyle = 'rgba(255,213,74,' + (0.8 * (1 - k / 0.35)).toFixed(2) + ')'; l.lineWidth = 1;
+          l.beginPath(); l.arc(cx + 0.5, cy + 0.5, r, 0, Math.PI * 2); l.stroke();
+        }
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 7, 'rgba(255,210,90,A)', 0.5 * (1 - k)); l.globalCompositeOperation = 'source-over';   // a gold halo: not a crystal on the ground
+        spr(f.c === '#ff6e5e' ? 'gemRed' : f.c === '#8af06c' ? 'gemGreen' : 'gemBlue', 0, cx, cy);   // the crystal itself, so it is not taken for a coin
+        digits(cx + f.side * 11, cy - 2, '×2', k < 0.12 ? '#ffffff' : '#ffd54a');
+        l.globalAlpha = 1;
       } else if (f.type === 'melt') {   // Тающие кристаллы: the crystal runs into a puddle of its colour that soaks away
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 5, w = Math.round(2 + k * 5);
         l.globalAlpha = 0.8 * (1 - k); l.fillStyle = f.c;
@@ -18562,6 +18598,8 @@ function createAudio() {
       if (gemStep === GEM_SCALE.length - 1) tone(f * 2, f * 2.1, 0.05, 'sine', 0.01, 0.02);   // at the top it sparkles
     }],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
+    // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
+    sagedouble: [110, () => { tone(1568, 1560, 0.06, 'triangle', 0.012); tone(2349, 2340, 0.12, 'sine', 0.009, 0.045); }],
     leap:    [200, () => { tone(340, 760, 0.12, 'triangle', 0.01); }],   // Дух-волк springs
     pounce:  [160, () => { tone(150, 60, 0.12, 'square', 0.02); tone(900, 300, 0.08, 'triangle', 0.012, 0.02); }],   // and lands
     bite:    [120, () => { tone(260, 90, 0.06, 'square', 0.018); tone(1100, 500, 0.04, 'triangle', 0.01, 0.01); }],   // Дух-волк snaps
@@ -18942,7 +18980,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -21006,6 +21044,7 @@ const CARD_STAT = {
   shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
   shove: ['Толчок', st => statPct(CONFIG.hero.paw.kb * st.shove), 'swap'],   // Медвежья лапа: how much harder blows throw foes
   mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
+  sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
 };
 function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.round((S.chance + S.chancePer * st.shell) * 100) + '%' : '0'; }
 function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
@@ -21112,6 +21151,7 @@ function heroStats() {
     ...((g.omens || []).includes('thick') ? [['iOmenThick', 'В гуще', `+${Math.round((g.thick || 0) * CONFIG.omen.thick.step * 100)}%`, g.thick || 0]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
+    ...(st.sage ? [['iChalice', 'Кристалл ×2', Math.round(st.sage * 100) + '%', st.sage]] : []),
     ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],
     ['iAnkh', 'Воскрешение', st.revives - g.revivesUsed > 0 ? '×' + (st.revives - g.revivesUsed) : '—', st.revives - g.revivesUsed],
     ['iDice', 'Переброс', '×' + rerollsLeft(g), 0],

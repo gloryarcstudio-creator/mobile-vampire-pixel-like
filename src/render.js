@@ -4148,6 +4148,17 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k; l.fillStyle = '#eef8ff';
         for (let i = 0; i < 3; i++) { const o = (i - 1) * 3, r = 2 + k * 12 + i * 2; l.fillRect(Math.round(cx + ux * r - uy * o), Math.round(cy + uy * r + ux * o), 2, 1); }
         l.globalAlpha = 1;
+      } else if (f.type === 'sage') {   // Чаша мудреца: the crystal counted twice, its gold-rimmed twin rises off the hero's shoulder with «×2»
+        const k = f.t / f.life, cx = Math.round(X(f.x) + f.side * 9), cy = Math.round(Y(f.y) - 12 - Math.min(1, k * 1.8) * 12);
+        l.globalAlpha = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+        if (k < 0.35) {   // a gold glint runs out round it
+          const r = 3 + k / 0.35 * 7; l.strokeStyle = 'rgba(255,213,74,' + (0.8 * (1 - k / 0.35)).toFixed(2) + ')'; l.lineWidth = 1;
+          l.beginPath(); l.arc(cx + 0.5, cy + 0.5, r, 0, Math.PI * 2); l.stroke();
+        }
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 7, 'rgba(255,210,90,A)', 0.5 * (1 - k)); l.globalCompositeOperation = 'source-over';   // a gold halo: not a crystal on the ground
+        spr(f.c === '#ff6e5e' ? 'gemRed' : f.c === '#8af06c' ? 'gemGreen' : 'gemBlue', 0, cx, cy);   // the crystal itself, so it is not taken for a coin
+        digits(cx + f.side * 11, cy - 2, '×2', k < 0.12 ? '#ffffff' : '#ffd54a');
+        l.globalAlpha = 1;
       } else if (f.type === 'melt') {   // Тающие кристаллы: the crystal runs into a puddle of its colour that soaks away
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 5, w = Math.round(2 + k * 5);
         l.globalAlpha = 0.8 * (1 - k); l.fillStyle = f.c;

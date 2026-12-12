@@ -2419,6 +2419,17 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iChalice: p => {   // Чаша мудреца: a silver goblet, a crystal of experience rising out of it and a little twin beside it
+    const SV = ['#262a40', '#4f5876', '#8d97b6', '#c4cce0'], BL = R.blue.slice(0, 4), GR = R.green.slice(0, 4);
+    const gem = (x, y, r, C) => { PF.poly(p, [[x, y - r], [x + r * 0.8, y], [x, y + r], [x - r * 0.8, y]], C, { bias: 0.35 }); PF.px(p, x - 0.5, y - r * 0.4, '#ffffff'); };
+    PF.ellipse(p, 8, 8.3, 5.6, 1.4, GR, { rim: false, bias: 0.2 });   // the crystals heaped inside
+    gem(7.4, 4.3, 3.5, BL);   // the one rising out of it
+    PF.poly(p, [[1.5, 8], [14.5, 8], [13.5, 10.5], [10.5, 12.2], [5.5, 12.2], [2.5, 10.5]], SV, { sideShade: -0.6, bias: 0.45 });   // the bowl
+    PF.line(p, 2, 8, 14, 8, SV[3]); PF.line(p, 4, 10, 12, 10, R.gold[2]); PF.px(p, 8, 10, R.gold[3]);   // the lip, a gold band
+    PF.box(p, 7, 11.8, 2, 2.2, SV, { flat: 0.6 });   // the stem
+    PF.box(p, 4, 13.6, 8, 2, SV, { r: 0.8 });   // the foot
+    gem(13, 2.2, 1.8, BL);   // its twin
+    PF.px(p, 2.5, 3, R.gold[3]); PF.px(p, 2, 4, R.gold[2]); PF.px(p, 3, 4, R.gold[2]); PF.px(p, 2.5, 5, R.gold[3]); },   // a gold glint
   iPaw: p => {   // Медвежья лапа: a shaggy brown paw held up: four toes with dark pads and pale claws, a big pad under them
     for (const [x, y] of [[3.2, 6.2], [6.4, 4.4], [9.8, 4.4], [13, 6.2]]) PF.ellipse(p, x, y, 2.3, 2.3, BEAR_FUR, { bias: 0.45 });
     PF.ellipse(p, 8.1, 10.6, 6.6, 4.9, BEAR_FUR, { bias: 0.45 });
