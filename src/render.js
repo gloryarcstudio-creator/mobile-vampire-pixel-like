@@ -2528,7 +2528,7 @@ function createRenderer(canvas) {
         l.strokeStyle = `rgba(20,16,32,${(0.24 * fade).toFixed(2)})`;
         l.beginPath(); l.moveTo(ax + 0.5, ay + 2.5); l.lineTo(bx + 0.5, by + 2.5); l.stroke();   // its shadow on the ground
         const on = (rang ? 0.45 : 0.8 + 0.15 * Math.sin(s.t * 3 + a.n)) * fade;
-        l.strokeStyle = `rgba(${col},${(on * 0.3).toFixed(2)})`; l.lineWidth = 3;   // a soft sheen round it
+        l.strokeStyle = `rgba(${col},${(on * 0.3).toFixed(2)})`; l.lineWidth = s.stats.threadW ? 5 : 3;   // a soft sheen round it (wider for Пряха)
         l.beginPath(); l.moveTo(ax + 0.5, ay - HEAD + 0.5); l.lineTo(bx + 0.5, by - HEAD + 0.5); l.stroke();
         l.strokeStyle = `rgba(${col},${on.toFixed(2)})`; l.lineWidth = 1;
         l.beginPath(); l.moveTo(ax + 0.5, ay - HEAD + 0.5); l.lineTo(bx + 0.5, by - HEAD + 0.5); l.stroke();

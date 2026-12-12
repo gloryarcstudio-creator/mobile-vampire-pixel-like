@@ -4720,7 +4720,8 @@ function threadAct(s, w, ws, dt) {
       const a = Math.atan2(t.y - h.y, t.x - h.x) + side * (F[0] + s.rng() * (F[1] - F[0])), d = (R[0] + s.rng() * (R[1] - R[0])) * st.area;
       w.pegs.push({ n: ++w.n, x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, x0: h.x, y0: h.y - 6, age: 0, life: ws.life * st.dur });
       s.threadPegs++;
-      while (w.pegs.length > ws.count) { const o = w.pegs.shift(); addFx(s, { type: 'pegout', x: o.x, y: o.y, evo: !!ws.web, t: 0, life: 0.35 }); }
+      while (w.pegs.length > ws.count + (st.pegMore || 0)) { const o = w.pegs.shift();   // Пряха keeps one more
+        addFx(s, { type: 'pegout', x: o.x, y: o.y, evo: !!ws.web, t: 0, life: 0.35 }); }
       s.events.push('pegthrow');
     }
   }
@@ -4731,9 +4732,10 @@ function threadAct(s, w, ws, dt) {
     if (s.t < ready) continue;
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, on = [];
     let wake = false;
-    forEnemiesNear(s, (a.x + b.x) / 2, (a.y + b.y) / 2, L / 2 + THREAD.w, e => {
+    const TW = THREAD.w + (st.threadW || 0);   // Пряха's threads catch wider
+    forEnemiesNear(s, (a.x + b.x) / 2, (a.y + b.y) / 2, L / 2 + TW, e => {
       const px = e.x - a.x, py = e.y - a.y, u = px * ux + py * uy, side = px * -uy + py * ux;
-      if (u < 0 || u > L || Math.abs(side) > e.r + THREAD.w) return;
+      if (u < 0 || u > L || Math.abs(side) > e.r + TW) return;
       on.push([e, side]);
       if (!e.prop && !e.sleep) wake = true;   // a lantern or a sleeping mimic does not set it ringing
     });

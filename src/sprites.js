@@ -1020,6 +1020,62 @@ function mkGuide(f) {
   return PF.outline(p);
 }
 
+// Пряха: a spinner in a deep teal sarafan over a linen blouse, a white kerchief with a red stitched edge over her hair.
+// Her far hand holds a distaff with a fluffy bundle of tow on top; her near hand is held up, pulling a silver thread, and
+// a drop spindle hangs from it and turns (the bright notch on its whorl goes round with the frames)
+const SPINTEAL = ['#0a2426', '#14423f', '#1f6a62', '#36968a', '#66c2b2'];
+const LINEN = ['#6a6250', '#aea488', '#dcd4bc', '#f4efe2', '#ffffff'];
+const FLAX = ['#6e5630', '#a88a50', '#d2b878', '#efdcaa'];
+function mkSpinner(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the distaff in the far hand, planted by her far foot, a bundle of golden flax tied on its top, a wisp drawn off it
+  const st = 5.2 - flow * 0.3;
+  PF.line(p, st + 0.5, 5 + b, st - 0.2, 24.6, R.wood[2]);
+  PF.line(p, st + 0.9, 7 + b, st + 0.3, 16 + b, R.wood[3]);
+  PF.ellipse(p, st + 0.5, 3.4 + b, 1.3, 3.3, FLAX, { bias: 0.4 });
+  PF.px(p, st, 2.4 + b, R.red[2]); PF.px(p, st + 1, 3.4 + b, R.red[2]); PF.px(p, st, 4.4 + b, R.red[2]);   // the cord wound round it
+  PF.px(p, st + 2.2, 1.6 + b, FLAX[2]);
+  // the far arm in its linen sleeve, reaching to the distaff
+  PF.capsule(p, 8.6, 12 + b, st + 1.3, 12.8 + b, 1.2, 1.1, LINEN.slice(1, 4));
+  PF.ellipse(p, st + 0.9, 12.8 + b, 1.1, 1.1, R.skin);
+  // dark shoes under the hem
+  PF.ellipse(p, 9.6 - sw * 0.6, 24.6, 1.8, 1, R.peat);
+  PF.ellipse(p, 12.6 + sw * 0.6, 24.6 - (walk && sw > 1 ? 0.5 : 0), 1.9, 1.1, R.peat);
+  // the long teal sarafan to the ground, swaying, a band of red stitching above its hem, a row of buttons down the front
+  PF.poly(p, [[8.4, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 24], [11, 23.6], [6.6 - flow * 0.5, 24], [7.2, 17 + b]], SPINTEAL, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7 - flow * 0.5, 22.4, 15 + flow * 0.5, 22.4, R.red[2]);
+  for (let x = 7.4 - flow * 0.5; x <= 14.6 + flow * 0.5; x += 2) PF.px(p, x, 21.6, R.red[3]);
+  PF.line(p, 7 - flow * 0.5, 23.4, 15 + flow * 0.5, 23.4, SPINTEAL[4]);
+  for (const y of [13, 15, 17, 19]) PF.px(p, 11.4, y + (y < 19 ? b : 0), R.gold[3]);
+  // the linen blouse above the sarafan's straps: shoulders and a high collar
+  PF.poly(p, [[8, 10 + b], [14, 10 + b], [14.2, 12 + b], [13, 11.4 + b], [11, 12.2 + b], [9, 11.4 + b], [7.8, 12 + b]], LINEN.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 9, 11.2 + b, 9.4, 13.6 + b, SPINTEAL[1]); PF.line(p, 13.2, 11.2 + b, 12.8, 13.6 + b, SPINTEAL[1]);   // the straps
+  // head: a young face, the kerchief over her hair and down her back, its brow edge stitched red
+  PF.ellipse(p, 12.4, 7.8 + b, 2.5, 2.8, R.skin, { bias: 0.55, rim: false });
+  PF.px(p, 13.6, 7.4 + b, ink); PF.px(p, 14.8, 8.2 + b, R.skin[2]); PF.px(p, 13.6, 9.8 + b, R.skin[1]);   // eye, nose, mouth
+  PF.px(p, 14, 8.8 + b, '#e08a7a');   // a rosy cheek
+  PF.poly(p, [[7, 10.8 + b], [7.4, 5 + b], [9.4, 2.4 + b], [12.8, 2 + b], [15, 3.6 + b], [15.2, 5.4 + b], [11.4, 5.2 + b], [10.4, 10.6 + b]], LINEN, { bias: 0.4 });
+  PF.line(p, 11.4, 5.4 + b, 15, 5.4 + b, R.red[2]); PF.px(p, 13, 5.4 + b, R.red[3]);
+  PF.line(p, 10.8, 5.8 + b, 10.2, 10 + b, LINEN[1]);
+  PF.line(p, 9.6, 3 + b, 12.8, 2.6 + b, LINEN[4]);   // light on its crown
+  // the near arm raised, fingers pinching the thread
+  const ax = walk ? -sw * 0.2 : 0, hx = 17.2 + ax, hy = 10.4 + b;
+  PF.capsule(p, 13.4, 11.6 + b, hx - 0.8, hy + 0.4, 1.3, 1.1, LINEN.slice(1, 4));
+  PF.ellipse(p, hx, hy - 0.2, 1.3, 1.2, R.skin);
+  const q = PF.outline(p);
+  // after the outline, so they stay fine: the silver thread drops to the spindle, which turns as it hangs below her hand,
+  // a cop of thread wound on its shaft and a clay whorl near its foot (its bright notch goes round with the frames)
+  const sx = Math.round(hx + 0.4 + (walk ? sw * 0.15 : 0)), top = Math.round(hy + 5);
+  PF.line(q, hx + 0.4, hy + 1.2, sx, top - 0.4, '#e6eeff');
+  PF.px(q, hx + 0.4, hy - 1.4, '#ffffff');   // a glint where she pinches it
+  PF.line(q, sx, top, sx, top + 7, R.wood[3]);   // the spindle's shaft
+  for (let k = 1; k <= 3; k++) { PF.px(q, sx, top + k, k === 2 ? '#ffffff' : '#e6eeff'); PF.px(q, sx + 1, top + k, k === 2 ? '#c8d6f0' : '#8e9cc0'); }
+  for (let dx = -1; dx <= 1; dx++) { PF.px(q, sx + dx, top + 5, dx < 0 ? '#b8683c' : '#d88a52'); PF.px(q, sx + dx, top + 6, '#6a3418'); }
+  PF.px(q, sx + [-1, 0, 1, 0, -1, 1][f], top + 5, '#ffc08a');
+  return q;
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -5019,6 +5075,7 @@ const SPRITES = {
   beekeeper: { n: 6, make: mkBeekeeper },
   forager: { n: 6, make: mkForager },
   guide: { n: 6, make: mkGuide },
+  spinner: { n: 6, make: mkSpinner },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -5388,7 +5445,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],

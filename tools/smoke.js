@@ -2497,6 +2497,30 @@ const META = {
   check('Провожатая: с Фонарём душ, фонарь держит на 2 души больше, огоньки прошивают ещё одного врага; у Странника фонарь как был',
     guideT.start === 'souls/85' && guideT.g.held === 6 && guideT.w.held === 4 && guideT.g.flames === 7 && guideT.w.flames === 5
       && guideT.g.pierce === 2 && guideT.w.pierce === 1 && guideT.frames > 15 && guideT.alt > 15 && guideT.card === 3, JSON.stringify(guideT));
+  // Пряха: she starts with Серебряная нить and 85 health; she keeps four pegs where the wanderer keeps three, and her
+  // thread catches a foe 13 off it (skeleton r 5: within 5 + 10) that the wanderer's (5 + 5) does not (own states)
+  const spinT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.stats.crit = -1;
+      if (hero !== 'spinner') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'thread', level: 1 }); }
+      const w = g.weapons[0], peg = (n, dx, dy) => ({ n, x: h.x + dx, y: h.y + dy, x0: h.x, y0: h.y, age: 1, life: 5 });
+      w.pegs = [1, 2, 3, 4, 5].map(n => peg(n, -60 + n * 4, 70)); w.tw = {}; w.n = 5; w.cd = 0;
+      const far = S.spawnEnemy(g, 'skeleton', h.x - 120, h.y); far.speed = 0; far.dmg = 0; far.hp = far.maxHp = 1e5;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const kept = w.pegs.length;
+      w.pegs = [peg(1, 40, -30), peg(2, 40, 30)]; w.tw = {}; w.n = 2; w.cd = 99;
+      const near = S.spawnEnemy(g, 'skeleton', h.x + 53, h.y); near.speed = 0; near.dmg = 0; near.hp = near.maxHp = 1e5;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      return { kept, hit: Math.round(1e5 - near.hp) > 0 };
+    };
+    const g0 = createGame(4, { hero: 'spinner' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, s: run('spinner'), w: run('wanderer'),
+      frames: S.renderer.sprite('spinner', 5).width, alt: S.renderer.sprite('spinnerAlt', 0).width, card: S.HEROES.spinner.perks.length };
+  });
+  check('Пряха: с Серебряной нитью, держит на колышек больше, её нить задевает врагов вдвое шире; у Странника нить как была',
+    spinT.start === 'thread/85' && spinT.s.kept === 4 && spinT.w.kept === 3 && spinT.s.hit && !spinT.w.hit
+      && spinT.frames > 15 && spinT.alt > 15 && spinT.card === 3, JSON.stringify(spinT));
   // Чаша мудреца: with the cup at the fifth level about 40% of the crystals count twice (600 crystals of 1 in a row: the
   // xp is 600 plus one for each double, 204–276 doubles), and the gold twin with its chime comes at most once in 0.12 s;
   // without the cup every crystal counts once (own states)
@@ -5126,7 +5150,9 @@ const META = {
     await gp.click('#soundBtn'); await gp.waitForTimeout(150); am.mute = await air();
     await gp.click('#soundBtn'); await gp.waitForTimeout(150); am.unmute = await air();
     await gp.click('#resumeBtn'); await gp.waitForTimeout(150);
-    await gp.evaluate(() => { const g = window.__sr.game; g.god = false; g.stats.regen = 0; g.stats.revives = 0; g.hero.hp = 0; });
+    await gp.evaluate(() => { const g = window.__sr.game;   // a level or a chest earned just now would hold the run in a card panel, and the fall would never come
+      g.xpNext = 1e9; g.pendingLevels = 0; g.pendingChests = 0; g.offer = null; g.gems = []; g.pickups = []; closePanel(); resume();
+      g.god = false; g.stats.regen = 0; g.stats.revives = 0; g.hero.hp = 0; });
     await gp.waitForSelector('#againBtn', { timeout: 8000 }).catch(() => {}); am.over = await air();
     await gp.evaluate(() => { localStorage.setItem('sr_opts', JSON.stringify({ ...JSON.parse(localStorage.getItem('sr_opts') || '{}'), life: false })); });
     await gp.reload(); await gp.waitForTimeout(400);
