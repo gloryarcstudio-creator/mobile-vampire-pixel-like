@@ -4582,6 +4582,75 @@ function mkHedgehogCurl(f) {
   return PF.outline(p);
 }
 
+// Белка-шишкомёт: a red squirrel with an ear-tufted head, a cream belly, a mean red glint in her eye and a bushy tail
+// bigger than herself. Frames 0-3 bound along (up on the odd ones, the tail swaying); `aim` (squirrelAim) sits up on
+// her haunches, tail raised behind, both forepaws over her head holding a pine cone. A cone alone (cone, 4 turns)
+const SQUIR = ['#2e140a', '#5e2a12', '#94461c', '#c86a2a', '#eb9c4e'], SQBELLY = ['#a07850', '#d8b888', '#f4e2bc'];
+const CONE = ['#26140a', '#4e2c14', '#7c4e24', '#a8783e', '#cfa262'];
+// the cone drawn upright (tip up) by hand, scales in light and dark rows; turned by `a` with nearest-pixel sampling
+const CONE_MAP = ['...2...', '..343..', '.31413.', '.34343.', '3141413', '3434343', '.41414.', '.23432.', '..222..'];
+function coneAt(p, cx, cy, a) {
+  const c = Math.cos(a), sn = Math.sin(a);
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
+    const u = x * c + y * sn, v = -x * sn + y * c, i = Math.round(u + 3), j = Math.round(v + 4);   // back into the upright map
+    const ch = j >= 0 && j < 9 && i >= 0 && i < 7 ? CONE_MAP[j][i] : '.';
+    if (ch !== '.') PF.px(p, Math.round(cx + x), Math.round(cy + y), CONE[+ch]);
+  }
+}
+function mkCone(f) {
+  const p = PF.create(9, 9);
+  coneAt(p, 4.5, 4.5, f * Math.PI / 4);
+  return PF.outline(p, { ink: '#140a04' });
+}
+function mkSquirrel(f, aim) {
+  const p = PF.create(20, 20), R0 = SQUIR;
+  if (aim) {
+    // the tail: a plume rising behind her back and curling over at the top
+    PF.capsule(p, 8.5, 17, 4.5, 9, 2, 3, R0.slice(1, 5));
+    PF.ellipse(p, 4.6, 6.5, 3.2, 3.6, R0.slice(1, 5), { bias: 0.35 });
+    PF.ellipse(p, 7, 3.8, 2.4, 1.8, R0.slice(2, 5), { rim: false });
+    for (const [x, y] of [[3, 5], [5, 8], [3, 10], [6, 13]]) PF.px(p, x, y, R0[4]);   // the fur of it, light tips
+    PF.ellipse(p, 11.5, 16.2, 3.6, 2.6, R0.slice(0, 4), { bias: 0.4 });   // haunch, the hind foot out in front
+    PF.capsule(p, 12, 18.3, 15, 18.6, 1, 0.9, R0.slice(0, 3));
+    PF.ellipse(p, 12.4, 12, 3.2, 4.4, R0.slice(1, 5), { bias: 0.4 });   // sitting up
+    PF.ellipse(p, 13.6, 12.8, 1.7, 3.2, SQBELLY, { bias: 0.5, rim: false });
+    PF.ellipse(p, 13.6, 7.4, 3, 2.7, R0.slice(1, 5), { bias: 0.45 });   // head
+    PF.ellipse(p, 16.2, 8.2, 1.5, 1.2, R0.slice(2, 5), { rim: false });
+    PF.poly(p, [[12, 5.4], [12.6, 2.6], [14, 5]], R0.slice(1, 4), { rim: false });   // the tufted ear
+    PF.px(p, 12, 2, R0[0]); PF.px(p, 13, 1, R0[0]);
+    PF.px(p, 17, 8, '#160a06'); PF.px(p, 15, 7, '#160a06'); PF.px(p, 15, 6, '#ff5a3a');   // nose; a mean eye
+    PF.px(p, 16, 9, '#f4f0e0');   // a front tooth
+    PF.capsule(p, 14, 10, 16, 4.6, 0.9, 0.8, R0.slice(1, 4));   // both forepaws up
+    const q = lowered(p);
+    coneAt(q, 16.6, 3.8, 0.5);
+    return PF.outline(q, { ink: '#140804' });
+  }
+  const ph = f / 4 * Math.PI * 2, b = f % 2 ? -1.5 : 0, sw = Math.sin(ph) * 1.4, tw = Math.sin(ph + 1) * 0.9;
+  // the tail: an S-shaped plume up behind her, swaying as she bounds
+  PF.capsule(p, 7, 13.5 + b, 3.5 + tw * 0.5, 8 + b, 2, 3, R0.slice(1, 5));
+  PF.ellipse(p, 4 + tw, 5.6 + b, 3.2, 3.4, R0.slice(1, 5), { bias: 0.35 });
+  PF.ellipse(p, 6.4 + tw, 3.4 + b, 2.2, 1.6, R0.slice(2, 5), { rim: false });
+  for (const [x, y] of [[3, 5], [5, 7], [3, 9]]) PF.px(p, Math.round(x + tw), Math.round(y + b), R0[4]);
+  PF.ellipse(p, 8.6, 15.4 + b, 3.2, 2.6, R0.slice(0, 4), { bias: 0.4 });   // the hind haunch, foot reaching
+  PF.capsule(p, 9, 17 + b, 11 - sw, 18.6, 1, 0.9, R0.slice(0, 3));
+  PF.ellipse(p, 11.6, 13.4 + b, 5, 3.4, R0.slice(1, 5), { bias: 0.42 });   // body
+  PF.ellipse(p, 12.8, 15.2 + b, 3, 1.3, SQBELLY, { rim: false });
+  PF.ellipse(p, 15.8, 10.4 + b, 3, 2.7, R0.slice(1, 5), { bias: 0.45 });   // head
+  PF.ellipse(p, 18.2, 11.4 + b, 1.4, 1.1, R0.slice(2, 5), { rim: false });
+  PF.poly(p, [[14.2, 8.4 + b], [14.8, 5.6 + b], [16.2, 8 + b]], R0.slice(1, 4), { rim: false });   // the tufted ear
+  PF.px(p, 14, Math.round(5 + b), R0[0]); PF.px(p, 15, Math.round(4 + b), R0[0]);
+  PF.px(p, 19, Math.round(11 + b), '#160a06'); PF.px(p, 17, Math.round(10 + b), '#160a06'); PF.px(p, 17, Math.round(9 + b), '#ff5a3a');
+  PF.px(p, 18, Math.round(12.6 + b), '#f4f0e0');
+  PF.capsule(p, 15.4, 13.4 + b, 16.6 + sw, 18.4, 0.9, 0.8, R0.slice(0, 3));   // forepaw
+  return PF.outline(lowered(p), { ink: '#140804' });
+}
+// two rows of headroom on top (both poses alike, so her feet stay put), for the cone held up over her head
+function lowered(p0) {
+  const p = PF.create(p0.w, p0.h + 2);
+  for (let i = 0; i < p0.px.length; i++) if (p0.px[i]) p.px[i + 2 * p0.w] = p0.px[i];
+  return p;
+}
+
 function mkRootling(f, cast) {
   const p = PF.create(24, 26);
   const ph = f / 4 * Math.PI * 2, b = cast ? 1 : f % 2 ? 1 : 0, sw = cast ? 0 : Math.sin(ph) * 1.6;
@@ -5201,6 +5270,9 @@ const SPRITES = {
   bloater: { n: 4, make: f => mkBloater(f) },
   bloaterSwell: { n: 3, make: f => mkBloater(f, f + 1) },
   hedgehogCurl: { n: 2, make: mkHedgehogCurl },
+  squirrel: { n: 4, make: f => mkSquirrel(f) },
+  squirrelAim: { n: 1, make: () => mkSquirrel(0, true) },
+  cone: { n: 4, make: mkCone },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },
   vultureDive: { n: 1, make: mkVultureDive },

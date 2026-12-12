@@ -859,6 +859,7 @@ function createRenderer(canvas) {
     irongolem: ['#44464f', '#6c707e', '#9ea4b2', '#b0602e'], crystalgolem: ['#3e3458', '#6a5a90', '#a890d8', '#f0e6ff'],
     sandgolem: ['#7a5a34', '#a8825a', '#d8b884', '#b04a30'] };
   const boulderCache = new Map();
+  const CONE_BITS = ['#7c4e24', '#a8783e', '#4e2c14'];   // Белка-шишкомёт: scales knocked off a cone
   function boulderImg(type, fr) {
     const key = type + fr;
     let c = boulderCache.get(key);
@@ -3064,6 +3065,14 @@ function createRenderer(canvas) {
     if (s.mounds.length) damGround(s, X, Y);
     for (const e of s.enemies) if (!e.dead && e.state === 'slap' && e.dam) damShadow(s, e, X, Y);
 
+    // Белка-шишкомёт: the ground darkens where a pine cone will come down, more as it nears
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'cone') continue;
+      const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(34,22,8,${(0.16 + 0.3 * k).toFixed(3)})`);
+    }
+
     // Глыба стража: the ground darkens where the boulder will come down, more as it nears
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'boulder') continue;
@@ -4118,6 +4127,21 @@ function createRenderer(canvas) {
       } else if (z.kind === 'muckball') {   // Кикимора: where her clump of mire will land
         const k = Math.min(1, z.t / z.life), R = z.r * PPU * 1.3, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R * (1.25 - 0.25 * k), R * (1.25 - 0.25 * k) * 0.62, `${Math.round(200 + 55 * k)},${Math.round(150 - 70 * k)},70`, 0.4 + 0.5 * k, [3, 3], -s.t * 18);
+      } else if (z.kind === 'cone') {   // Белка-шишкомёт: where the cone will land, closing in; before it first lands, faint
+        // dots run on along its flight to a smaller dashed ring: the spot it will bounce to
+        const k = Math.min(1, z.t / z.life), R = z.r * PPU * (1.3 - 0.3 * k), cx = X(z.x), cy = Y(z.y);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(196 - 70 * k)},${Math.round(90 - 40 * k)}`, 0.45 + 0.5 * k, [3, 2], s.t * 20);
+        if (!z.hop) {
+          const L = ENEMIES[z.by].lob, bx = X(z.x + z.ux * L.hop), by = Y(z.y + z.uy * L.hop), R2 = L.r2 * PPU, a = 0.3 + 0.4 * k;
+          if (onScreen(bx, by, R2 + 40)) {
+            rim(bx, by, R2, R2 * 0.62, '255,190,110', a, [2, 3], -s.t * 16);
+            for (let i = 1; i <= 3; i++) {   // the way it will hop: three dots from ring to ring along a low arc
+              const q = (i + 0.5) / 5, up = Math.sin(q * Math.PI) * 6, dx = Math.round(cx + (bx - cx) * q), dy = Math.round(cy + (by - cy) * q - up);
+              l.fillStyle = `rgba(10,4,14,${(0.45 * a).toFixed(3)})`; l.fillRect(dx - 2, dy - 1, 4, 3); l.fillRect(dx - 1, dy - 2, 2, 5);
+              l.fillStyle = `rgba(255,200,120,${a.toFixed(3)})`; l.fillRect(dx - 1, dy - 1, 2, 2);
+            }
+          }
+        }
       } else if (z.kind === 'boulder') {   // Глыба стража: where the boulder will come down, in its guardian's colour, closing in
         const k = Math.min(1, z.t / z.life), R = z.r * PPU * (1.35 - 0.35 * k), cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, ringRGB(z.by), 0.45 + 0.5 * k, [4, 3], s.t * 22);
@@ -4719,6 +4743,16 @@ function createRenderer(canvas) {
       if (gx < -30 || gy < -60 || gx > W + 30 || gy > H + 30) continue;
       shadow(Math.round(gx), Math.round(gy), 4);
       muckBlob(Math.round(gx), Math.round(gy - arc), 1, s.t);
+    }
+
+    // Белка-шишкомёт: pine cones arc through the air to their marks, tumbling, a small shadow below; the bounce is a low hop
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'cone') continue;
+      const q = Math.min(1, z.t / z.life), top = z.hop ? 9 : 30, gx = X(z.x0 + (z.x - z.x0) * q), gy = Y(z.y0 + (z.y - z.y0) * q);
+      const arc = 4 * q * (1 - q) * top + (1 - q) * z.h0 * PPU;
+      if (gx < -20 || gy < -60 || gx > W + 20 || gy > H + 20) continue;
+      shadow(Math.round(gx), Math.round(gy), z.hop ? 5 : 3 + Math.round(3 * q));
+      spr('cone', Math.floor(z.t * (z.hop ? 18 : 12) + z.seed * 4) * (z.ux < 0 ? -1 : 1), gx, gy - arc - 3);
     }
 
     // Обвал: grit and pebbles trickle from the roof into the oval, thicker as it gives way
@@ -5518,6 +5552,18 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'coneland') {   // Белка-шишкомёт: the cone thumps down: a puff of dust, a few scales flying; where it
+        // stopped (struck the hero, or after its bounce) it lies a moment, fading
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, sd = Math.floor(f.seed * 1000);
+        l.globalAlpha = 0.5 * (1 - k); l.fillStyle = '#d2c09a';
+        for (const sg of [-1, 1]) { const px = Math.round(cx + sg * R * (0.3 + 0.5 * k)), py = Math.round(cy - 2 * k), w = 3 + Math.round(3 * k); l.fillRect(px - w, py - 1, w * 2, 3); l.fillRect(px - w + 1, py - 2, w * 2 - 2, 4); }
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6 + hash(i, sd) * 0.1) * Math.PI * 2, q = Math.min(1, k * 1.8), dd = 2 + q * (6 + (i % 3) * 3), up = Math.sin(q * Math.PI) * (5 + (i % 2) * 3);
+          l.globalAlpha = Math.min(1, 2.5 * (1 - k)); l.fillStyle = CONE_BITS[i % 3];
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.6 - up), i % 2 ? 2 : 1, 1);
+        }
+        l.globalAlpha = 1;
+        if (f.hop || f.hit) spr('cone', 2, cx, cy - 2, false, false, Math.min(1, 2 * (1 - k)));
       } else if (f.type === 'boulderland') {   // Глыба стража: the boulder bursts on the ground, stones and dust fly out, a dent stays a moment
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, T = BOULDER_TINT[f.by] || BOULDER_TINT.golem, sd = Math.floor(f.seed * 1000);
         if (k < 0.25) { l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, R * 1.1, `rgba(${ringRGB(f.by)},A)`, 0.5 * (1 - k / 0.25)); l.globalCompositeOperation = 'source-over'; }

@@ -3042,6 +3042,47 @@ const META = {
       && bloatT.dodge.blast && bloatT.dodge.lost === 0 && bloatT.dodge.hits === 0
       && bloatT.felled.late >= 0.1 && bloatT.felled.late <= 0.15 && bloatT.felled.lost === 0 && bloatT.felled.cinder && bloatT.felled.felled === 1 && bloatT.felled.fire === 1 && bloatT.felled.self === 0
       && bloatT.elite === '0/null' && bloatT.where === 'ash' && bloatT.spr === '17,25', JSON.stringify(bloatT));
+  // Белка-шишкомёт: keeps off the hero, sits up for 0.55 s, lobs a cone that lands 0.9 s later: a hero standing there
+  // takes 7; a hero who steps aside is missed by the landing and the bounce; one who backs off along the throw is
+  // caught by the bounce (he runs the way it flew); two squirrels never throw within 0.9 s of each other; one spawned close backs away first
+  const sqT = await game(() => {
+    const S = window.__sr;
+    const mk = () => {
+      const g = createGame(8, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.xpNext = 1e9;
+      return g;
+    };
+    const run = (g, n, inp, stop) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, typeof inp === 'function' ? inp(ev) : inp); for (const v of g.events) if (/cone/.test(v)) ev.push(v + '@' + g.t.toFixed(2)); g.events.length = 0; if (stop && stop(ev)) break; } return ev; };
+    const at = (ev, name) => { const v = ev.find(x => x.split('@')[0] === name); return v ? +v.split('@')[1] : null; };
+    const done = ev => ev.some(v => /^(conehit|conerest)@/.test(v));
+    // the hero stands still: sit up, throw, struck
+    let g = mk(), h = g.hero, q = S.spawnEnemy(g, 'squirrel', h.x + 80, h.y), hp0 = h.hp;
+    const ev1 = run(g, 600, { x: 0, y: 0 }, done);
+    const still = { up: at(ev1, 'coneup'), windup: +(at(ev1, 'conethrow') - at(ev1, 'coneup')).toFixed(2), fly: +(at(ev1, 'conehit') - at(ev1, 'conethrow')).toFixed(2),
+      lost: Math.round(hp0 - h.hp), cones: g.cones, hits: g.coneHits, hops: g.coneHops, pose: q.spr, left: g.hazards.filter(z => z.kind === 'cone' && !z.dead).length };
+    // steps aside once it is thrown: missed, the cone bounces on and lies still
+    g = mk(); h = g.hero; S.spawnEnemy(g, 'squirrel', h.x + 80, h.y); hp0 = h.hp;
+    const ev2 = run(g, 600, ev => (ev.some(v => v.startsWith('conethrow@')) ? { x: 0, y: 1 } : { x: 0, y: 0 }), done);
+    const aside = { lost: Math.round(hp0 - h.hp), hits: g.coneHits, hops: g.coneHops, bounce: at(ev2, 'conebounce') !== null, rest: +(at(ev2, 'conerest') - at(ev2, 'conebounce')).toFixed(2) };
+    // backs off along the throw 0.3 s after it: clear of the landing, caught by the bounce
+    g = mk(); h = g.hero; S.spawnEnemy(g, 'squirrel', h.x + 80, h.y); hp0 = h.hp;
+    let dir = null;
+    const ev3 = run(g, 600, ev => { const t = at(ev, 'conethrow'); if (t !== null && !dir) { const z = g.hazards.find(o => o.kind === 'cone'); dir = { x: z.ux, y: z.uy }; } return t !== null && g.t - t > 0.3 ? dir : { x: 0, y: 0 }; }, done);
+    const back = { lost: Math.round(hp0 - h.hp), hits: g.coneHits, hopHits: g.coneHopHits, bounce: at(ev3, 'conebounce') !== null };
+    // two squirrels: their throws at least 0.5 s apart; a squirrel spawned close backs away
+    g = mk(); h = g.hero; const a = S.spawnEnemy(g, 'squirrel', h.x + 80, h.y), c = S.spawnEnemy(g, 'squirrel', h.x - 80, h.y + 10), n = S.spawnEnemy(g, 'squirrel', h.x, h.y - 24);
+    a.coneCd = c.coneCd = 1; n.coneCd = 99;
+    const ev4 = run(g, 150, { x: 0, y: 0 }), ups = ev4.filter(v => v.startsWith('coneup@')).map(v => +v.split('@')[1]);
+    return { still, aside, back, gap: ups.length >= 2 ? +(ups[1] - ups[0]).toFixed(2) : null, away: Math.round(Math.hypot(n.x - h.x, n.y - h.y)),
+      where: beastMaps('squirrel').join(), spr: [S.renderer.spriteSize('squirrel').h, S.renderer.spriteSize('squirrelAim').h, S.renderer.spriteSize('cone').w].join() };
+  });
+  check('Белка-шишкомёт: садится на 0,55 с и бросает шишку, через 0,9 с она падает: стоящему 7; шагнувший вбок цел, шишка отскакивает и замирает; отступивший назад ловит отскок; две белки не бросают разом; близкая отбегает',
+    sqT.still.windup >= 0.53 && sqT.still.windup <= 0.57 && sqT.still.fly >= 0.88 && sqT.still.fly <= 0.92 && sqT.still.lost === 7 && sqT.still.cones === 1 && sqT.still.hits === 1
+      && sqT.still.hops === 0 && sqT.still.pose === null && sqT.still.left === 0
+      && sqT.aside.lost === 0 && sqT.aside.hits === 0 && sqT.aside.hops === 1 && sqT.aside.bounce && sqT.aside.rest >= 0.38 && sqT.aside.rest <= 0.42
+      && sqT.back.lost === 7 && sqT.back.hits === 1 && sqT.back.hopHits === 1 && sqT.back.bounce
+      && sqT.gap >= 0.89 && sqT.away > 40 && sqT.where === 'forest' && sqT.spr === '22,22,9', JSON.stringify(sqT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {

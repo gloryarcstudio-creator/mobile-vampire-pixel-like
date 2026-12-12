@@ -79,6 +79,7 @@ function createGame(seed, opts = {}) {
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
+    cones: 0, coneHops: 0, coneHits: 0, coneHopHits: 0, lastCone: -1e9,   // Белка-шишкомёт: cones thrown, bounced on, struck the hero (of them on the bounce)
     boulders: 0, boulderHits: 0,   // Глыба стража: boulders hurled, the ones that struck the hero
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
     lastDam: -9, damId: 0, dams: 0, damLogs: 0, damBumpT: 0, damFoeT: 0,   // Бобр-запрудник: when one last slapped, dams raised, logs, seconds the hero / foes leant on a log
@@ -546,6 +547,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].dive && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].dive.flock) continue;   // the sky holds so many
     if (ENEMIES[type].watch && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].watch.max) continue;   // so many on the rounds at once
     if (ENEMIES[type].banner && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].banner.max) continue;   // so many banners up at once
+    if (ENEMIES[type].lob && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].lob.max) continue;   // so many squirrels about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -912,7 +914,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord || d.quills;
+  const shot = d.ranged || d.lord || d.quills || d.lob;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
@@ -1125,6 +1127,8 @@ function enemySystem(s, dt) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.muck) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.lob) {
+      [vx, vy] = squirrelAct(s, e, dt, dx, dy, d, spd);
     } else if (def.dam) {
       [vx, vy] = beaverAct(s, e, dt, dx, dy, d, vx, vy);
     } else if (def.rope) {
@@ -2741,7 +2745,7 @@ function rootAct(s, e, dt, dx, dy, d, spd) {
     if ((e.stateT -= dt) > 0) return [0, 0];
     e.state = null; e.rootCd = N.every * (0.85 + s.rng() * 0.3);
     s.hazards.push({ kind: 'roots', by: e.type, x: h.x, y: h.y + CONFIG.bog.foot, vx: 0, vy: 0, r: N.r, dmg: e.dmg * N.hit, t: 0, life: N.warn + 0.7,
-      warn: N.warn, hold: N.hold, sprung: false, by: e.id, seed: s.rng() });
+      warn: N.warn, hold: N.hold, sprung: false, from: e.id, seed: s.rng() });   // `from`: a second `by` here once overwrote the type, so its wounds went down under the foe's id
     s.events.push('rootwarn');
     return [0, 0];
   }
@@ -2972,6 +2976,53 @@ function kikimoraAct(s, e, dt, dx, dy, d, spd) {
     return [0, 0];
   }
   return [vx, vy];
+}
+// Белка-шишкомёт: keeps off the hero like a caster, strafing; ready, on screen, `near`..`range` from him and no other
+// squirrel just threw, she sits up ('situp', the squirrelAim pose) with a pine cone over her head, then lobs it at his
+// feet where he will be if he keeps going (no further than `reach`). The cone flies as a 'cone' hazard (coneLand);
+// a moment on her hind legs ('flick'), and she scampers on
+function squirrelAct(s, e, dt, dx, dy, d, spd) {
+  const L = ENEMIES[e.type].lob, h = s.hero;
+  if (e.coneCd === undefined) e.coneCd = L.first;
+  if (e.spr && e.state !== 'situp') e.spr = null;   // knocked out of her pose by something else: down on all fours
+  if (e.state === 'situp') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    const go = h.moving ? CONFIG.hero.speed * s.stats.speed * L.fly * L.lead : 0;
+    let mx = h.x + h.dirX * go - e.x, my = h.y + CONFIG.bog.foot + h.dirY * go - e.y;   // at his feet
+    const ml = Math.hypot(mx, my) || 1;
+    if (ml > L.reach) { mx *= L.reach / ml; my *= L.reach / ml; }
+    const ll = Math.hypot(mx, my) || 1;
+    s.hazards.push({ kind: 'cone', x: e.x + mx, y: e.y + my, x0: e.x + (mx < 0 ? -2 : 2), y0: e.y + 4, h0: 9, ux: mx / ll, uy: my / ll, vx: 0, vy: 0,
+      r: L.r, dmg: e.shotDmg, t: 0, life: L.fly, hop: 0, by: e.type, seed: (e.id * 0.618 + s.cones * 0.371) % 1 });
+    e.spr = null; e.state = 'flick'; e.stateT = L.rest; e.cdx = mx < 0 ? -1 : 1; e.cdy = 0;
+    s.cones++; s.events.push('conethrow');
+    return [0, 0];
+  }
+  if (e.state === 'flick') { if ((e.stateT -= dt) <= 0) { e.state = null; e.coneCd = L.every * (0.85 + (e.id % 4) * 0.1); } return [0, 0]; }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < L.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < L.keep * 1.15) { const sd = e.id % 2 ? 0.55 : -0.55; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.coneCd -= dt) <= 0 && d < L.range && d > L.near && seen && !(s.t - s.lastCone < L.gap)) {
+    e.state = 'situp'; e.spr = 'squirrelAim'; e.stateT = L.windup; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastCone = s.t;
+    s.events.push('coneup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// the cone comes down: a hero within its ring (not dashing, not just hurt) is struck and it stops there; else on the
+// first landing it bounces on `hop` along its flight and comes down once more, `bounce` s later, in a smaller ring
+function coneLand(s, z) {
+  const h = s.hero, L = ENEMIES[z.by].lob;
+  let hit = false;
+  if (h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - z.x, h.y + CONFIG.bog.foot - z.y) < z.r + h.r) {
+    hit = true;
+    if (hurtHero(s, z.dmg, z.by, z.x0, z.y0) !== false) { s.coneHits++; if (z.hop) s.coneHopHits++; s.events.push('conehit'); }
+  }
+  addFx(s, { type: 'coneland', x: z.x, y: z.y, r: z.r, hop: z.hop, hit, seed: z.seed, t: 0, life: z.hop || hit ? 0.55 : 0.4 });
+  if (hit || z.hop) { z.dead = true; if (!hit) s.events.push('conerest'); return; }
+  z.x0 = z.x; z.y0 = z.y; z.h0 = 0; z.x += z.ux * L.hop; z.y += z.uy * L.hop; z.t = 0; z.life = L.bounce; z.r = L.r2; z.hop = 1;
+  s.coneHops++; s.events.push('conebounce');
 }
 // Бобр-запрудник: walks in like any walker; ready, on screen, `near`..`range` from the hero and no dam begun just now, he
 // stops and slaps his tail ('slap'): the dam-to-be (e.dam: middle, the way across, the logs' spots) shows on the ground.
@@ -3552,6 +3603,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'blast') { if (z.t >= z.life) { z.dead = true; blastAt(s, z); } continue; }   // Жаробрюх bursting
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
     if (z.kind === 'boulder') { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
+    if (z.kind === 'cone') { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.t >= z.life) { z.dead = true; continue; }
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
@@ -4726,7 +4778,7 @@ function runeLures(s) {
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -6339,6 +6391,7 @@ function loadRun(json) {
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
   s.boulders = s.boulders || 0; s.boulderHits = s.boulderHits || 0;
+  s.cones = s.cones || 0; s.coneHops = s.coneHops || 0; s.coneHits = s.coneHits || 0; s.coneHopHits = s.coneHopHits || 0; if (s.lastCone === undefined) s.lastCone = -1e9;
   s.lastDam = s.lastDam ?? -9; s.damId = s.damId || 0; s.dams = s.dams || 0; s.damLogs = s.damLogs || 0; s.damBumpT = s.damBumpT || 0; s.damFoeT = s.damFoeT || 0;
   s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.lastWhirl = s.lastWhirl ?? -1e9; s.whirls = s.whirls || 0; s.whirlHits = s.whirlHits || 0; s.whirlFoes = s.whirlFoes || 0; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.discThrows = s.discThrows || 0; s.discGlances = s.discGlances || 0; s.discPearls = s.discPearls || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
