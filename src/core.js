@@ -4318,7 +4318,7 @@ const POISON = { every: 0.5, near: 10 };
 function sporesAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
   if ((w.cd -= dt) > 0) return;
-  const R = ws.range * st.area, ring = ws.arc >= Math.PI, first = nearestTo(s, h.x, h.y, R);
+  const R = ws.range * st.area * (1 + (st.sporeReach || 0)), ring = ws.arc >= Math.PI, first = nearestTo(s, h.x, h.y, R), stacks = ws.stacks + (st.sporeStacks || 0);   // Грибник: further, deeper
   if (!first) { w.cd = 0.15; return; }
   w.cd = ws.cd * st.cd;
   const aims = [Math.atan2(first.y - h.y, first.x - h.x)], apart = (p, q) => Math.abs(((p - q + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
@@ -4344,7 +4344,7 @@ function sporesAct(s, w, ws, dt) {
       hit.add(e.id);
       if (!e.prop) {
         if (!(e.psnT > 0)) e.psn = 0;   // the old poison wore off: the layers start again
-        if (e.psn < ws.stacks) { e.psn++; s.sporeLayers++; if (e.psn === ws.stacks) s.sporeFull++; }
+        if (e.psn < stacks) { e.psn++; s.sporeLayers++; if (e.psn === stacks) s.sporeFull++; }
         e.psnT = ws.dur; e.psnTox = ws.tox; e.psnSrc = w.id; e.psnFrail = ws.frail || 0;
       }
       damageEnemy(s, e, ws.dmg, dx / d, dy / d, 20);

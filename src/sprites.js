@@ -916,6 +916,59 @@ function mkBeekeeper(f) {
   return PF.outline(p);
 }
 
+// Грибник: an old mushroom forager in a short chanterelle-orange hooded cape (a little red-capped mushroom grows on the
+// hood) over a moss-green smock, a long grey beard down his chest, a crooked staff in the far hand; the near hand holds
+// out a big puffball, and a yellow-green puff of spores rises from it at each step
+const CHANT = ['#3a1c08', '#6e3614', '#a85a20', '#d8863a', '#f4b468'];
+const GREYB = ['#4a4850', '#86848e', '#c0bec8', '#ecebf2'];
+const PUFFB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'];
+const SPORE = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
+function mkForager(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the crooked staff in the far hand, its top hooked over, planted by his far foot
+  const st = 5.6 - flow * 0.3;
+  PF.line(p, st + 0.8, 7 + b, st - 0.2, 24.4, R.wood[2]);
+  PF.px(p, st + 0.8, 6 + b, R.wood[2]); PF.px(p, st + 1.8, 5.4 + b, R.wood[3]); PF.px(p, st + 2.6, 6 + b, R.wood[2]);   // the crook
+  PF.px(p, st + 0.6, 10 + b, R.wood[3]); PF.px(p, st + 0.2, 17 + b, R.wood[1]);   // knots
+  // the far arm reaching to the staff
+  PF.capsule(p, 8.6, 12 + b, st + 1.4, 12.8 + b, 1.2, 1.1, CHANT.slice(1, 4));
+  PF.ellipse(p, st + 1, 12.8 + b, 1.1, 1.1, R.skin);
+  // legs in dark breeches, worn boots
+  PF.capsule(p, 9.6, 19.4 + b, 9.6 - sw, 23.3, 1.2, 1.1, R.peat);
+  PF.capsule(p, 11.8, 19.4 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.peat);
+  PF.ellipse(p, 9.8 - sw, 24.4, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.2 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the moss-green smock to the knee, a rope belt
+  PF.poly(p, [[8.2, 11 + b], [13.8, 11 + b], [14.6, 16 + b], [15.2 + flow * 0.4, 20.4 + b], [7 - flow * 0.4, 20.4 + b], [7.6, 16 + b]], R.moss, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.4 - flow * 0.4, 20.2 + b, 14.8 + flow * 0.4, 20.2 + b, R.moss[0]);
+  PF.line(p, 7.8, 15.6 + b, 14.4, 15.6 + b, PUFFB[2]); PF.px(p, 9, 16.6 + b, PUFFB[2]); PF.px(p, 9, 17.4 + b, PUFFB[1]);
+  // the orange cape over his shoulders, ragged at its hem
+  PF.poly(p, [[7.6, 9.6 + b], [14.6, 9.6 + b], [15.4, 13.4 + b], [13.6, 14.2 + b], [11.4, 13.6 + b], [9.4, 14.4 + b], [7, 13.6 + b]], CHANT, { bias: 0.45 });
+  // head: an old face, a big nose, the long grey beard falling to his belt
+  PF.ellipse(p, 12.4, 7.6 + b, 2.6, 2.8, R.skin, { bias: 0.5, rim: false });
+  PF.px(p, 15, 7.8 + b, R.skin[3]); PF.px(p, 15, 8.6 + b, R.skin[2]);
+  PF.poly(p, [[10.6, 9 + b], [15.2, 9 + b], [14.8, 12 + b], [13.6, 15.2 + b], [12.6, 15.6 + b], [11.2, 12.4 + b]], GREYB, { bias: 0.6, rim: false });
+  PF.line(p, 12.4, 10.4 + b, 12.8, 14.4 + b, GREYB[1]); PF.px(p, 14.2, 10.6 + b, GREYB[1]);
+  PF.px(p, 13.6, 6.4 + b, GREYB[3]); PF.px(p, 14.4, 6.4 + b, GREYB[2]);   // a bushy brow
+  PF.px(p, 13.8, 7.4 + b, ink);   // the eye
+  // the hood up, and the small red-capped mushroom growing on its crown
+  PF.poly(p, [[7.4, 9.8 + b], [7.8, 5 + b], [10, 2.4 + b], [13.4, 2.4 + b], [15.2, 4.6 + b], [14.4, 5.4 + b], [11.2, 5.6 + b], [10.2, 9.8 + b]], CHANT, { bias: 0.36 });
+  PF.line(p, 11.4, 5.6 + b, 14.4, 5.4 + b, CHANT[1]); PF.line(p, 11, 5.8 + b, 10.4, 9.4 + b, CHANT[0]);   // the hood's deep edge frames his face
+  PF.line(p, 11, 1.6 + b, 11, 2.6 + b, PUFFB[3]);
+  PF.ellipse(p, 11, 1 + b, 1.8, 0.9, R.red, { bias: 0.5, rim: false }); PF.px(p, 10.4, 0.6 + b, '#ffffff'); PF.px(p, 11.8, 1 + b, '#ffffff');
+  // the near arm out in front, holding up a big puffball
+  const ax = walk ? -sw * 0.3 : 0, hx = 16.2 + ax, hy = 14.6 + b;
+  PF.capsule(p, 13.4, 11.6 + b, hx - 0.6, hy + 0.4, 1.3, 1.1, CHANT.slice(1, 4));
+  PF.ellipse(p, hx + 0.6, hy - 1.8, 2.4, 2.1, PUFFB, { bias: 0.45 });
+  PF.px(p, hx - 0.2, hy - 1.4, PUFFB[1]); PF.px(p, hx + 1.4, hy - 1, PUFFB[1]); PF.px(p, hx + 0.6, hy - 3.8, PUFFB[0]);   // its freckles and the hole on top
+  PF.ellipse(p, hx - 0.4, hy, 1.1, 1.1, R.skin);
+  // the spores: a yellow-green puff rising off the hole and drifting back (a new puff each step)
+  const q = walk ? f / 4 : (f - 4) / 2;
+  PF.ellipse(p, hx + 1 - q * 1.4, hy - 6 - q * 2.4, 1.2 + q * 0.6, 1 + q * 0.4, SPORE.slice(1), { rim: false, bias: 0.5 });
+  PF.px(p, hx + 0.6 - q, hy - 4.6 - q, SPORE[2]); PF.px(p, hx + 2.2 - q * 2, hy - 7.6 - q * 2.6, SPORE[3]);
+  return PF.outline(p);
+}
 
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
@@ -4667,6 +4720,7 @@ const SPRITES = {
   herald: { n: 6, make: mkHerald },
   jester: { n: 6, make: mkJester },
   beekeeper: { n: 6, make: mkBeekeeper },
+  forager: { n: 6, make: mkForager },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -5014,7 +5068,8 @@ const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
-  beekeeper: [...R.leather, ...R.wood, ...R.peat, ...VEIL, ...COPPER, ...SMOKE, '#e08a7a', '#4a4650'] };
+  beekeeper: [...R.leather, ...R.wood, ...R.peat, ...VEIL, ...COPPER, ...SMOKE, '#e08a7a', '#4a4650'],
+  forager: [...R.leather, ...R.wood, ...R.peat, ...R.red, ...GREYB, ...PUFFB, ...SPORE] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };

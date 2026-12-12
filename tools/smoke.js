@@ -2378,6 +2378,30 @@ const META = {
     beeHeroT.start === 'bees/85' && beeHeroT.b.bees === beeHeroT.w.bees + 1 && beeHeroT.b.hop === beeHeroT.w.hop + 1
       && beeHeroT.b.stings > beeHeroT.w.stings && beeHeroT.b.hops > beeHeroT.w.hops
       && beeHeroT.frames > 15 && beeHeroT.alt > 15 && beeHeroT.card === 3, JSON.stringify(beeHeroT));
+  // Грибник: starts with Гриб-пылевик and 15 less health; his clouds reach 20% further (a foe at 100 is poisoned, out of
+  // the wanderer's reach at 90) and the poison on a foe builds two layers deeper (5, not 3) with the same weapon level (own states)
+  const foragerT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.stats.crit = -1;
+      if (hero !== 'forager') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'spores', level: 1 }); }
+      const pin = (x, y) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6; return e; };
+      const foes = [0, 1, 2].map(i => pin(h.x + 30, h.y - 10 + i * 10)), far = pin(h.x + 100, h.y);
+      let r = 0, deep = 0;
+      for (let i = 0; i < 60 * 8; i++) {
+        g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        for (const f of g.fx) if (f.type === 'spores') r = Math.max(r, f.r);
+        deep = Math.max(deep, ...foes.map(e => e.psn || 0));
+      }
+      return { r: Math.round(r), deep, far: far.psn || 0, area: g.stats.area };
+    };
+    const g0 = createGame(4, { hero: 'forager' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, f: run('forager'), w: run('wanderer'),
+      frames: S.renderer.sprite('forager', 5).width, alt: S.renderer.sprite('foragerAlt', 0).width, card: S.HEROES.forager.perks.length };
+  });
+  check('Грибник: с Грибом-пылевиком, облако спор на 20% дальше, яд копится на 2 слоя глубже; у Странника гриб как был',
+    foragerT.start === 'spores/85' && foragerT.f.r === 108 && foragerT.w.r === 90 && foragerT.f.deep === 5 && foragerT.w.deep === 3
+      && foragerT.f.far > 0 && foragerT.w.far === 0 && foragerT.frames > 15 && foragerT.alt > 15 && foragerT.card === 3, JSON.stringify(foragerT));
   // Чаша мудреца: with the cup at the fifth level about 40% of the crystals count twice (600 crystals of 1 in a row: the
   // xp is 600 plus one for each double, 204–276 doubles), and the gold twin with its chime comes at most once in 0.12 s;
   // without the cup every crystal counts once (own states)
