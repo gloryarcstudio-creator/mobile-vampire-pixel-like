@@ -831,6 +831,7 @@ const CONFIG = {
   //   viscous  — time runs thick round it: the hero's shots crawl through the circle
   //   twins    — walks between hollow doubles of itself that soak up the hero's blows
   //   glutton  — swallows the foes round it, grows on them, and spills crystals for them all when it falls
+  //   charm    — a charm stone rises behind the hero: while it stands, blows on the elite mostly glance off
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -865,6 +866,11 @@ const CONFIG = {
              // its bite; the swallowed flies into it over `fly` s. No kill, no crystal for the swallowed: when the glutton
              // falls it spills crystals worth `spill` × all their experience in a ring round it
              glutton:  { name: 'Ненасытная элита', first: 2, every: 2.5, reach: 8, max: 8, hp: 0.15, grow: 0.07, dmg: 0.05, fly: 0.3, spill: 2 },
+             // as it comes a charm stone rises `dist` from the hero, behind him as the elite sees it (± `spread` rad), tied to it
+             // by a thread of light: while the stone stands, every blow on the elite does `cut` of its harm. The hero's touch
+             // breaks the stone at once; a weapon's blow chips it (`hits` blows, at least `rest` s apart). If the elite falls
+             // first, the stone crumbles
+             charm:    { name: 'Заговорённая элита', cut: 0.2, dist: [60, 90], spread: 1.1, hits: 4, rest: 0.25, r: 7 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -2217,6 +2223,7 @@ const TIPS = {
   watch:  { run: true, text: 'Сторожевой костёр! Мертвецы идут его затоптать. Продержи его 20 секунд: он вспыхнет, обожжёт всех вокруг и оставит сундук. У огня и ты согреешься' },
   wisps:  { run: true, text: 'Болотный огонёк! Догони его: он даст золото и перелетит дальше. Шестой подожжёт весь путь, по которому ты шёл, и врагов на нём' },
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
+  charm:   { run: true, text: 'Удары скользят по элите с зелёной руной? Позади тебя встал камень-оберег, к ней от него тянется светлая нить. Коснись камня, и заговор спадёт. Оружие тоже разобьёт его, но за четыре удара' },
   thunder: { run: true, text: 'Сухая гроза: молния подожжёт траву там, где темнеет пятно. Огонь бежит во все стороны. Не стой в пламени: уходи на чёрную золу, она уже не горит. Враги в огне горят тоже' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
   sail:   { run: true, text: 'Песчаная ладья! Встань на неё: 12 секунд она мчит тебя по дюнам и таранит врагов. Рули джойстиком, остановить её нельзя' },
@@ -7538,6 +7545,24 @@ function mkCache() {
   for (const [x, y] of [[1.5, 8.5], [15, 9], [3, 4.8], [14.6, 5.8]]) PF.px(p, x, y, CACHE_SOIL[2]);   // clods
   return PF.outline(p);
 }
+// Заговорённая элита: the charm stone, a squat standing stone with a jade rune cut in its face (a stem with two pairs of
+// boughs over a ring at the root); frame f = blows it has taken: cracks spread over it, a chip goes off its head, the rune dims
+const CHARM_JADE = ['#0f3a30', '#1f7a5e', '#3fc49a', '#7ff0c8', '#dcfff2'];
+function mkCharmStone(f) {
+  const p = PF.create(13, 20);
+  PF.poly(p, [[2, 19.6], [1.4, 10], [2.6, 4], [5.6, 0.8], [8.8, 1.2], [11, 6], [11.4, 13], [10.8, 19.6]], R.stone.slice(0, 4), { bias: 0.48, sideShade: 0.55 });
+  for (const [x, y, c] of [[1, 19, 1], [2, 18, 2], [3, 19, 1], [10, 19, 2], [11, 18, 1], [11, 17, 2]]) PF.px(p, x, y, R.moss[c]);   // moss at the root
+  const g = f >= 3 ? CHARM_JADE[2] : CHARM_JADE[3], hi = f >= 2 ? CHARM_JADE[3] : CHARM_JADE[4], cut = CHARM_JADE[0];
+  for (const [x0, y0, x1, y1] of [[6, 4, 6, 14], [6, 7, 4, 5], [6, 7, 8, 5], [6, 11, 4, 9], [6, 11, 8, 9]]) { PF.line(p, x0 + 1, y0 + 1, x1 + 1, y1 + 1, cut); }   // the cut's shadow
+  for (const [x0, y0, x1, y1] of [[6, 4, 6, 14], [6, 7, 4, 5], [6, 7, 8, 5], [6, 11, 4, 9], [6, 11, 8, 9]]) PF.line(p, x0, y0, x1, y1, g);
+  for (const [x, y] of [[5, 15], [7, 15], [6, 16], [5, 16.9], [7, 16.9]]) PF.px(p, x, y, g);   // the ring at the root
+  PF.px(p, 6, 4, hi); PF.px(p, 6, 8, hi); PF.px(p, 6, 12, hi);
+  const crack = R.stone[0];
+  if (f >= 1) { PF.line(p, 9, 2, 8, 5, crack); PF.px(p, 9, 6, crack); }
+  if (f >= 2) { PF.line(p, 2, 11, 4, 13, crack); PF.line(p, 10, 9, 9, 12, crack); }
+  if (f >= 3) { PF.line(p, 4, 13, 3, 17, crack); PF.line(p, 9, 12, 7, 13, crack); for (const [x, y] of [[8, 1], [9, 1], [9, 2], [10, 3], [10, 4]]) p.px[y * p.w + x] = null; }   // a chip off its head
+  return PF.outline(p);
+}
 // Рябиновый оберег: a sprig of rowan tied with a red thread loop: two leaves of little leaflets and a bunch of five glossy berries
 function mkWard() {
   const p = PF.create(15, 15);
@@ -7760,6 +7785,7 @@ const SPRITES = {
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
   cache:    { n: 1, make: () => mkCache() },
+  charmStone: { n: 4, make: f => mkCharmStone(f) },
   mirage:   { n: 2, make: mkMirage },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
   flailBallW: { n: 4, make: f => mkFlailBall(f, true) },
@@ -8069,6 +8095,7 @@ function createGame(seed, opts = {}) {
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
+    charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
@@ -8391,6 +8418,7 @@ function stepGame(s, dt, input) {
   if (s.kitLeft > 0) kitSystem(s);
   spawnSystem(s, dt);
   propSystem(s, dt);
+  if (s.charms.length) charmSystem(s, dt);
   altarSystem(s, dt);
   omenSystem(s, dt);
   traderSystem(s, dt);
@@ -8629,8 +8657,52 @@ function makeElite(s, e, force) {
   if (id === 'shade') { e.shadeCd = T.first; e.blink = null; }
   if (id === 'bind') { e.links = []; e.bindCd = T.first; e.bindHit = -1; e.bound = 0; }
   if (id === 'glutton') { e.gulpCd = T.first; e.meals = 0; e.mealXp = 0; e.grow = 1; e.hp0 = e.maxHp; e.r0 = e.r; e.dmg0 = e.dmg; e.gulpAt = -1e9; }
+  if (id === 'charm') charmRise(s, e);
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
+}
+
+// Заговорённая элита: its charm stone rises behind the hero (as the elite sees him), and while it stands the elite's
+// wounds mostly glance off (damageEnemy). The stone shares the grid with the lanterns: a weapon's blow chips it, the
+// hero's touch breaks it at once; with its elite gone it crumbles
+function charmRise(s, e) {
+  const T = CONFIG.elite.traits.charm, h = s.hero, away = Math.atan2(h.y - e.y, h.x - e.x);
+  let x = h.x, y = h.y;
+  for (let k = 0; k < 5; k++) {   // never in a mire pool (no rng spent past the first try on dry maps)
+    const a = away + (s.rng() - 0.5) * T.spread, d = T.dist[0] + (T.dist[1] - T.dist[0]) * s.rng();
+    x = h.x + Math.cos(a) * d; y = h.y + Math.sin(a) * d;
+    if (k < 4 && (bogAt(s, x, y) || bogAt(s, x + T.r, y) || bogAt(s, x - T.r, y))) continue;
+    break;
+  }
+  const c = { id: s.nextId++, prop: true, charmOf: e.id, x, y, r: T.r, hits: T.hits, restAt: -1e9, t: 0, dead: false };
+  s.charms.push(c); e.charm = c.id; s.charmsUp++;
+  addFx(s, { type: 'charmrise', x: c.x, y: c.y, t: 0, life: 0.6 });
+  s.events.push('charmup');
+}
+function charmFall(s, c, e, how) {   // the stone is broken (`touch`, `chip`) or crumbles with its elite gone (`fade`)
+  c.dead = true;
+  if (e) { e.charm = 0; addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.4, c: '#7ff0c8', t: 0, life: 0.45 }); }
+  if (how === 'touch') s.charmsTouched++; else if (how === 'chip') s.charmsChipped++; else s.charmsFaded++;
+  addFx(s, { type: how === 'fade' ? 'charmfade' : 'charmbreak', x: c.x, y: c.y, ex: e ? e.x : c.x, ey: e ? e.y : c.y, t: 0, life: 0.7 });
+  s.events.push(how === 'fade' ? 'charmfade' : 'charmbreak');
+}
+function charmChip(s, c) {   // a weapon's blow chips the stone, one blow every `rest` s; the last breaks it
+  const T = CONFIG.elite.traits.charm;
+  if (c.dead || s.t - c.restAt < T.rest) return;
+  c.restAt = s.t;
+  if (--c.hits > 0) { addFx(s, { type: 'charmchip', x: c.x, y: c.y, t: 0, life: 0.35 }); s.events.push('charmchip'); return; }
+  charmFall(s, c, s.enemies.find(o => o.id === c.charmOf && !o.dead) || null, 'chip');
+}
+function charmSystem(s, dt) {
+  const h = s.hero;
+  for (const c of s.charms) {
+    if (c.dead) continue;
+    c.t += dt;
+    const e = s.enemies.find(o => o.id === c.charmOf);
+    if (!e || e.dead) charmFall(s, c, null, 'fade');
+    else if (!h.fly && Math.hypot(c.x - h.x, c.y - (h.y + CONFIG.bog.foot)) < c.r + h.r) charmFall(s, c, e, 'touch');   // the hero's feet at its root
+  }
+  if (s.charms.some(c => c.dead)) s.charms = s.charms.filter(c => !c.dead);
 }
 
 function eliteTrait(s, e, dt) {
@@ -8905,8 +8977,8 @@ function buildGrid(s) {
     if (!a) { a = []; g.set(k, a); }
     a.push(e);
   }
-  // lanterns share the grid, so every weapon that hits enemies can break them too
-  for (const p of s.props) {
+  // lanterns share the grid, so every weapon that hits enemies can break them too (and chip a charm stone)
+  for (const p of s.charms.length ? s.props.concat(s.charms) : s.props) {
     if (p.dead) continue;
     const k = gkey(Math.floor(p.x / GRID_CELL), Math.floor(p.y / GRID_CELL));
     let a = g.get(k);
@@ -10808,7 +10880,7 @@ function rollSnowball(s, z) {
   if (Math.floor(z.t / 0.14) !== Math.floor((z.t - 1 / 60) / 0.14)) addFx(s, { type: 'puff', x: z.x - z.vx * 0.12, y: z.y + z.r * 0.8, r: 1.5 + z.r * 0.15, t: 0, life: 0.35 });   // snow kicked up behind
   const vl = Math.hypot(z.vx, z.vy) || 1;
   forEnemiesNear(s, z.x, z.y, z.r, o => {
-    if (o.prop) { breakProp(s, o); return; }
+    if (o.prop) { if (o.charmOf) charmChip(s, o); else breakProp(s, o); return; }
     if (o.id === z.from || z.hit.includes(o.id)) return;
     z.hit.push(o.id);
     if (o.sleep) wakeMimic(s, o);
@@ -11529,7 +11601,7 @@ function clearHazards(s, x, y, r) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
-  if (e.prop) { breakProp(s, e); return; }
+  if (e.prop) { if (e.charmOf) charmChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone chips
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
@@ -11541,6 +11613,12 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
+  const charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
+  if (charmed) {
+    const kept = dmg - Math.max(1, Math.round(dmg * CONFIG.elite.traits.charm.cut));
+    dmg -= kept; s.charmCut += kept;
+    if (!(s.t - (e.glanceAt ?? -1) < 0.15)) { e.glanceAt = s.t; s.charmGlances++; addFx(s, { type: 'charmglance', x: e.x, y: e.y, r: e.r, t: 0, life: 0.3 }); s.events.push('charmglance'); }
+  }
   if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp + (e.ward || 0)));
   const full = dmg;
   const bnd = e.trait === 'bind' && e.links.length > 0;
@@ -11563,8 +11641,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
   const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
-  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
-  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, bound: bnd, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
+  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
+  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   if (e.hp <= 0) killEnemy(s, e);
   else if (ENEMIES[e.type].quills && !e.state && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up
@@ -14211,6 +14289,7 @@ function loadRun(json) {
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
+  s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
   s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.lagShots = s.lagShots || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
@@ -15594,6 +15673,38 @@ function createRenderer(canvas) {
   // Связующая элита: a glowing chain from its middle to each foe it holds, thrown out link by link over a fifth of a
   // second; it sags when the foe is near and pulls taut (flickering red) as the foe strays toward `snap`. A blow on
   // the elite sends a bright bead down every chain to the foe that takes its share; a gold shackle rings that foe's feet
+  // Заговорённая элита: a thread of jade light from the charm stone's head to its elite, wavering, with motes running
+  // down it to the elite (the charm flowing in); it flickers when the stone is chipped. Over the night and the crowd
+  function drawCharms(s, X, Y) {
+    for (const c of s.charms) {
+      if (c.dead) continue;
+      const e = s.enemies.find(o => o.id === c.charmOf && !o.dead);
+      if (!e) continue;
+      const ax = X(c.x), ay = Y(c.y) - 14, bx = X(e.x), by = Y(e.y), len = Math.hypot(bx - ax, by - ay);
+      if (len < 6) continue;
+      if (Math.max(ax, bx) < -20 || Math.min(ax, bx) > W + 20 || Math.max(ay, by) < -20 || Math.min(ay, by) > H + 20) continue;
+      const nx = -(by - ay) / len, ny = (bx - ax) / len, grow = Math.min(1, c.t / 0.35);
+      const hit = Math.max(0, 1 - (s.t - c.restAt) / 0.25), dim = hit > 0 && Math.floor(s.t * 30) % 2 ? 0.5 : 1;
+      const n = Math.max(2, Math.round(len / 1.5)), upto = Math.round(n * grow);
+      const P = i => { const u = i / n, w = Math.sin(u * Math.PI) * (1.6 + Math.sin(s.t * 3 + c.id) * 0.8) * Math.sin(u * 9 - s.t * 7); return [ax + (bx - ax) * u + nx * w, ay + (by - ay) * u + ny * w]; };
+      l.globalCompositeOperation = 'lighter';
+      for (let i = 0; i <= upto; i += 4) { const [x, y] = P(i); glow(x, y, 6, 'rgba(90,230,190,A)', 0.16 * dim); }
+      l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = dim;
+      l.fillStyle = 'rgba(8,34,26,0.6)';   // a dark underline, so it shows on snow and sand
+      for (let i = 0; i <= upto; i++) { const [x, y] = P(i); l.fillRect(Math.round(x), Math.round(y) + 1, 1, 1); }
+      for (let i = 0; i <= upto; i++) {
+        const [x, y] = P(i), run = (i + Math.floor(s.t * 24)) % 14;
+        l.fillStyle = run < 2 ? '#dcfff2' : '#7ff0c8'; l.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+      l.globalAlpha = 1;
+      if (grow >= 1) for (let j = 0; j < 3; j++) {   // motes running down to the elite
+        const q = (s.t * 0.9 + j / 3 + c.id * 0.13) % 1, [x, y] = P(Math.round(q * n));
+        l.fillStyle = '#dcfff2'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+        l.fillStyle = '#7ff0c8'; l.fillRect(Math.round(x - (bx - ax) / len * 3), Math.round(y - (by - ay) / len * 3), 1, 1);
+      }
+    }
+  }
   const CHAIN_DARK = '#3a2206', CHAIN_LO = '#c47a1e', CHAIN_HI = '#ffe08a';
   function drawBinds(s, X, Y) {
     const T = CONFIG.elite.traits.bind;
@@ -16539,7 +16650,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -16552,6 +16663,7 @@ function createRenderer(canvas) {
     viscous:  ['#ffe29a', ['11111', '.111.', '..1..', '.1.1.', '11111']],   // an hourglass
     twins:    ['#dcb0ff', ['.1.1.', '11111', '.1.1.', '.1.1.', '1.1.1']],   // two of a kind, hand in hand
     glutton:  ['#d6f04a', ['11111', '1.1.1', '.....', '1.1.1', '11111']],   // open jaws, teeth top and bottom
+    charm:    ['#7ff0c8', ['.111.', '11.11', '1.1.1', '11.11', '.111.']],   // a rune in a ring, as cut on its stone
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -17773,6 +17885,7 @@ function createRenderer(canvas) {
     let seenHero = null;
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
+    for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
@@ -18003,6 +18116,25 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.heel) { drawHeel(s, a.heel, X, Y); continue; }
+      if (a.charmS) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
+        const c = a.charmS, sx = X(c.x), sy = Y(c.y);
+        if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 20) continue;
+        const T = CONFIG.elite.traits.charm, f = Math.min(3, T.hits - c.hits), rise = Math.min(1, c.t / 0.35), sh = s.t - c.restAt < 0.18 ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0;
+        pxEllipse(l, sx, sy + 2, 9, 3, 'rgba(12,8,30,0.4)');
+        const R = Math.round((c.r + s.hero.r) * PPU * 0.8);   // where to step: a jade ring of runes on the ground round its root
+        l.strokeStyle = 'rgba(8,34,26,0.45)'; l.lineWidth = 1; l.beginPath(); l.ellipse(sx, sy + 3, R, R * 0.4, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = `rgba(127,240,200,${(0.85 * rise).toFixed(2)})`; l.lineWidth = 1; l.setLineDash([3, 2]); l.lineDashOffset = s.t * 8;
+        l.beginPath(); l.ellipse(sx, sy + 2, R, R * 0.4, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 6, 16, 'rgba(90,230,190,A)', (0.16 + Math.sin(s.t * 4 + c.id) * 0.05) * rise);
+        l.globalCompositeOperation = 'source-over';
+        if (rise < 1) { l.save(); l.beginPath(); l.rect(sx - 12, sy - 40, 24, 43); l.clip(); }
+        spr('charmStone', f, sx + sh, sy + 2 - 10 + Math.round((1 - rise) * 20));
+        if (rise < 1) l.restore();
+        const q = (s.t * 0.7 + c.id * 0.31) % 1;   // a fleck of light rising off the rune
+        l.globalAlpha = 1 - q; l.fillStyle = '#dcfff2'; l.fillRect(Math.round(sx + Math.sin(q * 7 + c.id) * 2), Math.round(sy - 10 - q * 14), 1, 1); l.globalAlpha = 1;
+        continue;
+      }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
@@ -18237,6 +18369,18 @@ function createRenderer(canvas) {
           for (let i = 0; i < 3; i++) {
             const q = (s.t * 1.3 + i / 3 + a.phase) % 1;
             l.fillRect(Math.round(sx - dw / 3 + ((i * 7 + Math.floor(a.phase * 5)) % Math.max(1, Math.round(dw * 0.66)))), Math.round(top + dh * 0.7 - q * (dh * 0.9)), 1, q < 0.5 ? 2 : 1);
+          }
+        }
+        if (tr === 'charm' && a.charm > 0 && !ice) {   // Заговорённая элита: a ring of jade runes turning at its feet, a faint shell over it
+          const fy = top + dh - 1, rx = Math.round(dw * 0.55) + 3, ry = Math.max(3, Math.round(rx * 0.32)), cy = top + dh / 2;
+          l.globalCompositeOperation = 'lighter'; glow(sx, cy, Math.max(dw, dh) / 2 + 6, 'rgba(90,230,190,A)', 0.1 + Math.sin(s.t * 5 + a.phase) * 0.04); l.globalCompositeOperation = 'source-over';
+          l.strokeStyle = 'rgba(10,40,32,0.55)'; l.lineWidth = 2; l.beginPath(); l.ellipse(sx, fy + 1, rx, ry, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = 'rgba(127,240,200,0.75)'; l.lineWidth = 1; l.setLineDash([3, 2]); l.lineDashOffset = -s.t * 10;
+          l.beginPath(); l.ellipse(sx, fy, rx, ry, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+          for (let i = 0; i < 3; i++) {   // three rune marks riding the ring
+            const an = s.t * 1.4 + i * Math.PI * 2 / 3 + a.phase, x = Math.round(sx + Math.cos(an) * rx), y = Math.round(fy + Math.sin(an) * ry);
+            l.fillStyle = '#0f3a30'; l.fillRect(x - 1, y - 2, 3, 4);
+            l.fillStyle = Math.sin(an) > 0 ? '#dcfff2' : '#7ff0c8'; l.fillRect(x, y - 2, 1, 4); l.fillRect(x - 1, y - 1 + (i % 2) * 2, 1, 1); l.fillRect(x + 1, y - 1 + ((i + 1) % 2) * 2, 1, 1);
           }
         }
         // crown marker, and the gift's sign beside it
@@ -18561,7 +18705,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -18977,6 +19121,7 @@ function createRenderer(canvas) {
         }
         if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
+        for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
           const m = s.enemies.find(o => o.id === k.id && !o.dead); if (m) light(X((e.x + m.x) / 2), Y((e.y + m.y) / 2) + 6, 18, 0.45);
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
@@ -19038,6 +19183,7 @@ function createRenderer(canvas) {
 
     // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
+    drawCharms(s, X, Y);
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
 
@@ -19314,6 +19460,49 @@ function createRenderer(canvas) {
         }
         l.globalAlpha = 0.8 * (1 - k); l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
         l.beginPath(); l.ellipse(cx, cy, 8 + k * 22, (8 + k * 22) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'charmrise') {   // Заговорённая элита: the stone breaks the ground: a jade flash, clods thrown aside
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 8, 22, 'rgba(90,230,190,A)', 0.5 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 8; i++) {
+          const an = i / 8 * Math.PI * 2 + 0.3, d = 4 + k * 14;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#6a5a48' : '#8a7a66';
+          l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.45 - Math.sin(k * Math.PI) * 6), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'charmglance') {   // a blow glances off a charmed elite: a jade shell flashes round it, sparks skip off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * 1.9 + 3 + k * 4;
+        l.globalAlpha = 1 - k; l.strokeStyle = '#7ff0c8'; l.lineWidth = 1;
+        l.beginPath(); for (let i = 0; i <= 6; i++) { const an = i / 6 * Math.PI * 2 + Math.PI / 6; l[i ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * R, cy + Math.sin(an) * R * 0.85); } l.stroke();
+        l.fillStyle = '#dcfff2';
+        for (let i = 0; i < 3; i++) { const an = (f.x * 7 + f.y * 3 + i * 2.1) % (Math.PI * 2); l.fillRect(Math.round(cx + Math.cos(an) * (R + k * 8)), Math.round(cy + Math.sin(an) * (R + k * 8) * 0.85), 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'charmchip') {   // a weapon chips the stone: stone flakes and a jade spark fly off it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 10;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 10, 'rgba(90,230,190,A)', 0.45 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 5; i++) {
+          const an = -Math.PI / 2 + (i - 2) * 0.55, d = 3 + k * 12;
+          l.globalAlpha = 1 - k; l.fillStyle = i === 2 ? '#dcfff2' : i % 2 ? '#868ca8' : '#595d7c';
+          l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d + k * k * 10), i === 2 ? 1 : 2, i === 2 ? 1 : 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'charmbreak' || f.type === 'charmfade') {   // the stone bursts (broken: a jade flash, shards, the thread
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), brk = f.type === 'charmbreak';   // snapping back to the elite) or crumbles to dust
+        if (brk) {
+          l.globalCompositeOperation = 'lighter'; glow(cx, cy - 8, 26, 'rgba(90,230,190,A)', 0.6 * (1 - k)); l.globalCompositeOperation = 'source-over';
+          if (k < 0.5) {   // the snapped thread whips back into the elite and goes out
+            const ex = X(f.ex), ey = Y(f.ey), u = k * 2;
+            l.globalAlpha = 1 - u; l.strokeStyle = '#dcfff2'; l.lineWidth = 1;
+            l.beginPath(); l.moveTo(cx + (ex - cx) * u, cy - 14 + (ey - cy + 14) * u); l.lineTo(ex, ey); l.stroke(); l.globalAlpha = 1;
+          }
+          l.globalAlpha = Math.max(0, 1 - k * 1.6); l.strokeStyle = '#7ff0c8'; l.beginPath(); l.ellipse(cx, cy, 6 + k * 22, (6 + k * 22) * 0.45, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+        } else if (k < 0.6) spr('charmStone', 3, cx, cy - 8 + Math.round(k * 16), false, false, 1 - k / 0.6);
+        for (let i = 0; i < (brk ? 10 : 7); i++) {
+          const an = i / (brk ? 10 : 7) * Math.PI * 2 + 0.4, sp = brk ? 10 + (i % 3) * 7 : 4 + (i % 2) * 3, d = sp * Math.min(1, k * 2.2);
+          l.globalAlpha = 1 - k; l.fillStyle = brk ? (i % 4 === 0 ? '#7ff0c8' : i % 2 ? '#868ca8' : '#595d7c') : '#8a8478';
+          if (brk) l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy - 10 + Math.sin(an) * d * 0.7 + k * k * 18), 2, 2);
+          else pxEllipse(l, cx + Math.cos(an) * d, cy - 2 - k * 6 + Math.sin(an) * d * 0.4, 1.5 + k * 3, 1 + k * 2, '#8a8478');
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'cachelost') {   // Ржавый ключ: missed: the mound slumps back into the ground in a puff of dust
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
@@ -20272,8 +20461,8 @@ function createRenderer(canvas) {
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold || f.heal || f.starve) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : f.starve ? '#ff8a4a' : '#ffd54a');   // gold picked up, health back, health hunger took
-      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate
+      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
       l.globalAlpha = 1;
     }
     // Серия: a mark reached, «×100» swells in over the hero, rises and fades, a ring of its colour runs out at his feet
@@ -20429,7 +20618,8 @@ function createRenderer(canvas) {
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
-    if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);   // Ржавый ключ: where the cache waits
+    if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);
+    if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
@@ -21509,6 +21699,13 @@ function createAudio() {
     // Ненасытная элита: a wet low gulp as a foe goes down, and a run of crystal chimes when it spills them all
     gulpfoe:  [250, () => { tone(220, 70, 0.16, 'sine', 0.03); tone(120, 60, 0.12, 'triangle', 0.012, 0.06); }],
     glutspill: [400, () => { [1047, 1319, 1568, 2093, 1760].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.009, i * 0.05)); }],
+    // Заговорённая элита: the stone grinds up out of the ground under a high glassy chord; a blow glances off with a
+    // thin ring; a chip knocks dully on stone; the stone bursts (a crack and a falling chime) or crumbles (a dry hush)
+    charmup:  [600, () => { tone(70, 110, 0.35, 'sawtooth', 0.02); [880, 1320, 1760].forEach((f, i) => tone(f, f, 0.4, 'sine', 0.006, 0.08 + i * 0.04)); }],
+    charmglance: [140, () => { tone(2640, 2400, 0.07, 'sine', 0.007); tone(1760, 1700, 0.05, 'triangle', 0.004, 0.01); }],
+    charmchip: [120, () => { tone(320, 160, 0.06, 'square', 0.018); tone(1400, 900, 0.04, 'triangle', 0.006, 0.01); }],
+    charmbreak: [500, () => { tone(200, 60, 0.18, 'square', 0.035); [2093, 1568, 1319, 1047].forEach((f, i) => tone(f, f * 0.98, 0.12, 'sine', 0.012, 0.05 + i * 0.05)); }],
+    charmfade: [400, () => { tone(160, 80, 0.3, 'triangle', 0.015); tone(600, 400, 0.2, 'sine', 0.004, 0.05); }],
     twinpop:  [90, () => { tone(1100, 420, 0.08, 'sine', 0.016); tone(2200, 1600, 0.05, 'triangle', 0.005, 0.01); }],
     shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     // «Тень по пятам»: the shadow is nearly on a hero who stands still: a cold falling whisper; when it catches him, a hollow thud and a sigh
@@ -21570,7 +21767,7 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
@@ -22735,6 +22932,8 @@ const GIFT_INFO = {
               tip: 'Ищи тень: она есть только под настоящей' },
   glutton:  { sign: 'жёлто-зелёная пасть', text: 'Раз в две с половиной секунды глотает врага, который её коснулся, до восьми за жизнь. С каждым растёт, прибавляет в здоровье и бьёт больнее. Проглоченные не дают кристаллов, но, погибнув, она высыпает кристаллы за всех них вдвое.',
               tip: 'Убей её, пока она не отъелась, или выбей толпу вокруг. А отъевшаяся щедро платит кристаллами' },
+  charm:    { sign: 'зелёная руна', text: 'Едва она появится, позади тебя из земли встаёт камень-оберег с зелёной руной, и от него к элите тянется светлая нить. Пока камень стоит, удары по ней скользят: доходит лишь пятая часть урона. Коснись камня, и он рассыплется. Оружие тоже бьёт его, но камень выдерживает четыре удара, не чаще четырёх в секунду. Падёт элита, и камень раскрошится сам.',
+              tip: 'Найди камень по светлой нити и коснись его: заговор спадёт' },
 };
 const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
 function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now
@@ -24147,7 +24346,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -24169,6 +24368,7 @@ const BANNERS = {
   key: ['Ржавый ключ: где-то рядом тайник, беги по золотой стрелке', 'good'],
   cacheopen: ['Тайник открыт: сундук и монеты', 'good'],
   cachelost: ['Тайник ушёл в землю', ''],
+  charmbreak: ['Камень разбит: заговор с элиты снят', 'good'],
   mirage: ['Морок: враги идут к двойнику', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
@@ -24350,6 +24550,7 @@ function handleEvents() {
     else if (ev === 'wispup') wantTip('wisps', 0.4);
     else if (ev === 'mirage') wantTip('mirage', 1.2);
     else if (ev === 'gulp') wantTip('gemeater', 0.4);
+    else if (ev === 'charmglance') wantTip('charm', 0.6);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'avalanche') wantTip('avalanche', 0.5);
     else if (ev === 'tide') wantTip('tide', 1.5);

@@ -1092,6 +1092,38 @@ function createRenderer(canvas) {
   // Связующая элита: a glowing chain from its middle to each foe it holds, thrown out link by link over a fifth of a
   // second; it sags when the foe is near and pulls taut (flickering red) as the foe strays toward `snap`. A blow on
   // the elite sends a bright bead down every chain to the foe that takes its share; a gold shackle rings that foe's feet
+  // Заговорённая элита: a thread of jade light from the charm stone's head to its elite, wavering, with motes running
+  // down it to the elite (the charm flowing in); it flickers when the stone is chipped. Over the night and the crowd
+  function drawCharms(s, X, Y) {
+    for (const c of s.charms) {
+      if (c.dead) continue;
+      const e = s.enemies.find(o => o.id === c.charmOf && !o.dead);
+      if (!e) continue;
+      const ax = X(c.x), ay = Y(c.y) - 14, bx = X(e.x), by = Y(e.y), len = Math.hypot(bx - ax, by - ay);
+      if (len < 6) continue;
+      if (Math.max(ax, bx) < -20 || Math.min(ax, bx) > W + 20 || Math.max(ay, by) < -20 || Math.min(ay, by) > H + 20) continue;
+      const nx = -(by - ay) / len, ny = (bx - ax) / len, grow = Math.min(1, c.t / 0.35);
+      const hit = Math.max(0, 1 - (s.t - c.restAt) / 0.25), dim = hit > 0 && Math.floor(s.t * 30) % 2 ? 0.5 : 1;
+      const n = Math.max(2, Math.round(len / 1.5)), upto = Math.round(n * grow);
+      const P = i => { const u = i / n, w = Math.sin(u * Math.PI) * (1.6 + Math.sin(s.t * 3 + c.id) * 0.8) * Math.sin(u * 9 - s.t * 7); return [ax + (bx - ax) * u + nx * w, ay + (by - ay) * u + ny * w]; };
+      l.globalCompositeOperation = 'lighter';
+      for (let i = 0; i <= upto; i += 4) { const [x, y] = P(i); glow(x, y, 6, 'rgba(90,230,190,A)', 0.16 * dim); }
+      l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = dim;
+      l.fillStyle = 'rgba(8,34,26,0.6)';   // a dark underline, so it shows on snow and sand
+      for (let i = 0; i <= upto; i++) { const [x, y] = P(i); l.fillRect(Math.round(x), Math.round(y) + 1, 1, 1); }
+      for (let i = 0; i <= upto; i++) {
+        const [x, y] = P(i), run = (i + Math.floor(s.t * 24)) % 14;
+        l.fillStyle = run < 2 ? '#dcfff2' : '#7ff0c8'; l.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+      l.globalAlpha = 1;
+      if (grow >= 1) for (let j = 0; j < 3; j++) {   // motes running down to the elite
+        const q = (s.t * 0.9 + j / 3 + c.id * 0.13) % 1, [x, y] = P(Math.round(q * n));
+        l.fillStyle = '#dcfff2'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+        l.fillStyle = '#7ff0c8'; l.fillRect(Math.round(x - (bx - ax) / len * 3), Math.round(y - (by - ay) / len * 3), 1, 1);
+      }
+    }
+  }
   const CHAIN_DARK = '#3a2206', CHAIN_LO = '#c47a1e', CHAIN_HI = '#ffe08a';
   function drawBinds(s, X, Y) {
     const T = CONFIG.elite.traits.bind;
@@ -2037,7 +2069,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -2050,6 +2082,7 @@ function createRenderer(canvas) {
     viscous:  ['#ffe29a', ['11111', '.111.', '..1..', '.1.1.', '11111']],   // an hourglass
     twins:    ['#dcb0ff', ['.1.1.', '11111', '.1.1.', '.1.1.', '1.1.1']],   // two of a kind, hand in hand
     glutton:  ['#d6f04a', ['11111', '1.1.1', '.....', '1.1.1', '11111']],   // open jaws, teeth top and bottom
+    charm:    ['#7ff0c8', ['.111.', '11.11', '1.1.1', '11.11', '.111.']],   // a rune in a ring, as cut on its stone
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -3271,6 +3304,7 @@ function createRenderer(canvas) {
     let seenHero = null;
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
+    for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
@@ -3501,6 +3535,25 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.heel) { drawHeel(s, a.heel, X, Y); continue; }
+      if (a.charmS) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
+        const c = a.charmS, sx = X(c.x), sy = Y(c.y);
+        if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 20) continue;
+        const T = CONFIG.elite.traits.charm, f = Math.min(3, T.hits - c.hits), rise = Math.min(1, c.t / 0.35), sh = s.t - c.restAt < 0.18 ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0;
+        pxEllipse(l, sx, sy + 2, 9, 3, 'rgba(12,8,30,0.4)');
+        const R = Math.round((c.r + s.hero.r) * PPU * 0.8);   // where to step: a jade ring of runes on the ground round its root
+        l.strokeStyle = 'rgba(8,34,26,0.45)'; l.lineWidth = 1; l.beginPath(); l.ellipse(sx, sy + 3, R, R * 0.4, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = `rgba(127,240,200,${(0.85 * rise).toFixed(2)})`; l.lineWidth = 1; l.setLineDash([3, 2]); l.lineDashOffset = s.t * 8;
+        l.beginPath(); l.ellipse(sx, sy + 2, R, R * 0.4, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 6, 16, 'rgba(90,230,190,A)', (0.16 + Math.sin(s.t * 4 + c.id) * 0.05) * rise);
+        l.globalCompositeOperation = 'source-over';
+        if (rise < 1) { l.save(); l.beginPath(); l.rect(sx - 12, sy - 40, 24, 43); l.clip(); }
+        spr('charmStone', f, sx + sh, sy + 2 - 10 + Math.round((1 - rise) * 20));
+        if (rise < 1) l.restore();
+        const q = (s.t * 0.7 + c.id * 0.31) % 1;   // a fleck of light rising off the rune
+        l.globalAlpha = 1 - q; l.fillStyle = '#dcfff2'; l.fillRect(Math.round(sx + Math.sin(q * 7 + c.id) * 2), Math.round(sy - 10 - q * 14), 1, 1); l.globalAlpha = 1;
+        continue;
+      }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
@@ -3735,6 +3788,18 @@ function createRenderer(canvas) {
           for (let i = 0; i < 3; i++) {
             const q = (s.t * 1.3 + i / 3 + a.phase) % 1;
             l.fillRect(Math.round(sx - dw / 3 + ((i * 7 + Math.floor(a.phase * 5)) % Math.max(1, Math.round(dw * 0.66)))), Math.round(top + dh * 0.7 - q * (dh * 0.9)), 1, q < 0.5 ? 2 : 1);
+          }
+        }
+        if (tr === 'charm' && a.charm > 0 && !ice) {   // Заговорённая элита: a ring of jade runes turning at its feet, a faint shell over it
+          const fy = top + dh - 1, rx = Math.round(dw * 0.55) + 3, ry = Math.max(3, Math.round(rx * 0.32)), cy = top + dh / 2;
+          l.globalCompositeOperation = 'lighter'; glow(sx, cy, Math.max(dw, dh) / 2 + 6, 'rgba(90,230,190,A)', 0.1 + Math.sin(s.t * 5 + a.phase) * 0.04); l.globalCompositeOperation = 'source-over';
+          l.strokeStyle = 'rgba(10,40,32,0.55)'; l.lineWidth = 2; l.beginPath(); l.ellipse(sx, fy + 1, rx, ry, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = 'rgba(127,240,200,0.75)'; l.lineWidth = 1; l.setLineDash([3, 2]); l.lineDashOffset = -s.t * 10;
+          l.beginPath(); l.ellipse(sx, fy, rx, ry, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+          for (let i = 0; i < 3; i++) {   // three rune marks riding the ring
+            const an = s.t * 1.4 + i * Math.PI * 2 / 3 + a.phase, x = Math.round(sx + Math.cos(an) * rx), y = Math.round(fy + Math.sin(an) * ry);
+            l.fillStyle = '#0f3a30'; l.fillRect(x - 1, y - 2, 3, 4);
+            l.fillStyle = Math.sin(an) > 0 ? '#dcfff2' : '#7ff0c8'; l.fillRect(x, y - 2, 1, 4); l.fillRect(x - 1, y - 1 + (i % 2) * 2, 1, 1); l.fillRect(x + 1, y - 1 + ((i + 1) % 2) * 2, 1, 1);
           }
         }
         // crown marker, and the gift's sign beside it
@@ -4059,7 +4124,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -4475,6 +4540,7 @@ function createRenderer(canvas) {
         }
         if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
+        for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
           const m = s.enemies.find(o => o.id === k.id && !o.dead); if (m) light(X((e.x + m.x) / 2), Y((e.y + m.y) / 2) + 6, 18, 0.45);
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
@@ -4536,6 +4602,7 @@ function createRenderer(canvas) {
 
     // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
+    drawCharms(s, X, Y);
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
 
@@ -4812,6 +4879,49 @@ function createRenderer(canvas) {
         }
         l.globalAlpha = 0.8 * (1 - k); l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
         l.beginPath(); l.ellipse(cx, cy, 8 + k * 22, (8 + k * 22) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'charmrise') {   // Заговорённая элита: the stone breaks the ground: a jade flash, clods thrown aside
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 8, 22, 'rgba(90,230,190,A)', 0.5 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 8; i++) {
+          const an = i / 8 * Math.PI * 2 + 0.3, d = 4 + k * 14;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#6a5a48' : '#8a7a66';
+          l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.45 - Math.sin(k * Math.PI) * 6), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'charmglance') {   // a blow glances off a charmed elite: a jade shell flashes round it, sparks skip off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * 1.9 + 3 + k * 4;
+        l.globalAlpha = 1 - k; l.strokeStyle = '#7ff0c8'; l.lineWidth = 1;
+        l.beginPath(); for (let i = 0; i <= 6; i++) { const an = i / 6 * Math.PI * 2 + Math.PI / 6; l[i ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * R, cy + Math.sin(an) * R * 0.85); } l.stroke();
+        l.fillStyle = '#dcfff2';
+        for (let i = 0; i < 3; i++) { const an = (f.x * 7 + f.y * 3 + i * 2.1) % (Math.PI * 2); l.fillRect(Math.round(cx + Math.cos(an) * (R + k * 8)), Math.round(cy + Math.sin(an) * (R + k * 8) * 0.85), 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'charmchip') {   // a weapon chips the stone: stone flakes and a jade spark fly off it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 10;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 10, 'rgba(90,230,190,A)', 0.45 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 5; i++) {
+          const an = -Math.PI / 2 + (i - 2) * 0.55, d = 3 + k * 12;
+          l.globalAlpha = 1 - k; l.fillStyle = i === 2 ? '#dcfff2' : i % 2 ? '#868ca8' : '#595d7c';
+          l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d + k * k * 10), i === 2 ? 1 : 2, i === 2 ? 1 : 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'charmbreak' || f.type === 'charmfade') {   // the stone bursts (broken: a jade flash, shards, the thread
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), brk = f.type === 'charmbreak';   // snapping back to the elite) or crumbles to dust
+        if (brk) {
+          l.globalCompositeOperation = 'lighter'; glow(cx, cy - 8, 26, 'rgba(90,230,190,A)', 0.6 * (1 - k)); l.globalCompositeOperation = 'source-over';
+          if (k < 0.5) {   // the snapped thread whips back into the elite and goes out
+            const ex = X(f.ex), ey = Y(f.ey), u = k * 2;
+            l.globalAlpha = 1 - u; l.strokeStyle = '#dcfff2'; l.lineWidth = 1;
+            l.beginPath(); l.moveTo(cx + (ex - cx) * u, cy - 14 + (ey - cy + 14) * u); l.lineTo(ex, ey); l.stroke(); l.globalAlpha = 1;
+          }
+          l.globalAlpha = Math.max(0, 1 - k * 1.6); l.strokeStyle = '#7ff0c8'; l.beginPath(); l.ellipse(cx, cy, 6 + k * 22, (6 + k * 22) * 0.45, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+        } else if (k < 0.6) spr('charmStone', 3, cx, cy - 8 + Math.round(k * 16), false, false, 1 - k / 0.6);
+        for (let i = 0; i < (brk ? 10 : 7); i++) {
+          const an = i / (brk ? 10 : 7) * Math.PI * 2 + 0.4, sp = brk ? 10 + (i % 3) * 7 : 4 + (i % 2) * 3, d = sp * Math.min(1, k * 2.2);
+          l.globalAlpha = 1 - k; l.fillStyle = brk ? (i % 4 === 0 ? '#7ff0c8' : i % 2 ? '#868ca8' : '#595d7c') : '#8a8478';
+          if (brk) l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy - 10 + Math.sin(an) * d * 0.7 + k * k * 18), 2, 2);
+          else pxEllipse(l, cx + Math.cos(an) * d, cy - 2 - k * 6 + Math.sin(an) * d * 0.4, 1.5 + k * 3, 1 + k * 2, '#8a8478');
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'cachelost') {   // Ржавый ключ: missed: the mound slumps back into the ground in a puff of dust
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
@@ -5770,8 +5880,8 @@ function createRenderer(canvas) {
     if (opt.nums) for (const f of s.fx) if (f.type === 'num') {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold || f.heal || f.starve) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : f.starve ? '#ff8a4a' : '#ffd54a');   // gold picked up, health back, health hunger took
-      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate
+      else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
       l.globalAlpha = 1;
     }
     // Серия: a mark reached, «×100» swells in over the hero, rises and fades, a ring of its colour runs out at his feet
@@ -5927,7 +6037,8 @@ function createRenderer(canvas) {
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
-    if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);   // Ржавый ключ: where the cache waits
+    if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);
+    if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);

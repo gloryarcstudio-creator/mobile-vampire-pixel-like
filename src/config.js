@@ -103,6 +103,7 @@ const CONFIG = {
   //   viscous  — time runs thick round it: the hero's shots crawl through the circle
   //   twins    — walks between hollow doubles of itself that soak up the hero's blows
   //   glutton  — swallows the foes round it, grows on them, and spills crystals for them all when it falls
+  //   charm    — a charm stone rises behind the hero: while it stands, blows on the elite mostly glance off
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -137,6 +138,11 @@ const CONFIG = {
              // its bite; the swallowed flies into it over `fly` s. No kill, no crystal for the swallowed: when the glutton
              // falls it spills crystals worth `spill` × all their experience in a ring round it
              glutton:  { name: 'Ненасытная элита', first: 2, every: 2.5, reach: 8, max: 8, hp: 0.15, grow: 0.07, dmg: 0.05, fly: 0.3, spill: 2 },
+             // as it comes a charm stone rises `dist` from the hero, behind him as the elite sees it (± `spread` rad), tied to it
+             // by a thread of light: while the stone stands, every blow on the elite does `cut` of its harm. The hero's touch
+             // breaks the stone at once; a weapon's blow chips it (`hits` blows, at least `rest` s apart). If the elite falls
+             // first, the stone crumbles
+             charm:    { name: 'Заговорённая элита', cut: 0.2, dist: [60, 90], spread: 1.1, hits: 4, rest: 0.25, r: 7 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -1489,6 +1495,7 @@ const TIPS = {
   watch:  { run: true, text: 'Сторожевой костёр! Мертвецы идут его затоптать. Продержи его 20 секунд: он вспыхнет, обожжёт всех вокруг и оставит сундук. У огня и ты согреешься' },
   wisps:  { run: true, text: 'Болотный огонёк! Догони его: он даст золото и перелетит дальше. Шестой подожжёт весь путь, по которому ты шёл, и врагов на нём' },
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
+  charm:   { run: true, text: 'Удары скользят по элите с зелёной руной? Позади тебя встал камень-оберег, к ней от него тянется светлая нить. Коснись камня, и заговор спадёт. Оружие тоже разобьёт его, но за четыре удара' },
   thunder: { run: true, text: 'Сухая гроза: молния подожжёт траву там, где темнеет пятно. Огонь бежит во все стороны. Не стой в пламени: уходи на чёрную золу, она уже не горит. Враги в огне горят тоже' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
   sail:   { run: true, text: 'Песчаная ладья! Встань на неё: 12 секунд она мчит тебя по дюнам и таранит врагов. Рули джойстиком, остановить её нельзя' },

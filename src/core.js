@@ -61,6 +61,7 @@ function createGame(seed, opts = {}) {
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
+    charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
@@ -383,6 +384,7 @@ function stepGame(s, dt, input) {
   if (s.kitLeft > 0) kitSystem(s);
   spawnSystem(s, dt);
   propSystem(s, dt);
+  if (s.charms.length) charmSystem(s, dt);
   altarSystem(s, dt);
   omenSystem(s, dt);
   traderSystem(s, dt);
@@ -621,8 +623,52 @@ function makeElite(s, e, force) {
   if (id === 'shade') { e.shadeCd = T.first; e.blink = null; }
   if (id === 'bind') { e.links = []; e.bindCd = T.first; e.bindHit = -1; e.bound = 0; }
   if (id === 'glutton') { e.gulpCd = T.first; e.meals = 0; e.mealXp = 0; e.grow = 1; e.hp0 = e.maxHp; e.r0 = e.r; e.dmg0 = e.dmg; e.gulpAt = -1e9; }
+  if (id === 'charm') charmRise(s, e);
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
+}
+
+// Заговорённая элита: its charm stone rises behind the hero (as the elite sees him), and while it stands the elite's
+// wounds mostly glance off (damageEnemy). The stone shares the grid with the lanterns: a weapon's blow chips it, the
+// hero's touch breaks it at once; with its elite gone it crumbles
+function charmRise(s, e) {
+  const T = CONFIG.elite.traits.charm, h = s.hero, away = Math.atan2(h.y - e.y, h.x - e.x);
+  let x = h.x, y = h.y;
+  for (let k = 0; k < 5; k++) {   // never in a mire pool (no rng spent past the first try on dry maps)
+    const a = away + (s.rng() - 0.5) * T.spread, d = T.dist[0] + (T.dist[1] - T.dist[0]) * s.rng();
+    x = h.x + Math.cos(a) * d; y = h.y + Math.sin(a) * d;
+    if (k < 4 && (bogAt(s, x, y) || bogAt(s, x + T.r, y) || bogAt(s, x - T.r, y))) continue;
+    break;
+  }
+  const c = { id: s.nextId++, prop: true, charmOf: e.id, x, y, r: T.r, hits: T.hits, restAt: -1e9, t: 0, dead: false };
+  s.charms.push(c); e.charm = c.id; s.charmsUp++;
+  addFx(s, { type: 'charmrise', x: c.x, y: c.y, t: 0, life: 0.6 });
+  s.events.push('charmup');
+}
+function charmFall(s, c, e, how) {   // the stone is broken (`touch`, `chip`) or crumbles with its elite gone (`fade`)
+  c.dead = true;
+  if (e) { e.charm = 0; addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.4, c: '#7ff0c8', t: 0, life: 0.45 }); }
+  if (how === 'touch') s.charmsTouched++; else if (how === 'chip') s.charmsChipped++; else s.charmsFaded++;
+  addFx(s, { type: how === 'fade' ? 'charmfade' : 'charmbreak', x: c.x, y: c.y, ex: e ? e.x : c.x, ey: e ? e.y : c.y, t: 0, life: 0.7 });
+  s.events.push(how === 'fade' ? 'charmfade' : 'charmbreak');
+}
+function charmChip(s, c) {   // a weapon's blow chips the stone, one blow every `rest` s; the last breaks it
+  const T = CONFIG.elite.traits.charm;
+  if (c.dead || s.t - c.restAt < T.rest) return;
+  c.restAt = s.t;
+  if (--c.hits > 0) { addFx(s, { type: 'charmchip', x: c.x, y: c.y, t: 0, life: 0.35 }); s.events.push('charmchip'); return; }
+  charmFall(s, c, s.enemies.find(o => o.id === c.charmOf && !o.dead) || null, 'chip');
+}
+function charmSystem(s, dt) {
+  const h = s.hero;
+  for (const c of s.charms) {
+    if (c.dead) continue;
+    c.t += dt;
+    const e = s.enemies.find(o => o.id === c.charmOf);
+    if (!e || e.dead) charmFall(s, c, null, 'fade');
+    else if (!h.fly && Math.hypot(c.x - h.x, c.y - (h.y + CONFIG.bog.foot)) < c.r + h.r) charmFall(s, c, e, 'touch');   // the hero's feet at its root
+  }
+  if (s.charms.some(c => c.dead)) s.charms = s.charms.filter(c => !c.dead);
 }
 
 function eliteTrait(s, e, dt) {
@@ -897,8 +943,8 @@ function buildGrid(s) {
     if (!a) { a = []; g.set(k, a); }
     a.push(e);
   }
-  // lanterns share the grid, so every weapon that hits enemies can break them too
-  for (const p of s.props) {
+  // lanterns share the grid, so every weapon that hits enemies can break them too (and chip a charm stone)
+  for (const p of s.charms.length ? s.props.concat(s.charms) : s.props) {
     if (p.dead) continue;
     const k = gkey(Math.floor(p.x / GRID_CELL), Math.floor(p.y / GRID_CELL));
     let a = g.get(k);
@@ -2800,7 +2846,7 @@ function rollSnowball(s, z) {
   if (Math.floor(z.t / 0.14) !== Math.floor((z.t - 1 / 60) / 0.14)) addFx(s, { type: 'puff', x: z.x - z.vx * 0.12, y: z.y + z.r * 0.8, r: 1.5 + z.r * 0.15, t: 0, life: 0.35 });   // snow kicked up behind
   const vl = Math.hypot(z.vx, z.vy) || 1;
   forEnemiesNear(s, z.x, z.y, z.r, o => {
-    if (o.prop) { breakProp(s, o); return; }
+    if (o.prop) { if (o.charmOf) charmChip(s, o); else breakProp(s, o); return; }
     if (o.id === z.from || z.hit.includes(o.id)) return;
     z.hit.push(o.id);
     if (o.sleep) wakeMimic(s, o);
@@ -3521,7 +3567,7 @@ function clearHazards(s, x, y, r) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
-  if (e.prop) { breakProp(s, e); return; }
+  if (e.prop) { if (e.charmOf) charmChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone chips
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
@@ -3533,6 +3579,12 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
+  const charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
+  if (charmed) {
+    const kept = dmg - Math.max(1, Math.round(dmg * CONFIG.elite.traits.charm.cut));
+    dmg -= kept; s.charmCut += kept;
+    if (!(s.t - (e.glanceAt ?? -1) < 0.15)) { e.glanceAt = s.t; s.charmGlances++; addFx(s, { type: 'charmglance', x: e.x, y: e.y, r: e.r, t: 0, life: 0.3 }); s.events.push('charmglance'); }
+  }
   if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + Math.min(dmg, Math.max(0, e.hp + (e.ward || 0)));
   const full = dmg;
   const bnd = e.trait === 'bind' && e.links.length > 0;
@@ -3555,8 +3607,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
   const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
-  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
-  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, bound: bnd, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
+  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
+  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   if (e.hp <= 0) killEnemy(s, e);
   else if (ENEMIES[e.type].quills && !e.state && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up
@@ -6203,6 +6255,7 @@ function loadRun(json) {
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
+  s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
   s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.lagShots = s.lagShots || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;

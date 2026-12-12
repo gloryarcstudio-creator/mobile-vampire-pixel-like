@@ -5021,6 +5021,24 @@ function mkCache() {
   for (const [x, y] of [[1.5, 8.5], [15, 9], [3, 4.8], [14.6, 5.8]]) PF.px(p, x, y, CACHE_SOIL[2]);   // clods
   return PF.outline(p);
 }
+// Заговорённая элита: the charm stone, a squat standing stone with a jade rune cut in its face (a stem with two pairs of
+// boughs over a ring at the root); frame f = blows it has taken: cracks spread over it, a chip goes off its head, the rune dims
+const CHARM_JADE = ['#0f3a30', '#1f7a5e', '#3fc49a', '#7ff0c8', '#dcfff2'];
+function mkCharmStone(f) {
+  const p = PF.create(13, 20);
+  PF.poly(p, [[2, 19.6], [1.4, 10], [2.6, 4], [5.6, 0.8], [8.8, 1.2], [11, 6], [11.4, 13], [10.8, 19.6]], R.stone.slice(0, 4), { bias: 0.48, sideShade: 0.55 });
+  for (const [x, y, c] of [[1, 19, 1], [2, 18, 2], [3, 19, 1], [10, 19, 2], [11, 18, 1], [11, 17, 2]]) PF.px(p, x, y, R.moss[c]);   // moss at the root
+  const g = f >= 3 ? CHARM_JADE[2] : CHARM_JADE[3], hi = f >= 2 ? CHARM_JADE[3] : CHARM_JADE[4], cut = CHARM_JADE[0];
+  for (const [x0, y0, x1, y1] of [[6, 4, 6, 14], [6, 7, 4, 5], [6, 7, 8, 5], [6, 11, 4, 9], [6, 11, 8, 9]]) { PF.line(p, x0 + 1, y0 + 1, x1 + 1, y1 + 1, cut); }   // the cut's shadow
+  for (const [x0, y0, x1, y1] of [[6, 4, 6, 14], [6, 7, 4, 5], [6, 7, 8, 5], [6, 11, 4, 9], [6, 11, 8, 9]]) PF.line(p, x0, y0, x1, y1, g);
+  for (const [x, y] of [[5, 15], [7, 15], [6, 16], [5, 16.9], [7, 16.9]]) PF.px(p, x, y, g);   // the ring at the root
+  PF.px(p, 6, 4, hi); PF.px(p, 6, 8, hi); PF.px(p, 6, 12, hi);
+  const crack = R.stone[0];
+  if (f >= 1) { PF.line(p, 9, 2, 8, 5, crack); PF.px(p, 9, 6, crack); }
+  if (f >= 2) { PF.line(p, 2, 11, 4, 13, crack); PF.line(p, 10, 9, 9, 12, crack); }
+  if (f >= 3) { PF.line(p, 4, 13, 3, 17, crack); PF.line(p, 9, 12, 7, 13, crack); for (const [x, y] of [[8, 1], [9, 1], [9, 2], [10, 3], [10, 4]]) p.px[y * p.w + x] = null; }   // a chip off its head
+  return PF.outline(p);
+}
 // Рябиновый оберег: a sprig of rowan tied with a red thread loop: two leaves of little leaflets and a bunch of five glossy berries
 function mkWard() {
   const p = PF.create(15, 15);
@@ -5243,6 +5261,7 @@ const SPRITES = {
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
   cache:    { n: 1, make: () => mkCache() },
+  charmStone: { n: 4, make: f => mkCharmStone(f) },
   mirage:   { n: 2, make: mkMirage },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
   flailBallW: { n: 4, make: f => mkFlailBall(f, true) },
