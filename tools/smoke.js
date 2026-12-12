@@ -142,7 +142,7 @@ const META = {
   const ach105 = await game(() => {
     const got = (g, id) => checkAchievements(g, { ach: [], gold: 0 }).includes(id);
     const mk = (o, f) => { const g = createGame(1, o); f(g); return g; };
-    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
+    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
     return { pics: pics.join(),
       melt: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonMelt'), meltNo: got(mk({ challenges: ['melt'] }, () => {}), 'wonMelt'),
       ice: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonIce'), iceNo: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonIce'),
@@ -3745,6 +3745,27 @@ const META = {
   check('Кровавая луна: восходит на 60-й секунде и потом раз в 75 секунд на 15 секунд, за 4 секунды предупреждает; под ней враги быстрее в 1,4 раза (стражи нет) и бьют вдвое, кристаллы в полтора раза крупнее; без испытания луны нет',
     moonT.ev === 'moonwarn@56 moonrise@60 moonset@75 moonwarn@131 moonrise@135' && moonT.moons === 2 && moonT.up && moonT.hudWarn === 'Луна восходит' && moonT.hudUp === 'Кровавая луна'
       && moonT.hudOff === null && moonT.fast === 1.4 && moonT.boss === 1 && moonT.gem === '7.5/2.5 5/0' && moonT.bite === '20,10,10' && moonT.none, JSON.stringify(moonT));
+
+  // Матёрые: every 20 s a plain foe stays alive it takes a rank (3 at most): +50% of the health it came with (its wound
+  // kept), +10% pace, +50% bite, +20% crystal; a guardian, an elite and a lantern never do; with no trial nothing ages
+  const vetT = await game(() => {
+    const S = window.__sr, mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = g.thunderT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; return g; };
+    const g = mk(['seasoned']), h = g.hero, e = S.spawnEnemy(g, 'skeleton', h.x + 150, h.y), b = { hp: e.maxHp, sp: e.speed, dmg: e.dmg, xp: e.xp };
+    const boss = S.spawnEnemy(g, 'golem', h.x - 150, h.y), el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x, h.y + 150), 'swift');
+    e.hp -= 5; const ev = [];
+    for (let i = 0; i < 61 * 60; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = 0; h.y = 0; for (const o of [e, boss, el]) { o.x = o === e ? 150 : o === boss ? -150 : 0; o.y = o === el ? 150 : 0; }
+      if (g.events.includes('rankup')) ev.push(Math.round(g.t) + ':' + e.vet); g.events.length = 0; }
+    const r = { ev: ev.join(' '), hp: Math.round(e.hp) + '/' + Math.round(e.maxHp) + '/' + b.hp, sp: +(e.speed / b.sp).toFixed(2), dmg: +(e.dmg / b.dmg).toFixed(2), xp: +(e.xp / b.xp).toFixed(2),
+      boss: boss.vet || 0, elite: el.vet || 0, ranks: g.seasonRanks, top: g.seasonTop, fx: g.fx.some(f => f.type === 'rankup') || ev.length === 3 };
+    S.damageEnemy(g, e, 1e9, 0, 0, 0); r.felled = g.seasonFelled;
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['seasoned'] }), { won: true }), { ach: [], gold: 0 }).includes('wonSeasoned');
+    const n = mk([]), e2 = S.spawnEnemy(n, 'skeleton', n.hero.x + 150, n.hero.y); for (let i = 0; i < 25 * 60; i++) { S.stepGame(n, 1 / 60, { x: 0, y: 0 }); e2.x = n.hero.x + 150; e2.y = n.hero.y; }
+    r.none = !e2.vet && !e2.age && n.seasonRanks === 0;
+    return r;
+  });
+  check('Матёрые: каждые 20 секунд жизни враг получает ранг (не больше трёх): здоровье +50% (рана остаётся), скорость +10%, укус +50%, опыт +20%; стражи и элита не матереют; без испытания никто',
+    vetT.ev === '20:1 40:2 60:3' && vetT.hp === '45/50/20' && vetT.sp === 1.3 && vetT.dmg === 2.5 && vetT.xp === 1.6 && vetT.boss === 0 && vetT.elite === 0 && vetT.ranks === 3 && vetT.top === 1
+      && vetT.felled === 1 && vetT.won && vetT.none, JSON.stringify(vetT));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;

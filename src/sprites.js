@@ -2808,6 +2808,13 @@ const ICON_MAKERS = {
     for (const [x, y] of [[3, 3], [13, 2], [2, 12], [14, 13]]) PF.px(p, x, y, '#6a34a8');   // wisps of the dusk outside
     PF.ellipse(p, 8, 8.4, 1.7, 1.9, R.gold); PF.px(p, 8, 7, '#ffffff');
   },
+  iRank: p => {   // Испытание «Матёрые»: three red chevrons, one over another, the top one gold, on a dark shield
+    PF.poly(p, [[2, 1], [14, 1], [14, 9], [8, 15], [2, 9]], ['#1a0a10', '#2c1218', '#3e1a22', '#52222c'], { bias: 0.5 });
+    for (let k = 0; k < 3; k++) for (let i = -4; i <= 4; i++) {
+      const x = 8 + i, y = 4 + k * 3 + Math.abs(i) * 0.5, c = k === 0 ? R.gold : R.red;
+      PF.px(p, x, Math.round(y), c[Math.abs(i) < 2 ? 3 : 2]); PF.px(p, x, Math.round(y) + 1, c[1]);
+    }
+  },
   iBloodMoon: p => {   // Испытание «Кровавая луна»: a full red moon with dark seas in a ring of red haze
     for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(t) * 7), Math.round(8 + Math.sin(t) * 7), a % 2 ? '#6a1426' : '#8a1c30'); }
     PF.ellipse(p, 8, 8, 5.7, 5.7, ['#4a0814', '#86122a', '#c4243a', '#ee5a5e', '#ffb0a0'], { bias: 0.3, dither: 0 });

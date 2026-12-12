@@ -1124,6 +1124,24 @@ function createRenderer(canvas) {
       }
     }
   }
+  // Испытание «Матёрые»: a foe's rank in red chevrons over its head (the top rank gold-edged and glowing), over the crowd
+  const RANK_ROWS = ['..1..', '.1.1.', '1...1'];
+  function rankMark(x, y, col) {
+    l.fillStyle = '#1a0a10';   // a dark drop under each stroke, so it reads on snow and sand
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) if (RANK_ROWS[j][i] === '1') l.fillRect(x + i - 2, y + j + 1, 1, 1);
+    l.fillStyle = col;
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) if (RANK_ROWS[j][i] === '1') l.fillRect(x + i - 2, y + j, 1, 1);
+  }
+  function drawRanks(s, X, Y) {
+    for (const e of s.enemies) {
+      if (!e.vet || e.dead || e.under || e.blink) continue;
+      const sx = X(e.x), sy = Y(e.y);
+      if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
+      const d = ENEMIES[e.type], sp = SP[e.spr || d.sprite], hh = sp ? sp[0].h : 12, top = Math.round(sy - hh / 2 - 6 - (e.vet - 1) * 3);
+      if (e.vet >= CONFIG.seasoned.max) { l.globalCompositeOperation = 'lighter'; glow(sx, top + 4, 8, 'rgba(255,70,50,A)', 0.3 + Math.sin(s.t * 6 + e.id) * 0.1); l.globalCompositeOperation = 'source-over'; }
+      for (let k = 0; k < e.vet; k++) rankMark(sx, top + k * 3, e.vet >= CONFIG.seasoned.max ? (k === 0 ? '#ffd54a' : '#ff6a3a') : '#ff4a4a');
+    }
+  }
   const CHAIN_DARK = '#3a2206', CHAIN_LO = '#c47a1e', CHAIN_HI = '#ffe08a';
   function drawBinds(s, X, Y) {
     const T = CONFIG.elite.traits.bind;
@@ -4603,6 +4621,7 @@ function createRenderer(canvas) {
     // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
     drawCharms(s, X, Y);
+    drawRanks(s, X, Y);
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
 
@@ -4879,6 +4898,12 @@ function createRenderer(canvas) {
         }
         l.globalAlpha = 0.8 * (1 - k); l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
         l.beginPath(); l.ellipse(cx, cy, 8 + k * 22, (8 + k * 22) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'rankup') {   // «Матёрые»: a foe takes a rank: a red ring snaps in round it, a chevron rises off its head
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * (2 - 1 * k);
+        l.globalAlpha = 1 - k; l.strokeStyle = f.k >= CONFIG.seasoned.max ? '#ffd54a' : '#ff4a4a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
+        rankMark(cx, Math.round(cy - f.r * PPU - 10 - k * 10), f.k >= CONFIG.seasoned.max ? '#ffd54a' : '#ff6a5a');
         l.globalAlpha = 1;
       } else if (f.type === 'charmrise') {   // Заговорённая элита: the stone breaks the ground: a jade flash, clods thrown aside
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
