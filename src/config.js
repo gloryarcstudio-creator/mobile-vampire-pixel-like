@@ -98,6 +98,7 @@ const CONFIG = {
   //   bind     — chains foes round it to itself: they take part of every blow on it
   //   viscous  — time runs thick round it: the hero's shots crawl through the circle
   //   twins    — walks between hollow doubles of itself that soak up the hero's blows
+  //   glutton  — swallows the foes round it, grows on them, and spills crystals for them all when it falls
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -127,6 +128,11 @@ const CONFIG = {
              // back `regrow` s later. Every `every` s all of them shimmer and the real one takes another place in the line.
              // Only the real one casts a shadow
              twins:    { name: 'Двоящаяся элита', n: 2, gap: 3.4, first: 0.5, every: 6, regrow: 4 },
+             // swallows the nearest plain foe within `reach` of its edge every `every` s (the first `first` s after it comes),
+             // `max` at most: each meal adds `hp` of the max HP it came with (and heals as much), `grow` to its size and `dmg` to
+             // its bite; the swallowed flies into it over `fly` s. No kill, no crystal for the swallowed: when the glutton
+             // falls it spills crystals worth `spill` × all their experience in a ring round it
+             glutton:  { name: 'Ненасытная элита', first: 2, every: 2.5, reach: 8, max: 8, hp: 0.15, grow: 0.07, dmg: 0.05, fly: 0.3, spill: 2 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the

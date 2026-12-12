@@ -37,6 +37,7 @@ function createGame(seed, opts = {}) {
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
+    gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
     lagShots: 0,   // Вязкая элита: the hero's shots its circle caught   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
@@ -591,8 +592,13 @@ function pickEnemyType(s) {
 const shadeable = d => !(d.burrow || d.dive || d.latch || d.song || d.chain);
 const bindable = d => !(d.burrow || d.thief);   // Связующая элита: not one that spends its life under the ash
 const twinnable = d => shadeable(d) && !d.thief && !d.rise;   // Двоящаяся элита: not one that sinks and gets up again
+const gluttonable = d => !d.burrow && !d.thief;   // Ненасытная элита: not one under the ash, not a magpie
+// what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
+// or coming up out of it, one sunk in its shadow, a magpie or an egg)
+const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink
+  && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -602,6 +608,7 @@ function makeElite(s, e, force) {
   if (id === 'mend') { e.mendCd = T.first; e.mendT = 0; }
   if (id === 'shade') { e.shadeCd = T.first; e.blink = null; }
   if (id === 'bind') { e.links = []; e.bindCd = T.first; e.bindHit = -1; e.bound = 0; }
+  if (id === 'glutton') { e.gulpCd = T.first; e.meals = 0; e.mealXp = 0; e.grow = 1; e.hp0 = e.maxHp; e.r0 = e.r; e.dmg0 = e.dmg; e.gulpAt = -1e9; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
 }
@@ -643,6 +650,7 @@ function eliteTrait(s, e, dt) {
   } else if (e.trait === 'shade') shadeStep(s, e, T, dt);
   else if (e.trait === 'bind') bindStep(s, e, T, dt);
   else if (e.trait === 'twins') twinsStep(s, e, T, dt);
+  else if (e.trait === 'glutton') gluttonStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -651,6 +659,34 @@ function eliteTrait(s, e, dt) {
     }
     e.frostIn = inside;
   }
+}
+
+// Ненасытная элита: every `every` s it swallows the nearest edible foe that touches it (within `reach` of its edge); with
+// none near it looks again a quarter second later. A meal is no kill: the foe is gone, its experience kept in the glutton
+function gluttonStep(s, e, T, dt) {
+  if (e.meals >= T.max || (e.gulpCd -= dt) > 0) return;
+  let best = null, bd = T.reach;
+  forEnemiesNear(s, e.x, e.y, e.r + T.reach + 14, o => {
+    if (o === e || !edible(o)) return;
+    const d = Math.hypot(o.x - e.x, o.y - e.y) - e.r - o.r;
+    if (d < bd) { bd = d; best = o; }
+  });
+  if (!best) { e.gulpCd = 0.25; return; }
+  best.dead = true; best.gulped = e.id;
+  e.meals++; e.mealXp += best.xp; e.gulpCd = T.every; e.gulpAt = s.t;
+  const add = e.hp0 * T.hp; e.maxHp += add; e.hp += add;
+  e.grow = 1 + T.grow * e.meals; e.r = e.r0 * e.grow; e.dmg = e.dmg0 * (1 + T.dmg * e.meals);
+  s.gluttonMeals++;
+  addFx(s, { type: 'gulp', x: best.x, y: best.y, tx: e.x, ty: e.y - e.r * 0.2, sprite: best.spr || ENEMIES[best.type].sprite, flip: s.hero.x < best.x, t: 0, life: T.fly });
+  s.events.push('gulpfoe');
+}
+// …and falling it spills crystals for all it swallowed, in a ring round where it fell
+function gluttonSpill(s, e) {
+  const T = CONFIG.elite.traits.glutton, n = Math.min(12, 3 + e.meals), v = e.mealXp * T.spill / n;
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, r = e.r + 6 + (i % 3) * 5; dropGem(s, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.8, v); }
+  s.gluttonSpills++; s.gluttonXp += e.mealXp * T.spill;
+  addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.6, c: '#d6f04a', t: 0, life: 0.55 });
+  s.events.push('glutspill');
 }
 
 // Двоящаяся элита: e.twins holds its doubles' ids by slot (0: none yet, or burst; e.twinRe counts down to the next),
@@ -3370,6 +3406,7 @@ function killEnemy(s, e) {
     s.pickups.push(e.boss ? { kind: 'chest', big: true, x: e.x, y: e.y } : { kind: 'chest', x: e.x, y: e.y });   // a guardian's is the big one
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
     if (e.elite && !e.boss && hasOmen(s, 'hunt')) huntTrophy(s, e);
+    if (e.trait === 'glutton' && e.meals > 0) gluttonSpill(s, e);   // Ненасытная элита: what it swallowed spills out
     if (e.boss) { s.bossKills++; markRun(s, 'down'); }
   } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
@@ -5680,7 +5717,7 @@ function loadRun(json) {
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
-  s.eliteKinds = s.eliteKinds || []; s.twinPops = s.twinPops || 0; s.twinSwaps = s.twinSwaps || 0;
+  s.eliteKinds = s.eliteKinds || []; s.twinPops = s.twinPops || 0; s.twinSwaps = s.twinSwaps || 0; s.gluttonMeals = s.gluttonMeals || 0; s.gluttonSpills = s.gluttonSpills || 0; s.gluttonXp = s.gluttonXp || 0;
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;

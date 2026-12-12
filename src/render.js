@@ -1810,7 +1810,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -1822,6 +1822,7 @@ function createRenderer(canvas) {
     bind:     ['#ffc45a', ['111..', '1.1..', '11111', '..1.1', '..111']],   // two links of a chain
     viscous:  ['#ffe29a', ['11111', '.111.', '..1..', '.1.1.', '11111']],   // an hourglass
     twins:    ['#dcb0ff', ['.1.1.', '11111', '.1.1.', '.1.1.', '1.1.1']],   // two of a kind, hand in hand
+    glutton:  ['#d6f04a', ['11111', '1.1.1', '.....', '1.1.1', '11111']],   // open jaws, teeth top and bottom
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -3329,12 +3330,13 @@ function createRenderer(canvas) {
       }
       if (a.elite) {
         const heave = d.roll && a.state === 'heave' && !ice;
-        const k = sz.w > 24 ? 1.5 : 2, list = SP[heave ? 'yetiHeave' : d.sprite], im = list[((hfr % list.length) + list.length) % list.length];
+        const k = (sz.w > 24 ? 1.5 : 2) * (a.grow || 1), list = SP[heave ? 'yetiHeave' : d.sprite], im = list[((hfr % list.length) + list.length) % list.length];   // Ненасытная элита grows on its meals
         const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
-        glow(sx, sy, 26, `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
-        const dw = Math.round(im.w * k), dh = Math.round(im.h * k), top = Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4);
+        glow(sx, sy, Math.round(26 * (a.grow || 1)), `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
+        const gq = tr === 'glutton' ? Math.max(0, 1 - (s.t - a.gulpAt) / 0.35) : 0;   // Ненасытная элита: it swells as a meal goes down
+        const dw = Math.round(im.w * k * (1 + 0.2 * gq)), dh = Math.round(im.h * k * (1 - 0.08 * gq)), top = Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4);
         if (tr === 'swift' && !ice) {   // afterimages trailing away from the hero
           const ax = sx - X(h.x), ay = sy - Y(h.y), al = Math.hypot(ax, ay) || 1;
           for (const [o, al2] of [[10, 0.18], [5, 0.32]]) {
@@ -4292,6 +4294,21 @@ function createRenderer(canvas) {
         spr(f.c === '#ff6e5e' ? 'gemRed' : f.c === '#8af06c' ? 'gemGreen' : 'gemBlue', 0, cx, cy);   // the crystal itself, so it is not taken for a coin
         digits(cx + f.side * 11, cy - 2, '×2', k < 0.12 ? '#ffffff' : '#ffd54a');
         l.globalAlpha = 1;
+      } else if (f.type === 'gulp') {   // Ненасытная элита: the swallowed foe is pulled into it, shrinking, with a green slaver trail
+        const k = f.t / f.life, e2 = k * k, list = SP[f.sprite], im = list && list[0];
+        if (im) {
+          const x = X(f.x + (f.tx - f.x) * e2), y = Y(f.y + (f.ty - f.y) * e2) - Math.sin(k * Math.PI) * 6, q = 1 - 0.75 * e2;
+          const w = Math.max(1, Math.round(im.w * q)), hh = Math.max(1, Math.round(im.h * q));
+          l.globalAlpha = 1 - 0.5 * k; l.drawImage(f.flip ? im.f : im.n, Math.round(x - w / 2), Math.round(y - hh / 2), w, hh);
+          l.fillStyle = '#c8e040'; for (let i = 1; i <= 3; i++) { const b = Math.max(0, e2 - i * 0.12); l.fillRect(Math.round(X(f.x + (f.tx - f.x) * b)), Math.round(Y(f.y + (f.ty - f.y) * b)), 1, 1); }
+          l.globalAlpha = 1;
+          // the maw where the foe goes: two toothed jaws, wide open at first, snap shut as it arrives
+          const jx = Math.round(X(f.tx)), jy = Math.round(Y(f.ty)), open = Math.round(6 * (1 - e2)) + 1;
+          glow(jx, jy, 9, 'rgba(205,235,60,A)', 0.55 * (1 - k * 0.6));
+          l.fillStyle = '#2a3010'; l.fillRect(jx - 5, jy - open - 1, 11, 1); l.fillRect(jx - 5, jy + open + 1, 11, 1);
+          l.fillStyle = '#d6f04a'; l.fillRect(jx - 5, jy - open, 11, 1); l.fillRect(jx - 5, jy + open, 11, 1);
+          for (let i = -4; i <= 4; i += 2) { l.fillRect(jx + i, jy - open + 1, 1, 1); l.fillRect(jx + i + 1, jy + open - 1, 1, 1); }
+        }
       } else if (f.type === 'flint') {   // Огниво: steel strikes the flint on the foe: a white star, then sparks fan up and fall in arcs
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter';

@@ -817,6 +817,9 @@ function createAudio() {
     // takes another place (two notes beating against each other); a double bursts (a soft airy pop)
     twinup:   [400, () => { tone(620, 930, 0.22, 'sine', 0.012); tone(627, 940, 0.22, 'sine', 0.01, 0.02); }],
     twinswap: [500, () => { tone(740, 740, 0.36, 'sine', 0.014); tone(748, 735, 0.36, 'sine', 0.014); tone(1480, 1110, 0.18, 'triangle', 0.006, 0.12); }],
+    // Ненасытная элита: a wet low gulp as a foe goes down, and a run of crystal chimes when it spills them all
+    gulpfoe:  [250, () => { tone(220, 70, 0.16, 'sine', 0.03); tone(120, 60, 0.12, 'triangle', 0.012, 0.06); }],
+    glutspill: [400, () => { [1047, 1319, 1568, 2093, 1760].forEach((f, i) => tone(f, f * 1.01, 0.18, 'sine', 0.009, i * 0.05)); }],
     twinpop:  [90, () => { tone(1100, 420, 0.08, 'sine', 0.016); tone(2200, 1600, 0.05, 'triangle', 0.005, 0.01); }],
     shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     // «Тень по пятам»: the shadow is nearly on a hero who stands still: a cold falling whisper; when it catches him, a hollow thud and a sigh
