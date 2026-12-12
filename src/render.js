@@ -1580,6 +1580,45 @@ function createRenderer(canvas) {
   }
   // the yacht itself, beached among the actors: the sail up and flapping, a gold chevron bobbing over it; left to the wind,
   // it sinks into the sand, the sail furled; under the hero (drawn with him, see the hero) under full sail
+  // Жернов: the stone on its edge, turning as it rolls; at rest with the hero near, pale chevrons on the ground show which
+  // way a push sends it; cracks run over its face in its last seconds
+  function drawMill(s, m, X, Y) {
+    const C = CONFIG.mill, h = s.hero, cx = X(m.x), gy = Y(m.y), v = Math.hypot(m.vx, m.vy);
+    const drop = m.t < 0.22 ? Math.round((1 - m.t / 0.22) ** 2 * 34) : 0;
+    shadow(cx, gy, 30 - Math.min(14, drop * 0.4));
+    const hx = h.x, hy = h.y + CONFIG.bog.foot, dx = m.x - hx, dy = m.y - hy, d = Math.hypot(dx, dy);
+    if (v < C.crush && d < 80 && d > 0.1 && !drop) {   // which way it would go
+      const ux = dx / d, uy = dy / d * 0.8, a0 = 0.5 + 0.45 * Math.max(0, 1 - (d - 20) / 60);
+      for (let i = 0; i < 3; i++) {   // three chevrons drifting outward
+        const q = (s.t * 1.4 + i / 3) % 1, o = 24 + (i + q) * 11, px = cx + ux * o, py = gy + uy * o, sx = -uy, sy = ux, al = a0 * Math.sin(Math.PI * (i + q) / 3);
+        const pts = [[0, 0], [-2, -2.5], [-4, -5], [-2, 2.5], [-4, 5]];
+        for (const [col, dy, aa] of [['20,14,10', 1, 0.6], ['236,226,200', 0, 1]]) {
+          l.fillStyle = `rgba(${col},${(al * aa).toFixed(2)})`;
+          for (const [a, b] of pts) l.fillRect(Math.round(px + ux * a + sx * b), Math.round(py + uy * a + sy * b) + dy, 2, 2);
+        }
+      }
+    }
+    const turn = ((Math.floor(m.rot / (Math.PI / 16)) % 4) + 4) % 4, top = gy - 16 - drop;
+    spr('millstone', turn, cx, top);
+    const left = C.life - m.t;
+    if (left < C.crack) {   // cracks run out from the eye, turning with it
+      const k = 1 - left / C.crack;
+      for (let i = 0; i < 4; i++) {
+        if (k < i * 0.2) continue;
+        const a = m.rot + i * 1.7 + m.seed * 6, len = Math.min(13, 3 + (k - i * 0.2) * 22);
+        for (const [col, o] of [['#e8dcc0', 1], ['#120c08', 0]]) {   // a dark split with a pale lip
+          l.strokeStyle = col; l.lineWidth = o ? 1 : 2;
+          l.beginPath(); l.moveTo(Math.round(cx + Math.cos(a) * 3) + o, Math.round(top + Math.sin(a) * 3) + o);
+          for (let j = 1; j <= 3; j++) { const r = 3 + len * j / 3, b = a + (j % 2 ? 0.2 : -0.14); l.lineTo(Math.round(cx + Math.cos(b) * r) + o, Math.round(top + Math.sin(b) * r) + o); }
+          l.stroke();
+        }
+      }
+    }
+    if (v >= C.crush) {   // fast enough to crush: grit flies off its tread
+      l.fillStyle = '#b9ab92';
+      for (let i = 0; i < 3; i++) { const q = (s.t * 9 + i / 3) % 1; l.fillRect(Math.round(cx - m.vx / v * (14 + q * 10) + (i - 1) * 4), Math.round(gy - 3 - q * 8), 1, 1); }
+    }
+  }
   function drawSailBoat(s, b, X, Y) {
     const C = CONFIG.sail, cx = X(b.x), cy = Y(b.y), flip = Math.cos(b.a) < 0;
     if (b.end === 'gone') {
@@ -2935,6 +2974,7 @@ function createRenderer(canvas) {
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.sail && !s.sail.ride && s.sail.end !== 'wreck') actors.push({ sailB: s.sail, x: s.sail.x, y: s.sail.y - CONFIG.bog.foot });
+    if (s.mill) actors.push({ millS: s.mill, x: s.mill.x, y: s.mill.y - CONFIG.bog.foot });
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
@@ -3143,6 +3183,7 @@ function createRenderer(canvas) {
       if (a.wispL) { drawWisp(s, a.wispL, X, Y); continue; }
       if (a.watchF) { drawWatch(s, a.watchF, X, Y); continue; }
       if (a.sailB) { drawSailBoat(s, a.sailB, X, Y); continue; }
+      if (a.millS) { drawMill(s, a.millS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
@@ -4653,6 +4694,28 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(k * Math.PI) * 9), i % 2 + 1, i % 2 + 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'millland' || f.type === 'millcrush') {   // Жернов: it drops on its edge (a ring of dust); it runs over a foe (grit and a flash)
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), land = f.type === 'millland';
+        l.strokeStyle = `rgba(214,202,174,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, (land ? 12 : 6) + k * (land ? 20 : 10), ((land ? 12 : 6) + k * (land ? 20 : 10)) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < (land ? 10 : 7); i++) {
+          const a = i / (land ? 10 : 7) * Math.PI * 2 + 0.4, d = 3 + k * (land ? 22 : 12) * (0.7 + (i % 3) * 0.2);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#8f836f' : '#d6caae';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.45 - Math.sin(k * Math.PI) * (land ? 5 : 8)), 2, i % 2 + 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'millbreak') {   // it splits: chunks of stone fly out and drop, dust hangs
+        const k = f.t / f.life, cx = X(f.x), gy = Y(f.y);
+        l.globalAlpha = 0.5 * (1 - k); l.fillStyle = '#b9ab92';
+        pxEllipse(l, cx, gy - 6 - k * 6, 14 + k * 14, 7 + k * 6, '#b9ab92');
+        l.globalAlpha = 1;
+        for (let i = 0; i < 7; i++) {
+          const a = -Math.PI / 2 + (i - 3) * 0.45 + f.seed, sp = 26 + (i % 3) * 10, x = cx + Math.cos(a) * sp * k * 1.4, y = gy - 16 + Math.sin(a) * sp * k + 60 * k * k;
+          const z = i % 3 ? 3 : 5;
+          l.fillStyle = '#140e0a'; l.fillRect(Math.round(x) - 1, Math.round(Math.min(y, gy - 1)) - 1, z + 2, z + 1);
+          l.fillStyle = i % 2 ? '#b9ab92' : '#d6caae'; l.fillRect(Math.round(x), Math.round(Math.min(y, gy - 1)), z, z - 1);
+          l.fillStyle = '#8f836f'; l.fillRect(Math.round(x), Math.round(Math.min(y, gy - 1)) + z - 2, z, 1);
+        }
       } else if (f.type === 'twinswap') {   // Двоящаяся элита: a shimmer runs up each of them as the real one takes another place
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = Math.max(8, f.r * PPU);
         l.globalCompositeOperation = 'lighter';
@@ -5149,7 +5212,8 @@ function createRenderer(canvas) {
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
-    if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);   // a beached sand yacht off screen
+    if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
+    if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal

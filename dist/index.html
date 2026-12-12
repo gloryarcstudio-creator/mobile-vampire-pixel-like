@@ -158,7 +158,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.closing{--ev:#c88cff}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.closing{--ev:#c88cff}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -964,6 +964,15 @@ const CONFIG = {
            gold: 2, goldStep: 1, flare: { w: 12, speed: 220, dmg: 30, perMin: 6, burn: 2, elite: 0.5, boss: 0.25, glow: 1.4 } },
   funnel: { first: 150, every: 100, warn: 1.6, dur: 8, ramp: 0.6, fade: 0.8, r: 52, core: 10, pull: 28, foe: 60, edge: 0.3,
             dist: [26, 38], bite: 40, tick: 0.3, hurt: 6 },
+  // Жернов (maps with `mill`): every `every` s (from `first`) an old millstone breaks off its axle and comes to rest on
+  // its edge `dist` from the hero (ahead of him if he walks). It is solid: walkers go round it, the hero stands against it,
+  // and when he walks into it he pushes it off at `kick` (× `dash` when he dashes into it) the way from him to it. It rolls
+  // on, slowing (`drag` a second) until under `min` it stops. While faster than `crush`, every walker it runs into is
+  // crushed (an elite loses `elite` of its health and slows it to `eslow`, a guardian loses `boss` and stops it dead), each
+  // plain one it crushes slowing it by `slow`; bats and spirits fly over it. After `life` s it cracks apart (cracks show
+  // for the last `crack` s); left `far` behind, it is lost. Placed by a hash of the run's seed, not s.rng. Not in the finale
+  mill: { first: 330, every: 180, dist: [42, 60], r: 9, kick: 135, dash: 1.5, drag: 1.4, min: 10, crush: 40, slow: 0.95,
+          elite: 0.3, eslow: 0.4, boss: 0.06, kb: 170, life: 30, crack: 6, far: 300 },
   // Песчаная ладья (maps with `sail`): every `every` s (from `first`) the wind beaches a sand yacht `dist` from the hero; it
   // waits `wait` s. A hero whose feet come within `board` of it steps aboard, and for `ride` s it carries him at `speed`
   // (filling its sail over `hoist` s): it keeps its course and turns toward the stick at `turn` rad/s; it cannot stop and
@@ -1826,7 +1835,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'watch', 'cavein', 'gas', 'funnel', 'sail'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'funnel', 'sail'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -1858,8 +1867,8 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник раскручивает над головой чугунное ядро на цепи. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать.',
-    cost: 500, unlockAt: 840, alarm: true, watch: true,
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник раскручивает над головой чугунное ядро на цепи. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов.',
+    cost: 500, unlockAt: 840, alarm: true, watch: true, mill: true,
     roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
@@ -2067,6 +2076,7 @@ const TIPS = {
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
   sail:   { run: true, text: 'Песчаная ладья! Встань на неё: 12 секунд она мчит тебя по дюнам и таранит врагов. Рули джойстиком, остановить её нельзя' },
+  mill:   { run: true, text: 'Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
@@ -6671,6 +6681,31 @@ function mkDamLog(v) {
   return PF.outline(p, { ink: '#140c06' });
 }
 
+// Жернов (Павшая застава): an old millstone on its edge, its face to the viewer, the tread showing past it. Its dressing
+// is 8 furrows 45° apart, so 4 frames 11.25° apart turn it smoothly; the eye in the middle is round for the same reason
+const GRANITE = ['#29231f', '#463d35', '#695e50', '#8f836f', '#b9ab92', '#d6caae'];
+function mkMillstone(v) {
+  const p = PF.create(36, 35), cx = 17, cy = 16.5, Rr = 15;
+  PF.fill(p, cx - Rr, cy - Rr, cx + Rr + 3, cy + Rr + 3, (x, y) => Math.hypot(x - cx - 1.8, y - cy - 1.5) <= Rr ? [0.5, 0.6, 0.5] : null, GRANITE.slice(0, 3), { rim: false });   // the tread
+  PF.fill(p, cx - Rr - 1, cy - Rr - 1, cx + Rr + 1, cy + Rr + 1, (x, y) => {   // the face: flat, its edge bevelled
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+    if (d > Rr - 0.4) return null;
+    const e = Math.max(0, d - (Rr - 3)) / 3;
+    return [dx / (d || 1) * e * 0.9 - 0.06, dy / (d || 1) * e * 0.9 - 0.1, 1 - e * 0.5];
+  }, GRANITE, { contrast: 0.85, bias: 0.46, rim: false });
+  for (let k = 0; k < 8; k++) {   // the furrows: a dark groove with a pale lip, bending a little toward the rim
+    const a = (k * 45 + v * 11.25) * Math.PI / 180;
+    for (let r = 5.5; r <= 12.5; r += 0.5) {
+      const b = a + (r - 5.5) * 0.035, x = cx + Math.cos(b) * r, y = cy + Math.sin(b) * r;
+      PF.px(p, x, y, GRANITE[1]);
+      PF.px(p, x + Math.cos(b + Math.PI / 2) * 1.1, y + Math.sin(b + Math.PI / 2) * 1.1, GRANITE[4]);
+    }
+  }
+  PF.fill(p, cx - 5, cy - 5, cx + 5, cy + 5, (x, y) => { const d = Math.hypot(x - cx, y - cy); return d <= 3.8 && d > 2.2 ? [(x - cx) / 3.8, (y - cy) / 3.8, 0.6] : null; }, ['#2a2e38', '#4a5060', '#7a8292', '#a8b0c0'], { rim: false });   // an iron rind round the eye
+  PF.fill(p, cx - 3, cy - 3, cx + 3, cy + 3, (x, y) => Math.hypot(x - cx, y - cy) <= 2.2 ? [0, 0, 1] : null, ['#0e0a08'], { rim: false, flat: 0 });   // the eye
+  return PF.outline(p, { ink: '#140e0a' });
+}
+
 function mkReed(v) {
   const p = PF.create(10, 15);
   const stems = [[2, 14, 1, 3], [4, 14, 5, 1], [6, 14, 8, 4], [5, 14, 3, 6], [7, 14, 9, 8]];
@@ -7152,6 +7187,7 @@ const SPRITES = {
   beaver: { n: 4, make: f => mkBeaver(f, false) },
   beaverSlap: { n: 1, make: () => mkBeaver(0, true) },
   damLog: { n: 2, make: v => mkDamLog(v) },
+  millstone: { n: 4, make: v => mkMillstone(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
   blower: { n: 4, make: f => mkBlower(f) },
@@ -7401,6 +7437,7 @@ function createGame(seed, opts = {}) {
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
+    millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
@@ -7456,6 +7493,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
+  if (MAPS[s.mapId].mill) s.millT = CONFIG.mill.first;
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
@@ -7714,6 +7752,7 @@ function stepGame(s, dt, input) {
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   enemySystem(s, dt);
+  if (s.mill || s.t >= s.millT) millSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
@@ -9028,6 +9067,75 @@ function watchSystem(s, dt) {
   }
   s.dmgSrc = src;
   s.pickups.push({ kind: 'chest', x: f.x + 10, y: f.y - CONFIG.bog.foot + 2 });
+}
+
+// Жернов (maps with `mill`): an old millstone comes to rest on its edge near the hero. m.x, m.y is where it stands on the
+// ground (level with the hero's feet). The hero walking (or dashing) into it pushes it off; it rolls, slowing, and crushes
+// the walkers it runs into while it is fast. Placed by a hash of the run's seed (no s.rng)
+function millSystem(s, dt) {
+  const C = CONFIG.mill, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.mill && s.t >= s.millT) {
+    s.millT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.millN, u = j => bogHash(s.bogSeed, 2100 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.mill = { x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, vx: 0, vy: 0, rot: 0, t: 0, hit: [], pushes: 0, kills: 0, run: 0, dust: 0, seed: u(3) };
+    addFx(s, { type: 'millland', x: s.mill.x, y: s.mill.y, t: 0, life: 0.5 });
+    s.events.push('millup');
+  }
+  const m = s.mill;
+  if (!m) return;
+  m.t += dt;
+  const hx = h.x, hy = h.y + foot;
+  if (m.t >= C.life || Math.hypot(m.x - hx, m.y - hy) > C.far) {   // it cracks apart (or is left far behind)
+    if (m.t >= C.life) { addFx(s, { type: 'millbreak', x: m.x, y: m.y, seed: m.seed, t: 0, life: 0.9 }); s.events.push('millbreak'); }
+    s.millBest = Math.max(s.millBest, m.kills); s.mill = null;
+    return;
+  }
+  // the hero against it: he stands at its edge; walking into it pushes it off, unless it is already running away from him
+  const R = C.r + h.r, dx = m.x - hx, dy = m.y - hy, d = Math.hypot(dx, dy);
+  if (d < R && h.hp > 0 && !s.over) {
+    const nx = d > 0.01 ? dx / d : 1, ny = d > 0.01 ? dy / d : 0;
+    h.x = m.x - nx * R; h.y = m.y - ny * R - foot;
+    if (m.vx * nx + m.vy * ny < C.kick * 0.5) {
+      const k = C.kick * (h.dashT > 0 ? C.dash : 1);
+      m.vx = nx * k; m.vy = ny * k; m.hit = []; m.pushes++; s.millPushes++;
+      addFx(s, { type: 'puff', x: m.x - nx * C.r, y: m.y, r: h.dashT > 0 ? 7 : 5, t: 0, life: 0.4 });
+      s.events.push(h.dashT > 0 ? 'millkickbig' : 'millkick');
+    }
+  }
+  let v = Math.hypot(m.vx, m.vy);
+  if (v > 0) {   // it rolls on, slowing; dust kicked up behind it
+    m.x += m.vx * dt; m.y += m.vy * dt; m.run += v * dt;
+    m.rot += v * dt / C.r * (m.vx < 0 ? -1 : 1);
+    const f = Math.exp(-C.drag * dt); m.vx *= f; m.vy *= f;
+    if ((m.dust += v * dt) > 9) { m.dust = 0; addFx(s, { type: 'puff', x: m.x - m.vx / v * C.r * 0.8, y: m.y + 1, r: 2 + v / 60, t: 0, life: 0.4 }); }
+    v = Math.hypot(m.vx, m.vy);
+    if (v < C.min) { m.vx = m.vy = 0; v = 0; }
+  }
+  // walkers: crushed while it is fast; else they go round it. Bats and spirits fly over
+  const src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, m.x, m.y, C.r + 6, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0) return;
+    const D = ENEMIES[e.type];
+    if (D.float || D.wobble || D.ghost || e.state === 'sky') return;
+    const ex = e.x - m.x, ey = e.y + e.r * 0.5 - m.y, ed = Math.hypot(ex, ey) || 0.01, rr = C.r + e.r * 0.8;
+    if (ed >= rr) return;
+    if (v >= C.crush && !m.hit.includes(e.id)) {
+      m.hit.push(e.id);
+      const side = ex * m.vy - ey * m.vx >= 0 ? 1 : -1, nx = (-m.vy / v) * side * 0.8 + m.vx / v * 0.6, ny = (m.vx / v) * side * 0.8 + m.vy / v * 0.6;
+      damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.elite : e.hp * 2 + 50, nx, ny, e.boss ? 0 : C.kb);
+      const k = e.boss ? 0 : e.elite ? C.eslow : C.slow;
+      m.vx *= k; m.vy *= k; v *= k;
+      if (e.boss || e.elite) s.millHits++;
+      if (e.dead && !e.illusion) { m.kills++; s.millKills++; }
+      addFx(s, { type: 'millcrush', x: e.x, y: e.y + e.r * 0.5, t: 0, life: 0.35 });
+      s.events.push(e.boss || e.elite ? 'millthud' : 'millcrush');
+      if (v < C.min) { m.vx = m.vy = 0; v = 0; }
+    } else if (!e.dead) { e.x = m.x + ex / ed * rr; e.y = m.y + ey / ed * rr - e.r * 0.5; }   // round it, not through it
+  });
+  s.dmgSrc = src;
 }
 
 // Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
@@ -12906,6 +13014,7 @@ function loadRun(json) {
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
+  s.millT = s.millT ?? (MAPS[s.mapId].mill ? s.t + 30 : 1e9); s.mill = s.mill || null; s.millN = s.millN || 0; s.millPushes = s.millPushes || 0; s.millKills = s.millKills || 0; s.millBest = s.millBest || 0; s.millHits = s.millHits || 0;
   s.watchT = s.watchT ?? (MAPS[s.mapId].watch ? s.t + 30 : 1e9); s.watch = s.watch || null; s.watchN = s.watchN || 0; s.watchHeld = s.watchHeld || 0; s.watchLost = s.watchLost || 0;
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
@@ -14761,6 +14870,45 @@ function createRenderer(canvas) {
   }
   // the yacht itself, beached among the actors: the sail up and flapping, a gold chevron bobbing over it; left to the wind,
   // it sinks into the sand, the sail furled; under the hero (drawn with him, see the hero) under full sail
+  // Жернов: the stone on its edge, turning as it rolls; at rest with the hero near, pale chevrons on the ground show which
+  // way a push sends it; cracks run over its face in its last seconds
+  function drawMill(s, m, X, Y) {
+    const C = CONFIG.mill, h = s.hero, cx = X(m.x), gy = Y(m.y), v = Math.hypot(m.vx, m.vy);
+    const drop = m.t < 0.22 ? Math.round((1 - m.t / 0.22) ** 2 * 34) : 0;
+    shadow(cx, gy, 30 - Math.min(14, drop * 0.4));
+    const hx = h.x, hy = h.y + CONFIG.bog.foot, dx = m.x - hx, dy = m.y - hy, d = Math.hypot(dx, dy);
+    if (v < C.crush && d < 80 && d > 0.1 && !drop) {   // which way it would go
+      const ux = dx / d, uy = dy / d * 0.8, a0 = 0.5 + 0.45 * Math.max(0, 1 - (d - 20) / 60);
+      for (let i = 0; i < 3; i++) {   // three chevrons drifting outward
+        const q = (s.t * 1.4 + i / 3) % 1, o = 24 + (i + q) * 11, px = cx + ux * o, py = gy + uy * o, sx = -uy, sy = ux, al = a0 * Math.sin(Math.PI * (i + q) / 3);
+        const pts = [[0, 0], [-2, -2.5], [-4, -5], [-2, 2.5], [-4, 5]];
+        for (const [col, dy, aa] of [['20,14,10', 1, 0.6], ['236,226,200', 0, 1]]) {
+          l.fillStyle = `rgba(${col},${(al * aa).toFixed(2)})`;
+          for (const [a, b] of pts) l.fillRect(Math.round(px + ux * a + sx * b), Math.round(py + uy * a + sy * b) + dy, 2, 2);
+        }
+      }
+    }
+    const turn = ((Math.floor(m.rot / (Math.PI / 16)) % 4) + 4) % 4, top = gy - 16 - drop;
+    spr('millstone', turn, cx, top);
+    const left = C.life - m.t;
+    if (left < C.crack) {   // cracks run out from the eye, turning with it
+      const k = 1 - left / C.crack;
+      for (let i = 0; i < 4; i++) {
+        if (k < i * 0.2) continue;
+        const a = m.rot + i * 1.7 + m.seed * 6, len = Math.min(13, 3 + (k - i * 0.2) * 22);
+        for (const [col, o] of [['#e8dcc0', 1], ['#120c08', 0]]) {   // a dark split with a pale lip
+          l.strokeStyle = col; l.lineWidth = o ? 1 : 2;
+          l.beginPath(); l.moveTo(Math.round(cx + Math.cos(a) * 3) + o, Math.round(top + Math.sin(a) * 3) + o);
+          for (let j = 1; j <= 3; j++) { const r = 3 + len * j / 3, b = a + (j % 2 ? 0.2 : -0.14); l.lineTo(Math.round(cx + Math.cos(b) * r) + o, Math.round(top + Math.sin(b) * r) + o); }
+          l.stroke();
+        }
+      }
+    }
+    if (v >= C.crush) {   // fast enough to crush: grit flies off its tread
+      l.fillStyle = '#b9ab92';
+      for (let i = 0; i < 3; i++) { const q = (s.t * 9 + i / 3) % 1; l.fillRect(Math.round(cx - m.vx / v * (14 + q * 10) + (i - 1) * 4), Math.round(gy - 3 - q * 8), 1, 1); }
+    }
+  }
   function drawSailBoat(s, b, X, Y) {
     const C = CONFIG.sail, cx = X(b.x), cy = Y(b.y), flip = Math.cos(b.a) < 0;
     if (b.end === 'gone') {
@@ -16116,6 +16264,7 @@ function createRenderer(canvas) {
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.sail && !s.sail.ride && s.sail.end !== 'wreck') actors.push({ sailB: s.sail, x: s.sail.x, y: s.sail.y - CONFIG.bog.foot });
+    if (s.mill) actors.push({ millS: s.mill, x: s.mill.x, y: s.mill.y - CONFIG.bog.foot });
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
@@ -16324,6 +16473,7 @@ function createRenderer(canvas) {
       if (a.wispL) { drawWisp(s, a.wispL, X, Y); continue; }
       if (a.watchF) { drawWatch(s, a.watchF, X, Y); continue; }
       if (a.sailB) { drawSailBoat(s, a.sailB, X, Y); continue; }
+      if (a.millS) { drawMill(s, a.millS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
@@ -17834,6 +17984,28 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(k * Math.PI) * 9), i % 2 + 1, i % 2 + 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'millland' || f.type === 'millcrush') {   // Жернов: it drops on its edge (a ring of dust); it runs over a foe (grit and a flash)
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), land = f.type === 'millland';
+        l.strokeStyle = `rgba(214,202,174,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, (land ? 12 : 6) + k * (land ? 20 : 10), ((land ? 12 : 6) + k * (land ? 20 : 10)) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < (land ? 10 : 7); i++) {
+          const a = i / (land ? 10 : 7) * Math.PI * 2 + 0.4, d = 3 + k * (land ? 22 : 12) * (0.7 + (i % 3) * 0.2);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#8f836f' : '#d6caae';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.45 - Math.sin(k * Math.PI) * (land ? 5 : 8)), 2, i % 2 + 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'millbreak') {   // it splits: chunks of stone fly out and drop, dust hangs
+        const k = f.t / f.life, cx = X(f.x), gy = Y(f.y);
+        l.globalAlpha = 0.5 * (1 - k); l.fillStyle = '#b9ab92';
+        pxEllipse(l, cx, gy - 6 - k * 6, 14 + k * 14, 7 + k * 6, '#b9ab92');
+        l.globalAlpha = 1;
+        for (let i = 0; i < 7; i++) {
+          const a = -Math.PI / 2 + (i - 3) * 0.45 + f.seed, sp = 26 + (i % 3) * 10, x = cx + Math.cos(a) * sp * k * 1.4, y = gy - 16 + Math.sin(a) * sp * k + 60 * k * k;
+          const z = i % 3 ? 3 : 5;
+          l.fillStyle = '#140e0a'; l.fillRect(Math.round(x) - 1, Math.round(Math.min(y, gy - 1)) - 1, z + 2, z + 1);
+          l.fillStyle = i % 2 ? '#b9ab92' : '#d6caae'; l.fillRect(Math.round(x), Math.round(Math.min(y, gy - 1)), z, z - 1);
+          l.fillStyle = '#8f836f'; l.fillRect(Math.round(x), Math.round(Math.min(y, gy - 1)) + z - 2, z, 1);
+        }
       } else if (f.type === 'twinswap') {   // Двоящаяся элита: a shimmer runs up each of them as the real one takes another place
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = Math.max(8, f.r * PPU);
         l.globalCompositeOperation = 'lighter';
@@ -18330,7 +18502,8 @@ function createRenderer(canvas) {
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
-    if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);   // a beached sand yacht off screen
+    if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
+    if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
@@ -19308,6 +19481,14 @@ function createAudio() {
     rambig:    [160, () => { tone(120, 50, 0.14, 'sine', 0.045); tone(380, 160, 0.08, 'square', 0.01); scrape(0.12, 0.012); }],
     sailend:   [600, () => { scrape(0.35, 0.03); for (let i = 0; i < 5; i++) tone(320 - i * 30, 200 - i * 20, 0.06, 'square', 0.008, 0.15 + i * 0.07); tone(110, 60, 0.3, 'sine', 0.03, 0.1); }],
     sailgone:  [600, () => { scrape(0.9, 0.018); tone(240, 120, 0.5, 'triangle', 0.006); }],
+    // Жернов: a stone drops on its edge with a deep thump and a creak; a push grinds it off; it crunches the dead it rolls
+    // over (a heavy thud on an elite or a guardian); in the end it splits with a crack and the pieces knock down
+    millup:     [800, () => { tone(70, 38, 0.35, 'sine', 0.06); scrape(0.25, 0.02); tone(260, 180, 0.22, 'sawtooth', 0.006, 0.18); }],
+    millkick:   [250, () => { tone(95, 60, 0.12, 'sine', 0.035); scrape(0.3, 0.016); }],
+    millkickbig:[250, () => { tone(80, 45, 0.18, 'sine', 0.05); scrape(0.45, 0.022); tone(170, 90, 0.12, 'square', 0.006, 0.02); }],
+    millcrush:  [70, () => { tone(140, 60, 0.07, 'sine', 0.03); tone(620, 240, 0.04, 'square', 0.006, 0.01); }],
+    millthud:   [200, () => { tone(60, 32, 0.25, 'sine', 0.06); scrape(0.15, 0.02); }],
+    millbreak:  [800, () => { tone(1800, 700, 0.05, 'square', 0.01); tone(75, 40, 0.4, 'sine', 0.05, 0.02); scrape(0.5, 0.025); for (let i = 0; i < 4; i++) tone(260 - i * 30, 180 - i * 25, 0.05, 'square', 0.007, 0.12 + i * 0.08); }],
     watchup:   [800, () => { roar(0.9, 0.05, 0.2); for (let i = 0; i < 6; i++) tone(2400 + i * 300, 1600, 0.03, 'square', 0.004, 0.1 + i * 0.09); tone(147, 150, 0.9, 'sawtooth', 0.01, 0.1); tone(220, 222, 0.7, 'triangle', 0.008, 0.35); }],
     watchbite: [400, () => { tone(90, 50, 0.1, 'sine', 0.02); scrape(0.18, 0.01); }],
     watchheld: [800, () => { roar(1.4, 0.09, 0.25); [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.003, 0.7, 'triangle', 0.01, 0.08 + i * 0.05)); tone(65, 40, 0.5, 'sine', 0.05); }],
@@ -19410,7 +19591,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -20495,6 +20676,9 @@ const MAP_EVENTS = {
   watch:    { name: 'Сторожевой костёр', map: 'ruins', sprite: 'watchFire', ev: 'watchup',
               text: 'На руинах вспыхивает старый сторожевой костёр, и мертвецы идут на живой огонь, чтобы его затоптать. Каждый у костра гасит его понемногу. Продержи его 20 секунд, и он взметнётся сигнальным столбом: обожжёт и отбросит всех вокруг и оставит сундук. У огня и ты согреваешься.',
               tip: 'Встань у костра и бей тех, кто к нему идёт: они отвлеклись от тебя' },
+  mill:     { name: 'Жернов', map: 'ruins', sprite: 'millstone', ev: 'millup',
+              text: 'Со старой мельницы срывается жернов и встаёт на ребро рядом с тобой. Он тяжёлый: враги обходят его, а ты упираешься. Врежься в него с разбега, и он покатится прочь от тебя, давя мертвецов на пути, пока не замедлится. Рывком толкнёшь сильнее. Элиту жернов не давит, а только ранит и теряет разгон, а о стража встаёт как вкопанный. Летучих мышей и духов он не задевает. Через полминуты жернов трескается.',
+              tip: 'Встань так, чтобы толпа была за жерновом, и толкай его прямо в неё' },
   cavein:   { name: 'Обвал', map: 'mines', sprite: 'caveheap', ev: 'caveup', hurt: 'cavein',
               text: 'Свод копей трескается там, куда ты идёшь, и в тёмный круг рушатся камни. Они ранят тебя и давят врагов, а завал потом придётся обходить.' },
   gas:      { name: 'Гремучий газ', map: 'mines', sprite: 'gasPuff', ev: 'gasup', hurt: 'gas',
@@ -21845,6 +22029,7 @@ function updateHud() {
   const ev = g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
     : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
     : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold]
+    : g.mill ? ['mill', 'Жернов', g.t - g.mill.t + CONFIG.mill.life, CONFIG.mill.life]   // Жернов: how long before it cracks
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : closeHud(g);   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
@@ -21948,7 +22133,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -21993,6 +22178,7 @@ const BANNERS = {
   alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
   watchup: ['Вспыхнул сторожевой костёр: не дай его затоптать', 'good'],
   sailup: ['Ветер пригнал песчаную ладью: встань на неё', 'good'],
+  millup: ['С мельницы сорвался жернов: толкни его в толпу', 'good'],
   sailgone: ['Ветер унёс ладью', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
   watchout: ['Мертвецы затоптали костёр', ''],
@@ -22148,6 +22334,7 @@ function handleEvents() {
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'watchup') wantTip('watch', 0.6);
     else if (ev === 'sailup') wantTip('sail', 0.6);
+    else if (ev === 'millup') wantTip('mill', 0.6);
     else if (ev === 'riftcrack') wantTip('rift', 0.3);
     else if (ev === 'raiseup') wantTip('necro', 0.6);
     else if (ev === 'wormwarn') wantTip('worm', 0.3);

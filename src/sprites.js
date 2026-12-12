@@ -4312,6 +4312,31 @@ function mkDamLog(v) {
   return PF.outline(p, { ink: '#140c06' });
 }
 
+// Жернов (Павшая застава): an old millstone on its edge, its face to the viewer, the tread showing past it. Its dressing
+// is 8 furrows 45° apart, so 4 frames 11.25° apart turn it smoothly; the eye in the middle is round for the same reason
+const GRANITE = ['#29231f', '#463d35', '#695e50', '#8f836f', '#b9ab92', '#d6caae'];
+function mkMillstone(v) {
+  const p = PF.create(36, 35), cx = 17, cy = 16.5, Rr = 15;
+  PF.fill(p, cx - Rr, cy - Rr, cx + Rr + 3, cy + Rr + 3, (x, y) => Math.hypot(x - cx - 1.8, y - cy - 1.5) <= Rr ? [0.5, 0.6, 0.5] : null, GRANITE.slice(0, 3), { rim: false });   // the tread
+  PF.fill(p, cx - Rr - 1, cy - Rr - 1, cx + Rr + 1, cy + Rr + 1, (x, y) => {   // the face: flat, its edge bevelled
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+    if (d > Rr - 0.4) return null;
+    const e = Math.max(0, d - (Rr - 3)) / 3;
+    return [dx / (d || 1) * e * 0.9 - 0.06, dy / (d || 1) * e * 0.9 - 0.1, 1 - e * 0.5];
+  }, GRANITE, { contrast: 0.85, bias: 0.46, rim: false });
+  for (let k = 0; k < 8; k++) {   // the furrows: a dark groove with a pale lip, bending a little toward the rim
+    const a = (k * 45 + v * 11.25) * Math.PI / 180;
+    for (let r = 5.5; r <= 12.5; r += 0.5) {
+      const b = a + (r - 5.5) * 0.035, x = cx + Math.cos(b) * r, y = cy + Math.sin(b) * r;
+      PF.px(p, x, y, GRANITE[1]);
+      PF.px(p, x + Math.cos(b + Math.PI / 2) * 1.1, y + Math.sin(b + Math.PI / 2) * 1.1, GRANITE[4]);
+    }
+  }
+  PF.fill(p, cx - 5, cy - 5, cx + 5, cy + 5, (x, y) => { const d = Math.hypot(x - cx, y - cy); return d <= 3.8 && d > 2.2 ? [(x - cx) / 3.8, (y - cy) / 3.8, 0.6] : null; }, ['#2a2e38', '#4a5060', '#7a8292', '#a8b0c0'], { rim: false });   // an iron rind round the eye
+  PF.fill(p, cx - 3, cy - 3, cx + 3, cy + 3, (x, y) => Math.hypot(x - cx, y - cy) <= 2.2 ? [0, 0, 1] : null, ['#0e0a08'], { rim: false, flat: 0 });   // the eye
+  return PF.outline(p, { ink: '#140e0a' });
+}
+
 function mkReed(v) {
   const p = PF.create(10, 15);
   const stems = [[2, 14, 1, 3], [4, 14, 5, 1], [6, 14, 8, 4], [5, 14, 3, 6], [7, 14, 9, 8]];
@@ -4793,6 +4818,7 @@ const SPRITES = {
   beaver: { n: 4, make: f => mkBeaver(f, false) },
   beaverSlap: { n: 1, make: () => mkBeaver(0, true) },
   damLog: { n: 2, make: v => mkDamLog(v) },
+  millstone: { n: 4, make: v => mkMillstone(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
   blower: { n: 4, make: f => mkBlower(f) },

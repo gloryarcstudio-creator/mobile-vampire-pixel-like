@@ -49,6 +49,7 @@ function createGame(seed, opts = {}) {
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
+    millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
@@ -104,6 +105,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].herd) s.herdT = CONFIG.herd.first;
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
+  if (MAPS[s.mapId].mill) s.millT = CONFIG.mill.first;
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
@@ -362,6 +364,7 @@ function stepGame(s, dt, input) {
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   enemySystem(s, dt);
+  if (s.mill || s.t >= s.millT) millSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
@@ -1676,6 +1679,75 @@ function watchSystem(s, dt) {
   }
   s.dmgSrc = src;
   s.pickups.push({ kind: 'chest', x: f.x + 10, y: f.y - CONFIG.bog.foot + 2 });
+}
+
+// Жернов (maps with `mill`): an old millstone comes to rest on its edge near the hero. m.x, m.y is where it stands on the
+// ground (level with the hero's feet). The hero walking (or dashing) into it pushes it off; it rolls, slowing, and crushes
+// the walkers it runs into while it is fast. Placed by a hash of the run's seed (no s.rng)
+function millSystem(s, dt) {
+  const C = CONFIG.mill, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.mill && s.t >= s.millT) {
+    s.millT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.millN, u = j => bogHash(s.bogSeed, 2100 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.mill = { x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, vx: 0, vy: 0, rot: 0, t: 0, hit: [], pushes: 0, kills: 0, run: 0, dust: 0, seed: u(3) };
+    addFx(s, { type: 'millland', x: s.mill.x, y: s.mill.y, t: 0, life: 0.5 });
+    s.events.push('millup');
+  }
+  const m = s.mill;
+  if (!m) return;
+  m.t += dt;
+  const hx = h.x, hy = h.y + foot;
+  if (m.t >= C.life || Math.hypot(m.x - hx, m.y - hy) > C.far) {   // it cracks apart (or is left far behind)
+    if (m.t >= C.life) { addFx(s, { type: 'millbreak', x: m.x, y: m.y, seed: m.seed, t: 0, life: 0.9 }); s.events.push('millbreak'); }
+    s.millBest = Math.max(s.millBest, m.kills); s.mill = null;
+    return;
+  }
+  // the hero against it: he stands at its edge; walking into it pushes it off, unless it is already running away from him
+  const R = C.r + h.r, dx = m.x - hx, dy = m.y - hy, d = Math.hypot(dx, dy);
+  if (d < R && h.hp > 0 && !s.over) {
+    const nx = d > 0.01 ? dx / d : 1, ny = d > 0.01 ? dy / d : 0;
+    h.x = m.x - nx * R; h.y = m.y - ny * R - foot;
+    if (m.vx * nx + m.vy * ny < C.kick * 0.5) {
+      const k = C.kick * (h.dashT > 0 ? C.dash : 1);
+      m.vx = nx * k; m.vy = ny * k; m.hit = []; m.pushes++; s.millPushes++;
+      addFx(s, { type: 'puff', x: m.x - nx * C.r, y: m.y, r: h.dashT > 0 ? 7 : 5, t: 0, life: 0.4 });
+      s.events.push(h.dashT > 0 ? 'millkickbig' : 'millkick');
+    }
+  }
+  let v = Math.hypot(m.vx, m.vy);
+  if (v > 0) {   // it rolls on, slowing; dust kicked up behind it
+    m.x += m.vx * dt; m.y += m.vy * dt; m.run += v * dt;
+    m.rot += v * dt / C.r * (m.vx < 0 ? -1 : 1);
+    const f = Math.exp(-C.drag * dt); m.vx *= f; m.vy *= f;
+    if ((m.dust += v * dt) > 9) { m.dust = 0; addFx(s, { type: 'puff', x: m.x - m.vx / v * C.r * 0.8, y: m.y + 1, r: 2 + v / 60, t: 0, life: 0.4 }); }
+    v = Math.hypot(m.vx, m.vy);
+    if (v < C.min) { m.vx = m.vy = 0; v = 0; }
+  }
+  // walkers: crushed while it is fast; else they go round it. Bats and spirits fly over
+  const src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, m.x, m.y, C.r + 6, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0) return;
+    const D = ENEMIES[e.type];
+    if (D.float || D.wobble || D.ghost || e.state === 'sky') return;
+    const ex = e.x - m.x, ey = e.y + e.r * 0.5 - m.y, ed = Math.hypot(ex, ey) || 0.01, rr = C.r + e.r * 0.8;
+    if (ed >= rr) return;
+    if (v >= C.crush && !m.hit.includes(e.id)) {
+      m.hit.push(e.id);
+      const side = ex * m.vy - ey * m.vx >= 0 ? 1 : -1, nx = (-m.vy / v) * side * 0.8 + m.vx / v * 0.6, ny = (m.vx / v) * side * 0.8 + m.vy / v * 0.6;
+      damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.elite : e.hp * 2 + 50, nx, ny, e.boss ? 0 : C.kb);
+      const k = e.boss ? 0 : e.elite ? C.eslow : C.slow;
+      m.vx *= k; m.vy *= k; v *= k;
+      if (e.boss || e.elite) s.millHits++;
+      if (e.dead && !e.illusion) { m.kills++; s.millKills++; }
+      addFx(s, { type: 'millcrush', x: e.x, y: e.y + e.r * 0.5, t: 0, life: 0.35 });
+      s.events.push(e.boss || e.elite ? 'millthud' : 'millcrush');
+      if (v < C.min) { m.vx = m.vy = 0; v = 0; }
+    } else if (!e.dead) { e.x = m.x + ex / ed * rr; e.y = m.y + ey / ed * rr - e.r * 0.5; }   // round it, not through it
+  });
+  s.dmgSrc = src;
 }
 
 // Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
@@ -5554,6 +5626,7 @@ function loadRun(json) {
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
+  s.millT = s.millT ?? (MAPS[s.mapId].mill ? s.t + 30 : 1e9); s.mill = s.mill || null; s.millN = s.millN || 0; s.millPushes = s.millPushes || 0; s.millKills = s.millKills || 0; s.millBest = s.millBest || 0; s.millHits = s.millHits || 0;
   s.watchT = s.watchT ?? (MAPS[s.mapId].watch ? s.t + 30 : 1e9); s.watch = s.watch || null; s.watchN = s.watchN || 0; s.watchHeld = s.watchHeld || 0; s.watchLost = s.watchLost || 0;
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;

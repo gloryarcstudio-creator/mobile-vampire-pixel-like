@@ -129,11 +129,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 24' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 25' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -203,7 +203,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 14,Дары элиты · 1 из 10' && evCodex.cards === 14 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 15,Дары элиты · 1 из 10' && evCodex.cards === 15 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -695,6 +695,39 @@ const META = {
     twinT.early === 0 && twinT.n === 2 && twinT.line === '0:-27,0:27' && twinT.look && twinT.pop && twinT.one === 1 && twinT.back === 2
       && twinT.swaps === 1 && twinT.moved === 27 && twinT.slot && twinT.same && twinT.fell
       && twinT.ev === 'twinup@0.5 twinup@0.5 twinup@4.7 twinswap@6.0' && twinT.skel >= 18 && twinT.worm === 0 && twinT.magpie === 0 && twinT.sign, JSON.stringify(twinT));
+  // Жернов (ruins): a millstone comes to rest near the hero; walking into it pushes it off at 135, the way from him to it;
+  // it rolls, slowing, and crushes the walkers in its way while fast (a bat flies over it); at rest walkers go round it;
+  // a dash pushes it harder; a guardian stops it dead; after 30 s it cracks apart
+  const millT = await game(() => {
+    const S = window.__sr, g = createGame(7, { map: 'ruins', god: true }), h = g.hero, out = {}, ev = [];
+    g.spawnAcc = -1e9; g.propT = g.starT = g.thiefT = g.traderT = g.altarT = g.alarmT = g.watchT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0;
+    const step = (n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp); ev.push(...g.events.filter(v => /^mill/.test(v))); } };
+    h.x = 0; h.y = 0; g.millT = g.t; step(1);
+    const m = g.mill; out.up = !!m && ev.includes('millup');
+    out.near = m ? Math.round(Math.hypot(m.x - h.x, (m.y - h.y - 5) / 0.8)) : -1;
+    m.x = 30; m.y = 5;
+    const sk = [0, 1, 2, 3].map(i => { const e = S.spawnEnemy(g, 'skeleton', 58 + i * 12, 2); e.speed = 0; return e; });
+    const bat = S.spawnEnemy(g, 'bat', 50, -2); bat.speed = 0;
+    for (let i = 0; i < 60 && !m.pushes; i++) step(1, { x: 1, y: 0 });
+    out.kick = Math.round(Math.hypot(m.vx, m.vy)); out.dir = Math.round(Math.atan2(m.vy, m.vx) * 100) / 100; out.stood = Math.round(h.x);
+    step(150);
+    out.crushed = sk.filter(e => e.dead).length; out.kills = g.millKills; out.bat = !bat.dead; out.rest = Math.hypot(m.vx, m.vy) === 0; out.went = Math.round(m.x);
+    const w = S.spawnEnemy(g, 'skeleton', m.x - 22, m.y - 3); w.speed = 20; let minD = 99;
+    for (let i = 0; i < 150; i++) { h.x = m.x + 70; h.y = m.y - 5; step(1); minD = Math.min(minD, Math.hypot(w.x - m.x, w.y + w.r * 0.5 - m.y)); }
+    out.round = Math.round(minD * 10) / 10; out.still = Math.hypot(m.vx, m.vy) === 0;
+    h.x = m.x - 30; h.y = m.y - 5; w.dead = true; g.dashCd = 0; const p0 = m.pushes;
+    step(1, { x: 1, y: 0, dash: true }); for (let i = 0; i < 30 && m.pushes === p0; i++) step(1, { x: 1, y: 0 });
+    out.dash = Math.round(Math.hypot(m.vx, m.vy));
+    const b = S.spawnEnemy(g, 'irongolem', m.x + 35, m.y - 5); b.speed = 0; step(60);
+    out.boss = g.millHits; out.bossStop = Math.hypot(m.vx, m.vy) === 0; out.bossHp = Math.round(b.hp / b.maxHp * 100);
+    b.dead = true; while (g.mill && g.t < 60) step(30);
+    out.broke = !g.mill && ev.includes('millbreak'); out.t = Math.round(g.t); out.evs = [...new Set(ev)].join();
+    return out;
+  });
+  check('Жернов: встаёт рядом; толчок шлёт его на 135 прочь от героя; катясь, давит врагов на пути, мышь пролетает; в покое враги обходят; рывок толкает сильнее; страж его останавливает; через 30 с трескается',
+    millT.up && millT.near >= 40 && millT.near <= 62 && millT.kick >= 125 && millT.kick <= 136 && Math.abs(millT.dir) < 0.05 && millT.stood <= 16
+      && millT.crushed >= 3 && millT.kills === millT.crushed && millT.bat && millT.rest && millT.went > 95 && millT.round >= 12.5 && millT.still
+      && millT.dash > 180 && millT.boss >= 1 && millT.bossStop && millT.bossHp < 100 && millT.broke && millT.t >= 30 && millT.t <= 33, JSON.stringify(millT));
   // Ледяная ворожея (pass): winds up a hex on her staff (0.9 s), lets it fly at the hero; it numbs him for 4 s: every
   // weapon's clock runs at 0.55, then the hands thaw. A rowan ward takes the hex whole (no numb); while he blinks it flies by
   const witchT = await game(() => {
