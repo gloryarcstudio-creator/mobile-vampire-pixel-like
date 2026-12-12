@@ -28,6 +28,7 @@ function createRenderer(canvas) {
   const l = canvas.getContext('2d');
   const PPU = CONFIG.pixelsPerUnit;
   let W = 300, H = 520, scale = 3, dpr = 1, vignette = null, whiteout = null, alarmVig = null, bloodVig = null;
+  let moonGrad = null;   // Кровавая луна: the red moonlight, made once per screen height
   const PRINT_STEP = 6, PRINT_LIFE = 5;   // a footprint every this many world units walked; it fades over this many seconds
   let shakeAmp = 0, shakeT = 0, lastNow = 0;
   const prints = []; let printRun = null, printLast = null, printSide = 1;   // the hero's footprints (MAPS[id].look.prints)
@@ -5171,6 +5172,19 @@ function createRenderer(canvas) {
       l.fillRect(0, 0, W, 3); l.fillRect(0, H - 3, W, 3); l.fillRect(0, 0, 3, H); l.fillRect(W - 3, 0, 3, H);
     }
     if (s.closeR > 0) closingRing(s, X, Y);   // Испытание «Тесный круг»
+    if (moonTrial(s)) {   // Испытание «Кровавая луна»: while it is up, red moonlight pours down from the top and red motes drift
+      const P = moonPhase(s.t), k = P.up ? Math.min(1, (s.t - P.start) / 1.2, P.left / 1.2) : 0;
+      if (k > 0) {
+        if (!moonGrad || moonGrad.h !== H) { moonGrad = l.createLinearGradient(0, 0, 0, H); moonGrad.addColorStop(0, 'rgba(190,20,50,0.30)'); moonGrad.addColorStop(0.45, 'rgba(150,10,40,0.16)'); moonGrad.addColorStop(1, 'rgba(110,0,30,0.22)'); moonGrad.h = H; }
+        l.globalAlpha = k; l.fillStyle = moonGrad; l.fillRect(0, 0, W, H); l.globalAlpha = 1;
+        for (let i = 0; i < 24; i++) {
+          const x = wrap(hash(i, 71) * 1301 + Math.sin(s.t * 0.7 + i) * 6 - camX * 1.05, W + 10) - 5, y = wrap(hash(i, 73) * 1709 - s.t * (8 + i % 4 * 3) - camY * 1.05, H + 10) - 5;
+          l.fillStyle = `rgba(${i % 3 ? '255,70,90' : '255,190,190'},${(0.6 * k).toFixed(3)})`; l.fillRect(Math.round(x), Math.round(y), 1, 1);
+        }
+        l.fillStyle = `rgba(255,60,80,${(0.35 * k).toFixed(3)})`;   // and the edges glow red
+        l.fillRect(0, 0, W, 2); l.fillRect(0, H - 2, W, 2); l.fillRect(0, 0, 2, H); l.fillRect(W - 2, 0, 2, H);
+      }
+    }
     if (s.numbT > 0) {   // Ледяная ворожея: numb hands: frost creeps in from the corners of the screen while the weapons run slow
       const k = Math.min(1, s.numbT / 0.6), grow = Math.min(1, (ENEMIES.frostwitch.numb.t - s.numbT + 0.25) / 0.35);
       l.fillStyle = `rgba(170,220,255,${(0.16 * k).toFixed(3)})`;

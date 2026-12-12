@@ -139,7 +139,7 @@ const META = {
   const ach105 = await game(() => {
     const got = (g, id) => checkAchievements(g, { ach: [], gold: 0 }).includes(id);
     const mk = (o, f) => { const g = createGame(1, o); f(g); return g; };
-    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
+    const pics = ['wonMelt', 'calm', 'unpricked', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon'].map(id => { const r = document.querySelector(`.arow[data-id="${id}"]`); return r ? r.querySelector('img').naturalWidth : 0; });
     return { pics: pics.join(),
       melt: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonMelt'), meltNo: got(mk({ challenges: ['melt'] }, () => {}), 'wonMelt'),
       ice: got(mk({ challenges: ['ice'] }, g => { g.won = true; }), 'wonIce'), iceNo: got(mk({ challenges: ['melt'] }, g => { g.won = true; }), 'wonIce'),
@@ -147,11 +147,12 @@ const META = {
       hunger: got(mk({ challenges: ['hunger'] }, g => { g.won = true; }), 'wonHunger'), hungerNo: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonHunger'),
       fate: got(mk({ challenges: ['fate'] }, g => { g.won = true; }), 'wonFate'), fateNo: got(mk({ challenges: ['fate'] }, () => {}), 'wonFate'),
       closing: got(mk({ challenges: ['closing'] }, g => { g.won = true; }), 'wonClosing'), closingNo: got(mk({ challenges: ['heels'] }, g => { g.won = true; }), 'wonClosing'),
+      moon: got(mk({ challenges: ['moon'] }, g => { g.won = true; }), 'wonMoon'), moonNo: got(mk({ challenges: ['moon'] }, () => {}), 'wonMoon'),
       calm: got(mk({}, g => { g.blown = 400; }), 'calm'), calmNo: got(mk({}, g => { g.blown = 399; }), 'calm'),
       prick: got(mk({ map: 'forest' }, g => { g.t = 600; }), 'unpricked'), pricked: got(mk({ map: 'forest' }, g => { g.t = 600; g.hurtBy.hedgehog = 6; }), 'unpricked'),
       other: got(mk({ map: 'pass' }, g => { g.t = 600; }), 'unpricked') };
   });
-  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы», «Конькобежец», «Быстрее тени», «Пир победителя», «Баловень судьбы» и «Хозяин круга»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.closing && !ach105.closingNo && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.heels && !ach105.heelsNo && ach105.hunger && !ach105.hungerNo && ach105.fate && !ach105.fateNo && ach105.calm && !ach105.calmNo
+  check('достижения «Ни крошки», «Штиль», «Ежовые рукавицы», «Конькобежец», «Быстрее тени», «Пир победителя», «Баловень судьбы», «Хозяин круга» и «Под кровавой луной»', !/(^|,)0(,|$)/.test(ach105.pics) && ach105.closing && !ach105.closingNo && ach105.moon && !ach105.moonNo && ach105.melt && !ach105.meltNo && ach105.ice && !ach105.iceNo && ach105.heels && !ach105.heelsNo && ach105.hunger && !ach105.hungerNo && ach105.fate && !ach105.fateNo && ach105.calm && !ach105.calmNo
     && ach105.prick && !ach105.pricked && !ach105.other, JSON.stringify(ach105));
   await p.tap('#achBack'); await wait(200);
   // the bestiary scrolled down, a beast opened and closed: the list is where it was, not back at the top
@@ -3212,6 +3213,31 @@ const META = {
     closeT.radii === '380,380,340,300,230,135' && closeT.ev === 'closewarn@160 closeshrink@170 closed@190' && closeT.r === 300 && closeT.hudWarn === 'Сумрак сомкнётся'
       && closeT.hudShrink === 'Сумрак смыкается' && closeT.hudDone === null && closeT.burnsIn === 0 && closeT.out && closeT.outT > 1.95 && closeT.first > 0.7 && closeT.first < 0.8 && closeT.burns === 3
       && closeT.lost === closeT.wound && closeT.wound >= 17 && closeT.graze === '0/1.33' && closeT.last === 'closing' && closeT.inside && closeT.none, JSON.stringify(closeT));
+
+  // Кровавая луна: the moon rises at 60 s and every 75 s after for 15 s, warned 4 s ahead; under it foes (not guardians)
+  // move ×1.4, a foe's blow hurts double (the trial's own harm, as the dusk's, does not) and fallen crystals are worth ×1.5;
+  // the evbar counts it; no trial, no moon
+  const moonT = await game(() => {
+    const S = window.__sr, mk = (ch, t) => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0; g.god = true; g.t = t; return g; };
+    const a = mk(['moon'], 50), evs = [], r = {};
+    for (let i = 0; i < 86 * 60; i++) { a.events.length = 0; S.stepGame(a, 1 / 60, { x: 0, y: 0 }); evs.push(...a.events.filter(v => /^moon/.test(v)).map(v => v + '@' + Math.round(a.t)));
+      if (i === 7 * 60) r.hudWarn = (moonHud(a) || [])[1]; if (i === 15 * 60) r.hudUp = (moonHud(a) || [])[1]; if (i === 40 * 60) r.hudOff = moonHud(a); }
+    Object.assign(r, { ev: evs.join(' '), moons: a.moons, up: a.moonUp });
+    const run = (t, type) => { const g = mk(['moon'], t); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); const h = g.hero, e = S.spawnEnemy(g, type, h.x + 120, h.y); e.dmg = 0; const x0 = e.x;
+      for (let i = 0; i < 30; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); return x0 - e.x; };
+    r.fast = +(run(65, 'skeleton') / run(50, 'skeleton')).toFixed(2);
+    r.boss = +(run(65, 'golem') / run(50, 'golem')).toFixed(2);
+    const gem = t => { const g = mk(['moon'], t); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); dropGem(g, g.hero.x + 60, g.hero.y, 5); return g.gems[g.gems.length - 1].v + '/' + g.moonXp; };
+    r.gem = gem(65) + ' ' + gem(50);
+    const bite = (t, by) => { const g = mk(['moon'], t); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.stats.armor = 0; g.wardN = 0; const hp = g.hero.hp; hurtHero(g, 10, by); return Math.round(hp - g.hero.hp); };
+    r.bite = [bite(65, 'skeleton'), bite(50, 'skeleton'), bite(65, 'closing')].join();
+    const d = mk([], 65); S.stepGame(d, 1 / 60, { x: 0, y: 0 }); dropGem(d, d.hero.x + 60, d.hero.y, 5);
+    r.none = !d.moonUp && d.moons === 0 && moonHud(d) === null && d.gems[d.gems.length - 1].v === 5;
+    return r;
+  });
+  check('Кровавая луна: восходит на 60-й секунде и потом раз в 75 секунд на 15 секунд, за 4 секунды предупреждает; под ней враги быстрее в 1,4 раза (стражи нет) и бьют вдвое, кристаллы в полтора раза крупнее; без испытания луны нет',
+    moonT.ev === 'moonwarn@56 moonrise@60 moonset@75 moonwarn@131 moonrise@135' && moonT.moons === 2 && moonT.up && moonT.hudWarn === 'Луна восходит' && moonT.hudUp === 'Кровавая луна'
+      && moonT.hudOff === null && moonT.fast === 1.4 && moonT.boss === 1 && moonT.gem === '7.5/2.5 5/0' && moonT.bite === '20,10,10' && moonT.none, JSON.stringify(moonT));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;

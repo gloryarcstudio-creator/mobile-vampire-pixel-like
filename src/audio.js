@@ -488,6 +488,11 @@ function createAudio() {
     closewarn:   [2000, () => { tone(110, 150, 1.1, 'sawtooth', 0.012); tone(880, 520, 0.6, 'sine', 0.01, 0.1); tone(660, 390, 0.6, 'sine', 0.008, 0.35); }],
     closeshrink: [2000, () => { tone(180, 70, 1.6, 'triangle', 0.02); tone(90, 55, 1.4, 'sawtooth', 0.008, 0.2); }],
     closeburn:   [380, () => { scrape(0.16, 0.018); tone(620, 300, 0.14, 'square', 0.006); }],
+    // Испытание «Кровавая луна»: before it rises a low hum swells under a far bell; it rises with a deep toll and a
+    // dark chord that slides down; it sets with a soft high chime
+    moonwarn: [3000, () => { tone(70, 95, 1.4, 'sawtooth', 0.01); tone(523, 523, 1.2, 'sine', 0.006, 0.3); }],
+    moonrise: [3000, () => { tone(98, 82, 2.2, 'sine', 0.035); tone(147, 123, 2, 'triangle', 0.012, 0.05); tone(196, 165, 1.8, 'sawtooth', 0.005, 0.1); tone(784, 740, 1.6, 'sine', 0.008, 0.02); }],
+    moonset:  [3000, () => { tone(880, 1320, 0.6, 'sine', 0.008); tone(1320, 1760, 0.5, 'sine', 0.005, 0.15); }],
     closed:      [1500, () => { tone(120, 60, 0.4, 'sine', 0.03); tone(240, 180, 0.3, 'triangle', 0.008, 0.05); }],
     hexup:   [300, () => { tone(1400, 2600, 0.8, 'sine', 0.007); tone(2100, 3900, 0.7, 'triangle', 0.004, 0.1); tone(700, 1300, 0.8, 'sine', 0.006, 0.05); }],
     hex:     [250, () => { scrape(0.28, 0.02); tone(1800, 900, 0.22, 'sine', 0.012); }],

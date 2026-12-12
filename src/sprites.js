@@ -2542,6 +2542,12 @@ const ICON_MAKERS = {
     for (const [x, y] of [[3, 3], [13, 2], [2, 12], [14, 13]]) PF.px(p, x, y, '#6a34a8');   // wisps of the dusk outside
     PF.ellipse(p, 8, 8.4, 1.7, 1.9, R.gold); PF.px(p, 8, 7, '#ffffff');
   },
+  iBloodMoon: p => {   // Испытание «Кровавая луна»: a full red moon with dark seas in a ring of red haze
+    for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(t) * 7), Math.round(8 + Math.sin(t) * 7), a % 2 ? '#6a1426' : '#8a1c30'); }
+    PF.ellipse(p, 8, 8, 5.7, 5.7, ['#4a0814', '#86122a', '#c4243a', '#ee5a5e', '#ffb0a0'], { bias: 0.3, dither: 0 });
+    for (const [x, y] of [[9, 5], [10, 5], [10, 6], [5, 8], [6, 8], [6, 9], [10, 10], [11, 10]]) PF.px(p, x, y, '#9a1a30');
+    PF.px(p, 6, 4, '#ffe0d6'); PF.px(p, 5, 5, '#ffc4b8');
+  },
   iBread: p => { PF.ellipse(p, 8, 9, 7, 5, R.bread); for (const x of [5, 8, 11]) PF.line(p, x - 1, 6, x + 1, 9, R.bread[1]); PF.px(p, 4, 6, R.bread[4]); },
   iStarfall: p => { PF.poly(p, starPts(9, 8.5, 6.8, 3), R.starG, { bias: 0.38, sideShade: -0.5 });
     PF.line(p, 1, 1, 4, 4, R.starG[3]); PF.line(p, 1, 5, 3, 7, R.starG[2]); PF.line(p, 5, 0, 7, 2, R.starG[2]); PF.px(p, 8, 8, '#ffffff'); },

@@ -183,6 +183,11 @@ const CONFIG = {
   // `shrink` s. Outside it the hero burns: `dmg` (+ `perMin` a minute of the run) a blow, paced by his blink after a blow.
   // Foes, crystals and finds are not touched by it; after the last step the ring stays as it is, the night too
   closing: { r: [380, 300, 230, 175, 135], at: [160, 340, 520, 700], warn: 10, shrink: 20, grace: 0.75, tick: 0.6, dmg: 6, perMin: 0.8 },
+  // Испытание «Кровавая луна»: the moon rises `first` s into the run and again every `every` s (start to start), for `dur`
+  // s; `warn` s before, a warning. While it is up the foes (not guardians or the Lord) run × `speed`, every blow a foe
+  // deals the hero is × `dmg`, and every crystal that falls is worth × `xp`. Speed alone helped the flee bot (foes came
+  // into reach sooner: 70 forest wins of 96 against 55 with no trial), so the moon bites too and pays less
+  moon: { first: 60, every: 75, dur: 15, warn: 4, speed: 1.4, xp: 1.5, dmg: 2 },
   // Испытание «Голодный край»: fullness counts seconds of food (`max` at the start). From `from` s it melts a second a
   // second; each fallen foe feeds `kill` s, less as the horde grows (divided by run time / `fade` once past it: there
   // are ever more foes to eat), an elite `elite` s, a guardian `boss`. Potions heal but don't feed: at 1.2% a foe they
@@ -1334,6 +1339,7 @@ const TIPS = {
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
   closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
+  moon: { run: true, text: 'Кровавая луна восходит раз в минуту с небольшим: пока она в небе, враги бегут быстрее и бьют вдвое больнее, а кристаллы падают крупнее. Держись и собирай' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
@@ -1428,6 +1434,7 @@ const ACHIEVEMENTS = {
   wonHunger: { name: 'Пир победителя',   text: 'Победи Владыку в испытании «Голодный край»', stat: 'wonHunger', goal: 1, gold: 200 },
   wonFate:   { name: 'Баловень судьбы',  text: 'Победи Владыку в испытании «Жребий»', stat: 'wonFate', goal: 1, gold: 200 },
   wonClosing: { name: 'Хозяин круга',    text: 'Победи Владыку в испытании «Тесный круг»', stat: 'wonClosing', goal: 1, gold: 200 },
+  wonMoon:   { name: 'Под кровавой луной', text: 'Победи Владыку в испытании «Кровавая луна»', stat: 'wonMoon', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -1496,5 +1503,7 @@ const CHALLENGES = {
   fate:   { name: 'Жребий',           text: 'Карточку выбирает жребий, а не ты', gold: 0.3, mods: { fate: 1 } },
   // `closing`: the dusk closes in a ring round the spot where the run began, step by step; outside it burns (CONFIG.closing)
   closing: { name: 'Тесный круг',     text: 'Сумрак смыкается кольцом: за ним жжёт', gold: 0.3, mods: { closing: 1 } },
+  // `moon`: a blood moon rises for a while every minute or so: the foes run faster and bite harder, the crystals are worth more (CONFIG.moon)
+  moon:   { name: 'Кровавая луна',    text: 'Раз в минуту восходит луна: враги злее, опыта больше', gold: 0.3, mods: { moon: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;
