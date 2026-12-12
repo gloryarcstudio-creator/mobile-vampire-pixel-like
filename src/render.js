@@ -1770,7 +1770,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -1781,6 +1781,7 @@ function createRenderer(canvas) {
     shade:    ['#c9a6ff', ['.111.', '11...', '11...', '11...', '.111.']],   // a crescent
     bind:     ['#ffc45a', ['111..', '1.1..', '11111', '..1.1', '..111']],   // two links of a chain
     viscous:  ['#ffe29a', ['11111', '.111.', '..1..', '.1.1.', '11111']],   // an hourglass
+    twins:    ['#dcb0ff', ['.1.1.', '11111', '.1.1.', '.1.1.', '1.1.1']],   // two of a kind, hand in hand
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -3215,7 +3216,8 @@ function createRenderer(canvas) {
       const ice = frozen && !a.boss;
       if (d.lord && a.state === 'arrive') { lordRise(s, a, d, sx, sy, sz); continue; }   // Явление: still rising out of the shadow
       if (a.blink) { shadeBlink(s, a, d, sx, sy); continue; }   // Теневая элита: going into its shadow, gone, or coming up
-      if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
+      if (a.illusion) { /* Двоящаяся элита: a double is haze and casts no shadow — the one tell of the real one */ }
+      else if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
@@ -3304,10 +3306,15 @@ function createRenderer(canvas) {
           for (let i = 0; i < 4; i++) { const w = (s.t * 0.9 + i / 4 + a.phase) % 1; l.globalAlpha = 0.8 * (1 - w); l.fillRect(Math.round(sx - dw * 0.3 + ((i * 11) % Math.max(1, Math.round(dw * 0.6)))), Math.round(top + dh - 3 - w * dh * 0.7), 2, 2); }
           l.globalAlpha = 1;
         }
+        if (tr === 'twins' && !a.illusion) pxEllipse(l, sx, top + dh - 1, Math.round(dw * 0.36), Math.max(2, Math.round(dw * 0.12)), 'rgba(12,8,30,0.5)');   // Двоящаяся элита: the real one's shadow at its feet, the tell
         if (d.ghost) l.globalAlpha = 0.85;
         if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, false, k);
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         l.globalAlpha = 1;
+        if (a.illusion && !ice) {   // Двоящаяся элита: now and then a pale band runs down a double, as through haze
+          const q = (s.t * 0.8 + a.id * 0.37) % 1;
+          if (q < 0.3) { const row = Math.floor(q / 0.3 * (im.h - 1)); l.globalAlpha = 0.5; l.drawImage(flip ? im.wf : im.wn, 0, row, im.w, 2, Math.round(sx - dw / 2), top + Math.round(row * k), dw, Math.round(2 * k)); l.globalAlpha = 1; }
+        }
         if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, true, k);
         if (heave) heldSnowball(a, d, sx, top, k);
         if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU * k), top + dh / 2 + Math.round(d.hook.lure[1] * PPU * k), a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
@@ -4644,6 +4651,34 @@ function createRenderer(canvas) {
           const a = i / 7 * Math.PI * 2 + f.seed, d = 2 + k * (6 + (i % 3) * 3);
           l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#4a3a22' : '#a8c0b0';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(k * Math.PI) * 9), i % 2 + 1, i % 2 + 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'twinswap') {   // Двоящаяся элита: a shimmer runs up each of them as the real one takes another place
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = Math.max(8, f.r * PPU);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, R + 6, 'rgba(214,170,255,A)', 0.45 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 7; i++) {   // thin lilac streaks going up
+          const x = Math.round(cx - R * 0.8 + (i * 7) % Math.max(1, Math.round(R * 1.6))), y = Math.round(cy + R * 0.6 - k * R * 1.6 - (i % 3) * 3);
+          l.globalAlpha = 0.9 * (1 - k); l.fillStyle = i % 2 ? '#dcb0ff' : '#ffffff';
+          l.fillRect(x, y, 1, 3 + (i % 2) * 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'twinpop') {   // a double bursts: its pale shape swells and thins out into lilac haze
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = Math.max(8, f.r * PPU);
+        if (f.sprite && SP[f.sprite]) {
+          const sp = SP[f.sprite][0], ek = eliteScale(f.sprite), dw = Math.round(sp.w * ek * (1 + k * 0.7)), dh = Math.round(sp.h * ek * (1 - k * 0.3));
+          l.globalAlpha = 0.75 * (1 - k) * (1 - k);
+          l.drawImage(f.flip ? sp.wf : sp.wn, Math.round(cx - dw / 2), Math.round(cy - dh / 2 - (ek - 1) * 4 - k * 6), dw, dh);
+          l.globalAlpha = 1;
+        }
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 1.8, 'rgba(214,170,255,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(220,180,255,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + R * 0.5, R * (0.7 + k * 1.2), R * (0.7 + k * 1.2) * 0.5, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 14; i++) {
+          const a = i / 14 * Math.PI * 2 + 0.3, d = R * (0.4 + k * (1.1 + (i % 3) * 0.3)), z = i % 2 ? 3 : 2;
+          l.globalAlpha = 0.9 * (1 - k); l.fillStyle = i % 3 ? '#b48ae6' : '#f0dcff';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 - k * 8), z, z);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'mucksplash') {   // Кикимора: the clump splats, mire flies out in drops

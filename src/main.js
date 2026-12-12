@@ -779,6 +779,8 @@ const GIFT_INFO = {
               tip: 'Бей её посреди толпы: удары по ней валят тех, кто на цепях, а без цепей падёт и она' },
   viscous:  { sign: 'жёлтые песочные часы', text: 'Вокруг неё время течёт густо: на земле янтарный круг с часовыми метками. Стрелы, топоры, копья, вихри и прочие летящие снаряды, влетев в круг, ползут втрое медленнее и поздно доходят до толпы вокруг неё. Снаряд, пущенный изнутри круга, летит как обычно. Клинки вокруг тебя, ауры, лучи и молнии круг не замечают.',
               tip: 'Подойди к ней вплотную: изнутри круга бьёшь в полную силу' },
+  twins:    { sign: 'сиреневая пара', text: 'Ходит в ряду из трёх одинаковых фигур: по бокам два пустых двойника. Двойник не кусает и лопается сиреневой дымкой от первого удара, но твоё оружие целит в него так же, как в настоящую, а через четыре секунды на его месте встаёт новый. Каждые шесть секунд все трое мерцают, и настоящая переходит на другое место в ряду. Стреляет только настоящая.',
+              tip: 'Ищи тень: она есть только под настоящей' },
 };
 const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
 function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now
@@ -2232,7 +2234,7 @@ const BANNERS = {
 function newestGift() {
   for (let i = game.enemies.length - 1; i >= 0; i--) {
     const e = game.enemies[i];
-    if (e.elite && e.trait && CONFIG.elite.traits[e.trait]) return e.trait;
+    if (e.elite && !e.illusion && e.trait && CONFIG.elite.traits[e.trait]) return e.trait;
   }
   return null;
 }

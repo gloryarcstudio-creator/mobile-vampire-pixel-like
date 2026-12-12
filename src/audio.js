@@ -795,6 +795,11 @@ function createAudio() {
     bindsnap: [220, () => { tone(2600, 900, 0.09, 'square', 0.014); tone(700, 220, 0.16, 'triangle', 0.02, 0.01); tone(1900, 1500, 0.04, 'square', 0.006, 0.09); tone(1500, 1200, 0.04, 'square', 0.005, 0.15); }],
     // Вязкая элита: the hero's first shot caught in its circle: a note that sags and slows, like a tape winding down
     lagfirst: [600, () => { tone(880, 520, 0.42, 'triangle', 0.016); tone(1320, 700, 0.5, 'sine', 0.008, 0.06); tone(440, 300, 0.55, 'sine', 0.012, 0.12); }],
+    // Двоящаяся элита: a double comes out of the haze (a glassy note bending up); all of them shimmer as the real one
+    // takes another place (two notes beating against each other); a double bursts (a soft airy pop)
+    twinup:   [400, () => { tone(620, 930, 0.22, 'sine', 0.012); tone(627, 940, 0.22, 'sine', 0.01, 0.02); }],
+    twinswap: [500, () => { tone(740, 740, 0.36, 'sine', 0.014); tone(748, 735, 0.36, 'sine', 0.014); tone(1480, 1110, 0.18, 'triangle', 0.006, 0.12); }],
+    twinpop:  [90, () => { tone(1100, 420, 0.08, 'sine', 0.016); tone(2200, 1600, 0.05, 'triangle', 0.005, 0.01); }],
     shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     // «Тень по пятам»: the shadow is nearly on a hero who stands still: a cold falling whisper; when it catches him, a hollow thud and a sigh
     heelnear: [1500, () => { tone(660, 330, 0.5, 'sine', 0.012); tone(990, 470, 0.45, 'triangle', 0.006, 0.05); tone(110, 82, 0.6, 'sine', 0.03, 0.1); }],
@@ -852,7 +857,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,

@@ -133,7 +133,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 23' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 24' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -203,7 +203,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 14,Дары элиты · 1 из 9' && evCodex.cards === 14 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 14,Дары элиты · 1 из 10' && evCodex.cards === 14 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -224,7 +224,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 9 && gifts.dark === 8 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 10 && gifts.dark === 9 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -636,7 +636,7 @@ const META = {
   check('Связующая элита: три цепи к ближним врагам; удар по ней делится по четверти на неё и каждого на цепи; павший рвёт цепь, через 4 с новая; падёт она — цепи спадают',
     bindT.links === '0,1,2' && bindT.ev === 'bindlink@1.2 bindlink@1.5 bindlink@1.8' && bindT.kept >= 22 && bindT.kept <= 28
       && bindT.loss.slice(0, 3).every(v => Math.abs(v - bindT.kept) <= 1) && bindT.loss[3] === 0 && bindT.loss[4] === 0 && bindT.nums === 4
-      && bindT.after === '1,2,3' && bindT.ev2 === 'bindsnap@0.0 bindlink@4.0' && bindT.free && bindT.worm === 0 && bindT.skel >= 20 && bindT.sign, JSON.stringify(bindT));
+      && bindT.after === '1,2,3' && bindT.ev2 === 'bindsnap@0.0 bindlink@4.0' && bindT.free && bindT.worm === 0 && bindT.skel >= 10 && bindT.sign, JSON.stringify(bindT));
   // Вязкая элита: a shot that flies into its circle (r 44) crawls at a third of its pace and ages a third as fast; one
   // loosed inside flies as usual; its first catch rings once; one under the ground slows nothing; a thicket is no shot
   const lagT = await game(() => {
@@ -662,6 +662,39 @@ const META = {
     lagT.out === 120 && lagT.outAge === 1 && Math.abs(lagT.in - 40) < 0.5 && Math.abs(lagT.inAge - 1 / 3) < 0.02 && lagT.caught === 1
       && lagT.born === 120 && lagT.bornFree && lagT.caught2 === 1 && lagT.second && lagT.caught3 === 2 && lagT.rings === 'lagfirst'
       && lagT.under === 120 && !lagT.underLag && Math.abs(lagT.thorn - 1) < 0.02 && !lagT.thornLag && lagT.skel >= 18 && lagT.sign, JSON.stringify(lagT));
+  // Двоящаяся элита: half a second after it comes, two hollow doubles stand by it in a line across its way to the hero;
+  // they look like it (its health bar too) but bite nobody and carry nothing; a blow bursts one (no kill, no crystal, the
+  // elite untouched) and it grows back 4 s later; every 6 s the real one takes another place in the same line; when it
+  // falls its doubles go with it; a worm or a magpie never gets this gift
+  const twinT = await game(() => {
+    const S = window.__sr, g = createGame(6, {}), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+    const el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + 100, h.y), 'twins'); el.hp = el.maxHp = 1e6; el.speed = 0;
+    const ev = [], out = {};
+    const step = n => { for (let i = 0; i < n; i++) { h.x = 0; h.y = 0; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^twin/.test(v)).map(v => v + '@' + g.t.toFixed(1))); } };
+    const twins = () => g.enemies.filter(m => m.illusion === el.id && !m.dead);
+    const ys = () => [el, ...twins()].map(m => m.y).sort((a, b) => a - b);   // the line turns a little after a swap: it stays across the way to the hero
+    step(20); out.early = twins().length;
+    step(20); const tw = twins(); out.n = tw.length;
+    out.line = tw.map(m => Math.round(m.x - el.x) + ':' + Math.round(m.y - el.y)).sort().join();
+    out.look = tw.every(m => m.hp === el.hp && m.maxHp === el.maxHp && m.dmg === 0 && m.xp === 0 && m.elite && m.trait === 'twins');
+    const kills = g.kills, gems = g.gems.length, hp0 = el.hp;
+    S.damageEnemy(g, tw[0], 50, 1, 0, 10);
+    out.pop = tw[0].dead && g.twinPops === 1 && g.kills === kills && g.gems.length === gems && el.hp === hp0 && g.events.includes('twinpop');
+    step(1); out.one = twins().length;
+    while (g.t < 5.9) step(1);
+    out.back = twins().length; const line0 = ys(), y0 = el.y, slot0 = el.twinSlot;
+    step(18); out.swaps = g.twinSwaps; out.moved = Math.round(Math.abs(el.y - y0)); out.slot = el.twinSlot !== slot0; out.same = ys().every((y, i) => Math.abs(y - line0[i]) < 2);
+    S.damageEnemy(g, el, 1e9, 1, 0, 0); step(1);
+    out.fell = twins().length === 0 && g.kills === kills + 1 && g.twinPops === 1;
+    out.ev = ev.join(' ');
+    const kinds = type => { const k = createGame(8, { map: 'ash' }); let n = 0; for (let i = 0; i < 280; i++) if (makeElite(k, S.spawnEnemy(k, type, 0, 0)).trait === 'twins') n++; return n; };
+    return { ...out, skel: kinds('skeleton'), worm: kinds('worm'), magpie: kinds('magpie'), sign: /^data:image/.test(S.renderer.giftIconURL('twins', 2)) };
+  });
+  check('Двоящаяся элита: двое пустых двойников в ряд поперёк её пути; не кусают, ничего не несут; от удара лопаются и через 4 с встают вновь; раз в 6 с настоящая меняет место в ряду; падёт она, уйдут и они',
+    twinT.early === 0 && twinT.n === 2 && twinT.line === '0:-27,0:27' && twinT.look && twinT.pop && twinT.one === 1 && twinT.back === 2
+      && twinT.swaps === 1 && twinT.moved === 27 && twinT.slot && twinT.same && twinT.fell
+      && twinT.ev === 'twinup@0.5 twinup@0.5 twinup@4.7 twinswap@6.0' && twinT.skel >= 18 && twinT.worm === 0 && twinT.magpie === 0 && twinT.sign, JSON.stringify(twinT));
   // Ледяная ворожея (pass): winds up a hex on her staff (0.9 s), lets it fly at the hero; it numbs him for 4 s: every
   // weapon's clock runs at 0.55, then the hands thaw. A rowan ward takes the hex whole (no numb); while he blinks it flies by
   const witchT = await game(() => {

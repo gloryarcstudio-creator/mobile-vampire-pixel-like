@@ -36,6 +36,7 @@ function createGame(seed, opts = {}) {
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
+    twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     lagShots: 0,   // Вязкая элита: the hero's shots its circle caught   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
@@ -557,8 +558,9 @@ function pickEnemyType(s) {
 // `force`: this gift (tests). Теневая элита is not given to kinds that already go under or up on their own
 const shadeable = d => !(d.burrow || d.dive || d.latch || d.song || d.chain);
 const bindable = d => !(d.burrow || d.thief);   // Связующая элита: not one that spends its life under the ash
+const twinnable = d => shadeable(d) && !d.thief && !d.rise;   // Двоящаяся элита: not one that sinks and gets up again
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -568,6 +570,7 @@ function makeElite(s, e, force) {
   if (id === 'mend') { e.mendCd = T.first; e.mendT = 0; }
   if (id === 'shade') { e.shadeCd = T.first; e.blink = null; }
   if (id === 'bind') { e.links = []; e.bindCd = T.first; e.bindHit = -1; e.bound = 0; }
+  if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
 }
 
@@ -607,6 +610,7 @@ function eliteTrait(s, e, dt) {
     }
   } else if (e.trait === 'shade') shadeStep(s, e, T, dt);
   else if (e.trait === 'bind') bindStep(s, e, T, dt);
+  else if (e.trait === 'twins') twinsStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -615,6 +619,54 @@ function eliteTrait(s, e, dt) {
     }
     e.frostIn = inside;
   }
+}
+
+// Двоящаяся элита: e.twins holds its doubles' ids by slot (0: none yet, or burst; e.twinRe counts down to the next),
+// e.twinSlot is its own place in the line of n + 1 across its way to the hero. The doubles copy its look (frame, hurt
+// flash, health bar) and are put in their places here every step; every `every` s it takes another place (a shimmer)
+function twinsStep(s, e, T, dt) {
+  const h = s.hero, dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1, px = -dy / d, py = dx / d;
+  const off = k => (k - T.n / 2) * T.gap * e.r, live = [];
+  for (let i = 0; i < T.n; i++) {
+    let m = e.twins[i] ? s.enemies.find(o => o.id === e.twins[i] && !o.dead) : null;
+    if (!m && e.twins[i]) { e.twins[i] = 0; e.twinRe[i] = T.regrow; }
+    if (!m && (e.twinRe[i] -= dt) <= 0 && !e.blink && s.enemies.length < CONFIG.maxEnemies) { m = makeTwin(s, e); e.twins[i] = m.id; s.events.push('twinup'); }
+    live.push(m);
+  }
+  if ((e.twinCd -= dt) <= 0 && live.some(Boolean)) {   // all of them shimmer, and it takes another place in the line
+    e.twinCd = T.every;
+    const k = (e.twinSlot + 1 + Math.floor(s.rng() * T.n)) % (T.n + 1), o = off(k) - off(e.twinSlot);
+    for (const m of [e, ...live.filter(Boolean)]) addFx(s, { type: 'twinswap', x: m.x, y: m.y, r: e.r, t: 0, life: 0.4 });
+    e.x += px * o; e.y += py * o; e.twinSlot = k; s.twinSwaps++;
+    s.events.push('twinswap');
+  }
+  const cx = e.x - px * off(e.twinSlot), cy = e.y - py * off(e.twinSlot);
+  let j = 0;
+  for (const m of live) {
+    if (j === e.twinSlot) j++;
+    if (m) { m.x = cx + px * off(j); m.y = cy + py * off(j); m.hp = e.hp; m.maxHp = e.maxHp; m.flash = Math.max(m.flash, e.flash); m.phase = e.phase; m.spr = e.spr; m.state = e.state; m.cdx = e.cdx; m.cdy = e.cdy; m.slowT = e.slowT; }
+    j++;
+  }
+}
+// a double of the elite: its kind and size, harmless and worth nothing; it stands where the elite puts it
+function makeTwin(s, e) {
+  const m = spawnEnemy(s, e.type, e.x, e.y);
+  Object.assign(m, { illusion: e.id, elite: true, trait: 'twins', r: e.r, hp: e.hp, maxHp: e.maxHp, dmg: 0, shotDmg: 0, xp: 0, speed: e.speed, phase: e.phase, state: null });
+  addFx(s, { type: 'twinswap', x: m.x, y: m.y, r: e.r, t: 0, life: 0.4 });
+  return m;
+}
+function twinHold(s, m, dt) {
+  const e = s.enemies.find(o => o.id === m.illusion);
+  if (!e || e.dead || e.blink) { m.dead = true; addFx(s, { type: 'twinpop', x: m.x, y: m.y, r: m.r, sprite: m.spr || ENEMIES[m.type].sprite, flip: s.hero.x < m.x, t: 0, life: 0.45 }); return; }   // its elite is gone: so is the haze
+  if (m.flash > 0) m.flash -= dt;
+  if (m.orbitCd > 0) m.orbitCd -= dt;
+  if (m.stepCd > 0) m.stepCd -= dt;
+}
+// a blow on a double: it bursts into lilac haze (not a kill: no crystal, no count)
+function popTwin(s, m) {
+  m.dead = true; s.twinPops++;
+  addFx(s, { type: 'twinpop', x: m.x, y: m.y, r: m.r, sprite: m.spr || ENEMIES[m.type].sprite, flip: s.hero.x < m.x, t: 0, life: 0.45 });
+  s.events.push('twinpop');
 }
 
 // Связующая элита: e.links [{id, t}] are its chains (t: when thrown). A chain snaps when the foe at its end falls,
@@ -814,6 +866,7 @@ function enemySystem(s, dt) {
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
+    if (e.illusion) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -1020,7 +1073,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop || o.sleep || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other
+      if (o === e || o.prop || o.sleep || o.illusion || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -3012,6 +3065,7 @@ function clearHazards(s, x, y, r) {
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
   if (e.prop) { breakProp(s, e); return; }
+  if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
@@ -3111,6 +3165,7 @@ function streakEnd(s, hurt) {
 }
 
 function killEnemy(s, e) {
+  if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
     e.dead = true;
@@ -4750,7 +4805,7 @@ function traderSystem(s, dt) {
 const markMight = s => CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * s.stats.mark;
 function markOk(s, e, m) {
   const h = s.hero;
-  return !e.dead && !e.prop && !e.sleep && !e.under && !e.blink && !ENEMIES[e.type].final
+  return !e.dead && !e.prop && !e.sleep && !e.under && !e.blink && !e.illusion && !ENEMIES[e.type].final   // the hunter's eye sees through a double
     && Math.abs(e.x - h.x) < s.view.w / 2 + m && Math.abs(e.y - h.y) < s.view.h / 2 + m;
 }
 function markSystem(s) {
@@ -5493,7 +5548,7 @@ function loadRun(json) {
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
   s.altar = s.altar || null; s.vow = s.altar && s.vow || null; s.altarT = s.altarT ?? CONFIG.altar.first;
-  s.eliteKinds = s.eliteKinds || [];
+  s.eliteKinds = s.eliteKinds || []; s.twinPops = s.twinPops || 0; s.twinSwaps = s.twinSwaps || 0;
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;

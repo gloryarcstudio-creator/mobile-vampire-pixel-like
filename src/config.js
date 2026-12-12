@@ -90,6 +90,7 @@ const CONFIG = {
   //   shade    — sinks into its shadow and comes up ahead of the hero
   //   bind     — chains foes round it to itself: they take part of every blow on it
   //   viscous  — time runs thick round it: the hero's shots crawl through the circle
+  //   twins    — walks between hollow doubles of itself that soak up the hero's blows
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -114,6 +115,11 @@ const CONFIG = {
              // `r` across move and age at `slow` of their pace, so they reach the crowd round it late. A shot loosed inside the
              // circle flies as usual: the way past it is to close in. Blades round the hero, auras, beams, lightning are not shots
              viscous:  { name: 'Вязкая элита', r: 44, slow: 1 / 3 },
+             // walks between `n` hollow doubles of itself, `gap` × its size apart in a line across its way to the hero. A double bites
+             // nobody and bursts at the first blow, but it draws the hero's weapons like the real one; a burst one grows
+             // back `regrow` s later. Every `every` s all of them shimmer and the real one takes another place in the line.
+             // Only the real one casts a shadow
+             twins:    { name: 'Двоящаяся элита', n: 2, gap: 3.4, first: 0.5, every: 6, regrow: 4 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
