@@ -64,7 +64,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -3192,6 +3192,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     }
   }
   e.hp -= dmg;
+  if (s.stats.ignite > 0 && !s.softHit && s.rng() < s.stats.ignite) flintCatch(s, e, full);   // Огниво: the blow strikes a spark
   if (s.gas.length) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
   if (kb && !e.boss) {
@@ -3208,6 +3209,18 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     e.state = 'curl'; e.stateT = ENEMIES[e.type].quills.tell; e.quillCd = ENEMIES[e.type].quills.every;
     s.events.push('bristle');
   }
+}
+
+// Огниво: the blow sets the foe alight for CONFIG.hero.flint.t s at `k` of the blow a tick (for the weapon that struck,
+// so the burn shows in its damage row). A stronger fire it already has, with half its time or more to run, is kept; a
+// weaker one is fanned up. Dying alight it sets its neighbours alight (spreadFire in killEnemy)
+function flintCatch(s, e, hit) {
+  const F = CONFIG.hero.flint, b = hit * F.k, lit = e.burnT > 0;
+  if (lit && e.burnDmg >= b && e.burnT >= F.t * 0.5) return;
+  if (!lit) { e.burnAcc = 0; e.burnSrc = s.dmgSrc || null; }
+  e.burnDmg = lit ? Math.max(e.burnDmg, b) : b; e.burnT = Math.max(lit ? e.burnT : 0, F.t);
+  s.flintLit++;
+  if (s.t - s.flintFxAt >= F.fxGap) { s.flintFxAt = s.t; addFx(s, { type: 'flint', x: e.x, y: e.y - e.r * 0.6, t: 0, life: 0.4, seed: e.id + s.flintLit }); s.events.push('flint'); }
 }
 
 // Медвежья лапа: a foe sent flying crashes into the first one ahead of it that it touches and knocks it over: a blow of its
@@ -5647,7 +5660,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

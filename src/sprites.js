@@ -2487,6 +2487,16 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iFlint: p => {   // Огниво: a grey-tan flint, a steel striker slanting up against it, and a star of sparks where they meet
+    const ST = ['#22243a', '#4c5270', '#8890b0', '#d4daee'], FL = ['#3a2e2a', '#6e5c50', '#a08a76', '#d2c0a4'];
+    PF.poly(p, [[0.8, 5], [4.5, 1.8], [8.6, 3], [9.2, 8], [5.5, 10.2], [1.2, 9]], FL, { bias: 0.35, sideShade: -0.5 });   // the flint
+    PF.line(p, 2, 5, 4, 3, FL[3]); PF.px(p, 6, 7, FL[1]); PF.px(p, 3, 8, FL[1]);   // its glassy edge and chips
+    PF.poly(p, [[4.5, 13.2], [13.5, 8.2], [15, 10.2], [6, 15]], ST, { bias: 0.4, sideShade: -0.6 });   // the striker, slanting up
+    PF.line(p, 5, 13, 13, 8.6, ST[3]);   // its bright edge
+    PF.ellipse(p, 4, 14, 1.8, 1.6, ST, { rim: false }); PF.px(p, 4, 14, '#12121e');   // the curled end
+    for (const [x, y, c] of [[11, 6, '#ffffff'], [10, 6, '#fff0b0'], [12, 6, '#fff0b0'], [11, 5, '#fff0b0'], [11, 7, '#fff0b0'], [9, 5, '#ffd56a'], [13, 7, '#ffd56a'],
+      [12, 4, '#ffc54a'], [13, 3, '#ff9a3a'], [14, 5, '#ffc54a'], [15, 4, '#ff7a24'], [10, 3, '#ff9a3a'], [14, 1, '#ff7a24'], [8, 2, '#ff7a24']]) PF.px(p, x, y, c);
+  },
   iChalice: p => {   // Чаша мудреца: a silver goblet, a crystal of experience rising out of it and a little twin beside it
     const SV = ['#262a40', '#4f5876', '#8d97b6', '#c4cce0'], BL = R.blue.slice(0, 4), GR = R.green.slice(0, 4);
     const gem = (x, y, r, C) => { PF.poly(p, [[x, y - r], [x + r * 0.8, y], [x, y + r], [x - r * 0.8, y]], C, { bias: 0.35 }); PF.px(p, x - 0.5, y - r * 0.4, '#ffffff'); };

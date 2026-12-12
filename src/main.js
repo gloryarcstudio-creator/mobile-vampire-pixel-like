@@ -1707,6 +1707,7 @@ const CARD_STAT = {
   shove: ['Толчок', st => statPct(CONFIG.hero.paw.kb * st.shove), 'swap'],   // Медвежья лапа: how much harder blows throw foes
   mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
   sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
+  ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
 };
 function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.round((S.chance + S.chancePer * st.shell) * 100) + '%' : '0'; }
 function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
@@ -1782,6 +1783,7 @@ function heroStats() {
     ...(st.feather ? [['iFeather', 'Рывок рассекает', String(Math.round(CONFIG.dash.feather.cut * st.feather * st.might)), st.feather]] : []),
     ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
+    ...(st.ignite ? [['iFlint', 'Поджог', Math.round(st.ignite * 100) + '%', st.ignite]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
     ...(st.bigMight ? [['iHammer', 'По крупным', pct(st.bigMight), st.bigMight]] : []),

@@ -4292,6 +4292,21 @@ function createRenderer(canvas) {
         spr(f.c === '#ff6e5e' ? 'gemRed' : f.c === '#8af06c' ? 'gemGreen' : 'gemBlue', 0, cx, cy);   // the crystal itself, so it is not taken for a coin
         digits(cx + f.side * 11, cy - 2, '×2', k < 0.12 ? '#ffffff' : '#ffd54a');
         l.globalAlpha = 1;
+      } else if (f.type === 'flint') {   // Огниво: steel strikes the flint on the foe: a white star, then sparks fan up and fall in arcs
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.3) {
+          const q = 1 - k / 0.3, r = Math.round(1 + q * 2);
+          glow(cx, cy, 6, 'rgba(255,190,80,A)', 0.7 * q);
+          l.fillStyle = '#fff6d0'; l.fillRect(Math.round(cx) - r, Math.round(cy), r * 2 + 1, 1); l.fillRect(Math.round(cx), Math.round(cy) - r, 1, r * 2 + 1);
+        }
+        for (let i = 0; i < 6; i++) {
+          const a = -Math.PI / 2 + (hash(f.seed, i) - 0.5) * 2.6, v = 26 + hash(i, f.seed) * 22, t = f.t;
+          const x = cx + Math.cos(a) * v * t, y = cy + Math.sin(a) * v * t + 70 * t * t, vx = Math.cos(a) * v, vy = Math.sin(a) * v + 140 * t, n = Math.hypot(vx, vy) || 1;
+          l.fillStyle = k < 0.35 ? '#fff0b0' : k < 0.7 ? '#ffc54a' : '#ff7a24'; l.globalAlpha = 1 - k * k;
+          l.fillRect(Math.round(x), Math.round(y), 1, 1); l.fillRect(Math.round(x - vx / n * 1.6), Math.round(y - vy / n * 1.6), 1, 1);
+        }
+        l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'melt') {   // Тающие кристаллы: the crystal runs into a puddle of its colour that soaks away
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 5, w = Math.round(2 + k * 5);
         l.globalAlpha = 0.8 * (1 - k); l.fillStyle = f.c;

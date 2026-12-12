@@ -2425,6 +2425,39 @@ const META = {
     sageT.off.xp === 600 && sageT.off.doubles === 0 && sageT.off.ev === 0 && sageT.on.sage === 0.4 && sageT.on.xp === 600 + sageT.on.doubles
       && sageT.on.doubles >= 204 && sageT.on.doubles <= 276 && sageT.on.ev > 20 && sageT.on.ev <= 76 && sageT.on.gap >= 0.119
       && sageT.icon && sageT.max === 5, JSON.stringify(sageT));
+  // Огниво: at the fifth level a fifth of the blows set the foe alight; a lit foe burns 3 s at 0.3 of the blow every 0.5 s,
+  // for the weapon that struck (the rng pinned at 0: a blow of 100 lands as 90, its burn 27 a tick, landing as 24); a scorch never strikes a
+  // spark, a stronger fire is kept, one that dies alight sets its neighbours alight; with no item no extra rng is drawn
+  const flintT = await game(() => {
+    const S = window.__sr, mk = lv => {
+      const g = createGame(7, { map: 'forest', god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+      for (let i = 1; i <= lv; i++) S.applyUpgrade(g, { kind: 'passive', id: 'flint', level: i });
+      g.stats.crit = -1;
+      const foe = (type, dx, dy, hp) => { const e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; if (hp) e.hp = e.maxHp = hp; return e; };
+      return { g, h, foe };
+    };
+    const r = {};
+    { const { g, foe } = mk(5), list = [foe('troll', 80, 0, 1e6), foe('troll', -80, 0, 1e6), foe('troll', 0, 80, 1e6)];
+      g.dmgSrc = 'bolt'; for (let i = 0; i < 300; i++) { const e = list[i % 3]; e.burnT = 0; S.damageEnemy(g, e, 20, 0, 0, 0); } g.dmgSrc = null;
+      r.lit = g.flintLit; r.ignite = +g.stats.ignite.toFixed(2); }
+    { const { g, foe } = mk(1), e = foe('troll', 80, 0, 1e6); g.rng = () => 0;
+      g.dmgSrc = 'bolt'; S.damageEnemy(g, e, 100, 0, 0, 0); g.dmgSrc = null;
+      r.burn = [+e.burnT.toFixed(2), +e.burnDmg.toFixed(1), e.burnSrc].join();
+      for (let i = 0; i < 60 * 3.2; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      r.bolt = Math.round(g.dmgBy.bolt); r.out = !(e.burnT > 0);
+      const f = foe('troll', -80, 0, 1e6); g.softHit = true; S.damageEnemy(g, f, 100, 0, 0, 0); g.softHit = false; r.scorch = !(f.burnT > 0);
+      const k = foe('troll', 0, 80, 1e6); k.burnT = 3; k.burnDmg = 500; S.damageEnemy(g, k, 100, 0, 0, 0); r.kept = k.burnDmg;
+      const a = foe('skeleton', 60, -60, 30), b = foe('skeleton', 70, -60, 1e6), c = foe('skeleton', 60, -50, 1e6);
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); S.damageEnemy(g, a, 100, 0, 0, 0); r.spread = [a.dead, b.burnT > 0, c.burnT > 0].join(); r.fx = g.fx.some(x => x.type === 'flint'); }
+    { const draws = lv => { const { g, foe } = mk(lv), e = foe('troll', 80, 0, 1e6), rng = g.rng; let n = 0; g.rng = () => (n++, rng()); S.damageEnemy(g, e, 20, 0, 0, 0); return n; };
+      r.draws = draws(0) + '/' + draws(1); }
+    r.icon = !!S.renderer.iconURL('iFlint', 3); r.max = S.PASSIVES.flint.max;
+    return r;
+  });
+  check('Огниво: на пятом уровне удар поджигает в пятой части случаев; враг горит 3 секунды по 0,3 удара за тик для того оружия, что ударило; ожог не высекает искру, сильный огонь не гаснет, сгоревший поджигает соседей',
+    flintT.ignite === 0.2 && flintT.lit >= 35 && flintT.lit <= 85 && flintT.burn === '3,27,bolt' && flintT.bolt === 90 + 24 * 6 && flintT.out && flintT.scorch
+      && flintT.kept === 500 && flintT.spread === 'true,true,true' && flintT.fx && flintT.draws === '2/3' && flintT.icon && flintT.max === 5, JSON.stringify(flintT));
   // Гриб-пылевик: a cloud of spores at the nearest foe poisons the foes in its cone (one layer a cloud, three at most at the
   // first level), not the one behind the hero nor the one out of reach; three layers eat 10 × 3 a second (ticks of 15);
   // with no new cloud the poison wears off after 3.5 s. Грибница puffs all round, and a poisoned foe takes 2% more a layer
