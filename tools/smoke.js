@@ -2472,6 +2472,28 @@ const META = {
   check('Грибник: с Грибом-пылевиком, облако спор на 20% дальше, яд копится на 2 слоя глубже; у Странника гриб как был',
     foragerT.start === 'spores/85' && foragerT.f.r === 108 && foragerT.w.r === 90 && foragerT.f.deep === 5 && foragerT.w.deep === 3
       && foragerT.f.far > 0 && foragerT.w.far === 0 && foragerT.frames > 15 && foragerT.alt > 15 && foragerT.card === 3, JSON.stringify(foragerT));
+  // Провожатая: starts with Фонарь душ and 15 less health; her lantern holds two souls more (6 at the first level, not 4)
+  // and each flame goes through one foe more (2, not 1); the wanderer with the same lantern as it was (own states)
+  const guideT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.stats.crit = -1;
+      if (hero !== 'guide') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'souls', level: 1 }); }
+      const w = g.weapons[0]; w.cd = 99; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      for (let i = 0; i < 9; i++) { const e = S.spawnEnemy(g, 'skeleton', h.x - 30, h.y - 40 + i * 10); e.hp = 10; S.damageEnemy(g, e, 20, 0, 0, 0); }
+      const held = w.souls;
+      S.spawnEnemy(g, 'troll', h.x + 40, h.y).speed = 0;
+      w.cd = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const fl = g.projectiles.filter(p => p.kind === 'soul');
+      return { held, flames: fl.length, pierce: fl.length ? fl[0].pierce : 0 };
+    };
+    const g0 = createGame(4, { hero: 'guide' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, g: run('guide'), w: run('wanderer'),
+      frames: S.renderer.sprite('guide', 5).width, alt: S.renderer.sprite('guideAlt', 0).width, card: S.HEROES.guide.perks.length };
+  });
+  check('Провожатая: с Фонарём душ, фонарь держит на 2 души больше, огоньки прошивают ещё одного врага; у Странника фонарь как был',
+    guideT.start === 'souls/85' && guideT.g.held === 6 && guideT.w.held === 4 && guideT.g.flames === 7 && guideT.w.flames === 5
+      && guideT.g.pierce === 2 && guideT.w.pierce === 1 && guideT.frames > 15 && guideT.alt > 15 && guideT.card === 3, JSON.stringify(guideT));
   // Чаша мудреца: with the cup at the fifth level about 40% of the crystals count twice (600 crystals of 1 in a row: the
   // xp is 600 plus one for each double, 204–276 doubles), and the gold twin with its chime comes at most once in 0.12 s;
   // without the cup every crystal counts once (own states)

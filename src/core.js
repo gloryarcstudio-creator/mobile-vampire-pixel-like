@@ -4606,7 +4606,7 @@ function soulSpot(s, w, dt) {
 }
 function soulCatch(s, w, e) {
   const h = s.hero, ws = w.st;
-  if ((w.souls || 0) >= ws.cap || Math.hypot(e.x - h.x, e.y - h.y) > ws.reach * s.stats.area) return;
+  if ((w.souls || 0) >= ws.cap + (s.stats.soulCap || 0) || Math.hypot(e.x - h.x, e.y - h.y) > ws.reach * s.stats.area) return;
   w.souls = (w.souls || 0) + 1; s.soulsCaught++;
   if (s.soulFxAt !== s.t) { s.soulFxAt = s.t; s.soulFxN = 0; }
   if (s.soulFxN++ < SOULS.fxStep) {   // the soul flies up to the lantern (a few a step: in a crowd it is the count that holds)
@@ -4626,7 +4626,7 @@ function soulsAct(s, w, ws, dt) {
   for (let i = 0; i < n; i++) {
     const t = targets[i % targets.length], aim = Math.atan2(t.y - w.ly, t.x - w.lx);
     const side = i % 2 ? 1 : -1, a = aim + side * SOULS.fan * (1 + Math.floor(i / 2)) * (n > 1 ? 1 : 0);   // fanned out each side, curling back in
-    s.projectiles.push({ kind: 'soul', x: w.lx, y: w.ly, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, dmg: ws.dmg, pierce: ws.pierce,
+    s.projectiles.push({ kind: 'soul', x: w.lx, y: w.ly, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, dmg: ws.dmg, pierce: ws.pierce + (st.soulPierce || 0),   // Провожатая: one more
       r: 4 * st.area, life: SOULS.life, hit: new Set(), kb: 30, homing: 1, seek: SOULS.seek, tx: t.x, ty: t.y, burn: ws.burn || 0, seed: s.soulFlames - i });
   }
   addFx(s, { type: 'soulburst', x: w.lx, y: w.ly, n, fire: !!ws.burn, t: 0, life: 0.35 });

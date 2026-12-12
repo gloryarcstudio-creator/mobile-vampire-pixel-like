@@ -970,6 +970,56 @@ function mkForager(f) {
   return PF.outline(p);
 }
 
+// Провожатая: she sees the dead off. A long midnight-blue robe to the ground, an ash-grey shawl drawn up over her head as a
+// deep hood and falling over her shoulders in long ends, a pale face in its shadow; the far hand holds a thin white birch
+// staff, the near hand is held out palm up, and a soul hovers over it, bobbing and flickering
+const ASHSHAWL = ['#34343e', '#5e5e6c', '#9494a4', '#c8c8d6', '#ececf4'];
+const SLATE = ['#0c1430', '#16245a', '#26388a', '#3a54b4', '#6a86dc'];
+const BIRCH = ['#4a463e', '#a8a294', '#dedad0', '#f6f4ee'];
+function mkGuide(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the thin birch staff in the far hand, planted by her far foot, dark marks on its white bark
+  const st = 5.4 - flow * 0.3;
+  PF.line(p, st + 0.6, 4.6 + b, st - 0.2, 24.6, BIRCH[2]);
+  for (const y of [8, 13, 18, 22]) PF.px(p, st + 0.6 - (y - 4.6) / 20 * 0.8, y + (y < 20 ? b : 0), BIRCH[0]);
+  PF.px(p, st + 0.6, 3.8 + b, BIRCH[3]);
+  // the far arm in its sleeve reaching to the staff
+  PF.capsule(p, 8.6, 12 + b, st + 1.2, 12.6 + b, 1.2, 1.1, SLATE.slice(1, 4));
+  PF.ellipse(p, st + 0.8, 12.6 + b, 1.1, 1.1, R.skin);
+  // the toes of soft dark shoes under the hem
+  PF.ellipse(p, 9.6 - sw * 0.6, 24.6, 1.8, 1, R.peat);
+  PF.ellipse(p, 12.6 + sw * 0.6, 24.6 - (walk && sw > 1 ? 0.5 : 0), 1.9, 1.1, R.peat);
+  // the long robe to the ground, swaying as she walks, a pale stitched hem
+  PF.poly(p, [[8.2, 11 + b], [13.8, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 24], [11, 23.6], [6.6 - flow * 0.5, 24], [7.2, 17 + b]], SLATE, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7 - flow * 0.5, 23.4, 15 + flow * 0.5, 23.4, SLATE[4]);
+  PF.line(p, 11, 15 + b, 11.2, 22.6, SLATE[1]);   // a fold down the front
+  // the shawl over the shoulders, its long ends hanging down the front, a fringe at their tips
+  PF.poly(p, [[7.4, 9.6 + b], [14.6, 9.6 + b], [15.2, 13.8 + b], [13.4, 13.2 + b], [11.2, 14 + b], [9, 13.2 + b], [7, 13.8 + b]], ASHSHAWL, { bias: 0.45 });
+  PF.capsule(p, 9.2, 12.6 + b, 8.8, 17.8 + b, 1, 0.9, ASHSHAWL.slice(1));
+  for (const x of [8.2, 9.2]) PF.px(p, x, 18.8 + b, ASHSHAWL[2]);
+  // head: a pale face deep in the hood, lit blue on the near side by the soul in her hand
+  PF.ellipse(p, 12.6, 7.8 + b, 2.4, 2.7, R.skin, { bias: 0.55, rim: false });
+  PF.px(p, 13.6, 7.4 + b, ink); PF.px(p, 14.8, 8.2 + b, R.skin[2]); PF.px(p, 13.6, 9.8 + b, R.skin[1]);   // eye, nose, mouth
+  PF.px(p, 14.6, 9 + b, '#bfe6ff'); PF.px(p, 14.2, 10 + b, '#8ccaf0');   // the soul's light on her cheek and chin
+  // the hood: drawn forward over the brow, its deep edge framing the face, falling behind to the shoulders
+  PF.poly(p, [[7.2, 10.4 + b], [7.4, 5 + b], [9.4, 2.2 + b], [13, 1.8 + b], [15.4, 3.8 + b], [15.6, 5.6 + b], [11.6, 5.4 + b], [10.6, 10.4 + b]], ASHSHAWL, { bias: 0.36 });
+  PF.line(p, 11.6, 5.6 + b, 15.4, 5.6 + b, ASHSHAWL[0]); PF.line(p, 11.2, 5.8 + b, 10.4, 10 + b, ASHSHAWL[1]);
+  PF.line(p, 9.8, 2.8 + b, 13.2, 2.4 + b, ASHSHAWL[4]);   // light on its crown
+  // the near arm held out, palm up, and the soul over it: a pale blue flame that bobs, a white heart, a trail of light
+  const ax = walk ? -sw * 0.25 : 0, hx = 17.2 + ax, hy = 14.6 + b;
+  PF.capsule(p, 13.4, 11.8 + b, hx - 0.8, hy + 0.2, 1.3, 1.1, SLATE.slice(1, 4));
+  PF.line(p, hx - 1.4, hy - 0.4, hx - 1.4, hy + 0.8, ASHSHAWL[3]);   // a pale cuff
+  PF.ellipse(p, hx, hy, 1.2, 0.9, R.skin);
+  const bob = [0, -0.6, -1, -0.6, 0, -0.5][f], lean = [0, 1, 0, -1, 0, 1][f], sy = hy - 3.4 + bob, sx = hx + 0.2;
+  PF.px(p, sx + lean * 0.6, sy - 2, SOUL_FL[1]);   // the flame's tip, leaning
+  PF.px(p, sx - 1, sy - 1, SOUL_FL[1]); PF.px(p, sx, sy - 1, SOUL_FL[2]); PF.px(p, sx + 1, sy - 1, SOUL_FL[1]);
+  PF.px(p, sx - 1, sy, SOUL_FL[2]); PF.px(p, sx, sy, SOUL_FL[3]); PF.px(p, sx + 1, sy, SOUL_FL[2]);
+  PF.px(p, sx, sy + 1, SOUL_FL[1]); PF.px(p, sx - 1, sy + 1, SOUL_FL[0]); PF.px(p, sx + 1, sy + 1, SOUL_FL[0]);
+  PF.px(p, sx + 2, sy - 3 + (f % 2), SOUL_FL[2]);   // a spark drifting off it
+  return PF.outline(p);
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -4833,6 +4883,7 @@ const SPRITES = {
   jester: { n: 6, make: mkJester },
   beekeeper: { n: 6, make: mkBeekeeper },
   forager: { n: 6, make: mkForager },
+  guide: { n: 6, make: mkGuide },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -5195,7 +5246,8 @@ const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
   beekeeper: [...R.leather, ...R.wood, ...R.peat, ...VEIL, ...COPPER, ...SMOKE, '#e08a7a', '#4a4650'],
-  forager: [...R.leather, ...R.wood, ...R.peat, ...R.red, ...GREYB, ...PUFFB, ...SPORE] };
+  forager: [...R.leather, ...R.wood, ...R.peat, ...R.red, ...GREYB, ...PUFFB, ...SPORE],
+  guide: [...R.peat, ...BIRCH, ...SOUL_FL, '#bfe6ff', '#8ccaf0'] };
 for (const id in HEROES) {
   const h = HEROES[id], base = SPRITES[h.sprite];
   if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };
