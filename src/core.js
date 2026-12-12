@@ -75,7 +75,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, threadPegs: 0, threadTwangs: 0, threadHits: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, tempers: 0, temperBest: 0, temperFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, threadPegs: 0, threadTwangs: 0, threadHits: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -5487,12 +5487,27 @@ function projectileSystem(s, dt) {
       if (p.kind === 'soul') addFx(s, { type: 'soulhit', x: e.x, y: e.y - e.r * 0.5, fire: !!p.burn, t: 0, life: 0.3 });
       if (p.ally && e.dead) s.allyKills++;   // Пленный стрелок's arrow felled it
       p.pierce--;
+      if (p.pierce <= 0 && s.stats.temper > 0 && !p.ally && (p.tempered || 0) < CONFIG.hero.temper.most && s.rng() < s.stats.temper) temperShot(s, p, e);
       if (p.pierce <= 0) return false;
     });
     if (p.pierce <= 0) p.life = 0;
     if (p.kind !== 'whirl' && p.kind !== 'thorn' && p.kind !== 'sickle' && p.kind !== 'disc' && (Math.abs(p.x - h.x) > s.view.w || Math.abs(p.y - h.y) > s.view.h)) p.life = 0;
   }
   s.projectiles = s.projectiles.filter(p => p.life > 0);
+}
+
+// Калёный наконечник: the shot that would have stopped in `e` goes on through it, a step hotter (CONFIG.hero.temper)
+function temperShot(s, p, e) {
+  const T = CONFIG.hero.temper;
+  if (!p.tempered) p.dmg0 = p.dmg;
+  p.pierce = 1; p.tempered = (p.tempered || 0) + 1; s.tempers++;
+  p.dmg = p.dmg0 * (1 + T.heat * p.tempered);   // hotter each time it goes on through
+  if (p.tempered > s.temperBest) s.temperBest = p.tempered;
+  if (s.t - s.temperFxAt < T.fxGap) return;
+  s.temperFxAt = s.t;
+  const v = Math.hypot(p.vx, p.vy) || 1;
+  addFx(s, { type: 'temper', x: e.x + p.vx / v * (e.r + 1), y: e.y - e.r * 0.4 + p.vy / v * (e.r + 1), ux: p.vx / v, uy: p.vy / v, heat: p.tempered, t: 0, life: 0.4, seed: e.id + s.tempers });
+  s.events.push('temper');
 }
 
 // ---------- pickups ----------
@@ -6550,7 +6565,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

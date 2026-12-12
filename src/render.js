@@ -4533,6 +4533,16 @@ function createRenderer(canvas) {
         l.fillRect(Math.round(X(p.x - p.vx * 0.012 * k)) - 1, Math.round(Y(p.y - p.vy * 0.012 * k)) - 1, 3 - (k > 2), 3 - (k > 2));
       }
     }
+    for (const p of s.projectiles) if (p.tempered) {   // Калёный наконечник: a shot that went on through a foe glows white-hot, hotter
+      const n = Math.min(3, p.tempered), v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, x = X(p.x), y = Y(p.y);   // each time,
+      glow(x, y, 7 + n * 3, 'rgba(255,150,50,A)', 0.45 + n * 0.15);   // with a long streak of embers behind it
+      for (let k = 1; k <= 3 + n * 3; k++) {
+        const w = (hash(k + Math.round(p.vx), Math.floor(s.t * 20)) - 0.5) * (1 + k * 0.25);
+        l.fillStyle = k <= 2 ? `rgba(255,244,200,${(0.9 - k * 0.15).toFixed(2)})` : `rgba(255,${Math.max(80, 200 - k * 12)},50,${Math.max(0.15, 0.85 - k * 0.06).toFixed(2)})`;
+        const sz = k <= 3 ? 2 : 1;
+        l.fillRect(Math.round(x - ux * k * 2.4 - uy * w) - (sz >> 1), Math.round(y - uy * k * 2.4 + ux * w) - (sz >> 1), sz, sz);
+      }
+    }
     l.globalCompositeOperation = 'source-over';
     for (const p of s.projectiles) {
       if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
@@ -5270,6 +5280,29 @@ function createRenderer(canvas) {
         glow(cx, cy, 7, f.fire ? 'rgba(90,120,255,A)' : 'rgba(150,225,255,A)', 0.6 * (1 - k));
         l.globalAlpha = 1 - k; l.fillStyle = C[2];
         for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6, d = 2 + k * 6; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d - k * 3), 1, 1); }
+        l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'temper') {   // Калёный наконечник: the shot punches out of the foe's far side: a white-hot star, a ring
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), ux = f.ux, uy = f.uy, a0 = Math.atan2(uy, ux);   // of heat bursting forward
+        l.globalCompositeOperation = 'lighter';   // and a cone of embers thrown on the way it flies, more the hotter it is
+        if (k < 0.3) {
+          const q = 1 - k / 0.3, r = 2 + Math.round(q * 2);
+          glow(cx, cy, 7 + f.heat * 2, 'rgba(255,170,70,A)', 0.9 * q);
+          l.fillStyle = '#fffbe8';
+          l.fillRect(Math.round(cx) - r, Math.round(cy), r * 2 + 1, 1); l.fillRect(Math.round(cx), Math.round(cy) - r, 1, r * 2 + 1);
+          l.fillRect(Math.round(cx) - 1, Math.round(cy) - 1, 3, 3);
+        }
+        l.globalCompositeOperation = 'source-over';   // the ring and the embers keep their own reds over any ground
+        if (k < 0.6) {   // the ring: an arc opening forward
+          const R = 4 + k * 22, sz = k < 0.25 ? 2 : 1; l.fillStyle = k < 0.25 ? '#ffe2a0' : '#ff8a2a'; l.globalAlpha = 1 - k / 0.6;
+          for (let i = -4; i <= 4; i++) { const a = a0 + i * 0.28; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * 0.8), sz, sz); }
+        }
+        for (let i = 0; i < 6 + f.heat * 3; i++) {
+          const a = a0 + (hash(f.seed, i) - 0.5) * 1.4, v = 60 + hash(i, f.seed) * 70, t = f.t * (1 - k * 0.45);
+          const x = cx + Math.cos(a) * v * t, y = cy + Math.sin(a) * v * t + 50 * t * t, big = k < 0.5 && i % 2 === 0;
+          l.fillStyle = k < 0.3 ? '#fff0c0' : k < 0.65 ? '#ffb24a' : '#e8601e'; l.globalAlpha = 1 - k * k;
+          l.fillRect(Math.round(x), Math.round(y), big ? 2 : 1, big ? 2 : 1);
+          l.fillRect(Math.round(x - Math.cos(a) * 2), Math.round(y - Math.sin(a) * 2), 1, 1);
+        }
         l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'flint') {   // Огниво: steel strikes the flint on the foe: a white star, then sparks fan up and fall in arcs
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);

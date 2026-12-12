@@ -2821,6 +2821,16 @@ const ICON_MAKERS = {
     for (const [x, y, c] of [[11, 6, '#ffffff'], [10, 6, '#fff0b0'], [12, 6, '#fff0b0'], [11, 5, '#fff0b0'], [11, 7, '#fff0b0'], [9, 5, '#ffd56a'], [13, 7, '#ffd56a'],
       [12, 4, '#ffc54a'], [13, 3, '#ff9a3a'], [14, 5, '#ffc54a'], [15, 4, '#ff7a24'], [10, 3, '#ff9a3a'], [14, 1, '#ff7a24'], [8, 2, '#ff7a24']]) PF.px(p, x, y, c);
   },
+  iTemper: p => {   // Калёный наконечник: a broad barbed steel arrowhead on a stub of shaft, pointing up-right, its point white-hot
+    const ST = ['#1e2032', '#464c68', '#868eae', '#ccd4ec'], WD = ['#3a2414', '#6a4424', '#9a6a3a'];
+    PF.capsule(p, 1.4, 14.6, 6.2, 9.8, 1.2, 1.1, WD, { rim: false });   // the shaft, cut short
+    PF.line(p, 1, 13, 5, 9, WD[2]);
+    PF.poly(p, [[6.4, 10.2], [2.6, 7.4], [6.8, 6], [15, 1], [10, 9.2], [8.6, 13.4]], ST, { bias: 0.4, sideShade: -0.55 });   // the head, barbs swept back
+    PF.line(p, 7, 9, 13, 3, ST[3]); PF.line(p, 8, 9, 13, 4, ST[1]);   // its bright ridge and the shade beside it
+    for (const [x, y, c] of [[14, 1, '#ffffff'], [14, 2, '#ffffff'], [13, 2, '#fff2c0'], [13, 3, '#ffe08a'], [12, 2, '#ffd070'], [12, 3, '#ffb050'], [11, 3, '#ff9a3a'],
+      [12, 4, '#ff9a3a'], [11, 4, '#ff7a2a'], [10, 4, '#e05a24'], [11, 5, '#e05a24'], [10, 5, '#b8452a'], [9, 5, '#a04030'], [11, 6, '#a04030'],   // the glowing point, cooling down the blade
+      [15, 0, '#ffd070'], [13, 0, '#ffb050'], [15, 3, '#ff9a3a'], [11, 1, '#e05a24'], [15, 5, '#e05a24']]) PF.px(p, x, y, c);   // and sparks off it
+  },
   iDread: p => {   // Страшная личина: a carved wooden mask: two curled horns, a long face, hollow eyes with red sparks, a fanged grin
     PF.capsule(p, 3.6, 4.6, 1.2, 0.8, 1.2, 0.7, R.bone, { rim: false }); PF.capsule(p, 12.4, 4.6, 14.8, 0.8, 1.2, 0.7, R.bone, { rim: false });   // horns
     PF.ellipse(p, 8, 8.6, 5.6, 6.8, R.wood, { bias: 0.42 });   // the face

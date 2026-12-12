@@ -43,7 +43,12 @@ const CONFIG = {
           // PASSIVES.dread.per × level, tried every `every` s while it stays that near: for `t` s it runs from him at `run`
           // of its pace, bites no one and does nothing else; after it cannot be scared again for `rest` s. Not guardians,
           // elites, a magpie, a statue head, eggs, links of a chain, nor one busy at something (a windup, a latch, a dive)
-          dread: { reach: 14, every: 0.5, t: 1.6, run: 1.3, rest: 4 } },
+          dread: { reach: 14, every: 0.5, t: 1.6, run: 1.3, rest: 4 },
+          // Калёный наконечник: a shot of the hero's (an arrow of the magic bow, a soul's pale fire, an idol's dart, a blown
+          // shot thrown back; not a captive archer's arrow) that would stop in a foe flies on through it with the chance
+          // PASSIVES.temper.per × level, at most `most` times for one shot; each time it does it glows hotter and strikes
+          // `heat` of its first damage harder. Its sparks and clink show at most once in `fxGap` s
+          temper: { most: 3, heat: 0.25, fxGap: 0.06 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -951,11 +956,13 @@ const PASSIVES = {
   // Огниво: any weapon's blow may set the foe alight (CONFIG.hero.flint, flintCatch in core.js)
   dread:   { name: 'Страшная личина', icon: 'iDread', max: 5, stat: 'dread', per: 0.06, text: 'Враг, подступивший вплотную, иногда пугается и убегает, никого не кусая: +6% к шансу за уровень' },
   foxtail: { name: 'Лисий хвост', icon: 'iFoxtail', max: 5, stat: 'evade', per: 0.05, text: 'Удар врага иногда проходит мимо, и ты на миг бежишь быстрее: +5% к шансу за уровень' },
+  // Калёный наконечник: a shot that would stop in a foe goes on through it now and then (CONFIG.hero.temper, temperShot in core.js)
+  temper:  { name: 'Калёный наконечник', icon: 'iTemper', max: 5, stat: 'temper', per: 0.1, text: 'Стрелы, огоньки душ и дротики иногда пробивают врага насквозь и летят дальше, раскаляясь: +25% урона. Шанс +10% за уровень' },
   flint:   { name: 'Огниво', icon: 'iFlint', max: 5, stat: 'ignite', per: 0.04, text: 'Удар поджигает врага с шансом 4% за уровень: он горит 3 секунды, а сгорев, поджигает соседей' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).

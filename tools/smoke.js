@@ -2734,6 +2734,46 @@ const META = {
   check('Страшная личина: на пятом уровне враг вплотную пугается в трёх случаях из десяти; испуганный бежит прочь в 1,3 раза быстрее и не кусает 1,6 секунды, потом 4 секунды не пугается; страж, элита и вепрь на замахе не пугаются; без предмета удача не тянется',
     dreadT.dread === 0.3 && dreadT.scared >= 65 && dreadT.scared <= 115 && dreadT.count === dreadT.scared && dreadT.fx && dreadT.ev && dreadT.pace >= 1.2 && dreadT.pace <= 1.4
       && dreadT.bit === 'false,true' && dreadT.bitAfter && dreadT.rest === 5.6 && dreadT.never === '0,0,0' && dreadT.draws === 1 && dreadT.icon && dreadT.max === 5, JSON.stringify(dreadT));
+  // Калёный наконечник: at the fifth level a magic-bow arrow that would stop in a foe flies on through it half the time,
+  // a quarter of its first damage harder each time, three more foes at most (a row of six: one hit about half the time, four about one in eight, never five); a captive
+  // archer's arrow never does; the item draws luck only when a shot would stop (one with pierce to spare draws none)
+  const temperT = await game(() => {
+    const S = window.__sr, mk = lv => {
+      const g = createGame(6, { map: 'forest' }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+      if (lv) S.applyUpgrade(g, { kind: 'passive', id: 'temper', level: lv });
+      return { g, h };
+    };
+    const shoot = (g, h, extra) => {
+      g.enemies.length = 0; g.projectiles.length = 0; const row = [];
+      for (let i = 0; i < 6; i++) { const e = S.spawnEnemy(g, 'skeleton', h.x + 30 + i * 14, h.y); e.hp = e.maxHp = 1e6; e.speed = 0; e.dmg = 0; row.push(e); }
+      g.projectiles.push({ kind: 'bolt', x: h.x + 10, y: h.y, vx: 200, vy: 0, dmg: 1, pierce: 1, r: 3, life: 2, hit: new Set(), kb: 0, ...extra });
+      for (let i = 0; i < 80 && g.projectiles.length; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = 0; h.y = 0; }
+      return row.filter(e => e.hp < 1e6).length;
+    };
+    const r = {};
+    { const { g, h } = mk(5); r.temper = g.stats.temper; const hist = [0, 0, 0, 0, 0, 0, 0]; let fx = false, ev = false;
+      for (let i = 0; i < 400; i++) { hist[shoot(g, h)]++; fx = fx || g.fx.some(f => f.type === 'temper'); }
+      r.hist = hist.join(); r.one = hist[1]; r.four = hist[4]; r.more = hist[5] + hist[6] + hist[0]; r.count = g.tempers; r.best = g.temperBest; r.fx = fx;
+      const rng = g.rng; g.rng = () => 0;
+      ev = (() => { g.enemies.length = 0; g.projectiles.length = 0; const e = S.spawnEnemy(g, 'skeleton', h.x + 30, h.y); e.hp = e.maxHp = 1e6; e.speed = 0; e.dmg = 0;
+        g.projectiles.push({ kind: 'bolt', x: h.x + 10, y: h.y, vx: 200, vy: 0, dmg: 1, pierce: 1, r: 3, life: 2, hit: new Set(), kb: 0 }); g.temperFxAt = -1e9;
+        for (let i = 0; i < 30; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = 0; h.y = 0; if (g.events.includes('temper')) return true; } return false; })();
+      r.ev = ev;
+      r.ally = shoot(g, h, { ally: true });   // a captive archer's arrow: stops in the first even with the luck pinned
+      r.pinned = shoot(g, h, { dmg: 100 });   // and a bow's arrow with the luck pinned goes through three more, a quarter harder each time
+      const lost = g.enemies.slice(0, 4).map(e => 1e6 - e.hp); r.heat = lost.map(x => +(x / lost[0]).toFixed(2)).join();
+      g.rng = rng; }
+    { const draws = lv => { const { g, h } = mk(lv), rng = g.rng; const e = S.spawnEnemy(g, 'skeleton', h.x + 30, h.y); e.hp = e.maxHp = 1e6; e.speed = 0; e.dmg = 0;
+        g.projectiles.push({ kind: 'bolt', x: h.x + 10, y: h.y, vx: 200, vy: 0, dmg: 1, pierce: 2, r: 3, life: 2, hit: new Set(), kb: 0 });
+        let n = 0; g.rng = () => (n++, rng()); for (let i = 0; i < 20; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); return n; };
+      r.draws = [draws(1) - draws(0)].join(); }   // a shot with pierce to spare draws no luck
+    r.icon = !!S.renderer.iconURL('iTemper', 3); r.max = S.PASSIVES.temper.max;
+    return r;
+  });
+  check('Калёный наконечник: на пятом уровне стрела, что застряла бы во враге, в половине случаев летит дальше и бьёт на четверть сильнее за каждый пробой, не больше трёх врагов сверху; стрела пленного стрелка не летит дальше; без запаса пробоя удача не тянется',
+    temperT.temper === 0.5 && temperT.one >= 160 && temperT.one <= 240 && temperT.four >= 25 && temperT.four <= 80 && temperT.more === 0 && temperT.best === 3
+      && temperT.count > 300 && temperT.fx && temperT.ev && temperT.ally === 1 && temperT.pinned === 4 && temperT.heat === '1,1.25,1.5,1.75' && temperT.draws === '0' && temperT.icon && temperT.max === 5, JSON.stringify(temperT));
   // Гриб-пылевик: a cloud of spores at the nearest foe poisons the foes in its cone (one layer a cloud, three at most at the
   // first level), not the one behind the hero nor the one out of reach; three layers eat 10 × 3 a second (ticks of 15);
   // with no new cloud the poison wears off after 3.5 s. Грибница puffs all round, and a poisoned foe takes 2% more a layer
