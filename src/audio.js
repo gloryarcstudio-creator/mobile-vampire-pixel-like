@@ -623,6 +623,11 @@ function createAudio() {
     riftopen: [600, () => { roar(1.2, 0.08, 0.15); tone(70, 40, 0.5, 'sawtooth', 0.04); tone(300, 900, 0.35, 'triangle', 0.012, 0.05); }],   // lava wells up with a roar
     rifthit:  [250, () => { tone(600, 200, 0.18, 'sawtooth', 0.03); roar(0.25, 0.04, 0.2); }],   // the lava catches the hero
     riftcool: [600, () => { roar(0.9, 0.025, 0.1); tone(2400, 1200, 0.5, 'sine', 0.004); }],   // it cools with a hiss
+    thunderup:   [800, () => { roar(2.4, 0.04, 0.22); [0.3, 0.9, 1.5].forEach(d => tone(55 + d * 10, 38, 0.5, 'sawtooth', 0.018, d)); }],   // Сухая гроза: thunder rolls in the distance
+    thunderwarn: [600, () => { roar(1.5, 0.028, 0.3); }],   // and again, nearer
+    thunderbolt: [300, () => { scrape(0.16, 0.08); tone(1800, 300, 0.08, 'square', 0.02); roar(1.5, 0.09, 0.04); tone(62, 34, 0.7, 'sawtooth', 0.05, 0.02); puff(0.7, 0.03); }],   // the crack of the bolt, the grass flaring up
+    thunderhit:  [250, () => { tone(700, 240, 0.16, 'sawtooth', 0.026); puff(0.28, 0.04); }],   // the flames catch the hero's feet
+    thunderout:  [800, () => { scrape(0.9, 0.012); }],   // the last of the fire hisses out
     record:  [800, () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.003, i === 3 ? 0.5 : 0.12, 'square', 0.014, i * 0.09)); tone(262, 262, 0.6, 'triangle', 0.03, 0.27); tone(2093, 2100, 0.4, 'sine', 0.006, 0.3); }],   // Погоня за рекордом: the map's best time is beaten, a short rising fanfare
     markon:  [500, () => { tone(1320, 1980, 0.05, 'square', 0.006); tone(1980, 1960, 0.12, 'sine', 0.01, 0.05); }],   // Знак ловчего: a quick high «tick-ting» as the mark snaps on
     markdown:[200, () => { tone(220, 110, 0.14, 'triangle', 0.05); tone(880, 1320, 0.1, 'sine', 0.016, 0.03); tone(1320, 1760, 0.18, 'sine', 0.012, 0.1); }],   // the marked foe falls: a thump and a rising two-note call

@@ -61,6 +61,7 @@ function createGame(seed, opts = {}) {
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
+    thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
     hurtBy: {}, lastHurt: null,        // health lost per source (a foe's type or a map event), and the last one: «Раны» in the results
@@ -103,6 +104,7 @@ function createGame(seed, opts = {}) {
   };
   if (MAPS[s.mapId].meteors) s.rainT = CONFIG.meteor.first;
   if (MAPS[s.mapId].rift) s.riftT = CONFIG.rift.first;
+  if (MAPS[s.mapId].thunder) s.thunderT = CONFIG.thunder.first;
   if (MAPS[s.mapId].blizzard) s.windT = CONFIG.blizzard.first;
   if (MAPS[s.mapId].avalanche) s.avalT = CONFIG.avalanche.first;
   if (MAPS[s.mapId].tide) s.tideT = CONFIG.tide.first;
@@ -387,6 +389,7 @@ function stepGame(s, dt, input) {
   starfallSystem(s, dt);
   meteorSystem(s, dt);
   if (s.rift || s.t >= s.riftT) riftSystem(s, dt);
+  if (s.thunder || s.t >= s.thunderT) thunderSystem(s, dt);
   blizzardSystem(s, dt);
   avalancheSystem(s, dt);
   tideSystem(s, dt);
@@ -1413,6 +1416,117 @@ function riftSystem(s, dt) {
     s.events.push('riftcool');
   }
   if (r.t >= end + C.cool) s.rift = null;
+}
+
+// Сухая гроза (maps with `thunder`): bolts set the grass alight and the fire runs over the ground cell by cell. Where the
+// bolts fall and how the fire runs come from the run's bog hash, not the rng (the blows on the foes still draw it, as all blows do).
+// A cell is { i, j, at, b, sp }: it burns from `at` (it may be set to catch later, and an earlier offer wins while it
+// waits) for `burn` s, then lies as ash; `b` is the bolt whose fire it is, `sp` whether it has passed the fire on
+function thunderCellAt(s, x, y) {   // what lies on the ground at a point: 0 nothing (or not yet), 1 flames, 2 ash
+  const st = s.thunder;
+  if (!st) return 0;
+  const C = CONFIG.thunder, c = st.cells[Math.floor(x / C.cell) + ',' + Math.floor(y / C.cell)];
+  if (!c || st.t < c.at) return 0;
+  return st.t - c.at < C.burn ? 1 : 2;
+}
+function thunderOffer(s, st, b, i, j, at, force) {   // the fire reaches a cell: it catches at `at` unless it may not burn
+  const C = CONFIG.thunder, k = i + ',' + j, c = st.cells[k];
+  if (c) { if (st.t < c.at && at < c.at) c.at = at; return; }
+  const B = st.bolts[b], u = q => bogHash(s.bogSeed + 1009 * q + 7 * st.id, i, j);
+  if (!force) {
+    if (u(1) < C.damp) return;   // damp grass: it never catches
+    const dx = (i + 0.5) * C.cell - B.x, dy = (j + 0.5) * C.cell - B.y;
+    if (Math.hypot(dx, dy) > B.R * (0.85 + 0.3 * u(3))) return;
+  }
+  st.cells[k] = { i, j, at, b, sp: 0 };
+  st.front.push(k);
+}
+function thunderSystem(s, dt) {
+  const C = CONFIG.thunder, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.thunder) {
+    if (s.t < s.thunderT) return;
+    s.thunderT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    s.thunder = { id: ++s.thunderN, t: 0, bolts: [], cells: {}, front: [], acc: 0, heat: 0, next: 0, hit: false, kills: 0, out: -1 };
+    s.events.push('thunderup');
+  }
+  const st = s.thunder;
+  st.t += dt;
+  while (st.bolts.length < C.strikes && st.t >= st.bolts.length * C.gap) {   // the next bolt is marked: ahead of the hero, give or take
+    const k = st.bolts.length, u = q => bogHash(s.bogSeed, 2900 + st.id * 8 + k, q);
+    const base = h.moving ? Math.atan2(h.dirY, h.dirX) : u(0) * Math.PI * 2, a = base + (u(1) - 0.5) * 2.4;
+    const d = C.dist[0] + (C.dist[1] - C.dist[0]) * u(2);
+    st.bolts.push({ x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d, at: st.t + C.warn, hit: false, R: C.R[0] + (C.R[1] - C.R[0]) * u(3) });
+    if (k) s.events.push('thunderwarn');
+  }
+  for (let b = 0; b < st.bolts.length; b++) {   // a bolt strikes: the grass round it flares up at once
+    const B = st.bolts[b];
+    if (B.hit || st.t < B.at) continue;
+    B.hit = true; s.thunderBolts++;
+    const ci = Math.floor(B.x / C.cell), cj = Math.floor(B.y / C.cell);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) thunderOffer(s, st, b, ci + di, cj + dj, st.t, true);
+    const src = s.dmgSrc;
+    s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    for (const e of s.enemies) {
+      if (e.dead || e.under || e.sleep || e.prop) continue;
+      const dx = e.x - B.x, dy = e.y + e.r * 0.6 - B.y, d = Math.hypot(dx, dy);
+      if (d > C.boltR + e.r) continue;
+      s.softHit = true;
+      damageEnemy(s, e, C.boltDmg * (e.boss ? C.boss : e.elite ? C.elite : 1), dx / (d || 1), dy / (d || 1), 60);
+      s.softHit = false;
+      if (e.dead && !e.boss && !e.elite) { s.thunderKills++; st.kills++; }
+    }
+    s.dmgSrc = src;
+    addFx(s, { type: 'thunderbolt', x: B.x, y: B.y, t: 0, life: 0.6, seed: st.id * 8 + b });
+    s.events.push('thunderbolt');
+  }
+  const F = st.front;   // the fire runs on: each cell, as it catches, offers itself to its eight neighbours
+  let w = 0;
+  for (let q = 0; q < F.length; q++) {
+    const c = st.cells[F[q]];
+    if (!c.sp && st.t >= c.at) {
+      c.sp = 1; s.thunderCells++;
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        if (!di && !dj) continue;
+        const ni = c.i + di, nj = c.j + dj, slow = 0.7 + 0.6 * bogHash(s.bogSeed + 2018 + 7 * st.id, ni, nj);
+        thunderOffer(s, st, c.b, ni, nj, c.at + C.spread * slow * (di && dj ? 1.41 : 1), false);
+      }
+    }
+    if (!c.sp || st.t - c.at < C.burn) F[w++] = F[q];
+  }
+  F.length = w;
+  if (F.length) {
+    const inF = h.hp > 0 && !(h.dashT > 0) && !h.fly && thunderCellAt(s, h.x, h.y + foot) === 1;
+    if (!inF) st.heat = 0;
+    else if ((st.heat += dt) >= C.grace && h.iframes <= 0 && s.t >= st.next) {   // standing in flames: a grace, then a burn now and then
+      st.next = s.t + C.tick;
+      hurtHero(s, C.hurt, 'thunder', h.x, h.y);
+      if (!st.hit) { st.hit = true; s.thunderHits++; }
+      s.thunderBurns++;
+      s.events.push('thunderhit');
+      addFx(s, { type: 'thunderhit', x: h.x, y: h.y + foot, t: 0, life: 0.45 });
+    }
+    if ((st.acc += dt) >= C.every2) {   // the flames burn what walks in them
+      st.acc -= C.every2;
+      const src = s.dmgSrc, dmg = C.dmg + C.perMin * s.t / 60;
+      s.dmgSrc = null;
+      for (const e of s.enemies) {
+        if (e.dead || e.under || e.sleep || e.prop || ENEMIES[e.type].float || e.state === 'sky') continue;   // fliers pass over it
+        if (thunderCellAt(s, e.x, e.y + e.r * 0.6) !== 1) continue;
+        s.softHit = true;
+        damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), 0, 0, 0);
+        s.softHit = false;
+        if (e.dead) { if (!e.boss && !e.elite) { s.thunderKills++; st.kills++; } }
+        else if (!(e.burnT > 0)) { e.burnT = C.burnFoe; e.burnDmg = dmg * 0.3; e.burnSrc = null; e.burnAcc = 0; }
+      }
+      s.dmgSrc = src;
+    }
+  } else st.heat = 0;
+  if (st.out < 0 && st.bolts.length >= C.strikes && st.bolts.every(B => B.hit) && !F.length) {   // the fire is out: ash is left
+    st.out = st.t; s.thunders++; s.thunderBest = Math.max(s.thunderBest, st.kills); if (!st.hit) s.thunderDry++;
+    s.events.push('thunderout');
+  }
+  if (st.out >= 0 && st.t >= st.out + C.scar) s.thunder = null;
 }
 
 // «Тень по пятам»: the path the hero walked is kept a sample every `step` s; his shadow is where he was `lag` s ago, so
@@ -6089,6 +6203,7 @@ function loadRun(json) {
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
+  s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
   s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.lagShots = s.lagShots || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;
   s.trader = s.trader || null; s.shop = s.trader && s.shop || null; s.traderT = s.traderT ?? CONFIG.trader.first; s.traderN = s.traderN || 0; s.traderBuys = s.traderBuys || 0; s.whets = s.whets || 0;
@@ -6142,7 +6257,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

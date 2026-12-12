@@ -1514,6 +1514,135 @@ function createRenderer(canvas) {
 
   // Сторожевой костёр. On the ground: the warm circle where the hero mends (an amber dotted ring, livelier while he is
   // in it) and a gold arc running round the hearth as far as the fire has held
+  // Сухая гроза: before a bolt, a cloud's shadow darkens the spot and static crackles in it; the grass it lit burns in
+  // ragged tongues over a smouldering bed, blackens under them and lies as ash, still glinting with embers for a while;
+  // smoke and sparks rise. The scorch and the ash are drawn once per step of a cell's burning onto a canvas that keeps
+  // them (one per bolt, in world pixels), so a frame only lays that down. A cell's rim is drawn under its own core and
+  // its neighbours' (they are drawn again over it), so the burnt patches merge with no seams
+  const thunderKeep = { id: -1, packs: [] };
+  function thunderPack(st, b) {
+    if (thunderKeep.id !== st.id) { thunderKeep.id = st.id; thunderKeep.packs = []; }
+    let P = thunderKeep.packs[b];
+    if (!P) {
+      const B = st.bolts[b], C = CONFIG.thunder, half = B.R * 1.15 + C.cell * 2, sz = Math.ceil(half * 2 * PPU) + 4, cv = document.createElement('canvas');
+      cv.width = cv.height = sz;
+      P = thunderKeep.packs[b] = { ox: Math.floor((B.x - half) * PPU), oy: Math.floor((B.y - half) * PPU), sz, cv, stage: {} };
+    }
+    return P;
+  }
+  function thunderScorch(st, P, c, stage, rim) {   // a cell's scorch at a step of its burning: the brown rim, or the dark core (flecked once it is ash)
+    const C = CONFIG.thunder, cs = C.cell * PPU, k = stage / 4, hj = hash(c.i * 31 + c.j * 17 + 5), x = (c.i + 0.5) * cs - P.ox, y = (c.j + 0.5) * cs - P.oy, q = P.cv.getContext('2d');
+    if (rim) { pxEllipse(q, x + (hj - 0.5) * 3, y, cs * (0.5 + 0.38 * k), cs * (0.45 + 0.35 * k), '#3d2d1f'); return; }
+    pxEllipse(q, x - (hj - 0.5) * 3, y + 1, cs * (0.4 + 0.37 * k), cs * (0.36 + 0.36 * k), stage < 4 ? '#221d19' : '#1b1815');
+    if (stage === 4) for (let f = 0; f < 4; f++) {   // grey flecks of burnt grass in the ash
+      q.fillStyle = f === 3 ? '#151210' : '#4d4741';
+      q.fillRect(Math.round(x + (hash(c.i * 7 + c.j * 13 + f) - 0.5) * cs), Math.round(y + (hash(c.i * 11 + c.j * 5 + f * 3) - 0.5) * cs), 1 + (f === 0), 1);
+    }
+  }
+  function thunderGround(s, X, Y) {
+    const st = s.thunder, C = CONFIG.thunder, cs = C.cell * PPU, fade = st.out < 0 ? 1 : Math.max(0, 1 - (st.t - st.out) / C.scar);
+    const fire = [], fresh = [];
+    for (const key in st.cells) {   // bring each kept scorch up to the cell's step: four while it burns, then ash
+      const c = st.cells[key], age = st.t - c.at;
+      if (age < 0) continue;
+      const stage = age >= C.burn ? 4 : Math.floor(age / C.burn * 4), P = thunderPack(st, c.b);
+      if (age < C.burn) fire.push(c); else if (age < C.burn + 3) fresh.push(c);
+      if ((P.stage[key] ?? -1) >= stage) continue;
+      P.stage[key] = stage;
+      thunderScorch(st, P, c, stage, true);
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {   // its core and the neighbours' over the new rim
+        const nk = (c.i + di) + ',' + (c.j + dj), n = st.cells[nk], ns = P.stage[nk];
+        if (n && n.b === c.b && ns >= 0) thunderScorch(st, P, n, ns, false);
+      }
+    }
+    const x0 = X(0), y0 = Y(0);
+    l.globalAlpha = 0.8 * fade;
+    for (const P of thunderKeep.packs) if (P && x0 + P.ox < W && y0 + P.oy < H && x0 + P.ox + P.sz > 0 && y0 + P.oy + P.sz > 0) l.drawImage(P.cv, x0 + P.ox, y0 + P.oy);
+    l.globalAlpha = 1;
+    const seen = c => { const x = X((c.i + 0.5) * C.cell), y = Y((c.j + 0.5) * C.cell); return x > -cs && y > -cs && x < W + cs && y < H + cs; };
+    for (const c of fresh) {   // embers still glinting in fresh ash
+      if (!seen(c)) continue;
+      const after = st.t - c.at - C.burn, x = X((c.i + 0.5) * C.cell), y = Y((c.j + 0.5) * C.cell);
+      for (let q = 0; q < 2; q++) {
+        const hq = hash(c.i * 3 + c.j * 29 + q * 7);
+        if (Math.sin(s.t * (3 + hq * 4) + hq * 20) <= 0.2 + after * 0.25) continue;
+        l.fillStyle = after < 1.2 ? '#ff8a2a' : '#c2401c';
+        l.fillRect(Math.round(x + (hq - 0.5) * cs * 0.8), Math.round(y + (hash(c.j * 3 + c.i * 23 + q) - 0.5) * cs * 0.7), 1, 1);
+      }
+    }
+    const burning = fire.filter(seen);
+    if (burning.length) {   // the burning cells: a smouldering bed, one soft glow for every 2×2 of them, the tongues of flame, smoke and sparks
+      l.fillStyle = 'rgba(86,26,12,0.8)';
+      for (const c of burning) {
+        const age = st.t - c.at, hot = Math.min(1, age / 0.3) * Math.min(1, (C.burn - age) / 0.7);
+        if (hot < 0.15) continue;
+        l.beginPath(); l.ellipse(X((c.i + 0.5) * C.cell), Y((c.j + 0.5) * C.cell), cs * 0.78 * hot, cs * 0.7 * hot, 0, 0, Math.PI * 2); l.fill();
+      }
+      l.fillStyle = '#d2481c';
+      for (const c of burning) {
+        const age = st.t - c.at;
+        if (age < 0.15 || C.burn - age < 0.4) continue;
+        const x = X((c.i + 0.5) * C.cell), y = Y((c.j + 0.5) * C.cell);
+        for (let q = 0; q < 5; q++) l.fillRect(Math.round(x + (hash(c.i * 19 + c.j * 7 + q * 5) - 0.5) * cs * 0.9), Math.round(y + (hash(c.j * 17 + c.i * 11 + q) - 0.5) * cs * 0.8), 2, 1);
+      }
+      l.globalCompositeOperation = 'lighter';
+      for (const c of burning) {
+        if ((c.i & 1) || (c.j & 1)) continue;
+        const age = st.t - c.at, hot = Math.min(1, age / 0.25) * Math.min(1, (C.burn - age) / 0.5);
+        glow(X((c.i + 1) * C.cell), Y((c.j + 1) * C.cell) - 4, cs * 1.8, 'rgba(255,100,30,A)', 0.15 * hot);
+      }
+      l.globalCompositeOperation = 'source-over';
+      burning.sort((p, q) => p.j - q.j);
+      const BANDS = [[0, 4, '#b8321a'], [0.18, 4, '#ff7a24'], [0.3, 3, '#ff7a24'], [0.5, 3, '#ffc54a'], [0.62, 2, '#ffc54a'], [0.85, 1, '#fff0b0']];
+      for (const c of burning) {
+        const age = st.t - c.at, hot = Math.min(1, age / 0.3) * Math.min(1, (C.burn - age) / 0.6);
+        const cx0 = X(c.i * C.cell), cy0 = Y(c.j * C.cell);
+        for (let q = 0; q < 3; q++) {   // a tongue in bands: wide and dark red at its root, narrow and yellow higher, a pale tip
+          const hx = hash(c.i * 41 + c.j * 7 + q * 13), hy = hash(c.j * 37 + c.i * 3 + q * 19);
+          const bx = Math.round(cx0 + (0.1 + 0.8 * hx) * cs), by = Math.round(cy0 + (0.2 + 0.7 * (q / 3 + hy / 3)) * cs);
+          const fl = Math.sin(s.t * (11 + hx * 7) + hy * 30) * 0.5 + 0.5, hgt = Math.round((7 + 9 * hy + 5 * fl) * hot);
+          if (hgt < 2) continue;
+          for (let n = 0; n < BANDS.length; n++) {
+            const [u0, wdt, col] = BANDS[n], r0 = Math.round(u0 * hgt), r1 = n + 1 < BANDS.length ? Math.round(BANDS[n + 1][0] * hgt) : hgt;
+            if (r1 <= r0) continue;
+            const sway = Math.round(Math.sin(s.t * 9 + hx * 12 + n * 1.3) * u0 * 2.4);
+            l.fillStyle = col; l.fillRect(bx - (wdt >> 1) + sway, by - r1 + 1, wdt, r1 - r0);
+          }
+          if (hgt > 6) { l.fillStyle = '#ffe48a'; l.fillRect(bx - 1, by - 3, 2, 2); }   // the white-hot heart at its root
+        }
+        const hs = hash(c.i * 13 + c.j * 59);
+        if (hs < 0.35) {   // smoke curling up off some of the cells, sparks off others
+          const ph = (s.t * 0.6 + hs * 9) % 1;
+          l.fillStyle = `rgba(70,62,58,${(0.45 * (1 - ph) * hot).toFixed(3)})`;
+          l.fillRect(Math.round(cx0 + cs * 0.5 + Math.sin(ph * 5 + hs * 20) * 3), Math.round(cy0 + cs * 0.2 - ph * 34), 3, 2);
+        } else if (hs > 0.7) {
+          const ph = (s.t * 1.3 + hs * 7) % 1;
+          l.fillStyle = `rgba(255,${Math.round(150 + 80 * (1 - ph))},60,${(hot * (1 - ph)).toFixed(3)})`;
+          l.fillRect(Math.round(cx0 + cs * hs + Math.sin(ph * 8) * 2), Math.round(cy0 + cs * 0.3 - ph * 28), 1, 1);
+        }
+      }
+    }
+    for (const B of st.bolts) {   // the spot a bolt is about to strike: a cloud's shadow, static crackling in it
+      if (B.hit) continue;
+      const k = Math.max(0, 1 - (B.at - st.t) / C.warn), x = X(B.x), y = Y(B.y), R = C.boltR * PPU;
+      pxEllipse(l, x, y, R * (0.6 + 0.4 * k), R * (0.45 + 0.3 * k), `rgba(14,16,30,${(0.15 + 0.35 * k).toFixed(3)})`);
+      pxEllipse(l, x, y, R * 0.45 * (0.6 + 0.4 * k), R * 0.32 * (0.6 + 0.4 * k), `rgba(14,16,30,${(0.1 + 0.3 * k).toFixed(3)})`);
+      const blink = 0.55 + 0.45 * Math.sin(s.t * (8 + 16 * k));   // a pale ring round where it will strike, blinking faster as it nears
+      l.strokeStyle = `rgba(215,228,255,${((0.3 + 0.5 * k) * blink).toFixed(3)})`; l.lineWidth = 1; l.setLineDash([3, 3]); l.lineDashOffset = -s.t * 12;
+      l.beginPath(); l.ellipse(Math.round(x) + 0.5, Math.round(y) + 0.5, R, R * 0.62, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]); l.lineDashOffset = 0;
+      const fr = Math.floor(s.t * 20);
+      if (k > 0.4 && hash(fr * 7 + B.x) < 0.25 + 0.5 * k) {   // a crackle of static
+        l.strokeStyle = `rgba(210,225,255,${(0.4 + 0.5 * k).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath();
+        let px = x + (hash(fr * 3) - 0.5) * R, py = y + (hash(fr * 5) - 0.5) * R * 0.6;
+        l.moveTo(Math.round(px), Math.round(py));
+        for (let q = 0; q < 3; q++) { px += (hash(fr * 11 + q) - 0.5) * 8; py -= 2 + hash(fr * 13 + q) * 3; l.lineTo(Math.round(px), Math.round(py)); }
+        l.stroke();
+      }
+    }
+  }
+
   function watchGround(s, X, Y) {
     const f = s.watch, C = CONFIG.watch, cx = X(f.x), cy = Y(f.y);
     if (cx < -80 || cy < -60 || cx > W + 80 || cy > H + 60) return;
@@ -2995,6 +3124,7 @@ function createRenderer(canvas) {
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
+    if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
     // Разлом: the crack runs along its course and glows hotter as it is about to open; then a seam of lava, crusted at
@@ -4334,6 +4464,15 @@ function createRenderer(canvas) {
             const p = wispAlong(w.flare.pts, d); light(X(p.x), Y(p.y), 30, 0.85 * (1 - age / C.flare.glow));
           }
         }
+        if (s.thunder) {   // Сухая гроза: the burning grass lights the night (one light for every 2×2 cells), a bolt flashes it white
+          const st = s.thunder, C = CONFIG.thunder;
+          for (const k in st.cells) {
+            const c = st.cells[k], age = st.t - c.at;
+            if (age < 0 || age >= C.burn || (c.i & 1) || (c.j & 1)) continue;
+            light(X((c.i + 1) * C.cell), Y((c.j + 1) * C.cell), 34, 0.75 * Math.min(1, age / 0.3, (C.burn - age) / 0.5));
+          }
+          for (const B of st.bolts) if (B.hit && st.t - B.at < 0.5) light(X(B.x), Y(B.y), 90, 1 - (st.t - B.at) / 0.5);
+        }
         if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
@@ -5152,6 +5291,43 @@ function createRenderer(canvas) {
           l.beginPath(); l.moveTo(Math.round(px), Math.round(py)); l.lineTo(Math.round(px + c * 5 * e), Math.round(py + sn * 5 * e)); l.stroke();
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'thunderbolt') {   // Сухая гроза: the bolt falls from above the screen, forks, and the spot flashes
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - k, on = k < 0.08 || (k > 0.13 && k < 0.24);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 4, 30 + 26 * k, 'rgba(200,215,255,A)', 0.9 * e * e);
+        if (k < 0.3) glow(cx, cy - 4, 14, 'rgba(255,255,240,A)', 1);
+        l.globalCompositeOperation = 'source-over';
+        if (on) {
+          const pts = [[cx, cy]], top = -12, n = 9;
+          for (let q = 1; q <= n; q++) pts.push([cx + (hash(f.seed * 17 + q, 3) - 0.5) * 18 * (q / n), cy + (top - cy) * q / n]);
+          const line = (P, w, col) => { l.strokeStyle = col; l.lineWidth = w; l.beginPath(); l.moveTo(Math.round(P[0][0]), Math.round(P[0][1])); for (const p of P) l.lineTo(Math.round(p[0]), Math.round(p[1])); l.stroke(); };
+          l.lineJoin = 'bevel';
+          line(pts, 5, 'rgba(150,170,255,0.35)'); line(pts, 2, '#ffffff');
+          for (const q of [3, 6]) {   // two forks
+            const [fx0, fy0] = pts[q], sd = hash(f.seed * 5 + q, 9) < 0.5 ? -1 : 1;
+            line([[fx0, fy0], [fx0 + sd * 7, fy0 + 6], [fx0 + sd * 10, fy0 + 14]], 1, '#dfe6ff');
+          }
+          l.lineJoin = 'miter';
+        }
+        if (k > 0.1) {   // scorch ring and sparks thrown off the spot
+          l.globalAlpha = e; l.strokeStyle = '#ffd27a'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy, 6 + 22 * k, (6 + 22 * k) * 0.6, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+          for (let q = 0; q < 10; q++) {
+            const a = q / 10 * Math.PI * 2 + f.seed, d = 4 + k * 20;
+            l.fillStyle = q % 2 ? `rgba(255,240,180,${e.toFixed(3)})` : `rgba(255,150,60,${e.toFixed(3)})`;
+            l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - k * 10), 1, 1);
+          }
+        }
+      } else if (f.type === 'thunderhit') {   // Сухая гроза: the flames catch at the hero's feet
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - k;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 6, 14 + 8 * k, 'rgba(255,120,40,A)', 0.75 * e);
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2 + 0.4, d = 3 + k * 10;
+          l.fillStyle = i % 2 ? `rgba(255,213,74,${e.toFixed(3)})` : `rgba(255,110,40,${e.toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.5 - k * 18), 1, 2);
+        }
       } else if (f.type === 'rifthit') {   // Разлом: the lava catches the hero's feet, a burst of flame and sparks
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - k;
         l.globalCompositeOperation = 'lighter';

@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 27' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 28' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 16,Дары элиты · 1 из 11' && evCodex.cards === 16 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 17,Дары элиты · 1 из 11' && evCodex.cards === 17 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -2835,6 +2835,54 @@ const META = {
       && geyT.landAt === 3.02 && geyT.dx >= 98 && geyT.dx <= 102 && Math.abs(geyT.dy) <= 1 && geyT.scald.on >= 50 && geyT.scald.on <= 70 && geyT.scald.flung > 10 && geyT.scald.toss && geyT.scald.off === 1000
       && geyT.thud.hit.split(',').every(n => +n >= 17 && +n <= 23) && geyT.thud.pushed && geyT.left === 0 && geyT.blows === 12 && geyT.flights === 1 && geyT.lands === 3
       && geyT.ev === '1,1,1/12' && geyT.spr > 10, JSON.stringify(geyT));
+  // Сухая гроза: from 3:10 in the forest a dry storm passes over: three bolts 3.5 s apart, each marked 1.2 s ahead 50–80
+  // from the hero; a bolt hurts the foes by it (40) and lights the grass; the fire runs from cell to cell, each burns 1.8 s
+  // and leaves ash that never burns again, no further than 1.15 × its bolt's reach; the hero in flames is burnt after
+  // 0.3 s and then every 0.7 s, not while dashing, not on ash; walkers in it burn, fliers pass over; the ash fades 18 s
+  // after the fire is out (own states)
+  const thunderT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.thunder, F = S.CONFIG.bog.foot, ev = [];
+    const g = createGame(6, { map: 'forest', god: true }), h = g.hero, first = g.thunderT;
+    for (const k of Object.keys(g)) if (/T$/.test(k) && k !== 'thunderT' && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+    g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0;
+    let t0 = g.t, hits = 0;
+    const step = (n, hold) => {
+      for (let i = 0; i < n; i++) {
+        if (hold) hold();
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        for (const v of g.events) { if (/^thunder/.test(v)) ev.push(v + '@' + (g.t - t0).toFixed(1)); if (v === 'thunderhit') hits++; }
+        g.events.length = 0;
+      }
+    };
+    g.thunderT = g.t; step(1);
+    const st = g.thunder, B = st.bolts[0];
+    const mark = { n: st.bolts.length, d: Math.round(Math.hypot(B.x - h.x, B.y - h.y - F)), at: +(B.at - st.t).toFixed(2) };
+    const foe = (type, x, y) => { const e = S.spawnEnemy(g, type, x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1000; return e; };
+    const struck = foe('skeleton', B.x, B.y - 3), walker = foe('skeleton', B.x + 24, B.y - 3), flier = foe('wisp', B.x - 24, B.y - 3), far = foe('skeleton', B.x + 300, B.y);
+    step(Math.round(C.warn * 60) + 1);
+    const bolt = { struck: 1000 - Math.round(struck.hp), far: 1000 - Math.round(far.hp), under: thunderCellAt(g, B.x, B.y), cells: Object.keys(st.cells).length };
+    const inFire = () => { h.x = B.x; h.y = B.y - F; };
+    hits = 0; step(30, () => { inFire(); h.dashT = 0.5; }); const dashed = hits;
+    h.dashT = 0; hits = 0; step(72, inFire); const burnt = hits;
+    step(18, inFire); hits = 0; step(60, inFire); const onAsh = { hits, under: thunderCellAt(g, B.x, B.y) };
+    const foes = { walker: 1000 - Math.round(walker.hp), lit: walker.burnT > 0 || walker.hp < 1000 - 2 * C.dmg, flier: 1000 - Math.round(flier.hp) };
+    h.x = B.x + 400; h.y = B.y;   // out of the way while the rest burns
+    step(60 * 10);
+    let maxR = 0; const cells = Object.values(g.thunder ? g.thunder.cells : {});
+    for (const c of cells) { const b = g.thunder.bolts[c.b]; maxR = Math.max(maxR, Math.hypot((c.i + 0.5) * C.cell - b.x, (c.j + 0.5) * C.cell - b.y) / b.R); }
+    const end = { out: g.thunder ? g.thunder.out >= 0 : false, n: cells.length, ash: cells.every(c => thunderCellAt(g, (c.i + 0.5) * C.cell, (c.j + 0.5) * C.cell) === 2), maxR: +maxR.toFixed(2), storms: g.thunders, bolts: g.thunderBolts, hits: g.thunderHits, dry: g.thunderDry };
+    step(60 * (C.scar + 1));
+    return { first, flag: !!S.MAPS.forest.thunder && !S.MAPS.pass.thunder, mark, bolt, dashed, burnt, onAsh, foes, end, gone: g.thunder === null,
+      ev: ['thunderup', 'thunderwarn', 'thunderbolt', 'thunderout'].map(k => ev.filter(v => v.startsWith(k + '@')).length).join(),
+      evs: ev.filter(v => !/^thunderhit/.test(v)).join(' '), spr: S.renderer.sprite('thunderGrass', 0).width };
+  });
+  check('Сухая гроза в лесу: молния метит место и бьёт врагов рядом; огонь бежит по траве и оставляет золу; героя жжёт в пламени, но не в рывке и не на золе; горят ходячие, не летучие',
+    thunderT.first === 190 && thunderT.flag && thunderT.mark.n === 1 && thunderT.mark.d >= 49 && thunderT.mark.d <= 81 && thunderT.mark.at === 1.2
+      && thunderT.bolt.struck >= 40 && thunderT.bolt.far === 0 && thunderT.bolt.under === 1 && thunderT.bolt.cells >= 9
+      && thunderT.dashed === 0 && thunderT.burnt === 2 && thunderT.onAsh.hits === 0 && thunderT.onAsh.under === 2
+      && thunderT.foes.walker >= 14 && thunderT.foes.lit && thunderT.foes.flier === 0
+      && thunderT.end.out && thunderT.end.n >= 60 && thunderT.end.ash && thunderT.end.maxR <= 1.16 && thunderT.end.storms === 1 && thunderT.end.bolts === 3
+      && thunderT.end.hits === 1 && thunderT.end.dry === 0 && thunderT.gone && thunderT.ev === '1,2,3,1' && thunderT.spr > 10, JSON.stringify(thunderT));
   // Пепельная наседка: squats 0.8 s and lays an egg 8 behind her (on the side away from the hero); the egg lies still and
   // doesn't bite, hatches 6 s later into three cinders worth 1 each, climbing out round it; one broken first hatches
   // nothing; she keeps no more than three eggs about; the egg's bestiary page says where (own states)

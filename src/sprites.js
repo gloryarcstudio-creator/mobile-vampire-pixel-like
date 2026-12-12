@@ -3486,6 +3486,30 @@ function mkRiftRock() {
   for (const [x, y] of [[3, 12], [11, 12], [17, 11], [6, 4]]) PF.px(p, x, y, R.stone[3]);   // pale ash on the slabs
   return PF.outline(p, { color: '#140a08' });
 }
+function mkThunderGrass() {   // Сухая гроза: a dark thundercloud, a bolt out of it into the grass, and the grass on fire under it
+  const p = PF.create(24, 27);
+  const CLOUD = ['#161a28', '#242a3e', '#363e58', '#4e5878', '#6c7698'];
+  PF.ellipse(p, 12, 24, 11, 2.8, ['#141110', '#231c18', '#3a2a1d'], { bias: 0.4 });   // the scorched ground
+  for (const [x, h] of [[2, 4], [4, 3], [20, 4], [22, 3], [18, 3]])   // unburnt grass at the edges
+    for (let y = 0; y < h; y++) PF.px(p, x + (y > 1 ? (x < 12 ? -1 : 1) : 0), 24 - y, y < 2 ? '#3f6a2a' : '#5e8f3a');
+  for (const [x, top] of [[8, 15], [11, 13], [14, 14], [16, 17], [6, 18]]) {   // the tongues of fire: dark red root, orange, yellow, a pale tip
+    for (let y = 24; y >= top; y--) {
+      const u = (24 - y) / (24 - top), w = u < 0.4 ? 1 : 0;
+      const c = u < 0.25 ? R.ember[1] : u < 0.6 ? R.ember[2] : u < 0.9 ? R.ember[3] : R.ember[4];
+      for (let dx = -w; dx <= w; dx++) PF.px(p, x + dx + (u > 0.6 ? (x % 2 ? 1 : 0) : 0), y, c);
+    }
+  }
+  for (const [x, y, r] of [[7, 5, 4.2], [12.5, 4, 5], [18, 5.4, 4], [10, 7.4, 3.6], [15.4, 7.6, 3.6]])   // the cloud
+    PF.ellipse(p, x, y, r, r * 0.78, CLOUD, { bias: 0.3 });
+  PF.outline(p, { color: '#0c0a10' });
+  const bolt = [[13, 9], [11, 13], [13.5, 14], [10.5, 19], [12.5, 19.6], [10, 24]];   // the bolt, drawn after the outline so it stays thin
+  for (let i = 1; i < bolt.length; i++) {
+    const [ax, ay] = bolt[i - 1], [bx, by] = bolt[i];
+    PF.line(p, ax + 1, ay, bx + 1, by, '#ffd54a'); PF.line(p, ax, ay, bx, by, '#fffbe0');
+  }
+  for (const [x, y] of [[4, 11], [20, 12], [17, 15]]) PF.px(p, x, y, '#ff9a3a');   // sparks
+  return p;
+}
 function mkGeyserVent() {   // Гейзеры: a low cone of pale mineral crust round a dark wet throat, a column of steam over it
   const p = PF.create(24, 26);
   const CRUST = ['#3a3030', '#5e5248', '#8a7c66', '#b8aa86', '#ddd2aa'];
@@ -5214,6 +5238,7 @@ const SPRITES = {
   crag:     { n: 2, make: f => mkCrag(f % 2) },
   riftRock: { n: 1, make: mkRiftRock },
   geyserVent: { n: 1, make: mkGeyserVent },
+  thunderGrass: { n: 1, make: mkThunderGrass },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
