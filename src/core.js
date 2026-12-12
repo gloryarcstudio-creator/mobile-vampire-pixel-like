@@ -65,6 +65,7 @@ function createGame(seed, opts = {}) {
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
@@ -413,6 +414,7 @@ function stepGame(s, dt, input) {
   spawnSystem(s, dt);
   propSystem(s, dt);
   if (s.charms.length) charmSystem(s, dt);
+  if (s.gyres.length) gyreSystem(s, dt);
   altarSystem(s, dt);
   omenSystem(s, dt);
   traderSystem(s, dt);
@@ -655,6 +657,7 @@ function makeElite(s, e, force) {
   if (id === 'bind') { e.links = []; e.bindCd = T.first; e.bindHit = -1; e.bound = 0; }
   if (id === 'glutton') { e.gulpCd = T.first; e.meals = 0; e.mealXp = 0; e.grow = 1; e.hp0 = e.maxHp; e.r0 = e.r; e.dmg0 = e.dmg; e.gulpAt = -1e9; }
   if (id === 'charm') charmRise(s, e);
+  if (id === 'gyre') gyreRise(s, e);
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
 }
@@ -689,6 +692,54 @@ function charmChip(s, c) {   // a weapon's blow chips the stone, one blow every 
   c.restAt = s.t;
   if (--c.hits > 0) { addFx(s, { type: 'charmchip', x: c.x, y: c.y, t: 0, life: 0.35 }); s.events.push('charmchip'); return; }
   charmFall(s, c, s.enemies.find(o => o.id === c.charmOf && !o.dead) || null, 'chip');
+}
+// Элита в каменном вихре: its stones whirl round it in the grid beside the lanterns, so a shot that meets one is spent on
+// it and every weapon's blow chips it; broken, a stone grows back; one that sweeps into the hero strikes him
+function gyrePlace(s, e, c) {
+  const T = CONFIG.elite.traits.gyre, a = s.t * T.spin + c.i / T.n * Math.PI * 2, R = e.r + T.R;
+  c.x = e.x + Math.cos(a) * R; c.y = e.y + Math.sin(a) * R * T.flat; c.a = a;
+}
+function gyreRise(s, e) {
+  const T = CONFIG.elite.traits.gyre;
+  e.gyre = true;
+  for (let i = 0; i < T.n; i++) {
+    const c = { id: s.nextId++, prop: true, gyreOf: e.id, i, x: e.x, y: e.y, a: 0, r: T.r, hits: T.hits, restAt: -1e9, t: 0, dead: false, upAt: 0, hid: false };
+    gyrePlace(s, e, c); s.gyres.push(c);
+  }
+  s.gyreUp++;
+  addFx(s, { type: 'gyrerise', x: e.x, y: e.y, r: e.r + T.R, t: 0, life: 0.5 });
+  s.events.push('gyreup');
+}
+function gyreChip(s, c) {   // a weapon's blow (or a shot it caught) chips the stone, one blow every `rest` s; the last breaks it
+  const T = CONFIG.elite.traits.gyre;
+  if (c.dead || c.hid || s.t - c.restAt < T.rest) return;
+  c.restAt = s.t; s.gyreChips++;
+  if (--c.hits > 0) { addFx(s, { type: 'gyrechip', x: c.x, y: c.y, t: 0, life: 0.3 }); s.events.push('gyrechip'); return; }
+  c.dead = true; c.upAt = s.t + T.regrow; s.gyreBroken++;
+  addFx(s, { type: 'gyrebreak', x: c.x, y: c.y, a: c.a, t: 0, life: 0.55 });
+  s.events.push('gyrebreak');
+}
+function gyreSystem(s, dt) {
+  const T = CONFIG.elite.traits.gyre, h = s.hero, by = new Map();
+  for (const c of s.gyres) {
+    let e = by.get(c.gyreOf);
+    if (e === undefined) { e = s.enemies.find(o => o.id === c.gyreOf && !o.dead) || null; by.set(c.gyreOf, e); }
+    if (!e) {   // its elite is gone: the stones drop where they whirled
+      if (!c.gone) { c.gone = true; if (!c.dead) addFx(s, { type: 'gyrefall', x: c.x, y: c.y, t: 0, life: 0.45 }); }
+      continue;
+    }
+    c.t += dt; c.hid = !!(e.under || e.blink || e.sleep);
+    gyrePlace(s, e, c);
+    if (c.dead) {
+      if (s.t >= c.upAt && !c.hid) { c.dead = false; c.hits = T.hits; c.t = 0; s.gyreRegrown++; addFx(s, { type: 'gyreregrow', x: c.x, y: c.y, t: 0, life: 0.4 }); s.events.push('gyreregrow'); }
+      continue;
+    }
+    if (c.hid || h.fly || h.iframes > 0 || h.dashT > 0) continue;
+    if (Math.hypot(c.x - h.x, c.y - h.y) < c.r + h.r && hurtHero(s, e.dmg * T.dmg, e.type, c.x, c.y)) {
+      s.gyreHits++; addFx(s, { type: 'gyrehit', x: (c.x + h.x) / 2, y: (c.y + h.y) / 2, t: 0, life: 0.3 }); s.events.push('gyrehit');
+    }
+  }
+  if (s.gyres.some(c => c.gone)) s.gyres = s.gyres.filter(c => !c.gone);
 }
 function charmSystem(s, dt) {
   const h = s.hero;
@@ -975,8 +1026,8 @@ function buildGrid(s) {
     a.push(e);
   }
   // lanterns share the grid, so every weapon that hits enemies can break them too (and chip a charm stone)
-  for (const p of s.charms.length ? s.props.concat(s.charms) : s.props) {
-    if (p.dead) continue;
+  for (const p of s.charms.length || s.gyres.length ? s.props.concat(s.charms, s.gyres) : s.props) {
+    if (p.dead || p.hid) continue;
     const k = gkey(Math.floor(p.x / GRID_CELL), Math.floor(p.y / GRID_CELL));
     let a = g.get(k);
     if (!a) { a = []; g.set(k, a); }
@@ -2902,7 +2953,7 @@ function rollSnowball(s, z) {
   if (Math.floor(z.t / 0.14) !== Math.floor((z.t - 1 / 60) / 0.14)) addFx(s, { type: 'puff', x: z.x - z.vx * 0.12, y: z.y + z.r * 0.8, r: 1.5 + z.r * 0.15, t: 0, life: 0.35 });   // snow kicked up behind
   const vl = Math.hypot(z.vx, z.vy) || 1;
   forEnemiesNear(s, z.x, z.y, z.r, o => {
-    if (o.prop) { if (o.charmOf) charmChip(s, o); else breakProp(s, o); return; }
+    if (o.prop) { if (o.charmOf) charmChip(s, o); else if (o.gyreOf) gyreChip(s, o); else breakProp(s, o); return; }
     if (o.id === z.from || z.hit.includes(o.id)) return;
     z.hit.push(o.id);
     if (o.sleep) wakeMimic(s, o);
@@ -3671,7 +3722,7 @@ function clearHazards(s, x, y, r) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
-  if (e.prop) { if (e.charmOf) charmChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone chips
+  if (e.prop) { if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
@@ -6521,6 +6572,7 @@ function loadRun(json) {
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
   s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
+  s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
   s.markId = s.markId ?? null; s.markT = s.markT || 0; s.huntMarks = s.huntMarks || 0; s.huntDown = s.huntDown || 0; s.huntHeal = s.huntHeal || 0; s.lagShots = s.lagShots || 0; s.bindLinks = s.bindLinks || 0; s.bindSnaps = s.bindSnaps || 0; s.bindPassed = s.bindPassed || 0;
   s.captive = s.captive || null; s.captiveT = s.captiveT ?? CONFIG.captive.first; s.captiveN = s.captiveN || 0; s.captivesFreed = s.captivesFreed || 0; s.allyShots = s.allyShots || 0; s.allyKills = s.allyKills || 0;

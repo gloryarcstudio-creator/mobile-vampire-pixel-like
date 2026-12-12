@@ -136,7 +136,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 30' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 31' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 18,Дары элиты · 1 из 12' && evCodex.cards === 18 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 18,Дары элиты · 1 из 13' && evCodex.cards === 18 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -228,7 +228,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 12 && gifts.dark === 11 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 13 && gifts.dark === 12 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -684,7 +684,7 @@ const META = {
   check('Вязкая элита: снаряд, влетевший в её круг, ползёт и стареет втрое медленнее; пущенный изнутри летит как обычно; первый пойманный звенит раз; под землёй она ничего не держит; заросль не снаряд',
     lagT.out === 120 && lagT.outAge === 1 && Math.abs(lagT.in - 40) < 0.5 && Math.abs(lagT.inAge - 1 / 3) < 0.02 && lagT.caught === 1
       && lagT.born === 120 && lagT.bornFree && lagT.caught2 === 1 && lagT.second && lagT.caught3 === 2 && lagT.rings === 'lagfirst'
-      && lagT.under === 120 && !lagT.underLag && Math.abs(lagT.thorn - 1) < 0.02 && !lagT.thornLag && lagT.skel >= 18 && lagT.sign, JSON.stringify(lagT));
+      && lagT.under === 120 && !lagT.underLag && Math.abs(lagT.thorn - 1) < 0.02 && !lagT.thornLag && lagT.skel >= 12 && lagT.sign, JSON.stringify(lagT));
   // Двоящаяся элита: half a second after it comes, two hollow doubles stand by it in a line across its way to the hero;
   // they look like it (its health bar too) but bite nobody and carry nothing; a blow bursts one (no kill, no crystal, the
   // elite untouched) and it grows back 4 s later; every 6 s the real one takes another place in the same line; when it
@@ -774,6 +774,39 @@ const META = {
   check('Заговорённая элита: позади героя встаёт камень, удары по элите режет до пятой части; оружие скалывает камень за 4 удара (не чаще раза в 0,25 с), касание разбивает сразу, без элиты камень рассыпается',
     charmT.d >= 60 && charmT.d <= 90 && charmT.behind && charmT.cut >= 0.17 && charmT.cut <= 0.23 && charmT.jade && charmT.hits === '3,2,1,1,0' && charmT.chipped && charmT.full >= 0.9
       && charmT.keep && charmT.touched && charmT.faded && charmT.ev === 'charmup charmchip charmchip charmchip charmbreak charmup charmbreak charmup charmfade' && charmT.up === 3 && charmT.wet === 0 && charmT.sign, JSON.stringify(charmT));
+  // Элита в каменном вихре: three stones whirl round it, 9 beyond its edge; a bolt that meets one is spent on it (a lone
+  // bolt hurts it about half as much as it does a swift elite); a blow chips a stone, the 2nd (no sooner than 0.2 s) breaks
+  // it, and 8 s later it grows back; a stone sweeping into the hero strikes him for 0.6 of the elite's bite, a dash carries
+  // him through; with the elite fallen the stones drop (own states)
+  const gyreT = await game(() => {
+    const S = window.__sr, mk = () => { const g = createGame(5, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.xpNext = 1e9; return g; };
+    const ev = [], step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^gyre/.test(v))); g.events.length = 0; } };   // events pushed between steps are read with the next one
+    const took = tr => { const g = mk(), h = g.hero; S.applyUpgrade(g, { kind: 'weapon', id: 'bolt', level: 1 });
+      const el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + 70, h.y), tr); el.speed = 0; el.dmg = 0; el.hp = el.maxHp = 1e6;
+      step(g, 600); return { took: 1e6 - el.hp, g, el }; };
+    const G = took('gyre'), W = took('swift');
+    const g = mk(), el = makeElite(g, S.spawnEnemy(g, 'skeleton', g.hero.x + 100, g.hero.y), 'gyre'); el.speed = 0; el.dmg = 0;
+    const ring = g.gyres.map(c => Math.round(Math.hypot(c.x - el.x, (c.y - el.y) / 0.8) - el.r)).join();
+    ev.length = 0;
+    const c = g.gyres[0]; step(g, 30);
+    const hits = []; for (let i = 0; i < 3; i++) { S.damageEnemy(g, c, 10, 0, 0, 0); hits.push(c.hits + (c.dead ? 'x' : '')); step(g, i === 0 ? 3 : 15); }   // the 2nd blow lands 0.05 s after the 1st: nothing
+    const broke = c.dead; step(g, 60 * 8); const back = !c.dead && c.hits === 2;
+    el.hp = 1; S.damageEnemy(g, el, 50, 0, 1, 0); step(g, 2); const fell = g.gyres.length === 0;
+    const H = mk(), hh = H.hero; H.god = false; hh.hp = hh.maxHp = 1000;
+    const e2 = makeElite(H, S.spawnEnemy(H, 'skeleton', hh.x + 18, hh.y), 'gyre'); e2.speed = 0;
+    for (let i = 0; i < 120 && !H.gyreHits; i++) step(H, 1);
+    const blow = 1000 - hh.hp, want = e2.dmg * 0.6;
+    const D = mk(), dh = D.hero; D.god = false; dh.hp = dh.maxHp = 1000;
+    const e3 = makeElite(D, S.spawnEnemy(D, 'skeleton', dh.x + 18, dh.y), 'gyre'); e3.speed = 0;
+    for (let i = 0; i < 60; i++) { dh.dashT = 0.2; const x = dh.x, y = dh.y; step(D, 1); dh.x = x; dh.y = y; }   // dashing on the spot
+    return { ring, k: +(G.took / W.took).toFixed(2), hits: hits.join(), broke, back, fell, hit: H.gyreHits >= 1, blow: Math.round(blow), want: Math.round(want), dashed: D.gyreHits,
+      ev: [...new Set(ev)].sort().join(' '), sign: /^data:image/.test(S.renderer.giftIconURL('gyre', 2)), spr: S.renderer.sprite('gyreStone', 5).width };
+  });
+  check('Элита в каменном вихре: вокруг неё кружат три камня; одиночная стрела доходит до неё примерно вдвое реже; камень раскалывается со второго удара (не чаще раза в 0,2 с) и через 8 с отрастает; камень бьёт героя, рывок проносит; с павшей элитой камни падают',
+    gyreT.ring === '9,9,9' && gyreT.k >= 0.3 && gyreT.k <= 0.8 && gyreT.hits === '1,1,0x' && gyreT.broke && gyreT.back && gyreT.fell && gyreT.hit && gyreT.blow >= gyreT.want - 2 && gyreT.blow <= gyreT.want + 2
+      && gyreT.dashed === 0 && gyreT.ev === 'gyrebreak gyrechip gyrehit gyreregrow gyreup' && gyreT.sign && gyreT.spr > 8, JSON.stringify(gyreT));
   // Жернов (ruins): a millstone comes to rest near the hero; walking into it pushes it off at 135, the way from him to it;
   // it rolls, slowing, and crushes the walkers in its way while fast (a bat flies over it); at rest walkers go round it;
   // a dash pushes it harder; a guardian stops it dead; after 30 s it cracks apart

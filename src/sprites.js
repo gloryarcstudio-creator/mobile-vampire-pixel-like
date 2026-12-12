@@ -5245,6 +5245,21 @@ function mkCharmStone(f) {
   if (f >= 3) { PF.line(p, 4, 13, 3, 17, crack); PF.line(p, 9, 12, 7, 13, crack); for (const [x, y] of [[8, 1], [9, 1], [9, 2], [10, 3], [10, 4]]) p.px[y * p.w + x] = null; }   // a chip off its head
   return PF.outline(p);
 }
+// Элита в каменном вихре: a rough fist-sized stone torn up out of the ground, a clod of earth and a tuft of grass still on
+// its underside; frames by blows taken (0 whole, 1 cracked, 2 split), each in two turns (even/odd), so it tumbles as it whirls
+const GYRE_EARTH = ['#2a1a10', '#4a3020', '#6e4a30'];
+function mkGyreStone(f) {
+  const p = PF.create(11, 10), dmg = f >> 1, turn = f & 1;
+  const pts = turn ? [[1, 6], [2, 2.4], [5, 0.8], [8.6, 1.6], [10, 5], [8.8, 8.6], [4.6, 9.2], [1.6, 8.2]] : [[0.8, 4.6], [3, 1.2], [6.8, 0.8], [9.6, 3], [9.8, 7], [7, 9.2], [3, 9], [1, 7.4]];
+  PF.poly(p, pts, R.stone.slice(0, 5), { bias: 0.42, sideShade: 0.5 });
+  for (const [x, y, c] of turn ? [[3, 8, 1], [4, 9, 0], [5, 9, 1], [6, 9, 2]] : [[2, 8, 1], [3, 9, 0], [4, 9, 1]]) PF.px(p, x, y, GYRE_EARTH[c]);   // a clod of earth
+  PF.px(p, turn ? 5 : 3, 9, R.moss[2]); PF.px(p, turn ? 6 : 4, 8, R.moss[3]);   // and a blade of grass
+  PF.px(p, turn ? 6 : 4, 2, R.stone[4]); PF.px(p, turn ? 7 : 5, 2, R.stone[4]);   // light on its top
+  const crack = R.stone[0];
+  if (dmg >= 1) { PF.line(p, turn ? 7 : 6, 1.4, turn ? 6 : 5, 4.6, crack); PF.px(p, turn ? 5 : 4, 5, crack); }
+  if (dmg >= 2) { PF.line(p, turn ? 2 : 1.6, 5, turn ? 5 : 4.6, 6.4, crack); PF.line(p, turn ? 8.6 : 8.8, 4, turn ? 7 : 7.2, 7.6, crack); p.px[1 * p.w + (turn ? 8 : 9)] = null; p.px[2 * p.w + (turn ? 9 : 9)] = null; }
+  return PF.outline(p);
+}
 // Рябиновый оберег: a sprig of rowan tied with a red thread loop: two leaves of little leaflets and a bunch of five glossy berries
 function mkWard() {
   const p = PF.create(15, 15);
@@ -5475,6 +5490,7 @@ const SPRITES = {
   key:      { n: 1, make: () => mkKey() },
   cache:    { n: 1, make: () => mkCache() },
   charmStone: { n: 4, make: f => mkCharmStone(f) },
+  gyreStone: { n: 6, make: f => mkGyreStone(f) },
   mirage:   { n: 2, make: mkMirage },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
   flailBallW: { n: 4, make: f => mkFlailBall(f, true) },

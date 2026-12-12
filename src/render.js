@@ -2228,7 +2228,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -2242,6 +2242,7 @@ function createRenderer(canvas) {
     twins:    ['#dcb0ff', ['.1.1.', '11111', '.1.1.', '.1.1.', '1.1.1']],   // two of a kind, hand in hand
     glutton:  ['#d6f04a', ['11111', '1.1.1', '.....', '1.1.1', '11111']],   // open jaws, teeth top and bottom
     charm:    ['#7ff0c8', ['.111.', '11.11', '1.1.1', '11.11', '.111.']],   // a rune in a ring, as cut on its stone
+    gyre:     ['#d6be96', ['.1.1.', '1...1', '..1..', '1...1', '.1.1.']],   // stones round a heart
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -3473,6 +3474,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
+    for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
@@ -3722,6 +3724,22 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - q; l.fillStyle = '#dcfff2'; l.fillRect(Math.round(sx + Math.sin(q * 7 + c.id) * 2), Math.round(sy - 10 - q * 14), 1, 1); l.globalAlpha = 1;
         continue;
       }
+      if (a.gyreS) {   // Элита в каменном вихре: a stone whirling round its elite, tumbling, a trail of dust behind it; it shudders when chipped
+        const c = a.gyreS, sx = X(c.x), sy = Y(c.y);
+        if (sx < -20 || sy < -30 || sx > W + 20 || sy > H + 20) continue;
+        const T = CONFIG.elite.traits.gyre, lift = 7, grow = Math.min(1, c.t / 0.3), sh = s.t - c.restAt < 0.15 ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0;
+        pxEllipse(l, sx, sy + 1, Math.max(1, Math.round(4 * grow)), 1.5, 'rgba(12,8,30,0.35)');
+        for (let k = 1; k <= 3; k++) {   // dust kicked up along the way it came
+          const an = c.a - k * 0.22;
+          const dx = Math.round(sx - (Math.cos(c.a) - Math.cos(an)) * (T.R + 8) * PPU), dy = Math.round(sy - lift - (Math.sin(c.a) - Math.sin(an)) * (T.R + 8) * T.flat * PPU);
+          l.globalAlpha = 0.5 - k * 0.13; l.fillStyle = k === 1 ? '#c8b08a' : '#8a7458'; l.fillRect(dx, dy + (k % 2), k === 1 ? 2 : 1, 1);
+        }
+        l.globalAlpha = 1;
+        const f = Math.min(2, T.hits - c.hits) * 2 + (Math.floor(s.t * 9 + c.i) % 2);
+        if (grow < 1) spr('gyreStone', f, sx + sh, sy - lift, false, false, grow);
+        else spr('gyreStone', f, sx + sh, sy - lift);
+        continue;
+      }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
@@ -3957,6 +3975,12 @@ function createRenderer(canvas) {
             const q = (s.t * 1.3 + i / 3 + a.phase) % 1;
             l.fillRect(Math.round(sx - dw / 3 + ((i * 7 + Math.floor(a.phase * 5)) % Math.max(1, Math.round(dw * 0.66)))), Math.round(top + dh * 0.7 - q * (dh * 0.9)), 1, q < 0.5 ? 2 : 1);
           }
+        }
+        if (tr === 'gyre' && !ice) {   // Элита в каменном вихре: the path its stones sweep, a faint dotted ring of churned earth round its feet
+          const T = CONFIG.elite.traits.gyre, fy = Y(a.y), rx = Math.round((a.r + T.R) * PPU), ry = Math.max(3, Math.round(rx * T.flat));
+          l.strokeStyle = 'rgba(40,26,14,0.35)'; l.lineWidth = 2; l.beginPath(); l.ellipse(sx, fy + 1, rx, ry, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = 'rgba(214,190,150,0.45)'; l.lineWidth = 1; l.setLineDash([1, 3]); l.lineDashOffset = -s.t * T.spin * rx * 0.5;
+          l.beginPath(); l.ellipse(sx, fy, rx, ry, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
         }
         if (tr === 'charm' && a.charm > 0 && !ice) {   // Заговорённая элита: a ring of jade runes turning at its feet, a faint shell over it
           const fy = top + dh - 1, rx = Math.round(dw * 0.55) + 3, ry = Math.max(3, Math.round(rx * 0.32)), cy = top + dh / 2;
@@ -4307,7 +4331,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -5092,6 +5116,40 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k; l.strokeStyle = f.k >= CONFIG.seasoned.max ? '#ffd54a' : '#ff4a4a'; l.lineWidth = 1;
         l.beginPath(); l.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
         rankMark(cx, Math.round(cy - f.r * PPU - 10 - k * 10), f.k >= CONFIG.seasoned.max ? '#ffd54a' : '#ff6a5a');
+        l.globalAlpha = 1;
+      } else if (f.type === 'gyrerise') {   // Элита в каменном вихре: its stones tear up out of the ground round it: a ring of dust, clods flying out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = Math.round(f.r * PPU * (0.5 + k * 0.7));
+        l.globalAlpha = 1 - k; l.strokeStyle = '#c8b08a'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, d = R + 2 + k * 6; l.fillStyle = i % 2 ? '#6e4a30' : '#8a7458'; l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.8 - Math.sin(k * Math.PI) * 6), 2, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'gyrechip' || f.type === 'gyreregrow') {   // a blow chips a stone: grey flakes spray off it; a stone grows back: a puff of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 7, chip = f.type === 'gyrechip';
+        l.globalAlpha = 1 - k;
+        for (let i = 0; i < 5; i++) { const an = i * 1.3 + (f.x % 3), d = 2 + k * (chip ? 7 : 5); l.fillStyle = chip ? (i % 2 ? '#bcc2d8' : '#595d7c') : '#a89070'; l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.7 + (chip ? k * k * 6 : -k * 3)), 1, 1); }
+        if (chip && k < 0.3) { l.fillStyle = '#ffffff'; l.fillRect(cx, cy - 1, 1, 3); l.fillRect(cx - 1, cy, 3, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'gyrebreak' || f.type === 'gyrefall') {   // a stone split by blows flies apart along its way; one whose elite fell drops and crumbles
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), brk = f.type === 'gyrebreak';
+        if (brk) {
+          const tx = -Math.sin(f.a), ty = Math.cos(f.a) * 0.8;   // on along the whirl
+          for (let i = 0; i < 4; i++) {
+            const sp = 6 + i * 3, ox = (i - 1.5) * 2, x = Math.round(cx + tx * sp * k * 2 + ox * k * 3), y = Math.round(cy - 7 + ty * sp * k * 2 + k * k * 10 - Math.sin(k * Math.PI) * 4);
+            l.globalAlpha = 1 - k * k; l.fillStyle = '#1f2030'; l.fillRect(x - 1, y - 1, 5, 4); l.fillStyle = i % 2 ? '#bcc2d8' : '#868ca8'; l.fillRect(x, y, 3, 2);
+          }
+          if (k < 0.25) { l.globalAlpha = 1 - k * 4; l.fillStyle = '#ffffff'; l.fillRect(cx - 4, cy - 8, 9, 1); l.fillRect(cx, cy - 12, 1, 9); l.fillRect(cx - 2, cy - 10, 5, 5); }   // the crack's flash
+          l.globalAlpha = (1 - k) * 0.6; l.fillStyle = '#c8b08a';
+          for (let i = 0; i < 6; i++) l.fillRect(Math.round(cx + Math.cos(i) * (3 + k * 8)), Math.round(cy - 4 + Math.sin(i) * (2 + k * 4)), 1, 1);
+        } else {
+          const y = Math.round(cy - 7 + Math.min(1, k * 2.5) * 7);
+          if (k < 0.45) spr('gyreStone', 4, cx, y, false, false, 1);
+          l.globalAlpha = Math.max(0, 1 - k) * 0.7; l.fillStyle = '#8a7458';
+          if (k >= 0.4) for (let i = 0; i < 6; i++) l.fillRect(Math.round(cx + (i - 2.5) * (1 + k * 3)), Math.round(cy - (i % 2) * k * 3), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'gyrehit') {   // a whirling stone strikes the hero: a dull grey burst
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 7, R = 2 + Math.round(k * 5);
+        l.globalAlpha = 1 - k; l.fillStyle = '#e8e0d0';
+        for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(an) * R), Math.round(cy + Math.sin(an) * R * 0.7), i % 2 ? 1 : 2, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'charmrise') {   // Заговорённая элита: the stone breaks the ground: a jade flash, clods thrown aside
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
