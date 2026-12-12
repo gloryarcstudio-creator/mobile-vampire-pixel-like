@@ -62,7 +62,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -367,6 +367,7 @@ function stepGame(s, dt, input) {
   captiveSystem(s, dt);
   projectileSystem(s, dt);
   burnSystem(s, dt);
+  if (s.psnOn) poisonSystem(s, dt);
   hazardSystem(s, dt);
   pickupSystem(s, dt);
   fxSystem(s, dt);
@@ -2972,6 +2973,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
+    * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
@@ -3772,6 +3774,7 @@ function weaponSystem(s, dt) {
       }
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'bees': beesAct(s, w, ws, dt); break;
+      case 'spores': sporesAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -4124,6 +4127,65 @@ function stoneStep(s, p, dt) {
   p.bounces--; p.target = next; p.dmg *= 1 + p.ramp; p.life = 2;
   addFx(s, { type: 'ring', x: p.x, y: p.y, r: 6, c: p.lucky ? '#9cf07a' : '#e8e0d0', t: 0, life: 0.18 });
   s.events.push('ricochet');
+}
+
+// Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
+// takes the puff and a layer of poison (poisonSystem eats `tox` a layer a second). Грибница (`arc` past half a turn)
+// puffs all round, and its poison leaves a foe `frail` a layer weaker against every blow (damageEnemy)
+const POISON = { every: 0.5, near: 10 };
+function sporesAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  if ((w.cd -= dt) > 0) return;
+  const R = ws.range * st.area, ring = ws.arc >= Math.PI, first = nearestTo(s, h.x, h.y, R);
+  if (!first) { w.cd = 0.15; return; }
+  w.cd = ws.cd * st.cd;
+  const aims = [Math.atan2(first.y - h.y, first.x - h.x)], apart = (p, q) => Math.abs(((p - q + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+  for (let i = 1; i < (ring ? 1 : ws.count); i++) {   // a second cloud goes where the first does not reach
+    let best = null, bd = R;
+    forEnemiesNear(s, h.x, h.y, R, e => {
+      if (e.prop || e.sleep) return;
+      const d = Math.hypot(e.x - h.x, e.y - h.y);
+      if (d < bd && aims.every(a => apart(Math.atan2(e.y - h.y, e.x - h.x), a) > ws.arc)) { bd = d; best = e; }
+    });
+    if (!best) break;
+    aims.push(Math.atan2(best.y - h.y, best.x - h.x));
+  }
+  const hit = new Set();
+  s.sporePuffs++; s.psnOn = true;
+  for (let i = 0; i < aims.length; i++) {
+    const a = aims[i];
+    addFx(s, { type: 'spores', x: h.x, y: h.y, a, arc: ring ? Math.PI : ws.arc, r: R, ring, t: 0, life: 0.6, seed: s.sporePuffs * 7 + i });
+    forEnemiesNear(s, h.x, h.y, R, e => {
+      if (e.sleep || hit.has(e.id)) return;
+      const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+      if (!ring && d > POISON.near + e.r && apart(Math.atan2(dy, dx), a) > ws.arc) return;   // close by, the cloud covers it whichever side
+      hit.add(e.id);
+      if (!e.prop) {
+        if (!(e.psnT > 0)) e.psn = 0;   // the old poison wore off: the layers start again
+        if (e.psn < ws.stacks) { e.psn++; s.sporeLayers++; if (e.psn === ws.stacks) s.sporeFull++; }
+        e.psnT = ws.dur; e.psnTox = ws.tox; e.psnSrc = w.id; e.psnFrail = ws.frail || 0;
+      }
+      damageEnemy(s, e, ws.dmg, dx / d, dy / d, 20);
+    });
+  }
+  s.events.push('spore');
+}
+function poisonSystem(s, dt) {
+  let any = false;
+  for (const e of s.enemies) {
+    if (!(e.psnT > 0) || e.dead) continue;
+    any = true;
+    e.psnT -= dt;
+    if (e.under || (e.psnAcc = (e.psnAcc || 0) + dt) < POISON.every) continue;   // a worm under the ash is out of reach
+    e.psnAcc -= POISON.every;
+    s.dmgSrc = e.psnSrc || null; s.softHit = true;
+    const was = e.hp;
+    damageEnemy(s, e, e.psn * e.psnTox * POISON.every, 0, 0, 0);
+    s.poisonDmg += Math.max(0, was - Math.max(0, e.hp));
+    if (e.dead) s.poisonKills++;
+  }
+  s.dmgSrc = null; s.softHit = false;
+  if (!any && !s.weapons.some(w => (WEAPONS[w.id].kind || w.id) === 'spores')) s.psnOn = false;
 }
 
 // Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
@@ -5367,7 +5429,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];

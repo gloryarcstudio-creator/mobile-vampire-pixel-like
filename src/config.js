@@ -583,6 +583,26 @@ const WEAPONS = {
       { text: '+7 урона, летают дальше', mod: { dmg: 7, range: 25 } },
     ],
   },
+  // Гриб-пылевик (C175), the first poison: every `cd` s the hero squeezes the puffball at the nearest foe within `range`
+  // (× area) and spores burst out in a cone of half-angle `arc` that far. Each foe in it takes `dmg` and a layer of poison,
+  // up to `stacks` layers; every layer eats `tox` a second (ticks every POISON.every s) until `dur` s after the last cloud
+  // that reached it. `count` clouds (Зеркало-двойник adds one), each at the nearest foe outside the clouds already aimed.
+  // A first version (dmg 4, cd 1.8, range 64, arc 0.5, tox 5 a layer, dur 4) dealt 33 a second while held, last of 22, and
+  // the bot won 2 of the 10 forest runs it took it in (forest 96: 47 wins, 60 without it in the deck). Range was the
+  // trouble: the bot keeps the foes off. Forest 48 with it from the start: range 70 and dmg 10, tox 10 dealt 122 a second
+  // (28 wins), range 90 203 (35), range 90 with dmg 14, tox 16 261 (39)
+  spores: {
+    name: 'Гриб-пылевик', icon: 'iSpores', kind: 'spores', max: 6,
+    desc: 'Гриб пыхает облаком спор в сторону ближайшего врага. Каждое облако добавляет яда, и отравленные враги тают на глазах.',
+    base: { dmg: 10, cd: 1.4, count: 1, range: 90, arc: 0.6, stacks: 3, tox: 10, dur: 3.5 },
+    levels: [
+      { text: '+1 слой яда', mod: { stacks: 1 } },
+      { text: 'Яд сильнее', mod: { tox: 4 } },
+      { text: 'Облако шире и дальше', mod: { arc: 0.15, range: 12 } },
+      { text: '+1 облако', mod: { count: 1 } },
+      { text: '+1 слой яда, яд сильнее', mod: { stacks: 1, tox: 4 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -708,6 +728,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Гнев улья', icon: 'iHive', kind: 'bees', from: 'bees', needs: 'bell', evolved: true, max: 1,
     desc: 'Семь злых пчёл, каждая жалит троих за вылет. А стоит тебя ранить, весь рой разом бросается в бой.',
     base: { dmg: 22, cd: 0.4, count: 7, range: 95, speed: 250, ring: 22, hop: 2, hopR: 40, alarm: 1 },
+  },
+  // an `arc` past half a turn puffs all round the hero; `frail`: a poisoned foe takes that much more from every blow, a layer
+  mycel: {
+    name: 'Грибница', icon: 'iMycel', kind: 'spores', from: 'spores', needs: 'regen', evolved: true, max: 1,
+    desc: 'Споры клубятся кольцом вокруг тебя. Яд копится до восьми слоёв, и отравленный враг получает больше урона от всего.',
+    base: { dmg: 18, cd: 1.2, count: 1, range: 95, arc: 3.2, stacks: 8, tox: 16, dur: 3.5, frail: 0.02 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

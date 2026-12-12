@@ -3429,6 +3429,18 @@ function createRenderer(canvas) {
           l.fillStyle = k > 0.6 ? '#ff8a4a' : '#ffd27a'; l.fillRect(tx - 6, ty - 3, Math.max(1, Math.round(12 * k)), 2);
         }
       }
+      if (a.psnT > 0 && !ice) {   // Гриб-пылевик: poisoned, it stands in a sickly haze and green bubbles rise off it, one a layer (five at most)
+        const n = Math.min(5, a.psn || 1), fa = Math.min(1, a.psnT / 0.5), top = sy + bob - lift - raise;
+        pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.42)), 1.8, `rgba(150,205,60,${(0.45 * fa).toFixed(2)})`);
+        for (let i = 0; i < n; i++) {
+          const q = (s.t * 0.7 + i / n + a.phase * 0.31) % 1, x = Math.round(sx + jit + (hash(i, Math.floor(a.phase * 97)) - 0.5) * sz.w * 0.8), y = Math.round(top + sz.h * 0.25 - q * sz.h * 0.85);
+          l.globalAlpha = fa * (q < 0.8 ? 1 : (1 - q) * 5);
+          l.fillStyle = '#26360c'; l.fillRect(x - 1, y - 1, 4, 4);
+          l.fillStyle = q < 0.5 ? '#8fcf34' : '#b8e65a'; l.fillRect(x, y, 2, 2);
+          l.fillStyle = '#f0ffc0'; l.fillRect(x, y, 1, 1);
+        }
+        l.globalAlpha = 1;
+      }
       if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
         const n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1, fa = Math.min(1, a.burnT / 0.4);
         for (let i = 0; i < n; i++) {
@@ -4147,6 +4159,22 @@ function createRenderer(canvas) {
         const k = f.t / f.life, d = Math.hypot(f.vx, f.vy) || 1, ux = f.vx / d, uy = f.vy / d, cx = X(f.x), cy = Y(f.y);
         l.globalAlpha = 1 - k; l.fillStyle = '#eef8ff';
         for (let i = 0; i < 3; i++) { const o = (i - 1) * 3, r = 2 + k * 12 + i * 2; l.fillRect(Math.round(cx + ux * r - uy * o), Math.round(cy + uy * r + ux * o), 2, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'spores') {   // Гриб-пылевик: a cloud of spores bursts out in a cone (all round for Грибница), drifts on and thins away
+        const k = f.t / f.life, n = f.ring ? 44 : 18, grow = Math.min(1, 0.25 + k * 2.6), cx = X(f.x), cy = Y(f.y) - 3;
+        l.globalAlpha = 0.16 * (1 - k); l.fillStyle = '#e6f08c';   // the haze of the whole cloud, so its shape reads on grass and snow alike
+        l.beginPath(); if (f.ring) l.arc(cx, cy, f.r * PPU * grow, 0, Math.PI * 2); else { l.moveTo(cx, cy); l.arc(cx, cy, f.r * PPU * grow, f.a - f.arc, f.a + f.arc); l.closePath(); }
+        l.fill();
+        for (let i = 0; i < n; i++) {
+          const u = hash(i, f.seed), v = hash(i + 41, f.seed), a = f.ring ? (i + u * 0.8) / n * Math.PI * 2 : f.a + (u * 2 - 1) * f.arc * 0.95;
+          const d = f.r * (0.12 + 0.88 * v) * grow, x = Math.round(X(f.x + Math.cos(a) * d)), y = Math.round(Y(f.y + Math.sin(a) * d) - 3 - k * 5);
+          const pr = Math.max(2, Math.round((1.8 + v * 2.6) * (0.75 + k * 0.6)));   // fluffy: the far ones swell as they drift
+          l.globalAlpha = 0.9 * (1 - k * k);
+          const blob = (q, c) => { l.fillStyle = c; l.fillRect(x - q + 1, y - q, q * 2 - 2, q * 2); l.fillRect(x - q, y - q + 1, q * 2, q * 2 - 2); };   // round-ish
+          blob(pr + 1, '#3a4612');   // a dark rim
+          blob(pr, i % 4 === 0 ? '#f4f8c4' : i % 3 ? '#d2e264' : '#aec448');
+          l.fillStyle = '#fbffe6'; l.fillRect(x - pr + 2, y - pr + 1, Math.max(1, pr - 2), 1);   // lit from above
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'sage') {   // Чаша мудреца: the crystal counted twice, its gold-rimmed twin rises off the hero's shoulder with «×2»
         const k = f.t / f.life, cx = Math.round(X(f.x) + f.side * 9), cy = Math.round(Y(f.y) - 12 - Math.min(1, k * 1.8) * 12);

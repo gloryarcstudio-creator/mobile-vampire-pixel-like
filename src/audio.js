@@ -190,6 +190,17 @@ function createAudio() {
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
   }
 
+  // Гриб-пылевик: a soft «pff», low-passed noise that opens and closes at once
+  function puff(dur, vol) {
+    if (!ctx || !on || !noise) return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; src.loop = true;
+    f.type = 'lowpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(380, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
+  }
+
   // drumming hooves: gallop triplets that swell from v0 to v1 over `dur` seconds
   function hooves(dur, v0, v1) {
     if (!ctx || !on) return;
@@ -456,6 +467,7 @@ function createAudio() {
       if (gemStep === GEM_SCALE.length - 1) tone(f * 2, f * 2.1, 0.05, 'sine', 0.01, 0.02);   // at the top it sparkles
     }],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
+    spore:   [250, () => { puff(0.26, 0.06); tone(190, 120, 0.12, 'sine', 0.012); }],   // Гриб-пылевик squeezed: a soft pff of spores
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
     sagedouble: [110, () => { tone(1568, 1560, 0.06, 'triangle', 0.012); tone(2349, 2340, 0.12, 'sine', 0.009, 0.045); }],
     leap:    [200, () => { tone(340, 760, 0.12, 'triangle', 0.01); }],   // Дух-волк springs

@@ -2129,6 +2129,21 @@ const ICON_MAKERS = {
     for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 9 - t, Math.abs(t) < 2 ? '#ffffff' : '#fff6fc');
     PF.line(p, 1, 1, 4, 4, '#8a6a3a'); PF.px(p, 1, 3, '#d8d0c0'); PF.px(p, 3, 1, '#d8d0c0');   // the arrow it turned, snapped
     PF.ellipse(p, 1.5, 7, 1.4, 1.4, ['#b8a8d0', '#e8dcf0', '#ffffff'], { rim: false }); PF.px(p, 3, 6, '#ffd6ec'); PF.px(p, 4, 5, '#d6f4ff'); },
+  iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
+    const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
+    PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
+    for (const [x, y] of [[4, 10], [6, 12], [9, 10], [10, 13], [5, 13]]) PF.px(p, x, y, PB[1]);
+    PF.px(p, 7, 7, PB[0]); PF.px(p, 8, 7, PB[0]);   // the hole it puffs from
+    for (const [x, y, r] of [[8.5, 4.6, 1.9], [11.8, 2.8, 1.8], [5.2, 3.4, 1.4], [14, 5.2, 1.1]]) PF.ellipse(p, x, y, r, r, SPO, { bias: 0.45 });
+    for (const [x, y] of [[2, 1], [9, 0.6], [15, 1.4]]) PF.px(p, x, y, SPO[2]);
+    PF.line(p, 1, 15, 3, 13, R.leaf[2]); PF.line(p, 13, 15, 14.5, 12.5, R.leaf[2]); PF.line(p, 2, 15, 14, 15, R.leaf[1]); },
+  iMycel: p => {   // Грибница: three puffballs on white threads of mycelium, a ring of spores round them
+    const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'], TH = '#e8e4d4';
+    for (let i = 0; i < 14; i++) { const a = Math.PI * (1.05 + i / 13 * 0.9), x = 7.5 + Math.cos(a) * 7, y = 8.5 + Math.sin(a) * 7; PF.px(p, x, y, i % 3 ? SPO[2] : SPO[3]); }
+    PF.line(p, 0.5, 14.5, 15, 14.5, TH); PF.line(p, 3, 14.5, 1.5, 12.5, TH); PF.line(p, 12, 14.5, 14.5, 12, TH); PF.line(p, 7.5, 15, 8, 13, TH);
+    PF.ellipse(p, 4.3, 11.6, 3, 2.6, PB, { bias: 0.4 }); PF.ellipse(p, 11, 11, 3.8, 3.3, PB, { bias: 0.4 }); PF.ellipse(p, 7.6, 13, 2, 1.7, PB, { bias: 0.4 });
+    PF.px(p, 4, 9.5, PB[0]); PF.px(p, 11, 8, PB[0]); PF.px(p, 10, 12, PB[1]); PF.px(p, 3, 12, PB[1]);
+    PF.ellipse(p, 11, 5.4, 1.6, 1.4, SPO, { bias: 0.45 }); PF.ellipse(p, 4.6, 7, 1.3, 1.2, SPO, { bias: 0.45 }); },
   iBees: p => {   // Пчелиный рой: three striped bees in flight, wings up, the dotted lines of their flight behind them
     for (const [x, y] of [[1, 12], [3, 13], [5, 12], [9, 14], [11, 15], [13, 6], [14, 8]]) PF.px(p, x, y, '#e8dca0');
     const bee = (x, y, big) => {

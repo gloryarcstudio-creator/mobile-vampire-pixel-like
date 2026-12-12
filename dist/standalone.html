@@ -1311,6 +1311,26 @@ const WEAPONS = {
       { text: '+7 урона, летают дальше', mod: { dmg: 7, range: 25 } },
     ],
   },
+  // Гриб-пылевик (C175), the first poison: every `cd` s the hero squeezes the puffball at the nearest foe within `range`
+  // (× area) and spores burst out in a cone of half-angle `arc` that far. Each foe in it takes `dmg` and a layer of poison,
+  // up to `stacks` layers; every layer eats `tox` a second (ticks every POISON.every s) until `dur` s after the last cloud
+  // that reached it. `count` clouds (Зеркало-двойник adds one), each at the nearest foe outside the clouds already aimed.
+  // A first version (dmg 4, cd 1.8, range 64, arc 0.5, tox 5 a layer, dur 4) dealt 33 a second while held, last of 22, and
+  // the bot won 2 of the 10 forest runs it took it in (forest 96: 47 wins, 60 without it in the deck). Range was the
+  // trouble: the bot keeps the foes off. Forest 48 with it from the start: range 70 and dmg 10, tox 10 dealt 122 a second
+  // (28 wins), range 90 203 (35), range 90 with dmg 14, tox 16 261 (39)
+  spores: {
+    name: 'Гриб-пылевик', icon: 'iSpores', kind: 'spores', max: 6,
+    desc: 'Гриб пыхает облаком спор в сторону ближайшего врага. Каждое облако добавляет яда, и отравленные враги тают на глазах.',
+    base: { dmg: 10, cd: 1.4, count: 1, range: 90, arc: 0.6, stacks: 3, tox: 10, dur: 3.5 },
+    levels: [
+      { text: '+1 слой яда', mod: { stacks: 1 } },
+      { text: 'Яд сильнее', mod: { tox: 4 } },
+      { text: 'Облако шире и дальше', mod: { arc: 0.15, range: 12 } },
+      { text: '+1 облако', mod: { count: 1 } },
+      { text: '+1 слой яда, яд сильнее', mod: { stacks: 1, tox: 4 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1436,6 +1456,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Гнев улья', icon: 'iHive', kind: 'bees', from: 'bees', needs: 'bell', evolved: true, max: 1,
     desc: 'Семь злых пчёл, каждая жалит троих за вылет. А стоит тебя ранить, весь рой разом бросается в бой.',
     base: { dmg: 22, cd: 0.4, count: 7, range: 95, speed: 250, ring: 22, hop: 2, hopR: 40, alarm: 1 },
+  },
+  // an `arc` past half a turn puffs all round the hero; `frail`: a poisoned foe takes that much more from every blow, a layer
+  mycel: {
+    name: 'Грибница', icon: 'iMycel', kind: 'spores', from: 'spores', needs: 'regen', evolved: true, max: 1,
+    desc: 'Споры клубятся кольцом вокруг тебя. Яд копится до восьми слоёв, и отравленный враг получает больше урона от всего.',
+    base: { dmg: 18, cd: 1.2, count: 1, range: 95, arc: 3.2, stacks: 8, tox: 16, dur: 3.5, frail: 0.02 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -4447,6 +4473,21 @@ const ICON_MAKERS = {
     for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 9 - t, Math.abs(t) < 2 ? '#ffffff' : '#fff6fc');
     PF.line(p, 1, 1, 4, 4, '#8a6a3a'); PF.px(p, 1, 3, '#d8d0c0'); PF.px(p, 3, 1, '#d8d0c0');   // the arrow it turned, snapped
     PF.ellipse(p, 1.5, 7, 1.4, 1.4, ['#b8a8d0', '#e8dcf0', '#ffffff'], { rim: false }); PF.px(p, 3, 6, '#ffd6ec'); PF.px(p, 4, 5, '#d6f4ff'); },
+  iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
+    const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
+    PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
+    for (const [x, y] of [[4, 10], [6, 12], [9, 10], [10, 13], [5, 13]]) PF.px(p, x, y, PB[1]);
+    PF.px(p, 7, 7, PB[0]); PF.px(p, 8, 7, PB[0]);   // the hole it puffs from
+    for (const [x, y, r] of [[8.5, 4.6, 1.9], [11.8, 2.8, 1.8], [5.2, 3.4, 1.4], [14, 5.2, 1.1]]) PF.ellipse(p, x, y, r, r, SPO, { bias: 0.45 });
+    for (const [x, y] of [[2, 1], [9, 0.6], [15, 1.4]]) PF.px(p, x, y, SPO[2]);
+    PF.line(p, 1, 15, 3, 13, R.leaf[2]); PF.line(p, 13, 15, 14.5, 12.5, R.leaf[2]); PF.line(p, 2, 15, 14, 15, R.leaf[1]); },
+  iMycel: p => {   // Грибница: three puffballs on white threads of mycelium, a ring of spores round them
+    const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'], TH = '#e8e4d4';
+    for (let i = 0; i < 14; i++) { const a = Math.PI * (1.05 + i / 13 * 0.9), x = 7.5 + Math.cos(a) * 7, y = 8.5 + Math.sin(a) * 7; PF.px(p, x, y, i % 3 ? SPO[2] : SPO[3]); }
+    PF.line(p, 0.5, 14.5, 15, 14.5, TH); PF.line(p, 3, 14.5, 1.5, 12.5, TH); PF.line(p, 12, 14.5, 14.5, 12, TH); PF.line(p, 7.5, 15, 8, 13, TH);
+    PF.ellipse(p, 4.3, 11.6, 3, 2.6, PB, { bias: 0.4 }); PF.ellipse(p, 11, 11, 3.8, 3.3, PB, { bias: 0.4 }); PF.ellipse(p, 7.6, 13, 2, 1.7, PB, { bias: 0.4 });
+    PF.px(p, 4, 9.5, PB[0]); PF.px(p, 11, 8, PB[0]); PF.px(p, 10, 12, PB[1]); PF.px(p, 3, 12, PB[1]);
+    PF.ellipse(p, 11, 5.4, 1.6, 1.4, SPO, { bias: 0.45 }); PF.ellipse(p, 4.6, 7, 1.3, 1.2, SPO, { bias: 0.45 }); },
   iBees: p => {   // Пчелиный рой: three striped bees in flight, wings up, the dotted lines of their flight behind them
     for (const [x, y] of [[1, 12], [3, 13], [5, 12], [9, 14], [11, 15], [13, 6], [14, 8]]) PF.px(p, x, y, '#e8dca0');
     const bee = (x, y, big) => {
@@ -7294,7 +7335,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -7599,6 +7640,7 @@ function stepGame(s, dt, input) {
   captiveSystem(s, dt);
   projectileSystem(s, dt);
   burnSystem(s, dt);
+  if (s.psnOn) poisonSystem(s, dt);
   hazardSystem(s, dt);
   pickupSystem(s, dt);
   fxSystem(s, dt);
@@ -10204,6 +10246,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
+    * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   const armor = ENEMIES[e.type].armor;
@@ -11004,6 +11047,7 @@ function weaponSystem(s, dt) {
       }
       case 'familiar': familiarAct(s, w, ws, dt); break;
       case 'bees': beesAct(s, w, ws, dt); break;
+      case 'spores': sporesAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -11356,6 +11400,65 @@ function stoneStep(s, p, dt) {
   p.bounces--; p.target = next; p.dmg *= 1 + p.ramp; p.life = 2;
   addFx(s, { type: 'ring', x: p.x, y: p.y, r: 6, c: p.lucky ? '#9cf07a' : '#e8e0d0', t: 0, life: 0.18 });
   s.events.push('ricochet');
+}
+
+// Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
+// takes the puff and a layer of poison (poisonSystem eats `tox` a layer a second). Грибница (`arc` past half a turn)
+// puffs all round, and its poison leaves a foe `frail` a layer weaker against every blow (damageEnemy)
+const POISON = { every: 0.5, near: 10 };
+function sporesAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  if ((w.cd -= dt) > 0) return;
+  const R = ws.range * st.area, ring = ws.arc >= Math.PI, first = nearestTo(s, h.x, h.y, R);
+  if (!first) { w.cd = 0.15; return; }
+  w.cd = ws.cd * st.cd;
+  const aims = [Math.atan2(first.y - h.y, first.x - h.x)], apart = (p, q) => Math.abs(((p - q + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+  for (let i = 1; i < (ring ? 1 : ws.count); i++) {   // a second cloud goes where the first does not reach
+    let best = null, bd = R;
+    forEnemiesNear(s, h.x, h.y, R, e => {
+      if (e.prop || e.sleep) return;
+      const d = Math.hypot(e.x - h.x, e.y - h.y);
+      if (d < bd && aims.every(a => apart(Math.atan2(e.y - h.y, e.x - h.x), a) > ws.arc)) { bd = d; best = e; }
+    });
+    if (!best) break;
+    aims.push(Math.atan2(best.y - h.y, best.x - h.x));
+  }
+  const hit = new Set();
+  s.sporePuffs++; s.psnOn = true;
+  for (let i = 0; i < aims.length; i++) {
+    const a = aims[i];
+    addFx(s, { type: 'spores', x: h.x, y: h.y, a, arc: ring ? Math.PI : ws.arc, r: R, ring, t: 0, life: 0.6, seed: s.sporePuffs * 7 + i });
+    forEnemiesNear(s, h.x, h.y, R, e => {
+      if (e.sleep || hit.has(e.id)) return;
+      const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+      if (!ring && d > POISON.near + e.r && apart(Math.atan2(dy, dx), a) > ws.arc) return;   // close by, the cloud covers it whichever side
+      hit.add(e.id);
+      if (!e.prop) {
+        if (!(e.psnT > 0)) e.psn = 0;   // the old poison wore off: the layers start again
+        if (e.psn < ws.stacks) { e.psn++; s.sporeLayers++; if (e.psn === ws.stacks) s.sporeFull++; }
+        e.psnT = ws.dur; e.psnTox = ws.tox; e.psnSrc = w.id; e.psnFrail = ws.frail || 0;
+      }
+      damageEnemy(s, e, ws.dmg, dx / d, dy / d, 20);
+    });
+  }
+  s.events.push('spore');
+}
+function poisonSystem(s, dt) {
+  let any = false;
+  for (const e of s.enemies) {
+    if (!(e.psnT > 0) || e.dead) continue;
+    any = true;
+    e.psnT -= dt;
+    if (e.under || (e.psnAcc = (e.psnAcc || 0) + dt) < POISON.every) continue;   // a worm under the ash is out of reach
+    e.psnAcc -= POISON.every;
+    s.dmgSrc = e.psnSrc || null; s.softHit = true;
+    const was = e.hp;
+    damageEnemy(s, e, e.psn * e.psnTox * POISON.every, 0, 0, 0);
+    s.poisonDmg += Math.max(0, was - Math.max(0, e.hp));
+    if (e.dead) s.poisonKills++;
+  }
+  s.dmgSrc = null; s.softHit = false;
+  if (!any && !s.weapons.some(w => (WEAPONS[w.id].kind || w.id) === 'spores')) s.psnOn = false;
 }
 
 // Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
@@ -12599,7 +12702,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -16328,6 +16431,18 @@ function createRenderer(canvas) {
           l.fillStyle = k > 0.6 ? '#ff8a4a' : '#ffd27a'; l.fillRect(tx - 6, ty - 3, Math.max(1, Math.round(12 * k)), 2);
         }
       }
+      if (a.psnT > 0 && !ice) {   // Гриб-пылевик: poisoned, it stands in a sickly haze and green bubbles rise off it, one a layer (five at most)
+        const n = Math.min(5, a.psn || 1), fa = Math.min(1, a.psnT / 0.5), top = sy + bob - lift - raise;
+        pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.42)), 1.8, `rgba(150,205,60,${(0.45 * fa).toFixed(2)})`);
+        for (let i = 0; i < n; i++) {
+          const q = (s.t * 0.7 + i / n + a.phase * 0.31) % 1, x = Math.round(sx + jit + (hash(i, Math.floor(a.phase * 97)) - 0.5) * sz.w * 0.8), y = Math.round(top + sz.h * 0.25 - q * sz.h * 0.85);
+          l.globalAlpha = fa * (q < 0.8 ? 1 : (1 - q) * 5);
+          l.fillStyle = '#26360c'; l.fillRect(x - 1, y - 1, 4, 4);
+          l.fillStyle = q < 0.5 ? '#8fcf34' : '#b8e65a'; l.fillRect(x, y, 2, 2);
+          l.fillStyle = '#f0ffc0'; l.fillRect(x, y, 1, 1);
+        }
+        l.globalAlpha = 1;
+      }
       if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
         const n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1, fa = Math.min(1, a.burnT / 0.4);
         for (let i = 0; i < n; i++) {
@@ -17046,6 +17161,22 @@ function createRenderer(canvas) {
         const k = f.t / f.life, d = Math.hypot(f.vx, f.vy) || 1, ux = f.vx / d, uy = f.vy / d, cx = X(f.x), cy = Y(f.y);
         l.globalAlpha = 1 - k; l.fillStyle = '#eef8ff';
         for (let i = 0; i < 3; i++) { const o = (i - 1) * 3, r = 2 + k * 12 + i * 2; l.fillRect(Math.round(cx + ux * r - uy * o), Math.round(cy + uy * r + ux * o), 2, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'spores') {   // Гриб-пылевик: a cloud of spores bursts out in a cone (all round for Грибница), drifts on and thins away
+        const k = f.t / f.life, n = f.ring ? 44 : 18, grow = Math.min(1, 0.25 + k * 2.6), cx = X(f.x), cy = Y(f.y) - 3;
+        l.globalAlpha = 0.16 * (1 - k); l.fillStyle = '#e6f08c';   // the haze of the whole cloud, so its shape reads on grass and snow alike
+        l.beginPath(); if (f.ring) l.arc(cx, cy, f.r * PPU * grow, 0, Math.PI * 2); else { l.moveTo(cx, cy); l.arc(cx, cy, f.r * PPU * grow, f.a - f.arc, f.a + f.arc); l.closePath(); }
+        l.fill();
+        for (let i = 0; i < n; i++) {
+          const u = hash(i, f.seed), v = hash(i + 41, f.seed), a = f.ring ? (i + u * 0.8) / n * Math.PI * 2 : f.a + (u * 2 - 1) * f.arc * 0.95;
+          const d = f.r * (0.12 + 0.88 * v) * grow, x = Math.round(X(f.x + Math.cos(a) * d)), y = Math.round(Y(f.y + Math.sin(a) * d) - 3 - k * 5);
+          const pr = Math.max(2, Math.round((1.8 + v * 2.6) * (0.75 + k * 0.6)));   // fluffy: the far ones swell as they drift
+          l.globalAlpha = 0.9 * (1 - k * k);
+          const blob = (q, c) => { l.fillStyle = c; l.fillRect(x - q + 1, y - q, q * 2 - 2, q * 2); l.fillRect(x - q, y - q + 1, q * 2, q * 2 - 2); };   // round-ish
+          blob(pr + 1, '#3a4612');   // a dark rim
+          blob(pr, i % 4 === 0 ? '#f4f8c4' : i % 3 ? '#d2e264' : '#aec448');
+          l.fillStyle = '#fbffe6'; l.fillRect(x - pr + 2, y - pr + 1, Math.max(1, pr - 2), 1);   // lit from above
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'sage') {   // Чаша мудреца: the crystal counted twice, its gold-rimmed twin rises off the hero's shoulder with «×2»
         const k = f.t / f.life, cx = Math.round(X(f.x) + f.side * 9), cy = Math.round(Y(f.y) - 12 - Math.min(1, k * 1.8) * 12);
@@ -18332,6 +18463,17 @@ function createAudio() {
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
   }
 
+  // Гриб-пылевик: a soft «pff», low-passed noise that opens and closes at once
+  function puff(dur, vol) {
+    if (!ctx || !on || !noise) return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; src.loop = true;
+    f.type = 'lowpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(380, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
+  }
+
   // drumming hooves: gallop triplets that swell from v0 to v1 over `dur` seconds
   function hooves(dur, v0, v1) {
     if (!ctx || !on) return;
@@ -18598,6 +18740,7 @@ function createAudio() {
       if (gemStep === GEM_SCALE.length - 1) tone(f * 2, f * 2.1, 0.05, 'sine', 0.01, 0.02);   // at the top it sparkles
     }],
     shoot:   [90,  () => tone(700, 300, 0.07, 'sine', 0.02)],
+    spore:   [250, () => { puff(0.26, 0.06); tone(190, 120, 0.12, 'sine', 0.012); }],   // Гриб-пылевик squeezed: a soft pff of spores
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
     sagedouble: [110, () => { tone(1568, 1560, 0.06, 'triangle', 0.012); tone(2349, 2340, 0.12, 'sine', 0.009, 0.045); }],
     leap:    [200, () => { tone(340, 760, 0.12, 'triangle', 0.01); }],   // Дух-волк springs
@@ -21082,6 +21225,7 @@ const W_NUM_BY = {
   vine: { count: 'Побеги', sip: 'Лечит за глоток', tick: 'Пьёт раз в', snap: '' },
   disc: { count: 'Диски', life: 'Летает' },
   bees: { count: 'Пчёлы', cd: 'Бросается раз в', range: 'Летает на' },
+  spores: { count: 'Облака', cd: 'Пыхает раз в', stacks: 'Слоёв яда', tox: 'Яд за слой', dmg: 'Облако' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow']);
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»

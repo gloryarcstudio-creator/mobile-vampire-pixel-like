@@ -2286,6 +2286,43 @@ const META = {
     sageT.off.xp === 600 && sageT.off.doubles === 0 && sageT.off.ev === 0 && sageT.on.sage === 0.4 && sageT.on.xp === 600 + sageT.on.doubles
       && sageT.on.doubles >= 204 && sageT.on.doubles <= 276 && sageT.on.ev > 20 && sageT.on.ev <= 76 && sageT.on.gap >= 0.119
       && sageT.icon && sageT.max === 5, JSON.stringify(sageT));
+  // Гриб-пылевик: a cloud of spores at the nearest foe poisons the foes in its cone (one layer a cloud, three at most at the
+  // first level), not the one behind the hero nor the one out of reach; three layers eat 10 × 3 a second (ticks of 15);
+  // with no new cloud the poison wears off after 3.5 s. Грибница puffs all round, and a poisoned foe takes 2% more a layer
+  // from every blow (own states; the rng pinned at 0.5 so a blow of 100 lands as 100)
+  const sporeT = await game(() => {
+    const S = window.__sr, mk = id => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+      S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      const pins = [], foe = (dx, dy) => { const e = S.spawnEnemy(g, 'troll', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; pins.push([e, e.x, e.y]); return e; };
+      return { g, h, pins, cone: [foe(26, 0), foe(38, 7), foe(50, -9)], back: foe(-40, 0), far: foe(150, 0) };
+    };
+    const step = (A, n, watch) => { const drops = []; for (let i = 0; i < n; i++) {   // the foes held in place: the puffs push them
+      const hp = watch && watch.hp; A.g.events.length = 0; S.stepGame(A.g, 1 / 60, { x: 0, y: 0 });
+      for (const [e, x, y] of A.pins) { e.x = x; e.y = y; e.kbx = e.kby = 0; }
+      if (watch && watch.hp < hp) drops.push(Math.round(hp - watch.hp)); } return drops; };
+    const A = mk('spores'), g = A.g;
+    let n = 0; while (!g.sporePuffs && n++ < 200) step(A, 1);
+    const one = { cone: A.cone.map(e => e.psn || 0).join(), back: A.back.psn || 0, far: A.far.psn || 0, hit: A.cone.map(e => Math.round(1e5 - e.hp)).join(), fx: g.fx.filter(f => f.type === 'spores').length };
+    step(A, Math.round(60 * 1.8 * 3.2));
+    const three = { cone: A.cone.map(e => e.psn || 0).join(), puffs: g.sporePuffs };
+    g.weapons[0].cd = 99; const ticks = step(A, 60, A.cone[0]);
+    step(A, Math.round(60 * 3.2)); const hp1 = A.cone[0].hp; step(A, 60); const off = { left: +A.cone[0].psnT.toFixed(2), lost: Math.round(hp1 - A.cone[0].hp) };
+    const B = mk('mycel'), gb = B.g; let m = 0; while (!gb.sporePuffs && m++ < 200) step(B, 1);
+    step(B, 60 * 6);
+    const r0 = gb.rng; gb.rng = () => 0.5;
+    const plain = S.spawnEnemy(gb, 'troll', B.h.x + 200, B.h.y); plain.speed = 0; plain.hp = plain.maxHp = 1e5;
+    const hpA = B.back.hp, hpB = plain.hp; S.damageEnemy(gb, B.back, 100, 0, 0, 0); S.damageEnemy(gb, plain, 100, 0, 0, 0);
+    gb.rng = r0;
+    const ring = { back: B.back.psn, far: B.far.psn || 0, frail: Math.round(hpA - B.back.hp), plainHit: Math.round(hpB - plain.hp) };
+    return { one, three, ticks: ticks.join(), off, ring, icons: !!S.renderer.iconURL('iSpores', 3) && !!S.renderer.iconURL('iMycel', 3) };
+  });
+  check('Гриб-пылевик травит врагов в облаке слоями (три на первом уровне), не задевает того, кто позади и далеко; яд тикает и выветривается; Грибница травит кругом и ослабляет',
+    sporeT.one.cone === '1,1,1' && sporeT.one.back === 0 && sporeT.one.far === 0 && sporeT.one.hit.split(',').every(v => +v >= 9 && +v <= 11) && sporeT.one.fx === 1
+      && sporeT.three.cone === '3,3,3' && sporeT.three.puffs >= 4 && /^1[3-7],1[3-7]$/.test(sporeT.ticks) && sporeT.off.left <= 0 && sporeT.off.lost === 0
+      && sporeT.ring.back >= 4 && sporeT.ring.far === 0 && sporeT.ring.plainHit === 100 && sporeT.ring.frail === Math.round(100 * (1 + 0.02 * sporeT.ring.back)) && sporeT.icons,
+    JSON.stringify(sporeT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)
