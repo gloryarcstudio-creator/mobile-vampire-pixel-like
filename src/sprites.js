@@ -2928,6 +2928,18 @@ const ICON_MAKERS = {
     for (const [x, y] of [[3, 3], [13, 2], [2, 12], [14, 13]]) PF.px(p, x, y, '#6a34a8');   // wisps of the dusk outside
     PF.ellipse(p, 8, 8.4, 1.7, 1.9, R.gold); PF.px(p, 8, 7, '#ffffff');
   },
+  iRestless: p => {   // Испытание «Неупокоенные»: a mossy grey headstone, cracked across, a pale shade curling up out of the crack
+    const GS = ['#22222e', '#4a4a5a', '#7a7a8c', '#aeaebe'], MS = ['#24401e', '#3e6a2c', '#5e9a3a'], GH = ['#5a8ad0', '#9ac8f6', '#d6ecff', '#ffffff'];
+    PF.poly(p, [[1.4, 15.6], [1.4, 7.4], [2.8, 4.6], [5.6, 3.4], [8.4, 4.6], [9.8, 7.4], [9.8, 15.6]], GS, { bias: 0.45, sideShade: -0.5 });   // the stone
+    PF.line(p, 2, 15, 2, 8, GS[3]);   // its lit edge
+    PF.line(p, 4, 7, 7, 7, GS[0]); PF.line(p, 5, 5, 5, 10, GS[0]);   // a cross cut in it
+    PF.line(p, 2, 12, 4, 11, '#141420'); PF.line(p, 4, 11, 6, 13, '#141420'); PF.line(p, 6, 13, 9, 11, '#141420');   // the crack
+    for (const [x, y, c] of [[2, 15, MS[1]], [3, 15, MS[2]], [4, 15, MS[1]], [8, 15, MS[1]], [9, 15, MS[2]], [9, 14, MS[0]], [2, 14, MS[0]]]) PF.px(p, x, y, c);   // moss at its foot
+    for (const [x, y, c] of [[7, 12, GH[0]], [8, 11, GH[1]], [9, 10, GH[1]], [10, 10, GH[2]], [10, 9, GH[1]], [11, 9, GH[2]], [11, 8, GH[2]], [12, 8, GH[1]]]) PF.px(p, x, y, c);   // its tail, out of the crack
+    PF.ellipse(p, 12.4, 4.4, 3.1, 3.4, GH.slice(0, 4), { bias: 0.35, rim: false });   // its head
+    for (const [x, y] of [[10, 7], [11, 7], [12, 7], [13, 7], [14, 7], [10, 8], [14, 8], [15, 6]]) PF.px(p, x, y, GH[(x + y) % 2 ? 1 : 2]);   // the ragged hem
+    PF.px(p, 11, 4, '#14182a'); PF.px(p, 13, 4, '#14182a'); PF.px(p, 12, 6, '#2a3a5a');   // dark eyes, an open mouth
+  },
   iRank: p => {   // Испытание «Матёрые»: three red chevrons, one over another, the top one gold, on a dark shield
     PF.poly(p, [[2, 1], [14, 1], [14, 9], [8, 15], [2, 9]], ['#1a0a10', '#2c1218', '#3e1a22', '#52222c'], { bias: 0.5 });
     for (let k = 0; k < 3; k++) for (let i = -4; i <= 4; i++) {

@@ -234,6 +234,14 @@ const CONFIG = {
   // crystal paid it well: bite +25% and crystal +50% a rank gave 57 forest wins of 96 against 55 with no trial; bite +50%
   // and crystal +20% gave 23 of 48 against 29 (every 15 s: 16; health +75%, no crystal: 26)
   seasoned: { every: 20, max: 3, hp: 0.5, speed: 0.1, dmg: 0.5, xp: 0.2, cap: 0.92 },
+  // Испытание «Неупокоенные»: a plain foe that falls gets up again with the chance `chance`. `wait` s after, it climbs
+  // out of the ground where it fell (`rise` s, untouchable meanwhile, like the dead the bog gives back), a pale shade
+  // with `hp` of its health and `speed` times its pace; it leaves no crystal, and it does not get up a second time. Not
+  // guardians, elites, doubles, eggs, the links of a chain, the drowned (they rise on their own), nor the map's odd ones
+  // (the magpie, the singing face, the watchman). Weak shades changed nothing for the flee bot: a quarter rising at half
+  // health with half a crystal gave forest 45 of 96 (as without the trial), with no crystal and 60% health 46; a third
+  // rising at full health 37
+  restless: { chance: 0.3, wait: 0.5, rise: 0.9, hp: 1, speed: 1.15 },
   // Испытание «Голодный край»: fullness counts seconds of food (`max` at the start). From `from` s it melts a second a
   // second; each fallen foe feeds `kill` s, less as the horde grows (divided by run time / `fade` once past it: there
   // are ever more foes to eat), an elite `elite` s, a guardian `boss`. Potions heal but don't feed: at 1.2% a foe they
@@ -1546,6 +1554,7 @@ const TIPS = {
   squirrel: { run: true, text: 'Белка швыряет шишку: где сжимается круг, туда она упадёт и отскочит дальше. Уходи вбок, а не назад' },
   closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
   seasoned: { run: true, text: 'Матёрые: враг, что прожил двадцать секунд, крепнет. Красные шевроны над головой: чем их больше, тем он крепче, быстрее и больнее бьёт, зато и опыта с него больше. Не води толпу за собой подолгу: бей её' },
+  restless: { run: true, text: 'Неупокоенные: почти каждый третий павший враг встаёт из земли бледной тенью. Тень быстрее прежнего, кристалла не оставляет, а второй раз не встанет.' },
   moon: { run: true, text: 'Кровавая луна восходит раз в минуту с небольшим: пока она в небе, враги бегут быстрее и бьют вдвое больнее, а кристаллы падают крупнее. Держись и собирай' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
@@ -1649,6 +1658,7 @@ const ACHIEVEMENTS = {
   wonClosing: { name: 'Хозяин круга',    text: 'Победи Владыку в испытании «Тесный круг»', stat: 'wonClosing', goal: 1, gold: 200 },
   wonMoon:   { name: 'Под кровавой луной', text: 'Победи Владыку в испытании «Кровавая луна»', stat: 'wonMoon', goal: 1, gold: 200 },
   wonSeasoned: { name: 'Гроза матёрых', text: 'Победи Владыку в испытании «Матёрые»', stat: 'wonSeasoned', goal: 1, gold: 200 },
+  wonRestless: { name: 'Упокоитель', text: 'Победи Владыку в испытании «Неупокоенные»', stat: 'wonRestless', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -1723,5 +1733,7 @@ const CHALLENGES = {
   moon:   { name: 'Кровавая луна',    text: 'Раз в минуту восходит луна: враги злее, опыта больше', gold: 0.3, mods: { moon: 1 } },
   // `seasoned`: a foe that lives on grows stronger, rank by rank (CONFIG.seasoned)
   seasoned: { name: 'Матёрые',        text: 'Кто из врагов долго жив, тот крепче и быстрее', gold: 0.3, mods: { seasoned: 1 } },
+  // `restless`: some of the fallen climb out of the ground once more, as pale shades (CONFIG.restless)
+  restless: { name: 'Неупокоенные', text: 'Каждый третий павший враг встаёт снова', gold: 0.3, mods: { restless: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

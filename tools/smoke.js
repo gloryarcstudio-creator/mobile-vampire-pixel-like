@@ -4059,6 +4059,35 @@ const META = {
   check('Матёрые: каждые 20 секунд жизни враг получает ранг (не больше трёх): здоровье +50% (рана остаётся), скорость +10%, укус +50%, опыт +20%; стражи и элита не матереют; без испытания никто',
     vetT.ev === '20:1 40:2 60:3' && vetT.hp === '45/50/20' && vetT.sp === 1.3 && vetT.dmg === 2.5 && vetT.xp === 1.6 && vetT.boss === 0 && vetT.elite === 0 && vetT.ranks === 3 && vetT.top === 1
       && vetT.felled === 1 && vetT.won && vetT.none, JSON.stringify(vetT));
+  // Неупокоенные: three in ten of the fallen climb out of the ground half a second later, pale shades at full health and
+  // 1.15 times the pace; a shade laid low leaves no crystal and stays down; a guardian or an elite never rises; with no
+  // trial nothing does
+  const restT = await game(() => {
+    const S = window.__sr, mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = g.thunderT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; return g; };
+    const g = mk(['restless']), h = g.hero, r = {};
+    const ref = S.spawnEnemy(g, 'skeleton', h.x + 300, h.y), base = { hp: ref.maxHp }; ref.dead = true;
+    for (let i = 0; i < 400; i++) { const e = S.spawnEnemy(g, 'skeleton', h.x + 80, h.y); e.speed = 40; S.damageEnemy(g, e, 1e6, 1, 0, 0); }
+    r.due = g.restlessDue; r.mark = g.fx.some(f => f.type === 'restlessmark');
+    let ev = false, upAt = -1; const t0 = g.t;
+    for (let i = 0; i < 45; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (g.events.includes('restless')) { ev = true; if (upAt < 0) upAt = +(g.t - t0).toFixed(2); } }
+    const sh = g.enemies.filter(e => !e.dead && e.restless);
+    r.up = g.restlessUp; r.alive = sh.length; r.ev = ev; r.upAt = upAt; r.fx = g.fx.some(f => f.type === 'restless');
+    r.rising = sh.every(e => e.riseT > 0); r.hp = +(sh[0].maxHp / base.hp).toFixed(2); r.full = sh.every(e => e.hp === e.maxHp); r.sp = [...new Set(sh.map(e => +(e.speed / 40).toFixed(2)))].join();
+    for (const e of sh) e.speed = 0;
+    const gv = () => g.gems.reduce((a, x) => a + x.v, 0), gems0 = gv(); for (const e of sh) S.damageEnemy(g, e, 1e6, 1, 0, 0); r.gems = +(gv() - gems0).toFixed(3);
+    r.down = g.restlessDown; r.again = g.restlessDue - r.due;
+    { const rng = g.rng; g.rng = () => 0;   // even with the luck pinned: not a guardian, not an elite
+      const boss = S.spawnEnemy(g, 'golem', h.x - 80, h.y), el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x, h.y + 80), 'swift');
+      const d0 = g.restlessDue; S.damageEnemy(g, boss, 1e9, 1, 0, 0); S.damageEnemy(g, el, 1e9, 1, 0, 0); r.never = g.restlessDue - d0; g.rng = rng; }
+    const n = mk([]); for (let i = 0; i < 100; i++) { const e = S.spawnEnemy(n, 'skeleton', n.hero.x + 80, n.hero.y); S.damageEnemy(n, e, 1e6, 1, 0, 0); }
+    r.none = n.restlessDue === 0 && n.risers.length === 0;
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['restless'] }), { won: true }), { ach: [], gold: 0 }).includes('wonRestless');
+    r.icon = !!S.renderer.iconURL('iRestless', 3);
+    return r;
+  });
+  check('Неупокоенные: трое из десяти павших через полсекунды встают из земли бледной тенью с полным здоровьем, в 1,15 раза быстрее; добитая тень не оставляет кристалла и не встаёт; страж и элита не встают никогда; без испытания не встаёт никто',
+    restT.due >= 90 && restT.due <= 150 && restT.mark && restT.up === restT.due && restT.alive === restT.due && restT.ev && restT.upAt >= 0.49 && restT.upAt <= 0.53 && restT.fx
+      && restT.rising && restT.hp === 1 && restT.full && restT.sp === '1.15' && restT.gems === 0 && restT.down === restT.due && restT.again === 0 && restT.never === 0 && restT.none && restT.won && restT.icon, JSON.stringify(restT));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;

@@ -3902,7 +3902,8 @@ function createRenderer(canvas) {
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
-        spr(d.sprite, 0, sx, sy + Math.round((1 - k) * sz.h * 0.8), h.x < a.x, a.flash > 0);
+        spr(d.sprite, 0, sx, sy + Math.round((1 - k) * sz.h * 0.8), h.x < a.x, a.flash > 0, a.restless ? 0.75 : undefined);
+        if (a.restless) spr(d.sprite, 0, sx, sy + Math.round((1 - k) * sz.h * 0.8), h.x < a.x, true, 0.45 * (1 - k) + 0.25);   // «Неупокоенные»: a pale shade, palest as it breaks the ground
         l.restore();
         pxEllipse(l, sx, gy, 8, 2.5, MAPS[s.mapId || 'forest'].bog ? '#1b382f' : '#26221e');   // mire, or a hole under the flagstones
         continue;
@@ -4055,7 +4056,7 @@ function createRenderer(canvas) {
       }
       const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
-      const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : undefined;
+      const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
         const kv = Math.hypot(a.kbx, a.kby), P = CONFIG.hero.paw;
         if (kv > P.min) {
@@ -4073,6 +4074,15 @@ function createRenderer(canvas) {
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
       if (a.flash > 0 && a.soft) spr(pose, pfr, sx + jit, py, flip, true, (alpha ?? 1) * 0.4 * Math.min(1, a.flash / 0.1));
+      if (a.restless && !ice && !hard) {   // «Неупокоенные»: a pale shade: a cold wash over it, a chill glow, motes of grave-light drifting up off it
+        spr(pose, pfr, sx + jit, py, flip, true, 0.24 + Math.sin(s.t * 3 + a.id) * 0.06);
+        l.globalCompositeOperation = 'lighter'; glow(sx, py, Math.max(10, sz.w * 0.8), 'rgba(140,200,255,A)', 0.16); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 3; i++) {
+          const q = (s.t * 0.9 + i / 3 + a.id * 0.137) % 1;
+          l.fillStyle = q < 0.5 ? 'rgba(220,240,255,0.8)' : `rgba(150,200,255,${(0.9 * (1 - q)).toFixed(2)})`;
+          l.fillRect(Math.round(sx - sz.w * 0.3 + ((i * 5 + a.id) % Math.max(1, Math.round(sz.w * 0.6))) + Math.sin(q * 6 + i) * 1.5), Math.round(py + sz.h * 0.2 - q * sz.h * 0.9), 1, q < 0.3 ? 2 : 1);
+        }
+      }
       if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
       if (d.chainBall) {
         convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
@@ -5281,6 +5291,34 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k; l.fillStyle = C[2];
         for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6, d = 2 + k * 6; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d - k * 3), 1, 1); }
         l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'restlessmark') {   // «Неупокоенные»: the fallen one's soul lifts off, hangs a moment, then dives back into the
+        const k = f.t / f.life, cx = X(f.x), gy = Y(f.y) + 4;   // ground, and a cold crack opens where it went in
+        const up = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55, sy = gy - 4 - up * 14 + (k > 0.45 ? (k - 0.45) / 0.55 * 4 : 0);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, sy, 6, 'rgba(150,210,255,A)', 0.5 * (1 - k * 0.5));
+        glow(cx, gy, 6 + k * 6, 'rgba(110,170,255,A)', 0.35 * k);
+        l.globalCompositeOperation = 'source-over';
+        l.fillStyle = '#e8f6ff'; l.fillRect(Math.round(cx) - 1, Math.round(sy) - 1, 3, 3);   // the soul: a pale mote with a wavering tail
+        l.fillStyle = 'rgba(160,210,255,0.8)';
+        for (let i = 1; i <= 4; i++) l.fillRect(Math.round(cx + Math.sin(f.t * 14 + i) * 1.2), Math.round(sy + (k < 0.45 ? i * 2 : -i * 2)), 1, 1);
+        if (k > 0.4) {   // the crack, opening
+          const w = Math.round((k - 0.4) / 0.6 * 6);
+          l.fillStyle = '#121620'; l.fillRect(Math.round(cx) - w, gy, w * 2 + 1, 1);
+          l.fillStyle = '#9ad0ff'; l.fillRect(Math.round(cx) - Math.floor(w / 2), gy - 1, w + 1, 1);
+        }
+      } else if (f.type === 'restless') {   // «Неупокоенные»: grave-light seeps up round the shade climbing out, and a ring of cold mist
+        const k = f.t / f.life, cx = X(f.x), gy = Y(f.y) + 4, R = (f.r || 5) * PPU;   // spreads at its feet
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, gy - 4, R + 8, 'rgba(120,190,255,A)', 0.45 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(200,230,255,${(0.6 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, gy, R + k * 10, (R + k * 10) * 0.35, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 7; i++) {
+          const q = (k * 1.4 + hash(f.seed, i)) % 1, x = cx + (hash(i, f.seed) - 0.5) * R * 2.2 + Math.sin(q * 7 + i) * 1.5;
+          l.fillStyle = q < 0.4 ? '#eaf6ff' : '#8cc4ff'; l.globalAlpha = (1 - q) * (1 - k * 0.6);
+          l.fillRect(Math.round(x), Math.round(gy - q * 22), 1, q < 0.25 ? 2 : 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'temper') {   // Калёный наконечник: the shot punches out of the foe's far side: a white-hot star, a ring
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), ux = f.ux, uy = f.uy, a0 = Math.atan2(uy, ux);   // of heat bursting forward
         l.globalCompositeOperation = 'lighter';   // and a cone of embers thrown on the way it flies, more the hotter it is
