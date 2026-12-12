@@ -1817,6 +1817,29 @@ function vultureHead(p, cx, cy) {
   PF.px(p, cx - 1, cy - 4.8, '#1a0a08'); PF.px(p, cx + 1, cy - 4.8, '#1a0a08');   // eyes
   PF.px(p, cx, cy - 3.2, RUFF[1]); PF.px(p, cx, cy - 2.4, VULT[1]);   // the hooked beak, dark at the tip
 }
+function mkRaven(f, seer) {   // Чёрный ворон: wings up, level, down, and (3) a dive with the wings swept back; faces right.
+  // Вещие вороны: gold eyes and a gold glint on the wing
+  const p = PF.create(18, 14);
+  const ink = ['#06050c', '#13111e', '#242036', '#3a3656'], sheen = seer ? R.gold[2] : '#4a4a86';
+  const dive = f === 3, b = dive ? 1 : [0, -0.5, 0.5][f];
+  PF.poly(p, dive ? [[5, 7 + b], [0.5, 4.5 + b], [0.5, 7.5 + b], [5, 9 + b]] : [[6, 7 + b], [1, 6 + b], [0.5, 8.5 + b], [6, 9.5 + b]], ink, { vShade: 0.5 });   // wedge tail
+  if (f === 2) PF.poly(p, [[8, 8 + b], [6, 13 + b], [8.5, 12.5 + b], [10.5, 8.5 + b]], ink.slice(0, 3));   // the far wing on the downstroke
+  PF.ellipse(p, 8.6, 8 + b, 4, 2.7, ink);   // body
+  PF.ellipse(p, 12.6, 6 + b + (dive ? 1.2 : 0), 2.4, 2.2, ink);   // head
+  PF.line(p, 14.2, 6.2 + b + (dive ? 1.4 : 0), 16.6, 7 + b + (dive ? 2 : 0), '#5a5868');   // beak
+  PF.px(p, 15, 6.2 + b + (dive ? 1.4 : 0), '#2a2834');
+  const wings = [
+    [[7.5, 7], [4, 0.5], [7, 0.5], [11, 6.5]],
+    [[7.5, 7], [1.5, 4.5], [3, 6.8], [11, 7.6]],
+    [[8, 7.5], [6.5, 13.5], [9, 13], [11, 8]],
+    [[7, 7.5], [1.5, 3.8], [3.5, 5], [11, 7.4]],
+  ][f];
+  PF.poly(p, wings.map(([x, y]) => [x, y + b]), ink, { vShade: 0.35 });
+  PF.line(p, wings[0][0] + 0.5, wings[0][1] + b, wings[1][0] * 0.6 + wings[0][0] * 0.4, wings[1][1] * 0.6 + wings[0][1] * 0.4 + b, sheen);   // the sheen on the wing's edge
+  PF.outline(p, { ink: '#020106' });
+  PF.px(p, 13, 5.4 + b + (dive ? 1.2 : 0), seer ? '#ffd860' : '#ffffff');   // eye
+  return p;
+}
 function mkVulture(f) {
   const p = PF.create(36, 19), cx = 18, cy = 9, wy = [-3, -1.5, 1.5, -0.5][f];
   const wing = sg => {
@@ -2407,6 +2430,29 @@ const ICON_MAKERS = {
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) PF.line(p, P[i][0], P[i][1], P[j][0], P[j][1], (i + j) % 2 ? '#ffe9a8' : R.gold[2]);
     for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) PF.px(p, x, y, '#ffffff');
     for (const [x, y] of P) { PF.px(p, x, y - 1, R.gold[3]); PF.px(p, x - 1, y, R.gold[3]); PF.px(p, x + 1, y, R.gold[1]); PF.px(p, x, y + 1, R.gold[1]); PF.px(p, x, y, '#3a2008'); PF.px(p, x, y + 2, R.gold[2]); } },
+  iRaven: p => {   // Чёрный ворон: a raven in flight, side on, wings up, a blue crystal in its claws
+    const ink = ['#100e1a', '#24203a', '#3c365c', '#5e5690'];
+    PF.poly(p, [[4.5, 8], [0.5, 6.2], [0.5, 10], [4.5, 10.2]], ink, { vShade: 0.5 });   // wedge tail
+    PF.ellipse(p, 7.6, 9, 4.2, 2.6, ink);   // body
+    PF.ellipse(p, 12, 6.8, 2.4, 2.2, ink);   // head
+    PF.line(p, 13.8, 7, 15.6, 7.8, '#8a8898'); PF.px(p, 14.4, 7.6, '#4a4858');   // beak
+    PF.poly(p, [[5.5, 8], [2.5, 0.8], [5.5, 0.6], [10, 7.2]], ink, { vShade: 0.3 });   // wing up
+    PF.line(p, 3.4, 1.4, 6.4, 6.8, '#9a96e0');   // the sheen on its edge
+    PF.ellipse(p, 8.4, 13.2, 1.6, 1.9, ['#0a2a6a', '#2a6ad8', '#7ab8ff', '#e0f4ff'], { bias: 0.6 });   // the crystal
+    PF.px(p, 12.6, 6.2, '#ffffff'); },
+  iSeers: p => {   // Вещие вороны: a raven with gold eyes and gold-edged wings, two more behind it, a gold crystal in its claws
+    const ink = ['#100e1a', '#24203a', '#3c365c', '#5e5690'];
+    for (const [x, y] of [[2.5, 3], [11.5, 1.8]]) {   // the two behind, small
+      PF.ellipse(p, x, y + 1, 1.8, 1, ink.slice(0, 3)); PF.line(p, x - 1, y + 0.5, x - 2, y - 1.5, ink[2]); PF.px(p, x + 1.5, y + 0.6, R.gold[3]);
+    }
+    PF.poly(p, [[4.5, 9], [0.5, 7.2], [0.5, 11], [4.5, 11.2]], ink, { vShade: 0.5 });
+    PF.ellipse(p, 7.6, 10, 4.2, 2.6, ink);
+    PF.ellipse(p, 12, 7.8, 2.4, 2.2, ink);
+    PF.line(p, 13.8, 8, 15.6, 8.8, '#8a8898');
+    PF.poly(p, [[5.5, 9], [3, 2.6], [6, 2.4], [10, 8.2]], ink, { vShade: 0.3 });
+    PF.line(p, 3.8, 3.2, 6.6, 7.8, R.gold[3]);
+    PF.ellipse(p, 8.4, 14, 1.5, 1.6, R.gold, { bias: 0.6 });
+    PF.px(p, 12.6, 7.2, '#ffd860'); },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -5232,6 +5278,8 @@ const SPRITES = {
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },
+  raven:    { n: 4, make: f => mkRaven(f, false) },
+  seer:     { n: 4, make: f => mkRaven(f, true) },
   skeleton: { n: 4, make: mkSkeleton },
   wraith:   { n: 4, make: mkWraith },
   troll:    { n: 4, make: mkTroll },

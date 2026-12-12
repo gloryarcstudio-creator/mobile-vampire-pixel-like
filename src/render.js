@@ -458,7 +458,7 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
-  // Тень по пятам: the hero's own sprite gone dark violet-black, a shade of him
+  // Тень-спутница: the hero's own sprite gone dark violet-black, a shade of him
   const umbraCache = new Map();
   function umbral(img) {
     let c = umbraCache.get(img);
@@ -662,6 +662,26 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Чёрный ворон: its shadow on the ground (fainter the higher it flies), the bird flapping over the hero or diving with
+  // its wings swept back and a dark streak behind
+  function drawRavens(s, X, Y) {
+    for (const w of s.weapons) {
+      if (!w.ravens || WEAPONS[w.id].kind !== 'raven') continue;
+      const name = w.id === 'seers' ? 'seer' : 'raven';
+      w.ravens.forEach((r, i) => {
+        const sx = X(r.x), gy = Y(r.y), sy = Math.round(gy - r.z * PPU * 0.6);
+        if (sx < -20 || sy < -30 || sx > W + 20 || gy > H + 20) return;
+        l.globalAlpha = Math.max(0.35, 1 - r.z / 30); shadow(sx, gy + 5, 8); l.globalAlpha = 1;
+        const dive = r.mode === 'dive';
+        if (dive && r.ux !== undefined) for (let k = 1; k <= 3; k++) {   // the streak of the dive
+          l.globalAlpha = 0.4 - k * 0.1; l.fillStyle = '#1a1626';
+          l.fillRect(Math.round(sx - r.ux * k * 4) - 1, Math.round(sy - r.uy * k * 4), 3, 1);
+        }
+        l.globalAlpha = 1;
+        spr(name, dive ? 3 : Math.floor(s.t * 11 + i * 1.3) % 3, sx, sy, r.face < 0);
+      });
+    }
+  }
   // Болотный морок: a pale murk over the field with a clear ring round the hero as wide as the foes' sight there (it
   // closes in as the murk thickens), and slow banks of it rolling through; under the night
   function drawMurk(s, X, Y, camX, camY) {
@@ -3304,7 +3324,7 @@ function createRenderer(canvas) {
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
-    if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень по пятам: the shade on the ground under the crowd
+    if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -4588,6 +4608,7 @@ function createRenderer(canvas) {
     }
 
     drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
+    drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
 
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (s.murk) drawMurk(s, X, Y, camX, camY);
@@ -5655,7 +5676,27 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
-      } else if (f.type === 'umbrahit') {   // Тень по пятам: the shade's touch, three dark claw marks raked across the foe and a violet glint
+      } else if (f.type === 'ravenpeck') {   // Чёрный ворон: the beak strikes, a white glint and two black feathers fluttering down
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4;
+        if (k < 0.4) { l.globalAlpha = 1 - k / 0.4; l.fillStyle = '#ffffff'; l.fillRect(cx - 2, cy, 5, 1); l.fillRect(cx, cy - 2, 1, 5); }
+        for (let i = 0; i < 2; i++) {
+          const sw = Math.sin(k * 9 + i * 2) * 3, fx = Math.round(cx + (i ? 4 : -4) * f.face * -1 + sw), fy = Math.round(cy - 2 + k * 9 + i * 2);
+          l.globalAlpha = 1 - k; l.fillStyle = '#100c1a'; l.fillRect(fx - 1, fy, 3, 1); l.fillStyle = '#3e3a5e'; l.fillRect(fx, fy - 1, 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'ravenexec') {   // finished off: a dark cross slashed over it, white at its heart, and a puff of black feathers
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = Math.round(3 + Math.min(1, k * 4) * 4);
+        l.globalAlpha = Math.min(1, (1 - k) * 2);
+        for (let j = -R; j <= R; j++) {
+          l.fillStyle = '#0c0814'; l.fillRect(cx + j - 1, cy + j, 3, 1); l.fillRect(cx + j - 1, cy - j, 3, 1);
+          if (Math.abs(j) < R - 1) { l.fillStyle = Math.abs(j) < 2 ? '#ffffff' : '#c8b8ff'; l.fillRect(cx + j, cy + j, 1, 1); l.fillRect(cx + j, cy - j, 1, 1); }
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = i / 5 * Math.PI * 2 + 0.4, dd = 3 + k * 9;
+          l.fillStyle = '#16121f'; l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 4), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'umbrahit') {   // Тень-спутница: the shade's touch, three dark claw marks raked across the foe and a violet glint
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 3, dir = f.flip ? -1 : 1;
         for (let i = -1; i <= 1; i++) for (let j = 0; j < 6; j++) {
           if (j > 6 * (k * 2.2)) break;   // they rake in fast

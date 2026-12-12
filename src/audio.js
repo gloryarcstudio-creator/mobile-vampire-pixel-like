@@ -473,6 +473,9 @@ function createAudio() {
     soulvolley: [260, () => { puff(0.22, 0.035); tone(330, 495, 0.18, 'sine', 0.012); tone(660, 990, 0.14, 'triangle', 0.005, 0.04); }],
     // Серебряная нить: a peg thrown is a short whistle and a dull tock as it bites the earth; a thread that rings is a plucked
     // string, each one a note on from the last (a pentatonic run, so a web ringing in a crowd plays a little tune)
+    ravendive: [250, () => { tone(900, 420, 0.22, 'sine', 0.004); puff(0.12, 0.012); }],   // Чёрный ворон: a whoosh as it folds its wings and drops
+    ravenpeck: [120, () => { tone(1500, 1100, 0.03, 'square', 0.007); tone(240, 160, 0.05, 'triangle', 0.01, 0.01); }],   // the beak's knock
+    ravenexec: [200, () => { tone(520, 360, 0.09, 'sawtooth', 0.011); tone(330, 250, 0.16, 'sawtooth', 0.009, 0.08); }],   // finished off: a harsh caw, two notes
     pegthrow: [200, () => { tone(1100, 600, 0.08, 'sine', 0.005); tone(150, 90, 0.05, 'square', 0.006, 0.22); }],
     twang:   [140, () => { const f = TWANG[twangN++ % TWANG.length]; tone(f, f * 0.996, 0.34, 'triangle', 0.013); tone(f * 2, f * 1.99, 0.16, 'sine', 0.004); tone(f * 3.01, f * 3, 0.07, 'sine', 0.002); }],
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
@@ -561,7 +564,7 @@ function createAudio() {
     dam:      [250, () => { puff(0.12, 0.09); tone(170, 55, 0.14, 'sine', 0.055); for (let i = 0; i < 4; i++) tone(560 - i * 45, 300, 0.05, 'triangle', 0.022, 0.06 + i * 0.05); }],   // the slap on the water, and the stakes knock up out of the mire
     // Белка-шишкомёт: she sits up with a cone and chatters (quick high chirps); the throw whips; the cone knocks down on
     // the ground like wood, a lighter tock on the bounce; on the hero a thump with a crack
-    umbrahit: [150, () => { tone(240, 120, 0.09, 'sine', 0.022); tone(900, 420, 0.05, 'triangle', 0.006, 0.01); puff(0.07, 0.012); }],   // Тень по пятам: a dull, breathy swipe
+    umbrahit: [150, () => { tone(240, 120, 0.09, 'sine', 0.022); tone(900, 420, 0.05, 'triangle', 0.006, 0.01); puff(0.07, 0.012); }],   // Тень-спутница: a dull, breathy swipe
     coneup:   [450, () => { for (let i = 0; i < 4; i++) tone(2400 + (i % 2) * 500, 1900, 0.035, 'square', 0.008, i * 0.055); }],
     conethrow:[200, () => { tone(900, 300, 0.12, 'triangle', 0.016); puff(0.1, 0.02); }],
     conebounce:[120, () => { tone(520, 260, 0.06, 'square', 0.02); tone(300, 160, 0.08, 'triangle', 0.025, 0.01); }],
@@ -933,7 +936,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,

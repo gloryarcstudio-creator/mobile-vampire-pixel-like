@@ -1095,7 +1095,7 @@ const CONFIG = {
           // and the sound of the loss only when at least that many steps go. `hold`: after a card, the pause or any panel the stand
           // counts only after that many s, so the thumb has time to find the stick again
           rush: { every: 1, step: 0.02, cap: 15, grace: 0.4, cue: 4, hold: 1.5 },
-          // Тень по пятам: the hero's shadow walks his own way `lag` s behind him; a foe it touches (within `r` and its own
+          // Тень-спутница (named «Тень по пятам» in C200, the C132 trial's name): the hero's shadow walks his own way `lag` s behind him; a foe it touches (within `r` and its own
           // r) takes `dmg` × might × the night's toll on the foes' health (it grows as they do; a guardian or the Lord ×
           // `boss`), each foe once in `every` s. Standing still, it is at his feet. A flat 16 a second behind (r 7) gave the
           // flee bot ~190 damage a run: forest 48 with only this omen 23 wins, only Разбег 26, no omen 22
@@ -1461,6 +1461,24 @@ const WEAPONS = {
       { text: '+9 урона', mod: { dmg: 9 } },
     ],
   },
+  // Чёрный ворон: `count` ravens circle over the hero; each, every `cd` s, dives at `speed` on the most wounded foe
+  // within `range` of the hero (the least health for its size; among the untouched, the nearest), pecks it for `dmg` and
+  // finishes a plain foe (not an elite or a guardian) left with no more than `execute`% of its health, then goes on to the
+  // next prey. The crystal it knocks out of a foe flies to the hero. A first draft that flew back to the hero after every
+  // peck and carried the crystal (dmg 26, cd 1.5, speed 200) dealt 11 a second: forest 48 with it from the start 16 wins, 24 without;
+  // hunting on with dmg 30, cd 0.9, speed 240: 50 a second, 21 wins vs 23
+  raven: {
+    name: 'Чёрный ворон', icon: 'iRaven', kind: 'raven', max: 6,
+    desc: 'Ворон кружит над тобой и бросается на самого израненного врага рядом. Слабого добивает сразу, а кристалл с него отправляет тебе.',
+    base: { dmg: 32, cd: 0.8, count: 1, execute: 15, speed: 300, range: 150 },
+    levels: [
+      { text: '+1 ворон', mod: { count: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: 'Бросается чаще', mod: { cd: -0.2 } },
+      { text: 'Добивает крепче', mod: { execute: 7 } },
+      { text: '+1 ворон, +8 урона', mod: { count: 1, dmg: 8 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1604,6 +1622,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Поющая сеть', icon: 'iWeb', kind: 'thread', from: 'thread', needs: 'paw', evolved: true, max: 1,
     desc: 'Каждый колышек связан нитью с каждым другим. Сеть звенит чаще и громче: задетых врагов отбрасывает прочь.',
     base: { dmg: 38, cd: 0.9, count: 6, life: 6, span: 150, range: 150, twang: 0.35, slow: 1.0, kb: 80, web: 1 },
+  },
+  seers: {
+    name: 'Вещие вороны', icon: 'iSeers', kind: 'raven', from: 'raven', needs: 'chalice', evolved: true, max: 1,
+    desc: 'Четыре вещих ворона бросаются чаще и добивают крепче, а каждый кристалл, выбитый ими, засчитывается дважды.',
+    base: { dmg: 46, cd: 0.5, count: 4, execute: 28, speed: 340, range: 180, sage: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -2181,7 +2204,7 @@ const OMENS = {
   thick: { name: 'В гуще', icon: 'iOmenThick', text: 'Чем теснее толпа, тем сильнее удары: +3% урона за каждого врага в круге вокруг тебя, до +36%' },
   rime:  { name: 'Иней', icon: 'iOmenRime', text: 'Каждые 8 секунд от тебя расходится иней: враги рядом замедлены на 3 секунды' },
   rush:  { name: 'Разбег', icon: 'iOmenRush', text: 'Пока бежишь без остановки, урон растёт: +2% каждую секунду, до +30%. Стоит замереть, и разбег пропадает' },
-  umbra: { name: 'Тень по пятам', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
+  umbra: { name: 'Тень-спутница', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
@@ -4385,6 +4408,29 @@ function vultureHead(p, cx, cy) {
   PF.px(p, cx - 1, cy - 4.8, '#1a0a08'); PF.px(p, cx + 1, cy - 4.8, '#1a0a08');   // eyes
   PF.px(p, cx, cy - 3.2, RUFF[1]); PF.px(p, cx, cy - 2.4, VULT[1]);   // the hooked beak, dark at the tip
 }
+function mkRaven(f, seer) {   // Чёрный ворон: wings up, level, down, and (3) a dive with the wings swept back; faces right.
+  // Вещие вороны: gold eyes and a gold glint on the wing
+  const p = PF.create(18, 14);
+  const ink = ['#06050c', '#13111e', '#242036', '#3a3656'], sheen = seer ? R.gold[2] : '#4a4a86';
+  const dive = f === 3, b = dive ? 1 : [0, -0.5, 0.5][f];
+  PF.poly(p, dive ? [[5, 7 + b], [0.5, 4.5 + b], [0.5, 7.5 + b], [5, 9 + b]] : [[6, 7 + b], [1, 6 + b], [0.5, 8.5 + b], [6, 9.5 + b]], ink, { vShade: 0.5 });   // wedge tail
+  if (f === 2) PF.poly(p, [[8, 8 + b], [6, 13 + b], [8.5, 12.5 + b], [10.5, 8.5 + b]], ink.slice(0, 3));   // the far wing on the downstroke
+  PF.ellipse(p, 8.6, 8 + b, 4, 2.7, ink);   // body
+  PF.ellipse(p, 12.6, 6 + b + (dive ? 1.2 : 0), 2.4, 2.2, ink);   // head
+  PF.line(p, 14.2, 6.2 + b + (dive ? 1.4 : 0), 16.6, 7 + b + (dive ? 2 : 0), '#5a5868');   // beak
+  PF.px(p, 15, 6.2 + b + (dive ? 1.4 : 0), '#2a2834');
+  const wings = [
+    [[7.5, 7], [4, 0.5], [7, 0.5], [11, 6.5]],
+    [[7.5, 7], [1.5, 4.5], [3, 6.8], [11, 7.6]],
+    [[8, 7.5], [6.5, 13.5], [9, 13], [11, 8]],
+    [[7, 7.5], [1.5, 3.8], [3.5, 5], [11, 7.4]],
+  ][f];
+  PF.poly(p, wings.map(([x, y]) => [x, y + b]), ink, { vShade: 0.35 });
+  PF.line(p, wings[0][0] + 0.5, wings[0][1] + b, wings[1][0] * 0.6 + wings[0][0] * 0.4, wings[1][1] * 0.6 + wings[0][1] * 0.4 + b, sheen);   // the sheen on the wing's edge
+  PF.outline(p, { ink: '#020106' });
+  PF.px(p, 13, 5.4 + b + (dive ? 1.2 : 0), seer ? '#ffd860' : '#ffffff');   // eye
+  return p;
+}
 function mkVulture(f) {
   const p = PF.create(36, 19), cx = 18, cy = 9, wy = [-3, -1.5, 1.5, -0.5][f];
   const wing = sg => {
@@ -4975,6 +5021,29 @@ const ICON_MAKERS = {
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) PF.line(p, P[i][0], P[i][1], P[j][0], P[j][1], (i + j) % 2 ? '#ffe9a8' : R.gold[2]);
     for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) PF.px(p, x, y, '#ffffff');
     for (const [x, y] of P) { PF.px(p, x, y - 1, R.gold[3]); PF.px(p, x - 1, y, R.gold[3]); PF.px(p, x + 1, y, R.gold[1]); PF.px(p, x, y + 1, R.gold[1]); PF.px(p, x, y, '#3a2008'); PF.px(p, x, y + 2, R.gold[2]); } },
+  iRaven: p => {   // Чёрный ворон: a raven in flight, side on, wings up, a blue crystal in its claws
+    const ink = ['#100e1a', '#24203a', '#3c365c', '#5e5690'];
+    PF.poly(p, [[4.5, 8], [0.5, 6.2], [0.5, 10], [4.5, 10.2]], ink, { vShade: 0.5 });   // wedge tail
+    PF.ellipse(p, 7.6, 9, 4.2, 2.6, ink);   // body
+    PF.ellipse(p, 12, 6.8, 2.4, 2.2, ink);   // head
+    PF.line(p, 13.8, 7, 15.6, 7.8, '#8a8898'); PF.px(p, 14.4, 7.6, '#4a4858');   // beak
+    PF.poly(p, [[5.5, 8], [2.5, 0.8], [5.5, 0.6], [10, 7.2]], ink, { vShade: 0.3 });   // wing up
+    PF.line(p, 3.4, 1.4, 6.4, 6.8, '#9a96e0');   // the sheen on its edge
+    PF.ellipse(p, 8.4, 13.2, 1.6, 1.9, ['#0a2a6a', '#2a6ad8', '#7ab8ff', '#e0f4ff'], { bias: 0.6 });   // the crystal
+    PF.px(p, 12.6, 6.2, '#ffffff'); },
+  iSeers: p => {   // Вещие вороны: a raven with gold eyes and gold-edged wings, two more behind it, a gold crystal in its claws
+    const ink = ['#100e1a', '#24203a', '#3c365c', '#5e5690'];
+    for (const [x, y] of [[2.5, 3], [11.5, 1.8]]) {   // the two behind, small
+      PF.ellipse(p, x, y + 1, 1.8, 1, ink.slice(0, 3)); PF.line(p, x - 1, y + 0.5, x - 2, y - 1.5, ink[2]); PF.px(p, x + 1.5, y + 0.6, R.gold[3]);
+    }
+    PF.poly(p, [[4.5, 9], [0.5, 7.2], [0.5, 11], [4.5, 11.2]], ink, { vShade: 0.5 });
+    PF.ellipse(p, 7.6, 10, 4.2, 2.6, ink);
+    PF.ellipse(p, 12, 7.8, 2.4, 2.2, ink);
+    PF.line(p, 13.8, 8, 15.6, 8.8, '#8a8898');
+    PF.poly(p, [[5.5, 9], [3, 2.6], [6, 2.4], [10, 8.2]], ink, { vShade: 0.3 });
+    PF.line(p, 3.8, 3.2, 6.6, 7.8, R.gold[3]);
+    PF.ellipse(p, 8.4, 14, 1.5, 1.6, R.gold, { bias: 0.6 });
+    PF.px(p, 12.6, 7.2, '#ffd860'); },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -7800,6 +7869,8 @@ const SPRITES = {
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
   magpie:   { n: 4, make: mkMagpie },
+  raven:    { n: 4, make: f => mkRaven(f, false) },
+  seer:     { n: 4, make: f => mkRaven(f, true) },
   skeleton: { n: 4, make: mkSkeleton },
   wraith:   { n: 4, make: mkWraith },
   troll:    { n: 4, make: mkTroll },
@@ -8249,6 +8320,7 @@ function createGame(seed, opts = {}) {
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
+    ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0,   // Чёрный ворон
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -12704,6 +12776,7 @@ function weaponSystem(s, dt) {
       case 'spores': sporesAct(s, w, ws, dt); break;
       case 'souls': soulsAct(s, w, ws, dt); break;
       case 'thread': threadAct(s, w, ws, dt); break;
+      case 'raven': ravenAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -13030,6 +13103,77 @@ function murkWander(s, e, dt, spd) {
   const h = s.hero;   // then a guess at where he went
   L.x = h.x + (s.rng() * 2 - 1) * C.guess; L.y = h.y + (s.rng() * 2 - 1) * C.guess; L.wait = 0;
   return [0, 0];
+}
+// Чёрный ворон: ravens circle over the hero; each, as soon as it is ready (`cd`, counting all the time), dives on the most
+// wounded foe in reach of the hero, pecks it and finishes a plain foe left weak enough, then goes straight on to the next
+// prey or back over the hero. The crystal a raven knocks out flies to the hero (Вещие вороны: worth twice)
+const RAVEN = { orbit: [18, 8], up: 30 };
+function ravenGlide(r, gx, gy, spd, dt) {
+  const dx = gx - r.x, dy = gy - r.y, d = Math.hypot(dx, dy);
+  if (d > 1e-6) { const m = Math.min(d, spd * dt); r.x += dx / d * m; r.y += dy / d * m; r.ux = dx / d; r.uy = dy / d; }
+  if (Math.abs(dx) > 0.5) r.face = dx > 0 ? 1 : -1;
+  return d;
+}
+function ravenPrey(s, range, taken) {
+  const h = s.hero; let best = null, bs = Infinity;
+  for (const e of s.enemies) {
+    if (e.dead || e.prop || e.sleep || e.under || e.illusion || e.blink || e.riseT > 0 || taken.has(e.id)) continue;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (d > range) continue;
+    const sc = e.hp / e.maxHp + d / (range * 20);   // the most wounded; among the untouched, the nearest
+    if (sc < bs) { bs = sc; best = e; }
+  }
+  return best;
+}
+function ravenStrike(s, ws, t, ux, uy) {
+  const n0 = s.gems.length;
+  damageEnemy(s, t, ws.dmg, ux, uy, 25); s.ravenPecks++;
+  if (!t.dead && !t.boss && !t.elite && t.hp > 0 && t.hp <= t.maxHp * ws.execute / 100) {   // weak enough: finished
+    if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + t.hp;
+    t.hp = 0; killEnemy(s, t); s.ravenExec++;
+    addFx(s, { type: 'ravenexec', x: t.x, y: t.y, t: 0, life: 0.5 });
+    s.events.push('ravenexec');
+  }
+  addFx(s, { type: 'ravenpeck', x: t.x, y: t.y, face: ux < 0 ? -1 : 1, t: 0, life: 0.3, seed: s.ravenPecks });
+  s.events.push('ravenpeck');
+  if (t.dead && s.gems.length > n0) {   // the crystal it knocked out flies to the hero
+    const g = s.gems[s.gems.length - 1];
+    if (ws.sage) { s.ravenSage += g.v; g.v *= 2; }
+    g.mag = true; g.age = 0; g.raven = true; s.ravenGems++;
+  }
+}
+function ravenAct(s, w, ws, dt) {
+  const h = s.hero, n = ws.count;
+  w.ravens = w.ravens || [];
+  while (w.ravens.length < n) w.ravens.push({ x: h.x, y: h.y - 4, z: RAVEN.up, mode: 'circle', cd: 0.4 + 0.4 * w.ravens.length, tgt: 0, face: 1 });
+  if (w.ravens.length > n) w.ravens.length = n;
+  const taken = new Set();
+  for (const r of w.ravens) if (r.mode === 'dive') taken.add(r.tgt);
+  w.ravens.forEach((r, i) => {
+    if (Math.hypot(r.x - h.x, r.y - h.y) > ws.range * 3) { r.x = h.x; r.y = h.y - 4; r.mode = 'circle'; }   // lost: back over the hero
+    if (r.cd > 0) r.cd -= dt;
+    if (r.mode !== 'dive' && r.cd <= 0) {   // ready: the next prey, from wherever it is
+      const t = ravenPrey(s, ws.range, taken);
+      if (t) { r.mode = 'dive'; r.tgt = t.id; taken.add(t.id); s.ravenDives++; s.events.push('ravendive'); }
+      else r.cd = 0.2;
+    }
+    if (r.mode === 'circle') {
+      const a = s.t * 1.8 + i / n * Math.PI * 2;
+      ravenGlide(r, h.x + Math.cos(a) * RAVEN.orbit[0], h.y - 4 + Math.sin(a) * RAVEN.orbit[1], ws.speed * 0.8, dt);
+      r.z += (RAVEN.up - r.z) * Math.min(1, dt * 4);
+    } else if (r.mode === 'dive') {
+      const t = s.enemies.find(e => e.id === r.tgt);
+      if (!t || t.dead || t.under || t.sleep || t.blink) { r.mode = 'back'; return; }
+      const dx = t.x - r.x, dy = t.y - r.y, d = Math.hypot(dx, dy) || 1;
+      r.z = Math.max(3, Math.min(r.z, d * 0.3));
+      if (d > t.r + 3) { ravenGlide(r, t.x, t.y, ws.speed, dt); return; }
+      ravenStrike(s, ws, t, dx / d, dy / d);
+      r.mode = 'back'; r.cd = ws.cd * s.stats.cd;
+    } else {   // back over the hero, unless the next prey turns up first
+      r.z += (RAVEN.up - r.z) * Math.min(1, dt * 3);
+      if (ravenGlide(r, h.x, h.y - 4, ws.speed, dt) < 8) r.mode = 'circle';
+    }
+  });
 }
 function lureOf(s, e, def, lures) {
   if (!lures || e.boss || e.state || def.ranged || def.lob || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
@@ -14289,7 +14433,7 @@ function omenSystem(s, dt) {
     s.events.push('zap');
   }
 }
-// Тень по пятам: where the hero was `lag` s ago (his way kept as [t, x, y, facing left, moving] since the omen came),
+// Тень-спутница: where the hero was `lag` s ago (his way kept as [t, x, y, facing left, moving] since the omen came),
 // between the two marks around that moment; at first, before he has been anywhere that long, where the way begins
 function umbraAt(s) {
   const P = s.umbraPath, t = s.t - CONFIG.omen.umbra.lag;
@@ -14310,7 +14454,7 @@ function umbraStep(s) {
     if (e.dead || e.prop || e.sleep || e.under || (e.umbraAt || 0) > s.t || Math.hypot(e.x - sh.x, e.y - sh.y) >= U.r + e.r) return;
     e.umbraAt = s.t + U.every;
     const hp0 = e.hp;
-    damageEnemy(s, e, U.dmg * s.stats.might * enemyHpMul(s) * (e.boss ? U.boss : 1), 0, 0, 0);
+    damageEnemy(s, e, U.dmg * enemyHpMul(s) * (e.boss ? U.boss : 1), 0, 0, 0);   // (damageEnemy adds the might)
     s.umbraHits++; s.umbraDmg += Math.max(0, hp0 - Math.max(0, e.hp)); if (e.dead) s.umbraKills++;
     addFx(s, { type: 'umbrahit', x: e.x, y: e.y, flip: e.x < sh.x, t: 0, life: 0.3 });
     if (s.t - s.umbraCue >= 0.15) { s.umbraCue = s.t; s.events.push('umbrahit'); }
@@ -14625,7 +14769,7 @@ function loadRun(json) {
   s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.thickT = s.thickT || 0; s.thick = s.thick || 0; s.thickBest = s.thickBest || 0; s.thickFulls = s.thickFulls || 0; s.thickFullAt = s.thickFullAt ?? -1e9; s.thickSum = s.thickSum || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0; s.thickHeld = s.thickHeld || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0;   // Иней
   s.moonUp = !!s.moonUp; s.moonWarn = s.moonWarn ?? -1; s.moons = s.moons || 0; s.moonXp = s.moonXp || 0;   // Кровавая луна (was lost in the comment above until C190)
   s.rushT = s.rushT || 0; s.rush = s.rush || 0; s.rushBest = s.rushBest || 0; s.rushFulls = s.rushFulls || 0; s.rushDrops = s.rushDrops || 0; s.rushSum = s.rushSum || 0; s.rushHeld = s.rushHeld || 0;   // Разбег
-  s.umbraPath = s.umbraPath || []; s.umbraHits = s.umbraHits || 0; s.umbraKills = s.umbraKills || 0; s.umbraDmg = s.umbraDmg || 0; if (s.umbraCue === undefined) s.umbraCue = -1e9;   // Тень по пятам
+  s.umbraPath = s.umbraPath || []; s.umbraHits = s.umbraHits || 0; s.umbraKills = s.umbraKills || 0; s.umbraDmg = s.umbraDmg || 0; if (s.umbraCue === undefined) s.umbraCue = -1e9;   // Тень-спутница
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
@@ -14659,6 +14803,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage']) s[k] = s[k] || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
@@ -15391,7 +15536,7 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
-  // Тень по пятам: the hero's own sprite gone dark violet-black, a shade of him
+  // Тень-спутница: the hero's own sprite gone dark violet-black, a shade of him
   const umbraCache = new Map();
   function umbral(img) {
     let c = umbraCache.get(img);
@@ -15595,6 +15740,26 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Чёрный ворон: its shadow on the ground (fainter the higher it flies), the bird flapping over the hero or diving with
+  // its wings swept back and a dark streak behind
+  function drawRavens(s, X, Y) {
+    for (const w of s.weapons) {
+      if (!w.ravens || WEAPONS[w.id].kind !== 'raven') continue;
+      const name = w.id === 'seers' ? 'seer' : 'raven';
+      w.ravens.forEach((r, i) => {
+        const sx = X(r.x), gy = Y(r.y), sy = Math.round(gy - r.z * PPU * 0.6);
+        if (sx < -20 || sy < -30 || sx > W + 20 || gy > H + 20) return;
+        l.globalAlpha = Math.max(0.35, 1 - r.z / 30); shadow(sx, gy + 5, 8); l.globalAlpha = 1;
+        const dive = r.mode === 'dive';
+        if (dive && r.ux !== undefined) for (let k = 1; k <= 3; k++) {   // the streak of the dive
+          l.globalAlpha = 0.4 - k * 0.1; l.fillStyle = '#1a1626';
+          l.fillRect(Math.round(sx - r.ux * k * 4) - 1, Math.round(sy - r.uy * k * 4), 3, 1);
+        }
+        l.globalAlpha = 1;
+        spr(name, dive ? 3 : Math.floor(s.t * 11 + i * 1.3) % 3, sx, sy, r.face < 0);
+      });
+    }
+  }
   // Болотный морок: a pale murk over the field with a clear ring round the hero as wide as the foes' sight there (it
   // closes in as the murk thickens), and slow banks of it rolling through; under the night
   function drawMurk(s, X, Y, camX, camY) {
@@ -18237,7 +18402,7 @@ function createRenderer(canvas) {
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
-    if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень по пятам: the shade on the ground under the crowd
+    if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -19521,6 +19686,7 @@ function createRenderer(canvas) {
     }
 
     drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
+    drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
 
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (s.murk) drawMurk(s, X, Y, camX, camY);
@@ -20588,7 +20754,27 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
-      } else if (f.type === 'umbrahit') {   // Тень по пятам: the shade's touch, three dark claw marks raked across the foe and a violet glint
+      } else if (f.type === 'ravenpeck') {   // Чёрный ворон: the beak strikes, a white glint and two black feathers fluttering down
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4;
+        if (k < 0.4) { l.globalAlpha = 1 - k / 0.4; l.fillStyle = '#ffffff'; l.fillRect(cx - 2, cy, 5, 1); l.fillRect(cx, cy - 2, 1, 5); }
+        for (let i = 0; i < 2; i++) {
+          const sw = Math.sin(k * 9 + i * 2) * 3, fx = Math.round(cx + (i ? 4 : -4) * f.face * -1 + sw), fy = Math.round(cy - 2 + k * 9 + i * 2);
+          l.globalAlpha = 1 - k; l.fillStyle = '#100c1a'; l.fillRect(fx - 1, fy, 3, 1); l.fillStyle = '#3e3a5e'; l.fillRect(fx, fy - 1, 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'ravenexec') {   // finished off: a dark cross slashed over it, white at its heart, and a puff of black feathers
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = Math.round(3 + Math.min(1, k * 4) * 4);
+        l.globalAlpha = Math.min(1, (1 - k) * 2);
+        for (let j = -R; j <= R; j++) {
+          l.fillStyle = '#0c0814'; l.fillRect(cx + j - 1, cy + j, 3, 1); l.fillRect(cx + j - 1, cy - j, 3, 1);
+          if (Math.abs(j) < R - 1) { l.fillStyle = Math.abs(j) < 2 ? '#ffffff' : '#c8b8ff'; l.fillRect(cx + j, cy + j, 1, 1); l.fillRect(cx + j, cy - j, 1, 1); }
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = i / 5 * Math.PI * 2 + 0.4, dd = 3 + k * 9;
+          l.fillStyle = '#16121f'; l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 4), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'umbrahit') {   // Тень-спутница: the shade's touch, three dark claw marks raked across the foe and a violet glint
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 3, dir = f.flip ? -1 : 1;
         for (let i = -1; i <= 1; i++) for (let j = 0; j < 6; j++) {
           if (j > 6 * (k * 2.2)) break;   // they rake in fast
@@ -21884,6 +22070,9 @@ function createAudio() {
     soulvolley: [260, () => { puff(0.22, 0.035); tone(330, 495, 0.18, 'sine', 0.012); tone(660, 990, 0.14, 'triangle', 0.005, 0.04); }],
     // Серебряная нить: a peg thrown is a short whistle and a dull tock as it bites the earth; a thread that rings is a plucked
     // string, each one a note on from the last (a pentatonic run, so a web ringing in a crowd plays a little tune)
+    ravendive: [250, () => { tone(900, 420, 0.22, 'sine', 0.004); puff(0.12, 0.012); }],   // Чёрный ворон: a whoosh as it folds its wings and drops
+    ravenpeck: [120, () => { tone(1500, 1100, 0.03, 'square', 0.007); tone(240, 160, 0.05, 'triangle', 0.01, 0.01); }],   // the beak's knock
+    ravenexec: [200, () => { tone(520, 360, 0.09, 'sawtooth', 0.011); tone(330, 250, 0.16, 'sawtooth', 0.009, 0.08); }],   // finished off: a harsh caw, two notes
     pegthrow: [200, () => { tone(1100, 600, 0.08, 'sine', 0.005); tone(150, 90, 0.05, 'square', 0.006, 0.22); }],
     twang:   [140, () => { const f = TWANG[twangN++ % TWANG.length]; tone(f, f * 0.996, 0.34, 'triangle', 0.013); tone(f * 2, f * 1.99, 0.16, 'sine', 0.004); tone(f * 3.01, f * 3, 0.07, 'sine', 0.002); }],
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
@@ -21972,7 +22161,7 @@ function createAudio() {
     dam:      [250, () => { puff(0.12, 0.09); tone(170, 55, 0.14, 'sine', 0.055); for (let i = 0; i < 4; i++) tone(560 - i * 45, 300, 0.05, 'triangle', 0.022, 0.06 + i * 0.05); }],   // the slap on the water, and the stakes knock up out of the mire
     // Белка-шишкомёт: she sits up with a cone and chatters (quick high chirps); the throw whips; the cone knocks down on
     // the ground like wood, a lighter tock on the bounce; on the hero a thump with a crack
-    umbrahit: [150, () => { tone(240, 120, 0.09, 'sine', 0.022); tone(900, 420, 0.05, 'triangle', 0.006, 0.01); puff(0.07, 0.012); }],   // Тень по пятам: a dull, breathy swipe
+    umbrahit: [150, () => { tone(240, 120, 0.09, 'sine', 0.022); tone(900, 420, 0.05, 'triangle', 0.006, 0.01); puff(0.07, 0.012); }],   // Тень-спутница: a dull, breathy swipe
     coneup:   [450, () => { for (let i = 0; i < 4; i++) tone(2400 + (i % 2) * 500, 1900, 0.035, 'square', 0.008, i * 0.055); }],
     conethrow:[200, () => { tone(900, 300, 0.12, 'triangle', 0.016); puff(0.1, 0.02); }],
     conebounce:[120, () => { tone(520, 260, 0.06, 'square', 0.02); tone(300, 160, 0.08, 'triangle', 0.025, 0.01); }],
@@ -22344,7 +22533,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -24486,9 +24675,11 @@ const W_NUM_BY = {
   spores: { count: 'Облака', cd: 'Пыхает раз в', stacks: 'Слоёв яда', tox: 'Яд за слой', dmg: 'Облако' },
   souls: { count: 'Огоньки', cap: 'Душ в залпе', cd: 'Залп раз в', dmg: 'Огонёк', reach: '', range: '', speed: '' },
   thread: { count: 'Колышки', twang: 'Звенит раз в', span: 'Нить длиной', life: 'Стоят', range: '', kb: '', slow: '' },
+  raven: { count: 'Вороны', cd: 'Бросается раз в', execute: 'Добивает раненых до', speed: '', range: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang']);
-const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»
+const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
+const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : unit && W_PCT.has(k) ? '%' : '');   // «1 → 0,8 с»
 const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };
 function weaponLine(c) {
   const def = c.kind === 'weapon' && WEAPONS[c.id];

@@ -53,6 +53,7 @@ function createGame(seed, opts = {}) {
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
+    ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0,   // Чёрный ворон
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -4508,6 +4509,7 @@ function weaponSystem(s, dt) {
       case 'spores': sporesAct(s, w, ws, dt); break;
       case 'souls': soulsAct(s, w, ws, dt); break;
       case 'thread': threadAct(s, w, ws, dt); break;
+      case 'raven': ravenAct(s, w, ws, dt); break;
       case 'prism': prismAct(s, w, ws, dt); break;
       case 'idol': idolPlant(s, w, ws, dt); break;
       case 'trail': trailAct(s, w, ws); break;
@@ -4834,6 +4836,77 @@ function murkWander(s, e, dt, spd) {
   const h = s.hero;   // then a guess at where he went
   L.x = h.x + (s.rng() * 2 - 1) * C.guess; L.y = h.y + (s.rng() * 2 - 1) * C.guess; L.wait = 0;
   return [0, 0];
+}
+// Чёрный ворон: ravens circle over the hero; each, as soon as it is ready (`cd`, counting all the time), dives on the most
+// wounded foe in reach of the hero, pecks it and finishes a plain foe left weak enough, then goes straight on to the next
+// prey or back over the hero. The crystal a raven knocks out flies to the hero (Вещие вороны: worth twice)
+const RAVEN = { orbit: [18, 8], up: 30 };
+function ravenGlide(r, gx, gy, spd, dt) {
+  const dx = gx - r.x, dy = gy - r.y, d = Math.hypot(dx, dy);
+  if (d > 1e-6) { const m = Math.min(d, spd * dt); r.x += dx / d * m; r.y += dy / d * m; r.ux = dx / d; r.uy = dy / d; }
+  if (Math.abs(dx) > 0.5) r.face = dx > 0 ? 1 : -1;
+  return d;
+}
+function ravenPrey(s, range, taken) {
+  const h = s.hero; let best = null, bs = Infinity;
+  for (const e of s.enemies) {
+    if (e.dead || e.prop || e.sleep || e.under || e.illusion || e.blink || e.riseT > 0 || taken.has(e.id)) continue;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (d > range) continue;
+    const sc = e.hp / e.maxHp + d / (range * 20);   // the most wounded; among the untouched, the nearest
+    if (sc < bs) { bs = sc; best = e; }
+  }
+  return best;
+}
+function ravenStrike(s, ws, t, ux, uy) {
+  const n0 = s.gems.length;
+  damageEnemy(s, t, ws.dmg, ux, uy, 25); s.ravenPecks++;
+  if (!t.dead && !t.boss && !t.elite && t.hp > 0 && t.hp <= t.maxHp * ws.execute / 100) {   // weak enough: finished
+    if (s.dmgSrc) s.dmgBy[s.dmgSrc] = (s.dmgBy[s.dmgSrc] || 0) + t.hp;
+    t.hp = 0; killEnemy(s, t); s.ravenExec++;
+    addFx(s, { type: 'ravenexec', x: t.x, y: t.y, t: 0, life: 0.5 });
+    s.events.push('ravenexec');
+  }
+  addFx(s, { type: 'ravenpeck', x: t.x, y: t.y, face: ux < 0 ? -1 : 1, t: 0, life: 0.3, seed: s.ravenPecks });
+  s.events.push('ravenpeck');
+  if (t.dead && s.gems.length > n0) {   // the crystal it knocked out flies to the hero
+    const g = s.gems[s.gems.length - 1];
+    if (ws.sage) { s.ravenSage += g.v; g.v *= 2; }
+    g.mag = true; g.age = 0; g.raven = true; s.ravenGems++;
+  }
+}
+function ravenAct(s, w, ws, dt) {
+  const h = s.hero, n = ws.count;
+  w.ravens = w.ravens || [];
+  while (w.ravens.length < n) w.ravens.push({ x: h.x, y: h.y - 4, z: RAVEN.up, mode: 'circle', cd: 0.4 + 0.4 * w.ravens.length, tgt: 0, face: 1 });
+  if (w.ravens.length > n) w.ravens.length = n;
+  const taken = new Set();
+  for (const r of w.ravens) if (r.mode === 'dive') taken.add(r.tgt);
+  w.ravens.forEach((r, i) => {
+    if (Math.hypot(r.x - h.x, r.y - h.y) > ws.range * 3) { r.x = h.x; r.y = h.y - 4; r.mode = 'circle'; }   // lost: back over the hero
+    if (r.cd > 0) r.cd -= dt;
+    if (r.mode !== 'dive' && r.cd <= 0) {   // ready: the next prey, from wherever it is
+      const t = ravenPrey(s, ws.range, taken);
+      if (t) { r.mode = 'dive'; r.tgt = t.id; taken.add(t.id); s.ravenDives++; s.events.push('ravendive'); }
+      else r.cd = 0.2;
+    }
+    if (r.mode === 'circle') {
+      const a = s.t * 1.8 + i / n * Math.PI * 2;
+      ravenGlide(r, h.x + Math.cos(a) * RAVEN.orbit[0], h.y - 4 + Math.sin(a) * RAVEN.orbit[1], ws.speed * 0.8, dt);
+      r.z += (RAVEN.up - r.z) * Math.min(1, dt * 4);
+    } else if (r.mode === 'dive') {
+      const t = s.enemies.find(e => e.id === r.tgt);
+      if (!t || t.dead || t.under || t.sleep || t.blink) { r.mode = 'back'; return; }
+      const dx = t.x - r.x, dy = t.y - r.y, d = Math.hypot(dx, dy) || 1;
+      r.z = Math.max(3, Math.min(r.z, d * 0.3));
+      if (d > t.r + 3) { ravenGlide(r, t.x, t.y, ws.speed, dt); return; }
+      ravenStrike(s, ws, t, dx / d, dy / d);
+      r.mode = 'back'; r.cd = ws.cd * s.stats.cd;
+    } else {   // back over the hero, unless the next prey turns up first
+      r.z += (RAVEN.up - r.z) * Math.min(1, dt * 3);
+      if (ravenGlide(r, h.x, h.y - 4, ws.speed, dt) < 8) r.mode = 'circle';
+    }
+  });
 }
 function lureOf(s, e, def, lures) {
   if (!lures || e.boss || e.state || def.ranged || def.lob || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
@@ -6093,7 +6166,7 @@ function omenSystem(s, dt) {
     s.events.push('zap');
   }
 }
-// Тень по пятам: where the hero was `lag` s ago (his way kept as [t, x, y, facing left, moving] since the omen came),
+// Тень-спутница: where the hero was `lag` s ago (his way kept as [t, x, y, facing left, moving] since the omen came),
 // between the two marks around that moment; at first, before he has been anywhere that long, where the way begins
 function umbraAt(s) {
   const P = s.umbraPath, t = s.t - CONFIG.omen.umbra.lag;
@@ -6114,7 +6187,7 @@ function umbraStep(s) {
     if (e.dead || e.prop || e.sleep || e.under || (e.umbraAt || 0) > s.t || Math.hypot(e.x - sh.x, e.y - sh.y) >= U.r + e.r) return;
     e.umbraAt = s.t + U.every;
     const hp0 = e.hp;
-    damageEnemy(s, e, U.dmg * s.stats.might * enemyHpMul(s) * (e.boss ? U.boss : 1), 0, 0, 0);
+    damageEnemy(s, e, U.dmg * enemyHpMul(s) * (e.boss ? U.boss : 1), 0, 0, 0);   // (damageEnemy adds the might)
     s.umbraHits++; s.umbraDmg += Math.max(0, hp0 - Math.max(0, e.hp)); if (e.dead) s.umbraKills++;
     addFx(s, { type: 'umbrahit', x: e.x, y: e.y, flip: e.x < sh.x, t: 0, life: 0.3 });
     if (s.t - s.umbraCue >= 0.15) { s.umbraCue = s.t; s.events.push('umbrahit'); }
@@ -6429,7 +6502,7 @@ function loadRun(json) {
   s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.thickT = s.thickT || 0; s.thick = s.thick || 0; s.thickBest = s.thickBest || 0; s.thickFulls = s.thickFulls || 0; s.thickFullAt = s.thickFullAt ?? -1e9; s.thickSum = s.thickSum || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0; s.thickHeld = s.thickHeld || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0;   // Иней
   s.moonUp = !!s.moonUp; s.moonWarn = s.moonWarn ?? -1; s.moons = s.moons || 0; s.moonXp = s.moonXp || 0;   // Кровавая луна (was lost in the comment above until C190)
   s.rushT = s.rushT || 0; s.rush = s.rush || 0; s.rushBest = s.rushBest || 0; s.rushFulls = s.rushFulls || 0; s.rushDrops = s.rushDrops || 0; s.rushSum = s.rushSum || 0; s.rushHeld = s.rushHeld || 0;   // Разбег
-  s.umbraPath = s.umbraPath || []; s.umbraHits = s.umbraHits || 0; s.umbraKills = s.umbraKills || 0; s.umbraDmg = s.umbraDmg || 0; if (s.umbraCue === undefined) s.umbraCue = -1e9;   // Тень по пятам
+  s.umbraPath = s.umbraPath || []; s.umbraHits = s.umbraHits || 0; s.umbraKills = s.umbraKills || 0; s.umbraDmg = s.umbraDmg || 0; if (s.umbraCue === undefined) s.umbraCue = -1e9;   // Тень-спутница
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
@@ -6463,6 +6536,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage']) s[k] = s[k] || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;

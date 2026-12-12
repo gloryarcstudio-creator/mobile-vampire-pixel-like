@@ -2827,6 +2827,52 @@ const META = {
       && threadT.tri === 3 && threadT.far === 1 && threadT.gone === '2/3,true' && threadT.count === '3:5/6/7'
       && threadT.card === 'Колышки 3 → 4|Урон 22 → 29|Звенит раз в 0,45 → 0,35 с|Колышки 4 → 5 · Нить длиной 110 → 140|Урон 29 → 38'
       && threadT.web === 6 && threadT.throw === 'true,true,true' && threadT.evo === '-/web' && threadT.icons, JSON.stringify(threadT));
+  // Чёрный ворон: the raven dives on the most wounded foe in reach (not a nearer untouched one, not one out of reach), pecks
+  // it for 32 and finishes a plain foe left at 15% or less; the crystal it knocks out flies to the hero; an elite it pecks
+  // but never finishes; a second raven at level 2; card numbers; Вещие вороны: with Чаша мудреца at max, and the crystal
+  // they knock out counts twice
+  const ravenT = await game(() => {
+    const S = window.__sr, mk = id => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.xpNext = 1e9;
+      S.applyUpgrade(g, { kind: 'weapon', id, level: 1 }); g.stats.magnet = 0.01;
+      const foe = (type, dx, dy, k) => { const e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp * k; return e; };
+      return { g, h, w: g.weapons[0], foe };
+    };
+    const ev = {}, st0 = (g, n) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.stats.magnet = 0.01; for (const v of g.events) ev[v] = (ev[v] || 0) + 1; } };
+    const r = {};
+    { const A = mk('raven'), g = A.g, w = A.w;
+      const troll = A.foe('troll', -60, 10, 0.6), near = A.foe('skeleton', 25, 0, 1), far = A.foe('skeleton', 0, 190, 0.1);
+      for (let i = 0; i < 180 && !g.ravenPecks; i++) st0(g, 1);
+      r.first = [g.ravenDives, g.ravenPecks, troll.maxHp * 0.6 - troll.hp, troll.dead, g.ravenExec, near.hp === near.maxHp, far.hp < far.maxHp * 0.11].map(v => typeof v === 'number' ? Math.round(v) : v).join();
+      troll.hp = troll.maxHp * 0.5; w.ravens[0].cd = 0; g.ravenPecks = 0;   // 40: the peck (29–35) leaves 5–11, no more than 12
+      let flew = false;
+      for (let i = 0; i < 180 && !g.ravenPecks; i++) { st0(g, 1); if (g.gems.some(q => q.raven && q.mag)) flew = true; }
+      r.exec = [troll.dead, g.ravenExec, ev.ravenexec || 0, g.fx.some(f => f.type === 'ravenexec')].join();
+      for (let i = 0; i < 240 && g.gems.length; i++) st0(g, 1);
+      r.gem = [flew, g.ravenGems, g.gems.length, g.xp > 0].join(); }
+    { const A = mk('raven'), g = A.g; const el = A.foe('troll', 40, 0, 1); el.elite = true; el.hp = el.maxHp = 1000; el.hp = 100;
+      for (let i = 0; i < 180 && !g.ravenPecks; i++) st0(g, 1);
+      r.elite = [g.ravenPecks, g.ravenExec, el.dead].join(); }
+    { const A = mk('raven'), g = A.g, w = A.w; S.applyUpgrade(g, { kind: 'weapon', id: 'raven', level: 2 }); st0(g, 1); r.two = w.ravens.length; }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'raven', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    { const g = createGame(4, { map: 'forest', god: true });
+      g.weapons.length = 0; for (let L = 1; L <= 6; L++) S.applyUpgrade(g, { kind: 'weapon', id: 'raven', level: L });
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'chalice', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const A = mk('seers'), g = A.g, w = A.w; A.foe('skeleton', 50, 0, 0.5);
+      let got = null; for (let i = 0; i < 300 && !got; i++) { st0(g, 1); got = g.gems.find(q => q.raven) || null; }
+      r.seers = [w.ravens.length, g.ravenGems, !!got && g.ravenSage > 0 && got.v === g.ravenSage * 2].join(); }
+    r.icons = !!S.renderer.iconURL('iRaven', 3) && !!S.renderer.iconURL('iSeers', 3) && S.renderer.sprite('raven', 3).width > 10 && S.renderer.sprite('seer', 0).width > 10;
+    return r;
+  });
+  check('Чёрный ворон: бросается на самого израненного врага рядом, клюёт на 32 и добивает простого, если осталось 15% и меньше; кристалл летит к герою; элиту не добивает; второй ворон; числа на карточках; Вещие вороны из ворона и Чаши мудреца, их кристалл вдвое',
+    /^1,1,(2[89]|3[0-5]),false,0,true,true$/.test(ravenT.first) && ravenT.exec === 'true,1,1,true' && ravenT.gem === 'true,1,0,true'
+      && ravenT.elite === '1,0,false' && ravenT.two === 2
+      && ravenT.card === 'Вороны 1 → 2|Урон 32 → 40|Бросается раз в 0,8 → 0,6 с|Добивает раненых до 15 → 22%|Вороны 2 → 3 · Урон 40 → 48'
+      && ravenT.evo === '-/seers' && ravenT.seers === '4,1,true' && ravenT.icons, JSON.stringify(ravenT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)
@@ -3568,7 +3614,7 @@ const META = {
     rushT.off.five === '0,0' && rushT.off.full.startsWith('0,0,0') && rushT.off.ev === ''
       && rushT.on.five === '5,10' && rushT.on.breath === '5,10' && rushT.on.six === 6 && rushT.on.rooted === 6 && rushT.on.dash >= 6 && rushT.on.dash <= 7
       && rushT.on.full === '15,30,1,true' && rushT.on.held === 15 && rushT.on.lost === '0,0,1,true' && rushT.on.ev === 'rushfull,rushdrop' && rushT.icon, JSON.stringify(rushT));
-  // Тень по пятам: the hero walks past a foe; 0.7 s behind him his shade walks over it and claws it once (18 × the foes'
+  // Тень-спутница: the hero walks past a foe; 0.7 s behind him his shade walks over it and claws it once (18 × the foes'
   // health toll, ~1.0 this early, ± 10%; it reaches the foe's edge a little before the hero's spot, so ~0.5 s after him);
   // a foe off his way is untouched; standing still, the shade comes to his feet and claws a foe touching him once in
   // 0.5 s; a guardian takes half; without the omen nothing
@@ -3594,7 +3640,7 @@ const META = {
     };
     return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenUmbra', 2)) };
   });
-  check('Тень по пятам: тень идёт путём героя чуть позади и ранит врага на пути один раз на 18; врага в стороне не трогает; у стоящего героя тень у ног и ранит соседа раз в 0,5 с; стражу вполовину; без знамения ничего',
+  check('Тень-спутница (знамение): тень идёт путём героя чуть позади и ранит врага на пути один раз на 18; врага в стороне не трогает; у стоящего героя тень у ног и ранит соседа раз в 0,5 с; стражу вполовину; без знамения ничего',
     umbraT.off.way === 0 && umbraT.off.aside === 0 && umbraT.off.still === 0 && umbraT.off.near === 0 && umbraT.off.boss === 0 && umbraT.off.path === 0
       && umbraT.on.lag >= 0.4 && umbraT.on.lag <= 0.65 && umbraT.on.way >= 16 && umbraT.on.way <= 22 && umbraT.on.aside === 0 && umbraT.on.walkHits === 1
       && umbraT.on.still >= 3 && umbraT.on.still <= 4 && umbraT.on.near >= 48 && umbraT.on.near <= 88 && umbraT.on.boss >= 8 && umbraT.on.boss <= 11

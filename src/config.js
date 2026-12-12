@@ -367,7 +367,7 @@ const CONFIG = {
           // and the sound of the loss only when at least that many steps go. `hold`: after a card, the pause or any panel the stand
           // counts only after that many s, so the thumb has time to find the stick again
           rush: { every: 1, step: 0.02, cap: 15, grace: 0.4, cue: 4, hold: 1.5 },
-          // Тень по пятам: the hero's shadow walks his own way `lag` s behind him; a foe it touches (within `r` and its own
+          // Тень-спутница (named «Тень по пятам» in C200, the C132 trial's name): the hero's shadow walks his own way `lag` s behind him; a foe it touches (within `r` and its own
           // r) takes `dmg` × might × the night's toll on the foes' health (it grows as they do; a guardian or the Lord ×
           // `boss`), each foe once in `every` s. Standing still, it is at his feet. A flat 16 a second behind (r 7) gave the
           // flee bot ~190 damage a run: forest 48 with only this omen 23 wins, only Разбег 26, no omen 22
@@ -733,6 +733,24 @@ const WEAPONS = {
       { text: '+9 урона', mod: { dmg: 9 } },
     ],
   },
+  // Чёрный ворон: `count` ravens circle over the hero; each, every `cd` s, dives at `speed` on the most wounded foe
+  // within `range` of the hero (the least health for its size; among the untouched, the nearest), pecks it for `dmg` and
+  // finishes a plain foe (not an elite or a guardian) left with no more than `execute`% of its health, then goes on to the
+  // next prey. The crystal it knocks out of a foe flies to the hero. A first draft that flew back to the hero after every
+  // peck and carried the crystal (dmg 26, cd 1.5, speed 200) dealt 11 a second: forest 48 with it from the start 16 wins, 24 without;
+  // hunting on with dmg 30, cd 0.9, speed 240: 50 a second, 21 wins vs 23
+  raven: {
+    name: 'Чёрный ворон', icon: 'iRaven', kind: 'raven', max: 6,
+    desc: 'Ворон кружит над тобой и бросается на самого израненного врага рядом. Слабого добивает сразу, а кристалл с него отправляет тебе.',
+    base: { dmg: 32, cd: 0.8, count: 1, execute: 15, speed: 300, range: 150 },
+    levels: [
+      { text: '+1 ворон', mod: { count: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: 'Бросается чаще', mod: { cd: -0.2 } },
+      { text: 'Добивает крепче', mod: { execute: 7 } },
+      { text: '+1 ворон, +8 урона', mod: { count: 1, dmg: 8 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -876,6 +894,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Поющая сеть', icon: 'iWeb', kind: 'thread', from: 'thread', needs: 'paw', evolved: true, max: 1,
     desc: 'Каждый колышек связан нитью с каждым другим. Сеть звенит чаще и громче: задетых врагов отбрасывает прочь.',
     base: { dmg: 38, cd: 0.9, count: 6, life: 6, span: 150, range: 150, twang: 0.35, slow: 1.0, kb: 80, web: 1 },
+  },
+  seers: {
+    name: 'Вещие вороны', icon: 'iSeers', kind: 'raven', from: 'raven', needs: 'chalice', evolved: true, max: 1,
+    desc: 'Четыре вещих ворона бросаются чаще и добивают крепче, а каждый кристалл, выбитый ими, засчитывается дважды.',
+    base: { dmg: 46, cd: 0.5, count: 4, execute: 28, speed: 340, range: 180, sage: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -1453,7 +1476,7 @@ const OMENS = {
   thick: { name: 'В гуще', icon: 'iOmenThick', text: 'Чем теснее толпа, тем сильнее удары: +3% урона за каждого врага в круге вокруг тебя, до +36%' },
   rime:  { name: 'Иней', icon: 'iOmenRime', text: 'Каждые 8 секунд от тебя расходится иней: враги рядом замедлены на 3 секунды' },
   rush:  { name: 'Разбег', icon: 'iOmenRush', text: 'Пока бежишь без остановки, урон растёт: +2% каждую секунду, до +30%. Стоит замереть, и разбег пропадает' },
-  umbra: { name: 'Тень по пятам', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
+  umbra: { name: 'Тень-спутница', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
