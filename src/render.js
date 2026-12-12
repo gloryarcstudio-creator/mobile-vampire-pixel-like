@@ -1506,6 +1506,49 @@ function createRenderer(canvas) {
   }
   // Песчаная ладья, beached: a gold dashed ring round where to step aboard, breathing, and the last seconds it waits
   // drawn as an arc that runs out
+  // Гейзеры: each vent is a low cone of pale crust round a dark throat on a patch of wet ground as wide as its reach. A
+  // dashed ring marks the reach: faint at rest, brighter and quicker as it bubbles, solid white while it blows
+  function geyserGround(s, X, Y) {
+    const C = CONFIG.geyser, R = C.r * PPU, ry = R * C.squash;
+    for (const v of s.geysers) {
+      const cx = X(v.x), cy = Y(v.y);
+      if (cx < -R - 10 || cy < -60 || cx > W + R + 10 || cy > H + ry + 10) continue;
+      const P = geyserPhase(v), inA = Math.min(1, v.t / C.open), out = Math.max(0, Math.min(1, (C.life - v.t) / 1.2)), a = inA * out;
+      const tell = P && P.tell ? P.q / C.tell : 0, blow = P && P.blow;
+      const jit = tell > 0.5 && Math.floor(s.t * 30) % 2 ? 1 : 0;
+      l.globalAlpha = 0.42 * a; pxEllipse(l, cx, cy, R, ry, '#6a625a', v.seed);   // pale sinter crust over its reach, in rough terraces
+      l.globalAlpha = 0.3 * a; pxEllipse(l, cx, cy - 1, R * 0.72, ry * 0.7, '#8c8276', v.seed + 0.3);
+      l.globalAlpha = 0.5 * a; pxEllipse(l, cx + 2, cy + 1, R * 0.45, ry * 0.4, '#2a2c2e', v.seed + 0.6);   // wet where it falls back
+      l.globalAlpha = a;
+      pxEllipse(l, cx + jit, cy + 1, 8, 3.2, '#3e3530');   // the cone, built up in rings: dark foot to pale top, then the throat
+      pxEllipse(l, cx + jit, cy - 1, 6.5, 2.7, '#6e6252');
+      pxEllipse(l, cx + jit, cy - 2.5, 5, 2.2, '#a49678');
+      pxEllipse(l, cx + jit, cy - 3.5, 4, 1.7, '#d4c8a4');
+      pxEllipse(l, cx + jit, cy - 3.5, 2.4, 1, '#0c0a0c');
+      l.fillStyle = '#d8c040'; l.fillRect(Math.round(cx - 6 + jit), Math.round(cy), 1, 1); l.fillRect(Math.round(cx + 5 + jit), Math.round(cy - 1), 1, 1); l.fillRect(Math.round(cx - 1 + jit), Math.round(cy + 3), 2, 1);   // sulfur
+      if (tell > 0) {   // bubbling: the throat glows pale, droplets hop out of it, wisps rise
+        glow(cx, cy - 4, 6 + tell * 6, 'rgba(220,240,250,A)', 0.25 + 0.45 * tell);
+        l.fillStyle = '#e8f6fc';
+        for (let i = 0; i < 5; i++) {
+          const q = (s.t * (2.4 + tell * 3) + i / 5 + v.seed) % 1, ox = Math.sin(i * 2.3 + v.seed * 9) * 3;
+          l.globalAlpha = a * (1 - q); l.fillRect(Math.round(cx + ox), Math.round(cy - 4 - Math.sin(q * Math.PI) * (3 + tell * 5)), 1, 1);
+        }
+        for (let i = 0; i < 3; i++) {
+          const q = (s.t * 0.9 + i / 3) % 1;
+          l.globalAlpha = a * 0.35 * tell * (1 - q); pxEllipse(l, cx + Math.sin(s.t * 2 + i) * 2, cy - 4 - q * 18, 2 + q * 3, 1.5 + q * 2, '#e4eef2');
+        }
+      } else if (!blow) {   // at rest a thin wisp
+        const q = (s.t * 0.5 + v.seed) % 1;
+        l.globalAlpha = a * 0.25 * (1 - q); pxEllipse(l, cx + Math.sin(s.t + v.seed * 5) * 2, cy - 3 - q * 12, 1.5 + q * 2, 1 + q * 1.5, '#d8e4e8');
+      }
+      l.globalAlpha = 1;
+      const ring = blow ? 0.9 : 0.4 + 0.5 * tell;
+      l.strokeStyle = `rgba(${blow ? '255,255,255' : '200,226,236'},${(ring * a).toFixed(3)})`; l.lineWidth = blow ? 2 : 1;
+      if (!blow) { l.setLineDash([3, 3]); l.lineDashOffset = -s.t * (6 + tell * 30); }
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+    }
+  }
   function damGround(s, X, Y) {
     const by = {};
     for (const m of s.mounds) if (m.dam) (by[m.dam] = by[m.dam] || []).push(m);
@@ -2745,6 +2788,7 @@ function createRenderer(canvas) {
     }
 
     if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
+    if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
 
     // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
     // three spiral arms to a dark throat, quicker the deeper it goes; as it fills in, it all slows and fades
@@ -2989,8 +3033,17 @@ function createRenderer(canvas) {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
       if (a === h) {
-        const sx = X(h.x), sy = Y(h.y), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
-        if (sail) {   // Песчаная ладья: he stands at the bow of the yacht, the sail full behind him (two frames as it flaps)
+        const fly = h.fly ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
+        const sx = X(h.x), sy = Y(h.y) - Math.round(fly * 30), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        if (h.fly) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
+          shadow(sx, Y(h.y) + 12, Math.round(12 - fly * 6));
+          for (let i = 0; i < 4; i++) {
+            const q = (s.t * 5 + i / 4) % 1;
+            l.globalAlpha = 0.55 * (1 - q); l.fillStyle = i % 2 ? '#dfeef4' : '#ffffff';
+            l.fillRect(Math.round(sx - h.dashX * q * 14 + (i - 1.5) * 2), Math.round(sy + 12 - h.dashY * q * 10 + q * 6), 2, 2);
+          }
+          l.globalAlpha = 1;
+        } else if (sail) {   // Песчаная ладья: he stands at the bow of the yacht, the sail full behind him (two frames as it flaps)
           const fl = h.facing < 0, bx = sx + (fl ? 9 : -9);
           shadow(bx, sy + 23, 36);
           spr('sailBoat', 1 + Math.floor(s.t * 7) % 2, bx, sy + 4, fl);
@@ -3319,7 +3372,8 @@ function createRenderer(canvas) {
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
       const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
-      const lift = d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
+      const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
+        + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0);   // Гейзеры: flung up by the steam
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -4309,6 +4363,55 @@ function createRenderer(canvas) {
           l.fillStyle = '#d6f04a'; l.fillRect(jx - 5, jy - open, 11, 1); l.fillRect(jx - 5, jy + open, 11, 1);
           for (let i = -4; i <= 4; i += 2) { l.fillRect(jx + i, jy - open + 1, 1, 1); l.fillRect(jx + i + 1, jy + open - 1, 1, 1); }
         }
+      } else if (f.type === 'geyserjet') {   // Гейзеры: the column of steam shoots up, stands, then tears into drifting cloud; spray falls round it
+        const C = CONFIG.geyser, k = f.t / f.life, cx = X(f.x), cy = Y(f.y), up = Math.min(1, f.t / 0.12), stand = f.t < C.blow;
+        const top = 78 * up, fade = stand ? 1 : 1 - (f.t - C.blow) / (f.life - C.blow);
+        for (let j = 0; j <= 10; j++) {
+          const q = j / 10, y = cy - 2 - q * top - (stand ? 0 : (f.t - C.blow) * 30 * q), wob = Math.sin(f.t * 14 + j * 1.7 + f.seed * 9) * (1 + q * 2);
+          const r = 4 + q * 5 + (stand ? 0 : (f.t - C.blow) * 14);
+          l.globalAlpha = Math.max(0, fade * (0.9 - q * 0.25));
+          pxEllipse(l, cx + wob, y + 1, r, r * 0.8, '#a9bfca');
+          pxEllipse(l, cx + wob - 1, y - 1, r * 0.85, r * 0.65, '#eef7fa');
+        }
+        if (stand) {   // white core and the splash at its foot
+          l.globalAlpha = 0.9; l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx) - 1, Math.round(cy - top), 3, Math.round(top));
+          pxEllipse(l, cx, cy, 10 + f.t * 20, 3.5 + f.t * 6, 'rgba(230,244,250,0.5)');
+        }
+        l.fillStyle = '#e4f2f8';
+        for (let i = 0; i < 14; i++) {   // spray flung out, falling back
+          const a = (hash(f.seed * 100 | 0, i) - 0.5) * 2.4 - Math.PI / 2, v = 40 + hash(i, f.seed * 100 | 0) * 50, t = f.t;
+          const x = cx + Math.cos(a) * v * t * 1.2, y = cy - top * 0.7 * up + Math.sin(a) * v * t + 160 * t * t;
+          if (y > cy + 6) continue;
+          l.globalAlpha = 1 - k; l.fillRect(Math.round(x), Math.round(y), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'geyseropen') {   // the ground cracks open in a star and puffs of ash and steam break out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.fillStyle = '#120c0e';
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + f.seed * 6, n = Math.round(Math.min(1, k * 1.6) * 12);
+          for (let d = 2; d < n; d++) l.fillRect(Math.round(cx + Math.cos(a + Math.sin(d) * 0.15) * d), Math.round(cy + Math.sin(a + Math.sin(d) * 0.15) * d * 0.7), 1, 1);
+        }
+        for (let i = 0; i < 5; i++) {
+          const q = Math.min(1, k * 1.3 + i * 0.05), a = i / 5 * Math.PI * 2 + f.seed * 3;
+          l.globalAlpha = 0.6 * (1 - q); pxEllipse(l, cx + Math.cos(a) * (4 + q * 10), cy + Math.sin(a) * (3 + q * 6) - q * 8, 2 + q * 4, 1.5 + q * 3, i % 2 ? '#7a6c66' : '#d8e4e8');
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'geyserclose') {   // spent: the last steam sighs out and the crust settles
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 3; i++) { l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, cx + (i - 1) * 4, cy - 3 - k * (10 + i * 4), 2 + k * 4, 1.5 + k * 3, '#dfe8ec'); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'geyserland') {   // he comes down: a ring of ash runs out over the reach of the thud, dust kicks up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * (0.35 + 0.65 * Math.sqrt(k));
+        l.strokeStyle = `rgba(30,22,24,${(0.6 * (1 - k)).toFixed(2)})`; l.lineWidth = 3;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.4, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = `rgba(220,206,190,${(0.85 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.4, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2, d = R * (0.7 + 0.2 * (i % 2));
+          l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'flint') {   // Огниво: steel strikes the flint on the foe: a white star, then sparks fan up and fall in arcs
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter';

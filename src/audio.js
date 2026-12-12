@@ -715,6 +715,12 @@ function createAudio() {
     gasboom: [200, () => { roar(0.7, 0.1, 0.06); tone(95, 28, 0.7, 'sine', 0.09); tone(170, 45, 0.35, 'square', 0.04); tone(600, 180, 0.12, 'sawtooth', 0.015, 0.02); }],   // the cloud bursts: a deep whoomp
     gasboomfar: [200, () => { roar(0.5, 0.045, 0.1); tone(85, 30, 0.5, 'sine', 0.04); }],
     gashit:  [300, () => { tone(320, 110, 0.22, 'square', 0.035); roar(0.25, 0.04, 0.1); }],
+    geyserup:   [900, () => { tone(58, 40, 1.0, 'sawtooth', 0.04); roar(1.1, 0.03, 0.5); for (let i = 0; i < 4; i++) tone(1500 - i * 160, 700, 0.03, 'square', 0.01, 0.15 + i * 0.2); }],   // Гейзеры: the ground cracks, a rumble below
+    geysertell: [600, () => { for (let i = 0; i < 6; i++) tone(190 + (i % 3) * 55, 300 + (i % 3) * 70, 0.05, 'sine', 0.014, i * 0.17); roar(1.0, 0.012, 0.9); }],   // it bubbles, louder to the blow
+    geyserblow: [250, () => { roar(0.9, 0.07, 0.12); scrape(0.8, 0.035); tone(140, 60, 0.4, 'sine', 0.05); }],   // the steam shoots up: a roaring hiss
+    geyserfar:  [400, () => { roar(0.6, 0.025, 0.15); }],
+    geyserfly:  [300, () => { tone(300, 900, 0.35, 'triangle', 0.03); scrape(0.5, 0.02); }],   // the hero thrown up on it
+    geyserland: [300, () => { tone(110, 35, 0.35, 'sine', 0.08); tone(220, 60, 0.15, 'square', 0.025); roar(0.3, 0.04, 0.1); }],   // and down with a thud
     cut:     [70, () => { tone(2200, 700, 0.07, 'sawtooth', 0.016); tone(900, 300, 0.05, 'triangle', 0.012, 0.02); }],   // the feather's edge through a foe
     funnelup: [900, () => { tone(98, 104, 1.6, 'triangle', 0.06); tone(147, 139, 1.5, 'sine', 0.045, 0.15); tone(196, 208, 1.2, 'sine', 0.03, 0.4);   // the sands sing: a low wavering hum
                             tone(294, 277, 0.9, 'sine', 0.015, 0.7); }],

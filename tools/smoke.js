@@ -129,11 +129,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 26' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 27' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -204,7 +204,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 15,Дары элиты · 1 из 11' && evCodex.cards === 15 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 16,Дары элиты · 1 из 11' && evCodex.cards === 16 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -2565,6 +2565,42 @@ const META = {
       && gasT.boom.t >= 0.58 && gasT.boom.t <= 0.64 && gasT.boom.hitA >= 60 && gasT.boom.hitA <= 80 && gasT.boom.pushed > 3 && gasT.boom.out === 1000 && gasT.boom.hurt === 14 && gasT.boom.bLit
       && gasT.chain.b && gasT.chain.hitB >= 60 && gasT.chain.d && gasT.chain.booms === 2 && gasT.chain.hits === 1 && gasT.after.left === 0 && gasT.after.booms === 2
       && gasT.safe.gone && gasT.safe.hurt === 0 && gasT.ev === '2,2,1/4' && gasT.spr > 10, JSON.stringify(gasT));
+  // Гейзеры: from 2:45 on the ash three vents crack open round the hero and blow in turn, each every 6 s (it bubbles 1.2 s,
+  // then steams 0.6 s); a foe on a blowing vent is scalded (60) and flung up and out; a foe off it is left; the hero on one
+  // is thrown 100 the way he walks, untouchable on the way, and landing knocks the foes round him back (20); after 26 s
+  // the vents close, twelve blows in all (own states)
+  const geyT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.geyser, F = S.CONFIG.bog.foot, ev = [];
+    const g = createGame(6, { map: 'ash', god: true }), h = g.hero, first = g.geyserT;
+    for (const k of Object.keys(g)) if (/T$/.test(k) && k !== 'geyserT' && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+    g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0;
+    let t0 = g.t;
+    const step = (n, inp = { x: 0, y: 0 }, hold) => { for (let i = 0; i < n; i++) { if (hold) hold(); S.stepGame(g, 1 / 60, inp); for (const v of g.events) if (/^geyser/.test(v)) ev.push(v + '@' + (g.t - t0).toFixed(1)); g.events.length = 0; } };
+    g.geyserT = g.t; step(1);
+    const [A] = g.geysers;
+    const spawn = { n: g.geysers.length, d: g.geysers.map(v => Math.round(Math.hypot(v.x - h.x, (v.y - h.y - F) / C.squash))), starts: g.geysers.map(v => v.start.toFixed(1)).join() };
+    const foe = (x, y) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1000; return e; };
+    const on = foe(A.x + 2, A.y - 4), off = foe(A.x - 40, A.y + 30), ox = on.x, oy = on.y;
+    const land = [[-14, 0], [14, 0], [0, 12]].map(([dx, dy]) => foe(A.x + 100 + dx, A.y - 2 + dy)), lx = land.map(e => e.x);
+    step(1);
+    let x0 = 0, flyAt = -1, ifr = 0, landAt = -1, dx = 0, dy = 0;
+    for (let i = 0; i < 60 * 4 && landAt < 0; i++) {
+      step(1, { x: 1, y: 0 }, () => { if (flyAt < 0) { h.x = A.x; h.y = A.y - F; x0 = h.x; } });
+      if (h.fly && flyAt < 0) { flyAt = +(g.t - t0).toFixed(2); ifr = +h.iframes.toFixed(2); }
+      if (flyAt >= 0 && !h.fly) { landAt = +(g.t - t0).toFixed(2); dx = Math.round(h.x - x0); dy = Math.round(h.y - (A.y - F)); }
+    }
+    const scald = { on: 1000 - Math.round(on.hp), flung: Math.round(Math.hypot(on.x - ox, on.y - oy)), toss: on.tossAt != null, off: off.hp };
+    const thud = { hit: land.map(e => 1000 - Math.round(e.hp)).join(), pushed: land.every((e, i) => Math.abs(e.x - lx[i]) > 2 || i === 2) };
+    step(60 * 26);
+    return { first, spawn, flyAt, ifr, landAt, dx, dy, scald, thud, left: g.geysers.length, blows: g.geyserBlows, flights: g.geyserFlights, scalds: g.geyserScalds, lands: g.geyserLandHits,
+      ev: ['geyserup', 'geyserfly', 'geyserland'].map(k => ev.filter(v => v.startsWith(k + '@')).length).join() + '/' + ev.filter(v => /^geyser(blow|far)@/.test(v)).length,
+      evs: ev.filter(v => /^geyser(up|fly|land)@/.test(v)).join(' '), spr: S.renderer.sprite('geyserVent', 0).width };
+  });
+  check('Гейзеры на пепелище: три гейзера вокруг героя бьют по очереди; врага на гейзере ошпаривает и отбрасывает, врага в стороне нет; героя перебрасывает на 100 вперёд, его не задеть, а приземление отбрасывает врагов рядом; через 26 с гейзеры закрываются',
+    geyT.first === 165 && geyT.spawn.n === 3 && geyT.spawn.d.every(d => d >= 38 && d <= 80) && geyT.spawn.starts === '1.2,3.2,5.2' && geyT.flyAt === 2.42 && geyT.ifr >= 0.6
+      && geyT.landAt === 3.02 && geyT.dx >= 98 && geyT.dx <= 102 && Math.abs(geyT.dy) <= 1 && geyT.scald.on >= 50 && geyT.scald.on <= 70 && geyT.scald.flung > 10 && geyT.scald.toss && geyT.scald.off === 1000
+      && geyT.thud.hit.split(',').every(n => +n >= 17 && +n <= 23) && geyT.thud.pushed && geyT.left === 0 && geyT.blows === 12 && geyT.flights === 1 && geyT.lands === 3
+      && geyT.ev === '1,1,1/12' && geyT.spr > 10, JSON.stringify(geyT));
   // Пепельная наседка: squats 0.8 s and lays an egg 8 behind her (on the side away from the hero); the egg lies still and
   // doesn't bite, hatches 6 s later into three cinders worth 1 each, climbing out round it; one broken first hatches
   // nothing; she keeps no more than three eggs about; the egg's bestiary page says where (own states)

@@ -233,6 +233,14 @@ const CONFIG = {
   // a burst felling `banner` or more says so
   gas: { first: 200, every: 95, n: 3, dist: [48, 92], gap: 46, r: 24, squash: 0.7, rise: 1.5, life: 30, fade: 2.5, drift: 3,
          fuse: 0.6, chain: 0.18, reach: 1.15, foe: 70, kb: 90, hurt: 14, near: 80, banner: 5 },
+  // Гейзеры (maps with `geyser`): every `every` s (from `first`) `n` vents crack open round the hero (`dist` from his feet,
+  // at least `gap` apart; placed by a hash of the run's seed) over `open` s and live `life` s. They blow in turn, each every
+  // `cycle` s: it bubbles `tell` s, then a column of steam stands `blow` s. A foe on the vent (within `r`) is scalded (`foe`
+  // times might; elites `elite` and guardians `boss` of their health) and flung out at `kb`, up in the air for `toss` s. The
+  // hero on it is thrown `fly` over the crowd in `air` s (the way he walks, or straight out from the vent), untouchable
+  // meanwhile; landing, he knocks the foes within `land` back (`landKb`, `landDmg`). `near`: closer than this it is loud
+  geyser: { first: 165, every: 150, n: 3, dist: [40, 78], gap: 44, r: 11, squash: 0.7, open: 1.2, life: 26, cycle: 6, tell: 1.2, blow: 0.6,
+            foe: 60, elite: 0.12, boss: 0.03, kb: 150, toss: 0.55, fly: 100, air: 0.6, land: 30, landKb: 130, landDmg: 20, near: 90 },
   // Поющие пески: Воронка. Every `every` s (from `first`) the sand starts to sing near the hero, and `warn` s later a funnel
   // opens there (`dist` from the hero's feet, towards where he is heading) for `dur` s, gathering strength over `ramp` s
   // and losing it over the last `fade` s. Within `r` it drags walkers to its middle: the hero at up to `pull`, foes at up
@@ -1131,7 +1139,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'funnel', 'sail'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'funnel', 'sail'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -1147,10 +1155,10 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
     cost: 400, unlockAt: 720,
     roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder'], from: { wraith: 160, troll: 230 },
-    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true,
+    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
@@ -1365,6 +1373,7 @@ const TIPS = {
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
+  geyser: { run: true, text: 'Гейзеры! Встань на бурлящий гейзер, и пар подбросит тебя высоко над толпой. Врагов на нём он ошпарит и раскидает' },
   face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   blower: { run: true, text: 'Ветродуй надувает щёки: светлый клин на песке показывает, куда он дунет. Уйди из клина вбок, иначе порыв отнесёт тебя прочь' },

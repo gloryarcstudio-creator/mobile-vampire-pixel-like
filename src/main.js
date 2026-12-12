@@ -701,6 +701,9 @@ const MAP_EVENTS = {
               text: 'С неба падают раскалённые камни. За миг до удара на земле темнеет круг, после остаётся тлеющее пятно. Врагам от камней достаётся не меньше, чем тебе.' },
   rift:     { name: 'Разлом', map: 'ash', sprite: 'riftRock', ev: 'riftcrack', hurt: 'rift',
               text: 'Земля трескается неровной линией через всё поле, совсем рядом с тобой. Пока трещина бежит и раскаляется, есть пара секунд сойти с неё. Потом в ней поднимается лава: кто на ней стоит, обжигается, а враги, что лезут через разлом, сгорают.' },
+  geyser:   { name: 'Гейзеры', map: 'ash', sprite: 'geyserVent', ev: 'geyserup',
+              text: 'Рядом с тобой земля трескается, и из трещин встают три гейзера. Они бьют по очереди: сперва бурлят, потом выбрасывают столб пара. Врагов на гейзере он ошпарит и подкинет, а тебя перебросит далеко вперёд, над толпой, и там, где ты приземлишься, удар раскидает врагов.',
+              tip: 'Окружили? Встань на бурлящий гейзер и улетай, куда шёл' },
   tide:     { name: 'Прилив', map: 'marsh', sprite: 'mire', ev: 'tide',
               text: 'Трясина разливается, и из воды встают утопленники. В разлившейся топи вязнешь, а болотным тварям хоть бы что.',
               tip: 'Держись суши, пока вода не спадёт' },
@@ -2081,6 +2084,7 @@ function updateHud() {
     : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
     : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold]
     : g.mill ? ['mill', 'Жернов', g.t - g.mill.t + CONFIG.mill.life, CONFIG.mill.life]   // Жернов: how long before it cracks
+    : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
@@ -2184,7 +2188,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -2231,6 +2235,7 @@ const BANNERS = {
   watchup: ['Вспыхнул сторожевой костёр: не дай его затоптать', 'good'],
   sailup: ['Ветер пригнал песчаную ладью: встань на неё', 'good'],
   millup: ['С мельницы сорвался жернов: толкни его в толпу', 'good'],
+  geyserup: ['Из трещин встали гейзеры: встань на бурлящий', 'good'],
   sailgone: ['Ветер унёс ладью', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
   watchout: ['Мертвецы затоптали костёр', ''],
@@ -2375,6 +2380,7 @@ function handleEvents() {
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'caveup') wantTip('cavein', 0.1);
     else if (ev === 'gasup') wantTip('gas', 0.6);
+    else if (ev === 'geyserup') wantTip('geyser', 0.6);
     else if (ev === 'funnelup') wantTip('funnel', 0.1);
     else if (ev === 'fairyup') wantTip('fairy', 0.4);
     else if (ev === 'wispup') wantTip('wisps', 0.4);

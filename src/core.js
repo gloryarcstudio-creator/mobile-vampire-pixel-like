@@ -46,6 +46,7 @@ function createGame(seed, opts = {}) {
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
+    geyserT: 1e9, geysers: [], geyserN: 0, geyserBlows: 0, geyserFlights: 0, geyserScalds: 0, geyserKills: 0, geyserLandHits: 0,   // Гейзеры
     eggsLaid: 0, eggsHatched: 0,   // Пепельная наседка
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
@@ -110,6 +111,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
+  if (MAPS[s.mapId].geyser) s.geyserT = CONFIG.geyser.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
   if (MAPS[s.mapId].fairy) s.fairyT = CONFIG.fairy.first;
   if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
@@ -331,11 +333,11 @@ function stepGame(s, dt, input) {
     if (Math.floor(h.pullT / 0.06) !== Math.floor((h.pullT + dt) / 0.06)) addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 3, t: 0, life: 0.35 });
     if (grip) h.vx = h.vy = h.slip = 0;
   } else if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
-    const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
+    const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = h.fly ? h.fly.v : D.dist / D.dur;   // Гейзеры: thrown by the steam, slower and longer
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
     if (grip) { h.vx = h.dashX * sp; h.vy = h.dashY * sp; h.slip = 0; }   // on ice the dash goes on as a skid
-    if (s.stats.feather > 0) dashCut(s, h);
-    if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
+    if (s.stats.feather > 0 && !h.fly) dashCut(s, h);
+    if (!h.fly && Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
   } else if (!(h.snareT > 0)) {
     let vx = ix * sp, vy = iy * sp;
     if (grip) {   // «Гололёд»: the speed eases toward the stick; `slip` is how hard he skids (fast, and not where he is steered)
@@ -388,6 +390,7 @@ function stepGame(s, dt, input) {
   herdSystem(s, dt);
   caveSystem(s, dt);
   if (s.gas.length || s.t >= s.gasT) gasSystem(s, dt);
+  if (s.geysers.length || s.t >= s.geyserT || s.hero.fly) geyserSystem(s, dt);
   funnelSystem(s, dt);
   if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
   fairySystem(s, dt);
@@ -1652,6 +1655,99 @@ function gasBoom(s, c) {
     addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, c: i % 3 ? '#ffb040' : '#fff0a0', t: 0, life: 0.45 + ((i * 3) % 5) * 0.06 });
   }
   s.events.push(Math.hypot(h.x - c.x, h.y + CONFIG.bog.foot - c.y) < C.near ? 'gasboom' : 'gasboomfar');
+}
+
+// Гейзеры (maps with `geyser`): vents crack open round the hero and blow in turn. The steam scalds and flings the foes on a
+// vent; the hero on one is thrown over the crowd (the dash's flight at the geyser's speed, untouchable) and lands with a
+// thud that knocks the foes round him back. Placed by a hash of the run's seed, not s.rng
+function geyserPhase(v) {   // where a vent is in its round: k (which blow), q (s into it); tell, then blow, then rest
+  const C = CONFIG.geyser, local = v.t - v.start;
+  if (local < 0) return null;
+  const k = Math.floor(local / C.cycle), q = local - k * C.cycle;
+  if (v.start + k * C.cycle + C.tell + C.blow > C.life) return null;   // no blow that would outlast the vent
+  return { k, q, tell: q < C.tell, blow: q >= C.tell && q < C.tell + C.blow };
+}
+function geyserSystem(s, dt) {
+  const C = CONFIG.geyser, h = s.hero, foot = CONFIG.bog.foot;
+  if (h.fly && !(h.dashT > 0)) geyserLand(s);
+  if (s.t >= s.geyserT) {
+    s.geyserT = s.t + C.every;
+    if (!(s.finale && !s.endless)) {
+      const n = ++s.geyserN, u = j => bogHash(s.bogSeed, 2300 + n, j), a0 = u(0) * Math.PI * 2, fy = h.y + foot;
+      for (let i = 0; i < C.n; i++) {
+        let x = 0, y = 0;
+        for (let k = 0; k < 6; k++) {   // spread round the hero, clear of each other
+          const a = a0 + (i + u(10 + i * 8 + k) * 0.6 - 0.3) * Math.PI * 2 / C.n, d = C.dist[0] + u(60 + i * 8 + k) * (C.dist[1] - C.dist[0]);
+          x = h.x + Math.cos(a) * d; y = fy + Math.sin(a) * d * C.squash;
+          if (!s.geysers.some(o => Math.hypot(o.x - x, (o.y - y) / C.squash) < C.gap)) break;
+        }
+        s.geysers.push({ id: n * 8 + i, x, y, t: 0, start: C.open + i * C.cycle / C.n, blows: 0, last: -1, told: -1, flung: -1, seed: u(120 + i) });
+        addFx(s, { type: 'geyseropen', x, y, seed: u(130 + i), t: 0, life: C.open });
+      }
+      s.events.push('geyserup');
+    }
+  }
+  if (!s.geysers.length) return;
+  const src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const v of s.geysers) {
+    v.t += dt;
+    const P = geyserPhase(v);
+    if (!P) continue;
+    const near = Math.hypot(h.x - v.x, h.y + foot - v.y) < C.near;
+    if (P.tell && v.told !== P.k) { v.told = P.k; if (near) s.events.push('geysertell'); }
+    if (!P.blow) continue;
+    if (v.last !== P.k) {   // the column goes up
+      v.last = P.k; v.blows++; s.geyserBlows++;
+      addFx(s, { type: 'geyserjet', x: v.x, y: v.y, seed: v.seed + P.k, t: 0, life: C.blow + 0.5 });
+      s.events.push(near ? 'geyserblow' : 'geyserfar');
+    }
+    // the hero on it is thrown, once a blow (not aboard, not already in the air, not dead)
+    if (v.flung !== P.k && !h.fly && h.hp > 0 && !s.over && !(s.sail && s.sail.ride && !s.sail.end)
+        && Math.hypot(h.x - v.x, (h.y + foot - v.y) / C.squash) < C.r + h.r * 0.5) {
+      v.flung = P.k;
+      let dx = h.moving ? h.dirX : h.x - v.x, dy = h.moving ? h.dirY : h.y + foot - v.y, l = Math.hypot(dx, dy);
+      if (l < 0.01) { dx = h.facing || 1; dy = 0; l = 1; }
+      h.dashX = dx / l; h.dashY = dy / l; h.dashT = C.air; h.fly = { v: C.fly / C.air, t0: s.t, air: C.air };
+      h.iframes = Math.max(h.iframes, C.air + 0.05); h.snareT = 0; h.pullT = 0;
+      if (Math.abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
+      s.geyserFlights++;
+      s.events.push('geyserfly');
+    }
+    // the foes on it are scalded and flung out (once a blow)
+    forEnemiesNear(s, v.x, v.y, C.r + 12, e => {
+      if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0 || e.illusion || e.gyHit === v.id * 1000 + P.k) return;
+      const ex = e.x - v.x, ey = e.y + e.r * 0.5 - v.y;
+      if (Math.hypot(ex, ey / C.squash) >= C.r + e.r * 0.6) return;
+      e.gyHit = v.id * 1000 + P.k;
+      const q = Math.hypot(ex, ey) || 1, nx = q > 0.5 ? ex / q : Math.cos(v.seed * 9 + P.k), ny = q > 0.5 ? ey / q : Math.sin(v.seed * 9 + P.k);
+      damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.elite : C.foe, nx, ny, e.boss ? 0 : C.kb);
+      s.geyserScalds++;
+      if (e.dead) s.geyserKills++;
+      else if (!e.boss) { e.tossAt = s.t; e.tossDur = C.toss; }
+    });
+  }
+  s.dmgSrc = src;
+  if (s.geysers.some(v => v.t >= C.life)) {
+    for (const v of s.geysers) if (v.t >= C.life) addFx(s, { type: 'geyserclose', x: v.x, y: v.y, seed: v.seed, t: 0, life: 0.8 });
+    s.geysers = s.geysers.filter(v => v.t < C.life);
+  }
+}
+// he comes down: a ring of ash and a thud that throws the foes round him back
+function geyserLand(s) {
+  const C = CONFIG.geyser, h = s.hero, foot = CONFIG.bog.foot, src = s.dmgSrc;
+  h.fly = null;
+  s.dmgSrc = null;
+  forEnemiesNear(s, h.x, h.y + foot, C.land + 10, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0) return;
+    const ex = e.x - h.x, ey = e.y - h.y, q = Math.hypot(ex, ey);
+    if (q >= C.land + e.r * 0.5) return;
+    damageEnemy(s, e, C.landDmg, q > 0.5 ? ex / q : 1, q > 0.5 ? ey / q : 0, e.boss ? 0 : C.landKb);
+    s.geyserLandHits++;
+  });
+  s.dmgSrc = src;
+  addFx(s, { type: 'geyserland', x: h.x, y: h.y + foot, r: C.land, t: 0, life: 0.5 });
+  s.events.push('geyserland');
 }
 
 // Ведьмин круг (maps with `fairy`): a ring of mushrooms grows near the hero; standing in it `need` s in all lights its
@@ -5720,6 +5816,7 @@ function loadRun(json) {
   s.eliteKinds = s.eliteKinds || []; s.twinPops = s.twinPops || 0; s.twinSwaps = s.twinSwaps || 0; s.gluttonMeals = s.gluttonMeals || 0; s.gluttonSpills = s.gluttonSpills || 0; s.gluttonXp = s.gluttonXp || 0;
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; s.hero.fly = null;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;

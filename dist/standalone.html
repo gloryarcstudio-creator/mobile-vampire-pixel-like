@@ -159,7 +159,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.geyser{--ev:#cfe8f2}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -962,6 +962,14 @@ const CONFIG = {
   // a burst felling `banner` or more says so
   gas: { first: 200, every: 95, n: 3, dist: [48, 92], gap: 46, r: 24, squash: 0.7, rise: 1.5, life: 30, fade: 2.5, drift: 3,
          fuse: 0.6, chain: 0.18, reach: 1.15, foe: 70, kb: 90, hurt: 14, near: 80, banner: 5 },
+  // Гейзеры (maps with `geyser`): every `every` s (from `first`) `n` vents crack open round the hero (`dist` from his feet,
+  // at least `gap` apart; placed by a hash of the run's seed) over `open` s and live `life` s. They blow in turn, each every
+  // `cycle` s: it bubbles `tell` s, then a column of steam stands `blow` s. A foe on the vent (within `r`) is scalded (`foe`
+  // times might; elites `elite` and guardians `boss` of their health) and flung out at `kb`, up in the air for `toss` s. The
+  // hero on it is thrown `fly` over the crowd in `air` s (the way he walks, or straight out from the vent), untouchable
+  // meanwhile; landing, he knocks the foes within `land` back (`landKb`, `landDmg`). `near`: closer than this it is loud
+  geyser: { first: 165, every: 150, n: 3, dist: [40, 78], gap: 44, r: 11, squash: 0.7, open: 1.2, life: 26, cycle: 6, tell: 1.2, blow: 0.6,
+            foe: 60, elite: 0.12, boss: 0.03, kb: 150, toss: 0.55, fly: 100, air: 0.6, land: 30, landKb: 130, landDmg: 20, near: 90 },
   // Поющие пески: Воронка. Every `every` s (from `first`) the sand starts to sing near the hero, and `warn` s later a funnel
   // opens there (`dist` from the hero's feet, towards where he is heading) for `dur` s, gathering strength over `ramp` s
   // and losing it over the last `fade` s. Within `r` it drags walkers to its middle: the hero at up to `pull`, foes at up
@@ -1860,7 +1868,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'tide', 'wisps', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'funnel', 'sail'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'funnel', 'sail'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
@@ -1876,10 +1884,10 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
     cost: 400, unlockAt: 720,
     roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder'], from: { wraith: 160, troll: 230 },
-    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true,
+    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
@@ -2094,6 +2102,7 @@ const TIPS = {
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
+  geyser: { run: true, text: 'Гейзеры! Встань на бурлящий гейзер, и пар подбросит тебя высоко над толпой. Врагов на нём он ошпарит и раскидает' },
   face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   blower: { run: true, text: 'Ветродуй надувает щёки: светлый клин на песке показывает, куда он дунет. Уйди из клина вбок, иначе порыв отнесёт тебя прочь' },
@@ -5634,6 +5643,17 @@ function mkRiftRock() {
   for (const [x, y] of [[3, 12], [11, 12], [17, 11], [6, 4]]) PF.px(p, x, y, R.stone[3]);   // pale ash on the slabs
   return PF.outline(p, { color: '#140a08' });
 }
+function mkGeyserVent() {   // Гейзеры: a low cone of pale mineral crust round a dark wet throat, a column of steam over it
+  const p = PF.create(24, 26);
+  const CRUST = ['#3a3030', '#5e5248', '#8a7c66', '#b8aa86', '#ddd2aa'];
+  PF.ellipse(p, 12, 21, 11.4, 4.4, CRUST, { bias: 0.45 });   // the skirt
+  PF.ellipse(p, 12, 19.6, 7.6, 3, CRUST.slice(1), { bias: 0.6 });   // the raised lip
+  PF.ellipse(p, 12, 19.4, 3.6, 1.5, ['#0c0a0c', '#1c2226', '#2e3a40'], { bias: 0.3, rim: false });   // the throat
+  for (const [x, y] of [[4, 21], [19, 20], [8, 23], [16, 23]]) PF.px(p, x, y, '#d8c040');   // sulfur stains
+  for (const [x, y, r] of [[12, 15, 3.4], [10.6, 10.6, 3.6], [13.2, 6, 3.4], [11.4, 2.6, 2.3]])   // the steam, billowing up
+    PF.ellipse(p, x, y, r, r * 0.85, ['#8aa2ae', '#bcd0da', '#e4f0f4', '#ffffff'], { bias: 0.62, rim: false });
+  return PF.outline(p, { color: '#140a08' });
+}
 function mkPine() {
   const p = PF.create(17, 24);
   PF.box(p, 7, 18, 3, 5, R.wood, { r: 0.5 });
@@ -7271,6 +7291,7 @@ const SPRITES = {
   pine:     { n: 1, make: mkPine },
   crag:     { n: 2, make: f => mkCrag(f % 2) },
   riftRock: { n: 1, make: mkRiftRock },
+  geyserVent: { n: 1, make: mkGeyserVent },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
   mirage:   { n: 2, make: mkMirage },
@@ -7560,6 +7581,7 @@ function createGame(seed, opts = {}) {
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
+    geyserT: 1e9, geysers: [], geyserN: 0, geyserBlows: 0, geyserFlights: 0, geyserScalds: 0, geyserKills: 0, geyserLandHits: 0,   // Гейзеры
     eggsLaid: 0, eggsHatched: 0,   // Пепельная наседка
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
@@ -7624,6 +7646,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
+  if (MAPS[s.mapId].geyser) s.geyserT = CONFIG.geyser.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
   if (MAPS[s.mapId].fairy) s.fairyT = CONFIG.fairy.first;
   if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
@@ -7845,11 +7868,11 @@ function stepGame(s, dt, input) {
     if (Math.floor(h.pullT / 0.06) !== Math.floor((h.pullT + dt) / 0.06)) addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 3, t: 0, life: 0.35 });
     if (grip) h.vx = h.vy = h.slip = 0;
   } else if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
-    const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = D.dist / D.dur;
+    const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = h.fly ? h.fly.v : D.dist / D.dur;   // Гейзеры: thrown by the steam, slower and longer
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
     if (grip) { h.vx = h.dashX * sp; h.vy = h.dashY * sp; h.slip = 0; }   // on ice the dash goes on as a skid
-    if (s.stats.feather > 0) dashCut(s, h);
-    if (Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
+    if (s.stats.feather > 0 && !h.fly) dashCut(s, h);
+    if (!h.fly && Math.floor(h.dashT / 0.04) !== Math.floor((h.dashT + dt) / 0.04)) addFx(s, { type: 'dashGhost', x: h.x, y: h.y, flip: h.dashX < 0, t: 0, life: 0.25 });
   } else if (!(h.snareT > 0)) {
     let vx = ix * sp, vy = iy * sp;
     if (grip) {   // «Гололёд»: the speed eases toward the stick; `slip` is how hard he skids (fast, and not where he is steered)
@@ -7902,6 +7925,7 @@ function stepGame(s, dt, input) {
   herdSystem(s, dt);
   caveSystem(s, dt);
   if (s.gas.length || s.t >= s.gasT) gasSystem(s, dt);
+  if (s.geysers.length || s.t >= s.geyserT || s.hero.fly) geyserSystem(s, dt);
   funnelSystem(s, dt);
   if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
   fairySystem(s, dt);
@@ -9166,6 +9190,99 @@ function gasBoom(s, c) {
     addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, c: i % 3 ? '#ffb040' : '#fff0a0', t: 0, life: 0.45 + ((i * 3) % 5) * 0.06 });
   }
   s.events.push(Math.hypot(h.x - c.x, h.y + CONFIG.bog.foot - c.y) < C.near ? 'gasboom' : 'gasboomfar');
+}
+
+// Гейзеры (maps with `geyser`): vents crack open round the hero and blow in turn. The steam scalds and flings the foes on a
+// vent; the hero on one is thrown over the crowd (the dash's flight at the geyser's speed, untouchable) and lands with a
+// thud that knocks the foes round him back. Placed by a hash of the run's seed, not s.rng
+function geyserPhase(v) {   // where a vent is in its round: k (which blow), q (s into it); tell, then blow, then rest
+  const C = CONFIG.geyser, local = v.t - v.start;
+  if (local < 0) return null;
+  const k = Math.floor(local / C.cycle), q = local - k * C.cycle;
+  if (v.start + k * C.cycle + C.tell + C.blow > C.life) return null;   // no blow that would outlast the vent
+  return { k, q, tell: q < C.tell, blow: q >= C.tell && q < C.tell + C.blow };
+}
+function geyserSystem(s, dt) {
+  const C = CONFIG.geyser, h = s.hero, foot = CONFIG.bog.foot;
+  if (h.fly && !(h.dashT > 0)) geyserLand(s);
+  if (s.t >= s.geyserT) {
+    s.geyserT = s.t + C.every;
+    if (!(s.finale && !s.endless)) {
+      const n = ++s.geyserN, u = j => bogHash(s.bogSeed, 2300 + n, j), a0 = u(0) * Math.PI * 2, fy = h.y + foot;
+      for (let i = 0; i < C.n; i++) {
+        let x = 0, y = 0;
+        for (let k = 0; k < 6; k++) {   // spread round the hero, clear of each other
+          const a = a0 + (i + u(10 + i * 8 + k) * 0.6 - 0.3) * Math.PI * 2 / C.n, d = C.dist[0] + u(60 + i * 8 + k) * (C.dist[1] - C.dist[0]);
+          x = h.x + Math.cos(a) * d; y = fy + Math.sin(a) * d * C.squash;
+          if (!s.geysers.some(o => Math.hypot(o.x - x, (o.y - y) / C.squash) < C.gap)) break;
+        }
+        s.geysers.push({ id: n * 8 + i, x, y, t: 0, start: C.open + i * C.cycle / C.n, blows: 0, last: -1, told: -1, flung: -1, seed: u(120 + i) });
+        addFx(s, { type: 'geyseropen', x, y, seed: u(130 + i), t: 0, life: C.open });
+      }
+      s.events.push('geyserup');
+    }
+  }
+  if (!s.geysers.length) return;
+  const src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const v of s.geysers) {
+    v.t += dt;
+    const P = geyserPhase(v);
+    if (!P) continue;
+    const near = Math.hypot(h.x - v.x, h.y + foot - v.y) < C.near;
+    if (P.tell && v.told !== P.k) { v.told = P.k; if (near) s.events.push('geysertell'); }
+    if (!P.blow) continue;
+    if (v.last !== P.k) {   // the column goes up
+      v.last = P.k; v.blows++; s.geyserBlows++;
+      addFx(s, { type: 'geyserjet', x: v.x, y: v.y, seed: v.seed + P.k, t: 0, life: C.blow + 0.5 });
+      s.events.push(near ? 'geyserblow' : 'geyserfar');
+    }
+    // the hero on it is thrown, once a blow (not aboard, not already in the air, not dead)
+    if (v.flung !== P.k && !h.fly && h.hp > 0 && !s.over && !(s.sail && s.sail.ride && !s.sail.end)
+        && Math.hypot(h.x - v.x, (h.y + foot - v.y) / C.squash) < C.r + h.r * 0.5) {
+      v.flung = P.k;
+      let dx = h.moving ? h.dirX : h.x - v.x, dy = h.moving ? h.dirY : h.y + foot - v.y, l = Math.hypot(dx, dy);
+      if (l < 0.01) { dx = h.facing || 1; dy = 0; l = 1; }
+      h.dashX = dx / l; h.dashY = dy / l; h.dashT = C.air; h.fly = { v: C.fly / C.air, t0: s.t, air: C.air };
+      h.iframes = Math.max(h.iframes, C.air + 0.05); h.snareT = 0; h.pullT = 0;
+      if (Math.abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
+      s.geyserFlights++;
+      s.events.push('geyserfly');
+    }
+    // the foes on it are scalded and flung out (once a blow)
+    forEnemiesNear(s, v.x, v.y, C.r + 12, e => {
+      if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0 || e.illusion || e.gyHit === v.id * 1000 + P.k) return;
+      const ex = e.x - v.x, ey = e.y + e.r * 0.5 - v.y;
+      if (Math.hypot(ex, ey / C.squash) >= C.r + e.r * 0.6) return;
+      e.gyHit = v.id * 1000 + P.k;
+      const q = Math.hypot(ex, ey) || 1, nx = q > 0.5 ? ex / q : Math.cos(v.seed * 9 + P.k), ny = q > 0.5 ? ey / q : Math.sin(v.seed * 9 + P.k);
+      damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.elite : C.foe, nx, ny, e.boss ? 0 : C.kb);
+      s.geyserScalds++;
+      if (e.dead) s.geyserKills++;
+      else if (!e.boss) { e.tossAt = s.t; e.tossDur = C.toss; }
+    });
+  }
+  s.dmgSrc = src;
+  if (s.geysers.some(v => v.t >= C.life)) {
+    for (const v of s.geysers) if (v.t >= C.life) addFx(s, { type: 'geyserclose', x: v.x, y: v.y, seed: v.seed, t: 0, life: 0.8 });
+    s.geysers = s.geysers.filter(v => v.t < C.life);
+  }
+}
+// he comes down: a ring of ash and a thud that throws the foes round him back
+function geyserLand(s) {
+  const C = CONFIG.geyser, h = s.hero, foot = CONFIG.bog.foot, src = s.dmgSrc;
+  h.fly = null;
+  s.dmgSrc = null;
+  forEnemiesNear(s, h.x, h.y + foot, C.land + 10, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0) return;
+    const ex = e.x - h.x, ey = e.y - h.y, q = Math.hypot(ex, ey);
+    if (q >= C.land + e.r * 0.5) return;
+    damageEnemy(s, e, C.landDmg, q > 0.5 ? ex / q : 1, q > 0.5 ? ey / q : 0, e.boss ? 0 : C.landKb);
+    s.geyserLandHits++;
+  });
+  s.dmgSrc = src;
+  addFx(s, { type: 'geyserland', x: h.x, y: h.y + foot, r: C.land, t: 0, life: 0.5 });
+  s.events.push('geyserland');
 }
 
 // Ведьмин круг (maps with `fairy`): a ring of mushrooms grows near the hero; standing in it `need` s in all lights its
@@ -13234,6 +13351,7 @@ function loadRun(json) {
   s.eliteKinds = s.eliteKinds || []; s.twinPops = s.twinPops || 0; s.twinSwaps = s.twinSwaps || 0; s.gluttonMeals = s.gluttonMeals || 0; s.gluttonSpills = s.gluttonSpills || 0; s.gluttonXp = s.gluttonXp || 0;
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; s.hero.fly = null;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
@@ -15020,6 +15138,49 @@ function createRenderer(canvas) {
   }
   // Песчаная ладья, beached: a gold dashed ring round where to step aboard, breathing, and the last seconds it waits
   // drawn as an arc that runs out
+  // Гейзеры: each vent is a low cone of pale crust round a dark throat on a patch of wet ground as wide as its reach. A
+  // dashed ring marks the reach: faint at rest, brighter and quicker as it bubbles, solid white while it blows
+  function geyserGround(s, X, Y) {
+    const C = CONFIG.geyser, R = C.r * PPU, ry = R * C.squash;
+    for (const v of s.geysers) {
+      const cx = X(v.x), cy = Y(v.y);
+      if (cx < -R - 10 || cy < -60 || cx > W + R + 10 || cy > H + ry + 10) continue;
+      const P = geyserPhase(v), inA = Math.min(1, v.t / C.open), out = Math.max(0, Math.min(1, (C.life - v.t) / 1.2)), a = inA * out;
+      const tell = P && P.tell ? P.q / C.tell : 0, blow = P && P.blow;
+      const jit = tell > 0.5 && Math.floor(s.t * 30) % 2 ? 1 : 0;
+      l.globalAlpha = 0.42 * a; pxEllipse(l, cx, cy, R, ry, '#6a625a', v.seed);   // pale sinter crust over its reach, in rough terraces
+      l.globalAlpha = 0.3 * a; pxEllipse(l, cx, cy - 1, R * 0.72, ry * 0.7, '#8c8276', v.seed + 0.3);
+      l.globalAlpha = 0.5 * a; pxEllipse(l, cx + 2, cy + 1, R * 0.45, ry * 0.4, '#2a2c2e', v.seed + 0.6);   // wet where it falls back
+      l.globalAlpha = a;
+      pxEllipse(l, cx + jit, cy + 1, 8, 3.2, '#3e3530');   // the cone, built up in rings: dark foot to pale top, then the throat
+      pxEllipse(l, cx + jit, cy - 1, 6.5, 2.7, '#6e6252');
+      pxEllipse(l, cx + jit, cy - 2.5, 5, 2.2, '#a49678');
+      pxEllipse(l, cx + jit, cy - 3.5, 4, 1.7, '#d4c8a4');
+      pxEllipse(l, cx + jit, cy - 3.5, 2.4, 1, '#0c0a0c');
+      l.fillStyle = '#d8c040'; l.fillRect(Math.round(cx - 6 + jit), Math.round(cy), 1, 1); l.fillRect(Math.round(cx + 5 + jit), Math.round(cy - 1), 1, 1); l.fillRect(Math.round(cx - 1 + jit), Math.round(cy + 3), 2, 1);   // sulfur
+      if (tell > 0) {   // bubbling: the throat glows pale, droplets hop out of it, wisps rise
+        glow(cx, cy - 4, 6 + tell * 6, 'rgba(220,240,250,A)', 0.25 + 0.45 * tell);
+        l.fillStyle = '#e8f6fc';
+        for (let i = 0; i < 5; i++) {
+          const q = (s.t * (2.4 + tell * 3) + i / 5 + v.seed) % 1, ox = Math.sin(i * 2.3 + v.seed * 9) * 3;
+          l.globalAlpha = a * (1 - q); l.fillRect(Math.round(cx + ox), Math.round(cy - 4 - Math.sin(q * Math.PI) * (3 + tell * 5)), 1, 1);
+        }
+        for (let i = 0; i < 3; i++) {
+          const q = (s.t * 0.9 + i / 3) % 1;
+          l.globalAlpha = a * 0.35 * tell * (1 - q); pxEllipse(l, cx + Math.sin(s.t * 2 + i) * 2, cy - 4 - q * 18, 2 + q * 3, 1.5 + q * 2, '#e4eef2');
+        }
+      } else if (!blow) {   // at rest a thin wisp
+        const q = (s.t * 0.5 + v.seed) % 1;
+        l.globalAlpha = a * 0.25 * (1 - q); pxEllipse(l, cx + Math.sin(s.t + v.seed * 5) * 2, cy - 3 - q * 12, 1.5 + q * 2, 1 + q * 1.5, '#d8e4e8');
+      }
+      l.globalAlpha = 1;
+      const ring = blow ? 0.9 : 0.4 + 0.5 * tell;
+      l.strokeStyle = `rgba(${blow ? '255,255,255' : '200,226,236'},${(ring * a).toFixed(3)})`; l.lineWidth = blow ? 2 : 1;
+      if (!blow) { l.setLineDash([3, 3]); l.lineDashOffset = -s.t * (6 + tell * 30); }
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+    }
+  }
   function damGround(s, X, Y) {
     const by = {};
     for (const m of s.mounds) if (m.dam) (by[m.dam] = by[m.dam] || []).push(m);
@@ -16259,6 +16420,7 @@ function createRenderer(canvas) {
     }
 
     if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
+    if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
 
     // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
     // three spiral arms to a dark throat, quicker the deeper it goes; as it fills in, it all slows and fades
@@ -16503,8 +16665,17 @@ function createRenderer(canvas) {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
       if (a === h) {
-        const sx = X(h.x), sy = Y(h.y), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
-        if (sail) {   // Песчаная ладья: he stands at the bow of the yacht, the sail full behind him (two frames as it flaps)
+        const fly = h.fly ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
+        const sx = X(h.x), sy = Y(h.y) - Math.round(fly * 30), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        if (h.fly) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
+          shadow(sx, Y(h.y) + 12, Math.round(12 - fly * 6));
+          for (let i = 0; i < 4; i++) {
+            const q = (s.t * 5 + i / 4) % 1;
+            l.globalAlpha = 0.55 * (1 - q); l.fillStyle = i % 2 ? '#dfeef4' : '#ffffff';
+            l.fillRect(Math.round(sx - h.dashX * q * 14 + (i - 1.5) * 2), Math.round(sy + 12 - h.dashY * q * 10 + q * 6), 2, 2);
+          }
+          l.globalAlpha = 1;
+        } else if (sail) {   // Песчаная ладья: he stands at the bow of the yacht, the sail full behind him (two frames as it flaps)
           const fl = h.facing < 0, bx = sx + (fl ? 9 : -9);
           shadow(bx, sy + 23, 36);
           spr('sailBoat', 1 + Math.floor(s.t * 7) % 2, bx, sy + 4, fl);
@@ -16833,7 +17004,8 @@ function createRenderer(canvas) {
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
       const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
-      const lift = d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0;
+      const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
+        + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0);   // Гейзеры: flung up by the steam
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -17823,6 +17995,55 @@ function createRenderer(canvas) {
           l.fillStyle = '#d6f04a'; l.fillRect(jx - 5, jy - open, 11, 1); l.fillRect(jx - 5, jy + open, 11, 1);
           for (let i = -4; i <= 4; i += 2) { l.fillRect(jx + i, jy - open + 1, 1, 1); l.fillRect(jx + i + 1, jy + open - 1, 1, 1); }
         }
+      } else if (f.type === 'geyserjet') {   // Гейзеры: the column of steam shoots up, stands, then tears into drifting cloud; spray falls round it
+        const C = CONFIG.geyser, k = f.t / f.life, cx = X(f.x), cy = Y(f.y), up = Math.min(1, f.t / 0.12), stand = f.t < C.blow;
+        const top = 78 * up, fade = stand ? 1 : 1 - (f.t - C.blow) / (f.life - C.blow);
+        for (let j = 0; j <= 10; j++) {
+          const q = j / 10, y = cy - 2 - q * top - (stand ? 0 : (f.t - C.blow) * 30 * q), wob = Math.sin(f.t * 14 + j * 1.7 + f.seed * 9) * (1 + q * 2);
+          const r = 4 + q * 5 + (stand ? 0 : (f.t - C.blow) * 14);
+          l.globalAlpha = Math.max(0, fade * (0.9 - q * 0.25));
+          pxEllipse(l, cx + wob, y + 1, r, r * 0.8, '#a9bfca');
+          pxEllipse(l, cx + wob - 1, y - 1, r * 0.85, r * 0.65, '#eef7fa');
+        }
+        if (stand) {   // white core and the splash at its foot
+          l.globalAlpha = 0.9; l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx) - 1, Math.round(cy - top), 3, Math.round(top));
+          pxEllipse(l, cx, cy, 10 + f.t * 20, 3.5 + f.t * 6, 'rgba(230,244,250,0.5)');
+        }
+        l.fillStyle = '#e4f2f8';
+        for (let i = 0; i < 14; i++) {   // spray flung out, falling back
+          const a = (hash(f.seed * 100 | 0, i) - 0.5) * 2.4 - Math.PI / 2, v = 40 + hash(i, f.seed * 100 | 0) * 50, t = f.t;
+          const x = cx + Math.cos(a) * v * t * 1.2, y = cy - top * 0.7 * up + Math.sin(a) * v * t + 160 * t * t;
+          if (y > cy + 6) continue;
+          l.globalAlpha = 1 - k; l.fillRect(Math.round(x), Math.round(y), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'geyseropen') {   // the ground cracks open in a star and puffs of ash and steam break out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.fillStyle = '#120c0e';
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + f.seed * 6, n = Math.round(Math.min(1, k * 1.6) * 12);
+          for (let d = 2; d < n; d++) l.fillRect(Math.round(cx + Math.cos(a + Math.sin(d) * 0.15) * d), Math.round(cy + Math.sin(a + Math.sin(d) * 0.15) * d * 0.7), 1, 1);
+        }
+        for (let i = 0; i < 5; i++) {
+          const q = Math.min(1, k * 1.3 + i * 0.05), a = i / 5 * Math.PI * 2 + f.seed * 3;
+          l.globalAlpha = 0.6 * (1 - q); pxEllipse(l, cx + Math.cos(a) * (4 + q * 10), cy + Math.sin(a) * (3 + q * 6) - q * 8, 2 + q * 4, 1.5 + q * 3, i % 2 ? '#7a6c66' : '#d8e4e8');
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'geyserclose') {   // spent: the last steam sighs out and the crust settles
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 3; i++) { l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, cx + (i - 1) * 4, cy - 3 - k * (10 + i * 4), 2 + k * 4, 1.5 + k * 3, '#dfe8ec'); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'geyserland') {   // he comes down: a ring of ash runs out over the reach of the thud, dust kicks up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * (0.35 + 0.65 * Math.sqrt(k));
+        l.strokeStyle = `rgba(30,22,24,${(0.6 * (1 - k)).toFixed(2)})`; l.lineWidth = 3;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.4, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = `rgba(220,206,190,${(0.85 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.4, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2, d = R * (0.7 + 0.2 * (i % 2));
+          l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'flint') {   // Огниво: steel strikes the flint on the foe: a white star, then sparks fan up and fall in arcs
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter';
@@ -19737,6 +19958,12 @@ function createAudio() {
     gasboom: [200, () => { roar(0.7, 0.1, 0.06); tone(95, 28, 0.7, 'sine', 0.09); tone(170, 45, 0.35, 'square', 0.04); tone(600, 180, 0.12, 'sawtooth', 0.015, 0.02); }],   // the cloud bursts: a deep whoomp
     gasboomfar: [200, () => { roar(0.5, 0.045, 0.1); tone(85, 30, 0.5, 'sine', 0.04); }],
     gashit:  [300, () => { tone(320, 110, 0.22, 'square', 0.035); roar(0.25, 0.04, 0.1); }],
+    geyserup:   [900, () => { tone(58, 40, 1.0, 'sawtooth', 0.04); roar(1.1, 0.03, 0.5); for (let i = 0; i < 4; i++) tone(1500 - i * 160, 700, 0.03, 'square', 0.01, 0.15 + i * 0.2); }],   // Гейзеры: the ground cracks, a rumble below
+    geysertell: [600, () => { for (let i = 0; i < 6; i++) tone(190 + (i % 3) * 55, 300 + (i % 3) * 70, 0.05, 'sine', 0.014, i * 0.17); roar(1.0, 0.012, 0.9); }],   // it bubbles, louder to the blow
+    geyserblow: [250, () => { roar(0.9, 0.07, 0.12); scrape(0.8, 0.035); tone(140, 60, 0.4, 'sine', 0.05); }],   // the steam shoots up: a roaring hiss
+    geyserfar:  [400, () => { roar(0.6, 0.025, 0.15); }],
+    geyserfly:  [300, () => { tone(300, 900, 0.35, 'triangle', 0.03); scrape(0.5, 0.02); }],   // the hero thrown up on it
+    geyserland: [300, () => { tone(110, 35, 0.35, 'sine', 0.08); tone(220, 60, 0.15, 'square', 0.025); roar(0.3, 0.04, 0.1); }],   // and down with a thud
     cut:     [70, () => { tone(2200, 700, 0.07, 'sawtooth', 0.016); tone(900, 300, 0.05, 'triangle', 0.012, 0.02); }],   // the feather's edge through a foe
     funnelup: [900, () => { tone(98, 104, 1.6, 'triangle', 0.06); tone(147, 139, 1.5, 'sine', 0.045, 0.15); tone(196, 208, 1.2, 'sine', 0.03, 0.4);   // the sands sing: a low wavering hum
                             tone(294, 277, 0.9, 'sine', 0.015, 0.7); }],
@@ -20973,6 +21200,9 @@ const MAP_EVENTS = {
               text: 'С неба падают раскалённые камни. За миг до удара на земле темнеет круг, после остаётся тлеющее пятно. Врагам от камней достаётся не меньше, чем тебе.' },
   rift:     { name: 'Разлом', map: 'ash', sprite: 'riftRock', ev: 'riftcrack', hurt: 'rift',
               text: 'Земля трескается неровной линией через всё поле, совсем рядом с тобой. Пока трещина бежит и раскаляется, есть пара секунд сойти с неё. Потом в ней поднимается лава: кто на ней стоит, обжигается, а враги, что лезут через разлом, сгорают.' },
+  geyser:   { name: 'Гейзеры', map: 'ash', sprite: 'geyserVent', ev: 'geyserup',
+              text: 'Рядом с тобой земля трескается, и из трещин встают три гейзера. Они бьют по очереди: сперва бурлят, потом выбрасывают столб пара. Врагов на гейзере он ошпарит и подкинет, а тебя перебросит далеко вперёд, над толпой, и там, где ты приземлишься, удар раскидает врагов.',
+              tip: 'Окружили? Встань на бурлящий гейзер и улетай, куда шёл' },
   tide:     { name: 'Прилив', map: 'marsh', sprite: 'mire', ev: 'tide',
               text: 'Трясина разливается, и из воды встают утопленники. В разлившейся топи вязнешь, а болотным тварям хоть бы что.',
               tip: 'Держись суши, пока вода не спадёт' },
@@ -22353,6 +22583,7 @@ function updateHud() {
     : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
     : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold]
     : g.mill ? ['mill', 'Жернов', g.t - g.mill.t + CONFIG.mill.life, CONFIG.mill.life]   // Жернов: how long before it cracks
+    : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
@@ -22456,7 +22687,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -22503,6 +22734,7 @@ const BANNERS = {
   watchup: ['Вспыхнул сторожевой костёр: не дай его затоптать', 'good'],
   sailup: ['Ветер пригнал песчаную ладью: встань на неё', 'good'],
   millup: ['С мельницы сорвался жернов: толкни его в толпу', 'good'],
+  geyserup: ['Из трещин встали гейзеры: встань на бурлящий', 'good'],
   sailgone: ['Ветер унёс ладью', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
   watchout: ['Мертвецы затоптали костёр', ''],
@@ -22647,6 +22879,7 @@ function handleEvents() {
     else if (ev === 'rain') wantTip('meteor', 1.2);
     else if (ev === 'caveup') wantTip('cavein', 0.1);
     else if (ev === 'gasup') wantTip('gas', 0.6);
+    else if (ev === 'geyserup') wantTip('geyser', 0.6);
     else if (ev === 'funnelup') wantTip('funnel', 0.1);
     else if (ev === 'fairyup') wantTip('fairy', 0.4);
     else if (ev === 'wispup') wantTip('wisps', 0.4);

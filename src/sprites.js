@@ -3230,6 +3230,17 @@ function mkRiftRock() {
   for (const [x, y] of [[3, 12], [11, 12], [17, 11], [6, 4]]) PF.px(p, x, y, R.stone[3]);   // pale ash on the slabs
   return PF.outline(p, { color: '#140a08' });
 }
+function mkGeyserVent() {   // Гейзеры: a low cone of pale mineral crust round a dark wet throat, a column of steam over it
+  const p = PF.create(24, 26);
+  const CRUST = ['#3a3030', '#5e5248', '#8a7c66', '#b8aa86', '#ddd2aa'];
+  PF.ellipse(p, 12, 21, 11.4, 4.4, CRUST, { bias: 0.45 });   // the skirt
+  PF.ellipse(p, 12, 19.6, 7.6, 3, CRUST.slice(1), { bias: 0.6 });   // the raised lip
+  PF.ellipse(p, 12, 19.4, 3.6, 1.5, ['#0c0a0c', '#1c2226', '#2e3a40'], { bias: 0.3, rim: false });   // the throat
+  for (const [x, y] of [[4, 21], [19, 20], [8, 23], [16, 23]]) PF.px(p, x, y, '#d8c040');   // sulfur stains
+  for (const [x, y, r] of [[12, 15, 3.4], [10.6, 10.6, 3.6], [13.2, 6, 3.4], [11.4, 2.6, 2.3]])   // the steam, billowing up
+    PF.ellipse(p, x, y, r, r * 0.85, ['#8aa2ae', '#bcd0da', '#e4f0f4', '#ffffff'], { bias: 0.62, rim: false });
+  return PF.outline(p, { color: '#140a08' });
+}
 function mkPine() {
   const p = PF.create(17, 24);
   PF.box(p, 7, 18, 3, 5, R.wood, { r: 0.5 });
@@ -4867,6 +4878,7 @@ const SPRITES = {
   pine:     { n: 1, make: mkPine },
   crag:     { n: 2, make: f => mkCrag(f % 2) },
   riftRock: { n: 1, make: mkRiftRock },
+  geyserVent: { n: 1, make: mkGeyserVent },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
   mirage:   { n: 2, make: mkMirage },
