@@ -976,6 +976,33 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Разбег: streaks of wind trail behind the running hero, more and longer as the steps add up, pale blue at first and
+  // gold once full; full, a gold bow-wave chevron also rides ahead of his feet. Drawn behind his sprite
+  function rushWind(s, sx, sy, h) {
+    if (!(s.rush > 0) || !(s.omens || []).includes('rush')) return;
+    const cap = CONFIG.omen.rush.cap, k = Math.min(1, s.rush / cap), full = s.rush >= cap;
+    let dx = h.moving ? h.dirX : h.facing, dy = h.moving ? h.dirY : 0;
+    const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    const px = -dy, py = dx, cy = sy + 1, n = 3 + Math.round(k * 5), L = 5 + Math.round(k * 9);
+    const body = full ? '#ffd060' : k > 0.5 ? '#e4f0ff' : '#c4dcff', head = full ? '#fff8d8' : '#ffffff';
+    if (full) { l.globalCompositeOperation = 'lighter'; glow(sx, cy + 6, 14, 'rgba(255,210,110,A)', 0.16 + 0.06 * Math.sin(s.t * 9)); l.globalCompositeOperation = 'source-over'; }
+    for (let i = 0; i < n; i++) {
+      const q = (s.t * 2.6 + i * 0.37) % 1, o = ((i * 0.618) % 1 - 0.5) * 16, d0 = 6 + q * 9;
+      const fade = Math.min(1, (1 - q) * 1.6) * (0.55 + 0.45 * k);
+      for (let j = 0; j < L; j++) {
+        const x = Math.round(sx - dx * (d0 + j) + px * o), y = Math.round(cy - dy * (d0 + j) * 0.8 + py * o * 0.7), a = fade * (1 - j / L * 0.75);
+        l.globalAlpha = a * 0.45; l.fillStyle = '#1a2440'; l.fillRect(x, y + 1, 1, 1);   // a dark edge under it, so it shows on pale ground too
+        l.globalAlpha = a; l.fillStyle = j === 0 ? head : body; l.fillRect(x, y, 1, 1);
+      }
+    }
+    if (full) {   // the bow wave ahead of his feet
+      const ax = sx + dx * 11, ay = cy + 6 + dy * 8, pulse = 0.55 + 0.35 * Math.sin(s.t * 9);
+      l.globalAlpha = pulse; l.fillStyle = '#ffe08a';
+      for (let j = 1; j <= 4; j++) for (const sg of [-1, 1]) l.fillRect(Math.round(ax - dx * j * 1.5 + px * sg * j * 1.6), Math.round(ay - dy * j * 1.2 + py * sg * j * 1.2), 1, 1);
+      l.fillStyle = '#ffffff'; l.fillRect(Math.round(ax), Math.round(ay), 1, 1);
+    }
+    l.globalAlpha = 1;
+  }
   // Рябиновый оберег: the berries circling the hero's waist, the ones behind him (`back`) drawn before his sprite and the
   // ones in front after it; each a glossy red bead with a leaf trailing it, blinking in the last 3 s
   function wardBerries(s, X, Y, back) {
@@ -3099,6 +3126,7 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         const fr = h.moving && !sail ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
+        if (!sail) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
@@ -4513,6 +4541,26 @@ function createRenderer(canvas) {
         for (let i = 0; i < 8; i++) {
           const a = i / 8 * Math.PI * 2, d = R * (0.7 + 0.2 * (i % 2));
           l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'rushfull') {   // Разбег at full: three gold chevrons burst ahead of the hero and a ring of wind runs out
+        const k = f.t / f.life, dl = Math.hypot(f.dx, f.dy) || 1, dx = f.dx / dl, dy = f.dy / dl, px = -dy, py = dx;
+        const cx = X(s.hero.x), cy = Y(s.hero.y) + 4;
+        for (let c = 0; c < 3; c++) {
+          const d = 8 + (k * 26) + c * 6, a = (1 - k) * (1 - c * 0.25);
+          if (a <= 0) continue;
+          l.globalAlpha = a; l.fillStyle = c ? '#ffd870' : '#fff6d0';
+          for (let j = 0; j <= 4; j++) for (const sg of [-1, 1]) l.fillRect(Math.round(cx + dx * (d - j * 1.4) + px * sg * j * 1.5), Math.round(cy + dy * (d - j * 1.4) * 0.8 + py * sg * j * 1.1), 1, 1);
+        }
+        l.globalAlpha = 0.6 * (1 - k); l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 2, 6 + k * 20, (6 + k * 20) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'rushdrop') {   // Разбег lost: the wind dies at his feet in a scuff of dust, the streaks falling apart
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 9, m = Math.min(8, 3 + f.n / 3);
+        for (let i = 0; i < m; i++) {
+          const a = Math.PI * (0.05 + 0.9 * i / Math.max(1, m - 1)), d = 4 + k * 10;
+          l.globalAlpha = 0.75 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d * (i % 2 ? 1 : -1), cy - Math.sin(a) * d * 0.3 - k * 4, 2 + k * 3, 1.5 + k * 2, '#b8aca0');
+          l.globalAlpha = 0.8 * (1 - k); l.fillStyle = '#a8c4f0'; l.fillRect(Math.round(cx + (i - m / 2) * 3), Math.round(cy - 10 + k * 8 + (i % 3)), 2, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'foxdodge') {   // Лисий хвост: the blow meets only a fading pale copy where the hero stood, and a

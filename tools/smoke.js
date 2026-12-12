@@ -36,6 +36,9 @@ const META = {
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const wait = ms => p.waitForTimeout(ms);
   const game = (fn, arg) => p.evaluate(fn, arg);
+  // Лисий хвост in the live run: a card the run took at random would let a quarter of the blows the checks count slip by;
+  // its own check builds its own states, so here the luck is kept at zero (the item still shows in the build)
+  await p.addInitScript(() => { setInterval(() => { const S = window.__sr, g = S && S.game; if (g && g.stats && g.stats.evade > 0) g.stats.evade = 0; }, 25); });
 
   await p.goto(PAGE);
   await game(meta => { localStorage.clear(); localStorage.setItem('sr_best', '700'); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
@@ -3184,6 +3187,34 @@ const META = {
     rimeT.off.ev === '' && rimeT.off.n === 0 && rimeT.off.first === '0,0,0,0,0'
       && rimeT.on.first === '3,3,0,1,0' && rimeT.on.by === 'ice' && rimeT.on.fx === 1 && rimeT.on.ev === 'rime@2.0 rime@10.0' && rimeT.on.n === 2 && rimeT.on.slowed === 6
       && rimeT.icon, JSON.stringify(rimeT));
+  // Разбег, the sixteenth omen: every second run without a stop is +2% damage, up to +30% at 15 s; a pause shorter than 0.4 s
+  // keeps it (and adds nothing), a longer stand loses it all with a scuff of dust; held by roots he keeps it; a dash counts
+  // as running; full, it whooshes once; without the omen nothing
+  const rushT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(8, { god: true }), h = g.hero, ev = [];
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = g.nextSwarm = g.herdT = g.fairyT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0;
+      if (on) { g.omenOffer = ['rush']; takeOmen(g, 0); }
+      const m0 = g.stats.might, mt = () => Math.round((g.stats.might - m0) * 100);
+      const step = (sec, inp) => { for (let i = 0; i < Math.round(sec * 60); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp); ev.push(...g.events.filter(v => /^rush/.test(v) && v !== 'rushup')); if (g.events.includes('rushfull')) r.fullFx = g.fx.some(f => f.type === 'rushfull'); } };
+      const r = { fullFx: false };
+      step(5.05, { x: 1, y: 0 }); r.five = [g.rush, mt()].join();
+      step(0.3, { x: 0, y: 0 }); r.breath = [g.rush, mt()].join();
+      step(1, { x: 1, y: 0 }); r.six = g.rush;
+      h.snareT = 2; step(1.5, { x: 1, y: 0 }); r.rooted = g.rush; h.snareT = 0;
+      step(0.05, { x: 0, y: 1 }); step(0.05, { x: 0, y: 1, dash: true }); step(0.3, { x: 0, y: 0 }); r.dash = g.rush;   // a dash and its glide count as running
+      step(10, { x: -1, y: 0.4 }); r.full = [g.rush, mt(), g.rushFulls, r.fullFx].join();
+      g.rushHoldTo = g.t + 1.5; step(1.2, { x: 0, y: 0 }); r.held = g.rush;   // after a card or the pause (main.js sets the hold) the thumb has 1.5 s
+      step(0.5, { x: 0, y: 0 }); r.lost = [g.rush, mt(), g.rushDrops, g.fx.some(f => f.type === 'rushdrop')].join();
+      r.ev = ev.join(); return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenRush', 2)) };
+  });
+  check('Разбег: каждая секунда бега без остановки +2% урона, до +30% за 15 с; короткая передышка и окно карточек не сбивают, долгая стоянка гасит всё; корни держат; рывок считается бегом; без знамения ничего',
+    rushT.off.five === '0,0' && rushT.off.full.startsWith('0,0,0') && rushT.off.ev === ''
+      && rushT.on.five === '5,10' && rushT.on.breath === '5,10' && rushT.on.six === 6 && rushT.on.rooted === 6 && rushT.on.dash >= 6 && rushT.on.dash <= 7
+      && rushT.on.full === '15,30,1,true' && rushT.on.held === 15 && rushT.on.lost === '0,0,1,true' && rushT.on.ev === 'rushfull,rushdrop' && rushT.icon, JSON.stringify(rushT));
   // Ветродуй (Поющие пески): ready, he fills his cheeks 0.9 s with the wedge aimed at the hero, then blows 1.1 s: a hero
   // standing in it is pushed away (out past its end) and stung once; one who stepped aside out of the wedge is neither;
   // a second blower waits out the first one's pause; the poses have sprites (own states)
@@ -3679,7 +3710,7 @@ const META = {
     for (const e of g.enemies) e.dead = true;
     g.weapons.length = 0; g.spawnAcc = -1e9; g.xpNext = 1e9; g.hazards.length = 0; g.god = false;
     const run = (stepOff, walk) => {
-      h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; h.moving = false;
+      h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; h.moving = false; g.wardN = 0; g.stats.evade = 0;   // no rowan berry or fox tail turns the sting aside
       const e = S.spawnEnemy(g, 'scorpion', h.x + 14, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; e.stingCd = 0;
       const ex = e.x, ey = e.y, out = { up: false, mark: -1, ahead: 0, hit: false, lost: 0, sting: false };
       for (let i = 0; i < 90; i++) {

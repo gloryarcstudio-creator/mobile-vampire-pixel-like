@@ -748,6 +748,9 @@ function createAudio() {
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     // В гуще: packed in all round: a war drum's two heavy beats under a rising growl of brass
     rime:    [1500, () => { [2637, 2093, 2349, 1760, 1976].forEach((f, i) => tone(f, f * 0.98, 0.22, 'triangle', 0.012, i * 0.045)); scrape(0.4, 0.008); tone(330, 220, 0.35, 'sine', 0.012, 0.02); }],   // Иней: frost cracks out, a scatter of glassy notes over a hiss
+    // Разбег: full stride: a rising rush of wind and two bright notes; lost: the wind sags away under a dull scuff
+    rushfull: [1500, () => { puff(0.35, 0.03); tone(330, 990, 0.32, 'sine', 0.008); tone(1319, 1324, 0.2, 'triangle', 0.009, 0.18); tone(1760, 1766, 0.3, 'triangle', 0.008, 0.26); }],
+    rushdrop: [600, () => { puff(0.2, 0.025); tone(660, 220, 0.28, 'sine', 0.007); tone(110, 80, 0.12, 'triangle', 0.012, 0.02); }],
     thickfull: [1500, () => { tone(70, 45, 0.22, 'sine', 0.05); tone(70, 45, 0.22, 'sine', 0.045, 0.2); tone(147, 220, 0.5, 'sawtooth', 0.01, 0.05); tone(294, 440, 0.45, 'square', 0.004, 0.1); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
     // Серия: a mark reached, a bright square-wave arpeggio, a step higher with each mark of the same streak; the streak

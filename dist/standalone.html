@@ -1050,7 +1050,12 @@ const CONFIG = {
           hunt: { every: 0.7, step: 0.06, cap: 6, fly: 0.7 },
           poise: { every: 5, step: 0.04, cap: 10 },
           thick: { r: 70, step: 0.03, cap: 12, every: 0.25, cue: 8 },
-          rime: { first: 2, every: 8, r: 75, slow: 3, boss: 1 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
+          rime: { first: 2, every: 8, r: 75, slow: 3, boss: 1 },
+          // Разбег: each `every` s the hero keeps running is +`step` damage, up to `cap` steps (rooted or hooked he neither gains
+          // nor loses); standing still past `grace` s loses them all. A dash and a skid on ice count as running. `cue`: the gust
+          // and the sound of the loss only when at least that many steps go. `hold`: after a card, the pause or any panel the stand
+          // counts only after that many s, so the thumb has time to find the stick again
+          rush: { every: 1, step: 0.02, cap: 15, grace: 0.4, cue: 4, hold: 1.5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -2082,6 +2087,7 @@ const OMENS = {
   hunt:  { name: 'Охотничий азарт', icon: 'iOmenHunt', text: 'Элита приходит чаще, а каждая сражённая даёт +6% урона до конца забега, до +36%' },
   thick: { name: 'В гуще', icon: 'iOmenThick', text: 'Чем теснее толпа, тем сильнее удары: +3% урона за каждого врага в круге вокруг тебя, до +36%' },
   rime:  { name: 'Иней', icon: 'iOmenRime', text: 'Каждые 8 секунд от тебя расходится иней: враги рядом замедлены на 3 секунды' },
+  rush:  { name: 'Разбег', icon: 'iOmenRush', text: 'Пока бежишь без остановки, урон растёт: +2% каждую секунду, до +30%. Стоит замереть, и разбег пропадает' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
@@ -7675,6 +7681,12 @@ Object.assign(ICON_MAKERS, {
     for (const [x, y] of [[5, 6], [11, 6], [5, 10], [11, 10], [8, 4], [8, 12]]) { PF.px(p, x, y, '#ff4a3a'); }   // the eyes pressing in
     PF.poly(p, starPts(8, 8, 2.6, 1, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
     PF.px(p, 8, 8, '#ffffff'); },
+  iOmenRush: p => { omenSky(p);   // Разбег: a gold double chevron racing to the right, three streaks of wind trailing behind it, dust kicked up below
+    for (const [x0, x1, y, c] of [[2, 6, 6, '#5c6cae'], [3, 7, 8, '#a8c8ff'], [2, 6, 10, '#5c6cae']]) for (let x = x0; x <= x1; x++) PF.px(p, x, y, x === x1 ? '#e4f0ff' : c);
+    for (const [ox, hi, lo] of [[7, R.gold[3], R.gold[2]], [10, '#fff2b0', R.gold[3]]])
+      for (let k = 0; k <= 3; k++) { PF.px(p, ox + k, 5 + k, hi); PF.px(p, ox + k, 11 - k, lo); }
+    PF.px(p, 13, 8, '#ffffff');
+    for (const [x, y] of [[3, 12], [5, 13], [4, 12]]) PF.px(p, x, y, '#8a7a9e'); },
   iOmenRime: p => { omenSky(p);   // Иней: a six-armed snowflake on the night sky in a pale ring of frost
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 5.6), Math.round(8 + Math.sin(a) * 5.6), i % 2 ? '#9fd4f8' : '#e4f6ff'); }
     for (let i = 0; i < 6; i++) {
@@ -7778,7 +7790,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -7991,6 +8003,7 @@ function recalcStats(s) {
   if (hasOmen(s, 'wrath')) { const W = CONFIG.omen.wrath; st.might += Math.min(W.cap, Math.floor(s.kills / W.per) * W.step); }
   if (hasOmen(s, 'hunt')) { const H = CONFIG.omen.hunt; st.might += Math.min(H.cap, s.trophies) * H.step; }
   if (hasOmen(s, 'thick')) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
+  if (hasOmen(s, 'rush')) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
   if (hasOmen(s, 'poise')) st.might += s.poise * CONFIG.omen.poise.step;   // Без царапины: the steps grown since the last wound   // Охотничий азарт: the elites felled since
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
@@ -13346,6 +13359,19 @@ function omenSystem(s, dt) {
     }
   }
   if (hasOmen(s, 'rime') && !s.over && (s.rimeT += dt) >= (s.rimes ? O.rime.every : O.rime.first)) rimeBurst(s);
+  if (hasOmen(s, 'rush') && !s.over) {   // Разбег: a step for every `every` s run without a stop; a stop past `grace` s loses them all
+    const R = O.rush, h = s.hero;
+    if (s.stillT > R.grace && !(s.t < (s.rushHoldTo || 0))) { s.rushT = 0; if (s.rush) rushDrop(s); }   // (rushHoldTo: main.js, after a panel)
+    else if (s.stillT === 0 && !(h.snareT > 0) && !(h.pullT > 0)) {   // a breath's pause, or held by roots or a hook line: he keeps what he has
+      const n = Math.min(R.cap, Math.floor((s.rushT += dt) / R.every));
+      if (n > s.rush) {
+        s.rush = n; s.rushBest = Math.max(s.rushBest, n); recalcStats(s);
+        if (n >= R.cap) { s.rushFulls++; s.events.push('rushfull'); addFx(s, { type: 'rushfull', x: h.x, y: h.y, dx: h.moving ? h.dirX : h.facing, dy: h.moving ? h.dirY : 0, t: 0, life: 0.6 }); }
+        else s.events.push('rushup');
+      }
+    }
+    s.rushSum += s.rush * dt; s.rushHeld += dt;
+  }
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -13361,6 +13387,12 @@ function omenSystem(s, dt) {
   }
 }
 // a wound: the steps fall away (they scatter off the ring at his feet) and the count starts again from nothing
+// Разбег: the hero stood still too long: the steps are gone (a gust of dust at his feet when it was worth noticing)
+function rushDrop(s) {
+  const h = s.hero, n = s.rush;
+  s.rush = 0; s.rushDrops++; recalcStats(s);
+  if (n >= CONFIG.omen.rush.cue) { addFx(s, { type: 'rushdrop', x: h.x, y: h.y, n, t: 0, life: 0.5 }); s.events.push('rushdrop'); }
+}
 function poiseBreak(s) {
   const n = s.poise, h = s.hero;
   s.poiseT = 0;
@@ -13659,7 +13691,9 @@ function loadRun(json) {
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
-  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.thickT = s.thickT || 0; s.thick = s.thick || 0; s.thickBest = s.thickBest || 0; s.thickFulls = s.thickFulls || 0; s.thickFullAt = s.thickFullAt ?? -1e9; s.thickSum = s.thickSum || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0; s.thickHeld = s.thickHeld || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0;   // Иней s.moonUp = !!s.moonUp; s.moonWarn = s.moonWarn ?? -1; s.moons = s.moons || 0; s.moonXp = s.moonXp || 0;   // Кровавая луна
+  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.thickT = s.thickT || 0; s.thick = s.thick || 0; s.thickBest = s.thickBest || 0; s.thickFulls = s.thickFulls || 0; s.thickFullAt = s.thickFullAt ?? -1e9; s.thickSum = s.thickSum || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0; s.thickHeld = s.thickHeld || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0;   // Иней
+  s.moonUp = !!s.moonUp; s.moonWarn = s.moonWarn ?? -1; s.moons = s.moons || 0; s.moonXp = s.moonXp || 0;   // Кровавая луна (was lost in the comment above until C190)
+  s.rushT = s.rushT || 0; s.rush = s.rush || 0; s.rushBest = s.rushBest || 0; s.rushFulls = s.rushFulls || 0; s.rushDrops = s.rushDrops || 0; s.rushSum = s.rushSum || 0; s.rushHeld = s.rushHeld || 0;   // Разбег
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
@@ -14933,6 +14967,33 @@ function createRenderer(canvas) {
         l.fillStyle = '#f0a828'; l.fillRect(px - 1, py - 1, 3, 1); l.fillRect(px, py - 2, 1, 3);
         l.fillStyle = '#fff6d0'; l.fillRect(px, py - 1, 1, 1);
       } else { l.globalAlpha = 0.7; l.fillStyle = '#14101f'; l.fillRect(px - 1, py - 1, 2, 2); l.fillStyle = '#5a4a3a'; l.fillRect(px - 1, py - 1, 1, 1); }   // a dark slot
+    }
+    l.globalAlpha = 1;
+  }
+  // Разбег: streaks of wind trail behind the running hero, more and longer as the steps add up, pale blue at first and
+  // gold once full; full, a gold bow-wave chevron also rides ahead of his feet. Drawn behind his sprite
+  function rushWind(s, sx, sy, h) {
+    if (!(s.rush > 0) || !(s.omens || []).includes('rush')) return;
+    const cap = CONFIG.omen.rush.cap, k = Math.min(1, s.rush / cap), full = s.rush >= cap;
+    let dx = h.moving ? h.dirX : h.facing, dy = h.moving ? h.dirY : 0;
+    const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    const px = -dy, py = dx, cy = sy + 1, n = 3 + Math.round(k * 5), L = 5 + Math.round(k * 9);
+    const body = full ? '#ffd060' : k > 0.5 ? '#e4f0ff' : '#c4dcff', head = full ? '#fff8d8' : '#ffffff';
+    if (full) { l.globalCompositeOperation = 'lighter'; glow(sx, cy + 6, 14, 'rgba(255,210,110,A)', 0.16 + 0.06 * Math.sin(s.t * 9)); l.globalCompositeOperation = 'source-over'; }
+    for (let i = 0; i < n; i++) {
+      const q = (s.t * 2.6 + i * 0.37) % 1, o = ((i * 0.618) % 1 - 0.5) * 16, d0 = 6 + q * 9;
+      const fade = Math.min(1, (1 - q) * 1.6) * (0.55 + 0.45 * k);
+      for (let j = 0; j < L; j++) {
+        const x = Math.round(sx - dx * (d0 + j) + px * o), y = Math.round(cy - dy * (d0 + j) * 0.8 + py * o * 0.7), a = fade * (1 - j / L * 0.75);
+        l.globalAlpha = a * 0.45; l.fillStyle = '#1a2440'; l.fillRect(x, y + 1, 1, 1);   // a dark edge under it, so it shows on pale ground too
+        l.globalAlpha = a; l.fillStyle = j === 0 ? head : body; l.fillRect(x, y, 1, 1);
+      }
+    }
+    if (full) {   // the bow wave ahead of his feet
+      const ax = sx + dx * 11, ay = cy + 6 + dy * 8, pulse = 0.55 + 0.35 * Math.sin(s.t * 9);
+      l.globalAlpha = pulse; l.fillStyle = '#ffe08a';
+      for (let j = 1; j <= 4; j++) for (const sg of [-1, 1]) l.fillRect(Math.round(ax - dx * j * 1.5 + px * sg * j * 1.6), Math.round(ay - dy * j * 1.2 + py * sg * j * 1.2), 1, 1);
+      l.fillStyle = '#ffffff'; l.fillRect(Math.round(ax), Math.round(ay), 1, 1);
     }
     l.globalAlpha = 1;
   }
@@ -17059,6 +17120,7 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         const fr = h.moving && !sail ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
+        if (!sail) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
@@ -18473,6 +18535,26 @@ function createRenderer(canvas) {
         for (let i = 0; i < 8; i++) {
           const a = i / 8 * Math.PI * 2, d = R * (0.7 + 0.2 * (i % 2));
           l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'rushfull') {   // Разбег at full: three gold chevrons burst ahead of the hero and a ring of wind runs out
+        const k = f.t / f.life, dl = Math.hypot(f.dx, f.dy) || 1, dx = f.dx / dl, dy = f.dy / dl, px = -dy, py = dx;
+        const cx = X(s.hero.x), cy = Y(s.hero.y) + 4;
+        for (let c = 0; c < 3; c++) {
+          const d = 8 + (k * 26) + c * 6, a = (1 - k) * (1 - c * 0.25);
+          if (a <= 0) continue;
+          l.globalAlpha = a; l.fillStyle = c ? '#ffd870' : '#fff6d0';
+          for (let j = 0; j <= 4; j++) for (const sg of [-1, 1]) l.fillRect(Math.round(cx + dx * (d - j * 1.4) + px * sg * j * 1.5), Math.round(cy + dy * (d - j * 1.4) * 0.8 + py * sg * j * 1.1), 1, 1);
+        }
+        l.globalAlpha = 0.6 * (1 - k); l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 2, 6 + k * 20, (6 + k * 20) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'rushdrop') {   // Разбег lost: the wind dies at his feet in a scuff of dust, the streaks falling apart
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 9, m = Math.min(8, 3 + f.n / 3);
+        for (let i = 0; i < m; i++) {
+          const a = Math.PI * (0.05 + 0.9 * i / Math.max(1, m - 1)), d = 4 + k * 10;
+          l.globalAlpha = 0.75 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d * (i % 2 ? 1 : -1), cy - Math.sin(a) * d * 0.3 - k * 4, 2 + k * 3, 1.5 + k * 2, '#b8aca0');
+          l.globalAlpha = 0.8 * (1 - k); l.fillStyle = '#a8c4f0'; l.fillRect(Math.round(cx + (i - m / 2) * 3), Math.round(cy - 10 + k * 8 + (i % 3)), 2, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'foxdodge') {   // Лисий хвост: the blow meets only a fading pale copy where the hero stood, and a
@@ -20474,6 +20556,9 @@ function createAudio() {
     poisefull: [400, () => { poiseN = 0; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.005, 0.4, 'sine', 0.01, i * 0.06)); tone(523, 526, 0.6, 'triangle', 0.008, 0.05); }],
     // В гуще: packed in all round: a war drum's two heavy beats under a rising growl of brass
     rime:    [1500, () => { [2637, 2093, 2349, 1760, 1976].forEach((f, i) => tone(f, f * 0.98, 0.22, 'triangle', 0.012, i * 0.045)); scrape(0.4, 0.008); tone(330, 220, 0.35, 'sine', 0.012, 0.02); }],   // Иней: frost cracks out, a scatter of glassy notes over a hiss
+    // Разбег: full stride: a rising rush of wind and two bright notes; lost: the wind sags away under a dull scuff
+    rushfull: [1500, () => { puff(0.35, 0.03); tone(330, 990, 0.32, 'sine', 0.008); tone(1319, 1324, 0.2, 'triangle', 0.009, 0.18); tone(1760, 1766, 0.3, 'triangle', 0.008, 0.26); }],
+    rushdrop: [600, () => { puff(0.2, 0.025); tone(660, 220, 0.28, 'sine', 0.007); tone(110, 80, 0.12, 'triangle', 0.012, 0.02); }],
     thickfull: [1500, () => { tone(70, 45, 0.22, 'sine', 0.05); tone(70, 45, 0.22, 'sine', 0.045, 0.2); tone(147, 220, 0.5, 'sawtooth', 0.01, 0.05); tone(294, 440, 0.45, 'square', 0.004, 0.1); }],
     poisebreak: [300, () => { poiseN = 0; tone(2400, 1200, 0.08, 'square', 0.008); [3100, 2500, 2800, 1900, 2300].forEach((f, i) => tone(f, f * 0.9, 0.07, 'sine', 0.007, 0.04 + i * 0.045)); tone(220, 110, 0.18, 'triangle', 0.012); }],
     // Серия: a mark reached, a bright square-wave arpeggio, a step higher with each mark of the same streak; the streak
@@ -22483,7 +22568,7 @@ function damageList() {
   }).join('');
   const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
     Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('') +   // Сверх предела
-    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : id === 'poise' && game.poise ? `<b>×${game.poise}</b>` : id === 'thick' && game.thick ? `<b>×${game.thick}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies, Без царапины its sparks, В гуще the foes round him)
+    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : id === 'poise' && game.poise ? `<b>×${game.poise}</b>` : id === 'thick' && game.thick ? `<b>×${game.thick}</b>` : id === 'rush' && game.rush ? `<b>×${game.rush}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies, Без царапины its sparks, В гуще the foes round him, Разбег its seconds)
   return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
     <ul class="dmg">${rows}</ul>
     ${pas ? `<div class="pas">${pas}</div>` : ''}`;
@@ -22820,6 +22905,7 @@ function heroStats() {
     ...((g.omens || []).includes('hunt') ? [['iOmenHunt', 'Трофеи', `${Math.min(g.trophies || 0, CONFIG.omen.hunt.cap)} из ${CONFIG.omen.hunt.cap}`, g.trophies || 0]] : []),
     ...((g.omens || []).includes('poise') ? [['iOmenPoise', 'Без царапины', `+${Math.round((g.poise || 0) * CONFIG.omen.poise.step * 100)}%`, g.poise || 0]] : []),
     ...((g.omens || []).includes('thick') ? [['iOmenThick', 'В гуще', `+${Math.round((g.thick || 0) * CONFIG.omen.thick.step * 100)}%`, g.thick || 0]] : []),
+    ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
     ...(st.sage ? [['iChalice', 'Кристалл ×2', Math.round(st.sage * 100) + '%', st.sage]] : []),
@@ -23505,6 +23591,7 @@ function frame(now) {
     stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
     demo.events.length = 0;
   }
+  if (game && mode !== 'play' && mode !== 'menu' && (game.omens || []).includes('rush')) game.rushHoldTo = game.t + CONFIG.omen.rush.hold;   // Разбег: a card or the pause is no stop
   if ((mode === 'play') !== tip.shown) { tip.shown = mode === 'play'; $('tip').style.visibility = tip.shown ? '' : 'hidden'; }
   const shown = mode === 'menu' ? demo : game, pb = PERF && performance.now();
   renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won && !game.endless ? 0.4 : 1) : dim);
