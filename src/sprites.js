@@ -4837,6 +4837,30 @@ function mkFlies(f) {
   }
   return PF.outline(p);
 }
+// Ржавый ключ: an old iron key gone rusty: a round bow with a hole at the top left, the shank slanting down to the right,
+// two teeth on its bit, a twist of faded red cord through the bow
+const KEY_IRON = ['#2a1810', '#5a3222', '#8e5a36', '#c08850', '#e8c08a'];
+function mkKey() {
+  const p = PF.create(13, 14);
+  PF.fill(p, 0, 0, 8, 8, (x, y) => { const d = Math.hypot(x - 4, y - 4); return d <= 3.6 && d >= 1.4 ? [(x - 4) / 3.6, (y - 4) / 3.6, 0.6] : null; }, KEY_IRON.slice(1), { bias: 0.5 });   // the bow
+  for (let i = 0; i <= 6; i++) { PF.px(p, 6 + i, 6 + i, i % 3 === 1 ? KEY_IRON[4] : KEY_IRON[3]); PF.px(p, 7 + i, 6 + i, KEY_IRON[2]); PF.px(p, 6 + i, 7 + i, KEY_IRON[1]); }   // the shank
+  for (const [i, L] of [[3, 2], [5, 3]]) for (let k = 1; k <= L; k++) { PF.px(p, 6 + i - k, 6 + i + k, KEY_IRON[k === L ? 1 : 2]); PF.px(p, 7 + i - k, 6 + i + k, KEY_IRON[1]); }   // the bit's two teeth
+  PF.px(p, 2, 2, KEY_IRON[4]); PF.px(p, 3, 1, KEY_IRON[3]);   // a glint on the bow
+  for (const [x, y] of [[5, 6], [3, 7], [10, 9]]) PF.px(p, x, y, '#3e6a5a');   // verdigris spots
+  PF.px(p, 1, 6, R.red[2]); PF.px(p, 0, 7, R.red[1]); PF.px(p, 1, 8, R.red[2]);   // the cord
+  return PF.outline(p);
+}
+// Тайник: a fresh mound of dark earth, the iron-banded corner of a buried chest poking out of it, a few clods round it
+const CACHE_SOIL = ['#1e130c', '#3a2616', '#5a3c22', '#7c5634'];
+function mkCache() {
+  const p = PF.create(17, 11);
+  PF.ellipse(p, 8.5, 7.4, 8, 3.4, CACHE_SOIL, { bias: 0.35 });
+  PF.poly(p, [[4, 6.6], [6.2, 2.6], [13, 3.4], [12.6, 6.6]], R.wood.slice(0, 4), { bias: 0.5 });   // the lid's corner
+  PF.line(p, 7.4, 2.8, 6.8, 6.4, R.steel[1]); PF.line(p, 11, 3.2, 10.8, 6.4, R.steel[1]); PF.line(p, 6.2, 2.6, 13, 3.4, R.steel[2]);   // iron bands
+  PF.px(p, 9, 4.6, R.gold[2]); PF.px(p, 9, 5.4, R.gold[1]);   // its lock
+  for (const [x, y] of [[1.5, 8.5], [15, 9], [3, 4.8], [14.6, 5.8]]) PF.px(p, x, y, CACHE_SOIL[2]);   // clods
+  return PF.outline(p);
+}
 // Рябиновый оберег: a sprig of rowan tied with a red thread loop: two leaves of little leaflets and a bunch of five glossy berries
 function mkWard() {
   const p = PF.create(15, 15);
@@ -5051,6 +5075,8 @@ const SPRITES = {
   geyserVent: { n: 1, make: mkGeyserVent },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
+  key:      { n: 1, make: () => mkKey() },
+  cache:    { n: 1, make: () => mkCache() },
   mirage:   { n: 2, make: mkMirage },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
   flailBallW: { n: 4, make: f => mkFlailBall(f, true) },

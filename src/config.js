@@ -144,7 +144,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 12], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['drum', 8], ['flies', 6]],
+           drops: [['coin', 12], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 11], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['key', 5], ['drum', 8], ['flies', 6]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -158,6 +158,10 @@ const CONFIG = {
            // (the ones a rune would draw) go for it instead of him, `pull` of their step; it beckons in a wave every `wave` s.
            // When its time is out (or he is a screen away) it bursts: foes within `burst` wade, slowed, `slow` s
            mirage: { t: 7, r: 120, pull: 1, wave: 1.2, burst: 45, slow: 2.5, warn: 1.5 },
+           // Ржавый ключ: somewhere `dist` away (a random way) a buried cache shows, a gold arrow pointing to it; reach it within
+           // `t` s (within `r` + the hero's own) and it bursts open: a chest at that spot and `coins` coins round it. In time it
+           // sinks back (nothing lost). A fresh key while one waits only winds its time back to full
+           key: { dist: [180, 260], t: 30, r: 10, coins: [4, 7], coin: [2, 4] },
            mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the

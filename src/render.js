@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff', key: '#d0844a' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -2165,6 +2165,33 @@ function createRenderer(canvas) {
           l.strokeStyle = `rgba(201,166,255,${(0.5 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
           l.beginPath(); l.ellipse(cx, cy - 1 - k * 4, 20 + k * 6, 9 + k * 2.5, 0, 0, Math.PI * 2); l.stroke();
         }
+      }
+    }
+
+    const ca = s.cache;   // Ржавый ключ: the buried cache: a gold X scratched on the ground, the mound over it, a ring of the
+    if (ca) {               // time it waits yet draining round it (faster blinks in its last seconds), glints rising off the lid
+      const cx = X(ca.x), cy = Y(ca.y), K = CONFIG.props.key, k = Math.max(0, ca.t / K.t), late = ca.t < 8;
+      if (cx > -40 && cy > -40 && cx < W + 40 && cy < H + 40) {
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 24, 'rgba(255,213,74,A)', 0.14 + Math.sin(s.t * (late ? 9 : 3)) * 0.06);
+        l.globalCompositeOperation = 'source-over';
+        for (const [c, o] of [['rgba(30,16,8,0.55)', 1], ['#ffd54a', 0]]) {   // the X, on a dark line so it shows on sand and snow
+          l.fillStyle = c;
+          for (let i = -9; i <= 9; i++) { if (Math.abs(i) < 2) continue; l.fillRect(Math.round(cx + i * 1.5), Math.round(cy + i * 0.55) + o, 2, 1); l.fillRect(Math.round(cx + i * 1.5), Math.round(cy - i * 0.55) + o, 2, 1); }
+        }
+        spr('cache', 0, cx, cy - 3);
+        if (!late || Math.floor(s.t * 6) % 2) {
+          l.strokeStyle = 'rgba(18,10,28,0.5)'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, 15, 7, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = late ? '#ff9a4a' : '#ffd54a'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy, 15, 7, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); l.stroke();
+        }
+        for (let i = 0; i < 3; i++) {   // glints rising off the lid
+          const q = (s.t * 0.9 + i / 3) % 1;
+          l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#fff2b0' : '#ffd54a';
+          l.fillRect(Math.round(cx - 3 + i * 3 + Math.sin(q * 6 + i) * 1.5), Math.round(cy - 7 - q * 12), 1, 1);
+        }
+        l.globalAlpha = 1;
       }
     }
 
@@ -4543,6 +4570,23 @@ function createRenderer(canvas) {
           l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'cacheopen') {   // Ржавый ключ: the lid bursts off the cache: a gold flash, clods and coins flung up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, 30, 'rgba(255,220,110,A)', 0.5 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 12; i++) {
+          const a = -Math.PI * (0.1 + 0.8 * hash(i, 7)), v = 22 + hash(i, 3) * 26, tt = k * 0.8;
+          const x = cx + Math.cos(a) * v * tt * (i % 2 ? 1 : -1), y = cy - 4 + Math.sin(a) * v * tt + 60 * tt * tt;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 === 0 ? '#ffd54a' : i % 3 === 1 ? '#5a3c22' : '#7c5634';
+          l.fillRect(Math.round(x), Math.round(y), i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+        }
+        l.globalAlpha = 0.8 * (1 - k); l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, 8 + k * 22, (8 + k * 22) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'cachelost') {   // Ржавый ключ: missed: the mound slumps back into the ground in a puff of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        if (k < 0.5) spr('cache', 0, cx, cy - 3 + Math.round(k * 8), false, false, 1 - k * 2);
+        for (let i = 0; i < 6; i++) { l.globalAlpha = 0.6 * (1 - k); pxEllipse(l, cx + (i - 2.5) * 4, cy - k * 5 + (i % 2), 2 + k * 3, 1.5 + k * 2, '#8a7a66'); }
+        l.globalAlpha = 1;
       } else if (f.type === 'rushfull') {   // Разбег at full: three gold chevrons burst ahead of the hero and a ring of wind runs out
         const k = f.t / f.life, dl = Math.hypot(f.dx, f.dy) || 1, dx = f.dx / dl, dy = f.dy / dl, px = -dy, py = dx;
         const cx = X(s.hero.x), cy = Y(s.hero.y) + 4;
@@ -5588,6 +5632,7 @@ function createRenderer(canvas) {
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
+    if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);   // Ржавый ключ: where the cache waits
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);

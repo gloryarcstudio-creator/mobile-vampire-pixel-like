@@ -159,7 +159,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.geyser{--ev:#cfe8f2}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.geyser{--ev:#cfe8f2}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -873,7 +873,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 12], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 16], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['drum', 8], ['flies', 6]],
+           drops: [['coin', 12], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 11], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['key', 5], ['drum', 8], ['flies', 6]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -887,6 +887,10 @@ const CONFIG = {
            // (the ones a rune would draw) go for it instead of him, `pull` of their step; it beckons in a wave every `wave` s.
            // When its time is out (or he is a screen away) it bursts: foes within `burst` wade, slowed, `slow` s
            mirage: { t: 7, r: 120, pull: 1, wave: 1.2, burst: 45, slow: 2.5, warn: 1.5 },
+           // Ржавый ключ: somewhere `dist` away (a random way) a buried cache shows, a gold arrow pointing to it; reach it within
+           // `t` s (within `r` + the hero's own) and it bursts open: a chest at that spot and `coins` coins round it. In time it
+           // sinks back (nothing lost). A fresh key while one waits only winds its time back to full
+           key: { dist: [180, 260], t: 30, r: 10, coins: [4, 7], coin: [2, 4] },
            mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
@@ -7300,6 +7304,30 @@ function mkFlies(f) {
   }
   return PF.outline(p);
 }
+// Ржавый ключ: an old iron key gone rusty: a round bow with a hole at the top left, the shank slanting down to the right,
+// two teeth on its bit, a twist of faded red cord through the bow
+const KEY_IRON = ['#2a1810', '#5a3222', '#8e5a36', '#c08850', '#e8c08a'];
+function mkKey() {
+  const p = PF.create(13, 14);
+  PF.fill(p, 0, 0, 8, 8, (x, y) => { const d = Math.hypot(x - 4, y - 4); return d <= 3.6 && d >= 1.4 ? [(x - 4) / 3.6, (y - 4) / 3.6, 0.6] : null; }, KEY_IRON.slice(1), { bias: 0.5 });   // the bow
+  for (let i = 0; i <= 6; i++) { PF.px(p, 6 + i, 6 + i, i % 3 === 1 ? KEY_IRON[4] : KEY_IRON[3]); PF.px(p, 7 + i, 6 + i, KEY_IRON[2]); PF.px(p, 6 + i, 7 + i, KEY_IRON[1]); }   // the shank
+  for (const [i, L] of [[3, 2], [5, 3]]) for (let k = 1; k <= L; k++) { PF.px(p, 6 + i - k, 6 + i + k, KEY_IRON[k === L ? 1 : 2]); PF.px(p, 7 + i - k, 6 + i + k, KEY_IRON[1]); }   // the bit's two teeth
+  PF.px(p, 2, 2, KEY_IRON[4]); PF.px(p, 3, 1, KEY_IRON[3]);   // a glint on the bow
+  for (const [x, y] of [[5, 6], [3, 7], [10, 9]]) PF.px(p, x, y, '#3e6a5a');   // verdigris spots
+  PF.px(p, 1, 6, R.red[2]); PF.px(p, 0, 7, R.red[1]); PF.px(p, 1, 8, R.red[2]);   // the cord
+  return PF.outline(p);
+}
+// Тайник: a fresh mound of dark earth, the iron-banded corner of a buried chest poking out of it, a few clods round it
+const CACHE_SOIL = ['#1e130c', '#3a2616', '#5a3c22', '#7c5634'];
+function mkCache() {
+  const p = PF.create(17, 11);
+  PF.ellipse(p, 8.5, 7.4, 8, 3.4, CACHE_SOIL, { bias: 0.35 });
+  PF.poly(p, [[4, 6.6], [6.2, 2.6], [13, 3.4], [12.6, 6.6]], R.wood.slice(0, 4), { bias: 0.5 });   // the lid's corner
+  PF.line(p, 7.4, 2.8, 6.8, 6.4, R.steel[1]); PF.line(p, 11, 3.2, 10.8, 6.4, R.steel[1]); PF.line(p, 6.2, 2.6, 13, 3.4, R.steel[2]);   // iron bands
+  PF.px(p, 9, 4.6, R.gold[2]); PF.px(p, 9, 5.4, R.gold[1]);   // its lock
+  for (const [x, y] of [[1.5, 8.5], [15, 9], [3, 4.8], [14.6, 5.8]]) PF.px(p, x, y, CACHE_SOIL[2]);   // clods
+  return PF.outline(p);
+}
 // Рябиновый оберег: a sprig of rowan tied with a red thread loop: two leaves of little leaflets and a bunch of five glossy berries
 function mkWard() {
   const p = PF.create(15, 15);
@@ -7514,6 +7542,8 @@ const SPRITES = {
   geyserVent: { n: 1, make: mkGeyserVent },
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
+  key:      { n: 1, make: () => mkKey() },
+  cache:    { n: 1, make: () => mkCache() },
   mirage:   { n: 2, make: mkMirage },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
   flailBallW: { n: 4, make: f => mkFlailBall(f, true) },
@@ -7794,7 +7824,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
-    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, closeX: 0, closeY: 0, closeR: 0, closeStep: null, closeOut: false, closeOutT: 0, closeOutRun: 0, closeBurnAt: -1e9, closeBurns: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, closeX: 0, closeY: 0, closeR: 0, closeStep: null, closeOut: false, closeOutT: 0, closeOutRun: 0, closeBurnAt: -1e9, closeBurns: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, cache: null, keys: 0, cachesOpened: 0, cachesLost: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
@@ -8168,6 +8198,7 @@ function stepGame(s, dt, input) {
   if (st.mark > 0 || s.markId != null) markSystem(s);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
   if (s.fliesT > 0) fliesSystem(s, dt);
+  if (s.cache) cacheSystem(s, dt);
   captiveSystem(s, dt);
   projectileSystem(s, dt);
   burnSystem(s, dt);
@@ -12802,6 +12833,20 @@ function pickupSystem(s, dt) {
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 40, c: '#e0a8ff', t: 0, life: 0.5 });
         s.events.push('mirage');
       }
+      if (p.kind === 'key') {   // Ржавый ключ: a cache shows some way off; a fresh key while one waits only winds its time back
+        const K = CONFIG.props.key;
+        if (s.cache) s.cache.t = K.t;
+        else {
+          for (let k = 0; k < 6; k++) {   // never in a mire pool (no rng spent past the first try on dry maps)
+            const a = s.rng() * Math.PI * 2, d = K.dist[0] + s.rng() * (K.dist[1] - K.dist[0]), x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d;
+            if (k < 5 && (bogAt(s, x, y) || bogAt(s, x + K.r, y) || bogAt(s, x - K.r, y))) continue;
+            s.cache = { x, y, t: K.t, at: s.t }; break;
+          }
+        }
+        s.keys++;
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 46, c: '#ffd54a', t: 0, life: 0.5 });
+        s.events.push('key');
+      }
       if (p.kind === 'flies') {   // Банка светлячков: a fresh jar starts the count again
         s.fliesT = CONFIG.props.flies.t; s.fliesCd = new Array(CONFIG.props.flies.n).fill(0);
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 50, c: '#dcff8a', t: 0, life: 0.5 });
@@ -12814,6 +12859,28 @@ function pickupSystem(s, dt) {
         s.events.push('magnet');
       }
     }
+  }
+}
+
+// ---------- Ржавый ключ: the buried cache ----------
+// The hero reaching it (feet within `r` + his own radius) breaks it open: a chest at the spot, coins round it. Its time
+// out, it sinks back into the ground
+function cacheSystem(s, dt) {
+  const c = s.cache, h = s.hero, K = CONFIG.props.key;
+  if (Math.hypot(h.x - c.x, h.y + CONFIG.bog.foot - c.y) < K.r + h.r) {
+    s.pickups.push({ kind: 'chest', x: c.x, y: c.y - CONFIG.bog.foot - 2 });
+    const n = K.coins[0] + Math.floor(s.rng() * (K.coins[1] - K.coins[0] + 1));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + 0.4, v = K.coin[0] + Math.floor(s.rng() * (K.coin[1] - K.coin[0] + 1));
+      s.pickups.push({ kind: 'coin', x: c.x + Math.cos(a) * 12, y: c.y - CONFIG.bog.foot + Math.sin(a) * 8, v });
+    }
+    s.cachesOpened++; s.cache = null;
+    addFx(s, { type: 'cacheopen', x: c.x, y: c.y, t: 0, life: 0.8 });
+    s.events.push('cacheopen');
+  } else if ((c.t -= dt) <= 0) {
+    s.cachesLost++; s.cache = null;
+    addFx(s, { type: 'cachelost', x: c.x, y: c.y, t: 0, life: 0.7 });
+    s.events.push('cachelost');
   }
 }
 
@@ -13701,7 +13768,7 @@ function loadRun(json) {
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
-  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.closeX = s.closeX || 0; s.closeY = s.closeY || 0; s.closeR = s.closeR || 0; s.closeStep = s.closeStep ?? null; s.closeOut = !!s.closeOut; s.closeOutT = s.closeOutT || 0; s.closeOutRun = s.closeOutRun || 0; s.closeBurnAt = s.closeBurnAt ?? -1e9; s.closeBurns = s.closeBurns || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.closeX = s.closeX || 0; s.closeY = s.closeY || 0; s.closeR = s.closeR || 0; s.closeStep = s.closeStep ?? null; s.closeOut = !!s.closeOut; s.closeOutT = s.closeOutT || 0; s.closeOutRun = s.closeOutRun || 0; s.closeBurnAt = s.closeBurnAt ?? -1e9; s.closeBurns = s.closeBurns || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.cache = s.cache || null; s.keys = s.keys || 0; s.cachesOpened = s.cachesOpened || 0; s.cachesLost = s.cachesLost || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
@@ -14008,7 +14075,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff', key: '#d0844a' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -16159,6 +16226,33 @@ function createRenderer(canvas) {
           l.strokeStyle = `rgba(201,166,255,${(0.5 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
           l.beginPath(); l.ellipse(cx, cy - 1 - k * 4, 20 + k * 6, 9 + k * 2.5, 0, 0, Math.PI * 2); l.stroke();
         }
+      }
+    }
+
+    const ca = s.cache;   // Ржавый ключ: the buried cache: a gold X scratched on the ground, the mound over it, a ring of the
+    if (ca) {               // time it waits yet draining round it (faster blinks in its last seconds), glints rising off the lid
+      const cx = X(ca.x), cy = Y(ca.y), K = CONFIG.props.key, k = Math.max(0, ca.t / K.t), late = ca.t < 8;
+      if (cx > -40 && cy > -40 && cx < W + 40 && cy < H + 40) {
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 24, 'rgba(255,213,74,A)', 0.14 + Math.sin(s.t * (late ? 9 : 3)) * 0.06);
+        l.globalCompositeOperation = 'source-over';
+        for (const [c, o] of [['rgba(30,16,8,0.55)', 1], ['#ffd54a', 0]]) {   // the X, on a dark line so it shows on sand and snow
+          l.fillStyle = c;
+          for (let i = -9; i <= 9; i++) { if (Math.abs(i) < 2) continue; l.fillRect(Math.round(cx + i * 1.5), Math.round(cy + i * 0.55) + o, 2, 1); l.fillRect(Math.round(cx + i * 1.5), Math.round(cy - i * 0.55) + o, 2, 1); }
+        }
+        spr('cache', 0, cx, cy - 3);
+        if (!late || Math.floor(s.t * 6) % 2) {
+          l.strokeStyle = 'rgba(18,10,28,0.5)'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, 15, 7, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = late ? '#ff9a4a' : '#ffd54a'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy, 15, 7, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); l.stroke();
+        }
+        for (let i = 0; i < 3; i++) {   // glints rising off the lid
+          const q = (s.t * 0.9 + i / 3) % 1;
+          l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#fff2b0' : '#ffd54a';
+          l.fillRect(Math.round(cx - 3 + i * 3 + Math.sin(q * 6 + i) * 1.5), Math.round(cy - 7 - q * 12), 1, 1);
+        }
+        l.globalAlpha = 1;
       }
     }
 
@@ -18537,6 +18631,23 @@ function createRenderer(canvas) {
           l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'cacheopen') {   // Ржавый ключ: the lid bursts off the cache: a gold flash, clods and coins flung up
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, 30, 'rgba(255,220,110,A)', 0.5 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 12; i++) {
+          const a = -Math.PI * (0.1 + 0.8 * hash(i, 7)), v = 22 + hash(i, 3) * 26, tt = k * 0.8;
+          const x = cx + Math.cos(a) * v * tt * (i % 2 ? 1 : -1), y = cy - 4 + Math.sin(a) * v * tt + 60 * tt * tt;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 === 0 ? '#ffd54a' : i % 3 === 1 ? '#5a3c22' : '#7c5634';
+          l.fillRect(Math.round(x), Math.round(y), i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+        }
+        l.globalAlpha = 0.8 * (1 - k); l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, 8 + k * 22, (8 + k * 22) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'cachelost') {   // Ржавый ключ: missed: the mound slumps back into the ground in a puff of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        if (k < 0.5) spr('cache', 0, cx, cy - 3 + Math.round(k * 8), false, false, 1 - k * 2);
+        for (let i = 0; i < 6; i++) { l.globalAlpha = 0.6 * (1 - k); pxEllipse(l, cx + (i - 2.5) * 4, cy - k * 5 + (i % 2), 2 + k * 3, 1.5 + k * 2, '#8a7a66'); }
+        l.globalAlpha = 1;
       } else if (f.type === 'rushfull') {   // Разбег at full: three gold chevrons burst ahead of the hero and a ring of wind runs out
         const k = f.t / f.life, dl = Math.hypot(f.dx, f.dy) || 1, dx = f.dx / dl, dy = f.dy / dl, px = -dy, py = dx;
         const cx = X(s.hero.x), cy = Y(s.hero.y) + 4;
@@ -19582,6 +19693,7 @@ function createRenderer(canvas) {
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
+    if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);   // Ржавый ключ: where the cache waits
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
@@ -20475,6 +20587,10 @@ function createAudio() {
     flies:   [400, () => { tone(900, 500, 0.05, 'square', 0.012); [1320, 1568, 1760, 2093, 2349].forEach((f, i) => tone(f, f, 0.16, 'sine', 0.016, 0.05 + i * 0.06)); }],
     // Рябиновый оберег: a wooden knock and three bright berry notes as it is tied on; a berry pops off a turned blow (a crisp
     // snap and a small bell), the last one lower; the rest fade if its time runs out
+    // Ржавый ключ: an iron jingle; the cache bursting open (a dull thud of earth, a lid's creak, a spill of coins); a missed one sinking
+    key:      [400, () => { [2637, 3136, 2349].forEach((f, i) => tone(f, f * 0.99, 0.07, 'square', 0.006, i * 0.05)); tone(1175, 1170, 0.3, 'triangle', 0.012, 0.12); }],
+    cacheopen: [600, () => { tone(90, 50, 0.2, 'sine', 0.05); tone(320, 180, 0.18, 'sawtooth', 0.008, 0.05); [1568, 1976, 2349, 2093, 2637].forEach((f, i) => tone(f, f, 0.12, 'triangle', 0.012, 0.18 + i * 0.05)); }],
+    cachelost: [600, () => { puff(0.4, 0.03); tone(260, 110, 0.4, 'sine', 0.012); }],
     ward:     [400, () => { tone(220, 160, 0.08, 'triangle', 0.05); [988, 1319, 1568].forEach((f, i) => tone(f, f, 0.18, 'sine', 0.02, 0.06 + i * 0.07)); }],
     wardblock:[120, () => { tone(1800, 600, 0.05, 'square', 0.02); tone(2637, 2637, 0.22, 'sine', 0.018, 0.02); }],
     wardgone: [200, () => { tone(1600, 500, 0.06, 'square', 0.022); tone(1760, 880, 0.35, 'sine', 0.018, 0.03); }],
@@ -23170,6 +23286,7 @@ function updateHud() {
     : g.mill ? ['mill', 'Жернов', g.t - g.mill.t + CONFIG.mill.life, CONFIG.mill.life]   // Жернов: how long before it cracks
     : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
+    : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
     : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
@@ -23272,7 +23389,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { cacheopen: 2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -23290,6 +23407,9 @@ const BANNERS = {
   drum: ['Боевой барабан: оружие в полтора раза быстрее', 'good'],
   flies: ['Банка светлячков: жалят врагов вокруг', 'good'],
   ward: ['Рябиновый оберег: отведёт три удара', 'good'],
+  key: ['Ржавый ключ: где-то рядом тайник, беги по золотой стрелке', 'good'],
+  cacheopen: ['Тайник открыт: сундук и монеты', 'good'],
+  cachelost: ['Тайник ушёл в землю', ''],
   mirage: ['Морок: враги идут к двойнику', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],

@@ -32,7 +32,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
-    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, closeX: 0, closeY: 0, closeR: 0, closeStep: null, closeOut: false, closeOutT: 0, closeOutRun: 0, closeBurnAt: -1e9, closeBurns: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, closeX: 0, closeY: 0, closeR: 0, closeStep: null, closeOut: false, closeOutT: 0, closeOutRun: 0, closeBurnAt: -1e9, closeBurns: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, cache: null, keys: 0, cachesOpened: 0, cachesLost: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
@@ -406,6 +406,7 @@ function stepGame(s, dt, input) {
   if (st.mark > 0 || s.markId != null) markSystem(s);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
   if (s.fliesT > 0) fliesSystem(s, dt);
+  if (s.cache) cacheSystem(s, dt);
   captiveSystem(s, dt);
   projectileSystem(s, dt);
   burnSystem(s, dt);
@@ -5040,6 +5041,20 @@ function pickupSystem(s, dt) {
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 40, c: '#e0a8ff', t: 0, life: 0.5 });
         s.events.push('mirage');
       }
+      if (p.kind === 'key') {   // Ржавый ключ: a cache shows some way off; a fresh key while one waits only winds its time back
+        const K = CONFIG.props.key;
+        if (s.cache) s.cache.t = K.t;
+        else {
+          for (let k = 0; k < 6; k++) {   // never in a mire pool (no rng spent past the first try on dry maps)
+            const a = s.rng() * Math.PI * 2, d = K.dist[0] + s.rng() * (K.dist[1] - K.dist[0]), x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d;
+            if (k < 5 && (bogAt(s, x, y) || bogAt(s, x + K.r, y) || bogAt(s, x - K.r, y))) continue;
+            s.cache = { x, y, t: K.t, at: s.t }; break;
+          }
+        }
+        s.keys++;
+        addFx(s, { type: 'ring', x: h.x, y: h.y, r: 46, c: '#ffd54a', t: 0, life: 0.5 });
+        s.events.push('key');
+      }
       if (p.kind === 'flies') {   // Банка светлячков: a fresh jar starts the count again
         s.fliesT = CONFIG.props.flies.t; s.fliesCd = new Array(CONFIG.props.flies.n).fill(0);
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 50, c: '#dcff8a', t: 0, life: 0.5 });
@@ -5052,6 +5067,28 @@ function pickupSystem(s, dt) {
         s.events.push('magnet');
       }
     }
+  }
+}
+
+// ---------- Ржавый ключ: the buried cache ----------
+// The hero reaching it (feet within `r` + his own radius) breaks it open: a chest at the spot, coins round it. Its time
+// out, it sinks back into the ground
+function cacheSystem(s, dt) {
+  const c = s.cache, h = s.hero, K = CONFIG.props.key;
+  if (Math.hypot(h.x - c.x, h.y + CONFIG.bog.foot - c.y) < K.r + h.r) {
+    s.pickups.push({ kind: 'chest', x: c.x, y: c.y - CONFIG.bog.foot - 2 });
+    const n = K.coins[0] + Math.floor(s.rng() * (K.coins[1] - K.coins[0] + 1));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + 0.4, v = K.coin[0] + Math.floor(s.rng() * (K.coin[1] - K.coin[0] + 1));
+      s.pickups.push({ kind: 'coin', x: c.x + Math.cos(a) * 12, y: c.y - CONFIG.bog.foot + Math.sin(a) * 8, v });
+    }
+    s.cachesOpened++; s.cache = null;
+    addFx(s, { type: 'cacheopen', x: c.x, y: c.y, t: 0, life: 0.8 });
+    s.events.push('cacheopen');
+  } else if ((c.t -= dt) <= 0) {
+    s.cachesLost++; s.cache = null;
+    addFx(s, { type: 'cachelost', x: c.x, y: c.y, t: 0, life: 0.7 });
+    s.events.push('cachelost');
   }
 }
 
@@ -5939,7 +5976,7 @@ function loadRun(json) {
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
-  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.closeX = s.closeX || 0; s.closeY = s.closeY || 0; s.closeR = s.closeR || 0; s.closeStep = s.closeStep ?? null; s.closeOut = !!s.closeOut; s.closeOutT = s.closeOutT || 0; s.closeOutRun = s.closeOutRun || 0; s.closeBurnAt = s.closeBurnAt ?? -1e9; s.closeBurns = s.closeBurns || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.closeX = s.closeX || 0; s.closeY = s.closeY || 0; s.closeR = s.closeR || 0; s.closeStep = s.closeStep ?? null; s.closeOut = !!s.closeOut; s.closeOutT = s.closeOutT || 0; s.closeOutRun = s.closeOutRun || 0; s.closeBurnAt = s.closeBurnAt ?? -1e9; s.closeBurns = s.closeBurns || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.cache = s.cache || null; s.keys = s.keys || 0; s.cachesOpened = s.cachesOpened || 0; s.cachesLost = s.cachesLost || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;

@@ -667,6 +667,10 @@ function createAudio() {
     flies:   [400, () => { tone(900, 500, 0.05, 'square', 0.012); [1320, 1568, 1760, 2093, 2349].forEach((f, i) => tone(f, f, 0.16, 'sine', 0.016, 0.05 + i * 0.06)); }],
     // Рябиновый оберег: a wooden knock and three bright berry notes as it is tied on; a berry pops off a turned blow (a crisp
     // snap and a small bell), the last one lower; the rest fade if its time runs out
+    // Ржавый ключ: an iron jingle; the cache bursting open (a dull thud of earth, a lid's creak, a spill of coins); a missed one sinking
+    key:      [400, () => { [2637, 3136, 2349].forEach((f, i) => tone(f, f * 0.99, 0.07, 'square', 0.006, i * 0.05)); tone(1175, 1170, 0.3, 'triangle', 0.012, 0.12); }],
+    cacheopen: [600, () => { tone(90, 50, 0.2, 'sine', 0.05); tone(320, 180, 0.18, 'sawtooth', 0.008, 0.05); [1568, 1976, 2349, 2093, 2637].forEach((f, i) => tone(f, f, 0.12, 'triangle', 0.012, 0.18 + i * 0.05)); }],
+    cachelost: [600, () => { puff(0.4, 0.03); tone(260, 110, 0.4, 'sine', 0.012); }],
     ward:     [400, () => { tone(220, 160, 0.08, 'triangle', 0.05); [988, 1319, 1568].forEach((f, i) => tone(f, f, 0.18, 'sine', 0.02, 0.06 + i * 0.07)); }],
     wardblock:[120, () => { tone(1800, 600, 0.05, 'square', 0.02); tone(2637, 2637, 0.22, 'sine', 0.018, 0.02); }],
     wardgone: [200, () => { tone(1600, 500, 0.06, 'square', 0.022); tone(1760, 880, 0.35, 'sine', 0.018, 0.03); }],

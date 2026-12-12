@@ -2959,6 +2959,36 @@ const META = {
   });
   check('Банка светлячков из фонаря: 15 секунд светлячки кружат и жалят врагов рядом, дальних не трогают',
     flies.got === 1 && flies.end >= 14.9 && flies.end <= 15.2 && flies.stings > 50 && flies.near > 500 && flies.far === 0 && flies.lantern === 'flies' && flies.sprite > 10, JSON.stringify(flies));
+  // Ржавый ключ, a find in the lanterns: a cache shows 180–260 away; walking to it bursts it open (a chest to take and 4–7
+  // coins round it); left alone it sinks after 30 s, and a second key while it waits winds its time back to full; the row
+  // under the HUD counts its seconds (own states; the live game only lends the HUD a cache for a moment)
+  const keyT = await game(() => {
+    const S = window.__sr;
+    const run = (go, again) => {
+      const g = createGame(9, { god: true }), h = g.hero, ev = [];
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = g.nextSwarm = g.herdT = g.fairyT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0;
+      g.pickups.push({ kind: 'key', x: h.x, y: h.y });
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^(key|cache)/.test(v)));
+      const c = g.cache, dist = c ? Math.round(Math.hypot(c.x - h.x, c.y - h.y)) : -1, cx = c && c.x, cy = c && c.y;
+      let coins = 0, chest = false;
+      for (let i = 0; i < 60 * 60 && (g.cache || !ev.some(v => /cache/.test(v))); i++) {
+        if (again && Math.abs(g.t - 20) < 0.01) g.pickups.push({ kind: 'key', x: h.x, y: h.y });
+        let inp = { x: 0, y: 0 };
+        if (go && g.cache) { const dx = g.cache.x - h.x, dy = g.cache.y - (h.y + S.CONFIG.bog.foot), d = Math.hypot(dx, dy) || 1; inp = { x: dx / d, y: dy / d }; }
+        g.events.length = 0; S.stepGame(g, 1 / 60, inp); ev.push(...g.events.filter(v => /^(key|cache)/.test(v)).map(v => v === 'key' ? v : v + '@' + Math.round(g.t)));
+        if (g.events.includes('cacheopen')) { coins = g.pickups.filter(p => p.kind === 'coin' && Math.hypot(p.x - cx, p.y - cy) < 20).length; chest = g.pickups.some(p => p.kind === 'chest' && Math.hypot(p.x - cx, p.y - cy) < 10); }
+      }
+      return { dist, ev: ev.join(' ').replace(/@\d+/g, go ? '' : '$&'), coins, chest, open: g.cachesOpened, lost: g.cachesLost, keys: g.keys };
+    };
+    const lg = S.game, keep = lg.cache; lg.cache = { x: lg.hero.x + 300, y: lg.hero.y, t: 12.2, at: lg.t }; updateHud();
+    const hud = document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent; lg.cache = keep; updateHud();
+    const pg = createGame(3, {}); pg.rng = () => 0.83; propFind(pg, pg.hero.x + 90, pg.hero.y);
+    return { go: run(true), wait: run(false), again: run(false, true), hud, lantern: pg.pickups.map(p => p.kind).join(), sprites: [S.renderer.sprite('key', 0).width, S.renderer.sprite('cache', 0).width].join() };
+  });
+  check('Ржавый ключ из фонаря: тайник в 180–260 шагах; дошёл — сундук и монеты, не успел за 30 с — уходит в землю, второй ключ заводит время заново; полоса «Тайник · N с»',
+    keyT.go.dist >= 180 && keyT.go.dist <= 260 && keyT.go.ev === 'key cacheopen' && keyT.go.chest && keyT.go.coins >= 4 && keyT.go.coins <= 7 && keyT.go.open === 1
+      && keyT.wait.ev === 'key cachelost@30' && keyT.wait.lost === 1 && keyT.again.ev === 'key key cachelost@50' && keyT.again.keys === 2 && keyT.again.lost === 1
+      && keyT.hud === 'Тайник · 13 с' && keyT.lantern === 'key' && keyT.sprites === '13,17', JSON.stringify(keyT));
   // Морок, a find in the lanterns: the hero's double stands where he drank it for 7 s; walkers within 120 of it go for it
   // and stand at it (though he is nearer them), one further off still comes for him; then it bursts and slows the ones about it 2.5 s (own state)
   const mirageT = await game(() => {
