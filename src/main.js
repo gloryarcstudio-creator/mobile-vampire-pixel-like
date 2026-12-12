@@ -1723,7 +1723,8 @@ const CARD_STAT = {
   mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
   sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
   ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
-  evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],   // Лисий хвост: the chance a foe's blow misses
+  evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],
+  dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
 function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.round((S.chance + S.chancePer * st.shell) * 100) + '%' : '0'; }
 function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
@@ -1803,6 +1804,7 @@ function heroStats() {
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
     ...(st.ignite ? [['iFlint', 'Поджог', Math.round(st.ignite * 100) + '%', st.ignite]] : []),
     ...(st.evade ? [['iFoxtail', 'Уворот', Math.round(st.evade * 100) + '%', st.evade]] : []),
+    ...(st.dread ? [['iDread', 'Испуг', Math.round(st.dread * 100) + '%', st.dread]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
     ...(st.bigMight ? [['iHammer', 'По крупным', pct(st.bigMight), st.bigMight]] : []),

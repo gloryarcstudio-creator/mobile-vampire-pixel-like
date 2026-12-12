@@ -61,6 +61,7 @@ function createGame(seed, opts = {}) {
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
+    frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -429,6 +430,7 @@ function stepGame(s, dt, input) {
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
+  if (s.stats.dread > 0) dreadSystem(s);
   enemySystem(s, dt);
   if (s.mill || s.t >= s.millT) millSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
@@ -1005,6 +1007,24 @@ function rally(s, b) {
     o.rallyT = 0.25; o.rally = B.speed;
   });
 }
+// Страшная личина: a plain foe that has come right up to the hero may take fright (one try every `every` s while it is that
+// near; rng only when the item is held): it runs from him for `t` s (enemySystem) and cannot be scared again for `rest` s
+const dreadable = (e, d) => !e.dead && !e.boss && !e.elite && !e.prop && !e.sleep && !e.illusion && !e.under && !e.blink && !(e.riseT > 0)
+  && !e.state && e.chain == null && !d.thief && !d.song && !d.egg && !d.chain && !d.final && !d.watch;
+function dreadSystem(s) {
+  const D = CONFIG.hero.dread, h = s.hero, p = s.stats.dread;
+  for (const e of s.enemies) {
+    if (e.fearT > 0 || (e.dreadAt || 0) > s.t) continue;
+    const d = ENEMIES[e.type];
+    if (!dreadable(e, d) || Math.hypot(h.x - e.x, h.y - e.y) >= e.r + h.r + D.reach) continue;
+    if (s.rng() < p) {
+      e.fearT = D.t; e.dreadAt = s.t + D.t + D.rest; s.frights++;
+      addFx(s, { type: 'fright', x: e.x, y: e.y, r: e.r, foe: e.id, t: 0, life: 0.5 });
+      if (!(s.t - s.frightCue < 0.25)) { s.frightCue = s.t; s.events.push('fright'); }
+    } else e.dreadAt = s.t + D.every;
+  }
+}
+
 function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
@@ -1069,7 +1089,9 @@ function enemySystem(s, dt) {
       vx += -dy / d * w; vy += dx / d * w;
     }
     if (e.actCd > 0) e.actCd -= dt;
-    if (def.ranged) {
+    if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
+      e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
+    } else if (def.ranged) {
       // keep at range, strafe, stop to cast an orb aimed where the hero stands
       const R = def.ranged;
       if (d < R.keep * 0.75) { vx = -vx; vy = -vy; }
@@ -1248,7 +1270,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {
       hurtHero(s, e.dmg, e.type);
       if (e.state === 'dive') s.diveHits = (s.diveHits || 0) + 1;   // Пустынный гриф: counted for the balance runs and «Песчаный вихрь»
     }
@@ -6279,6 +6301,7 @@ function loadRun(json) {
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
+  s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
   s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;

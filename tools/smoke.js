@@ -38,7 +38,7 @@ const META = {
   const game = (fn, arg) => p.evaluate(fn, arg);
   // Лисий хвост in the live run: a card the run took at random would let a quarter of the blows the checks count slip by;
   // its own check builds its own states, so here the luck is kept at zero (the item still shows in the build)
-  await p.addInitScript(() => { setInterval(() => { const S = window.__sr, g = S && S.game; if (g && g.stats && g.stats.evade > 0) g.stats.evade = 0; }, 25); });
+  await p.addInitScript(() => { setInterval(() => { const S = window.__sr, g = S && S.game; if (g && g.stats && g.stats.evade > 0) g.stats.evade = 0; if (g && g.stats && g.stats.dread > 0) g.stats.dread = 0; }, 25); });   // no fox tail or scaring mask takes a blow away
 
   await p.goto(PAGE);
   await game(meta => { localStorage.clear(); localStorage.setItem('sr_best', '700'); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
@@ -2638,6 +2638,48 @@ const META = {
     foxT.evade === 0.25 && foxT.missed >= 70 && foxT.missed <= 130 && foxT.dodges === foxT.missed && foxT.lost === (400 - foxT.missed) * 10
       && foxT.star === '0,1000' && foxT.after === '0.4,0.8,-1' && foxT.fx && foxT.ev && foxT.speed >= 1.2 && foxT.speed <= 1.3
       && foxT.draws === '0/1' && foxT.icon && foxT.max === 5, JSON.stringify(foxT));
+  // Страшная личина: at the fifth level a foe right up close takes fright three times in ten (one try every 0.5 s); scared,
+  // it runs from the hero 1.3 times its pace and bites no one for 1.6 s, then cannot be scared for 4 s more; a guardian,
+  // an elite or a boar winding up never takes fright; without the item no luck is drawn
+  const dreadT = await game(() => {
+    const S = window.__sr, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.regen = 0;
+      if (lv) S.applyUpgrade(g, { kind: 'passive', id: 'dread', level: lv });
+      return { g, h };
+    };
+    const r = {};
+    { const { g, h } = mk(5); r.dread = g.stats.dread; let n = 0;
+      for (let i = 0; i < 300; i++) { const e = S.spawnEnemy(g, 'skeleton', h.x + 10, h.y); dreadSystem(g); if (e.fearT > 0) n++; e.dead = true; g.enemies.length = 0; }
+      r.scared = n; r.count = g.frights; r.fx = g.fx.some(f => f.type === 'fright'); r.ev = g.events.includes('fright'); }
+    { const { g, h } = mk(5), rng = g.rng; let force = true; g.rng = () => force ? 0 : rng();
+      const e = S.spawnEnemy(g, 'skeleton', h.x + 10, h.y); dreadSystem(g); force = false;
+      const d0 = Math.hypot(e.x - h.x, e.y - h.y); for (let i = 0; i < 30; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = 0; h.y = 0; }
+      const run = Math.hypot(e.x - h.x, e.y - h.y) - d0;
+      e.fearT = 0; e.dreadAt = 1e9; e.x = h.x + 60; e.y = h.y; const d1 = 60; for (let i = 0; i < 30; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = 0; h.y = 0; }
+      r.pace = +(run / (d1 - Math.hypot(e.x - h.x, e.y - h.y))).toFixed(2);
+      // no bite while scared, even right on top of him; a bite once it is over
+      e.speed = 0; e.x = h.x + 2; e.y = h.y; e.fearT = 1; h.iframes = 0; const hp0 = h.hp;
+      for (let i = 0; i < 50; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = 0; h.y = 0; e.x = 2; e.y = 0; }
+      r.bit = [Math.round(hp0 - h.hp) > 0, e.fearT > 0].join();
+      const hp1 = h.hp; for (let i = 0; i < 20; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = 0; h.y = 0; e.x = 2; e.y = 0; }
+      r.bitAfter = h.hp < hp1;
+      // rest: a scared foe is not scared again for 1.6 + 4 s
+      const f = S.spawnEnemy(g, 'skeleton', h.x - 10, h.y); f.dmg = 0; f.speed = 0; force = true; dreadSystem(g); const t0 = g.t; f.fearT = 0;
+      let again = -1; for (let i = 0; i < 7 * 60 && again < 0; i++) { dreadSystem(g); if (f.fearT > 0) again = +(g.t - t0).toFixed(1); g.t += 1 / 60; }
+      r.rest = again; force = false;
+      // never a guardian, an elite or a boar winding up
+      const boss = S.spawnEnemy(g, 'golem', h.x, h.y + 10), el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x, h.y - 10), 'swift'), boar = S.spawnEnemy(g, 'boar', h.x + 8, h.y + 8);
+      boar.state = 'windup'; force = true; dreadSystem(g); force = false;
+      r.never = [boss.fearT || 0, el.fearT || 0, boar.fearT || 0].join(); }
+    { const draws = lv => { const { g, h } = mk(lv), rng = g.rng; S.spawnEnemy(g, 'skeleton', h.x + 10, h.y); let n = 0; g.rng = () => (n++, rng()); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); return n; };
+      r.draws = draws(1) - draws(0); }
+    r.icon = !!S.renderer.iconURL('iDread', 3); r.max = S.PASSIVES.dread.max;
+    return r;
+  });
+  check('Страшная личина: на пятом уровне враг вплотную пугается в трёх случаях из десяти; испуганный бежит прочь в 1,3 раза быстрее и не кусает 1,6 секунды, потом 4 секунды не пугается; страж, элита и вепрь на замахе не пугаются; без предмета удача не тянется',
+    dreadT.dread === 0.3 && dreadT.scared >= 65 && dreadT.scared <= 115 && dreadT.count === dreadT.scared && dreadT.fx && dreadT.ev && dreadT.pace >= 1.2 && dreadT.pace <= 1.4
+      && dreadT.bit === 'false,true' && dreadT.bitAfter && dreadT.rest === 5.6 && dreadT.never === '0,0,0' && dreadT.draws === 1 && dreadT.icon && dreadT.max === 5, JSON.stringify(dreadT));
   // Гриб-пылевик: a cloud of spores at the nearest foe poisons the foes in its cone (one layer a cloud, three at most at the
   // first level), not the one behind the hero nor the one out of reach; three layers eat 10 × 3 a second (ticks of 15);
   // with no new cloud the poison wears off after 3.5 s. Грибница puffs all round, and a poisoned foe takes 2% more a layer

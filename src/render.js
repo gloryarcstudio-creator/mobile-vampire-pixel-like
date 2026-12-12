@@ -1132,6 +1132,26 @@ function createRenderer(canvas) {
     l.fillStyle = col;
     for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) if (RANK_ROWS[j][i] === '1') l.fillRect(x + i - 2, y + j, 1, 1);
   }
+  // Страшная личина: a scared foe shakes, a pale «!!» jumps over its head and drops of cold sweat fly off it
+  function drawFrights(s, X, Y) {
+    for (const e of s.enemies) {
+      if (!(e.fearT > 0) || e.dead) continue;
+      const sx = X(e.x), sy = Y(e.y);
+      if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
+      const d = ENEMIES[e.type], sp = SP[e.spr || d.sprite], hh = sp ? sp[0].h : 12, k = e.fearT / CONFIG.hero.dread.t;
+      const top = Math.round(sy - hh / 2 - 9 - (e.vet ? e.vet * 3 + 2 : 0) - (k > 0.85 ? (1 - k) * 20 : 3) + (Math.floor(s.t * 12 + e.id) % 2));
+      for (const ox of [-2, 1]) {   // «!!»
+        l.fillStyle = '#1a0a24'; l.fillRect(sx + ox, top + 1, 2, 4); l.fillRect(sx + ox, top + 6, 2, 2);
+        l.fillStyle = '#efe0ff'; l.fillRect(sx + ox, top, 1, 4); l.fillRect(sx + ox, top + 5, 1, 1);
+      }
+      for (let i = 0; i < 2; i++) {   // sweat drops flung up and back off its head
+        const q = (s.t * 2.2 + i * 0.5 + e.id * 0.17) % 1, side = (i ? 1 : -1) * (e.cdx < 0 ? -1 : 1);
+        l.globalAlpha = 1 - q; l.fillStyle = '#bfe6ff';
+        l.fillRect(Math.round(sx + side * (4 + q * 6)), Math.round(sy - hh / 2 + 1 - Math.sin(q * Math.PI) * 6 + q * 4), 1, 2);
+      }
+      l.globalAlpha = 1;
+    }
+  }
   function drawRanks(s, X, Y) {
     for (const e of s.enemies) {
       if (!e.vet || e.dead || e.under || e.blink) continue;
@@ -3827,8 +3847,8 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || a.fearT > 0 ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
@@ -4622,6 +4642,7 @@ function createRenderer(canvas) {
     drawBinds(s, X, Y);
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
+    drawFrights(s, X, Y);
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
 
@@ -4898,6 +4919,15 @@ function createRenderer(canvas) {
         }
         l.globalAlpha = 0.8 * (1 - k); l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
         l.beginPath(); l.ellipse(cx, cy, 8 + k * 22, (8 + k * 22) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'fright') {   // Страшная личина: the foe takes fright: the mask flashes over it, shock lines burst out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - Math.round(f.r * PPU);
+        if (k < 0.6) spr('iDread', 0, cx, cy - 12 - Math.round(k * 8), false, false, (1 - k / 0.6) * 0.9);
+        l.globalAlpha = 1 - k; l.fillStyle = '#d8b8ff';
+        for (let i = 0; i < 6; i++) {
+          const an = i / 6 * Math.PI * 2 + 0.3, r0 = 6 + k * 6, r1 = r0 + 3;
+          for (let j = 0; j <= 3; j++) { const rr = r0 + (r1 - r0) * j / 3; l.fillRect(Math.round(cx + Math.cos(an) * rr), Math.round(cy + Math.sin(an) * rr * 0.8), 1, 1); }
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'rankup') {   // «Матёрые»: a foe takes a rank: a red ring snaps in round it, a chevron rises off its head
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * (2 - 1 * k);

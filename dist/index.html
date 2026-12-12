@@ -766,7 +766,12 @@ const CONFIG = {
           // Лисий хвост: a foe's blow (a bite, a shot, its rope or sting: anything that comes from a foe, not a map's fire
           // or a trial's ring) misses with the chance PASSIVES.foxtail.per × level. The hero is out of reach `iframes` s
           // after (or the next frame's touch would try again) and runs `speed` times as fast for `t` s
-          fox: { iframes: 0.4, speed: 1.25, t: 0.8 } },
+          fox: { iframes: 0.4, speed: 1.25, t: 0.8 },
+          // Страшная личина: a plain foe that comes within `reach` of touching the hero takes fright with the chance
+          // PASSIVES.dread.per × level, tried every `every` s while it stays that near: for `t` s it runs from him at `run`
+          // of its pace, bites no one and does nothing else; after it cannot be scared again for `rest` s. Not guardians,
+          // elites, a magpie, a statue head, eggs, links of a chain, nor one busy at something (a windup, a latch, a dive)
+          dread: { reach: 14, every: 0.5, t: 1.6, run: 1.3, rest: 4 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1633,12 +1638,13 @@ const PASSIVES = {
   // Чаша мудреца: the only item that speeds up levelling (CONFIG.hero.sage, pickupSystem in core.js)
   chalice: { name: 'Чаша мудреца', icon: 'iChalice', max: 5, stat: 'sage', per: 0.08, text: 'Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень' },
   // Огниво: any weapon's blow may set the foe alight (CONFIG.hero.flint, flintCatch in core.js)
+  dread:   { name: 'Страшная личина', icon: 'iDread', max: 5, stat: 'dread', per: 0.06, text: 'Враг, подступивший вплотную, иногда пугается и убегает, никого не кусая: +6% к шансу за уровень' },
   foxtail: { name: 'Лисий хвост', icon: 'iFoxtail', max: 5, stat: 'evade', per: 0.05, text: 'Удар врага иногда проходит мимо, и ты на миг бежишь быстрее: +5% к шансу за уровень' },
   flint:   { name: 'Огниво', icon: 'iFlint', max: 5, stat: 'ignite', per: 0.04, text: 'Удар поджигает врага с шансом 4% за уровень: он горит 3 секунды, а сгорев, поджигает соседей' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -5257,6 +5263,17 @@ const ICON_MAKERS = {
     for (const [x, y, c] of [[11, 6, '#ffffff'], [10, 6, '#fff0b0'], [12, 6, '#fff0b0'], [11, 5, '#fff0b0'], [11, 7, '#fff0b0'], [9, 5, '#ffd56a'], [13, 7, '#ffd56a'],
       [12, 4, '#ffc54a'], [13, 3, '#ff9a3a'], [14, 5, '#ffc54a'], [15, 4, '#ff7a24'], [10, 3, '#ff9a3a'], [14, 1, '#ff7a24'], [8, 2, '#ff7a24']]) PF.px(p, x, y, c);
   },
+  iDread: p => {   // Страшная личина: a carved wooden mask: two curled horns, a long face, hollow eyes with red sparks, a fanged grin
+    PF.capsule(p, 3.6, 4.6, 1.2, 0.8, 1.2, 0.7, R.bone, { rim: false }); PF.capsule(p, 12.4, 4.6, 14.8, 0.8, 1.2, 0.7, R.bone, { rim: false });   // horns
+    PF.ellipse(p, 8, 8.6, 5.6, 6.8, R.wood, { bias: 0.42 });   // the face
+    PF.line(p, 4, 6, 7, 6.6, R.wood[0]); PF.line(p, 12, 6, 9, 6.6, R.wood[0]);   // a frowning brow ridge
+    for (const x of [5.6, 10.4]) { PF.ellipse(p, x, 8, 1.5, 1.2, ['#120a1c', '#1e1028'], { rim: false, dither: 0 }); PF.px(p, Math.round(x), 8, '#ff4a3a'); }   // hollow eyes, a red spark in each
+    PF.px(p, 8, 9.6, R.wood[1]); PF.px(p, 8, 10.4, R.wood[1]);   // the ridge of the nose
+    PF.line(p, 4.6, 12, 11.4, 12, '#120a1c'); PF.line(p, 5, 12.8, 11, 12.8, '#120a1c');   // the open grin
+    for (const x of [5.6, 7.4, 9.2, 10.6]) PF.px(p, Math.round(x), 12, '#f0e6d0');   // teeth
+    PF.px(p, 6, 13, '#f0e6d0'); PF.px(p, 10, 13, '#f0e6d0');   // fangs
+    PF.line(p, 3.4, 10, 4.4, 11.6, '#a8282c'); PF.line(p, 12.6, 10, 11.6, 11.6, '#a8282c');   // red war paint down the cheeks
+  },
   iFoxtail: p => {   // Лисий хвост: a bushy fox tail curled like a sickle: thin at the root, fattest at the bend, its outer curve
     // ragged with tufts, a pointed white tip curling back over the top; a red cord with a gold bead ties the root
     const FOX = ['#5a2408', '#a8480e', '#e07020', '#ff9a3a', '#ffc078'], WH = ['#8e8a9c', '#c8c6d4', '#f0eef6', '#ffffff'];
@@ -8113,6 +8130,7 @@ function createGame(seed, opts = {}) {
     windT: 1e9, windOn: false, windEnd: 0, windDir: 1, wind: 0, winds: 0, windEv: 0, windBest: 0,   // Метель (crystals picked up in one, the most)
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
+    frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -8481,6 +8499,7 @@ function stepGame(s, dt, input) {
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
+  if (s.stats.dread > 0) dreadSystem(s);
   enemySystem(s, dt);
   if (s.mill || s.t >= s.millT) millSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
@@ -9057,6 +9076,24 @@ function rally(s, b) {
     o.rallyT = 0.25; o.rally = B.speed;
   });
 }
+// Страшная личина: a plain foe that has come right up to the hero may take fright (one try every `every` s while it is that
+// near; rng only when the item is held): it runs from him for `t` s (enemySystem) and cannot be scared again for `rest` s
+const dreadable = (e, d) => !e.dead && !e.boss && !e.elite && !e.prop && !e.sleep && !e.illusion && !e.under && !e.blink && !(e.riseT > 0)
+  && !e.state && e.chain == null && !d.thief && !d.song && !d.egg && !d.chain && !d.final && !d.watch;
+function dreadSystem(s) {
+  const D = CONFIG.hero.dread, h = s.hero, p = s.stats.dread;
+  for (const e of s.enemies) {
+    if (e.fearT > 0 || (e.dreadAt || 0) > s.t) continue;
+    const d = ENEMIES[e.type];
+    if (!dreadable(e, d) || Math.hypot(h.x - e.x, h.y - e.y) >= e.r + h.r + D.reach) continue;
+    if (s.rng() < p) {
+      e.fearT = D.t; e.dreadAt = s.t + D.t + D.rest; s.frights++;
+      addFx(s, { type: 'fright', x: e.x, y: e.y, r: e.r, foe: e.id, t: 0, life: 0.5 });
+      if (!(s.t - s.frightCue < 0.25)) { s.frightCue = s.t; s.events.push('fright'); }
+    } else e.dreadAt = s.t + D.every;
+  }
+}
+
 function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
@@ -9121,7 +9158,9 @@ function enemySystem(s, dt) {
       vx += -dy / d * w; vy += dx / d * w;
     }
     if (e.actCd > 0) e.actCd -= dt;
-    if (def.ranged) {
+    if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
+      e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
+    } else if (def.ranged) {
       // keep at range, strafe, stop to cast an orb aimed where the hero stands
       const R = def.ranged;
       if (d < R.keep * 0.75) { vx = -vx; vy = -vy; }
@@ -9300,7 +9339,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {
       hurtHero(s, e.dmg, e.type);
       if (e.state === 'dive') s.diveHits = (s.diveHits || 0) + 1;   // Пустынный гриф: counted for the balance runs and «Песчаный вихрь»
     }
@@ -14331,6 +14370,7 @@ function loadRun(json) {
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
+  s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
   s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
@@ -15755,6 +15795,26 @@ function createRenderer(canvas) {
     for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) if (RANK_ROWS[j][i] === '1') l.fillRect(x + i - 2, y + j + 1, 1, 1);
     l.fillStyle = col;
     for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) if (RANK_ROWS[j][i] === '1') l.fillRect(x + i - 2, y + j, 1, 1);
+  }
+  // Страшная личина: a scared foe shakes, a pale «!!» jumps over its head and drops of cold sweat fly off it
+  function drawFrights(s, X, Y) {
+    for (const e of s.enemies) {
+      if (!(e.fearT > 0) || e.dead) continue;
+      const sx = X(e.x), sy = Y(e.y);
+      if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
+      const d = ENEMIES[e.type], sp = SP[e.spr || d.sprite], hh = sp ? sp[0].h : 12, k = e.fearT / CONFIG.hero.dread.t;
+      const top = Math.round(sy - hh / 2 - 9 - (e.vet ? e.vet * 3 + 2 : 0) - (k > 0.85 ? (1 - k) * 20 : 3) + (Math.floor(s.t * 12 + e.id) % 2));
+      for (const ox of [-2, 1]) {   // «!!»
+        l.fillStyle = '#1a0a24'; l.fillRect(sx + ox, top + 1, 2, 4); l.fillRect(sx + ox, top + 6, 2, 2);
+        l.fillStyle = '#efe0ff'; l.fillRect(sx + ox, top, 1, 4); l.fillRect(sx + ox, top + 5, 1, 1);
+      }
+      for (let i = 0; i < 2; i++) {   // sweat drops flung up and back off its head
+        const q = (s.t * 2.2 + i * 0.5 + e.id * 0.17) % 1, side = (i ? 1 : -1) * (e.cdx < 0 ? -1 : 1);
+        l.globalAlpha = 1 - q; l.fillStyle = '#bfe6ff';
+        l.fillRect(Math.round(sx + side * (4 + q * 6)), Math.round(sy - hh / 2 + 1 - Math.sin(q * Math.PI) * 6 + q * 4), 1, 2);
+      }
+      l.globalAlpha = 1;
+    }
   }
   function drawRanks(s, X, Y) {
     for (const e of s.enemies) {
@@ -18451,8 +18511,8 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || a.fearT > 0 ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
@@ -19246,6 +19306,7 @@ function createRenderer(canvas) {
     drawBinds(s, X, Y);
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
+    drawFrights(s, X, Y);
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
 
@@ -19522,6 +19583,15 @@ function createRenderer(canvas) {
         }
         l.globalAlpha = 0.8 * (1 - k); l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
         l.beginPath(); l.ellipse(cx, cy, 8 + k * 22, (8 + k * 22) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'fright') {   // Страшная личина: the foe takes fright: the mask flashes over it, shock lines burst out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - Math.round(f.r * PPU);
+        if (k < 0.6) spr('iDread', 0, cx, cy - 12 - Math.round(k * 8), false, false, (1 - k / 0.6) * 0.9);
+        l.globalAlpha = 1 - k; l.fillStyle = '#d8b8ff';
+        for (let i = 0; i < 6; i++) {
+          const an = i / 6 * Math.PI * 2 + 0.3, r0 = 6 + k * 6, r1 = r0 + 3;
+          for (let j = 0; j <= 3; j++) { const rr = r0 + (r1 - r0) * j / 3; l.fillRect(Math.round(cx + Math.cos(an) * rr), Math.round(cy + Math.sin(an) * rr * 0.8), 1, 1); }
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'rankup') {   // «Матёрые»: a foe takes a rank: a red ring snaps in round it, a chevron rises off its head
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * (2 - 1 * k);
@@ -21774,6 +21844,8 @@ function createAudio() {
     charmchip: [120, () => { tone(320, 160, 0.06, 'square', 0.018); tone(1400, 900, 0.04, 'triangle', 0.006, 0.01); }],
     charmbreak: [500, () => { tone(200, 60, 0.18, 'square', 0.035); [2093, 1568, 1319, 1047].forEach((f, i) => tone(f, f * 0.98, 0.12, 'sine', 0.012, 0.05 + i * 0.05)); }],
     charmfade: [400, () => { tone(160, 80, 0.3, 'triangle', 0.015); tone(600, 400, 0.2, 'sine', 0.004, 0.05); }],
+    // Страшная личина: a foe takes fright: a short rising yelp over a hollow wooden knock
+    fright:   [180, () => { tone(520, 1180, 0.09, 'square', 0.012); tone(160, 120, 0.06, 'triangle', 0.02); tone(1400, 1900, 0.05, 'sine', 0.006, 0.05); }],
     twinpop:  [90, () => { tone(1100, 420, 0.08, 'sine', 0.016); tone(2200, 1600, 0.05, 'triangle', 0.005, 0.01); }],
     shadeup: [300, () => { tone(60, 180, 0.32, 'sawtooth', 0.02); tone(140, 420, 0.28, 'sine', 0.025, 0.05); tone(1800, 900, 0.12, 'triangle', 0.006, 0.18); }],
     // «Тень по пятам»: the shadow is nearly on a hero who stands still: a cold falling whisper; when it catches him, a hollow thud and a sigh
@@ -21835,7 +21907,7 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip']);
+    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
@@ -23929,7 +24001,8 @@ const CARD_STAT = {
   mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
   sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
   ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
-  evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],   // Лисий хвост: the chance a foe's blow misses
+  evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],
+  dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
 function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.round((S.chance + S.chancePer * st.shell) * 100) + '%' : '0'; }
 function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
@@ -24009,6 +24082,7 @@ function heroStats() {
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
     ...(st.ignite ? [['iFlint', 'Поджог', Math.round(st.ignite * 100) + '%', st.ignite]] : []),
     ...(st.evade ? [['iFoxtail', 'Уворот', Math.round(st.evade * 100) + '%', st.evade]] : []),
+    ...(st.dread ? [['iDread', 'Испуг', Math.round(st.dread * 100) + '%', st.dread]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
     ...(st.bigMight ? [['iHammer', 'По крупным', pct(st.bigMight), st.bigMight]] : []),

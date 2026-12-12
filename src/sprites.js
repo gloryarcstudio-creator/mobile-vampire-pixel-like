@@ -2722,6 +2722,17 @@ const ICON_MAKERS = {
     for (const [x, y, c] of [[11, 6, '#ffffff'], [10, 6, '#fff0b0'], [12, 6, '#fff0b0'], [11, 5, '#fff0b0'], [11, 7, '#fff0b0'], [9, 5, '#ffd56a'], [13, 7, '#ffd56a'],
       [12, 4, '#ffc54a'], [13, 3, '#ff9a3a'], [14, 5, '#ffc54a'], [15, 4, '#ff7a24'], [10, 3, '#ff9a3a'], [14, 1, '#ff7a24'], [8, 2, '#ff7a24']]) PF.px(p, x, y, c);
   },
+  iDread: p => {   // Страшная личина: a carved wooden mask: two curled horns, a long face, hollow eyes with red sparks, a fanged grin
+    PF.capsule(p, 3.6, 4.6, 1.2, 0.8, 1.2, 0.7, R.bone, { rim: false }); PF.capsule(p, 12.4, 4.6, 14.8, 0.8, 1.2, 0.7, R.bone, { rim: false });   // horns
+    PF.ellipse(p, 8, 8.6, 5.6, 6.8, R.wood, { bias: 0.42 });   // the face
+    PF.line(p, 4, 6, 7, 6.6, R.wood[0]); PF.line(p, 12, 6, 9, 6.6, R.wood[0]);   // a frowning brow ridge
+    for (const x of [5.6, 10.4]) { PF.ellipse(p, x, 8, 1.5, 1.2, ['#120a1c', '#1e1028'], { rim: false, dither: 0 }); PF.px(p, Math.round(x), 8, '#ff4a3a'); }   // hollow eyes, a red spark in each
+    PF.px(p, 8, 9.6, R.wood[1]); PF.px(p, 8, 10.4, R.wood[1]);   // the ridge of the nose
+    PF.line(p, 4.6, 12, 11.4, 12, '#120a1c'); PF.line(p, 5, 12.8, 11, 12.8, '#120a1c');   // the open grin
+    for (const x of [5.6, 7.4, 9.2, 10.6]) PF.px(p, Math.round(x), 12, '#f0e6d0');   // teeth
+    PF.px(p, 6, 13, '#f0e6d0'); PF.px(p, 10, 13, '#f0e6d0');   // fangs
+    PF.line(p, 3.4, 10, 4.4, 11.6, '#a8282c'); PF.line(p, 12.6, 10, 11.6, 11.6, '#a8282c');   // red war paint down the cheeks
+  },
   iFoxtail: p => {   // Лисий хвост: a bushy fox tail curled like a sickle: thin at the root, fattest at the bend, its outer curve
     // ragged with tufts, a pointed white tip curling back over the top; a red cord with a gold bead ties the root
     const FOX = ['#5a2408', '#a8480e', '#e07020', '#ff9a3a', '#ffc078'], WH = ['#8e8a9c', '#c8c6d4', '#f0eef6', '#ffffff'];
