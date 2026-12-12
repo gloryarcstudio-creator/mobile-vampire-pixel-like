@@ -1639,6 +1639,16 @@ const ENEMIES = {
   frostwitch: { name: 'Ледяная ворожея', sprite: 'frostwitch', hp: 30, speed: 22, dmg: 6, r: 5, xp: 5, from: 300, weight: 1.3,
               ranged: { keep: 82, every: 6.5, windup: 0.9, speed: 50, dmg: 4, r: 4, life: 4.5, hand: [6, -12], hex: true },
               numb: { t: 4, rate: 0.55 } },
+  // Снежные ловчие (pass): come in twos with a rope of ice stretched between them (the second steps out of the snow beside
+  // the first), and each makes for a point `span`/2 to one side of the hero, across the way they come, so the rope sweeps
+  // over him. A hero the rope touches (within `w` of it, not dashing) is caught, if they stand at least `taut` × span apart:
+  // a blow of `mul` × their bite, and his feet tangle (`slow` × speed for `t` s), at most once in `gap` s a pair; then they
+  // run on past him (`pass` s at `run` × speed) and wheel round. Past `max` apart the rope goes slack and holds no one.
+  // One fallen, the rope drops and the other walks on alone (`weight` is half a lone foe's: each comes with its mate).
+  // `near`: the rope this close first, a tip; `pull`: the rope
+  // draws them together when they stray past span
+  trapper:  { name: 'Снежный ловчий',   sprite: 'trapper',  hp: 46,  speed: 23, dmg: 7,  r: 5,  xp: 3, from: 200, weight: 0.6,
+              rope: { span: 58, max: 92, taut: 0.45, w: 3.5, mul: 0.85, slow: 0.5, t: 1.4, gap: 2.4, pass: 1.3, run: 1.15, near: 60, pull: 0.6 } },
   // Ash wastes
   cinder:   { name: 'Тлеющий уголёк',   sprite: 'cinder',   hp: 9,   speed: 21, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   beetle:   { name: 'Огнежук',          sprite: 'beetle',   hp: 16,  speed: 28, dmg: 7,  r: 5,  xp: 2, from: 60,  weight: 5,
@@ -1820,6 +1830,7 @@ const LORE = {
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  trapper: 'Охотники с перевала, что не вернулись с последней облавы. Ходят всегда вдвоём и держат между собой верёвку изо льда: заходят с двух сторон, и верёвка сама находит того, кто между ними. Кто в неё попал, тот спотыкается, а пока выпутывается, подоспевают остальные.',
   frostwitch: 'Отшельница с перевала, что разговаривает со стужей. Держится поодаль, а на конце её ледяного посоха медленно закручивается белый вихрь: она отпускает его туда, где стоит герой. Вихрь летит неспешно, ранит слабо, но морозит руки: несколько секунд всё оружие героя бьёт реже, клинки вокруг него кружат медленнее. Рывок проносит сквозь вихрь, рябиновый оберег принимает его целиком.',
   shieldman: 'Воин, вмёрзший в перевал. Идёт на героя за глыбой прозрачного льда: стрелы, копья, топоры и камни, летящие ему в лицо, разбиваются о неё. После шести таких ударов лёд трескается и рассыпается, и без щита он бежит в полтора раза быстрее. Святое пламя, Вихрь секир, Лунный серп, молнии и всё, что бьёт сбоку, его щит не держит.',
   yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
@@ -1876,9 +1887,9 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом от выстрелов в лицо, а ворожеи морозят руки: оружие бьёт реже. Налетает метель, со склона сходит лавина: от неё укрывают скалы.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом от выстрелов в лицо, а ворожеи морозят руки: оружие бьёт реже. Ловчие ходят парой и ловят ледяной верёвкой. Налетает метель, со склона сходит лавина: от неё укрывают скалы.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch'], from: { wraith: 150, troll: 210 },
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
@@ -2082,6 +2093,7 @@ const TIPS = {
   beaver: { run: true, text: 'Бобр-запрудник шлёпает хвостом, и там, куда ты бежишь, проступают тени брёвен: через миг встанет запруда. Сверни, пока не встала, или перескочи её рывком. Брёвна держат и врагов' },
   kikimora: { run: true, text: 'Кикимора швыряет ком тины туда, куда ты идёшь: где темнеет метка, туда он и упадёт. Сверни в сторону, а из лужи выходи: в ней вязнешь, как в трясине' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
+  trapper: { run: true, text: 'Снежные ловчие ходят парой и держат ледяную верёвку. Не стой между ними: верёвка ранит и путает ноги. Перескочи её рывком или убей одного, и верёвка упадёт' },
   frostwitch: { run: true, text: 'Ледяная ворожея закручивает на посохе снежный вихрь. Попадёт — обморозит руки, и несколько секунд всё оружие будет бить реже. Сверни с пути вихря или проскочи его рывком' },
   shieldman: { run: true, text: 'Ледяной щитоносец закрывается щитом: выстрелы ему в лицо разбиваются. Шесть ударов, и щит рассыпется. Бей сбоку или тем, что бьёт вокруг тебя' },
   yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
@@ -3945,6 +3957,41 @@ function mkFrostwitch(f) {
   // front arm reaching for the staff
   PF.capsule(p, 12.5, 12.5 + b, 15.8, 16 + b, 1.5, 1.2, WR.slice(0, 4));
   PF.ellipse(p, 17, 16 + b, 1.2, 1.2, R.snow.slice(1, 4));
+  return PF.outline(p);
+}
+
+function mkTrapper(f) {   // Снежный ловчий: a hunter under a wolf's pelt (its head over his brow), a dark fur coat, a face pale as frost, a coil of ice rope at his hip
+  const p = PF.create(20, 25), CO = ['#16121a', '#2c2430', '#46383e', '#665252', '#8c7468'], PELT = ['#1e2028', '#3a3e4a', '#5c6270', '#8a909e', '#c4c8d2'];
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? 1 : 0;
+  // fur boots, striding
+  PF.capsule(p, 8, 19, 8 - sw, 23.2, 1.6, 1.5, CO.slice(0, 4));
+  PF.capsule(p, 12, 19, 12 + sw, 23.2, 1.6, 1.5, CO.slice(0, 4));
+  // back arm
+  PF.capsule(p, 6, 12 + b, 4.4, 17.5 + b, 1.5, 1.3, CO.slice(0, 4));
+  // the pelt hanging down his back
+  PF.poly(p, [[5, 9 + b], [15, 9 + b], [15.4, 15 + b], [4.6, 15 + b]], PELT.slice(0, 4), { vShade: -0.4 });
+  // the coat, belted, its skirt to the knees with pale fur at the hem
+  PF.poly(p, [[6.4, 10 + b], [13.6, 10 + b], [15.6, 20 + b], [4.4, 20 + b]], CO, { vShade: -0.35 });
+  for (let x = 5; x <= 15; x++) PF.px(p, x, 19.6 + b, x % 2 ? R.snow[4] : R.snow[3]);
+  PF.line(p, 5.4, 15 + b, 14.6, 15 + b, '#2a1a12'); PF.px(p, 10, 15 + b, '#c8a060');   // the belt and its buckle
+  // a coil of ice rope at the hip
+  for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; PF.px(p, Math.round(13.4 + Math.cos(a) * 2.6), Math.round(17 + b + Math.sin(a) * 1.8), i < 10 ? R.ice[2] : R.ice[3]); }
+  PF.px(p, 13, 15 + b, '#ffffff');
+  // the face under the pelt: pale and cold, dark hollows for eyes with a glint of ice in each, a white fur ruff under the chin
+  PF.ellipse(p, 10, 10.4 + b, 3.6, 1.6, R.snow.slice(2));
+  PF.ellipse(p, 10.2, 8 + b, 2.7, 2.6, ['#6e8098', '#a4b6c8', '#cfdbe6', '#eef4f8']);
+  PF.px(p, 9, 7.6 + b, '#1a2436'); PF.px(p, 11.4, 7.6 + b, '#1a2436');
+  PF.px(p, 9, 7.4 + b, '#9fe8ff'); PF.px(p, 11.4, 7.4 + b, '#9fe8ff');
+  PF.line(p, 9.6, 9.6 + b, 10.8, 9.6 + b, '#6e8098');
+  // the wolf's head over his brow: grey muzzle forward, ears up, a dark eye
+  PF.poly(p, [[5.6, 7 + b], [6, 3.6 + b], [7.4, 0.8 + b], [8.6, 2.6 + b], [11.4, 2.4 + b], [12.8, 0.6 + b], [14.4, 3.6 + b], [16.6, 5 + b], [15.2, 7 + b]], PELT, { vShade: -0.3 });
+  PF.px(p, 7.4, 2 + b, PELT[0]); PF.px(p, 12.8, 1.8 + b, PELT[0]);   // inner ears
+  PF.px(p, 13.6, 4.4 + b, '#0c0c10'); PF.px(p, 16.4, 5.4 + b, '#0c0c10');   // its eye and nose
+  for (let x = 6; x <= 15; x++) PF.px(p, x, 6.6 + b, x % 2 ? PELT[4] : PELT[3]);   // its pale jaw over his brow
+  // front arm, the rope's end in his fist
+  PF.capsule(p, 13.4, 11.6 + b, 16.6, 14.4 + b, 1.5, 1.3, CO.slice(0, 4));
+  PF.ellipse(p, 17.4, 14.6 + b, 1.2, 1.2, PELT.slice(2));
+  PF.line(p, 17.4, 15.6 + b, 18.6, 17.6 + b, R.ice[3]);
   return PF.outline(p);
 }
 
@@ -7231,6 +7278,7 @@ const SPRITES = {
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   shieldman: { n: 4, make: f => mkShieldman(f, 0) },
   frostwitch: { n: 4, make: mkFrostwitch },
+  trapper: { n: 4, make: mkTrapper },
   shieldmanCracked: { n: 4, make: f => mkShieldman(f, 1) },
   shieldmanBare: { n: 4, make: f => mkShieldman(f, 2) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
@@ -7581,6 +7629,7 @@ function createGame(seed, opts = {}) {
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
+    ropeT: 0, ropeHits: 0, ropeTime: 0, ropePairs: 0, ropeDrops: 0,   // Снежные ловчие: the hero's feet tangled (s left), times caught, pairs met, ropes dropped
     geyserT: 1e9, geysers: [], geyserN: 0, geyserBlows: 0, geyserFlights: 0, geyserScalds: 0, geyserKills: 0, geyserLandHits: 0,   // Гейзеры
     eggsLaid: 0, eggsHatched: 0,   // Пепельная наседка
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
@@ -7839,7 +7888,7 @@ function stepGame(s, dt, input) {
   s.beastOn = beast;
   if (beast) s.beastT += dt;
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
-    * (beast ? 1 + B.speed : 1);
+    * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1);   // Снежные ловчие: feet tangled in the rope
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
     s.dashSpare++; s.events.push('dashback');
@@ -7901,6 +7950,7 @@ function stepGame(s, dt, input) {
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
+  if (s.ropeT > 0) { s.ropeTime += Math.min(dt, s.ropeT); if ((s.ropeT = Math.max(0, s.ropeT - dt)) === 0) s.events.push('ropefree'); }
   if (s.numbT > 0) { s.numbTime += Math.min(dt, s.numbT); if ((s.numbT = Math.max(0, s.numbT - dt)) === 0) s.events.push('numbend'); }   // Ледяная ворожея: the hands thaw
   if (s.wardT > 0 && (s.wardT = Math.max(0, s.wardT - dt)) === 0) { if (s.wardN) s.events.push('wardend'); s.wardN = 0; }
 
@@ -8562,6 +8612,8 @@ function enemySystem(s, dt) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
     } else if (def.dam) {
       [vx, vy] = beaverAct(s, e, dt, dx, dy, d, vx, vy);
+    } else if (def.rope) {
+      [vx, vy] = trapperAct(s, e, dt, dx, dy, d, spd, vx, vy);
     } else if (def.ring) {
       [vx, vy] = ringerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.blow) {
@@ -10295,6 +10347,58 @@ function kikimoraAct(s, e, dt, dx, dy, d, spd) {
 // Бобр-запрудник: walks in like any walker; ready, on screen, `near`..`range` from the hero and no dam begun just now, he
 // stops and slaps his tail ('slap'): the dam-to-be (e.dam: middle, the way across, the logs' spots) shows on the ground.
 // Then the logs rise as heaps (s.mounds with `dam`, the id of the dam) and he gets his breath back ('rest')
+// Снежные ловчие (pass): a pair with a rope of ice between them. The first to come calls the second out of the snow at its
+// side; then each makes for its own flank of the hero, across the way the pair comes, so the rope sweeps over him. The
+// first of the two (side 1) judges the rope: a hero within `w` of it is caught. One fallen, the other walks on alone
+function trapperMate(s, e) {
+  if (e.mate == null) return null;
+  const m = s.enemies.find(o => o.id === e.mate);
+  return m && !m.dead ? m : null;
+}
+function trapperAct(s, e, dt, dx, dy, d, spd, vx, vy) {
+  const K = ENEMIES[e.type].rope, h = s.hero;
+  if (e.mate === undefined) {   // the second steps out of the snow beside it, across its way
+    const px = -dy / d, py = dx / d, m = spawnEnemy(s, e.type, e.x + px * K.span * 0.8, e.y + py * K.span * 0.8);
+    e.mate = m.id; m.mate = e.id; e.side = 1; m.side = -1; s.ropePairs++;
+    addFx(s, { type: 'puff', x: m.x, y: m.y + 4, r: 6, t: 0, life: 0.5 });
+  }
+  const m = trapperMate(s, e);
+  if (!m) {   // alone: the rope lies in the snow, it walks like anyone
+    if (e.mate != null) { e.mate = null; s.ropeDrops++; addFx(s, { type: 'ropedrop', x: e.x, y: e.y, t: 0, life: 0.6 }); s.events.push('ropedrop'); }
+    return [vx, vy];
+  }
+  // the pair's way: from between them to the hero; the flanks lie across it
+  const mx = (e.x + m.x) / 2, my = (e.y + m.y) / 2, ax = h.x - mx, ay = h.y - my, al = Math.hypot(ax, ay) || 1;
+  const px = -ay / al, py = ax / al, side = e.side || 1;
+  if (e.passT > 0) {   // having swept over him, they run on past and wheel round for another go
+    e.passT -= dt;
+    const md0 = Math.hypot(m.x - e.x, m.y - e.y) || 1, sp = md0 < K.span ? -0.5 : 0;   // and spread out again as they go
+    vx = e.pdx * spd * K.run + (m.x - e.x) / md0 * spd * sp; vy = e.pdy * spd * K.run + (m.y - e.y) / md0 * spd * sp;
+    if (Math.abs(vx) > 1) e.cdx = Math.sign(vx);
+    return [vx, vy];
+  }
+  // which flank is ours: keep to the side we stand on, so the two never cross
+  const mine = ((e.x - m.x) * px + (e.y - m.y) * py) >= 0 ? 1 : -1;
+  const tx = h.x + px * mine * K.span * 0.5 + ax / al * 6, ty = h.y + py * mine * K.span * 0.5 + ay / al * 6;
+  let gx = tx - e.x, gy = ty - e.y, gl = Math.hypot(gx, gy) || 1;
+  vx = gx / gl * spd; vy = gy / gl * spd;
+  const md = Math.hypot(m.x - e.x, m.y - e.y);
+  if (md > K.span * 1.1) { const q = K.pull * spd * Math.min(1, (md - K.span * 1.1) / K.span); vx += (m.x - e.x) / md * q; vy += (m.y - e.y) / md * q; }   // the rope draws them together
+  if (Math.abs(vx) > 1) e.cdx = Math.sign(vx);
+  if (side === 1 && md <= K.max) {   // the rope: one judge a pair
+    const ex = m.x - e.x, ey = m.y - e.y, L2 = ex * ex + ey * ey || 1, u = Math.max(0, Math.min(1, ((h.x - e.x) * ex + (h.y - e.y) * ey) / L2));
+    const cx = e.x + ex * u, cy = e.y + ey * u, rd = Math.hypot(h.x - cx, h.y - cy);
+    if (!e.warned && rd < K.near && d < s.view.h) { e.warned = true; s.events.push('ropenear'); }
+    if (rd < K.w + h.r * 0.5 && u > 0.04 && u < 0.96 && md >= K.span * K.taut && !(h.dashT > 0) && h.iframes <= 0 && h.hp > 0 && !(s.t - (e.ropeAt ?? -1e9) < K.gap)) {
+      e.ropeAt = m.ropeAt = s.t;
+      e.passT = m.passT = K.pass; e.pdx = m.pdx = ax / al; e.pdy = m.pdy = ay / al;
+      if (hurtHero(s, e.dmg * K.mul, e.type, cx, cy)) { s.ropeT = Math.max(s.ropeT, K.t); s.ropeHits++; s.events.push('roped'); }
+      addFx(s, { type: 'ropesnap', x: h.x, y: h.y + 6, t: 0, life: 0.4 });
+    }
+  }
+  return [vx, vy];
+}
+
 function beaverAct(s, e, dt, dx, dy, d, vx, vy) {
   const K = ENEMIES[e.type].dam, h = s.hero;
   if (e.damCd === undefined) e.damCd = K.first;
@@ -13351,6 +13455,7 @@ function loadRun(json) {
   s.eliteKinds = s.eliteKinds || []; s.twinPops = s.twinPops || 0; s.twinSwaps = s.twinSwaps || 0; s.gluttonMeals = s.gluttonMeals || 0; s.gluttonSpills = s.gluttonSpills || 0; s.gluttonXp = s.gluttonXp || 0;
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.ropeT = s.ropeT || 0; s.ropeHits = s.ropeHits || 0; s.ropeTime = s.ropeTime || 0; s.ropePairs = s.ropePairs || 0; s.ropeDrops = s.ropeDrops || 0;
   s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; s.hero.fly = null;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
@@ -15181,6 +15286,34 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
   }
+  // Снежные ловчие: the rope hangs between the pair's hands, sagging the more the closer they are; taut it glints, a glint
+  // running along it; past the most it holds it hangs slack and dim (it catches no one); the moment it catches, it flashes
+  function trapperRopes(s, X, Y) {
+    const K = ENEMIES.trapper.rope;
+    for (const e of s.enemies) {
+      if (e.dead || e.side !== 1 || e.mate == null || !ENEMIES[e.type].rope) continue;
+      const m = trapperMate(s, e);
+      if (!m) continue;
+      const md = Math.hypot(m.x - e.x, m.y - e.y), slack = md > K.max;
+      const ax = X(e.x) + (m.x > e.x ? 5 : -5), ay = Y(e.y) + 1, bx = X(m.x) + (e.x > m.x ? 5 : -5), by = Y(m.y) + 1;
+      if (Math.max(ax, bx) < -10 || Math.min(ax, bx) > W + 10 || Math.max(ay, by) < -10 || Math.min(ay, by) > H + 30) continue;
+      const sag = slack ? 10 : 2 + Math.max(0, K.span - md) * PPU * 0.18, cx = (ax + bx) / 2, cy = (ay + by) / 2 + sag * 2;
+      const hit = s.t - (e.ropeAt ?? -1e9) < 0.25;
+      l.globalAlpha = slack ? 0.45 : 1;
+      l.strokeStyle = 'rgba(16,30,52,0.75)'; l.lineWidth = hit ? 4 : 3;
+      l.beginPath(); l.moveTo(ax, ay + 1); l.quadraticCurveTo(cx, cy + 1, bx, by + 1); l.stroke();
+      l.strokeStyle = hit ? '#ffffff' : '#bfe6ff'; l.lineWidth = hit ? 2 : 1;
+      l.beginPath(); l.moveTo(ax, ay); l.quadraticCurveTo(cx, cy, bx, by); l.stroke();
+      if (!slack) {   // frost glints running along it
+        l.fillStyle = '#ffffff';
+        for (let i = 0; i < 2; i++) {
+          const q = (s.t * 0.7 + i * 0.5 + e.phase) % 1, x = (1 - q) * (1 - q) * ax + 2 * q * (1 - q) * cx + q * q * bx, y = (1 - q) * (1 - q) * ay + 2 * q * (1 - q) * cy + q * q * by;
+          l.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); l.fillRect(Math.round(x) - 1, Math.round(y), 3, 1);
+        }
+      }
+      l.globalAlpha = 1;
+    }
+  }
   function damGround(s, X, Y) {
     const by = {};
     for (const m of s.mounds) if (m.dam) (by[m.dam] = by[m.dam] || []).push(m);
@@ -16421,6 +16554,7 @@ function createRenderer(canvas) {
 
     if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
     if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
+    if (s.ropePairs) trapperRopes(s, X, Y);   // Снежные ловчие: the ropes of ice between the pairs, at hand height
 
     // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
     // three spiral arms to a dark throat, quicker the deeper it goes; as it fills in, it all slows and fades
@@ -16710,6 +16844,20 @@ function createRenderer(canvas) {
           }
           l.fillStyle = '#8c6040'; l.fillRect(sx - 8, sy + 8, 1, 4); l.fillRect(sx + 7, sy + 7, 1, 5); l.fillRect(sx - 2, sy + 5, 1, 2);
           l.fillStyle = '#3a8a48'; l.fillRect(sx + 7, sy + 6, 2, 1);
+        }
+        if (s.ropeT > 0) {   // Снежные ловчие: loops of the ice rope round his legs, frost glinting; they loosen in the last half second
+          const k = Math.min(1, s.ropeT / 0.5);
+          l.globalAlpha = k;
+          for (let i = 0; i < 3; i++) {
+            const y0 = sy + 11 - i * 2.5, w = 7 - i;
+            l.strokeStyle = 'rgba(16,30,52,0.8)'; l.lineWidth = 2;
+            l.beginPath(); l.ellipse(sx, y0, w, 1.6, 0.15 * (i - 1), 0, Math.PI * 2); l.stroke();
+            l.strokeStyle = i % 2 ? '#bfe6ff' : '#e8f8ff'; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(sx, y0, w, 1.6, 0.15 * (i - 1), 0, Math.PI * 2); l.stroke();
+          }
+          l.fillStyle = '#ffffff'; const g = Math.floor(s.t * 8) % 4;
+          l.fillRect(Math.round(sx - 5 + g * 3), Math.round(sy + 9), 1, 1);
+          l.globalAlpha = 1;
         }
         drawHammer(X, Y, s, h, sx, sy);
         if (h.wade && !blink) {   // knee-deep in the mire: water over the feet, rings when walking
@@ -17995,6 +18143,23 @@ function createRenderer(canvas) {
           l.fillStyle = '#d6f04a'; l.fillRect(jx - 5, jy - open, 11, 1); l.fillRect(jx - 5, jy + open, 11, 1);
           for (let i = -4; i <= 4; i += 2) { l.fillRect(jx + i, jy - open + 1, 1, 1); l.fillRect(jx + i + 1, jy + open - 1, 1, 1); }
         }
+      } else if (f.type === 'ropesnap') {   // Снежные ловчие: the rope bites: ice chips burst off round his feet
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2, d = 3 + k * 12;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#ffffff' : '#9fd4ff';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.5 - k * 4), 1, 1);
+        }
+        l.strokeStyle = `rgba(220,244,255,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, 4 + k * 10, 1.6 + k * 4, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'ropedrop') {   // its mate fallen, the rope shatters into ice dust where it hung
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 7; i++) {
+          const x = cx + (i - 3) * 4 + Math.sin(i * 2.1) * 2, y = cy + 1 + k * 8 + (i % 2) * 2;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#cfeeff' : '#ffffff'; l.fillRect(Math.round(x), Math.round(y), 2, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'geyserjet') {   // Гейзеры: the column of steam shoots up, stands, then tears into drifting cloud; spray falls round it
         const C = CONFIG.geyser, k = f.t / f.life, cx = X(f.x), cy = Y(f.y), up = Math.min(1, f.t / 0.12), stand = f.t < C.blow;
         const top = 78 * up, fade = stand ? 1 : 1 - (f.t - C.blow) / (f.life - C.blow);
@@ -19739,6 +19904,10 @@ function createAudio() {
     moonrise: [3000, () => { tone(98, 82, 2.2, 'sine', 0.035); tone(147, 123, 2, 'triangle', 0.012, 0.05); tone(196, 165, 1.8, 'sawtooth', 0.005, 0.1); tone(784, 740, 1.6, 'sine', 0.008, 0.02); }],
     moonset:  [3000, () => { tone(880, 1320, 0.6, 'sine', 0.008); tone(1320, 1760, 0.5, 'sine', 0.005, 0.15); }],
     closed:      [1500, () => { tone(120, 60, 0.4, 'sine', 0.03); tone(240, 180, 0.3, 'triangle', 0.008, 0.05); }],
+    roped:    [400, () => { tone(2400, 900, 0.09, 'square', 0.014); scrape(0.35, 0.03); tone(160, 90, 0.3, 'triangle', 0.03, 0.03); }],   // Снежные ловчие: the ice rope snaps tight round his legs
+    ropefree: [300, () => { tone(1800, 2600, 0.12, 'triangle', 0.008); tone(2600, 3400, 0.1, 'sine', 0.006, 0.06); }],   // and falls off: a light tinkle
+    ropedrop: [300, () => { for (let i = 0; i < 4; i++) tone(3000 - i * 300, 1500, 0.05, 'triangle', 0.007, i * 0.05); }],   // a mate falls: the rope shatters
+    ropenear: [2000, () => { tone(900, 1100, 0.5, 'sine', 0.006); tone(1350, 1650, 0.4, 'sine', 0.004, 0.12); }],   // a rope of ice coming: a thin creak
     hexup:   [300, () => { tone(1400, 2600, 0.8, 'sine', 0.007); tone(2100, 3900, 0.7, 'triangle', 0.004, 0.1); tone(700, 1300, 0.8, 'sine', 0.006, 0.05); }],
     hex:     [250, () => { scrape(0.28, 0.02); tone(1800, 900, 0.22, 'sine', 0.012); }],
     numbed:  [500, () => { tone(3200, 1400, 0.08, 'square', 0.012); tone(1900, 700, 0.12, 'square', 0.008, 0.03); tone(180, 110, 0.5, 'triangle', 0.03, 0.04); tone(90, 70, 0.6, 'sine', 0.03, 0.06); }],
@@ -21163,6 +21332,7 @@ function showBeast(id, back) {
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
+    ...(d.rope ? [['Верёвка', `ходят парой, верёвка бьёт на ${Math.round(d.dmg * d.rope.mul)} и путает ноги на ${String(d.rope.t).replace('.', ',')} с`]] : []),
     ...(d.dam ? [['Запруда', `${d.dam.n} брёвен поперёк пути, стоит ${d.dam.life} секунд, держит и врагов`]] : []),
     ...(d.ring ? [['Кольцо', `бьёт на ${d.ring.hurt}, в нём ${d.ring.gaps} просвета`]] : []),
     ...(d.slam ? [['Глыба', `издали, бьёт на ${Math.round(d.dmg * CONFIG.guardThrow.mul)}`]] : []),
@@ -22039,6 +22209,7 @@ const HURT_TIP = {
   kikimora: 'Кикимора швыряет ком туда, куда ты идёшь: сверни, пока он летит, а из лужи выходи сразу, в ней вязнешь',
   ringer: 'Когда звонарь поднял камертон, от него бегут светлые дорожки: встань на дорожку, и кольцо пройдёт мимо. Или проскочи его рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
+  trapper: 'Ловчие ходят парой: не становись между ними. Верёвку можно перескочить рывком, а если убить одного, она упадёт',
   frostwitch: 'Ледяная ворожея бьёт слабо, но обмороженное оружие бьёт реже. Сворачивай с пути белого вихря или проскакивай его рывком, а её саму добивай первой',
   shieldman: 'Щитоносец без щита бежит быстрее. Сбивай щит заранее или бей его тем, что бьёт вокруг тебя',
   rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
@@ -22687,7 +22858,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -22906,6 +23077,7 @@ function handleEvents() {
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);
     else if (ev === 'hexup') wantTip('frostwitch', 0.2);
+    else if (ev === 'ropenear') wantTip('trapper', 0.1);
     else if (ev === 'bannerup') wantTip('bannerman', 2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'muckup') wantTip('kikimora', 0.2);

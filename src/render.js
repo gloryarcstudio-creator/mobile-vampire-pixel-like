@@ -1549,6 +1549,34 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
   }
+  // Снежные ловчие: the rope hangs between the pair's hands, sagging the more the closer they are; taut it glints, a glint
+  // running along it; past the most it holds it hangs slack and dim (it catches no one); the moment it catches, it flashes
+  function trapperRopes(s, X, Y) {
+    const K = ENEMIES.trapper.rope;
+    for (const e of s.enemies) {
+      if (e.dead || e.side !== 1 || e.mate == null || !ENEMIES[e.type].rope) continue;
+      const m = trapperMate(s, e);
+      if (!m) continue;
+      const md = Math.hypot(m.x - e.x, m.y - e.y), slack = md > K.max;
+      const ax = X(e.x) + (m.x > e.x ? 5 : -5), ay = Y(e.y) + 1, bx = X(m.x) + (e.x > m.x ? 5 : -5), by = Y(m.y) + 1;
+      if (Math.max(ax, bx) < -10 || Math.min(ax, bx) > W + 10 || Math.max(ay, by) < -10 || Math.min(ay, by) > H + 30) continue;
+      const sag = slack ? 10 : 2 + Math.max(0, K.span - md) * PPU * 0.18, cx = (ax + bx) / 2, cy = (ay + by) / 2 + sag * 2;
+      const hit = s.t - (e.ropeAt ?? -1e9) < 0.25;
+      l.globalAlpha = slack ? 0.45 : 1;
+      l.strokeStyle = 'rgba(16,30,52,0.75)'; l.lineWidth = hit ? 4 : 3;
+      l.beginPath(); l.moveTo(ax, ay + 1); l.quadraticCurveTo(cx, cy + 1, bx, by + 1); l.stroke();
+      l.strokeStyle = hit ? '#ffffff' : '#bfe6ff'; l.lineWidth = hit ? 2 : 1;
+      l.beginPath(); l.moveTo(ax, ay); l.quadraticCurveTo(cx, cy, bx, by); l.stroke();
+      if (!slack) {   // frost glints running along it
+        l.fillStyle = '#ffffff';
+        for (let i = 0; i < 2; i++) {
+          const q = (s.t * 0.7 + i * 0.5 + e.phase) % 1, x = (1 - q) * (1 - q) * ax + 2 * q * (1 - q) * cx + q * q * bx, y = (1 - q) * (1 - q) * ay + 2 * q * (1 - q) * cy + q * q * by;
+          l.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); l.fillRect(Math.round(x) - 1, Math.round(y), 3, 1);
+        }
+      }
+      l.globalAlpha = 1;
+    }
+  }
   function damGround(s, X, Y) {
     const by = {};
     for (const m of s.mounds) if (m.dam) (by[m.dam] = by[m.dam] || []).push(m);
@@ -2789,6 +2817,7 @@ function createRenderer(canvas) {
 
     if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
     if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
+    if (s.ropePairs) trapperRopes(s, X, Y);   // Снежные ловчие: the ropes of ice between the pairs, at hand height
 
     // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
     // three spiral arms to a dark throat, quicker the deeper it goes; as it fills in, it all slows and fades
@@ -3078,6 +3107,20 @@ function createRenderer(canvas) {
           }
           l.fillStyle = '#8c6040'; l.fillRect(sx - 8, sy + 8, 1, 4); l.fillRect(sx + 7, sy + 7, 1, 5); l.fillRect(sx - 2, sy + 5, 1, 2);
           l.fillStyle = '#3a8a48'; l.fillRect(sx + 7, sy + 6, 2, 1);
+        }
+        if (s.ropeT > 0) {   // Снежные ловчие: loops of the ice rope round his legs, frost glinting; they loosen in the last half second
+          const k = Math.min(1, s.ropeT / 0.5);
+          l.globalAlpha = k;
+          for (let i = 0; i < 3; i++) {
+            const y0 = sy + 11 - i * 2.5, w = 7 - i;
+            l.strokeStyle = 'rgba(16,30,52,0.8)'; l.lineWidth = 2;
+            l.beginPath(); l.ellipse(sx, y0, w, 1.6, 0.15 * (i - 1), 0, Math.PI * 2); l.stroke();
+            l.strokeStyle = i % 2 ? '#bfe6ff' : '#e8f8ff'; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(sx, y0, w, 1.6, 0.15 * (i - 1), 0, Math.PI * 2); l.stroke();
+          }
+          l.fillStyle = '#ffffff'; const g = Math.floor(s.t * 8) % 4;
+          l.fillRect(Math.round(sx - 5 + g * 3), Math.round(sy + 9), 1, 1);
+          l.globalAlpha = 1;
         }
         drawHammer(X, Y, s, h, sx, sy);
         if (h.wade && !blink) {   // knee-deep in the mire: water over the feet, rings when walking
@@ -4363,6 +4406,23 @@ function createRenderer(canvas) {
           l.fillStyle = '#d6f04a'; l.fillRect(jx - 5, jy - open, 11, 1); l.fillRect(jx - 5, jy + open, 11, 1);
           for (let i = -4; i <= 4; i += 2) { l.fillRect(jx + i, jy - open + 1, 1, 1); l.fillRect(jx + i + 1, jy + open - 1, 1, 1); }
         }
+      } else if (f.type === 'ropesnap') {   // Снежные ловчие: the rope bites: ice chips burst off round his feet
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2, d = 3 + k * 12;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#ffffff' : '#9fd4ff';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.5 - k * 4), 1, 1);
+        }
+        l.strokeStyle = `rgba(220,244,255,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, 4 + k * 10, 1.6 + k * 4, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'ropedrop') {   // its mate fallen, the rope shatters into ice dust where it hung
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 7; i++) {
+          const x = cx + (i - 3) * 4 + Math.sin(i * 2.1) * 2, y = cy + 1 + k * 8 + (i % 2) * 2;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#cfeeff' : '#ffffff'; l.fillRect(Math.round(x), Math.round(y), 2, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'geyserjet') {   // Гейзеры: the column of steam shoots up, stands, then tears into drifting cloud; spray falls round it
         const C = CONFIG.geyser, k = f.t / f.life, cx = X(f.x), cy = Y(f.y), up = Math.min(1, f.t / 0.12), stand = f.t < C.blow;
         const top = 78 * up, fade = stand ? 1 : 1 - (f.t - C.blow) / (f.life - C.blow);

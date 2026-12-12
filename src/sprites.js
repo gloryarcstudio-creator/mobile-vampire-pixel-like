@@ -1535,6 +1535,41 @@ function mkFrostwitch(f) {
   return PF.outline(p);
 }
 
+function mkTrapper(f) {   // Снежный ловчий: a hunter under a wolf's pelt (its head over his brow), a dark fur coat, a face pale as frost, a coil of ice rope at his hip
+  const p = PF.create(20, 25), CO = ['#16121a', '#2c2430', '#46383e', '#665252', '#8c7468'], PELT = ['#1e2028', '#3a3e4a', '#5c6270', '#8a909e', '#c4c8d2'];
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? 1 : 0;
+  // fur boots, striding
+  PF.capsule(p, 8, 19, 8 - sw, 23.2, 1.6, 1.5, CO.slice(0, 4));
+  PF.capsule(p, 12, 19, 12 + sw, 23.2, 1.6, 1.5, CO.slice(0, 4));
+  // back arm
+  PF.capsule(p, 6, 12 + b, 4.4, 17.5 + b, 1.5, 1.3, CO.slice(0, 4));
+  // the pelt hanging down his back
+  PF.poly(p, [[5, 9 + b], [15, 9 + b], [15.4, 15 + b], [4.6, 15 + b]], PELT.slice(0, 4), { vShade: -0.4 });
+  // the coat, belted, its skirt to the knees with pale fur at the hem
+  PF.poly(p, [[6.4, 10 + b], [13.6, 10 + b], [15.6, 20 + b], [4.4, 20 + b]], CO, { vShade: -0.35 });
+  for (let x = 5; x <= 15; x++) PF.px(p, x, 19.6 + b, x % 2 ? R.snow[4] : R.snow[3]);
+  PF.line(p, 5.4, 15 + b, 14.6, 15 + b, '#2a1a12'); PF.px(p, 10, 15 + b, '#c8a060');   // the belt and its buckle
+  // a coil of ice rope at the hip
+  for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; PF.px(p, Math.round(13.4 + Math.cos(a) * 2.6), Math.round(17 + b + Math.sin(a) * 1.8), i < 10 ? R.ice[2] : R.ice[3]); }
+  PF.px(p, 13, 15 + b, '#ffffff');
+  // the face under the pelt: pale and cold, dark hollows for eyes with a glint of ice in each, a white fur ruff under the chin
+  PF.ellipse(p, 10, 10.4 + b, 3.6, 1.6, R.snow.slice(2));
+  PF.ellipse(p, 10.2, 8 + b, 2.7, 2.6, ['#6e8098', '#a4b6c8', '#cfdbe6', '#eef4f8']);
+  PF.px(p, 9, 7.6 + b, '#1a2436'); PF.px(p, 11.4, 7.6 + b, '#1a2436');
+  PF.px(p, 9, 7.4 + b, '#9fe8ff'); PF.px(p, 11.4, 7.4 + b, '#9fe8ff');
+  PF.line(p, 9.6, 9.6 + b, 10.8, 9.6 + b, '#6e8098');
+  // the wolf's head over his brow: grey muzzle forward, ears up, a dark eye
+  PF.poly(p, [[5.6, 7 + b], [6, 3.6 + b], [7.4, 0.8 + b], [8.6, 2.6 + b], [11.4, 2.4 + b], [12.8, 0.6 + b], [14.4, 3.6 + b], [16.6, 5 + b], [15.2, 7 + b]], PELT, { vShade: -0.3 });
+  PF.px(p, 7.4, 2 + b, PELT[0]); PF.px(p, 12.8, 1.8 + b, PELT[0]);   // inner ears
+  PF.px(p, 13.6, 4.4 + b, '#0c0c10'); PF.px(p, 16.4, 5.4 + b, '#0c0c10');   // its eye and nose
+  for (let x = 6; x <= 15; x++) PF.px(p, x, 6.6 + b, x % 2 ? PELT[4] : PELT[3]);   // its pale jaw over his brow
+  // front arm, the rope's end in his fist
+  PF.capsule(p, 13.4, 11.6 + b, 16.6, 14.4 + b, 1.5, 1.3, CO.slice(0, 4));
+  PF.ellipse(p, 17.4, 14.6 + b, 1.2, 1.2, PELT.slice(2));
+  PF.line(p, 17.4, 15.6 + b, 18.6, 17.6 + b, R.ice[3]);
+  return PF.outline(p);
+}
+
 function mkBoar(f) {
   const p = PF.create(30, 20);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? 1 : 0;
@@ -4818,6 +4853,7 @@ const SPRITES = {
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   shieldman: { n: 4, make: f => mkShieldman(f, 0) },
   frostwitch: { n: 4, make: mkFrostwitch },
+  trapper: { n: 4, make: mkTrapper },
   shieldmanCracked: { n: 4, make: f => mkShieldman(f, 1) },
   shieldmanBare: { n: 4, make: f => mkShieldman(f, 2) },
   yetiHeave:{ n: 2, make: f => mkYeti(f, true) },

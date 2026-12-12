@@ -496,6 +496,10 @@ function createAudio() {
     moonrise: [3000, () => { tone(98, 82, 2.2, 'sine', 0.035); tone(147, 123, 2, 'triangle', 0.012, 0.05); tone(196, 165, 1.8, 'sawtooth', 0.005, 0.1); tone(784, 740, 1.6, 'sine', 0.008, 0.02); }],
     moonset:  [3000, () => { tone(880, 1320, 0.6, 'sine', 0.008); tone(1320, 1760, 0.5, 'sine', 0.005, 0.15); }],
     closed:      [1500, () => { tone(120, 60, 0.4, 'sine', 0.03); tone(240, 180, 0.3, 'triangle', 0.008, 0.05); }],
+    roped:    [400, () => { tone(2400, 900, 0.09, 'square', 0.014); scrape(0.35, 0.03); tone(160, 90, 0.3, 'triangle', 0.03, 0.03); }],   // Снежные ловчие: the ice rope snaps tight round his legs
+    ropefree: [300, () => { tone(1800, 2600, 0.12, 'triangle', 0.008); tone(2600, 3400, 0.1, 'sine', 0.006, 0.06); }],   // and falls off: a light tinkle
+    ropedrop: [300, () => { for (let i = 0; i < 4; i++) tone(3000 - i * 300, 1500, 0.05, 'triangle', 0.007, i * 0.05); }],   // a mate falls: the rope shatters
+    ropenear: [2000, () => { tone(900, 1100, 0.5, 'sine', 0.006); tone(1350, 1650, 0.4, 'sine', 0.004, 0.12); }],   // a rope of ice coming: a thin creak
     hexup:   [300, () => { tone(1400, 2600, 0.8, 'sine', 0.007); tone(2100, 3900, 0.7, 'triangle', 0.004, 0.1); tone(700, 1300, 0.8, 'sine', 0.006, 0.05); }],
     hex:     [250, () => { scrape(0.28, 0.02); tone(1800, 900, 0.22, 'sine', 0.012); }],
     numbed:  [500, () => { tone(3200, 1400, 0.08, 'square', 0.012); tone(1900, 700, 0.12, 'square', 0.008, 0.03); tone(180, 110, 0.5, 'triangle', 0.03, 0.04); tone(90, 70, 0.6, 'sine', 0.03, 0.06); }],

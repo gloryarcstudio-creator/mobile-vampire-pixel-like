@@ -830,6 +830,49 @@ const META = {
     /^hexup@0\.0 hex@0\.9 numbed@1\.[789]$/.test(witchT.ev) && witchT.numbT > 3.9 && witchT.rate === 0.55 && witchT.hurt && Math.abs(witchT.slow - 0.55) < 0.02
       && witchT.thaw === 1 && Math.abs(witchT.time - 4) < 0.05 && Math.abs(witchT.fast - 1) < 0.02 && witchT.ward.left === 0 && witchT.ward.numbs === 1 && witchT.ward.numbT === 0
       && witchT.blink.flew === 1 && witchT.blink.numbs === 1 && witchT.roster && witchT.from === 300 && /^(2[2-6],){3}2[2-6]$/.test(witchT.pics), JSON.stringify(witchT));
+  // Снежные ловчие (pass): one comes, the second steps out of the snow at its side, and the pair walks at the hero from
+  // either flank with a rope of ice between them; the rope catches a hero standing between them (a blow, feet tangled
+  // 1.4 s at half speed), then they run on past; a dash goes through it; past 92 apart it is slack; one fallen, it drops
+  const trapT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.trapper.rope, ev = [];
+    const mk = god => {
+      const g = createGame(6, { map: 'pass', god });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'ropeT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.regen = 0;
+      return g;
+    };
+    const g = mk(false), h = g.hero, hx = h.x, hy = h.y;
+    const step = (n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); for (const v of g.events) if (/^rope/.test(v)) ev.push(v + '@' + g.t.toFixed(1)); g.events.length = 0; } };
+    const a = S.spawnEnemy(g, 'trapper', hx, hy - 80); a.dmg = 10;
+    step(1);
+    const b = g.enemies.find(o => o.id === a.mate);
+    const pair = { pairs: g.ropePairs, linked: !!b && b.mate === a.id, sides: (a.side || 0) + ',' + (b ? b.side : 0), apart: b ? Math.round(Math.hypot(b.x - a.x, b.y - a.y)) : 0 };
+    if (b) b.dmg = 10;
+    let caught = -1, hp0 = h.hp, hurt = 0;
+    for (let i = 0; i < 60 * 8 && caught < 0; i++) { h.x = hx; h.y = hy; h.hp = hp0 = 1000; h.maxHp = 1000; step(1); if (g.ropeHits) { caught = +g.t.toFixed(1); hurt = Math.round(hp0 - h.hp); } }
+    const flank = Math.round(((a.x - hx) * (b.x - hx) + (a.y - hy) * (b.y - hy)) < 0 ? 1 : 0);   // on either side of him when it caught
+    const tangle = { ropeT: +g.ropeT.toFixed(2), pass: a.passT > 0 && b.passT > 0 };
+    // tangled he walks at half speed; free, at full
+    let x0 = h.x; for (let i = 0; i < 30; i++) { a.x = b.x = hx + 300; step(1, { x: 1, y: 0 }); } const slowGo = h.x - x0;
+    step(90, { x: 0, y: 0 }); x0 = h.x; for (let i = 0; i < 30; i++) { a.x = hx + 300; b.x = hx + 300; step(1, { x: 1, y: 0 }); } const freeGo = h.x - x0;
+    // a dash goes through a rope; slack past `max` it holds no one
+    const g2 = mk(true), h2 = g2.hero, p = S.spawnEnemy(g2, 'trapper', h2.x - 30, h2.y + 0.5); S.stepGame(g2, 1 / 60, { x: 0, y: 0 });
+    const q = g2.enemies.find(o => o.id === p.mate);
+    let dashHits = 0, slackHits = 0;
+    for (let i = 0; i < 20; i++) { p.x = h2.x - 30; p.y = h2.y; q.x = h2.x + 30; q.y = h2.y; p.ropeAt = q.ropeAt = -1e9; h2.dashT = 0.1; h2.iframes = 0; S.stepGame(g2, 1 / 60, { x: 0, y: 0 }); dashHits = g2.ropeHits; }
+    h2.dashT = 0; g2.ropeHits = 0;
+    for (let i = 0; i < 20; i++) { p.x = h2.x - 50; p.y = h2.y; q.x = h2.x + 50; q.y = h2.y; p.ropeAt = q.ropeAt = -1e9; h2.iframes = 0; S.stepGame(g2, 1 / 60, { x: 0, y: 0 }); slackHits = g2.ropeHits; }
+    // one fallen: the rope drops, the other walks on alone
+    S.damageEnemy(g, b, 1e6, 0, 0, 0); step(2);
+    return { pair, caught, hurt, flank, tangle, slow: +(slowGo / freeGo).toFixed(2), dashHits, slackHits, drop: { drops: g.ropeDrops, mate: a.mate, alone: !a.dead },
+      ev: ev.map(v => v.split('@')[0]).filter((v, i, l) => l.indexOf(v) === i).join(), roster: S.MAPS.pass.roster.includes('trapper'),
+      pics: [0, 1, 2, 3].map(f => S.renderer.sprite('trapper', f).width).join() };
+  });
+  check('Снежные ловчие: второй выходит из снега рядом; пара заходит с двух сторон, верёвка ловит героя между ними (удар, ноги путаются на 1,4 с, шаг вдвое короче), потом они пробегают дальше; рывок проходит сквозь верёвку, натянутая дальше 92 она не держит; один пал, верёвка падает',
+    trapT.pair.pairs === 1 && trapT.pair.linked && trapT.pair.sides === '1,-1' && trapT.pair.apart >= 40 && trapT.caught > 0 && trapT.hurt >= 7 && trapT.hurt <= 10 && trapT.flank === 1
+      && trapT.tangle.ropeT > 1.35 && trapT.tangle.pass && trapT.slow >= 0.45 && trapT.slow <= 0.55 && trapT.dashHits === 0 && trapT.slackHits === 0
+      && trapT.drop.drops === 1 && trapT.drop.mate === null && trapT.drop.alone && trapT.ev.startsWith('ropenear,roped') && trapT.ev.includes('ropedrop') && trapT.roster
+      && /^(2[0-2],){3}2[0-2]$/.test(trapT.pics), JSON.stringify(trapT));
   // Разлом (Пепельная пустошь): a jagged crack across the screen near the hero; for 2.2 s it runs and glows, then lava
   // wells up in it: a hero standing on it is burnt as it opens (a dash goes over), foes walking on it burn, fliers and
   // foes beside it are untouched; it cools and is gone (own states)

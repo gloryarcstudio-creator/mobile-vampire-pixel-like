@@ -46,6 +46,7 @@ function createGame(seed, opts = {}) {
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
+    ropeT: 0, ropeHits: 0, ropeTime: 0, ropePairs: 0, ropeDrops: 0,   // Снежные ловчие: the hero's feet tangled (s left), times caught, pairs met, ropes dropped
     geyserT: 1e9, geysers: [], geyserN: 0, geyserBlows: 0, geyserFlights: 0, geyserScalds: 0, geyserKills: 0, geyserLandHits: 0,   // Гейзеры
     eggsLaid: 0, eggsHatched: 0,   // Пепельная наседка
     fairyT: 1e9, fairy: null, fairyGrown: 0, fairyDone: 0,   // Ведьмин круг
@@ -304,7 +305,7 @@ function stepGame(s, dt, input) {
   s.beastOn = beast;
   if (beast) s.beastT += dt;
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
-    * (beast ? 1 + B.speed : 1);
+    * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1);   // Снежные ловчие: feet tangled in the rope
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
     s.dashSpare++; s.events.push('dashback');
@@ -366,6 +367,7 @@ function stepGame(s, dt, input) {
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
+  if (s.ropeT > 0) { s.ropeTime += Math.min(dt, s.ropeT); if ((s.ropeT = Math.max(0, s.ropeT - dt)) === 0) s.events.push('ropefree'); }
   if (s.numbT > 0) { s.numbTime += Math.min(dt, s.numbT); if ((s.numbT = Math.max(0, s.numbT - dt)) === 0) s.events.push('numbend'); }   // Ледяная ворожея: the hands thaw
   if (s.wardT > 0 && (s.wardT = Math.max(0, s.wardT - dt)) === 0) { if (s.wardN) s.events.push('wardend'); s.wardN = 0; }
 
@@ -1027,6 +1029,8 @@ function enemySystem(s, dt) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
     } else if (def.dam) {
       [vx, vy] = beaverAct(s, e, dt, dx, dy, d, vx, vy);
+    } else if (def.rope) {
+      [vx, vy] = trapperAct(s, e, dt, dx, dy, d, spd, vx, vy);
     } else if (def.ring) {
       [vx, vy] = ringerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.blow) {
@@ -2760,6 +2764,58 @@ function kikimoraAct(s, e, dt, dx, dy, d, spd) {
 // Бобр-запрудник: walks in like any walker; ready, on screen, `near`..`range` from the hero and no dam begun just now, he
 // stops and slaps his tail ('slap'): the dam-to-be (e.dam: middle, the way across, the logs' spots) shows on the ground.
 // Then the logs rise as heaps (s.mounds with `dam`, the id of the dam) and he gets his breath back ('rest')
+// Снежные ловчие (pass): a pair with a rope of ice between them. The first to come calls the second out of the snow at its
+// side; then each makes for its own flank of the hero, across the way the pair comes, so the rope sweeps over him. The
+// first of the two (side 1) judges the rope: a hero within `w` of it is caught. One fallen, the other walks on alone
+function trapperMate(s, e) {
+  if (e.mate == null) return null;
+  const m = s.enemies.find(o => o.id === e.mate);
+  return m && !m.dead ? m : null;
+}
+function trapperAct(s, e, dt, dx, dy, d, spd, vx, vy) {
+  const K = ENEMIES[e.type].rope, h = s.hero;
+  if (e.mate === undefined) {   // the second steps out of the snow beside it, across its way
+    const px = -dy / d, py = dx / d, m = spawnEnemy(s, e.type, e.x + px * K.span * 0.8, e.y + py * K.span * 0.8);
+    e.mate = m.id; m.mate = e.id; e.side = 1; m.side = -1; s.ropePairs++;
+    addFx(s, { type: 'puff', x: m.x, y: m.y + 4, r: 6, t: 0, life: 0.5 });
+  }
+  const m = trapperMate(s, e);
+  if (!m) {   // alone: the rope lies in the snow, it walks like anyone
+    if (e.mate != null) { e.mate = null; s.ropeDrops++; addFx(s, { type: 'ropedrop', x: e.x, y: e.y, t: 0, life: 0.6 }); s.events.push('ropedrop'); }
+    return [vx, vy];
+  }
+  // the pair's way: from between them to the hero; the flanks lie across it
+  const mx = (e.x + m.x) / 2, my = (e.y + m.y) / 2, ax = h.x - mx, ay = h.y - my, al = Math.hypot(ax, ay) || 1;
+  const px = -ay / al, py = ax / al, side = e.side || 1;
+  if (e.passT > 0) {   // having swept over him, they run on past and wheel round for another go
+    e.passT -= dt;
+    const md0 = Math.hypot(m.x - e.x, m.y - e.y) || 1, sp = md0 < K.span ? -0.5 : 0;   // and spread out again as they go
+    vx = e.pdx * spd * K.run + (m.x - e.x) / md0 * spd * sp; vy = e.pdy * spd * K.run + (m.y - e.y) / md0 * spd * sp;
+    if (Math.abs(vx) > 1) e.cdx = Math.sign(vx);
+    return [vx, vy];
+  }
+  // which flank is ours: keep to the side we stand on, so the two never cross
+  const mine = ((e.x - m.x) * px + (e.y - m.y) * py) >= 0 ? 1 : -1;
+  const tx = h.x + px * mine * K.span * 0.5 + ax / al * 6, ty = h.y + py * mine * K.span * 0.5 + ay / al * 6;
+  let gx = tx - e.x, gy = ty - e.y, gl = Math.hypot(gx, gy) || 1;
+  vx = gx / gl * spd; vy = gy / gl * spd;
+  const md = Math.hypot(m.x - e.x, m.y - e.y);
+  if (md > K.span * 1.1) { const q = K.pull * spd * Math.min(1, (md - K.span * 1.1) / K.span); vx += (m.x - e.x) / md * q; vy += (m.y - e.y) / md * q; }   // the rope draws them together
+  if (Math.abs(vx) > 1) e.cdx = Math.sign(vx);
+  if (side === 1 && md <= K.max) {   // the rope: one judge a pair
+    const ex = m.x - e.x, ey = m.y - e.y, L2 = ex * ex + ey * ey || 1, u = Math.max(0, Math.min(1, ((h.x - e.x) * ex + (h.y - e.y) * ey) / L2));
+    const cx = e.x + ex * u, cy = e.y + ey * u, rd = Math.hypot(h.x - cx, h.y - cy);
+    if (!e.warned && rd < K.near && d < s.view.h) { e.warned = true; s.events.push('ropenear'); }
+    if (rd < K.w + h.r * 0.5 && u > 0.04 && u < 0.96 && md >= K.span * K.taut && !(h.dashT > 0) && h.iframes <= 0 && h.hp > 0 && !(s.t - (e.ropeAt ?? -1e9) < K.gap)) {
+      e.ropeAt = m.ropeAt = s.t;
+      e.passT = m.passT = K.pass; e.pdx = m.pdx = ax / al; e.pdy = m.pdy = ay / al;
+      if (hurtHero(s, e.dmg * K.mul, e.type, cx, cy)) { s.ropeT = Math.max(s.ropeT, K.t); s.ropeHits++; s.events.push('roped'); }
+      addFx(s, { type: 'ropesnap', x: h.x, y: h.y + 6, t: 0, life: 0.4 });
+    }
+  }
+  return [vx, vy];
+}
+
 function beaverAct(s, e, dt, dx, dy, d, vx, vy) {
   const K = ENEMIES[e.type].dam, h = s.hero;
   if (e.damCd === undefined) e.damCd = K.first;
@@ -5816,6 +5872,7 @@ function loadRun(json) {
   s.eliteKinds = s.eliteKinds || []; s.twinPops = s.twinPops || 0; s.twinSwaps = s.twinSwaps || 0; s.gluttonMeals = s.gluttonMeals || 0; s.gluttonSpills = s.gluttonSpills || 0; s.gluttonXp = s.gluttonXp || 0;
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
+  s.ropeT = s.ropeT || 0; s.ropeHits = s.ropeHits || 0; s.ropeTime = s.ropeTime || 0; s.ropePairs = s.ropePairs || 0; s.ropeDrops = s.ropeDrops || 0;
   s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; s.hero.fly = null;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
