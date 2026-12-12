@@ -763,7 +763,11 @@ const CONFIG = {
           // Огниво: a blow (not a scorch: a flame tick, a burn, poison) sets the foe alight with the chance PASSIVES.flint.per
           // × level: it burns `t` s, `k` of the blow every BURN.every s (a stronger fire it already has is kept), and one that
           // dies burning sets its neighbours alight (spreadFire). Its sparks and strike show at most once in `fxGap` s
-          flint: { t: 3, k: 0.3, fxGap: 0.08 } },
+          flint: { t: 3, k: 0.3, fxGap: 0.08 },
+          // Лисий хвост: a foe's blow (a bite, a shot, its rope or sting: anything that comes from a foe, not a map's fire
+          // or a trial's ring) misses with the chance PASSIVES.foxtail.per × level. The hero is out of reach `iframes` s
+          // after (or the next frame's touch would try again) and runs `speed` times as fast for `t` s
+          fox: { iframes: 0.4, speed: 1.25, t: 0.8 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1572,11 +1576,12 @@ const PASSIVES = {
   // Чаша мудреца: the only item that speeds up levelling (CONFIG.hero.sage, pickupSystem in core.js)
   chalice: { name: 'Чаша мудреца', icon: 'iChalice', max: 5, stat: 'sage', per: 0.08, text: 'Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень' },
   // Огниво: any weapon's blow may set the foe alight (CONFIG.hero.flint, flintCatch in core.js)
+  foxtail: { name: 'Лисий хвост', icon: 'iFoxtail', max: 5, stat: 'evade', per: 0.05, text: 'Удар врага иногда проходит мимо, и ты на миг бежишь быстрее: +5% к шансу за уровень' },
   flint:   { name: 'Огниво', icon: 'iFlint', max: 5, stat: 'ignite', per: 0.04, text: 'Удар поджигает врага с шансом 4% за уровень: он горит 3 секунды, а сгорев, поджигает соседей' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -5084,6 +5089,37 @@ const ICON_MAKERS = {
     for (const [x, y, c] of [[11, 6, '#ffffff'], [10, 6, '#fff0b0'], [12, 6, '#fff0b0'], [11, 5, '#fff0b0'], [11, 7, '#fff0b0'], [9, 5, '#ffd56a'], [13, 7, '#ffd56a'],
       [12, 4, '#ffc54a'], [13, 3, '#ff9a3a'], [14, 5, '#ffc54a'], [15, 4, '#ff7a24'], [10, 3, '#ff9a3a'], [14, 1, '#ff7a24'], [8, 2, '#ff7a24']]) PF.px(p, x, y, c);
   },
+  iFoxtail: p => {   // Лисий хвост: a bushy fox tail curled like a sickle: thin at the root, fattest at the bend, its outer curve
+    // ragged with tufts, a pointed white tip curling back over the top; a red cord with a gold bead ties the root
+    const FOX = ['#5a2408', '#a8480e', '#e07020', '#ff9a3a', '#ffc078'], WH = ['#8e8a9c', '#c8c6d4', '#f0eef6', '#ffffff'];
+    const K = [[11.4, 15.2], [8.4, 13.6], [6, 10.6], [5.4, 7], [6.8, 3.8], [9.6, 2], [13.2, 1.8]], N = 56, S = [];
+    for (let i = 0; i <= N; i++) {   // the spine, a Catmull-Rom curve through K
+      const u = i / N * (K.length - 1), j = Math.min(K.length - 2, Math.floor(u)), f = u - j;
+      const P0 = K[Math.max(0, j - 1)], P1 = K[j], P2 = K[j + 1], P3 = K[Math.min(K.length - 1, j + 2)];
+      const cr = q => 0.5 * (2 * P1[q] + (P2[q] - P0[q]) * f + (2 * P0[q] - 5 * P1[q] + 4 * P2[q] - P3[q]) * f * f + (3 * P1[q] - P0[q] - 3 * P2[q] + P3[q]) * f * f * f);
+      S.push([cr(0), cr(1), i / N]);
+    }
+    const rad = t => t < 0.45 ? 0.9 + 2.1 * Math.sin(Math.PI * t / 0.9) : 3 * Math.pow((1 - t) / 0.55, 0.55);
+    const saw = v => { const q = v - Math.floor(v); return q < 0.7 ? q / 0.7 : (1 - q) / 0.3; };
+    const at = (x, y) => {   // the nearest spine point, which side of the spine, and how far out the fur reaches there
+      let bi = 0, bd = 1e9; for (let i = 0; i <= N; i++) { const d = (x - S[i][0]) ** 2 + (y - S[i][1]) ** 2; if (d < bd) { bd = d; bi = i; } }
+      const a = S[Math.max(0, bi - 1)], b = S[Math.min(N, bi + 1)], t = S[bi][2];
+      const outer = (b[0] - a[0]) * (y - S[bi][1]) - (b[1] - a[1]) * (x - S[bi][0]) > 0;
+      const r = rad(t) * (!outer && t > 0.12 ? 1 + 0.38 * saw(t * 7) : 1);
+      return { t, d: Math.sqrt(bd), r, vx: (x - S[bi][0]) / r, vy: (y - S[bi][1]) / r };
+    };
+    const tube = white => (x, y) => { const q = at(x, y); if (q.d > q.r) return null;
+      if ((q.t > 0.66 + 0.06 * saw(q.vx * 1.5 + q.vy * 2.5)) !== white) return null;
+      return [q.vx, q.vy, Math.sqrt(Math.max(0, 1 - q.d * q.d / (q.r * q.r)))]; };
+    PF.fill(p, 0, 0, 15, 15, tube(false), FOX, { bias: 0.36, contrast: 0.8, rim: false });
+    PF.fill(p, 0, 0, 15, 15, tube(true), WH, { bias: 0.5, contrast: 0.7, rim: false });
+    const along = (t, off, len, c) => { const i = Math.round(t * N), a = S[Math.max(0, i - 1)], b = S[Math.min(N, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l, r = rad(t) * off, x = S[i][0] + ty * r, y = S[i][1] - tx * r;
+      PF.line(p, x, y, x - tx * len + ty * (off > 0.9 ? 1.4 : 0), y - ty * len - tx * (off > 0.9 ? 1.4 : 0), c); };
+    for (const t of [0.24, 0.4, 0.56]) along(t, 1.05, 1.4, FOX[2]);   // tufts sticking out of its outer curve
+    for (const [t, o] of [[0.34, -0.2], [0.52, 0.1]]) along(t, o, 1.6, FOX[1]);   // dark locks along the fur
+    PF.line(p, 10.4, 12.8, 9.2, 15, R.red[1]); PF.line(p, 11.4, 13.2, 10.2, 15.4, R.red[2]);   // the cord round its root
+    PF.ellipse(p, 13.4, 13.4, 0.9, 0.9, R.gold, { rim: false }); PF.px(p, 12.2, 13.6, R.red[1]); },   // and a bead
   iChalice: p => {   // Чаша мудреца: a silver goblet, a crystal of experience rising out of it and a little twin beside it
     const SV = ['#262a40', '#4f5876', '#8d97b6', '#c4cce0'], BL = R.blue.slice(0, 4), GR = R.green.slice(0, 4);
     const gem = (x, y, r, C) => { PF.poly(p, [[x, y - r], [x + r * 0.8, y], [x, y + r], [x - r * 0.8, y]], C, { bias: 0.35 }); PF.px(p, x - 0.5, y - r * 0.4, '#ffffff'); };
@@ -7781,7 +7817,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     gathered: 0,                       // crystals Мельник's wind carried to him
@@ -8019,7 +8055,7 @@ function stepGame(s, dt, input) {
   s.beastOn = beast;
   if (beast) s.beastT += dt;
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
-    * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1);   // Снежные ловчие: feet tangled in the rope
+    * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1);   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
     s.dashSpare++; s.events.push('dashback');
@@ -8081,6 +8117,7 @@ function stepGame(s, dt, input) {
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
+  if (s.foxT > 0) s.foxT = Math.max(0, s.foxT - dt);
   if (s.ropeT > 0) { s.ropeTime += Math.min(dt, s.ropeT); if ((s.ropeT = Math.max(0, s.ropeT - dt)) === 0) s.events.push('ropefree'); }
   if (s.numbT > 0) { s.numbTime += Math.min(dt, s.numbT); if ((s.numbT = Math.max(0, s.numbT - dt)) === 0) s.events.push('numbend'); }   // Ледяная ворожея: the hands thaw
   if (s.wardT > 0 && (s.wardT = Math.max(0, s.wardT - dt)) === 0) { if (s.wardN) s.events.push('wardend'); s.wardN = 0; }
@@ -10943,6 +10980,7 @@ function lordAct(s, e, dt, ux, uy, d) {
 // `fx, fy`: where the blow came from (a shooter far off): the field marks that side of the screen for a moment
 function hurtHero(s, dmg, by, fx, fy) {
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
+  if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
   const h = s.hero, d = Math.max(1, dmg - s.stats.armor);
   if (s.wardN > 0 && s.wardT > 0) {   // Рябиновый оберег: a berry pops and the blow goes aside
     const [bx, by2] = wardPos(s, --s.wardN);
@@ -10967,6 +11005,14 @@ function hurtHero(s, dmg, by, fx, fy) {
     if (n) s.events.push('hiveup');
   }
   return true;
+}
+// Лисий хвост: the blow misses: the hero whisks aside (away from where it came from, or back from where he faces), is out
+// of reach a moment and runs faster a moment
+function foxDodge(s, fx) {
+  const h = s.hero, F = CONFIG.hero.fox, side = fx !== undefined && fx !== h.x ? Math.sign(h.x - fx) : -h.facing;
+  h.iframes = Math.max(h.iframes, F.iframes); s.foxT = F.t; s.foxAt = s.t; s.foxSide = side; s.foxDodges++;
+  addFx(s, { type: 'foxdodge', x: h.x, y: h.y, side, flip: h.facing < 0, t: 0, life: 0.45 });
+  s.events.push('foxdodge');
 }
 // Ледяная ворожея: a hex of frost has touched the hero: his hands are numb, every weapon runs slow for a while
 // (a second hex starts the time again)
@@ -13609,7 +13655,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
-  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
+  s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
@@ -16977,7 +17023,8 @@ function createRenderer(canvas) {
     for (const a of actors) {
       if (a === h) {
         const fly = h.fly ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
-        const sx = X(h.x), sy = Y(h.y) - Math.round(fly * 30), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
+        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * 30), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
         if (h.fly) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
           shadow(sx, Y(h.y) + 12, Math.round(12 - fly * 6));
           for (let i = 0; i < 4; i++) {
@@ -16998,7 +17045,19 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
+          const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
+          l.globalCompositeOperation = 'lighter';
+          glow(sx, sy + 8, 12, 'rgba(255,150,60,A)', 0.3 * k);
+          l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 6; i++) {
+            const q = (s.t * 3.5 + i / 6) % 1, x = Math.round(sx + dx * (4 + q * 14)), y = Math.round(sy + 3 + (i % 3) * 3 - q * 3);
+            l.globalAlpha = 0.9 * (1 - q) * k; l.fillStyle = i % 2 ? '#ff9a3a' : '#ffd08a';
+            l.fillRect(dx > 0 ? x : x - 3, y, 4, 1); l.fillStyle = '#fff2d8'; l.fillRect(dx > 0 ? x : x + 3, y, 1, 1);
+          }
+          l.globalAlpha = 1;
+        }
         const fr = h.moving && !sail ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
@@ -18414,6 +18473,25 @@ function createRenderer(canvas) {
         for (let i = 0; i < 8; i++) {
           const a = i / 8 * Math.PI * 2, d = R * (0.7 + 0.2 * (i % 2));
           l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'foxdodge') {   // Лисий хвост: the blow meets only a fading pale copy where the hero stood, and a
+        // bushy orange tail sweeps over it from the side the blow came from, white at its tip, shedding tufts of fur
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 1, sd = f.side, R = 13;
+        if (k < 0.4) spr(heroSprite(s), 4, cx, cy - 1, f.flip, true, 0.4 * (1 - k / 0.4));
+        const head = Math.min(1, k / 0.35), fade = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45, N = 14;
+        const at = q => { const th = Math.PI * (1.15 - 1.25 * q); return [Math.round(cx + sd * Math.cos(th) * R), Math.round(cy - Math.sin(th) * R * 0.8)]; };
+        for (const pass of [0, 1]) for (let j = 0; j <= N; j++) {   // a dark rim first, then the fur
+          const q = head - (N - j) / N * 0.65; if (q < 0) continue;
+          const [x, y] = at(q), tip = j >= N - 2, r = tip ? 2 : j > N * 0.4 ? 2 : 1;
+          l.globalAlpha = fade * (0.35 + 0.65 * j / N);
+          l.fillStyle = pass ? (tip ? '#ffffff' : j % 3 === 0 ? '#ffb45a' : '#e8741e') : '#3a1606';
+          const e = pass ? 0 : 1; l.fillRect(x - r - e, y - r - e, r * 2 + 1 + e * 2, r * 2 + 1 + e * 2);
+        }
+        for (let i = 0; i < 5; i++) {   // tufts drifting off behind the sweep
+          const [x0, y0] = at(Math.max(0, head - 0.2 - i * 0.12)), dr = k * 9;
+          l.globalAlpha = 0.85 * (1 - k); l.fillStyle = i % 2 ? '#ffd9a8' : '#ff9a3a';
+          l.fillRect(Math.round(x0 - sd * dr * 0.4), Math.round(y0 - dr + i), 1, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'soulin') {   // Фонарь душ: a soul rises off the fallen foe and arcs up into the lantern, trailing light
@@ -20121,6 +20199,8 @@ function createAudio() {
     soulvolley: [260, () => { puff(0.22, 0.035); tone(330, 495, 0.18, 'sine', 0.012); tone(660, 990, 0.14, 'triangle', 0.005, 0.04); }],
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
+    // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
+    foxdodge: [160, () => { puff(0.12, 0.03); tone(1400, 520, 0.1, 'sine', 0.008); tone(260, 300, 0.03, 'triangle', 0.006, 0.06); tone(280, 320, 0.03, 'triangle', 0.005, 0.11); }],
     flint: [140, () => { scrape(0.05, 0.012); tone(3200, 2400, 0.04, 'square', 0.004); tone(5200, 4200, 0.09, 'sine', 0.003, 0.03); }],
     sagedouble: [110, () => { tone(1568, 1560, 0.06, 'triangle', 0.012); tone(2349, 2340, 0.12, 'sine', 0.009, 0.045); }],
     leap:    [200, () => { tone(340, 760, 0.12, 'triangle', 0.01); }],   // Дух-волк springs
@@ -22626,6 +22706,7 @@ const CARD_STAT = {
   mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
   sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
   ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
+  evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],   // Лисий хвост: the chance a foe's blow misses
 };
 function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.round((S.chance + S.chancePer * st.shell) * 100) + '%' : '0'; }
 function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
@@ -22703,6 +22784,7 @@ function heroStats() {
     ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
     ...(st.ignite ? [['iFlint', 'Поджог', Math.round(st.ignite * 100) + '%', st.ignite]] : []),
+    ...(st.evade ? [['iFoxtail', 'Уворот', Math.round(st.evade * 100) + '%', st.evade]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
     ...(st.bigMight ? [['iHammer', 'По крупным', pct(st.bigMight), st.bigMight]] : []),

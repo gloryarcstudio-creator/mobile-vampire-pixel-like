@@ -2632,6 +2632,37 @@ const ICON_MAKERS = {
     for (const [x, y, c] of [[11, 6, '#ffffff'], [10, 6, '#fff0b0'], [12, 6, '#fff0b0'], [11, 5, '#fff0b0'], [11, 7, '#fff0b0'], [9, 5, '#ffd56a'], [13, 7, '#ffd56a'],
       [12, 4, '#ffc54a'], [13, 3, '#ff9a3a'], [14, 5, '#ffc54a'], [15, 4, '#ff7a24'], [10, 3, '#ff9a3a'], [14, 1, '#ff7a24'], [8, 2, '#ff7a24']]) PF.px(p, x, y, c);
   },
+  iFoxtail: p => {   // Лисий хвост: a bushy fox tail curled like a sickle: thin at the root, fattest at the bend, its outer curve
+    // ragged with tufts, a pointed white tip curling back over the top; a red cord with a gold bead ties the root
+    const FOX = ['#5a2408', '#a8480e', '#e07020', '#ff9a3a', '#ffc078'], WH = ['#8e8a9c', '#c8c6d4', '#f0eef6', '#ffffff'];
+    const K = [[11.4, 15.2], [8.4, 13.6], [6, 10.6], [5.4, 7], [6.8, 3.8], [9.6, 2], [13.2, 1.8]], N = 56, S = [];
+    for (let i = 0; i <= N; i++) {   // the spine, a Catmull-Rom curve through K
+      const u = i / N * (K.length - 1), j = Math.min(K.length - 2, Math.floor(u)), f = u - j;
+      const P0 = K[Math.max(0, j - 1)], P1 = K[j], P2 = K[j + 1], P3 = K[Math.min(K.length - 1, j + 2)];
+      const cr = q => 0.5 * (2 * P1[q] + (P2[q] - P0[q]) * f + (2 * P0[q] - 5 * P1[q] + 4 * P2[q] - P3[q]) * f * f + (3 * P1[q] - P0[q] - 3 * P2[q] + P3[q]) * f * f * f);
+      S.push([cr(0), cr(1), i / N]);
+    }
+    const rad = t => t < 0.45 ? 0.9 + 2.1 * Math.sin(Math.PI * t / 0.9) : 3 * Math.pow((1 - t) / 0.55, 0.55);
+    const saw = v => { const q = v - Math.floor(v); return q < 0.7 ? q / 0.7 : (1 - q) / 0.3; };
+    const at = (x, y) => {   // the nearest spine point, which side of the spine, and how far out the fur reaches there
+      let bi = 0, bd = 1e9; for (let i = 0; i <= N; i++) { const d = (x - S[i][0]) ** 2 + (y - S[i][1]) ** 2; if (d < bd) { bd = d; bi = i; } }
+      const a = S[Math.max(0, bi - 1)], b = S[Math.min(N, bi + 1)], t = S[bi][2];
+      const outer = (b[0] - a[0]) * (y - S[bi][1]) - (b[1] - a[1]) * (x - S[bi][0]) > 0;
+      const r = rad(t) * (!outer && t > 0.12 ? 1 + 0.38 * saw(t * 7) : 1);
+      return { t, d: Math.sqrt(bd), r, vx: (x - S[bi][0]) / r, vy: (y - S[bi][1]) / r };
+    };
+    const tube = white => (x, y) => { const q = at(x, y); if (q.d > q.r) return null;
+      if ((q.t > 0.66 + 0.06 * saw(q.vx * 1.5 + q.vy * 2.5)) !== white) return null;
+      return [q.vx, q.vy, Math.sqrt(Math.max(0, 1 - q.d * q.d / (q.r * q.r)))]; };
+    PF.fill(p, 0, 0, 15, 15, tube(false), FOX, { bias: 0.36, contrast: 0.8, rim: false });
+    PF.fill(p, 0, 0, 15, 15, tube(true), WH, { bias: 0.5, contrast: 0.7, rim: false });
+    const along = (t, off, len, c) => { const i = Math.round(t * N), a = S[Math.max(0, i - 1)], b = S[Math.min(N, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l, r = rad(t) * off, x = S[i][0] + ty * r, y = S[i][1] - tx * r;
+      PF.line(p, x, y, x - tx * len + ty * (off > 0.9 ? 1.4 : 0), y - ty * len - tx * (off > 0.9 ? 1.4 : 0), c); };
+    for (const t of [0.24, 0.4, 0.56]) along(t, 1.05, 1.4, FOX[2]);   // tufts sticking out of its outer curve
+    for (const [t, o] of [[0.34, -0.2], [0.52, 0.1]]) along(t, o, 1.6, FOX[1]);   // dark locks along the fur
+    PF.line(p, 10.4, 12.8, 9.2, 15, R.red[1]); PF.line(p, 11.4, 13.2, 10.2, 15.4, R.red[2]);   // the cord round its root
+    PF.ellipse(p, 13.4, 13.4, 0.9, 0.9, R.gold, { rim: false }); PF.px(p, 12.2, 13.6, R.red[1]); },   // and a bead
   iChalice: p => {   // Чаша мудреца: a silver goblet, a crystal of experience rising out of it and a little twin beside it
     const SV = ['#262a40', '#4f5876', '#8d97b6', '#c4cce0'], BL = R.blue.slice(0, 4), GR = R.green.slice(0, 4);
     const gem = (x, y, r, C) => { PF.poly(p, [[x, y - r], [x + r * 0.8, y], [x, y + r], [x - r * 0.8, y]], C, { bias: 0.35 }); PF.px(p, x - 0.5, y - r * 0.4, '#ffffff'); };

@@ -473,6 +473,8 @@ function createAudio() {
     soulvolley: [260, () => { puff(0.22, 0.035); tone(330, 495, 0.18, 'sine', 0.012); tone(660, 990, 0.14, 'triangle', 0.005, 0.04); }],
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
+    // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
+    foxdodge: [160, () => { puff(0.12, 0.03); tone(1400, 520, 0.1, 'sine', 0.008); tone(260, 300, 0.03, 'triangle', 0.006, 0.06); tone(280, 320, 0.03, 'triangle', 0.005, 0.11); }],
     flint: [140, () => { scrape(0.05, 0.012); tone(3200, 2400, 0.04, 'square', 0.004); tone(5200, 4200, 0.09, 'sine', 0.003, 0.03); }],
     sagedouble: [110, () => { tone(1568, 1560, 0.06, 'triangle', 0.012); tone(2349, 2340, 0.12, 'sine', 0.009, 0.045); }],
     leap:    [200, () => { tone(340, 760, 0.12, 'triangle', 0.01); }],   // Дух-волк springs

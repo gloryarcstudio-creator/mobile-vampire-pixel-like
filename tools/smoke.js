@@ -2549,6 +2549,38 @@ const META = {
   check('Огниво: на пятом уровне удар поджигает в пятой части случаев; враг горит 3 секунды по 0,3 удара за тик для того оружия, что ударило; ожог не высекает искру, сильный огонь не гаснет, сгоревший поджигает соседей',
     flintT.ignite === 0.2 && flintT.lit >= 35 && flintT.lit <= 85 && flintT.burn === '3,27,bolt' && flintT.bolt === 90 + 24 * 6 && flintT.out && flintT.scorch
       && flintT.kept === 500 && flintT.spread === 'true,true,true' && flintT.fx && flintT.draws === '2/3' && flintT.icon && flintT.max === 5, JSON.stringify(flintT));
+  // Лисий хвост: at the fifth level a quarter of the foes' blows miss (400 bites of 10: about 100 miss, the rest land in
+  // full); a blow that is not a foe's (a falling star) always lands; a dodge leaves the hero out of reach 0.4 s, sends him
+  // off a quarter faster for 0.8 s and shows a whisk of the tail; without the item no luck is drawn (own states)
+  const foxT = await game(() => {
+    const S = window.__sr, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9;
+      if (lv) S.applyUpgrade(g, { kind: 'passive', id: 'foxtail', level: lv });
+      h.maxHp = h.hp = 1e6; return { g, h };
+    };
+    const r = {};
+    { const { g, h } = mk(5); r.evade = g.stats.evade;
+      const hp0 = h.hp; let missed = 0;
+      for (let i = 0; i < 400; i++) { h.iframes = 0; if (!hurtHero(g, 10, 'skeleton', h.x + 10, h.y)) missed++; }
+      r.missed = missed; r.lost = Math.round(hp0 - h.hp); r.dodges = g.foxDodges;
+      const hp1 = h.hp; let starMiss = 0;
+      for (let i = 0; i < 100; i++) { h.iframes = 0; if (!hurtHero(g, 10, 'meteor')) starMiss++; }
+      r.star = [starMiss, Math.round(hp1 - h.hp)].join();
+      h.iframes = 0; g.foxT = 0; let n = 0; while (hurtHero(g, 10, 'skeleton', h.x + 10, h.y) && n++ < 200) h.iframes = 0;
+      r.after = [+h.iframes.toFixed(2), +g.foxT.toFixed(2), g.foxSide].join(); r.fx = g.fx.some(f => f.type === 'foxdodge'); r.ev = g.events.includes('foxdodge');
+      const x0 = h.x; for (let i = 0; i < 18; i++) S.stepGame(g, 1 / 60, { x: 1, y: 0 }); const fast = h.x - x0;
+      g.foxT = 0; const x1 = h.x; for (let i = 0; i < 18; i++) S.stepGame(g, 1 / 60, { x: 1, y: 0 }); const plain = h.x - x1;
+      r.speed = +(fast / plain).toFixed(2); }
+    { const draws = lv => { const { g, h } = mk(lv), rng = g.rng; let n = 0; g.rng = () => (n++, rng()); h.iframes = 0; hurtHero(g, 10, 'skeleton'); return n; };
+      r.draws = draws(0) + '/' + draws(1); }
+    r.icon = !!S.renderer.iconURL('iFoxtail', 3); r.max = S.PASSIVES.foxtail.max;
+    return r;
+  });
+  check('Лисий хвост: на пятом уровне четверть ударов врагов проходит мимо, остальные бьют в полную силу; чужой удар (звезда) бьёт всегда; после уворота герой недосягаем 0,4 с и бежит на четверть быстрее',
+    foxT.evade === 0.25 && foxT.missed >= 70 && foxT.missed <= 130 && foxT.dodges === foxT.missed && foxT.lost === (400 - foxT.missed) * 10
+      && foxT.star === '0,1000' && foxT.after === '0.4,0.8,-1' && foxT.fx && foxT.ev && foxT.speed >= 1.2 && foxT.speed <= 1.3
+      && foxT.draws === '0/1' && foxT.icon && foxT.max === 5, JSON.stringify(foxT));
   // Гриб-пылевик: a cloud of spores at the nearest foe poisons the foes in its cone (one layer a cloud, three at most at the
   // first level), not the one behind the hero nor the one out of reach; three layers eat 10 × 3 a second (ticks of 15);
   // with no new cloud the poison wears off after 3.5 s. Грибница puffs all round, and a poisoned foe takes 2% more a layer

@@ -3063,7 +3063,8 @@ function createRenderer(canvas) {
     for (const a of actors) {
       if (a === h) {
         const fly = h.fly ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
-        const sx = X(h.x), sy = Y(h.y) - Math.round(fly * 30), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
+        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * 30), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
         if (h.fly) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
           shadow(sx, Y(h.y) + 12, Math.round(12 - fly * 6));
           for (let i = 0; i < 4; i++) {
@@ -3084,7 +3085,19 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && Math.floor(s.t * 20) % 2 === 0;
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
+          const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
+          l.globalCompositeOperation = 'lighter';
+          glow(sx, sy + 8, 12, 'rgba(255,150,60,A)', 0.3 * k);
+          l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 6; i++) {
+            const q = (s.t * 3.5 + i / 6) % 1, x = Math.round(sx + dx * (4 + q * 14)), y = Math.round(sy + 3 + (i % 3) * 3 - q * 3);
+            l.globalAlpha = 0.9 * (1 - q) * k; l.fillStyle = i % 2 ? '#ff9a3a' : '#ffd08a';
+            l.fillRect(dx > 0 ? x : x - 3, y, 4, 1); l.fillStyle = '#fff2d8'; l.fillRect(dx > 0 ? x : x + 3, y, 1, 1);
+          }
+          l.globalAlpha = 1;
+        }
         const fr = h.moving && !sail ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
@@ -4500,6 +4513,25 @@ function createRenderer(canvas) {
         for (let i = 0; i < 8; i++) {
           const a = i / 8 * Math.PI * 2, d = R * (0.7 + 0.2 * (i % 2));
           l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.4 - k * 6, 2 + k * 3, 1.5 + k * 2, '#9a8a80');
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'foxdodge') {   // Лисий хвост: the blow meets only a fading pale copy where the hero stood, and a
+        // bushy orange tail sweeps over it from the side the blow came from, white at its tip, shedding tufts of fur
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 1, sd = f.side, R = 13;
+        if (k < 0.4) spr(heroSprite(s), 4, cx, cy - 1, f.flip, true, 0.4 * (1 - k / 0.4));
+        const head = Math.min(1, k / 0.35), fade = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45, N = 14;
+        const at = q => { const th = Math.PI * (1.15 - 1.25 * q); return [Math.round(cx + sd * Math.cos(th) * R), Math.round(cy - Math.sin(th) * R * 0.8)]; };
+        for (const pass of [0, 1]) for (let j = 0; j <= N; j++) {   // a dark rim first, then the fur
+          const q = head - (N - j) / N * 0.65; if (q < 0) continue;
+          const [x, y] = at(q), tip = j >= N - 2, r = tip ? 2 : j > N * 0.4 ? 2 : 1;
+          l.globalAlpha = fade * (0.35 + 0.65 * j / N);
+          l.fillStyle = pass ? (tip ? '#ffffff' : j % 3 === 0 ? '#ffb45a' : '#e8741e') : '#3a1606';
+          const e = pass ? 0 : 1; l.fillRect(x - r - e, y - r - e, r * 2 + 1 + e * 2, r * 2 + 1 + e * 2);
+        }
+        for (let i = 0; i < 5; i++) {   // tufts drifting off behind the sweep
+          const [x0, y0] = at(Math.max(0, head - 0.2 - i * 0.12)), dr = k * 9;
+          l.globalAlpha = 0.85 * (1 - k); l.fillStyle = i % 2 ? '#ffd9a8' : '#ff9a3a';
+          l.fillRect(Math.round(x0 - sd * dr * 0.4), Math.round(y0 - dr + i), 1, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'soulin') {   // Фонарь душ: a soul rises off the fallen foe and arcs up into the lantern, trailing light
