@@ -458,6 +458,47 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Тень по пятам: the hero's own sprite gone dark violet-black, a shade of him
+  const umbraCache = new Map();
+  function umbral(img) {
+    let c = umbraCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = '#160a28'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = 'rgba(120,80,200,0.35)'; g.fillRect(0, 0, c.width, Math.ceil(c.height * 0.3));   // a dull violet sheen up top
+      umbraCache.set(img, c);
+      const r = document.createElement('canvas'); r.width = img.width; r.height = img.height;   // and its rim: the same shape all violet
+      const q = r.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#9a6cf0'; q.fillRect(0, 0, r.width, r.height);
+      umbraCache.set(c, r);
+    }
+    return c;
+  }
+  // the shade walks the hero's way a second behind him: a dark pool at its feet, the figure itself half see-through, two
+  // pale eyes, and wisps of dusk coming off it
+  function umbraShade(s, X, Y) {
+    const sh = umbraAt(s);
+    if (!sh) return;
+    const sx = X(sh.x), sy = Y(sh.y), list = SP[heroSprite(s)];
+    if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) return;
+    const fr = sh.moving ? Math.floor((s.t - CONFIG.omen.umbra.lag) * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, sp = list[fr % list.length];
+    pxEllipse(l, sx, sy + Math.round(sp.h / 2) - 1, 7, 2, 'rgba(14,6,26,0.4)');
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, sy + 4, 13, 'rgba(110,60,190,A)', 0.22 + 0.05 * Math.sin(s.t * 4));
+    l.globalCompositeOperation = 'source-over';
+    const img = umbral(sh.flip ? sp.f : sp.n), x0 = Math.round(sx - sp.w / 2), y0 = Math.round(sy - sp.h / 2);
+    l.globalAlpha = 0.4 + 0.1 * Math.sin(s.t * 5);   // a violet rim one pixel round it, so it shows on any ground
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) l.drawImage(umbraCache.get(img), x0 + dx, y0 + dy);
+    l.globalAlpha = 0.78;
+    l.drawImage(img, x0, y0);
+    l.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) {   // wisps rising off it
+      const q = (s.t * 0.8 + i / 4) % 1, x = Math.round(sx - 5 + i * 3.3 + Math.sin(s.t * 3 + i * 2) * 1.5), y = Math.round(sy - sp.h / 2 + 6 - q * 12);
+      l.fillStyle = `rgba(150,105,235,${(0.55 * (1 - q)).toFixed(3)})`; l.fillRect(x, y, 1, 2);
+    }
+  }
   const mirageImg = (s, flip, fr) => { const list = SP[heroSprite(s)], sp = list[fr % list.length]; return hazy(flip ? sp.f : sp.n); };
   // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
   function mirageGround(s, X, Y) {
@@ -3204,6 +3245,7 @@ function createRenderer(canvas) {
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
+    if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень по пятам: the shade on the ground under the crowd
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -5552,6 +5594,15 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'umbrahit') {   // Тень по пятам: the shade's touch, three dark claw marks raked across the foe and a violet glint
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 3, dir = f.flip ? -1 : 1;
+        for (let i = -1; i <= 1; i++) for (let j = 0; j < 6; j++) {
+          if (j > 6 * (k * 2.2)) break;   // they rake in fast
+          const x = Math.round(cx + (j - 3) * dir + i * 2), y = Math.round(cy - 3 + j + i * 2);
+          l.globalAlpha = (1 - k) * 0.9; l.fillStyle = '#1a0c30'; l.fillRect(x, y + 1, 1, 1);
+          l.fillStyle = j === 5 || j === 0 ? '#e4d4ff' : '#a47cf0'; l.fillRect(x, y, 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'coneland') {   // Белка-шишкомёт: the cone thumps down: a puff of dust, a few scales flying; where it
         // stopped (struck the hero, or after its bounce) it lies a moment, fading
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, sd = Math.floor(f.seed * 1000);

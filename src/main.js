@@ -1844,6 +1844,7 @@ function heroStats() {
     ...((g.omens || []).includes('hunt') ? [['iOmenHunt', 'Трофеи', `${Math.min(g.trophies || 0, CONFIG.omen.hunt.cap)} из ${CONFIG.omen.hunt.cap}`, g.trophies || 0]] : []),
     ...((g.omens || []).includes('poise') ? [['iOmenPoise', 'Без царапины', `+${Math.round((g.poise || 0) * CONFIG.omen.poise.step * 100)}%`, g.poise || 0]] : []),
     ...((g.omens || []).includes('thick') ? [['iOmenThick', 'В гуще', `+${Math.round((g.thick || 0) * CONFIG.omen.thick.step * 100)}%`, g.thick || 0]] : []),
+    ...((g.omens || []).includes('umbra') ? [['iOmenUmbra', 'Урон тени', fmtNum(Math.round(g.umbraDmg || 0)), g.umbraHits || 0]] : []),
     ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],

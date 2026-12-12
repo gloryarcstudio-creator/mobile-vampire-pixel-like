@@ -3529,6 +3529,37 @@ const META = {
     rushT.off.five === '0,0' && rushT.off.full.startsWith('0,0,0') && rushT.off.ev === ''
       && rushT.on.five === '5,10' && rushT.on.breath === '5,10' && rushT.on.six === 6 && rushT.on.rooted === 6 && rushT.on.dash >= 6 && rushT.on.dash <= 7
       && rushT.on.full === '15,30,1,true' && rushT.on.held === 15 && rushT.on.lost === '0,0,1,true' && rushT.on.ev === 'rushfull,rushdrop' && rushT.icon, JSON.stringify(rushT));
+  // Тень по пятам: the hero walks past a foe; 0.7 s behind him his shade walks over it and claws it once (18 × the foes'
+  // health toll, ~1.0 this early, ± 10%; it reaches the foe's edge a little before the hero's spot, so ~0.5 s after him);
+  // a foe off his way is untouched; standing still, the shade comes to his feet and claws a foe touching him once in
+  // 0.5 s; a guardian takes half; without the omen nothing
+  const umbraT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(8, { god: true }), h = g.hero, hits = [];
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.xpNext = 1e9;
+      if (on) { g.omenOffer = ['umbra']; takeOmen(g, 0); }
+      const dummy = (x, y, type = 'skeleton') => { const e = S.spawnEnemy(g, type, x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; };
+      const step = (sec, inp, each) => { for (let i = 0; i < Math.round(sec * 60); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp); if (g.events.includes('umbrahit')) hits.push(+g.t.toFixed(2)); if (each) each(); } };
+      const way = dummy(h.x + 30, h.y - 9), aside = dummy(h.x + 30, h.y + 30);
+      let passed = null;
+      step(1.4, { x: 1, y: 0 }, () => { if (passed === null && h.x >= way.x) passed = g.t; });
+      step(2, { x: 0, y: 0 });
+      const r = { lag: hits.length ? +(hits[0] - passed).toFixed(2) : null, way: Math.round(1e4 - way.hp), aside: Math.round(1e4 - aside.hp), walkHits: hits.length };
+      way.dead = aside.dead = true; hits.length = 0;
+      const near = dummy(h.x + 8, h.y); step(1.6, { x: 0, y: 0 }); r.still = hits.length; r.near = Math.round(1e4 - near.hp); near.dead = true;
+      const boss = dummy(h.x - 9, h.y, 'golem'); boss.slamCd = boss.throwCd = 1e9; step(0.25, { x: 0, y: 0 }); r.boss = Math.round(1e4 - boss.hp);
+      r.count = [g.umbraHits, g.umbraKills].join(); r.path = g.umbraPath.length;
+      return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenUmbra', 2)) };
+  });
+  check('Тень по пятам: тень идёт путём героя чуть позади и ранит врага на пути один раз на 18; врага в стороне не трогает; у стоящего героя тень у ног и ранит соседа раз в 0,5 с; стражу вполовину; без знамения ничего',
+    umbraT.off.way === 0 && umbraT.off.aside === 0 && umbraT.off.still === 0 && umbraT.off.near === 0 && umbraT.off.boss === 0 && umbraT.off.path === 0
+      && umbraT.on.lag >= 0.4 && umbraT.on.lag <= 0.65 && umbraT.on.way >= 16 && umbraT.on.way <= 22 && umbraT.on.aside === 0 && umbraT.on.walkHits === 1
+      && umbraT.on.still >= 3 && umbraT.on.still <= 4 && umbraT.on.near >= 48 && umbraT.on.near <= 88 && umbraT.on.boss >= 8 && umbraT.on.boss <= 11
+      && umbraT.on.path > 35 && umbraT.on.path < 55 && umbraT.icon, JSON.stringify(umbraT));
   // Ветродуй (Поющие пески): ready, he fills his cheeks 0.9 s with the wedge aimed at the hero, then blows 1.1 s: a hero
   // standing in it is pushed away (out past its end) and stung once; one who stepped aside out of the wedge is neither;
   // a second blower waits out the first one's pause; the poses have sprites (own states)

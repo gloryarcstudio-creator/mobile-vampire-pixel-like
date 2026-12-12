@@ -28,7 +28,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -6020,6 +6020,7 @@ function omenSystem(s, dt) {
     }
     s.rushSum += s.rush * dt; s.rushHeld += dt;
   }
+  if (hasOmen(s, 'umbra') && !s.over) umbraStep(s);
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -6033,6 +6034,34 @@ function omenSystem(s, dt) {
     s.dmgSrc = src;
     s.events.push('zap');
   }
+}
+// Тень по пятам: where the hero was `lag` s ago (his way kept as [t, x, y, facing left, moving] since the omen came),
+// between the two marks around that moment; at first, before he has been anywhere that long, where the way begins
+function umbraAt(s) {
+  const P = s.umbraPath, t = s.t - CONFIG.omen.umbra.lag;
+  if (!P.length) return null;
+  let i = 0;
+  while (i < P.length - 1 && P[i + 1][0] <= t) i++;
+  const a = P[i], b = P[i + 1] || a, k = b[0] > a[0] ? Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))) : 0;
+  return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, flip: a[3], moving: a[4] };
+}
+// the shadow walks on: a foe it touches is struck (not a weapon's blow: it stays out of the damage report)
+function umbraStep(s) {
+  const U = CONFIG.omen.umbra, h = s.hero, P = s.umbraPath;
+  P.push([s.t, h.x, h.y, h.facing < 0, !!h.moving]);
+  while (P.length > 2 && P[1][0] <= s.t - U.lag) P.shift();
+  const sh = umbraAt(s), src = s.dmgSrc;
+  s.dmgSrc = null;
+  forEnemiesNear(s, sh.x, sh.y, U.r + 12, e => {
+    if (e.dead || e.prop || e.sleep || e.under || (e.umbraAt || 0) > s.t || Math.hypot(e.x - sh.x, e.y - sh.y) >= U.r + e.r) return;
+    e.umbraAt = s.t + U.every;
+    const hp0 = e.hp;
+    damageEnemy(s, e, U.dmg * s.stats.might * enemyHpMul(s) * (e.boss ? U.boss : 1), 0, 0, 0);
+    s.umbraHits++; s.umbraDmg += Math.max(0, hp0 - Math.max(0, e.hp)); if (e.dead) s.umbraKills++;
+    addFx(s, { type: 'umbrahit', x: e.x, y: e.y, flip: e.x < sh.x, t: 0, life: 0.3 });
+    if (s.t - s.umbraCue >= 0.15) { s.umbraCue = s.t; s.events.push('umbrahit'); }
+  });
+  s.dmgSrc = src;
 }
 // a wound: the steps fall away (they scatter off the ring at his feet) and the count starts again from nothing
 // Разбег: the hero stood still too long: the steps are gone (a gust of dust at his feet when it was worth noticing)
@@ -6342,6 +6371,7 @@ function loadRun(json) {
   s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.thickT = s.thickT || 0; s.thick = s.thick || 0; s.thickBest = s.thickBest || 0; s.thickFulls = s.thickFulls || 0; s.thickFullAt = s.thickFullAt ?? -1e9; s.thickSum = s.thickSum || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0; s.thickHeld = s.thickHeld || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0;   // Иней
   s.moonUp = !!s.moonUp; s.moonWarn = s.moonWarn ?? -1; s.moons = s.moons || 0; s.moonXp = s.moonXp || 0;   // Кровавая луна (was lost in the comment above until C190)
   s.rushT = s.rushT || 0; s.rush = s.rush || 0; s.rushBest = s.rushBest || 0; s.rushFulls = s.rushFulls || 0; s.rushDrops = s.rushDrops || 0; s.rushSum = s.rushSum || 0; s.rushHeld = s.rushHeld || 0;   // Разбег
+  s.umbraPath = s.umbraPath || []; s.umbraHits = s.umbraHits || 0; s.umbraKills = s.umbraKills || 0; s.umbraDmg = s.umbraDmg || 0; if (s.umbraCue === undefined) s.umbraCue = -1e9;   // Тень по пятам
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};

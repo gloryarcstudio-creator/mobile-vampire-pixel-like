@@ -5525,6 +5525,13 @@ Object.assign(ICON_MAKERS, {
       for (let k = 0; k <= 3; k++) { PF.px(p, ox + k, 5 + k, hi); PF.px(p, ox + k, 11 - k, lo); }
     PF.px(p, 13, 8, '#ffffff');
     for (const [x, y] of [[3, 12], [5, 13], [4, 12]]) PF.px(p, x, y, '#8a7a9e'); },
+  iOmenUmbra: p => { omenSky(p);   // Тень по пятам: a gold figure striding right, its black shade (one pale eye) a step behind on the same way
+    const FIG = [[1, 0], [2, 0], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4],
+      [0, 5], [3, 5], [0, 6], [3, 6], [0, 7], [4, 7]];   // head, shoulders and arms, body, legs, the front foot forward
+    const fig = (ox, oy, c, lit) => { for (const [x, y] of FIG) PF.px(p, ox + x, oy + y, x >= 2 && lit ? lit : c); };
+    for (const [x, c] of [[3, '#4a3a80'], [5, '#5c4c96'], [7, '#7a64b8']]) PF.px(p, x, 12, c);   // the way they walk
+    fig(3, 5, '#0c0616'); PF.px(p, 5, 5, '#d8c0ff');   // the shade, its eye a pale spark
+    fig(8, 3, R.gold[2], R.gold[3]); PF.px(p, 10, 3, '#fff2b0'); },
   iOmenRime: p => { omenSky(p);   // Иней: a six-armed snowflake on the night sky in a pale ring of frost
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 5.6), Math.round(8 + Math.sin(a) * 5.6), i % 2 ? '#9fd4f8' : '#e4f6ff'); }
     for (let i = 0; i < 6; i++) {

@@ -360,7 +360,12 @@ const CONFIG = {
           // nor loses); standing still past `grace` s loses them all. A dash and a skid on ice count as running. `cue`: the gust
           // and the sound of the loss only when at least that many steps go. `hold`: after a card, the pause or any panel the stand
           // counts only after that many s, so the thumb has time to find the stick again
-          rush: { every: 1, step: 0.02, cap: 15, grace: 0.4, cue: 4, hold: 1.5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
+          rush: { every: 1, step: 0.02, cap: 15, grace: 0.4, cue: 4, hold: 1.5 },
+          // Тень по пятам: the hero's shadow walks his own way `lag` s behind him; a foe it touches (within `r` and its own
+          // r) takes `dmg` × might × the night's toll on the foes' health (it grows as they do; a guardian or the Lord ×
+          // `boss`), each foe once in `every` s. Standing still, it is at his feet. A flat 16 a second behind (r 7) gave the
+          // flee bot ~190 damage a run: forest 48 with only this omen 23 wins, only Разбег 26, no omen 22
+          umbra: { lag: 0.7, r: 10, dmg: 18, every: 0.5, boss: 0.5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1442,6 +1447,7 @@ const OMENS = {
   thick: { name: 'В гуще', icon: 'iOmenThick', text: 'Чем теснее толпа, тем сильнее удары: +3% урона за каждого врага в круге вокруг тебя, до +36%' },
   rime:  { name: 'Иней', icon: 'iOmenRime', text: 'Каждые 8 секунд от тебя расходится иней: враги рядом замедлены на 3 секунды' },
   rush:  { name: 'Разбег', icon: 'iOmenRush', text: 'Пока бежишь без остановки, урон растёт: +2% каждую секунду, до +30%. Стоит замереть, и разбег пропадает' },
+  umbra: { name: 'Тень по пятам', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again

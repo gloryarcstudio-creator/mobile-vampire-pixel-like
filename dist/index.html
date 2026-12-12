@@ -1088,7 +1088,12 @@ const CONFIG = {
           // nor loses); standing still past `grace` s loses them all. A dash and a skid on ice count as running. `cue`: the gust
           // and the sound of the loss only when at least that many steps go. `hold`: after a card, the pause or any panel the stand
           // counts only after that many s, so the thumb has time to find the stick again
-          rush: { every: 1, step: 0.02, cap: 15, grace: 0.4, cue: 4, hold: 1.5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
+          rush: { every: 1, step: 0.02, cap: 15, grace: 0.4, cue: 4, hold: 1.5 },
+          // Тень по пятам: the hero's shadow walks his own way `lag` s behind him; a foe it touches (within `r` and its own
+          // r) takes `dmg` × might × the night's toll on the foes' health (it grows as they do; a guardian or the Lord ×
+          // `boss`), each foe once in `every` s. Standing still, it is at his feet. A flat 16 a second behind (r 7) gave the
+          // flee bot ~190 damage a run: forest 48 with only this omen 23 wins, only Разбег 26, no omen 22
+          umbra: { lag: 0.7, r: 10, dmg: 18, every: 0.5, boss: 0.5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -2170,6 +2175,7 @@ const OMENS = {
   thick: { name: 'В гуще', icon: 'iOmenThick', text: 'Чем теснее толпа, тем сильнее удары: +3% урона за каждого врага в круге вокруг тебя, до +36%' },
   rime:  { name: 'Иней', icon: 'iOmenRime', text: 'Каждые 8 секунд от тебя расходится иней: враги рядом замедлены на 3 секунды' },
   rush:  { name: 'Разбег', icon: 'iOmenRush', text: 'Пока бежишь без остановки, урон растёт: +2% каждую секунду, до +30%. Стоит замереть, и разбег пропадает' },
+  umbra: { name: 'Тень по пятам', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
@@ -8079,6 +8085,13 @@ Object.assign(ICON_MAKERS, {
       for (let k = 0; k <= 3; k++) { PF.px(p, ox + k, 5 + k, hi); PF.px(p, ox + k, 11 - k, lo); }
     PF.px(p, 13, 8, '#ffffff');
     for (const [x, y] of [[3, 12], [5, 13], [4, 12]]) PF.px(p, x, y, '#8a7a9e'); },
+  iOmenUmbra: p => { omenSky(p);   // Тень по пятам: a gold figure striding right, its black shade (one pale eye) a step behind on the same way
+    const FIG = [[1, 0], [2, 0], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4],
+      [0, 5], [3, 5], [0, 6], [3, 6], [0, 7], [4, 7]];   // head, shoulders and arms, body, legs, the front foot forward
+    const fig = (ox, oy, c, lit) => { for (const [x, y] of FIG) PF.px(p, ox + x, oy + y, x >= 2 && lit ? lit : c); };
+    for (const [x, c] of [[3, '#4a3a80'], [5, '#5c4c96'], [7, '#7a64b8']]) PF.px(p, x, 12, c);   // the way they walk
+    fig(3, 5, '#0c0616'); PF.px(p, 5, 5, '#d8c0ff');   // the shade, its eye a pale spark
+    fig(8, 3, R.gold[2], R.gold[3]); PF.px(p, 10, 3, '#fff2b0'); },
   iOmenRime: p => { omenSky(p);   // Иней: a six-armed snowflake on the night sky in a pale ring of frost
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 5.6), Math.round(8 + Math.sin(a) * 5.6), i % 2 ? '#9fd4f8' : '#e4f6ff'); }
     for (let i = 0; i < 6; i++) {
@@ -8182,7 +8195,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -14174,6 +14187,7 @@ function omenSystem(s, dt) {
     }
     s.rushSum += s.rush * dt; s.rushHeld += dt;
   }
+  if (hasOmen(s, 'umbra') && !s.over) umbraStep(s);
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -14187,6 +14201,34 @@ function omenSystem(s, dt) {
     s.dmgSrc = src;
     s.events.push('zap');
   }
+}
+// Тень по пятам: where the hero was `lag` s ago (his way kept as [t, x, y, facing left, moving] since the omen came),
+// between the two marks around that moment; at first, before he has been anywhere that long, where the way begins
+function umbraAt(s) {
+  const P = s.umbraPath, t = s.t - CONFIG.omen.umbra.lag;
+  if (!P.length) return null;
+  let i = 0;
+  while (i < P.length - 1 && P[i + 1][0] <= t) i++;
+  const a = P[i], b = P[i + 1] || a, k = b[0] > a[0] ? Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))) : 0;
+  return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, flip: a[3], moving: a[4] };
+}
+// the shadow walks on: a foe it touches is struck (not a weapon's blow: it stays out of the damage report)
+function umbraStep(s) {
+  const U = CONFIG.omen.umbra, h = s.hero, P = s.umbraPath;
+  P.push([s.t, h.x, h.y, h.facing < 0, !!h.moving]);
+  while (P.length > 2 && P[1][0] <= s.t - U.lag) P.shift();
+  const sh = umbraAt(s), src = s.dmgSrc;
+  s.dmgSrc = null;
+  forEnemiesNear(s, sh.x, sh.y, U.r + 12, e => {
+    if (e.dead || e.prop || e.sleep || e.under || (e.umbraAt || 0) > s.t || Math.hypot(e.x - sh.x, e.y - sh.y) >= U.r + e.r) return;
+    e.umbraAt = s.t + U.every;
+    const hp0 = e.hp;
+    damageEnemy(s, e, U.dmg * s.stats.might * enemyHpMul(s) * (e.boss ? U.boss : 1), 0, 0, 0);
+    s.umbraHits++; s.umbraDmg += Math.max(0, hp0 - Math.max(0, e.hp)); if (e.dead) s.umbraKills++;
+    addFx(s, { type: 'umbrahit', x: e.x, y: e.y, flip: e.x < sh.x, t: 0, life: 0.3 });
+    if (s.t - s.umbraCue >= 0.15) { s.umbraCue = s.t; s.events.push('umbrahit'); }
+  });
+  s.dmgSrc = src;
 }
 // a wound: the steps fall away (they scatter off the ring at his feet) and the count starts again from nothing
 // Разбег: the hero stood still too long: the steps are gone (a gust of dust at his feet when it was worth noticing)
@@ -14496,6 +14538,7 @@ function loadRun(json) {
   s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.thickT = s.thickT || 0; s.thick = s.thick || 0; s.thickBest = s.thickBest || 0; s.thickFulls = s.thickFulls || 0; s.thickFullAt = s.thickFullAt ?? -1e9; s.thickSum = s.thickSum || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0; s.thickHeld = s.thickHeld || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0;   // Иней
   s.moonUp = !!s.moonUp; s.moonWarn = s.moonWarn ?? -1; s.moons = s.moons || 0; s.moonXp = s.moonXp || 0;   // Кровавая луна (was lost in the comment above until C190)
   s.rushT = s.rushT || 0; s.rush = s.rush || 0; s.rushBest = s.rushBest || 0; s.rushFulls = s.rushFulls || 0; s.rushDrops = s.rushDrops || 0; s.rushSum = s.rushSum || 0; s.rushHeld = s.rushHeld || 0;   // Разбег
+  s.umbraPath = s.umbraPath || []; s.umbraHits = s.umbraHits || 0; s.umbraKills = s.umbraKills || 0; s.umbraDmg = s.umbraDmg || 0; if (s.umbraCue === undefined) s.umbraCue = -1e9;   // Тень по пятам
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
   s.dmgBy = s.dmgBy || {};
@@ -15259,6 +15302,47 @@ function createRenderer(canvas) {
       l.drawImage(img, 0, r, img.width, 2, x0 + Math.round(Math.sin(t * 7 + r * 0.6) * amp + tear), y0 + r, img.width, 2);
     }
     l.globalAlpha = 1;
+  }
+  // Тень по пятам: the hero's own sprite gone dark violet-black, a shade of him
+  const umbraCache = new Map();
+  function umbral(img) {
+    let c = umbraCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = '#160a28'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = 'rgba(120,80,200,0.35)'; g.fillRect(0, 0, c.width, Math.ceil(c.height * 0.3));   // a dull violet sheen up top
+      umbraCache.set(img, c);
+      const r = document.createElement('canvas'); r.width = img.width; r.height = img.height;   // and its rim: the same shape all violet
+      const q = r.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#9a6cf0'; q.fillRect(0, 0, r.width, r.height);
+      umbraCache.set(c, r);
+    }
+    return c;
+  }
+  // the shade walks the hero's way a second behind him: a dark pool at its feet, the figure itself half see-through, two
+  // pale eyes, and wisps of dusk coming off it
+  function umbraShade(s, X, Y) {
+    const sh = umbraAt(s);
+    if (!sh) return;
+    const sx = X(sh.x), sy = Y(sh.y), list = SP[heroSprite(s)];
+    if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) return;
+    const fr = sh.moving ? Math.floor((s.t - CONFIG.omen.umbra.lag) * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, sp = list[fr % list.length];
+    pxEllipse(l, sx, sy + Math.round(sp.h / 2) - 1, 7, 2, 'rgba(14,6,26,0.4)');
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, sy + 4, 13, 'rgba(110,60,190,A)', 0.22 + 0.05 * Math.sin(s.t * 4));
+    l.globalCompositeOperation = 'source-over';
+    const img = umbral(sh.flip ? sp.f : sp.n), x0 = Math.round(sx - sp.w / 2), y0 = Math.round(sy - sp.h / 2);
+    l.globalAlpha = 0.4 + 0.1 * Math.sin(s.t * 5);   // a violet rim one pixel round it, so it shows on any ground
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) l.drawImage(umbraCache.get(img), x0 + dx, y0 + dy);
+    l.globalAlpha = 0.78;
+    l.drawImage(img, x0, y0);
+    l.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) {   // wisps rising off it
+      const q = (s.t * 0.8 + i / 4) % 1, x = Math.round(sx - 5 + i * 3.3 + Math.sin(s.t * 3 + i * 2) * 1.5), y = Math.round(sy - sp.h / 2 + 6 - q * 12);
+      l.fillStyle = `rgba(150,105,235,${(0.55 * (1 - q)).toFixed(3)})`; l.fillRect(x, y, 1, 2);
+    }
   }
   const mirageImg = (s, flip, fr) => { const list = SP[heroSprite(s)], sp = list[fr % list.length]; return hazy(flip ? sp.f : sp.n); };
   // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
@@ -18006,6 +18090,7 @@ function createRenderer(canvas) {
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
+    if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень по пятам: the shade on the ground under the crowd
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -20354,6 +20439,15 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'umbrahit') {   // Тень по пятам: the shade's touch, three dark claw marks raked across the foe and a violet glint
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 3, dir = f.flip ? -1 : 1;
+        for (let i = -1; i <= 1; i++) for (let j = 0; j < 6; j++) {
+          if (j > 6 * (k * 2.2)) break;   // they rake in fast
+          const x = Math.round(cx + (j - 3) * dir + i * 2), y = Math.round(cy - 3 + j + i * 2);
+          l.globalAlpha = (1 - k) * 0.9; l.fillStyle = '#1a0c30'; l.fillRect(x, y + 1, 1, 1);
+          l.fillStyle = j === 5 || j === 0 ? '#e4d4ff' : '#a47cf0'; l.fillRect(x, y, 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'coneland') {   // Белка-шишкомёт: the cone thumps down: a puff of dust, a few scales flying; where it
         // stopped (struck the hero, or after its bounce) it lies a moment, fading
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, sd = Math.floor(f.seed * 1000);
@@ -21729,6 +21823,7 @@ function createAudio() {
     dam:      [250, () => { puff(0.12, 0.09); tone(170, 55, 0.14, 'sine', 0.055); for (let i = 0; i < 4; i++) tone(560 - i * 45, 300, 0.05, 'triangle', 0.022, 0.06 + i * 0.05); }],   // the slap on the water, and the stakes knock up out of the mire
     // Белка-шишкомёт: she sits up with a cone and chatters (quick high chirps); the throw whips; the cone knocks down on
     // the ground like wood, a lighter tock on the bounce; on the hero a thump with a crack
+    umbrahit: [150, () => { tone(240, 120, 0.09, 'sine', 0.022); tone(900, 420, 0.05, 'triangle', 0.006, 0.01); puff(0.07, 0.012); }],   // Тень по пятам: a dull, breathy swipe
     coneup:   [450, () => { for (let i = 0; i < 4; i++) tone(2400 + (i % 2) * 500, 1900, 0.035, 'square', 0.008, i * 0.055); }],
     conethrow:[200, () => { tone(900, 300, 0.12, 'triangle', 0.016); puff(0.1, 0.02); }],
     conebounce:[120, () => { tone(520, 260, 0.06, 'square', 0.02); tone(300, 160, 0.08, 'triangle', 0.025, 0.01); }],
@@ -22097,7 +22192,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -24313,6 +24408,7 @@ function heroStats() {
     ...((g.omens || []).includes('hunt') ? [['iOmenHunt', 'Трофеи', `${Math.min(g.trophies || 0, CONFIG.omen.hunt.cap)} из ${CONFIG.omen.hunt.cap}`, g.trophies || 0]] : []),
     ...((g.omens || []).includes('poise') ? [['iOmenPoise', 'Без царапины', `+${Math.round((g.poise || 0) * CONFIG.omen.poise.step * 100)}%`, g.poise || 0]] : []),
     ...((g.omens || []).includes('thick') ? [['iOmenThick', 'В гуще', `+${Math.round((g.thick || 0) * CONFIG.omen.thick.step * 100)}%`, g.thick || 0]] : []),
+    ...((g.omens || []).includes('umbra') ? [['iOmenUmbra', 'Урон тени', fmtNum(Math.round(g.umbraDmg || 0)), g.umbraHits || 0]] : []),
     ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
