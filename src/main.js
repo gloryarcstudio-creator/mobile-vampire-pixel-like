@@ -3,34 +3,270 @@
 const $ = id => document.getElementById(id);
 const canvas = $('screen');
 const renderer = createRenderer(canvas);
+const title = createTitleArt(renderer);
+// the app icon for the tab and the home screen, drawn from the same art as the title scene
+try {
+  const url = title.iconURL('hero', 4);
+  for (const rel of ['icon', 'apple-touch-icon']) { const l = document.createElement('link'); l.rel = rel; l.href = url; document.head.appendChild(l); }
+} catch (_) { /* no canvas export: the browser keeps its default icon */ }
 const sfx = createAudio();
 const input = createInput(canvas, { onPause: () => { if (mode === 'play') showPause(); else if (mode === 'pause') resume(); } });
+// Клавиатура: on a computer the panels answer keys too. 1–4 take a card (level, chest, omen, the trader's wares),
+// R rerolls, B banishes, any of them skips a chest's opening scene; Enter on the results starts the next run.
+// The keys press the same buttons a finger would, so a card still guarded for a moment does not answer yet.
+// Arrows move a golden frame between the buttons of any menu or panel, Enter presses the framed one, Esc goes back
+const ARROWS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.repeat && !(ARROWS[e.code] && mode === 'menu')) return;   // a held arrow runs down a long list; a key held from the run does nothing
+  const press = id => { const b = $(id); if (b && !b.disabled && b.offsetParent) { b.click(); e.preventDefault(); } };
+  const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code), enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+  if (mode === 'play' || mode === 'dying') return;
+  if (ARROWS[e.code]) { navMove(ARROWS[e.code]); e.preventDefault(); return; }
+  if (mode === 'choice' || mode === 'shop') {
+    const fx = $('chestFx');
+    if (fx && !fx.classList.contains('done') && (n || enter || e.code === 'Space')) { fx.click(); e.preventDefault(); return; }
+    if (n) { const b = document.querySelectorAll('#panel .card')[+n[1] - 1]; if (b && !b.disabled) { b.click(); e.preventDefault(); } }
+    else if (e.code === 'KeyR') press('rerollBtn');
+    else if (e.code === 'KeyB') press('banishBtn');
+    else if (e.code === 'Escape' && mode === 'shop') press('leaveBtn');
+  } else if (e.code === 'Escape' && mode === 'menu') { if (navBack()) e.preventDefault(); }
+  if (enter) {
+    if (nav.on && navPress()) e.preventDefault();
+    else if (mode === 'over') press('againBtn');
+    else { nav.on = true; navCheck(); e.preventDefault(); }   // the first Enter only shows the frame: no card is taken blind
+  }
+});
+
+// the frame (Геймпад и стрелки). It lives on a button of the open panel and comes back to the same button when the panel
+// is drawn again (a purchase, a tab, a reroll). It shows after an arrow, Enter or a gamepad and hides at a touch or a click
+const nav = { el: null, key: '', on: false, x: 0, y: 0, cls: '' };
+const navItems = () => $('overlay').hidden ? [] : [...$('panel').querySelectorAll('button')].filter(b => b.offsetParent);
+const navKeyOf = b => b.id ? '#' + b.id : `${b.className.split(' ')[0]}|${b.dataset.id ?? b.dataset.i ?? b.dataset.opt ?? b.dataset.tab ?? b.textContent.trim()}`;
+const navLive = b => b && b.isConnected && b.offsetParent && !$('overlay').hidden;
+function navSet(b) {
+  if (nav.el && nav.el !== b) nav.el.classList.remove('navf');
+  nav.el = b;
+  if (!b) return;
+  const r = b.getBoundingClientRect();
+  nav.key = navKeyOf(b); nav.x = r.left + r.width / 2; nav.y = r.top + r.height / 2; nav.cls = $('panel').className;
+  b.classList.add('navf');
+  (b.closest('.hrow,.srow') || b).scrollIntoView({ block: 'nearest', inline: 'nearest' });   // a hero's «Играть» brings the whole row in sight
+}
+function navOff() { nav.on = false; if (nav.el) nav.el.classList.remove('navf'); nav.el = null; }
+// where the frame starts on a fresh panel: the first card, «Продолжить», «В бой», «Ещё раз», the run setup's «Играть»
+const NAV_FIRST = ['.card', '#contBtn', '#startBtn', '#resumeBtn', '#againBtn', '#goBtn', '.sel .pick', '.pick'];
+function navDefault(items) {
+  for (const q of NAV_FIRST) { const b = items.find(x => x.matches(q)); if (b) return b; }
+  return items.find(x => x.classList.contains('btn') && !x.classList.contains('ghost')) || items[0] || null;
+}
+function navCheck() {
+  if (!nav.on || mode === 'play' || mode === 'dying') return;
+  if (navLive(nav.el)) { nav.el.classList.add('navf'); return; }
+  const items = navItems();
+  if (!items.length) { nav.el = null; return; }
+  const same = $('panel').className === nav.cls && nav.key;
+  let b = same && items.find(x => navKeyOf(x) === nav.key);
+  if (!b && same) {   // the same panel drawn anew without that button: the nearest one
+    let bd = Infinity;
+    for (const x of items) { const r = x.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - nav.x, r.top + r.height / 2 - nav.y); if (d < bd) { bd = d; b = x; } }
+  }
+  navSet(b || navDefault(items));
+}
+const NAV_DIR = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
+function navMove(d) {
+  const was = nav.on;
+  nav.on = true;
+  if (!was || !navLive(nav.el)) { nav.el = null; navCheck(); return; }   // the first push only shows the frame
+  const [dx, dy] = NAV_DIR[d], r = nav.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bs = Infinity;
+  for (const b of navItems()) {
+    if (b === nav.el) continue;
+    const q = b.getBoundingClientRect(), ox = q.left + q.width / 2 - cx, oy = q.top + q.height / 2 - cy;
+    const along = ox * dx + oy * dy, side = Math.abs(ox * dy - oy * dx);
+    if (along < 6) continue;
+    const sc = along + side * 2.5;
+    if (sc < bs) { bs = sc; best = b; }
+  }
+  if (best) { navSet(best); sfx.play('nav'); }
+}
+function navPress() {
+  const fx = $('chestFx');
+  if ((mode === 'choice' || mode === 'shop') && fx && !fx.classList.contains('done')) { fx.click(); return true; }
+  navCheck();
+  if (!navLive(nav.el)) return false;
+  if (!nav.el.disabled) nav.el.click();
+  return true;
+}
+// Esc or B: the panel's «Назад»/«Готово», the trader's «Уйти», the pause's «Продолжить»
+function navBack() {
+  const ids = mode === 'pause' ? ['resumeBtn'] : mode === 'shop' ? ['leaveBtn'] : [];
+  const b = ids.length ? $(ids[0]) : [...$('panel').querySelectorAll('[id$="Back"]')].filter(x => x.offsetParent).pop();
+  if (!b || !b.offsetParent || b.disabled) return false;
+  b.click(); return true;
+}
+window.addEventListener('pointerdown', navOff, true);
+
+// Геймпад: in the run the stick walks (input.js), A, RB or RT dash, Start or Select pause. In the panels the D-pad or the
+// stick moves the frame, A presses, B goes back, X rerolls, Y banishes, Start leaves the pause
+let padHello = false;
+function padTick(dt) {
+  const p = input.poll(dt);
+  if (!p) return;
+  if (!p.down.length && !p.step) return;
+  if (!padHello) {   // once a page: what the buttons do
+    padHello = true; sfx.unlock();
+    toasts.push(`<img src="${icon('iPad')}" alt=""><span><b>Геймпад</b><i>Стик ходит, A рывок, Start пауза. В меню крестовина и A</i></span>`);
+    if (!toastBusy) nextToast();
+  }
+  const has = i => p.down.includes(i);
+  nav.on = true;   // whoever plays with a pad sees the frame on every panel that opens
+  if (mode === 'play') {
+    if (has(0) || has(5) || has(7)) input.pressDash();
+    if (has(9) || has(8)) showPause();
+    return;
+  }
+  if (mode === 'dying') return;
+  if (p.step) navMove(p.step);
+  if (has(0)) navPress();
+  else if (has(1)) navBack();
+  else if (has(2)) { const b = $('rerollBtn'); if (b && !b.disabled && b.offsetParent) b.click(); }
+  else if (has(3)) { const b = $('banishBtn'); if (b && !b.disabled && b.offsetParent) b.click(); }
+  else if (has(9)) { if (mode === 'pause') resume(); else if (mode === 'menu' || mode === 'over') navPress(); }
+  navCheck();
+}
 
 const STEP = 1 / 60;
+
+// control and screen options (Настройки), kept apart from the progress in sr_opts
+const OPTS0 = { joy: 'follow', joySize: 1, shake: true, flash: true, nums: true, life: true, dashLeft: false, zoom: 0 };
+const JOY_R = [36, 46, 58], JOY_SIZE = ['маленький', 'средний', 'большой'];
+const ZOOM = { '-1': 'мельче', 0: 'обычный', 1: 'крупнее' }, ZOOM_NEXT = { '-1': 0, 0: 1, 1: -1 };   // Масштаб поля: a pixel step either way
+let opts = { ...OPTS0 };
+try {
+  const o = JSON.parse(localStorage.getItem('sr_opts') || 'null');
+  if (o && typeof o === 'object') for (const k in OPTS0) if (typeof o[k] === typeof OPTS0[k]) opts[k] = o[k];
+  opts.joySize = Math.max(0, Math.min(2, Math.round(opts.joySize)));
+  opts.zoom = Math.max(-1, Math.min(1, Math.round(opts.zoom) || 0));
+} catch (_) {}
+function applyOpts() { input.setMode(opts.joy, JOY_R[opts.joySize]); renderer.setOptions({ flash: opts.flash, nums: opts.nums, life: opts.life, zoom: opts.zoom }); $('dashBtn').classList.toggle('left', opts.dashLeft); }
+function saveOpts() { try { localStorage.setItem('sr_opts', JSON.stringify(opts)); } catch (_) {} applyOpts(); }
+applyOpts();
 let mode = 'menu';        // menu | play | choice | pause | dying | over
 let burstT = -1, dyingT = 0;
+// Страж повержен: the world holds still for a blink, then runs slow and catches up. Level and chest cards wait for it,
+// so the fall is seen before the chest opens (only the pace of real time changes: the simulation steps as ever)
+const FALL = { hold: 0.1, len: 1.2, low: 0.25 }, FALL_ELITE = { hold: 0.05, len: 0.3, low: 0.4 };   // an elite gets a shorter beat
+let fallT = -1, fallP = FALL;
+// a guardian on its way: heavy steps are heard before it is seen, louder as it nears, and its edge arrow jumps with
+// each; when it comes into view it growls and the ground shakes. Only the look and sound: the march is the same
+let guard = null;
+function guardSteps(dt) {
+  const b = game.boss;
+  if (!b || b.dead || ENEMIES[b.type].final) { guard = null; return; }
+  if (!guard || guard.e !== b) guard = { e: b, t: 0.6, seen: false };
+  if (guard.seen) return;
+  const far = Math.max(Math.abs(b.x - game.hero.x) / (game.view.w / 2), Math.abs(b.y - game.hero.y) / (game.view.h / 2));   // 1 is the edge of the view
+  if (far < 0.92) { guard.seen = true; sfx.play('bossin'); if (opts.shake) renderer.shake(3); return; }
+  if ((guard.t -= dt) > 0) return;
+  guard.t = 0.85;
+  const k = Math.max(0, Math.min(1, (3 - far) / 2));   // from three half-views away up to the edge
+  sfx.footfall(k); renderer.thump();
+  if (opts.shake && k > 0.4) renderer.shake(1.2 * k);
+}
+// low health: below 30% the heart beats, slow at first and quicker as health falls; the renderer throbs the red edges with it
+let heartT = 0;
+function heartbeat(dt) {
+  const h = game.hero, f = h.hp / h.maxHp;
+  if (!(f < 0.3) || game.over) { heartT = 0; return; }
+  if ((heartT -= dt) > 0) return;
+  const k = Math.min(1, (0.3 - f) / 0.22);
+  heartT = 1.05 - 0.45 * k;
+  sfx.heartbeat(k); renderer.beat();
+}
+// a picked coin flies from the hero up into the purse (six at most at once, the rest just count); the gold number
+// waits for it and jumps as it lands. With reduced motion nothing flies and the number simply changes
+const coinsFlying = new Set(), calmMotion = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+let goldShown = 0, coinPics = null;
+function flyCoin() {
+  if (calmMotion.matches || coinsFlying.size >= 6 || $('hud').hidden) return;
+  const end = $('coinIcon').getBoundingClientRect(), cv = $('screen').getBoundingClientRect(), n = coinsFlying.size;
+  const x0 = cv.left + cv.width / 2 + (n % 2 ? 1 : -1) * n * 3, y0 = cv.top + cv.height / 2 - 8;
+  const x1 = end.left + end.width / 2, y1 = end.top + end.height / 2, mx = (x0 + x1) / 2 + (x1 > x0 ? -40 : 40), my = y0 + (y1 - y0) * 0.35 - 30;
+  const el = document.createElement('img'), c = { to: game.gold };
+  coinPics = coinPics || [0, 1, 2, 3].map(f => renderer.iconURL('coin', 2, f));   // the field's own coin, each caught mid-turn
+  el.className = 'flycoin'; el.alt = ''; el.src = coinPics[n % 4]; $('app').appendChild(el); coinsFlying.add(c);
+  const land = () => { el.remove(); if (!coinsFlying.delete(c)) return; goldShown = Math.max(goldShown, c.to); $('gold').textContent = coinsFlying.size ? goldShown : game.gold; popGold(); };
+  if (!el.animate) { land(); return; }
+  const a = el.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.3)` }, { transform: `translate(${mx}px,${my}px) scale(1.5)`, offset: 0.45 },
+    { transform: `translate(${x1}px,${y1}px) scale(0.9)` }], { duration: 430 + n * 50, easing: 'cubic-bezier(.45,0,.75,.55)' });
+  a.onfinish = land; a.oncancel = land;
+  setTimeout(land, 900 + n * 50);   // a page in the background may never finish it
+}
+function popGold() { for (const id of ['gold', 'coinIcon']) { const e = $(id); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
+function fallScale(dt) {
+  if (fallT < 0) return 1;
+  fallT += dt;
+  const P = fallP;
+  if (fallT >= P.len) { fallT = -1; return 1; }
+  if (fallT < P.hold) return 0;
+  const k = (fallT - P.hold) / (P.len - P.hold);
+  return P.low + (1 - P.low) * k * k;
+}
 let game = null;
 let demo = makeDemo();
 let acc = 0, last = performance.now();
-let shownBuild = -1;
+let shownBuild = -1, slotSeen = null;   // slotSeen: each slot's level when the row was last drawn (null: draw it plain)
 let best = 0;
 try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false };
+const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
+let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, evs: {}, gifts: {}, nightBest: 0, arms: {}, armKills: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
-    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff };
+    maps: m.maps || [], map: MAPS[m.map] ? m.map : 'forest', tips: Array.isArray(m.tips) ? m.tips : null, tipsOff: !!m.tipsOff,
+    ach: Array.isArray(m.ach) ? m.ach : null, chal: (m.chal || []).filter(id => CHALLENGES[id]),
+    beasts: m.beasts && typeof m.beasts === 'object' ? m.beasts : {},
+    wounds: m.wounds && typeof m.wounds === 'object' ? m.wounds : {}, felled: m.felled && typeof m.felled === 'object' ? m.felled : {},
+    evs: m.evs && typeof m.evs === 'object' ? m.evs : {}, gifts: m.gifts && typeof m.gifts === 'object' ? m.gifts : {},
+    nightBest: typeof m.nightBest === 'number' ? m.nightBest : 0,
+    arms: m.arms && typeof m.arms === 'object' ? m.arms : {}, armKills: m.armKills && typeof m.armKills === 'object' ? m.armKills : {},
+    runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
+    daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) },
+    quests: m.quests && Array.isArray(m.quests.list) && m.quests.list.every(q => QUESTS[q.k]) ? m.quests : null,
+    looks: m.looks && typeof m.looks === 'object' ? m.looks : {} };
 } catch (_) {}
 // players from before the tips existed already know the basics
 if (!meta.tips) meta.tips = best > 0 ? Object.keys(TIPS) : [];
+// achievements arrived later: credit what the record and the win counter already prove
+if (!meta.ach) {
+  meta.ach = [];
+  const old = { t: best, won: meta.wins > 0 ? 1 : 0 };
+  for (const id in ACHIEVEMENTS) { const a = ACHIEVEMENTS[id]; if (old[a.stat] >= a.goal) { meta.ach.push(id); meta.gold += a.gold; } }
+  if (meta.ach.length) saveMeta();
+}
+if (mapsEarned(meta, best).length) saveMeta();   // a long-enough record also opens maps
 function saveMeta() { try { localStorage.setItem('sr_meta', JSON.stringify(meta)); } catch (_) {} }
+// Поручения дня: a new set each day (the plan is kept, so opening a map later in the day changes nothing)
+function ensureQuests() {
+  if (meta.quests && meta.quests.day === dayKey()) return;
+  meta.quests = questPlan(dayKey(), meta); saveMeta();
+}
 
 const ICONS = {};
 const icon = name => (ICONS[name] ||= renderer.iconURL(name));
-const portrait = id => (ICONS['@' + id] ||= renderer.iconURL(HEROES[id].sprite, 3, 4));
+const portrait = (id, alt) => (ICONS['@' + id + (alt ? '+' : '')] ||= renderer.iconURL(HEROES[id].sprite + (alt ? 'Alt' : ''), 3, 4));
+// Облик победителя: open once the hero has beaten the Lord; picked per hero in the list of heroes (meta.looks)
+const lookOpen = id => HEROES[id].alt !== undefined && (heroRecs(meta)[id] || {}).wins > 0;
+const lookOn = id => lookOpen(id) && !!(meta.looks || {})[id];
 const mapPic = id => (ICONS['#' + id] ||= renderer.mapPreviewURL(id));
+// bestiary pictures: scaled by a whole number to about `box` pixels, or a dark silhouette
+function beastPic(id, dark = false, box = 44) {
+  const sp = ENEMIES[id].sprite, sz = renderer.spriteSize(sp), px = Math.max(1, Math.floor(box / Math.max(sz.w, sz.h)));
+  return (ICONS['!' + id + box + (dark ? 'd' : '')] ||= renderer.iconURL(sp, px, 0, dark));
+}
 
 function makeDemo() {
   const d = createGame(12345, { god: true });
@@ -54,38 +290,148 @@ function openPanel(html, cls = '') {
   $('overlay').className = cls === 'menu' ? 'low' : '';
   $('panel').innerHTML = html;
   $('overlay').hidden = false;
+  // a new screen starts at its top. The overlay kept how far the last one was scrolled, even while hidden: a phone that
+  // scrolled the map list down to «Играть» opened its first level-up at the bottom, title and first card out of sight.
+  // A screen drawn again in place puts its place back itself (redraw, scrollMark)
+  $('overlay').scrollTop = 0;
+  parkToast();
 }
-function closePanel() { $('overlay').hidden = true; $('panel').innerHTML = ''; }
+// a screen drawn again in place (a purchase, a toggle) keeps its lists where they were scrolled, so a phone's list
+// does not jump back to the top after each tap
+// scrollMark() notes how far the overlay and each scroller in the panel are scrolled (a scroller by its place in the
+// panel) and returns a function that puts them back: also for a list left for a detail view (a beast, a weapon) and come back to
+function scrollMark() {
+  const p = $('panel'), o = $('overlay'), ot = o.scrollTop, at = e => { const r = []; for (; e !== p; e = e.parentElement) r.unshift([...e.parentElement.children].indexOf(e)); return r; };
+  const tops = [p, ...p.querySelectorAll('*')].filter(e => e.scrollTop > 0).map(e => [at(e), e.scrollTop]);
+  return () => { o.scrollTop = ot; for (const [r, t] of tops) { let e = p; for (const i of r) e = e && e.children[i]; if (e) e.scrollTop = t; } };
+}
+function redraw(fn) { const back = scrollMark(); fn(); back(); }
+function closePanel() {
+  $('overlay').hidden = true; $('panel').innerHTML = ''; if (nav.el) nav.el.classList.remove('navf'); nav.el = null; nav.key = '';   // the next panel starts its frame afresh
+  placeToast(); if (!toastBusy && toasts.length) nextToast();   // a pop-up that waited for the panel shows now
+}
 
 const onOff = v => v ? 'вкл' : 'выкл';
 const soundLabel = () => 'Звук: ' + onOff(sfx.on);
 const musicLabel = () => 'Музыка: ' + onOff(sfx.musicOn);
 const vibeLabel = () => 'Вибрация: ' + onOff(sfx.vibeOn);
-const tipsLabel = () => 'Подсказки: ' + onOff(!meta.tipsOff);
 function bindToggles() {
-  $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); };
-  $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); };
+  $('soundBtn').onclick = () => { sfx.unlock(); sfx.toggle(); $('soundBtn').textContent = soundLabel(); volPaint(); };
+  $('musicBtn').onclick = () => { sfx.unlock(); sfx.toggleMusic(); $('musicBtn').textContent = musicLabel(); volPaint(); };
+  document.querySelectorAll('.vb').forEach(b => b.onclick = () => {
+    const ch = b.dataset.ch, now = ch === 'music' ? sfx.musLvl : sfx.sfxLvl;
+    sfx.unlock(); sfx.setVolume(ch, now + (+b.dataset.d));
+    $('soundBtn').textContent = soundLabel(); $('musicBtn').textContent = musicLabel();
+    volPaint();
+    if (ch === 'sfx') sfx.play('pick');   // a sample at the new loudness; the music is heard as it plays
+  });
+}
+// Громкость in the settings: − and + round five pips; while its sound is switched off the pips are grey
+const VOL_LABEL = { sfx: 'Громкость звуков', music: 'Громкость музыки' };
+function volBox(ch) {
+  const pips = Array.from({ length: sfx.VOL_STEPS }, () => '<i></i>').join('');
+  return `<div class="vol" data-ch="${ch}"><small>${VOL_LABEL[ch]}</small><span>` +
+    `<button class="vb" data-ch="${ch}" data-d="-1" data-opt="${ch}-" aria-label="Тише">-</button>` +
+    `<b class="vp" role="img">${pips}</b>` +
+    `<button class="vb" data-ch="${ch}" data-d="1" data-opt="${ch}+" aria-label="Громче">+</button></span></div>`;
+}
+function volPaint() {
+  document.querySelectorAll('.vol').forEach(v => {
+    const ch = v.dataset.ch, n = ch === 'music' ? sfx.musLvl : sfx.sfxLvl, live = ch === 'music' ? sfx.musicOn : sfx.on;
+    v.classList.toggle('mute', !live);
+    v.querySelectorAll('.vp i').forEach((p, i) => p.classList.toggle('on', i < n));
+    v.querySelector('.vp').setAttribute('aria-label', live ? Math.round(n / sfx.VOL_STEPS * 100) + '%' : 'выкл');
+    v.querySelector('[data-d="-1"]').disabled = n <= 1;
+    v.querySelector('[data-d="1"]').disabled = n >= sfx.VOL_STEPS && live;
+  });
+}
+
+// ---------- saved run: a phone may kill the tab while the game is in the background ----------
+const RUN_KEY = 'sr_run';
+function persistRun() {
+  if (!game || game.over || game.banked || !['play', 'choice', 'pause'].includes(mode)) return;
+  try { localStorage.setItem(RUN_KEY, JSON.stringify({ run: saveRun(game), ach: game.achRun || [] })); } catch (_) {}
+}
+function dropSavedRun() { try { localStorage.removeItem(RUN_KEY); } catch (_) {} }
+function savedRun() {
+  try {
+    const d = JSON.parse(localStorage.getItem(RUN_KEY) || 'null');
+    const s = d && loadRun(d.run);
+    return s ? { s, ach: d.ach || [] } : null;
+  } catch (_) { return null; }
+}
+// starting over keeps the gold the left-behind run had collected
+function abandonSavedRun() {
+  const d = savedRun();
+  if (d) {
+    const g = Math.round((d.s.gold - (d.s.goldBanked || 0)) * runGoldMul(d.s));   // a night after the win banked its first part already
+    meta.gold += g; bankBeasts(d.s, meta); bankArms(d.s, meta);
+    if (d.s.t >= 10 || d.s.endless) bankChronicle(d.s, meta, chronicleEntry(d.s, d.s.endless ? 'night' : 'quit', dayKey(), g));
+    saveMeta();
+  }
+  dropSavedRun();
+}
+function continueRun() {
+  const d = savedRun();
+  if (!d) { showMenu(); return; }
+  sfx.unlock();
+  game = d.s; game.achRun = d.ach;
+  game.seenBeasts = new Set([...Object.keys(game.killsBy), ...evolutionsKnown(null, game).map(id => '%' + id)]);
+  const mNow = masteryOfRun(game, meta);   // ranks this run reached before the reload were announced already
+  for (const b in mNow) for (let r = 1; r <= masteryRank(mNow[b]); r++) game.seenBeasts.add('#' + b + r);
+  input.reset();
+  acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
+  streakShown = 0; $('streak').hidden = true; $('banner').hidden = true; renderer.setOptions({ covers: [] });
+  resetTips();
+  $('hud').hidden = false;
+  updateHud();
+  sfx.music(fieldMusic(game));
+  hideIntro();
+  mode = 'play';
+  showPause();   // a moment to get ready before the swarm moves again
 }
 
 function showMenu() {
   mode = 'menu';
+  ensureQuests();
+  toasts.length = 0; $('toast').hidden = true;   // pop-ups left over from the run are on the results screen anyway
   sfx.music('menu'); sfx.pauseMusic(false);
-  $('hud').hidden = true;
+  hideIntro();
+  $('hud').hidden = true; hudBand = ''; renderer.setOptions({ hudTop: 0, dashBox: null });
+  const saved = savedRun();
   openPanel(`
-    <h1>Сумеречный<br>рубеж</h1>
-    <p class="lead">Ночь, лес и всё, что в нём не спит. Оружие бьёт само, твоё дело продержаться 15 минут и встретить Владыку сумерек.</p>
-    <button class="btn" id="startBtn">В бой</button>
+    <div class="mside"><div class="titleArt"><canvas id="titleArt" aria-hidden="true"></canvas><h1>Сумеречный<br>рубеж</h1></div>
+    <p class="lead">Оружие бьёт само. Продержись 15 минут и встреть Владыку сумерек.</p></div><div class="mmain">
+    ${saved ? `<button class="btn" id="contBtn">Продолжить · ${fmt(saved.s.t)}</button>
+    <p class="cont">${saved.s.daily ? 'Вызов дня · ' : ''}${saved.s.endless ? 'Вечная ночь · ' : ''}${HEROES[saved.s.heroId].name} · ${MAPS[saved.s.mapId].name} · уровень ${saved.s.level}</p>` : ''}
+    <button class="btn${saved ? ' ghost' : ''}" id="startBtn">${saved ? 'Новый забег' : 'В бой'}</button>
     <button class="btn ghost" id="shrineBtn"><img src="${icon('iCoin')}" alt="">Святилище · ${meta.gold}${shopDot()}</button>
+    <div class="quad">
+      ${dailyOpen() ? `<button class="btn ghost" id="dailyBtn"><img src="${icon('iDaily')}" alt=""><span>Вызов дня<small>${meta.daily.last !== dayKey() ? 'не сыгран' : meta.daily.streak > 1 ? `серия ${meta.daily.streak}` : 'сыгран'}</small></span>${meta.daily.last !== dayKey() ? '<span class="dot" aria-label="сегодня ещё не сыгран"></span>' : ''}</button>` : ''}
+      <button class="btn ghost${dailyOpen() ? '' : ' wide'}" id="questBtn"><img src="${icon('iQuest')}" alt=""><span>Поручения<small>${questsDone()} из 3${questsDone() < 3 ? '' : ' · всё'}</small></span></button>
+      <button class="btn ghost" id="achBtn"><img src="${icon('iTrophy')}" alt=""><span>Достижения<small>${meta.ach.length}/${Object.keys(ACHIEVEMENTS).length}</small></span></button>
+      <button class="btn ghost" id="beastBtn"><img src="${icon('iSkull')}" alt=""><span>Бестиарий<small>${beastsKnown(meta).length}/${Object.keys(ENEMIES).length}</small></span></button>
+      <button class="btn ghost" id="armsBtn"><img src="${icon('iAxe')}" alt=""><span>Оружейная<small>${evolutionsKnown(meta).length}/${Object.keys(WEAPONS_EVOLVED).length}</small></span></button>
+      <button class="btn ghost" id="chronBtn"><img src="${icon('iChron')}" alt=""><span>Летопись<small>${meta.recs.n ? fmtNum(meta.recs.n) + ' ' + runsWord(meta.recs.n) : 'пусто'}</small></span></button>
+    </div>
     <div class="row2">
       <button class="btn ghost" id="helpBtn">Как играть</button>
       <button class="btn ghost" id="setBtn">Настройки</button>
     </div>
-    ${best ? `<p class="best">Рекорд: ${fmt(best)}</p>` : ''}
-    ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
+    ${best ? `<p class="best">Рекорд: ${fmt(best)}${meta.nightBest && meta.nightBest >= best ? ' в Вечной ночи' : ''}</p>` : ''}
+    ${meta.wins ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}</div>
   `, 'menu');
+  title.mount($('titleArt'), (HEROES[meta.hero] || HEROES.wanderer).sprite);   // the hero picked last stands on the wall
   $('startBtn').onclick = showHeroes;
+  if (saved) $('contBtn').onclick = continueRun;
+  if (dailyOpen()) $('dailyBtn').onclick = () => showDaily(showMenu);
+  $('questBtn').onclick = () => showQuests(showMenu);
   $('shrineBtn').onclick = () => showShrine(showMenu);
   $('helpBtn').onclick = () => showHelp(showMenu);
+  $('achBtn').onclick = () => showAchievements(showMenu);
+  $('beastBtn').onclick = () => showBestiary(showMenu);
+  $('armsBtn').onclick = () => showArmory(showMenu);
+  $('chronBtn').onclick = () => showChronicle(showMenu);
   $('setBtn').onclick = () => showSettings(showMenu);
 }
 
@@ -98,10 +444,13 @@ const shopDot = () => canShop() ? '<span class="dot" aria-label="есть что
 function showHelp(back) {
   const rows = [
     ['iHaste', 'Ходи, ведя пальцем в любом месте экрана. На компьютере WASD или стрелки, Esc ставит паузу.'],
+    ['iPad', 'Геймпад: стик или крестовина ходят, A делает рывок, Start ставит паузу. В меню крестовина водит рамку, A нажимает, B возвращает.'],
     ['iBolt', 'Оружие бьёт само. Твоё дело уворачиваться и не давать толпе зажать тебя.'],
+    ['iFeather', 'Рывок (кнопка внизу экрана, на компьютере пробел): короткий бросок, во время которого тебя не задеть. Он вырывает из корней и стряхивает клещей.'],
     ['gemBlue', 'Кристаллы дают опыт. На новом уровне выбери одно из трёх улучшений. Слотов 4 под оружие и 4 под предметы.'],
-    ['chest', 'Элита и стражи роняют сундуки. Оружие на максимуме и нужный предмет: сундук предложит эволюцию.'],
+    ['chest', 'Элита и стражи роняют сундуки. Оружие на максимуме и нужный предмет: сундук предложит эволюцию. Чего не хватает, видно на паузе во вкладке «Эволюции», а готовое к эволюции оружие мерцает фиолетовым в углу экрана.'],
     ['coin', 'Зелья лечат. Золото остаётся после забега: трать его в Святилище и на новых героев.'],
+    ['lantern', 'Фонари разбиваются оружием или на бегу. Внутри зелье, золото, кристалл, компас, громовой свиток или ледяная печать.'],
     ['iSkull', 'С 8-й минуты сгущаются сумерки. В 15:00 приходит Владыка сумерек. Победи его, и рубеж выстоит.'],
   ];
   openPanel(`
@@ -112,25 +461,599 @@ function showHelp(back) {
   $('helpBack').onclick = back;
 }
 
+const questsDone = () => meta.quests ? meta.quests.list.filter(q => q.done).length : 0;
+const TIME_QUESTS = ['t', 'clean', 'map', 'hero'];
+function questProgress(q) {
+  const v = Math.min(q.best, q.goal);
+  return TIME_QUESTS.includes(QUESTS[q.k].by) ? `${fmt(v)} из ${fmt(q.goal)}` : `${fmtNum(Math.floor(v))} из ${fmtNum(q.goal)}`;
+}
+function untilMidnight() {
+  const now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
+  const m = Math.max(1, Math.ceil((mid - now) / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`;
+}
+function showQuests(back) {
+  ensureQuests();
+  const Q = meta.quests, C = CONFIG.quests;
+  const rows = Q.list.map(q => `<div class="srow arow qrow${q.done ? ' done' : ''}">
+      <img src="${icon(QUESTS[q.k].icon)}" alt="">
+      <div class="sinfo"><b>${['Лёгкое', 'Среднее', 'Трудное'][q.tier]}</b><span>${q.text}</span>${q.done ? '' : `<i class="afar"><em style="width:${Math.round(100 * Math.min(1, q.best / q.goal))}%"></em><u>${questProgress(q)}</u></i>`}</div>
+      <span class="reward">${q.done ? 'Есть' : '+' + C.gold[q.tier]}</span>
+    </div>`).join('');
+  openPanel(`
+    <h2>Поручения дня</h2>
+    <p class="sub">Каждое выполняется за один забег, в зачёт идёт лучший. Новые через ${untilMidnight()}</p>
+    <div class="slist">${rows}</div>
+    <p class="qbonus${Q.bonus ? ' done' : ''}"><img src="${icon('iCoin')}" alt="">${Q.bonus ? `Все три выполнены · +${C.bonus} золота получено` : `За все три ещё +${C.bonus} золота`}</p>
+    <button class="btn" id="questBack">Готово</button>
+  `, 'shrine');
+  $('questBack').onclick = back;
+}
+
+// goals that add up across runs show how far along they are
+const ACH_SO_FAR = {
+  beasts: () => beastsKnown(meta).length, evoKinds: () => evolutionsKnown(meta).length,
+  heroesWon: () => heroesWon(meta), magpies: () => (meta.beasts && meta.beasts.magpie) || 0, witnessed: () => witnessed(meta),
+};
+// the achievements screen in groups, each goal with a picture of what it is about: an item, a map (a chip of its
+// postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
+const ACH_GROUPS = [
+  ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'sailRam', 'fairyRings', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'windGems', 'avalDry']],
+  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'daily3']],
+];
+const ACH_PIC = {
+  survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
+  level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
+  winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
+  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wispChains: 's:bogLight', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
+  elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+};
+// a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
+function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
+  const key = '~' + sp + box;
+  if (ICONS[key]) return ICONS[key];
+  const c = renderer.sprite(sp, 0), w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return (ICONS[key] = icon('iTrophy'));
+  const tw = x1 - x0 + 1, th = y1 - y0 + 1, px = Math.max(1, Math.floor(box / Math.max(tw, th)));
+  const o = document.createElement('canvas'); o.width = tw * px; o.height = th * px;
+  const x = o.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, x0, y0, tw, th, 0, 0, o.width, o.height);
+  return (ICONS[key] = o.toDataURL());
+}
+const mapChip = id => (ICONS['%' + id] ||= renderer.mapPreviewURL(id, 2, [51, 26, 18, 18]));
+function achPic(id) {
+  const p = ACH_PIC[id] || 'iTrophy';
+  return p.startsWith('m:') && MAPS[p.slice(2)] ? `<img class="mp" src="${mapChip(p.slice(2))}" alt="">`
+    : p.startsWith('g:') ? `<img src="${giftPic(p.slice(2))}" alt="">`   // an elite gift's crown and sign
+    : p.startsWith('s:') ? `<img src="${spritePic(p.slice(2))}" alt="">` : `<img src="${icon(p)}" alt="">`;
+}
+function showAchievements(back) {
+  const all = Object.keys(ACHIEVEMENTS), groups = ACH_GROUPS.map(([name, ids]) => [name, ids.filter(id => ACHIEVEMENTS[id])]);
+  const placed = new Set(groups.flatMap(g => g[1]));
+  groups[groups.length - 1][1].push(...all.filter(id => !placed.has(id)));
+  const row = id => {
+    const a = ACHIEVEMENTS[id], done = meta.ach.includes(id), far = !done && ACH_SO_FAR[a.stat] ? Math.min(a.goal, ACH_SO_FAR[a.stat]()) : -1;
+    return `<div class="srow arow${done ? ' done' : ''}" data-id="${id}">
+      ${achPic(id)}
+      <div class="sinfo"><b>${a.name}</b><span>${a.text}</span>${far >= 0 ? `<i class="afar"><em style="width:${Math.round(100 * far / a.goal)}%"></em><u>${far} из ${a.goal}</u></i>` : ''}</div>
+      <span class="reward">${done ? 'Есть' : '+' + a.gold}</span>
+    </div>`;
+  };
+  const rows = groups.filter(g => g[1].length).map(([name, ids]) =>
+    `<p class="bsec asec">${name}<span>${ids.filter(id => meta.ach.includes(id)).length} из ${ids.length}</span></p>` + ids.map(row).join('')).join('');
+  const got = all.filter(id => meta.ach.includes(id)), left = all.filter(id => !meta.ach.includes(id)).reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0);
+  openPanel(`
+    <h2>Достижения</h2>
+    <p class="sub">Получено ${got.length} из ${all.length}${left ? `. За остальные ещё ${fmtNum(left)} золота` : ''}</p>
+    <div class="slist">${rows}</div>
+    <button class="btn" id="achBack">Готово</button>
+  `, 'shrine');
+  $('achBack').onclick = back;
+}
+
+// Bestiary: a card per enemy type, unknown ones as silhouettes; a known card opens its page
+const speedWord = v => v <= 0 ? 'не ходит' : v < 22 ? 'медленный' : v < 35 ? 'средний' : 'быстрый';
+function showBestiary(back) {
+  const ids = Object.keys(ENEMIES), known = beastsKnown(meta);
+  const total = ids.reduce((n, id) => n + (meta.beasts[id] || 0), 0), W = meta.wounds || {};
+  const worst = ids.filter(id => known.includes(id) && W[id] >= 1).sort((a, b) => W[b] - W[a])[0];
+  const cards = ids.map(id => {
+    const k = known.includes(id);
+    return `<button class="bcard${k ? '' : ' unknown'}${ENEMIES[id].boss ? ' boss' : ''}" data-id="${id}"${k ? '' : ' disabled'}>
+      <img src="${beastPic(id, !k)}" alt="">
+      <b>${k ? ENEMIES[id].name : '???'}</b>
+      ${k ? `<span>×${fmtNum(meta.beasts[id] || 0)}</span>` : ''}
+    </button>`;
+  }).join('');
+  const evIds = Object.keys(MAP_EVENTS), evMet = evIds.filter(id => meta.evs[id]);
+  const evCards = evIds.map(id => {
+    const k = !!meta.evs[id], E = MAP_EVENTS[id];
+    return `<button class="bcard ev${k ? '' : ' unknown'}" data-ev="${id}"${k ? '' : ' disabled'}>
+      <img src="${evPic(id, !k)}" alt="">
+      <b>${k ? E.name : '???'}</b>
+      <span>${k ? `×${fmtNum(meta.evs[id])}` : MAPS[E.map].name}</span>
+    </button>`;
+  }).join('');
+  const gIds = Object.keys(CONFIG.elite.traits), gMet = gIds.filter(id => meta.gifts[id]);
+  const giftCards = gIds.map(id => {
+    const k = !!meta.gifts[id];
+    return `<button class="bcard gift${k ? '' : ' unknown'}" data-gift="${id}"${k ? '' : ' disabled'}>
+      <img src="${giftPic(id, !k)}" alt="">
+      <b>${k ? CONFIG.elite.traits[id].name : '???'}</b>
+      <span>${k ? `×${fmtNum(meta.gifts[id])}` : 'дар элиты'}</span>
+    </button>`;
+  }).join('');
+  openPanel(`
+    <h2>Бестиарий</h2>
+    <p class="sub">Открыто ${known.length} из ${ids.length}${total ? ` · побеждено всего ${fmtNum(total)}` : ''}${worst ? ` · больше всех ранил: ${ENEMIES[worst].name}` : ''}</p>
+    <div class="bgrid">${cards}<p class="bsec">События карт · ${evMet.length} из ${evIds.length}</p>${evCards}<p class="bsec">Дары элиты · ${gMet.length} из ${gIds.length}</p>${giftCards}</div>
+    <button class="btn" id="beastBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.bcard:not(.unknown)').forEach(b => b.onclick = () => { const mark = scrollMark(), again = () => { showBestiary(back); mark(); }; sfx.play('gem');
+    if (b.dataset.ev) showMapEvent(b.dataset.ev, again); else if (b.dataset.gift) showGift(b.dataset.gift, again); else showBeast(b.dataset.id, again); });
+  $('beastBack').onclick = back;
+}
+// ---------- Летопись: totals, records of each map, the last runs ----------
+const runsWord = n => (n % 10 === 1 && n % 100 !== 11) ? 'забег' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'забега' : 'забегов';
+const chronDay = key => !key ? '' : key === dayKey() ? 'сегодня' : key === dayKey(-1) ? 'вчера' : dayLabel(key);
+const hoursLabel = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? `${h} ч ${m % 60} мин` : `${m} мин`; };
+// Рекорды (REC_KEYS in core.js): picture, caption, how the number reads, and the short name on the results screen
+const REC_INFO = {
+  k:  { pic: 'iSkull', label: 'врагов за забег', short: 'враги за забег', val: v => fmtNum(v) },
+  lv: { pic: 's:gemBlue', label: 'уровень', short: 'уровень', val: v => v },
+  g:  { pic: 'iCoin', label: 'золота за забег', short: 'золото за забег', val: v => fmtNum(v) },
+  td: { pic: 'iMight', label: 'урона одним оружием', short: 'урон одного оружия', val: v => fmtNum(v) },
+  n:  { pic: 'iEclipse', label: 'в Вечной ночи', short: 'Вечная ночь', val: fmt },
+  st: { pic: 'iStreak', label: 'врагов одной серией', short: 'серия', val: v => fmtNum(v) },
+};
+const CHRON_RES = { win: ['Победа', 'win'], night: ['Вечная ночь', 'night'], dead: ['Пал', 'dead'], quit: ['Брошен', 'quit'] };
+function showChronicle(back) {
+  const R = meta.recs || {}, M = R.maps || {};
+  const maps = Object.keys(MAPS).map(id => {
+    const r = M[id], open = mapUnlocked(meta, id);
+    return `<div class="crec${open ? '' : ' locked'}"><img src="${mapPic(id)}" alt=""><b>${MAPS[id].name}</b>
+      ${r && r.runs ? `<span>Лучшее <em>${fmt(r.best)}</em></span><span>Побед <em>${r.wins}</em> из ${r.runs}</span>` : `<span>${open ? 'Ещё не было забегов' : 'Карта закрыта'}</span>`}</div>`;
+  }).join('');
+  const HR = heroRecs(meta);
+  const heroCards = Object.keys(HEROES).map(id => {
+    const r = HR[id], open = heroUnlocked(meta, id);
+    return `<div class="crec hero${open ? '' : ' locked'}${r && r.wins ? ' won' : ''}"><img src="${portrait(id)}" alt=""><b>${HEROES[id].name}</b>
+      ${r && r.runs ? `<span>Лучшее <em>${fmt(r.best)}</em></span><span>Побед <em>${r.wins}</em> из ${r.runs}</span>` : `<span>${open ? 'Ещё не было забегов' : 'Герой не открыт'}</span>`}</div>`;
+  }).join('');
+  const TOP = runRecords(meta), tops = REC_KEYS.map(k => {
+    const r = TOP[k], I = REC_INFO[k], w = k === 'td' && r && WEAPONS[r.w] ? r.w : null;
+    const pic = w ? armPic(w, false, 2) : I.pic.startsWith('s:') ? spritePic(I.pic.slice(2)) : icon(I.pic);
+    if (!r || !r.v) return `<div class="rtop none"><img src="${pic}" alt=""><b>—</b><span>${I.label}</span></div>`;
+    return `<div class="rtop"><img src="${pic}" alt=""><b>${I.val(r.v)}</b><span>${I.label}${w ? `: ${WEAPONS[w].name}` : ''}</span>
+      <i>${HEROES[r.h] ? HEROES[r.h].name : ''}${MAPS[r.m] ? ' · ' + MAPS[r.m].name : ''}${r.day ? ' · ' + chronDay(r.day) : ''}</i></div>`;
+  }).join('');
+  const rows = (meta.runs || []).map(e => {
+    const [label, cls] = CHRON_RES[e.r] || CHRON_RES.dead, hero = HEROES[e.h] ? e.h : 'wanderer';
+    const arms = (e.w || []).filter(id => WEAPONS[id]).map(id => `<img src="${armPic(id, false, 2)}" alt="${WEAPONS[id].name}"${id === e.top ? ' class="top"' : ''}>`).join('');
+    const tags = [e.dy ? `<img src="${icon('iDaily')}" alt="">Вызов дня` : '', e.c && e.c.length ? `испытаний: ${e.c.length}` : '',
+      e.r === 'night' ? `ночь ${fmt(e.n)}${e.lords ? ` · Владыка пал ещё ${e.lords} ${timesWord(e.lords)}` : ''}` : '',
+      e.by ? `<img src="${hurtPic(e.by)}" alt="">сразил: ${hurtName(e.by)}` : ''].filter(Boolean).join(' · ');
+    return `<div class="crow ${cls}"><img class="pt" src="${portrait(hero)}" alt="">
+      <div class="cmain"><b><i>${label}</i> ${fmt(e.t)}</b><span>${MAPS[e.m] ? MAPS[e.m].name : ''} · ${chronDay(e.day)}</span>${tags ? `<span class="ctag">${tags}</span>` : ''}<span class="carms">${arms}</span></div>
+      <div class="cnum"><span>ур. <b>${e.lv}</b></span><span><b>${fmtNum(e.k)}</b> врагов</span><span><img src="${icon('iCoin')}" alt="">${fmtNum(e.g)}</span></div></div>`;
+  }).join('');
+  openPanel(`
+    <h2>Летопись</h2>
+    <p class="sub">${R.n ? `${fmtNum(R.n)} ${runsWord(R.n)} · в бою ${hoursLabel(R.time || 0)} · побеждено ${fmtNum(R.kills || 0)}` : 'Здесь появятся твои забеги'}</p>
+    ${R.n ? `<p class="lbl">Рекорды</p>
+    <div class="rtops">${tops}</div>` : ''}
+    <p class="lbl">Карты</p>
+    <div class="crecs">${maps}</div>
+    <p class="lbl">Герои · победили Владыку ${heroesWon(meta)} из ${Object.keys(HEROES).length}</p>
+    <div class="crecs heroes">${heroCards}</div>
+    <p class="lbl">Последние забеги${(meta.runs || []).length ? ` · ${meta.runs.length}` : ''}</p>
+    <div class="slist chron">${rows || '<p class="cempty">Пока пусто. Сыграй забег, и он ляжет сюда строчкой.</p>'}</div>
+    <button class="btn" id="chronBack">Готово</button>
+  `, 'shrine');
+  $('chronBack').onclick = back;
+}
+function showBeast(id, back) {
+  const d = ENEMIES[id], C = d.chain;
+  const traits = [
+    ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
+    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
+    ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
+    ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
+    ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
+    ...(d.rope ? [['Верёвка', `ходят парой, верёвка бьёт на ${Math.round(d.dmg * d.rope.mul)} и путает ноги на ${String(d.rope.t).replace('.', ',')} с`]] : []),
+    ...(d.dam ? [['Запруда', `${d.dam.n} брёвен поперёк пути, стоит ${d.dam.life} секунд, держит и врагов`]] : []),
+    ...(d.ring ? [['Кольцо', `бьёт на ${d.ring.hurt}, в нём ${d.ring.gaps} просвета`]] : []),
+    ...(d.slam ? [['Глыба', `издали, бьёт на ${Math.round(d.dmg * CONFIG.guardThrow.mul)}`]] : []),
+    ...(d.blow ? [['Порыв', `клин на ${d.blow.len} шагов, песок сечёт на ${Math.round(d.dmg * d.blow.sting)}`]] : []),
+    ...(d.numb ? [['Обморожение', `${d.numb.t} секунды всё оружие бьёт в ${(1 / d.numb.rate).toFixed(1).replace('.', ',')} раза реже`]] : []),
+    ...(d.chainBall ? [['Ядро', `кружит на ${d.chainBall.R} шагов, бьёт на ${Math.round(d.dmg * d.chainBall.mul)}, задевает и своих`]] : []),
+    ...(d.lay ? [['Кладка', `яйцо раз в ${d.lay.every} секунд, не больше ${d.lay.max} сразу`]] : []),
+    ...(d.egg ? [['Вылупится', `через ${d.egg.hatch} секунд, ${d.egg.n} уголька`]] : []),
+    ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
+    ['Где', beastMaps(id).map(m => MAPS[m].name).join(', ')],
+    ['Побеждено', fmtNum(meta.beasts[id] || 0)],
+    ...((meta.wounds || {})[id] >= 1 ? [['Ранил тебя', `${fmtNum(Math.round(meta.wounds[id]))} здоровья${(meta.felled || {})[id] ? `, сразил ${meta.felled[id]} ${timesWord(meta.felled[id])}` : ''}`]] : []),
+  ];
+  const tip = hurtTip(id);
+  openPanel(`
+    <div class="bhero${C ? ' chain' : ''}">${C ? [3, 2, 1].map(f => `<img src="${renderer.iconURL(C.part, 4, f)}" alt="">`).join('') : ''}<img src="${beastPic(id, false, C ? 68 : 96)}" alt=""></div>
+    <h2>${d.name}</h2>
+    ${d.boss ? `<p class="sub">${d.final ? 'Владыка' : 'Страж'}</p>` : ''}
+    <p class="lore">${LORE[id] || ''}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}
+    <button class="btn" id="beastPageBack">Назад</button>
+  `, 'shrine');
+  $('beastPageBack').onclick = back;
+}
+// События карт: each map's own event has a card under the foes, dark until met once (sr_meta.evs: times met, counted
+// in handleEvents by the event that starts it); its page tells what happens, how often it came, what it took, and advice
+const MAP_EVENTS = {
+  herd:     { name: 'Сумеречное стадо', map: 'forest', sprite: 'stag', ev: 'herd', hurt: 'herd',
+              text: 'Призрачные олени проносятся сквозь лес, три волны подряд. Сперва у края клубится пыль: по этой полосе они и побегут. Кто на ней останется, того растопчут, врагов тоже.' },
+  blizzard: { name: 'Метель', map: 'pass', sprite: 'drift', ev: 'blizzard',
+              text: 'С перевала налетает ветер и гонит снег через всё поле. По ветру бежишь быстрее, против ветра вязнешь, а кристаллы опыта ветер уносит за собой.',
+              tip: 'Иди по ветру и лови кристаллы, которые он несёт' },
+  rain:     { name: 'Огненный дождь', map: 'ash', sprite: 'meteor', ev: 'rain', hurt: 'meteor',
+              text: 'С неба падают раскалённые камни. За миг до удара на земле темнеет круг, после остаётся тлеющее пятно. Врагам от камней достаётся не меньше, чем тебе.' },
+  rift:     { name: 'Разлом', map: 'ash', sprite: 'riftRock', ev: 'riftcrack', hurt: 'rift',
+              text: 'Земля трескается неровной линией через всё поле, совсем рядом с тобой. Пока трещина бежит и раскаляется, есть пара секунд сойти с неё. Потом в ней поднимается лава: кто на ней стоит, обжигается, а враги, что лезут через разлом, сгорают.' },
+  geyser:   { name: 'Гейзеры', map: 'ash', sprite: 'geyserVent', ev: 'geyserup',
+              text: 'Рядом с тобой земля трескается, и из трещин встают три гейзера. Они бьют по очереди: сперва бурлят, потом выбрасывают столб пара. Врагов на гейзере он ошпарит и подкинет, а тебя перебросит далеко вперёд, над толпой, и там, где ты приземлишься, удар раскидает врагов.',
+              tip: 'Окружили? Встань на бурлящий гейзер и улетай, куда шёл' },
+  tide:     { name: 'Прилив', map: 'marsh', sprite: 'mire', ev: 'tide',
+              text: 'Трясина разливается, и из воды встают утопленники. В разлившейся топи вязнешь, а болотным тварям хоть бы что.',
+              tip: 'Держись суши, пока вода не спадёт' },
+  wisps:    { name: 'Болотные огни', map: 'marsh', sprite: 'bogLight', ev: 'wispup',
+              text: 'Над топью загорается бледный огонёк. Догони его, и он рассыплется искрами, оставит монету и перелетит дальше, чаще всего прямо в трясину. Огонёк, которого долго никто не ловит, гаснет. Шестой поджигает болотный газ по всему пройденному пути: пламя бежит от первого огонька к последнему и жжёт всех врагов, что шли за тобой следом, а там, где оно догорело, остаётся сундук.',
+              tip: 'Веди толпу за собой по следу огней: в конце он вспыхнет' },
+  alarm:    { name: 'Набат', map: 'ruins', sprite: 'sentryHorn', ev: 'alarm',
+              text: 'Над заставой бьёт колокол. Мёртвые гарнизоны бегут на звон быстрее, зато опыта с каждого вдвое.',
+              tip: 'Самое время собирать кристаллы, только не дай толпе себя догнать' },
+  watch:    { name: 'Сторожевой костёр', map: 'ruins', sprite: 'watchFire', ev: 'watchup',
+              text: 'На руинах вспыхивает старый сторожевой костёр, и мертвецы идут на живой огонь, чтобы его затоптать. Каждый у костра гасит его понемногу. Продержи его 20 секунд, и он взметнётся сигнальным столбом: обожжёт и отбросит всех вокруг и оставит сундук. У огня и ты согреваешься.',
+              tip: 'Встань у костра и бей тех, кто к нему идёт: они отвлеклись от тебя' },
+  mill:     { name: 'Жернов', map: 'ruins', sprite: 'millstone', ev: 'millup',
+              text: 'Со старой мельницы срывается жернов и встаёт на ребро рядом с тобой. Он тяжёлый: враги обходят его, а ты упираешься. Врежься в него с разбега, и он покатится прочь от тебя, давя мертвецов на пути, пока не замедлится. Рывком толкнёшь сильнее. Элиту жернов не давит, а только ранит и теряет разгон, а о стража встаёт как вкопанный. Летучих мышей и духов он не задевает. Через полминуты жернов трескается.',
+              tip: 'Встань так, чтобы толпа была за жерновом, и толкай его прямо в неё' },
+  cavein:   { name: 'Обвал', map: 'mines', sprite: 'caveheap', ev: 'caveup', hurt: 'cavein',
+              text: 'Свод копей трескается там, куда ты идёшь, и в тёмный круг рушатся камни. Они ранят тебя и давят врагов, а завал потом придётся обходить.' },
+  gas:      { name: 'Гремучий газ', map: 'mines', sprite: 'gasPuff', ev: 'gasup', hurt: 'gas',
+              text: 'Из трещин в полу сочится жёлтый газ, и вокруг тебя повисают три облака. Ударь врага, стоящего в облаке, и пламя побежит по нему, а через миг облако рванёт: врагов внутри ранит и раскидает, а соседнее облако загорится следом. Если ты сам в облаке, взрыв ранит и тебя.',
+              tip: 'Заманивай толпу в облако и бей, а сам держись снаружи. Вспыхнуло рядом: шаг или рывок из оранжевого круга' },
+  fairy:    { name: 'Ведьмин круг', map: 'forest', sprite: 'fairyShroom', ev: 'fairyup',
+              text: 'На поляне вырастает кольцо бледных грибов. Кто простоит в нём четыре секунды, пусть и урывками, тот разбудит круг: грибы загорятся один за другим, споры отбросят врагов вокруг, герой подлечится, а в середине останется сундук. Нетронутый круг через шестнадцать секунд увядает.',
+              tip: 'Заходи в круг, пока толпа далеко, и кружи внутри него' },
+  avalanche: { name: 'Лавина', map: 'pass', sprite: 'crag', ev: 'avalanche', hurt: 'avalanche',
+              text: 'Склон над перевалом гудит, и из снега вокруг поднимаются скалы. Через пару секунд сверху через всё поле катится стена снега. Под скалой она расступается, а всех на открытом снегу хоронит: врагов насмерть, тебя ранит и тащит вниз. Летуны и духи проносятся над ней.',
+              tip: 'Встань прямо под скалой, в светлую полосу, и жди. Рывок тоже проносит сквозь снег' },
+  funnel:   { name: 'Воронка', map: 'dunes', sprite: 'ripple', ev: 'funnelup', hurt: 'funnel',
+              text: 'Пески поют, и рядом открывается воронка. Она тянет к середине и глотает врагов целиком, а в самой середине жжёт и тебя.' },
+  sail:     { name: 'Песчаная ладья', map: 'dunes', sprite: 'sailIcon', ev: 'sailup',
+              text: 'Ветер пригоняет к герою песчаную ладью на полозьях и ждёт 25 секунд. Встань на неё, и 12 секунд она мчит тебя по дюнам вдвое быстрее, чем ты бегаешь. Остановить её нельзя, а рывок ждёт, зато нос таранит каждого врага на пути и отбрасывает в сторону. Потом парус рвётся, и ладья рассыпается на доски.',
+              tip: 'Рули джойстиком прямо в толпу: таран бьёт сильнее, чем кажется. Только не правь на стража' },
+};
+const EV_MET = Object.fromEntries(Object.entries(MAP_EVENTS).map(([id, E]) => [E.ev, id]));
+function evPic(id, dark = false, box = 44) {
+  const sp = MAP_EVENTS[id].sprite, sz = renderer.spriteSize(sp), px = Math.max(1, Math.floor(box / Math.max(sz.w, sz.h)));
+  return (ICONS['^' + id + box + (dark ? 'd' : '')] ||= renderer.iconURL(sp, px, 0, dark));
+}
+function metEvent(ev) {   // a map event begins: count it; the first time ever, a pop-up says it is in the bestiary now
+  const id = EV_MET[ev];
+  if (!id) return;
+  const first = !meta.evs[id];
+  meta.evs[id] = (meta.evs[id] || 0) + 1;
+  if (!first) return;
+  toasts.push(`<img src="${evPic(id, false, 32)}" alt=""><span><b>${MAP_EVENTS[id].name}</b><i>Новое событие в бестиарии</i></span>`);
+  if (!toastBusy) nextToast();
+}
+function showMapEvent(id, back) {
+  const E = MAP_EVENTS[id], n = meta.evs[id] || 0, hurt = E.hurt && (meta.wounds || {})[E.hurt], tip = E.tip || (E.hurt && HURT_TIP[E.hurt]);
+  const traits = [['Где', MAPS[E.map].name], ['Встречено', `${fmtNum(n)} ${timesWord(n)}`], ...(hurt >= 1 ? [['Ранило тебя', `${fmtNum(Math.round(hurt))} здоровья`]] : [])];
+  openPanel(`
+    <div class="bhero"><img src="${evPic(id, false, 96)}" alt=""></div>
+    <h2>${E.name}</h2>
+    <p class="sub">Событие карты</p>
+    <p class="lore">${E.text}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}
+    <button class="btn" id="beastPageBack">Назад</button>
+  `, 'shrine');
+  $('beastPageBack').onclick = back;
+}
+// Дары элиты: a card per gift under the map events, dark until an elite with it has come (sr_meta.gifts: times met,
+// counted when its banner goes up); its page tells what the gift does, how to read it and how to meet it
+const GIFT_INFO = {
+  swift:    { sign: 'голубой знак »', text: 'Бегает в полтора с лишним раза быстрее обычной элиты, почти как ты, зато здоровья у неё на треть меньше. За ней тянутся следы.',
+              tip: 'Убежать не выйдет: встречай её оружием и не давай толпе зажать тебя' },
+  ward:     { sign: 'синий щит', text: 'Оберег на половину её здоровья принимает удары первым, цифры урона по нему синие. Если её три секунды не бить, оберег отрастает.',
+              tip: 'Бей без передышки, пока оберег не лопнет' },
+  volatile: { sign: 'красное пламя', text: 'Мерцает искрами, а погибая, разлетается кольцом из десяти медленных огней. Огни ранят, как сгустки шамана.',
+              tip: 'Добивай её издалека или отступи, когда у неё почти не останется здоровья' },
+  leader:   { sign: 'зелёный флажок', text: 'Вскоре после появления и потом каждые шесть секунд зовёт троих сородичей. За миг до зова к нему стягиваются зелёные кольца.',
+              tip: 'Бей вожака первым: каждый зов прибавляет троих' },
+  mend:     { sign: 'розовый крест', text: 'Если рядом есть раненый враг, копит свет и возвращает каждому раненому рядом треть здоровья. Себя и стражей не лечит.',
+              tip: 'Сначала её, потом остальных, иначе твой урон уходит впустую' },
+  frost:    { sign: 'белая снежинка', text: 'Вокруг неё на земле иней, и в нём ты идёшь на треть медленнее. Сама бьёт не сильнее других, но в её стуже от толпы не убежать.',
+              tip: 'Бей её издалека или проскочи иней рывком' },
+  shade:    { sign: 'лиловый месяц', text: 'Раз в шесть секунд уходит в свою тень и через миг поднимается у тебя на пути, впереди по ходу бега. Пока она в тени, её не ранить. Где она встанет, видно заранее: на земле темнеет пятно, и из него смотрят два глаза.',
+              tip: 'Увидел тёмное пятно впереди? Сверни, и она встанет у тебя за спиной' },
+  bind:     { sign: 'золотое звено', text: 'Бросает светящиеся цепи троим врагам рядом. Каждая цепь забирает четверть каждого удара по элите и отдаёт тому, кто на другом конце: пока целы все три, сама она получает лишь четверть. Цепь рвётся, когда враг на ней падёт или отстанет, и через четыре секунды элита бросает новую.',
+              tip: 'Бей её посреди толпы: удары по ней валят тех, кто на цепях, а без цепей падёт и она' },
+  viscous:  { sign: 'жёлтые песочные часы', text: 'Вокруг неё время течёт густо: на земле янтарный круг с часовыми метками. Стрелы, топоры, копья, вихри и прочие летящие снаряды, влетев в круг, ползут втрое медленнее и поздно доходят до толпы вокруг неё. Снаряд, пущенный изнутри круга, летит как обычно. Клинки вокруг тебя, ауры, лучи и молнии круг не замечают.',
+              tip: 'Подойди к ней вплотную: изнутри круга бьёшь в полную силу' },
+  twins:    { sign: 'сиреневая пара', text: 'Ходит в ряду из трёх одинаковых фигур: по бокам два пустых двойника. Двойник не кусает и лопается сиреневой дымкой от первого удара, но твоё оружие целит в него так же, как в настоящую, а через четыре секунды на его месте встаёт новый. Каждые шесть секунд все трое мерцают, и настоящая переходит на другое место в ряду. Стреляет только настоящая.',
+              tip: 'Ищи тень: она есть только под настоящей' },
+  glutton:  { sign: 'жёлто-зелёная пасть', text: 'Раз в две с половиной секунды глотает врага, который её коснулся, до восьми за жизнь. С каждым растёт, прибавляет в здоровье и бьёт больнее. Проглоченные не дают кристаллов, но, погибнув, она высыпает кристаллы за всех них вдвое.',
+              tip: 'Убей её, пока она не отъелась, или выбей толпу вокруг. А отъевшаяся щедро платит кристаллами' },
+};
+const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
+function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now
+  if (!CONFIG.elite.traits[tr]) return;
+  const first = !meta.gifts[tr];
+  meta.gifts[tr] = (meta.gifts[tr] || 0) + 1;
+  if (!first) return;
+  toasts.push(`<img src="${giftPic(tr, false, 1)}" alt=""><span><b>${CONFIG.elite.traits[tr].name}</b><i>Новый дар в бестиарии</i></span>`);
+  if (!toastBusy) nextToast();
+}
+function showGift(id, back) {
+  const G = GIFT_INFO[id] || {}, n = meta.gifts[id] || 0;
+  const traits = [['Знак', G.sign || ''], ['Встречено', `${fmtNum(n)} ${timesWord(n)}`]];
+  openPanel(`
+    <div class="bhero"><img src="${giftPic(id, false, 4)}" alt=""></div>
+    <h2>${CONFIG.elite.traits[id].name}</h2>
+    <p class="sub">Дар элиты</p>
+    <p class="lore">${G.text || ''}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${G.tip ? `<p class="htip"><b>Совет</b>${G.tip}</p>` : ''}
+    <button class="btn" id="beastPageBack">Назад</button>
+  `, 'shrine');
+  $('beastPageBack').onclick = back;
+}
+// Оружейная: every weapon with how often it was taken, the evolutions (dark until made once), the items
+const armPic = (id, dark = false, px = 3) => (ICONS['%' + id + px + (dark ? 'd' : '')] ||= renderer.iconURL((WEAPONS[id] || PASSIVES[id]).icon, px, 0, dark));
+function showArmory(back) {
+  const base = Object.keys(WEAPONS).filter(id => !WEAPONS[id].evolved), evos = Object.keys(WEAPONS_EVOLVED), known = evolutionsKnown(meta);
+  const arms = meta.arms || {}, K = meta.armKills || {};
+  const card = (id, dark, label, count, rank = 0) => `<button class="bcard arm${dark ? ' unknown dim' : ''}" data-id="${id}">
+      <img src="${armPic(id, dark)}" alt="">${rank ? `<img class="mast" src="${icon(MAST_ICON[rank])}" alt="${mastName(rank)}">` : ''}<b>${label}</b>${count ? `<span>×${fmtNum(count)}</span>` : ''}</button>`;
+  openPanel(`
+    <h2>Оружейная</h2>
+    <p class="sub">Эволюций открыто ${known.length} из ${evos.length}</p>
+    <div class="bgrid tall">
+      <p class="bsec">Оружие</p>
+      ${base.map(id => card(id, false, WEAPONS[id].name, arms[id], masteryRank(K[id] || 0))).join('')}
+      <p class="bsec">Эволюции</p>
+      ${evos.map(id => known.includes(id) ? card(id, false, WEAPONS[id].name, arms[id]) : card(id, true, '???', 0)).join('')}
+      <p class="bsec">Предметы</p>
+      ${Object.keys(PASSIVES).map(id => card(id, false, PASSIVES[id].name, 0)).join('')}
+    </div>
+    <button class="btn" id="armsBack">Готово</button>
+  `, 'shrine');
+  document.querySelectorAll('.bcard.arm').forEach(b => b.onclick = () => { const mark = scrollMark(); sfx.play('gem'); showArm(b.dataset.id, () => { showArmory(back); mark(); }); });
+  $('armsBack').onclick = back;
+}
+function showArm(id, back) {
+  const W = WEAPONS[id], P = PASSIVES[id], arms = meta.arms || {};
+  let title, sub = '', lore, traits = [];
+  if (P) {
+    title = P.name; lore = P.text;
+    const keys = Object.values(WEAPONS_EVOLVED).filter(e => e.needs === id);
+    traits = [['Уровней', P.max]];
+    if (P.with) {   // a companion item: one weapon, or any of a few
+      const ws = [].concat(P.with).map(w => `«${WEAPONS[w].name}»`);
+      traits.push(['Выпадает', ws.length === 1 ? `только вместе с ${ws[0]}` : `только тому, у кого есть ${ws.slice(0, -1).join(', ')} или ${ws[ws.length - 1]}`]);
+    }
+    if (P.dashes) traits.push(['Выпадает', `после ${P.dashes} рывков за забег`]);
+    if (P.tweaks) traits.push(['Выпадает', 'после переброса или изгнания карточек за забег']);
+    if (P.free) traits.push(['Место', 'не занимает место под предмет']);
+    const known = evolutionsKnown(meta);
+    for (const e of keys) traits.push(['Эволюция', `«${WEAPONS[e.from].name}» → ${known.some(k => WEAPONS_EVOLVED[k] === e) ? `«${e.name}»` : '???'}`]);
+  } else if (W.evolved) {
+    const known = evolutionsKnown(meta).includes(id);
+    title = known ? W.name : '???'; sub = 'Эволюция';
+    lore = known ? W.desc : 'Эта эволюция ещё не создана.';
+    traits = [['Из', `«${WEAPONS[W.from].name}» на максимуме`], ['Нужно', `«${PASSIVES[W.needs].name}»`], ['Как', 'Сундук стража или элиты']];
+    if (known) traits.push(['Создано', fmtNum(arms[id] || 0)]);
+  } else {
+    const ev = evolutionOf(id), evKnown = ev && evolutionsKnown(meta).some(e => WEAPONS_EVOLVED[e] === ev);
+    title = W.name; lore = W.desc;
+    traits = W.levels.map((l, i) => ['Ур. ' + (i + 2), l.text]);
+    if (ev) traits.push(['Эволюция', `${evKnown ? `«${ev.name}»` : '???'}: максимум + «${PASSIVES[ev.needs].name}»`]);
+    traits.push(['Забегов', fmtNum(arms[id] || 0)]);
+    traits.push(['Сражено', fmtNum((meta.armKills || {})[id] || 0)], ['Мастерство', mastText((meta.armKills || {})[id] || 0)]);
+  }
+  const dark = W && W.evolved && !evolutionsKnown(meta).includes(id);
+  openPanel(`
+    <div class="bhero"><img src="${armPic(id, dark, 6)}" alt=""></div>
+    <h2>${title}</h2>
+    ${sub ? `<p class="sub">${sub}</p>` : ''}
+    <p class="lore">${lore}</p>
+    <dl class="btraits">${traits.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <button class="btn" id="armPageBack">Назад</button>
+  `, 'shrine');
+  $('armPageBack').onclick = back;
+}
+// the first time ever an evolution is made it gets a pop-up too
+function checkNewArms() {
+  for (const id of evolutionsKnown(null, game)) {
+    if ((meta.arms && meta.arms[id]) || game.seenBeasts.has('%' + id)) continue;
+    game.seenBeasts.add('%' + id);
+    toasts.push(`<img src="${armPic(id, false, 2)}" alt=""><span><b>${WEAPONS[id].name}</b><i>Новая эволюция в Оружейной</i></span>`);
+    if (!toastBusy) nextToast();
+  }
+}
+// Мастерство оружия: a weapon that reaches a rank mid-run gets a pop-up (the rank and its gold are banked with the run)
+const MAST_ICON = ['', 'iMedal1', 'iMedal2', 'iMedal3'];
+const mastName = r => CONFIG.mastery.names[r - 1];
+function checkMastery() {
+  const now = masteryOfRun(game, meta), K = meta.armKills || {};
+  for (const b in now) {
+    const r = masteryRank(now[b]), key = '#' + b + r;
+    if (r <= masteryRank(K[b] || 0) || game.seenBeasts.has(key)) continue;
+    game.seenBeasts.add(key);
+    toasts.push(`<img src="${icon(MAST_ICON[r])}" alt=""><span><b>${WEAPONS[b].name}: ${mastName(r)}</b><i>Мастерство оружия · +${CONFIG.mastery.gold[r - 1]} золота после забега</i></span>`);
+    if (!toastBusy) nextToast();
+  }
+}
+// a weapon page's «Мастерство» row: the rank with its medal and how many foes to the next («до серебра ещё 3 412 · +100 золота»)
+function mastText(n) {
+  const M = CONFIG.mastery, r = masteryRank(n);
+  const now = r ? `<img class="mdl" src="${icon(MAST_ICON[r])}" alt="">${mastName(r)}` : '';
+  if (r >= M.steps.length) return now;
+  return `${now}${r ? ' · ' : ''}до ${M.of[r]} ещё ${fmtNum(M.steps[r] - n)} · +${M.gold[r]} золота`;
+}
+function mastLine(list) {
+  if (!list || !list.length) return '';
+  const best = {}; for (const m of list) if (!best[m.id] || m.rank > best[m.id]) best[m.id] = m.rank;   // two ranks at once: name the higher
+  const ids = Object.keys(best), top = Math.max(...ids.map(id => best[id]));
+  return `<p class="ptip new mast"><img src="${icon(MAST_ICON[top])}" alt="">Мастерство оружия: ${ids.map(id => `«${WEAPONS[id].name}» — ${mastName(best[id])}`).join(', ')} · +${list.reduce((n, m) => n + m.gold, 0)} золота</p>`;
+}
+// the first kill of a type the bestiary has never seen gets a pop-up
+function checkNewBeasts() {
+  for (const id in game.killsBy) {
+    if (meta.beasts[id] || game.seenBeasts.has(id)) continue;
+    game.seenBeasts.add(id);
+    toasts.push(`<img src="${beastPic(id, false, 32)}" alt=""><span><b>${ENEMIES[id].name}</b><i>Новый враг в бестиарии</i></span>`);
+    if (!toastBusy) nextToast();
+  }
+}
+
+// achievement pop-ups queue up and show one at a time
+const toasts = [];
+let toastBusy = false, toastNow = '', toastTimer = 0;
+// pop-ups one after another, 3 s each. One that finds no room beside an open panel waits until the panel closes
+// (and one showing when such a panel opens goes back to wait, to be shown in full afterwards)
+function nextToast() {
+  const el = $('toast'), html = toasts[0];
+  clearTimeout(toastTimer);
+  if (!html) { toastBusy = false; toastNow = ''; el.hidden = true; coverMark(); return; }
+  el.innerHTML = html; el.hidden = true; void el.offsetWidth; el.hidden = false;
+  if (!placeToast()) { toastBusy = false; toastNow = ''; el.hidden = true; coverMark(); return; }
+  toasts.shift(); toastBusy = true; toastNow = html;
+  toastTimer = setTimeout(nextToast, 3000);
+}
+function parkToast() {   // a panel has just opened or grown: the pop-up moves out of its way, or waits for it
+  if (!toastBusy || placeToast()) return;
+  clearTimeout(toastTimer); toasts.unshift(toastNow);
+  toastBusy = false; toastNow = ''; $('toast').hidden = true; coverMark();
+}
+if (window.ResizeObserver) new ResizeObserver(parkToast).observe($('panel'));   // the chest scene turns into cards in place
+// a pop-up keeps clear of an open panel: just above it if there is room, else just below it, else beside it (a wide
+// screen). Returns false when the panel leaves no room for it
+// where a box rests once its slide-in is over: the banner and the pop-up both drop in from 8px higher, and measured
+// mid-slide the pop-up came to rest touching the banner instead of 8px below it
+function steadyRect(el) {
+  const r = el.getBoundingClientRect(), m = getComputedStyle(el).transform;
+  const dy = m && m !== 'none' ? new DOMMatrixReadOnly(m).m42 : 0;
+  return { top: r.top - dy, bottom: r.bottom - dy, left: r.left, right: r.right, width: r.width, height: r.height };
+}
+// the edge arrows step down from under a banner or pop-up while it shows (renderer opt.covers), top one first
+function coverMark() {
+  const covers = [];
+  if (!$('hud').hidden) for (const id of ['banner', 'toast']) if (!$(id).hidden) covers.push(steadyRect($(id)));
+  renderer.setOptions({ covers: covers.sort((a, b) => a.top - b.top) });
+}
+function placeToast() {
+  const ok = placeToastAt();
+  coverMark();
+  return ok;
+}
+function placeToastAt() {
+  const el = $('toast');
+  el.style.top = el.style.left = '';
+  if (el.hidden) return true;
+  let t = steadyRect(el), low = 0;   // the boss bar, a vow and a banner stack under the HUD: go below them
+  for (const id of ['bossbar', 'vowbar', 'evbar', 'banner']) {
+    const b = $(id); if (b.hidden || $('hud').hidden) continue;
+    const r = steadyRect(b);
+    if (r.bottom > t.top - 4 && r.right > t.left && r.left < t.right) low = Math.max(low, r.bottom);
+  }
+  if (low) { el.style.top = Math.round(low + 8) + 'px'; t = steadyRect(el); }
+  if ($('overlay').hidden) return true;
+  const p = $('panel').getBoundingClientRect();
+  if (t.bottom <= p.top || t.top >= p.bottom || t.right <= p.left || t.left >= p.right) return true;   // clear of it already
+  let floor = 4;   // above the panel only where it leaves the HUD (and a boss bar or banner under it) uncovered
+  if (!$('hud').hidden) for (const b of [document.querySelector('#hud .bar'), $('bossbar'), $('vowbar'), $('evbar'), $('banner')]) if (b && !b.hidden) floor = Math.max(floor, steadyRect(b).bottom + 6);
+  const need = t.height + 8, side = t.width + 24;
+  if (p.top - need >= floor) el.style.top = Math.round(p.top - need) + 'px';
+  else if (innerHeight - p.bottom >= need + 4) el.style.top = Math.round(p.bottom + 8) + 'px';
+  else if (innerWidth - p.right >= side) el.style.left = Math.round((p.right + innerWidth) / 2) + 'px';
+  else if (p.left >= side) el.style.left = Math.round(p.left / 2) + 'px';
+  else return false;
+  return true;
+}
+function achToast(id) {
+  const a = ACHIEVEMENTS[id];
+  toasts.push(`<img src="${icon('iTrophy')}" alt=""><span><b>${a.name}</b><i>Достижение · +${a.gold} золота</i></span>`);
+  if (!toastBusy) nextToast();
+}
+function questToast(q) {
+  toasts.push(q ? `<img src="${icon('iQuest')}" alt=""><span><b>Поручение выполнено</b><i>${q.text} · +${CONFIG.quests.gold[q.tier]} золота</i></span>`
+    : `<img src="${icon('iQuest')}" alt=""><span><b>Все поручения дня</b><i>Награда · +${CONFIG.quests.bonus} золота</i></span>`);
+  if (!toastBusy) nextToast();
+}
+let achT = 0, saveT = 15;
+function checkAch(popup) {
+  ensureQuests();
+  const fresh = checkAchievements(game, meta), qf = checkQuests(game, meta);
+  if (!fresh.length && !qf.length) return;
+  saveMeta(); game.achRun.push(...fresh); (game.questRun = game.questRun || []).push(...qf);
+  if (popup) { fresh.forEach(achToast); qf.forEach(questToast); }
+}
+
+// the touch joystick's settings only where there is a touch screen (a computer with a mouse has no use for them)
+const touchy = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 function showSettings(back) {
   openPanel(`
     <h2>Настройки</h2>
-    <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
-    <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
-    ${sfx.canVibe ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
-    <button class="btn ghost" id="tipsBtn">${tipsLabel()}</button>
+    <p class="bsec">Звук</p>
+    <div class="row2">
+      <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
+      <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
+    </div>
+    <div class="row2">${volBox('sfx')}${volBox('music')}</div>
+    ${sfx.canVibe || input.padSeen ? `<button class="btn ghost" id="vibeBtn">${vibeLabel()}</button>` : ''}
+    <p class="bsec">Управление</p>
+    ${touchy() ? `<div class="row2">${optBtn('joy')}${optBtn('joySize')}</div>` : ''}
+    ${optBtn('dashLeft')}
+    <p class="bsec">Экран</p>
+    <div class="row2">${optBtn('shake')}${optBtn('flash')}</div>
+    <div class="row2">${optBtn('nums')}${optBtn('life')}</div>
+    <div class="row2">${optBtn('zoom')}<button class="btn ghost opt" id="tipsBtn"><small>Подсказки</small>${onOff(!meta.tipsOff)}</button></div>
     <button class="btn ghost" id="tipsReset">Показать подсказки заново</button>
     <button class="btn" id="setBack">Готово</button>
   `, 'pause');
-  bindToggles();
-  if (sfx.canVibe) $('vibeBtn').onclick = () => { sfx.toggleVibe(); $('vibeBtn').textContent = vibeLabel(); };
-  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); $('tipsBtn').textContent = tipsLabel(); };
+  bindToggles(); volPaint();
+  document.querySelectorAll('.opt[data-opt]').forEach(b => b.onclick = () => {
+    const k = b.dataset.opt;
+    if (k === 'joy') opts.joy = opts.joy === 'follow' ? 'fixed' : 'follow';
+    else if (k === 'joySize') opts.joySize = (opts.joySize + 1) % 3;
+    else if (k === 'dashLeft') opts.dashLeft = !opts.dashLeft;
+    else if (k === 'zoom') opts.zoom = ZOOM_NEXT[opts.zoom];
+    else opts[k] = !opts[k];
+    saveOpts(); sfx.play('gem'); redraw(() => showSettings(back));
+  });
+  if ($('vibeBtn')) $('vibeBtn').onclick = () => { sfx.toggleVibe(); $('vibeBtn').textContent = vibeLabel(); };
+  $('tipsBtn').onclick = () => { meta.tipsOff = !meta.tipsOff; saveMeta(); redraw(() => showSettings(back)); };
   $('tipsReset').onclick = () => {
     meta.tips = []; meta.tipsOff = false; saveMeta();
-    $('tipsBtn').textContent = tipsLabel();
+    $('tipsBtn').innerHTML = '<small>Подсказки</small>' + onOff(true);
     $('tipsReset').textContent = 'Вернутся в новом забеге'; $('tipsReset').disabled = true;
   };
   $('setBack').onclick = back;
+}
+
+// a two-line settings button: what it is, and its value
+const OPT_LABEL = { joy: 'Джойстик', joySize: 'Размер джойстика', dashLeft: 'Кнопка рывка', shake: 'Тряска экрана', flash: 'Вспышки', nums: 'Числа урона', life: 'Погода и живность', zoom: 'Масштаб поля' };
+function optBtn(k) {
+  const v = k === 'joy' ? (opts.joy === 'follow' ? 'за пальцем' : 'на месте') : k === 'joySize' ? JOY_SIZE[opts.joySize] : k === 'dashLeft' ? (opts.dashLeft ? 'слева' : 'справа') : k === 'zoom' ? ZOOM[opts.zoom] : onOff(opts[k]);
+  return `<button class="btn ghost opt" data-opt="${k}"><small>${OPT_LABEL[k]}</small>${v}</button>`;
 }
 
 function showShrine(back) {
@@ -148,67 +1071,119 @@ function showShrine(back) {
     <h2>Святилище</h2>
     <p class="sub">Постоянные улучшения для всех будущих забегов</p>
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
-    <div class="slist">${rows}</div>
+    <div class="slist shrinelist">${rows}</div>
     <button class="btn" id="shrineBack">Готово</button>
   `, 'shrine');
   document.querySelectorAll('.buy').forEach(b => b.onclick = () => {
-    if (shrineBuy(meta, b.dataset.id)) { saveMeta(); sfx.unlock(); sfx.play('levelup'); showShrine(back); }
+    const id = b.dataset.id;
+    if (!shrineBuy(meta, id)) return;
+    saveMeta(); sfx.unlock(); sfx.play('levelup'); redraw(() => showShrine(back));
+    // the purchase lands: its row flashes gold, the new pip pops, the purse number jumps
+    const row = document.querySelector(`.buy[data-id="${id}"]`).closest('.srow'), pip = row.querySelectorAll('.pips i.on');
+    row.classList.add('bought'); if (pip.length) pip[pip.length - 1].classList.add('new');
+    document.querySelector('.purse b').classList.add('pop');
   });
   $('shrineBack').onclick = back;
 }
 
+const challengesOpen = () => meta.wins > 0 || best >= CHALLENGE_UNLOCK;
+
 function showHeroes() {
   sfx.unlock();
   mode = 'menu';
+  const HR = heroRecs(meta);
   const rows = Object.entries(HEROES).map(([id, h]) => {
-    const open = heroUnlocked(meta, id), w = WEAPONS[h.weapon];
+    const open = heroUnlocked(meta, id), w = WEAPONS[h.weapon], r = HR[id];
     const perks = h.perks.map(([sign, t]) => `<span class="${sign === '-' ? 'minus' : 'plus'}">${t}</span>`).join('');
+    const rec = r && r.runs ? `<span class="hrec">${r.wins ? `Побед ${r.wins} · ` : ''}лучшее ${fmt(r.best)}</span>` : '';
     return `<div class="hrow${id === meta.hero ? ' sel' : ''}${open ? '' : ' locked'}">
-      <img class="pt" src="${portrait(id)}" alt="">
-      <div class="hinfo"><b>${h.name}</b><span class="hw"><img src="${icon(w.icon)}" alt="">${w.name}</span>${perks}</div>
+      <img class="pt" src="${portrait(id, lookOn(id))}" alt="">
+      <div class="hinfo"><b>${h.name}${r && r.wins ? `<img class="won" src="${icon('iLaurel')}" alt="Побеждал Владыку">` : ''}</b><span class="hw"><img src="${icon(w.icon)}" alt="">${w.name}</span>${perks}
+      ${open && lookOpen(id) ? `<button class="look" data-id="${id}" aria-pressed="${lookOn(id)}"><img src="${portrait(id, !lookOn(id))}" alt="">${lookOn(id) ? 'Облик победителя' : 'Обычный облик'}<i aria-hidden="true">⇄</i></button>` : ''}${rec}</div>
       ${open ? `<button class="pick" data-id="${id}">Играть</button>`
              : `<button class="buy" data-id="${id}" ${meta.gold < h.cost ? 'disabled' : ''}><img src="${icon('iCoin')}" alt="">${h.cost}</button>`}
     </div>`;
   }).join('');
   if (!mapUnlocked(meta, meta.map)) meta.map = 'forest';
+  if (!HEROES[meta.hero] || !heroUnlocked(meta, meta.hero)) meta.hero = 'wanderer';
+  sfx.music(mapMusic({ mapId: meta.map }, 'run'));   // the picked map's theme plays while choosing
+  const MR = (meta.recs && meta.recs.maps) || {}, mr = MR[meta.map];
   const maps = Object.entries(MAPS).map(([id, m]) => {
-    const open = mapUnlocked(meta, id);
+    const open = mapUnlocked(meta, id), won = MR[id] && MR[id].wins > 0;   // a laurel on a map where the Lord fell
     return `<button class="mcard${id === meta.map ? ' sel' : ''}${open ? '' : ' locked'}" data-id="${id}">
-      <img src="${mapPic(id)}" alt=""><b>${m.name}</b>
-      ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost} или ${Math.round(m.unlockAt / 60)} мин в забеге</span>`}
+      <img src="${mapPic(id)}" alt="">${won ? `<img class="won" src="${icon('iLaurel')}" alt="Владыка здесь повержен">` : ''}<b>${m.name}</b>
+      ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost}<i>или ${Math.round(m.unlockAt / 60)} мин в забеге</i></span>`}
     </button>`;
   }).join('');
   openPanel(`
     <h2>В бой</h2>
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
+    <div class="split${challengesOpen() ? ' trials' : ''}"><div class="sleft"><div class="smap">
     <p class="lbl">Карта</p>
     <div class="maps">${maps}</div>
-    <p class="mdesc">${MAPS[meta.map].desc}</p>
+    <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}${mr && mr.runs ? `<span class="mrec">Лучшее <b>${fmt(mr.best)}</b> · побед <b>${mr.wins}</b> из ${mr.runs}</span>` : ''}</span>${MAPS[meta.map].desc}</p></div>
+    ${challengesOpen() ? `<div class="strial"><p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
+    <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
+      `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div></div>` : ''}
+    </div><div class="sright">
     <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
-    <button class="btn ghost" id="heroBack">Назад</button>
+    </div></div>
+    <div class="gobar"><button class="btn ghost" id="heroBack">Назад</button>
+      <button class="btn" id="goBtn"><img src="${portrait(meta.hero, lookOn(meta.hero))}" alt=""><span>Играть<small>${HEROES[meta.hero].name} · ${MAPS[meta.map].name}</small></span></button></div>
   `, 'shrine');
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    meta.chal = meta.chal.includes(id) ? meta.chal.filter(x => x !== id) : [...meta.chal, id];
+    saveMeta(); sfx.play('gem'); redraw(showHeroes);
+  });
   document.querySelectorAll('.mcard').forEach(b => b.onclick = () => {
     const id = b.dataset.id;
     if (mapUnlocked(meta, id) || mapBuy(meta, id)) {
       if (meta.map !== id || b.classList.contains('locked')) sfx.play('levelup');
-      meta.map = id; saveMeta(); showHeroes();
+      meta.map = id; saveMeta(); redraw(showHeroes);
     } else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
   });
   document.querySelectorAll('.pick').forEach(b => b.onclick = () => { meta.hero = b.dataset.id; saveMeta(); startGame(); });
+  document.querySelectorAll('.look').forEach(b => b.onclick = () => {
+    const id = b.dataset.id; meta.looks = meta.looks || {}; meta.looks[id] = !meta.looks[id]; meta.hero = id;
+    saveMeta(); sfx.play('gem'); redraw(showHeroes);
+  });
   document.querySelectorAll('.hrow .buy').forEach(b => b.onclick = () => {
-    if (heroBuy(meta, b.dataset.id)) { meta.hero = b.dataset.id; saveMeta(); sfx.play('levelup'); showHeroes(); }
+    const id = b.dataset.id;
+    if (!heroBuy(meta, id)) return;
+    meta.hero = id; saveMeta(); sfx.play('levelup'); redraw(showHeroes);
+    const row = document.querySelector(`.pick[data-id="${id}"]`); if (row) row.closest('.hrow').classList.add('bought');   // the new hero's row flashes gold
   });
   $('heroBack').onclick = showMenu;
+  $('goBtn').onclick = () => startGame();   // the last hero on the picked map: always in reach at the bottom of a phone
 }
 
-function startGame() {
+// o: a Вызов дня setup ({ seed, hero, map, challenges, daily, dailyBonus }); without it, the menu's choice
+// a fresh run opens with the map's name over the field for a moment (not «Продолжить»: that is no new night)
+let introT = 0;
+function showIntro(g) {
+  const el = $('intro'), m = MAPS[g.mapId] || MAPS.forest;
+  const chal = (g.challenges || []).map(id => CHALLENGES[id] && CHALLENGES[id].name).filter(Boolean);
+  const w = g.weapons[0], forged = g.stats.forge && w && w.level > 1;   // Кузня: the weapon he starts with, already forged up
+  el.innerHTML = `<i>${g.daily ? 'Вызов дня · ' : ''}Сложность ${skulls(m.difficulty)}</i><b>${m.name}</b><span>${HEROES[g.heroId].name}${chal.length ? ' · ' + chal.join(', ') : ''}</span>`
+    + (forged ? `<em><img src="${icon('iForge')}" alt="">${WEAPONS[w.id].name} · ур. ${w.level}</em>` : '');
+  el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(introT); introT = setTimeout(hideIntro, 2900);
+}
+function hideIntro() { clearTimeout(introT); $('intro').hidden = true; $('intro').classList.remove('show'); }
+
+function startGame(o) {
   sfx.unlock();
-  game = createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map });
-  sfx.music('run'); sfx.pauseMusic(false);
+  abandonSavedRun();
+  game = o ? createGame(o.seed, { meta: meta.levels, hero: o.hero, map: o.map, challenges: o.challenges, daily: o.daily, dailyBonus: o.dailyBonus, look: lookOn(o.hero) ? 'alt' : null })
+           : createGame(undefined, { meta: meta.levels, hero: meta.hero, map: meta.map, challenges: challengesOpen() ? meta.chal : [], look: lookOn(meta.hero) ? 'alt' : null });
+  game.achRun = []; game.seenBeasts = new Set(); game.chase = chaseBase(game);
+  sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
+  showIntro(game);
   input.reset();
-  acc = 0; shownBuild = -1; burstT = -1;
-  $('banner').hidden = true;
+  acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
+  streakShown = 0; $('streak').hidden = true; $('banner').hidden = true; renderer.setOptions({ covers: [] });
   resetTips();
   wantTip('move', 0.5);
   closePanel();
@@ -216,128 +1191,961 @@ function startGame() {
   mode = 'play';
 }
 
-function showChoice() {
+// Открытие сундука: before a chest's cards a short scene plays on a small canvas that CSS scales up,
+// so it stays pixel art. The chest rattles, light leaks from under the lid, then the lid flies open: a flash,
+// turning rays, a spray of coins and sparks. From an evolution chest the reborn weapon rises in violet light.
+// `done` is called once the scene has played (about a second) or when the player taps it.
+function chestScene(evoIcon, done, big = false) {   // `big`: Сундук стража, a bigger chest and more gold flying
+  const cv = $('chestCv'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.imageSmoothingEnabled = false;
+  const OPEN = 0.55, END = 1.25, cx = W / 2, cy = H - 30;
+  const closed = renderer.sprite(big ? 'chestBig' : 'chest'), open = renderer.sprite(big ? 'chestBigOpen' : 'chestOpen'), item = evoIcon ? renderer.sprite(evoIcon) : null;
+  const ray = evoIcon ? ['169,121,255', '255,213,74'] : ['255,213,74', '255,240,190'];
+  const bits = [];
+  let t0 = performance.now(), opened = false, over = false;
+  const finish = () => { if (over) return; over = true; done(); };
+  $('chestFx').onclick = finish;
+  sfx.play('chestshake');
+  function burst() {
+    opened = true;
+    sfx.play(evoIcon ? 'evoopen' : 'chestopen');
+    const coins = evoIcon ? 6 : big ? 18 : 11;
+    for (let i = 0; i < coins; i++) bits.push({ coin: true, x: cx, y: cy - 6, vx: (Math.random() - 0.5) * 90, vy: -70 - Math.random() * 55, f: Math.random() * 4, t: 0 });
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, v = 25 + Math.random() * 60;
+      bits.push({ x: cx, y: cy - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, c: i % 3 ? ray[0] : '255,255,255', t: 0 });
+    }
+    if (game.chestGold) { const g = $('chestGold'); g.innerHTML = `<img src="${icon('iCoin')}" alt="">+${game.chestGold}`; g.className = 'pop'; }
+  }
+  let last = 0;
+  function tick(now) {
+    if (over || !cv.isConnected) return;
+    const t = (now - t0) / 1000, dt = Math.min(0.05, t - last); last = t;
+    if (!opened && t >= OPEN) burst();
+    c.clearRect(0, 0, W, H);
+    // glow behind the chest: a seam of light before, a wide halo after
+    const k = opened ? Math.min(1, (t - OPEN) / 0.2) : t / OPEN;
+    const halo = c.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, opened ? 46 : 10 + k * 10);
+    halo.addColorStop(0, `rgba(${ray[1]},${(opened ? 0.55 : 0.35 * k).toFixed(2)})`); halo.addColorStop(1, `rgba(${ray[0]},0)`);
+    c.fillStyle = halo; c.fillRect(0, 0, W, H);
+    if (opened) {   // rays turning behind the open chest
+      const a0 = t * 0.7, len = 64 * Math.min(1, (t - OPEN) / 0.25);
+      const fade = [0, 1].map(j => {   // each ray fades out before the edge of the scene
+        const g = c.createRadialGradient(cx, cy - 6, 4, cx, cy - 6, len);
+        g.addColorStop(0, `rgba(${ray[j]},${(0.4 * k).toFixed(2)})`); g.addColorStop(1, `rgba(${ray[j]},0)`);
+        return g;
+      });
+      for (let i = 0; i < 12; i++) {
+        const a = a0 + i / 12 * Math.PI * 2;
+        c.fillStyle = fade[i % 2];
+        c.beginPath(); c.moveTo(cx, cy - 6);
+        c.lineTo(cx + Math.cos(a - 0.08) * len, cy - 6 + Math.sin(a - 0.08) * len);
+        c.lineTo(cx + Math.cos(a + 0.08) * len, cy - 6 + Math.sin(a + 0.08) * len);
+        c.fill();
+      }
+    }
+    // the chest, drawn at twice its size: rattling and hopping before it opens
+    let dx = 0, dy = 0;
+    if (!opened) { const amp = 0.4 + t * 2.6; dx = Math.round(Math.sin(t * 55) * amp); dy = t > 0.3 ? -Math.round(Math.abs(Math.sin(t * 24)) * 2) : 0; }
+    const img = opened ? open : closed, cw = img.width * 2, ch = img.height * 2;
+    c.drawImage(img, Math.round(cx - cw / 2) + dx, Math.round(cy + 15 - ch) + dy, cw, ch);
+    if (!opened && t > 0.15) {   // light leaking from under the lid
+      c.fillStyle = `rgba(255,240,190,${(0.4 + 0.6 * k).toFixed(2)})`;
+      c.fillRect(Math.round(cx - 14) + dx, Math.round(cy + 15 - ch + 12) + dy, 28, 1);
+    }
+    if (item) {   // the reborn weapon rises out of the chest
+      const q = Math.min(1, Math.max(0, (t - OPEN - 0.1) / 0.45)), e = 1 - (1 - q) * (1 - q);
+      if (q > 0) {
+        const iy = cy - 10 - e * 24 + Math.sin(t * 4) * 1.5;
+        const g2 = c.createRadialGradient(cx, iy, 1, cx, iy, 22);
+        g2.addColorStop(0, `rgba(230,210,255,${(0.7 * e).toFixed(2)})`); g2.addColorStop(1, 'rgba(169,121,255,0)');
+        c.fillStyle = g2; c.fillRect(cx - 24, iy - 24, 48, 48);
+        c.globalAlpha = Math.min(1, q * 2);
+        c.drawImage(item, Math.round(cx - item.width), Math.round(iy - item.height), item.width * 2, item.height * 2);
+        c.globalAlpha = 1;
+      }
+    }
+    for (const b of bits) {   // coins and sparks fly out and fall
+      b.t += dt; b.vy += (b.coin ? 170 : 60) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.coin) {
+        if (b.y > cy + 13) { b.y = cy + 13; b.vy *= -0.35; b.vx *= 0.6; }
+        c.globalAlpha = Math.max(0, Math.min(1, 1.6 - b.t));
+        const ci = renderer.sprite('coin', Math.floor(b.f + b.t * 12));
+        c.drawImage(ci, Math.round(b.x - ci.width / 2), Math.round(b.y - ci.height / 2));
+      } else {
+        c.globalAlpha = Math.max(0, 1 - b.t / 0.7);
+        c.fillStyle = `rgb(${b.c})`; c.fillRect(Math.round(b.x), Math.round(b.y), 1, 1);
+      }
+    }
+    c.globalAlpha = 1;
+    if (opened && opts.flash && t - OPEN < 0.25) {   // a white burst where the lid flew off
+      const f = c.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, 50);
+      f.addColorStop(0, `rgba(255,255,255,${(0.9 * (1 - (t - OPEN) / 0.25)).toFixed(2)})`); f.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = f; c.fillRect(0, 0, W, H);
+    }
+    if (t >= END) finish();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+// Странствующий торговец: the run waits while his wares are open; gold spent here never reaches the purse
+// Точильный камень: what one more stone makes of this hero's damage, counted like an item card's «было → станет»
+function whetLine() {
+  const t = { ...game, whets: (game.whets || 0) + 1, hero: { ...game.hero } };
+  recalcStats(t);
+  const row = CARD_STAT.might;
+  return `<span class="cnow">${row[0]} ${row[1](game.stats)} → <b>${row[1](t.stats)}</b></span>`;
+}
+function showShop() {
+  mode = 'shop';
+  input.reset();
+  persistRun();
+  openPanel(`
+    <h2>Торговец</h2>
+    <p class="sub" id="shopSub"></p>
+    <div class="cards" id="wares"></div>
+    <button class="btn ghost" id="leaveBtn">Уйти</button>
+  `, 'choice');
+  const draw = guard => {
+    const sh = game.shop;
+    if (!sh) return;
+    $('shopSub').innerHTML = `Золото забега: <b class="gold">${game.gold}</b>. Что потратишь здесь, не попадёт в кошелёк`;
+    $('wares').innerHTML = sh.wares.map(id => {
+      const w = CONFIG.trader.wares[id], price = warePrice(game, id), sold = sh.sold.includes(id), short = !sold && game.gold < price;
+      return `<button class="card ware" data-id="${id}" ${sold || short ? 'disabled' : ''}>
+        <img src="${icon(w.icon)}" alt="">
+        <span class="cname">${w.name}</span>
+        <span class="badge price${short ? ' short' : ''}">${sold ? 'Куплено' : `<img src="${icon('iCoin')}" alt="">${price}`}</span>
+        <span class="ctext">${w.text}</span>${id === 'whet' && !sold ? whetLine() : ''}
+      </button>`;
+    }).join('');
+    const cards = [...document.querySelectorAll('.ware')];
+    if (guard) { cards.forEach(b => b.dataset.lock = '1'); setTimeout(() => cards.forEach(b => delete b.dataset.lock), guard); }   // a steering finger must not buy by accident
+    cards.forEach(b => b.onclick = () => {
+      if (b.dataset.lock || !buyWare(game, b.dataset.id)) return;
+      handleEvents(); updateHud(); persistRun(); draw(150);
+    });
+  };
+  draw(350);
+  $('leaveBtn').onclick = () => {
+    closeShop(game); handleEvents();
+    closePanel(); mode = 'play'; last = performance.now(); persistRun();
+  };
+}
+
+function showChoice(fresh = !game.offer) {   // a reload shows the same cards again without the opening scene
   const isChest = game.pendingChests > 0 && game.pendingLevels === 0;
-  const choices = isChest ? getChestChoices(game) : getUpgradeChoices(game, 3);
+  const ck = isChest ? chestTurn(game) : null, big = ck === 'big', more = ck === 'more';   // Сундук стража: two rewards, one scene
+  const choices = currentOffer(game);
   const isEvo = choices[0] && choices[0].kind === 'evolve';
+  persistRun();
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
+  const beyond = choices.some(c => c.kind === 'boon') && !choices.some(c => c.kind === 'weapon' || c.kind === 'passive');   // Сверх предела
+  const kit = !!game.kitTurn && !isChest;   // Походный мешок: the pack opened at the start of the run
+  const sub = kit ? 'Выбери, что взять в дорогу' : isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары'
+    : more ? 'Вторая награда из сундука стража' : big ? 'В сундуке стража две награды. Выбери первую' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
+  const opening = isChest && fresh && !more, fated = fateOn(game);
   mode = 'choice';
   input.reset();
   openPanel(`
-    <h2>${isEvo ? 'Эволюция!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
-    <p class="sub">${isEvo ? 'Оружие готово переродиться' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение'}</p>
-    <div class="cards">${choices.map((c, i) => {
+    <h2>${kit ? 'Походный мешок' : isEvo ? 'Эволюция!' : big || more ? 'Сундук стража!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
+    <p class="sub" id="choiceSub">${sub}</p>
+    ${opening ? '<div class="chestfx" id="chestFx"><canvas id="chestCv" width="120" height="84"></canvas><b id="chestGold"></b></div>' : ''}
+    <div class="cards${opening ? ' wait' : ''}" id="cards"></div>
+    <div class="tweak" id="tweak"></div>
+    ${tipHtml}
+  `, 'choice');
+  let banishing = false, picking = false, spin = null;
+  // the picked card lights up and the others drop back for a blink before the field returns, with a bright click
+  // (an evolution and a gift have sounds of their own). Reduced motion: it closes at once
+  const take = (i) => {
+    if (picking) return;
+    const kind = game.offer && game.offer[i] && game.offer[i].kind;
+    if (!takeOffer(game, i)) return;
+    input.takeDash();   // a Space that skipped the chest scene is not a dash
+    if (kind === 'weapon' || kind === 'passive') sfx.play('pick');
+    const done = () => { closePanel(); mode = 'play'; last = performance.now(); };
+    if (calmMotion.matches) { done(); return; }
+    picking = true; $('cards').classList.remove('reveal');
+    document.querySelectorAll('#cards .card').forEach((b, j) => { b.disabled = true; b.classList.add(j === i ? 'chosen' : 'passed'); });
+    $('tweak').querySelectorAll('button').forEach(b => b.disabled = true);
+    setTimeout(done, 170);
+  };
+  const draw = (guard, anim) => {
+    const offer = game.offer;
+    $('cards').classList.toggle('reveal', !!anim);   // fresh cards (a new level, a reroll) slide in one after another
+    $('cards').innerHTML = offer.map((c, i) => {
       const d = describeChoice(c, game);
       return `<button class="card" data-i="${i}">
         <img src="${icon(d.icon)}" alt="">
         <span class="cname">${d.name}</span>
-        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : ''}">${d.badge}</span>` : ''}
-        <span class="ctext">${d.text}</span>
+        ${d.badge ? `<span class="badge ${d.badge === 'Новое' ? 'new' : d.badge === 'Эволюция' ? 'evo' : c.kind === 'boon' ? 'boon' : ''}">${d.badge}</span>` : ''}
+        ${(wl => wl && wl.swap ? wl.html : statLine(c, d.text) + (wl ? wl.html : ''))(weaponLine(c))}
         ${d.hint ? `<span class="chint">${d.hint}</span>` : ''}
       </button>`;
-    }).join('')}</div>
-    ${tipHtml}
-  `, 'choice');
-  // short guard so a finger that was steering does not tap a card by accident
+    }).join('');
+    $('cards').classList.toggle('banishing', banishing);
+    $('cards').classList.toggle('four', offer.length > 3);   // Четырёхлистник: four cards sit closer to fit a phone
+    $('choiceSub').textContent = banishing ? 'Какую карточку изгнать? Она не выпадет до конца забега' : sub;
+    const rl = rerollsLeft(game), bl = banishesLeft(game);
+    $('tweak').hidden = !offerTweakable(game) || (!rl && !bl && !game.stats.rerolls && !game.stats.banishes);
+    $('tweak').innerHTML = `
+      <button class="btn ghost" id="rerollBtn" ${rl && !banishing ? '' : 'disabled'}><img src="${icon('iDice')}" alt="">Переброс<b>${rl}</b></button>
+      <button class="btn ghost${banishing ? ' on' : ''}" id="banishBtn" ${bl || banishing ? '' : 'disabled'}><img src="${icon('iSeal')}" alt="">${banishing ? 'Отмена' : 'Изгнать<b>' + bl + '</b>'}</button>`;
+    const cards = [...document.querySelectorAll('.card')];
+    // short guard so a finger that was steering (or still tapping) does not pick a card by accident
+    if (guard) { cards.forEach(b => b.disabled = true); setTimeout(() => cards.forEach(b => b.disabled = false), guard); }
+    if (fated) { cards.forEach(b => b.classList.add('fate')); $('choiceSub').textContent = 'Жребий выбирает…'; }
+    cards.forEach(b => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (fated) { if (spin) spin.land(); return; }   // «Жребий»: a tap only hurries it on
+      if (!banishing) { take(i); return; }
+      banishing = false;
+      if (banishOffer(game, i)) { sfx.play('banish'); persistRun(); }
+      draw(200, true);
+    });
+    $('rerollBtn').onclick = () => { if (rerollOffer(game)) { sfx.play('reroll'); persistRun(); draw(250, true); } };
+    $('banishBtn').onclick = () => { banishing = !banishing; sfx.play('gem'); draw(0); };
+  };
+  // «Жребий»: once the cards have slid in, a gold frame runs over them, slowing with each hop and ticking, and stops on
+  // the card the run drew; it glows for a moment and is taken. A tap or a key lands it at once; one card (an evolution)
+  // and reduced motion skip the run of the frame
+  const fateSpin = () => {
+    const n = game.offer.length, at = game.fatePick ?? 0, hops = n > 1 && !calmMotion.matches ? 2 * n + at : 0;
+    let k = 0, timer = 0, done = false;
+    const show = i => document.querySelectorAll('#cards .card').forEach((b, j) => b.classList.toggle('lit', j === i));
+    const land = () => {
+      if (done) return;
+      done = true; clearTimeout(timer); show(at);
+      const b = document.querySelectorAll('#cards .card')[at];
+      if (b) b.classList.add('fated');
+      $('choiceSub').textContent = 'Жребий брошен';
+      sfx.play('fateland');
+      setTimeout(() => take(at), calmMotion.matches ? 250 : 650);
+    };
+    const hop = () => {
+      if (done) return;
+      show(k % n);
+      if (k >= hops) { land(); return; }
+      sfx.play('fatetick');
+      timer = setTimeout(hop, 70 * Math.pow(1.17, k++));
+    };
+    spin = { land };
+    timer = setTimeout(hop, fresh ? 450 : 200);
+  };
+  if (!opening) { draw(350, fresh); if (fated) fateSpin(); return; }
+  $('tweak').hidden = true;
+  chestScene(isEvo ? describeChoice(choices[0], game).icon : null, () => {
+    $('chestFx').classList.add('done');
+    $('cards').classList.remove('wait');
+    draw(300, true);
+    if (fated) fateSpin();
+  }, big);
+}
+
+// Знамения: of three omens the hero keeps one to the end of the run
+function showOmen() {
+  mode = 'choice';
+  input.reset();
+  persistRun();
+  openPanel(`
+    <h2>Знамение</h2>
+    <p class="sub">${game.omens.length ? 'Небо снова подаёт знак' : 'Небо подаёт знак'}. Выбери одно: оно останется с тобой до конца забега</p>
+    <div class="cards" id="cards">${game.omenOffer.map((id, i) => `<button class="card" data-i="${i}">
+      <img src="${icon(OMENS[id].icon)}" alt="">
+      <span class="cname">${OMENS[id].name}</span>
+      <span class="badge omen">Знамение</span>
+      <span class="ctext">${OMENS[id].text}</span>
+    </button>`).join('')}</div>
+  `, 'omen');
   const cards = [...document.querySelectorAll('.card')];
   cards.forEach(b => b.disabled = true);
-  setTimeout(() => cards.forEach(b => b.disabled = false), 350);
+  setTimeout(() => cards.forEach(b => b.disabled = false), 400);   // a finger still steering does not pick one by accident
   cards.forEach(b => b.onclick = () => {
-    applyUpgrade(game, choices[+b.dataset.i]);
-    if (game.pendingLevels > 0) game.pendingLevels--; else game.pendingChests--;
+    if (!takeOmen(game, +b.dataset.i)) return;
+    handleEvents();
     closePanel();
     mode = 'play';
     last = performance.now();
+    persistRun();
   });
 }
 
 function buildList() {
   const items = game.weapons.map(w => [WEAPONS[w.id], w.level])
-    .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]));
+    .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]))
+    .concat(Object.entries(game.boons || {}).map(([id, n]) => [BOONS[id], '×' + n]))
+    .concat((game.omens || []).map(id => [OMENS[id], '']));
   return `<ul class="build">${items.map(([d, lv]) =>
     `<li><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${lv}</b></li>`).join('')}</ul>`;
 }
 
+// weapons ranked by the damage they dealt this run, then the passives as a row of icons
+const fmtNum = n => Math.round(n).toLocaleString('ru-RU');
+function damageList() {
+  const r = damageReport(game);
+  if (!r.total) return buildList();
+  const rows = r.rows.map(x => {
+    const d = WEAPONS[x.id];
+    return `<li><i style="width:${(x.share * 100).toFixed(1)}%"></i><img src="${icon(d.icon)}" alt=""><span>${d.name}</span><b>${fmtNum(x.dmg)}</b><em>${Math.round(x.share * 100)}%</em></li>`;
+  }).join('');
+  const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
+    Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('') +   // Сверх предела
+    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : id === 'poise' && game.poise ? `<b>×${game.poise}</b>` : id === 'thick' && game.thick ? `<b>×${game.thick}</b>` : id === 'rush' && game.rush ? `<b>×${game.rush}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies, Без царапины its sparks, В гуще the foes round him, Разбег its seconds)
+  return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
+    <ul class="dmg">${rows}</ul>
+    ${pas ? `<div class="pas">${pas}</div>` : ''}`;
+}
+
+// «Раны»: who took the hero's health this run, most first, with the share of all of it; after a fall the last blow is
+// marked (and kept in the list even if it took little). Map events have names and pictures of their own
+// Испытание «Тесный круг»: the row under the HUD while a new ring is shown (seconds till the dusk moves) or closing
+function closeHud(g) {
+  if (!(g.closeR > 0)) return null;
+  const N = closeRing(g.t).next;
+  if (!N) return null;
+  return N.warn ? ['closing', 'Сумрак сомкнётся', g.t + N.left, CONFIG.closing.warn] : ['closing', 'Сумрак смыкается', g.t + N.left, CONFIG.closing.shrink];
+}
+// Испытание «Кровавая луна»: the row under the HUD while the moon is up (seconds till it sets) or about to rise
+function moonHud(g) {
+  if (!moonTrial(g)) return null;
+  const P = moonPhase(g.t), M = CONFIG.moon;
+  return P.up ? ['moon', 'Кровавая луна', P.start + M.dur, M.dur] : P.left <= M.warn ? ['moon', 'Луна восходит', P.start, M.warn] : null;
+}
+const HURT_SRC = { closing: ['Тесный круг', 'iClosing'], hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'] };
+const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
+const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
+// a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
+// how to keep out of its way next time. Shooters and guardians share one each; plain biters get none
+const HURT_TIP_SHARE = 0.3;
+const HURT_TIP = {
+  herd: 'Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль',
+  avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
+  heels: 'Тень идёт твоей же тропой: не стой на месте дольше трёх секунд, а повернув назад, обходи её сбоку',
+  closing: 'За кольцом сумрака жжёт. Держись ближе к середине, а когда покажется новое кольцо, заходи в него заранее: сумрак смыкается за двадцать секунд',
+  hunger: 'Голод ранит, когда пуста жёлтая полоска под здоровьем: держись ближе к врагам и не уходи от боя надолго. Элита и стражи кормят сытнее',
+  meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
+  rift: 'Трещина бежит по земле пару секунд, прежде чем в ней поднимется лава: сразу шагни в сторону. Через разлом проходит только рывок',
+  cavein: 'Свод рушится в тёмный круг под трещинами: беги из него сразу',
+  gas: 'Облако газа рвёт через миг после вспышки: не бей врагов в облаке, пока стоишь в нём сам, а вспыхнуло, выходи из оранжевого круга',
+  funnel: 'Воронка жжёт в самой середине: держись её края',
+  ember: 'Тлеющие пятна жгут, пока не погаснут: обходи их',
+  powder: 'Заряд взрывается через миг после смерти врага: отступи из красного круга',
+  beetle: 'Огнежук сгорает в тлеющее пятно: не стой там, где он упал',
+  tick: 'Клещи пьют здоровье, пока сидят на тебе: рывок стряхивает всех разом',
+  boar: 'Вепрь бросается по красной дорожке: пока он дрожит, сойди с неё вбок',
+  toad: 'Жаба прыгает туда, где ты стоишь: не стой на месте',
+  angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
+  beaver: 'Бобр поднимает запруду там, куда ты бежишь: сворачивай, пока брёвна проступают тенью, или перескочи их рывком. За запрудой можно и укрыться от толпы',
+  kikimora: 'Кикимора швыряет ком туда, куда ты идёшь: сверни, пока он летит, а из лужи выходи сразу, в ней вязнешь',
+  ringer: 'Когда звонарь поднял камертон, от него бегут светлые дорожки: встань на дорожку, и кольцо пройдёт мимо. Или проскочи его рывком',
+  yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
+  trapper: 'Ловчие ходят парой: не становись между ними. Верёвку можно перескочить рывком, а если убить одного, она упадёт',
+  frostwitch: 'Ледяная ворожея бьёт слабо, но обмороженное оружие бьёт реже. Сворачивай с пути белого вихря или проскакивай его рывком, а её саму добивай первой',
+  shieldman: 'Щитоносец без щита бежит быстрее. Сбивай щит заранее или бей его тем, что бьёт вокруг тебя',
+  rootling: 'Корни хватают там, где пробились ростки: сойди с круга, а попался, вырвись рывком',
+  golem: 'От удара Каменного стража по земле бегут трещины, одна прямо к тебе. Сойди с неё, пока не вырвались корни, а схватили, вырвись рывком. Издали он швыряет глыбу: уйди из тёмного круга, пока она летит',
+  salamander: 'Саламандра оставляет огненный след, пока бежит вокруг тебя. Не пересекай его: подожди, пока огоньки погаснут, или выйди там, где они уже гаснут',
+  hedgehog: 'Ёж, которого задели, сворачивается и стреляет иглами во все стороны: пока он клубок, отойди',
+  worm: 'Червь выныривает там, где загорелись трещины: отойди и бей, пока он наверху',
+  crawler: 'Многоног кусает головой: держись сбоку и руби его с головы',
+  face: 'Песня лика идёт по кругу: уйди за круг или туда, где она уже прошла',
+  vulture: 'Гриф пикирует по полосе на песке: сойди с неё, пока он не упал',
+  scorpion: 'Скорпион жалит туда, куда ты идёшь: сверни, когда загорелся круг',
+  brooder: 'Наседка медленная, её легко обойти. А яйца бей сразу, пока не треснули',
+  bloater: 'Жаробрюх лопается через секунду после того, как раздулся: выйди из красного круга. А лучше срази его раньше, рядом с толпой',
+  emberEgg: 'Яйцо не ранит само: бей его, пока не треснуло',
+  blower: 'Ветродуй дует по светлому клину на песке: пока он надувает щёки, уйди из клина вбок или проскочи порыв рывком',
+  convict: 'Каторжник раскручивает ядро по красному кругу: отойди за круг или прижмись к нему вплотную, а когда он зашатается, бей',
+  dusklord: 'Владыка замирает перед броском напролом: отойди вбок с его пути',
+};
+const hurtTip = k => HURT_TIP[k] || (!ENEMIES[k] ? ''
+  : ENEMIES[k].ranged ? 'Выстрел летит туда, где ты стоял: вспыхнул огонёк в руке, шагни в сторону'
+  : ENEMIES[k].slam ? 'Страж бьёт по кругу вокруг себя: загорелся круг, выйди из него. Издали он швыряет глыбу: где темнеет круг, туда она и упадёт, не стой на месте. Ранен до трети, он в ярости и бьёт чаще' : '');
+function hurtList(fell) {
+  const by = game.hurtBy || {}, all = Object.entries(by).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
+  if (!all.length) return '';
+  const total = all.reduce((n, [, v]) => n + v, 0), last = fell && by[game.lastHurt] ? game.lastHurt : null;
+  let top = all.slice(0, 4);
+  if (last && !top.some(([k]) => k === last)) top = [...top.slice(0, 3), [last, by[last]]];
+  const rows = top.map(([k, v]) => `<li${k === last ? ' class="kill"' : ''} title="${hurtName(k)} · ${fmtNum(v)} · ${Math.round(v / total * 100)}%"><i style="width:${(v / total * 100).toFixed(1)}%"></i><img src="${hurtPic(k)}" alt=""><span>${hurtName(k)}${k === last ? '<small>последний удар</small>' : ''}</span><b>${fmtNum(v)}</b><em>${Math.round(v / total * 100)}%</em></li>`).join('');
+  const tip = all[0][1] / total >= HURT_TIP_SHARE ? hurtTip(all[0][0]) : '';
+  const dodged = game.dodges || 0, shots = n => n % 10 === 1 && n % 100 !== 11 ? 'выстрела' : 'выстрелов';
+  return `<p class="lbl">Раны · ${fmtNum(total)} здоровья${dodged ? ` · ушёл от ${fmtNum(dodged)} ${shots(dodged)}` : ''}</p>
+    <ul class="dmg hurt">${rows}</ul>${tip ? `<p class="htip"><b>Совет</b>${tip}</p>` : ''}`;
+}
+
+// «Ход забега»: the hero's health through the run (the lowest of each stretch, so no wound hides between two
+// samples), a dashed line where «на волоске» begins, day lighter than dusk, the guardians' fights as gold bands and
+// the Lord's as violet ones; above it the guardian or the Lord where they came, a new weapon where one evolved and
+// an ankh where the hero rose again. Pictures that would overlap are nudged along
+const COURSE_STEPS = [1, 2, 3, 5, 10, 15, 30, 60];
+function courseChart(g) {
+  const pts = (g.trace || []).slice(), T = g.t, last = pts.length ? pts[pts.length - 1][0] : 0;
+  if (T > last + 0.5) pts.push([T, Math.round(Math.max(0, Math.min(1, g.traceLow ?? 1)) * 100)]);   // the stretch the run ended in
+  if (T < 30 || pts.length < 2) return '';
+  const X = t => Math.max(0, Math.min(1000, t / T * 1000)).toFixed(1), P = t => Math.max(0, Math.min(100, t / T * 100));
+  let line = '', prev = 0;
+  for (const [t, v] of pts) { line += `${line ? 'L' : 'M'}${X(prev)},${100 - v}L${X(t)},${100 - v}`; prev = t; }
+  const bands = [], marks = g.marks || [];
+  let guard = null, lord = null;
+  for (const [t, k] of marks) {
+    if (k === 'boss') { if (guard !== null) bands.push(['guard', guard, t]); guard = t; }
+    else if (k === 'down' && guard !== null) { bands.push(['guard', guard, t]); guard = null; }
+    else if (k === 'lord') { if (lord !== null) bands.push(['lord', lord, t]); lord = t; }
+    else if (k === 'lorddown' && lord !== null) { bands.push(['lord', lord, t]); lord = null; }
+  }
+  if (guard !== null) bands.push(['guard', guard, T]);
+  if (lord !== null) bands.push(['lord', lord, T]);
+  const dusk = CONFIG.late.from * 60, night = g.endless ? g.endlessFrom : 0;
+  const rects = (dusk > 0 ? `<rect class="day" x="0" y="0" width="${X(Math.min(dusk, T))}" height="100"/>` : '')
+    + (night && night < T ? `<rect class="night" x="${X(night)}" y="0" width="${(1000 - X(night)).toFixed(1)}" height="100"/>` : '')
+    + bands.map(([c, a, b]) => `<rect class="${c}" x="${X(a)}" y="0" width="${Math.max(2, X(b) - X(a)).toFixed(1)}" height="100"/>`).join('');
+  const pics = [];
+  for (const [t, k, id] of marks) {
+    const pic = k === 'boss' && ENEMIES[id] ? [beastPic(id, false, 32), ENEMIES[id].name + ' проснулся']
+      : k === 'lord' ? [beastPic('dusklord', false, 32), 'Пришёл Владыка сумерек']
+      : k === 'evo' && WEAPONS[id] ? [icon(WEAPONS[id].icon), 'Новое оружие: ' + WEAPONS[id].name]
+      : k === 'revive' ? [icon('iAnkh'), 'Второе дыхание'] : null;
+    if (pic) pics.push({ at: P(t), x: X(t), t, src: pic[0], title: pic[1] });
+  }
+  const GAP = 6;   // per cent of the width a picture needs
+  for (let i = 0; i < pics.length; i++) pics[i].at = Math.min(100 - GAP / 2, Math.max(GAP / 2, i ? Math.max(pics[i].at, pics[i - 1].at + GAP) : pics[i].at));
+  for (let i = pics.length - 2; i >= 0; i--) pics[i].at = Math.min(pics[i].at, pics[i + 1].at - GAP);   // pushed off the right edge: back the earlier ones up
+  const step = COURSE_STEPS.find(m => T / 60 / m <= 5) || 60, ticks = [];
+  for (let m = step; m * 60 < T * 0.86; m += step) ticks.push(m);   // the last one clear of the run's own time
+  const brink = (1 - CONFIG.trace.brink) * 100;
+  return `<p class="lbl">Ход забега${g.brinks ? ` · на волоске ${g.brinks} ${timesWord(g.brinks)}` : ''}</p>
+    <div class="course"><div class="cpics">${pics.map(p => `<img src="${p.src}" alt="" title="${p.title} · ${fmt(p.t)}" style="left:${p.at.toFixed(2)}%">`).join('')}</div>
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${rects}
+    <line class="brink" x1="0" x2="1000" y1="${brink}" y2="${brink}"/>${pics.map(p => `<line class="pin" x1="${p.x}" x2="${p.x}" y1="0" y2="100"/>`).join('')}
+    <path class="hpa" d="${line}L1000,100L0,100Z"/><path class="hpl" d="${line}"/></svg>
+    <div class="cticks"><span style="left:0">0</span>${ticks.map(m => `<span style="left:${P(m * 60).toFixed(2)}%">${m}:00</span>`).join('')}<span class="end">${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}</span></div></div>`;
+}
+
 function showPause() {
+  persistRun();
   mode = 'pause';
   input.reset();
   sfx.pauseMusic(true);
   openPanel(`
-    <h2>Пауза</h2>
+    <div class="phead"><h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
-    ${buildList()}
-    <button class="btn" id="resumeBtn">Продолжить</button>
+    ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
+    ${game.omens.length ? `<p class="sub chal omens">Знамения: ${game.omens.map(id => OMENS[id].name).join(', ')}</p>` : ''}</div>
+    <div class="ptabs"><div class="seg three" role="tablist">
+      <button role="tab" data-tab="dmg" aria-selected="${pauseTab === 'dmg'}">Урон</button>
+      <button role="tab" data-tab="evo" aria-selected="${pauseTab === 'evo'}">Эволюции</button>
+      <button role="tab" data-tab="hero" aria-selected="${pauseTab === 'hero'}">Герой</button>
+    </div>
+    <div id="pauseTab">${pauseTabHtml()}</div></div>
+    <div class="pbtns"><button class="btn" id="resumeBtn">Продолжить</button>
     <div class="row2">
       <button class="btn ghost" id="soundBtn">${soundLabel()}</button>
       <button class="btn ghost" id="musicBtn">${musicLabel()}</button>
     </div>
-    <button class="btn ghost" id="quitBtn">Заново</button>
+    <div class="row2">
+      <button class="btn ghost" id="endBtn">${game.endless ? 'Завершить ночь' : 'Завершить забег'}</button>
+      <button class="btn ghost" id="quitBtn">Заново</button>
+    </div></div>
   `, 'pause');
   $('resumeBtn').onclick = resume;
   bindToggles();
-  $('quitBtn').onclick = startGame;
+  $('quitBtn').onclick = () => game.daily ? startDaily() : startGame();   // the same hero, map and challenges (or the same daily)
+  // Завершить: the run ends here as if the hero had fallen (gold, records, the chronicle), but on the player's word.
+  // A first tap only asks again, so a stray finger cannot throw a long night away
+  let sure = 0;
+  $('endBtn').onclick = () => {
+    if (performance.now() - sure < 3000) { endRunNow(); return; }
+    sure = performance.now(); sfx.play('gem');
+    $('endBtn').textContent = 'Точно?'; $('endBtn').classList.add('warn');
+    setTimeout(() => { const b = $('endBtn'); if (b && performance.now() - sure >= 2900) { b.textContent = game.endless ? 'Завершить ночь' : 'Завершить забег'; b.classList.remove('warn'); } }, 3000);
+  };
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    pauseTab = b.dataset.tab; sfx.play('gem');
+    document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    $('pauseTab').innerHTML = pauseTabHtml();
+  });
+}
+let pauseTab = 'dmg';
+const pauseTabHtml = () => pauseTab === 'hero' ? heroStats() : pauseTab === 'evo' ? evoList() : damageList();
+// Эволюции: each weapon in hand with what it still lacks to be reborn: its top level, and the item from its recipe (lit
+// once in the bag, with a word when the item slots are full); what it turns into stays dark until made once. A weapon
+// with both waits for the next chest. Above, how many weapon and item slots are taken
+function evoList() {
+  const known = evolutionsKnown(meta), wMax = chMod(game, 'weapons', CONFIG.maxWeapons, Math.min);
+  const pMax = CONFIG.maxPassives + chMod(game, 'passives', 0, (x, v) => x + v);
+  const pCount = Object.keys(game.passives).filter(id => !PASSIVES[id].free).length;
+  const rows = game.weapons.map(w => {
+    const W = WEAPONS[w.id];
+    if (W.evolved) return `<li class="ok"><img src="${icon(W.icon)}" alt=""><span><b>${W.name}</b><i>Уже переродилось</i></span></li>`;
+    const evId = Object.keys(WEAPONS_EVOLVED).find(k => WEAPONS_EVOLVED[k].from === w.id), E = WEAPONS_EVOLVED[evId];
+    if (!E) return `<li><img src="${icon(W.icon)}" alt=""><span><b>${W.name}</b><i>Не перерождается</i></span></li>`;
+    const P = PASSIVES[E.needs], maxed = w.level >= W.max, has = !!game.passives[E.needs], ready = maxed && has;
+    const lacks = [!maxed && `уровень ${w.level} из ${W.max}`, !has && `нужен «${P.name}»${pCount >= pMax && !P.free ? ', но места под предметы нет' : ''}`].filter(Boolean);
+    return `<li class="${ready ? 'ok' : ''}"><img src="${icon(W.icon)}" alt=""><span><b>${W.name}</b><i>${ready ? 'Готово: переродится в ближайшем сундуке' : lacks.join(' · ')}</i></span>`
+      + `<img class="${has ? '' : 'off'}" src="${icon(P.icon)}" alt="${P.name}" title="${P.name}"><em>→</em>`
+      + `<img src="${armPic(evId, !known.includes(evId), 2)}" alt="${known.includes(evId) ? E.name : '???'}" title="${known.includes(evId) ? E.name : '???'}"></li>`;
+  }).join('');
+  return `<p class="lbl">Оружие ${game.weapons.length} из ${wMax} · предметы ${pCount} из ${pMax}</p><ul class="evo">${rows}</ul>`;
+}
+// what the hero's stats add up to right now: shrine, hero, items and challenges together
+// what an item card changes for this hero, as the pause «Герой» tab counts it: «Скорость −12% → −2%» for the warden.
+// The after side runs the sim's own recalcStats on a copy with the item one level up, so hero, shrine, omen and challenge
+// bonuses and the caps all count. The feather (dash) has no single number and shows none. `swap`: the item's own text only
+// restates the number, so from its second level the card shows just the line, which keeps four cards on a small phone short
+const statPct = v => Math.abs(v) < 0.005 ? '0%' : (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
+const CARD_STAT = {
+  might: ['Урон', st => statPct(st.might * (game.dusk ? 1 + st.duskMight : 1) - 1), 'swap'],
+  speed: ['Скорость', st => statPct(st.speed - 1), 'swap'],
+  cd: ['Перезарядка', st => statPct(st.cd - 1), 'swap'],
+  maxHp: ['Здоровье', st => String(st.maxHp)],
+  magnet: ['Сбор', st => statPct(st.magnet - 1), 'swap'],
+  regen: ['Лечение', st => st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '0', 'swap'],
+  armor: ['Броня', st => String(st.armor), 'swap'],
+  area: ['Размер атак', st => statPct(st.area - 1), 'swap'],
+  amount: ['Снаряды', st => '+' + st.amount],
+  crit: ['Крит', st => Math.round(st.crit * 100) + '%', 'swap'],
+  dur: ['Длительность', st => statPct(st.dur - 1)],
+  luck: ['Удача', st => Math.min(100, Math.round(st.luck * 100)) + '%'],
+  grace: ['Передышка', st => (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с'],   // Медный колокольчик: unhurtable after a wound
+  revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
+  shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
+  shove: ['Толчок', st => statPct(CONFIG.hero.paw.kb * st.shove), 'swap'],   // Медвежья лапа: how much harder blows throw foes
+  mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
+  sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
+  ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
+  evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],   // Лисий хвост: the chance a foe's blow misses
+};
+function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.round((S.chance + S.chancePer * st.shell) * 100) + '%' : '0'; }
+function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
+// Медальон возмездия, as cards and the «Герой» tab show it: the damage each wound strikes back with (with might). The
+// ring's reach stays out: «32 на 48» did not fit the tab's row on a 390-px phone
+function revengeText(st) { return st.revenge ? String(Math.round(CONFIG.hero.revenge.dmg * st.revenge * st.might)) : '0'; }
+function statLine(c, text) {
+  const row = c.kind === 'passive' && PASSIVES[c.id] && CARD_STAT[PASSIVES[c.id].stat], plain = `<span class="ctext">${text}</span>`;
+  if (!row) return plain;
+  const t = { ...game, passives: { ...game.passives, [c.id]: c.level }, hero: { ...game.hero } };
+  recalcStats(t);
+  const a = row[1](game.stats), b = row[1](t.stats);
+  if (a === b) return plain;
+  const line = `${row[0]} ${a} → <b>${b}</b>`;
+  return row[2] && c.level > 1 ? `<span class="ctext cnow">${line}</span>` : `${plain}<span class="cnow">${line}</span>`;
+}
+
+// what a weapon card's next level changes, in the weapon's own numbers (before the hero's might, cooldown and area):
+// «Урон 15 → 20», «Перезарядка 1 → 0,8 с», «Круг 33 → 39», so «Круг шире» and «Жжёт чаще» say by how much. When the
+// numbers say all the level does, they stand in place of its text, so the cards grow no taller; a level that does more
+// than its numbers (the holy flame's lashing tongue, the hammer's blow behind) keeps its text with the numbers under it.
+// Counts include Зеркало-двойник and the dancer's extra blade, as the weapon really gets them. A new weapon and an
+// evolution show none. Labels by weapon, then the shared ones; '' or no label leaves a number out
+const W_NUM = { count: 'Количество', dmg: 'Урон', cd: 'Перезарядка', pierce: 'Пробивает', radius: 'Радиус',
+  splash: 'Взрыв', slow: 'Замедляет на', size: 'Размер', life: 'Длится', range: 'Дальность', r: 'Радиус', bounces: 'Отскоки', kb: 'Отбрасывание' };
+const W_NUM_BY = {
+  bolt: { count: 'Стрелы' }, orbit: { count: 'Клинки' }, aura: { radius: 'Круг', tick: 'Жжёт раз в' }, lightning: { count: 'Молнии' },
+  axe: { count: 'Топоры' }, spear: { count: 'Копья' }, thorns: { count: 'Заросли', radius: 'Заросль шириной', life: 'Растут' },
+  sickle: { count: 'Серпы' }, hammer: { count: '', radius: 'Круг удара' }, spirit: { count: 'Волки', cd: 'Кусает раз в', range: 'Бегает на' },
+  rune: { count: 'Руны', radius: 'Взрыв', cd: 'Чертит раз в' }, prism: { count: 'Лучи', len: 'Длина луча', width: 'Ширина луча' },
+  idol: { count: 'Идолы', rate: 'Мечет раз в', life: 'Стоит' }, stride: { tick: 'Жалит раз в', life: 'Горят', r: 'Тропа шириной' },
+  sling: { count: 'Камни' }, gust: { r: 'Кольцо', cd: 'Порыв раз в' },
+  well: { count: 'Омуты', burst: 'Взрыв', r: 'Омут шириной', cd: 'Открывается раз в', dmg: 'Жало' },
+  flail: { count: 'Шары', len: 'Цепь', spin: '' },
+  vine: { count: 'Побеги', sip: 'Лечит за глоток', tick: 'Пьёт раз в', snap: '' },
+  disc: { count: 'Диски', life: 'Летает' },
+  bees: { count: 'Пчёлы', cd: 'Бросается раз в', range: 'Летает на' },
+  spores: { count: 'Облака', cd: 'Пыхает раз в', stacks: 'Слоёв яда', tox: 'Яд за слой', dmg: 'Облако' },
+  souls: { count: 'Огоньки', cap: 'Душ в залпе', cd: 'Залп раз в', dmg: 'Огонёк', reach: '', range: '', speed: '' },
+  thread: { count: 'Колышки', twang: 'Звенит раз в', span: 'Нить длиной', life: 'Стоят', range: '', kb: '', slow: '' },
+};
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang']);
+const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : '');   // «1 → 0,8 с»
+const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };
+function weaponLine(c) {
+  const def = c.kind === 'weapon' && WEAPONS[c.id];
+  if (!def || !def.levels || c.level < 2 || !def.levels[c.level - 2]) return null;
+  const ex = extraCount(game, c.id), a = weaponStats(c.id, c.level - 1, ex), b = weaponStats(c.id, c.level, ex), keys = Object.keys(def.levels[c.level - 2].mod);
+  const parts = keys.filter(k => wLabel(c.id, k) && a[k] !== b[k]).map(k => `${wLabel(c.id, k)} ${wNum(k, a[k])} → <b>${wNum(k, b[k], true)}</b>`);
+  if (!parts.length) return null;
+  const all = parts.length === keys.length;
+  return { swap: all, html: `<span class="${all ? 'ctext ' : ''}cnow wnum">${parts.join(' · ')}</span>` };
+}
+
+function heroStats() {
+  const g = game, st = g.stats;
+  const pct = v => Math.abs(v) < 0.005 ? '—' : (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
+  const might = st.might * (g.dusk ? 1 + st.duskMight : 1) - 1, gm = runGoldMul(g);
+  const rows = [
+    ['iHeart', 'Здоровье', `${Math.ceil(g.hero.hp)}/${g.hero.maxHp}`, 0],
+    ['iMight', 'Урон', pct(might), might],
+    ['iTome', 'Перезарядка', pct(st.cd - 1), 1 - st.cd],
+    ['iHaste', 'Скорость', pct(st.speed - 1), st.speed - 1],
+    ['iArea', 'Размер атак', pct(st.area - 1), st.area - 1],
+    ['iMagnet', 'Сбор', pct(st.magnet - 1), st.magnet - 1],
+    ['iRegen', 'Лечение', st.regen > 0.005 ? `+${st.regen.toFixed(1)}/с` : '—', st.regen],
+    ['iArmor', 'Броня', st.armor ? String(st.armor) : '—', st.armor],
+    ...(st.grace ? [['iBell', 'Передышка', (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с', st.grace]] : []),
+    ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
+    ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
+    ...(st.shove ? [['iPaw', 'Толчок', '+' + Math.round(CONFIG.hero.paw.kb * st.shove * 100) + '%', st.shove]] : []),
+    ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),
+    ...(st.forge ? [['iForge', 'Кузня', `+${st.forge} ур.`, st.forge]] : []),
+    ...(st.kit ? [['iPack', 'Мешок', st.kit > 1 ? `${st.kit} предмета` : '1 предмет', st.kit]] : []),
+    ...(st.feather ? [['iFeather', 'Рывок рассекает', String(Math.round(CONFIG.dash.feather.cut * st.feather * st.might)), st.feather]] : []),
+    ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
+    ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
+    ...(st.ignite ? [['iFlint', 'Поджог', Math.round(st.ignite * 100) + '%', st.ignite]] : []),
+    ...(st.evade ? [['iFoxtail', 'Уворот', Math.round(st.evade * 100) + '%', st.evade]] : []),
+    ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
+    ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),
+    ...(st.bigMight ? [['iHammer', 'По крупным', pct(st.bigMight), st.bigMight]] : []),
+    ...(st.runeLure ? [['iRune', 'Зов рун', pct(st.runeLure), st.runeLure]] : []),
+    ...(st.runeMight ? [['iSigil', 'Сила рун', pct(st.runeMight), st.runeMight]] : []),
+    ...(st.bladeCount ? [['iOrbit', 'Клинки', '+' + st.bladeCount, st.bladeCount]] : []),
+    ...(st.bladeSwing ? [['iMaelstrom', 'Взмах', '×' + (1 + st.bladeSwing), st.bladeSwing]] : []),
+    ...(st.zapChain ? [['iZap', 'Цепь молний', '+' + st.zapChain, st.zapChain]] : []),
+    ...(st.zapArc ? [['iWrath', 'Сила цепи', Math.round(Math.min(1, 0.7 + st.zapArc) * 100) + '%', st.zapArc]] : []),
+    ...(st.beamLen ? [['iPrism', 'Длина луча', pct(st.beamLen), st.beamLen]] : []),
+    ...(st.beamFork ? [['iRainbow', 'Раскол луча', '×3', st.beamFork]] : []),
+    ...(st.idolLure ? [['iIdol', 'Зов идолов', 'да', st.idolLure]] : []),
+    ...(st.idolLife ? [['iCircle', 'Идолы стоят', pct(st.idolLife), st.idolLife]] : []),
+    ...(st.trailLife ? [['iStride', 'Тропа горит', pct(st.trailLife), st.trailLife]] : []),
+    ...(st.gustGather ? [['iGust', 'Сбор ветром', 'да', st.gustGather]] : []),
+    ...(st.gustBack ? [['iStormEye', 'Ответный ветер', String(st.gustBack), st.gustBack]] : []),
+    ...(st.wellHeal ? [['iWell', 'Лечит взрыв', '+' + String(st.wellHeal).replace('.', ','), st.wellHeal]] : []),
+    ...(st.wellSlow ? [['iAbyss', 'Вязнут', String(st.wellSlow).replace('.', ',') + ' с', st.wellSlow]] : []),
+    ...(st.flailRun ? [['iFlail', 'Разгон кистеня', '×' + (1 + st.flailRun), st.flailRun]] : []),
+    ...(st.flailLen ? [['iChainWrath', 'Цепь', '+' + st.flailLen, st.flailLen]] : []),
+    ...(st.vineSip ? [['iVine', 'Глоток лозы', '+' + Math.round(st.vineSip * 100) + '%', st.vineSip]] : []),
+    ...(st.vineJump ? [['iGorge', 'Перескок лозы', 'да', st.vineJump]] : []),
+    ...(st.beeCount ? [['iBees', 'Пчёлы', '+' + st.beeCount, st.beeCount]] : []),
+    ...(st.beeHop ? [['iHive', 'Перелёт пчелы', '+' + st.beeHop, st.beeHop]] : []),
+    ...(st.sporeStacks ? [['iSpores', 'Слои яда', '+' + st.sporeStacks, st.sporeStacks]] : []),
+    ...(st.sporeReach ? [['iMycel', 'Облако спор', pct(st.sporeReach), st.sporeReach]] : []),
+    ...(st.soulCap ? [['iSouls', 'Души в фонаре', '+' + st.soulCap, st.soulCap]] : []),
+    ...(st.soulPierce ? [['iSoulfire', 'Пробой огонька', '+' + st.soulPierce, st.soulPierce]] : []),
+    ...(st.discEdge ? [['iDisc', 'Отскок диска', '+' + Math.round(st.discEdge * 100) + '%', st.discEdge]] : []),
+    ...(st.discLife ? [['iPearlDisc', 'Полёт диска', '+' + String(st.discLife).replace('.', ',') + ' с', st.discLife]] : []),
+    ...(st.dur !== 1 ? [['iAmber', 'Длительность', pct(st.dur - 1), st.dur - 1]] : []),
+    ...(st.omenPick ? [['iOmenStar', 'Знамения', 'из ' + (CONFIG.omen.offer + st.omenPick), st.omenPick]] : []),
+    ...((g.omens || []).includes('hunt') ? [['iOmenHunt', 'Трофеи', `${Math.min(g.trophies || 0, CONFIG.omen.hunt.cap)} из ${CONFIG.omen.hunt.cap}`, g.trophies || 0]] : []),
+    ...((g.omens || []).includes('poise') ? [['iOmenPoise', 'Без царапины', `+${Math.round((g.poise || 0) * CONFIG.omen.poise.step * 100)}%`, g.poise || 0]] : []),
+    ...((g.omens || []).includes('thick') ? [['iOmenThick', 'В гуще', `+${Math.round((g.thick || 0) * CONFIG.omen.thick.step * 100)}%`, g.thick || 0]] : []),
+    ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),
+    ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
+    ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
+    ...(st.sage ? [['iChalice', 'Кристалл ×2', Math.round(st.sage * 100) + '%', st.sage]] : []),
+    ['iCoin', 'Золото', pct(st.greed * gm - 1), st.greed * gm - 1],
+    ['iAnkh', 'Воскрешение', st.revives - g.revivesUsed > 0 ? '×' + (st.revives - g.revivesUsed) : '—', st.revives - g.revivesUsed],
+    ['iDice', 'Переброс', '×' + rerollsLeft(g), 0],
+    ['iSeal', 'Изгнание', '×' + banishesLeft(g), 0],
+  ];
+  return `<ul class="hstats">${rows.map(([ic, name, v, d]) =>
+    `<li><img src="${icon(ic)}" alt=""><span>${name}</span><b class="${d > 0.004 ? 'up' : d < -0.004 ? 'down' : ''}">${v}</b></li>`).join('')}</ul>
+    ${g.dusk && st.duskMight ? '<p class="hnote">В урон входит бонус сумерек</p>' : ''}`;
 }
 function resume() { closePanel(); mode = 'play'; last = performance.now(); sfx.pauseMusic(false); }
 
+// ---------- Вызов дня ----------
+
+const dayKey = (shift = 0) => { const d = new Date(); d.setDate(d.getDate() + shift);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const dayLabel = key => { const [, m, d] = key.split('-').map(Number); return d + ' ' + MONTHS[m - 1]; };
+const foeWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'враг' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'врага' : 'врагов'; };
+const dayWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };
+const dailyOpen = () => best >= CONFIG.daily.unlock || meta.daily.last !== null;
+const skulls = n => [1, 2, 3].map(i => `<img class="${i <= (n || 1) ? '' : 'off'}" src="${icon('iSkull')}" alt="">`).join('');
+// the streak still counts if the last daily was today or yesterday
+const dailyStreak = () => meta.daily.last === dayKey() || meta.daily.last === dayKey(-1) ? meta.daily.streak : 0;
+
+function showDaily(back) {
+  const key = dayKey(), d = dailySetup(key), h = HEROES[d.hero], m = MAPS[d.map], c = CHALLENGES[d.chal], D = meta.daily;
+  const fresh = D.last !== key, mul = goldMultiplier([d.chal]) * (fresh ? CONFIG.daily.bonus : 1);
+  openPanel(`
+    <h2>Вызов дня</h2>
+    <p class="sub">${dayLabel(key)} · у всех один и тот же забег</p>
+    <div class="dcard">
+      <div class="drow"><img class="pt" src="${portrait(d.hero)}" alt=""><div><b>${h.name}</b><span><img src="${icon(WEAPONS[h.weapon].icon)}" alt="">${WEAPONS[h.weapon].name}</span>${heroUnlocked(meta, d.hero) ? '' : '<i>Ещё не открыт: попробуй сегодня</i>'}</div></div>
+      <div class="drow"><img class="mp" src="${mapPic(d.map)}" alt=""><div><b>${m.name}</b><span class="diff">Сложность ${skulls(m.difficulty)}</span>${mapUnlocked(meta, d.map) ? '' : '<i>Ещё не открыта: попробуй сегодня</i>'}</div></div>
+      <div class="drow chal"><div><b>Испытание: ${c.name}</b><span>${c.text}</span></div></div>
+    </div>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">золото <b>×${mul.toFixed(1)}</b></p>
+    <p class="dline">${fresh ? `Первый забег дня: золото ещё ×${CONFIG.daily.bonus}` : 'Награда первого забега уже получена'}</p>
+    <div class="stats">
+      <div><b>${D.bestDay === key ? fmt(D.best) : '--:--'}</b><span>лучшее сегодня</span></div>
+      <div><b>${dailyStreak()}</b><span>серия</span></div>
+      <div><b>${D.bestStreak || 0}</b><span>лучшая серия</span></div>
+    </div>
+    <button class="btn" id="dailyGo">${fresh ? 'В бой' : 'Ещё раз'}</button>
+    <button class="btn ghost" id="dailyBack">Назад</button>
+  `, 'shrine');
+  $('dailyGo').onclick = startDaily;
+  $('dailyBack').onclick = back;
+}
+
+function startDaily() {
+  const key = dayKey(), d = dailySetup(key), D = meta.daily, first = D.last !== key;
+  if (first) {   // the day's first try extends (or restarts) the streak and earns the bonus
+    D.streak = D.last === dayKey(-1) ? D.streak + 1 : 1;
+    D.bestStreak = Math.max(D.bestStreak || 0, D.streak);
+    D.last = key; saveMeta();
+  }
+  startGame({ seed: d.seed, hero: d.hero, map: d.map, challenges: [d.chal], daily: key, dailyBonus: first });
+}
+
+function endRunNow() {
+  if (!game || game.over) return;
+  game.over = true; game.ended = true;
+  input.reset();
+  showGameOver();
+}
+
+// a long first run can open several maps at once: one line for all of them, not a line each
+function newMapsLine(ids) {
+  if (!ids.length) return '';
+  const names = ids.map(id => MAPS[id].name), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' и ' + names[names.length - 1] : names[0];
+  return `<p class="ptip new">${names.length > 1 ? 'Открыты новые карты' : 'Открыта новая карта'}: ${list}!</p>`;
+}
 function showGameOver() {
   mode = 'over';
-  sfx.music('menu');
-  const won = game.won;
+  sfx.music(game.won && game.hero.hp > 0 ? 'dawn' : 'fallen');   // Рассвет after a win or a night ended by choice, Павший after a fall
+  const night = game.endless, won = game.won && !night;   // a fresh victory, or a fall in Вечная ночь
   const rec = game.t > best;
   if (rec) { best = game.t; try { localStorage.setItem('sr_best', String(best)); } catch (_) {} }
   if (!game.banked) {
-    meta.gold += game.gold; if (won) meta.wins = (meta.wins || 0) + 1;
+    dropSavedRun();
+    game.earned = Math.round((game.gold - (game.goldBanked || 0)) * runGoldMul(game));   // a night after the win banks only its own gold
+    game.goldBanked = game.gold;
+    if (game.daily) {   // best time of that day's challenge
+      const D = meta.daily;
+      if (D.bestDay !== game.daily) { D.bestDay = game.daily; D.best = 0; }
+      game.dailyRec = game.t > D.best; D.best = Math.max(D.best, game.t);
+    }
+    meta.gold += game.earned; if (won) meta.wins = (meta.wins || 0) + 1;
+    if (night) { game.nightRec = game.t > (meta.nightBest || 0); meta.nightBest = Math.max(meta.nightBest || 0, game.t); }
     game.newMaps = mapsEarned(meta, game.t);
+    checkAch(false);
+    bankBeasts(game, meta, !game.ended && (!game.won || game.endless)); game.killsBy = {};   // a fall, as in the chronicle entry
+    bankArms(game, meta);
+    game.mastNew = bankMastery(game, meta);   // Мастерство оружия: new ranks, their gold paid in
+    const lookBefore = lookOpen(game.heroId);
+    // Рекорды: what stood before this run (kept on the run, so a night after the win still measures against it)
+    if (!game.recBase) game.recBase = Object.fromEntries(REC_KEYS.map(k => [k, (runRecords(meta)[k] || {}).v || 0]));
+    bankChronicle(game, meta, chronicleEntry(game, won ? 'win' : night ? 'night' : game.ended ? 'quit' : 'dead', dayKey(), game.earned));
+    const fe = (meta.runs || []).find(x => x.id === game.chronId) || {};
+    game.recNew = REC_KEYS.filter(k => game.recBase[k] > 0 && (fe[k] || 0) > game.recBase[k]);   // the very first run sets them all quietly
+    game.newLook = !lookBefore && lookOpen(game.heroId);   // the first win with this hero opens his second look
     game.banked = true; saveMeta();
   }
+  const recNew = game.recNew || [];
   openPanel(`
-    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, над лесом светает.</p>` : `<h2 class="dead">Ты пал</h2>`}
+    ${won ? `<h2>Рубеж выстоял!</h2><p class="sub">Владыка сумерек повержен, ${MAPS[game.mapId].dawn || 'светает'}.</p>`
+      : night ? `${game.ended ? '<h2>Ночь позади</h2>' : '<h2 class="dead">Ночь взяла своё</h2>'}<p class="sub">Вечная ночь: ${fmt(game.t - game.endlessFrom)} после победы${game.lordsDown ? ` · Владыка пал ещё ${game.lordsDown} ${timesWord(game.lordsDown)}` : ''}</p>`
+      : game.ended ? `<h2>Забег окончен</h2><p class="sub">Золото и находки забега засчитаны</p>`
+      : `<h2 class="dead">Ты пал</h2>`}
+    <div class="osplit"><div>
     <div class="stats">
-      <div><b>${fmt(game.t)}</b><span>${won ? 'победа' : rec ? 'новый рекорд' : 'продержался'}</span></div>
-      <div><b>${game.level}</b><span>уровень</span></div>
-      <div><b>${game.kills}</b><span>побеждено</span></div>
+      <div${!won && (rec || night && game.nightRec) ? ' class="rec"' : ''}><b>${fmt(game.t)}</b><span>${won ? 'победа' : night && game.nightRec ? 'рекорд ночи' : rec ? 'новый рекорд' : 'продержался'}</span></div>
+      <div${recNew.includes('lv') ? ' class="rec"' : ''}><b class="roll c">${game.level}</b><span>${recNew.includes('lv') ? 'рекорд уровня' : 'уровень'}</span></div>
+      <div${recNew.includes('k') ? ' class="rec"' : ''}><b class="roll c">${game.kills}</b><span>${recNew.includes('k') ? 'рекорд врагов' : 'побеждено'}</span></div>
     </div>
-    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b>${game.gold}</b> золота · всего ${meta.gold}</p>
+    <p class="purse"><img src="${icon('iCoin')}" alt="">+<b class="roll">${game.earned}</b> золота${runGoldMul(game) !== 1 ? ` (×${runGoldMul(game).toFixed(1)})` : ''} · всего ${meta.gold}</p>
+    ${game.streakBest >= CONFIG.streak.show ? `<p class="dline"><img src="${icon('iStreak')}" alt="">Лучшая серия: ${fmtNum(game.streakBest)} ${foeWord(game.streakBest)} подряд</p>` : ''}
+    ${game.daily ? `<p class="dline"><img src="${icon('iDaily')}" alt="">Вызов дня: ${game.dailyRec ? 'рекорд дня' : `лучшее сегодня ${fmt(meta.daily.best)}`} · серия ${meta.daily.streak} ${dayWord(meta.daily.streak)}</p>` : ''}
     ${won ? `<p class="wins">Побед: ${meta.wins}</p>` : ''}
-    ${buildList()}
-    ${game.newMaps.map(id => `<p class="ptip new">Открыта новая карта: ${MAPS[id].name}!</p>`).join('')}
+    ${game.newLook ? `<p class="newlook"><img src="${portrait(game.heroId, true)}" alt=""><span><b>Облик победителя</b>${HEROES[game.heroId].name} может выйти в бой в новых цветах: выбери облик в списке героев</span></p>` : ''}
+    ${damageList()}
+    ${hurtList(!won && !game.ended)}
+    </div><div>
+    ${courseChart(game)}
+    ${newMapsLine(game.newMaps)}
+    ${recNew.length ? `<p class="ptip new recs"><img src="${icon('iTrophy')}" alt="">${recNew.length > 1 ? 'Новые рекорды' : 'Новый рекорд'}: ${recNew.map(k => REC_INFO[k].short).join(', ')}. Все рекорды в Летописи</p>` : ''}
+    ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
+    ${mastLine(game.mastNew)}
+    ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
+    ${won ? `<button class="btn night" id="nightBtn"><img src="${icon('iEclipse')}" alt="">Остаться в ночи</button>
+    <p class="ntip">Враги не кончатся и крепнут с каждой минутой, Владыка будет возвращаться. Золото за победу уже в кошельке${meta.nightBest ? `. Рекорд ночи ${fmt(meta.nightBest)}` : ''}</p>` : ''}
     <button class="btn" id="againBtn">Ещё раз</button>
     <div class="row2">
       <button class="btn ghost" id="shrineBtn2">Святилище${shopDot()}</button>
       <button class="btn ghost" id="menuBtn">В меню</button>
     </div>
+    </div></div>
   `, 'over');
-  $('againBtn').onclick = startGame;
+  rollUp([...document.querySelectorAll('#panel .roll')]);
+  $('againBtn').onclick = () => game.daily ? startDaily() : startGame();
+  if (won) $('nightBtn').onclick = stayForNight;
   $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
 }
 
+// the results roll up: level, foes beaten and the run's gold count from zero with a soft tick and land with a chime
+// (each box keeps its final width, so nothing shifts). Reduced motion: the numbers stand as they are
+function rollUp(els, dur = 950) {
+  const items = els.map(el => ({ el, to: Math.round(+el.textContent) || 0 })).filter(i => i.to > 0);
+  if (!items.length || calmMotion.matches) return;
+  for (const i of items) { if (!i.el.classList.contains('c')) { i.el.style.minWidth = String(i.to).length + 'ch'; i.el.style.textAlign = 'right'; } i.el.textContent = '0'; }
+  const t0 = performance.now();
+  let tickAt = 0;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), gone = !document.contains(items[0].el);
+    if (gone) return;
+    for (const i of items) i.el.textContent = k < 1 ? Math.round(i.to * e) : i.to;
+    if (k < 1) { if (now - tickAt > 65) { tickAt = now; sfx.play('rolltick'); } requestAnimationFrame(step); }
+    else sfx.play('rolldone');
+  };
+  requestAnimationFrame(step);
+}
+
+// Вечная ночь: the won run goes on; what was banked stays banked, the rest is banked when the hero falls
+function stayForNight() {
+  if (!enterEndless(game)) return;
+  game.banked = false; game.achRun = []; game.questRun = []; game.newMaps = [];
+  closePanel(); input.reset();
+  $('hud').hidden = false;
+  burstT = -1; acc = 0; last = performance.now();
+  mode = 'play';
+  persistRun();
+}
+const timesWord = n => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'раза' : 'раз';
+
 $('pauseBtn').onclick = () => { if (mode === 'play') showPause(); };
+$('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode === 'play') input.pressDash(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') showPause();
+  else if (document.hidden) persistRun();
   sfx.pauseMusic(document.hidden || mode === 'pause');
+  syncAmb();
 });
 
 // ---------- HUD ----------
 
+let xpGlintAt = -1e9, xpTipShown = -1, xpNearShown = null;
 function updateHud() {
   const g = game;
-  $('xpfill').style.width = (g.xp / g.xpNext * 100).toFixed(1) + '%';
+  const xpk = g.xp / g.xpNext;
+  $('xpfill').style.width = (xpk * 100).toFixed(1) + '%';
+  // a picked crystal lights the bar's leading edge for a moment (three steps, like the pixels); near the next level
+  // a light runs along the bar
+  const tip = Math.max(0, Math.ceil((1 - (performance.now() - xpGlintAt) / 260) * 3)) / 3;
+  if (tip !== xpTipShown) { xpTipShown = tip; $('xptip').style.opacity = tip; }
+  const near = xpk >= 0.85 && !g.pendingLevels;
+  if (near !== xpNearShown) { xpNearShown = near; $('xpbox').classList.toggle('near', near); }
   $('lvl').textContent = 'Ур. ' + g.level;
   $('timer').textContent = fmt(g.t);
-  $('kills').textContent = g.kills;
-  $('gold').textContent = g.gold;
-  if (g.buildVersion !== shownBuild) {
-    shownBuild = g.buildVersion;
-    $('slots').innerHTML = g.weapons.map(w => `<span class="slot"><img src="${icon(WEAPONS[w.id].icon)}" alt=""><i>${w.level}</i></span>`).join('') +
-      Object.entries(g.passives).map(([id, lv]) => `<span class="slot p"><img src="${icon(PASSIVES[id].icon)}" alt=""><i>${lv}</i></span>`).join('');
+  lordClock(g);
+  // Ночь крепнет: how much tougher the foes come than at the win, under the clock
+  const nk = g.nightMin > 0 ? 'Ночь ×' + nightMul(g, 'hp').toFixed(1) : '';
+  if (nk !== nightShown) { nightShown = nk; $('nightk').textContent = nk; $('nightk').hidden = !nk; }
+  chaseTick(g);
+  $('kills').textContent = g.kills < 1e5 ? g.kills : Math.floor(g.kills / 1000) + 'к';   // a deep night's six digits shrink to «123к»
+  streakHud(g);
+  if (!coinsFlying.size) goldShown = g.gold;   // while coins fly the purse shows what it held before them
+  $('gold').textContent = coinsFlying.size ? Math.min(goldShown, g.gold) : g.gold;
+  if (g.buildVersion !== shownBuild) {   // the slots answer a pick: a new one drops in, a levelled one flashes; top level is a gold chip,
+    shownBuild = g.buildVersion;          // an evolved weapon a violet one, and a weapon a chest would evolve now glows violet
+    const was = slotSeen, seen = slotSeen = {}, ready = new Set(getEvolutions(g).map(e => e.from));
+    const slot = (key, ic, lv, max, cls) => {
+      seen[key] = lv;
+      const k = cls + (lv >= max ? ' max' : '') + (was && !(key in was) ? ' new' : was && was[key] < lv ? ' up' : '');
+      return `<span class="slot${k}" data-k="${key}"><img src="${icon(ic)}" alt=""><i>${lv}</i></span>`;
+    };
+    $('slots').innerHTML = g.weapons.map(w => { const W = WEAPONS[w.id];
+      return slot('w:' + w.id, W.icon, w.level, W.max || 99, W.evolved ? ' evo' : ready.has(w.id) ? ' ready' : ''); }).join('') +
+      Object.entries(g.passives).map(([id, lv]) => slot('p:' + id, PASSIVES[id].icon, lv, PASSIVES[id].max || 99, ' p')).join('');
   }
-  const b = g.boss;
+  const dk = Math.max(0, g.dashCd || 0) / (g.dashMax || CONFIG.dash.cd);   // Рывок: the dark sweep shrinks as the dash comes back
+  // Ветер в сапогах: a gold bead on the button's rim is the second dash held in store; spent, it fills again with its own sweep
+  const two = (g.stats.dashMore || 0) > 0, spare = two && g.dashSpare > 0, pk = two && !spare ? Math.max(0, g.spareCd || 0) / (g.spareMax || CONFIG.dash.cd) : 0;
+  const dkey = two ? `${dk.toFixed(3)}|${spare ? 1 : pk.toFixed(3)}` : dk;
+  if (dkey !== dashShown) {
+    dashShown = dkey; const btn = $('dashBtn');
+    btn.style.setProperty('--cd', (dk * 360).toFixed(0) + 'deg'); btn.style.setProperty('--pcd', (pk * 360).toFixed(0) + 'deg');
+    btn.classList.toggle('ready', dk === 0 || spare); btn.classList.toggle('two', two); btn.classList.toggle('held', spare);
+  }
+  const b = g.boss, lord = b && ENEMIES[b.type].final;
   $('bossbar').hidden = !b;
-  if (b && $('bossname').textContent !== ENEMIES[b.type].name) $('bossname').textContent = ENEMIES[b.type].name;
+  if (lord && !$('bossbar').classList.contains('lord')) {   // the Dusk Lord's bar is cut where his stages change
+    const P = ENEMIES[b.type].lord.phases;
+    $('bossbar').style.setProperty('--p1', P[0] * 100 + '%'); $('bossbar').style.setProperty('--p2', P[1] * 100 + '%');
+  }
+  $('bossbar').classList.toggle('lord', !!lord);
+  $('bossbar').classList.toggle('s3', !!lord && b.stage === 3);
+  if (b && !lord && !$('bossbar').classList.contains('guard')) $('bossbar').style.setProperty('--rage', CONFIG.guardRage.at * 100 + '%');
+  $('bossbar').classList.toggle('guard', !!b && !lord);   // a guardian's bar is cut where its rage begins
+  $('bossbar').classList.toggle('rage', !!b && !lord && !!b.rage);
+  const bn = b ? ENEMIES[b.type].name + (b.rage && !lord ? ' в ярости' : '') : '';
+  if (b && $('bossname').textContent !== bn) $('bossname').textContent = bn;
   if (b) $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100).toFixed(1) + '%';
+  const v = g.vow;   // Алтарь обета: kills so far / needed, and a thin gold line of the time left
+  $('vowbar').hidden = !v;
+  if (v) {
+    const txt = `Обет ${Math.min(v.got, v.need)}/${v.need} · ${Math.ceil(v.t)} с`;
+    if ($('vowtext').textContent !== txt) $('vowtext').textContent = txt;
+    $('vowfill').style.width = Math.min(100, v.got / v.need * 100).toFixed(1) + '%';
+    $('vowtime').style.width = Math.max(0, v.t / v.time * 100).toFixed(1) + '%';
+    $('vowbar').classList.toggle('late', v.t < 6);
+  }
+  // a map event that runs for a while: its name and the seconds left, the line drains to its end. The banner names it
+  // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
+  const ev = g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
+    : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
+    : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold]
+    : g.mill ? ['mill', 'Жернов', g.t - g.mill.t + CONFIG.mill.life, CONFIG.mill.life]   // Жернов: how long before it cracks
+    : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
+    : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
+    : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
+    : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
+  $('evbar').hidden = !ev;
+  if (ev) {
+    const left = Math.max(0, ev[2] - g.t), txt = `${ev[1]} · ${Math.ceil(left)} с`;
+    if ($('evtext').textContent !== txt) $('evtext').textContent = txt;
+    if ($('evbar').className !== ev[0]) $('evbar').className = ev[0];
+    $('evfill').style.width = Math.min(100, left / ev[3] * 100).toFixed(1) + '%';
+  }
+  // the edge arrows (boss, finds, a shot from off screen) stop below these rows and keep off the dash button
+  const band = `${!!b}|${!!v}|${!!ev}|${nightShown}|${chaseShown}|${shownBuild}|${opts.dashLeft}|${innerWidth}x${innerHeight}`;
+  if (band !== hudBand) {
+    hudBand = band;
+    let top = document.querySelector('#hud .bar').getBoundingClientRect().bottom;
+    for (const id of ['bossbar', 'vowbar', 'evbar']) if (!$(id).hidden) top = Math.max(top, $(id).getBoundingClientRect().bottom);
+    $('hud').style.setProperty('--band', Math.round(top - $('hud').getBoundingClientRect().top) + 'px');   // Серия stands under these rows
+    const d = $('dashBtn').getBoundingClientRect();
+    renderer.setOptions({ hudTop: Math.ceil(top), dashBox: { left: d.left, right: d.right, top: d.top, bottom: d.bottom } });
+    parkToast();   // a boss bar shown under the banner pushes it down: a pop-up placed under the banner a moment ago steps down too
+  }
+}
+
+// Серия: from CONFIG.streak.show foes in a row the count stands at the right edge under the HUD rows, a line draining
+// to the pause that would end it; past each mark it warms a colour (gold, orange, red, violet). Ended, the last count
+// fades out (shaken red after a wound)
+let streakShown = 0, streakEndAt = 0;
+const streakTier = n => n >= 5000 ? 4 : n >= 1000 ? 3 : n >= 500 ? 2 : n >= 100 ? 1 : 0;
+function streakHud(g) {
+  const K = CONFIG.streak, n = g.streak >= K.show ? g.streak : 0, el = $('streak');
+  if (n) {
+    if (n !== streakShown) {
+      if (!streakShown) { el.classList.remove('end', 'cut'); el.hidden = false; $('streakL').textContent = 'серия'; }
+      streakShown = n; $('streakN').textContent = n < 1e5 ? n : Math.floor(n / 1000) + 'к';
+      const t = streakTier(n);
+      for (let i = 1; i <= 4; i++) el.classList.toggle('t' + i, t === i);
+    }
+    $('streakFill').style.width = (Math.max(0, 1 - (g.t - g.streakAt) / K.gap) * 100).toFixed(1) + '%';
+    streakPlace(el);
+  } else if (streakShown) {
+    streakShown = 0; streakEndAt = performance.now(); $('streakFill').style.width = '0%';
+    el.classList.remove('pop'); el.classList.add(g.streakCut === 'hurt' ? 'cut' : 'end');
+    if (g.streakCut === 'hurt') $('streakL').textContent = 'оборвана';
+  } else if (!el.hidden && performance.now() - streakEndAt > 950) el.hidden = true;
+}
+// under the HUD rows, or under a banner wide enough to reach it (a phone's), back up when the banner goes
+function streakPlace(el) {
+  const b = $('banner'), r = b.hidden ? null : steadyRect(b);
+  const top = r && r.right > innerWidth - el.offsetWidth - 16 ? Math.round(r.bottom - $('hud').getBoundingClientRect().top + 6) + 'px' : '';
+  if (el.style.top !== top) el.style.top = top;
 }
 
 // ---------- first-run tips ----------
@@ -377,6 +2185,11 @@ function updateTips(dt, mv) {
     showTip(tip.queue.shift());
   }
   if (game.hero.hp < game.hero.maxHp * TIP_LOWHP) wantTip('lowhp');
+  if (game.hero.wade) wantTip('bog');
+  if (!tipSeen('altar') && game.altar && !game.vow && Math.abs(game.altar.x - game.hero.x) < game.view.w * 0.42 && Math.abs(game.altar.y - game.hero.y) < game.view.h * 0.42) wantTip('altar', 0.3);
+  if (!tipSeen('shot') && game.enemies.some(e => e.state === 'cast' && !e.dead && ENEMIES[e.type].ranged   // while its hand glows, on screen
+    && Math.abs(e.x - game.hero.x) < game.view.w * 0.45 && Math.abs(e.y - game.hero.y) < game.view.h * 0.45)) wantTip('shot');
+  if (!tipSeen('prop') && game.props.some(p => !p.dead && Math.abs(p.x - game.hero.x) < game.view.w * 0.42 && Math.abs(p.y - game.hero.y) < game.view.h * 0.42)) wantTip('prop', 0.4);
 }
 // tips that live inside a menu panel are shown once, then never again
 function panelTip(id) {
@@ -387,81 +2200,335 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { finale: 6, enrage: 5, victory: 8, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
-  boss: ['Пробудился Каменный страж', 'boss'],
+  closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
+  moonrise: ['Восходит кровавая луна: враги злее, кристаллы крупнее', ''],
+  fairyup: ['Вырос ведьмин круг: постой в нём', 'good'],
+  wispup: ['Над топью зажёгся болотный огонёк: догони его', 'good'],
+  wispdone: ['Болотный газ вспыхнул по всему пути', 'good'],
+  fairydone: ['Ведьмин круг проснулся и оставил сундук', 'good'],
   bossdown: ['Страж повержен! Забери сундук', 'good'],
+  horn: ['Дозорный протрубил: встаёт гарнизон', 'boss'],
+  hornstop: ['Дозорный не дотрубил', 'good'],
   magnet: ['Звёздный компас: весь опыт к тебе', 'good'],
-  elite: ['Элитный враг несёт сундук', ''],
+  scroll: ['Громовой свиток: гром по врагам', 'good'],
+  freeze: ['Ледяная печать: враги застыли', 'good'],
+  drum: ['Боевой барабан: оружие в полтора раза быстрее', 'good'],
+  flies: ['Банка светлячков: жалят врагов вокруг', 'good'],
+  ward: ['Рябиновый оберег: отведёт три удара', 'good'],
+  key: ['Ржавый ключ: где-то рядом тайник, беги по золотой стрелке', 'good'],
+  cacheopen: ['Тайник открыт: сундук и монеты', 'good'],
+  cachelost: ['Тайник ушёл в землю', ''],
+  mirage: ['Морок: враги идут к двойнику', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
+  guardrage: ['Страж в ярости: бьёт чаще', 'boss'],
   revive: ['Второе дыхание!', 'good'],
   dusk: ['Сумерки сгущаются: враги сильнее', 'boss'],
-  finale: ['Явился Владыка сумерек!', 'boss'],
+  finale: ['Из тени поднимается Владыка сумерек!', 'boss'],
+  lordrise: ['Владыка бросается напролом!', 'boss'],
   enrage: ['Владыка в ярости!', 'boss'],
   victory: ['Рассвет! Рубеж выстоял', 'good'],
+  thief: ['Сорока-воровка с кладом! Догони', ''],
+  thiefdown: ['Клад отбит!', 'good'],
+  thiefgone: ['Сорока улетела с кладом', ''],
+  rain: ['Огненный дождь! Уходи из тёмных кругов', 'boss'],
+  rainend: ['Огненный дождь стих', ''],
+  riftcrack: ['Земля трескается! Сойди с трещины', 'boss'],
+  caveup: ['Обвал! Беги из-под трещин', 'boss'],
+  gasup: ['Гремучий газ! Не стой в облаке, когда бьёшь', 'boss'],
+  funnelup: ['Пески поют! Держись края воронки', 'boss'],
+  blizzardend: ['Метель утихла', ''],
+  avalanche: ['Лавина! Встань под скалой', 'boss'],
+  avalend: ['Лавина сошла', ''],
+  herd: ['Сумеречное стадо! Уйди с полосы', 'boss'],
+  tide: ['Прилив! Трясина разливается', 'boss'],
+  tideend: ['Вода спадает', ''],
+  alarm: ['Набат! Враги звереют, но опыта вдвое', 'boss'],
+  watchup: ['Вспыхнул сторожевой костёр: не дай его затоптать', 'good'],
+  sailup: ['Ветер пригнал песчаную ладью: встань на неё', 'good'],
+  millup: ['С мельницы сорвался жернов: толкни его в толпу', 'good'],
+  geyserup: ['Из трещин встали гейзеры: встань на бурлящий', 'good'],
+  sailgone: ['Ветер унёс ладью', ''],
+  watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
+  watchout: ['Мертвецы затоптали костёр', ''],
+  trader: ['Пришёл торговец! Ищи стрелку', 'good'],
+  captive: ['У края экрана пленный стрелок! Ищи зелёную стрелку', 'good'],
+  captivefree: ['Стрелок свободен и идёт с тобой', 'good'],
+  captivebye: ['Стрелок уходит и оставляет кошель', 'good'],
+  captivegone: ['Пленник выпутался сам и ушёл', ''],
+  starfall: ['Падает звезда! Подбери осколок, пока не погас', 'good'],
+  starfade: ['Звёздный осколок погас', ''],
+  alarmend: ['Набат стих', ''],
+  altarup: ['Поднялся древний алтарь', ''],
+  vowkept: ['Обет исполнен! Сундук твой', 'good'],
+  vowbroken: ['Обет не исполнен, алтарь рассыпался', ''],
+  endless: ['Вечная ночь: враги не кончатся и крепнут с каждой минутой', 'boss'],
+  lordback: ['Владыка сумерек вновь встаёт из тени!', 'boss'],
+  nightdeep: ['Ночь крепнет: враги сильнее с каждой минутой', 'boss'],
+  lorddown: ['Владыка снова пал! +150 золота', 'good'],
 };
-let bannerTimer = 0;
+// the newest elite's gift names the banner: «Взрывная элита несёт сундук»
+function newestGift() {
+  for (let i = game.enemies.length - 1; i >= 0; i--) {
+    const e = game.enemies[i];
+    if (e.elite && !e.illusion && e.trait && CONFIG.elite.traits[e.trait]) return e.trait;
+  }
+  return null;
+}
+function eliteName() { const tr = newestGift(); return tr ? CONFIG.elite.traits[tr].name : 'Элитный враг'; }
+let bannerTimer = 0, bannerHold = 0, bannerRank = 0, bannerWait = null, bannerWaitT = 0;
+const BANNER_RANK = { boss: 2, rec: 1, good: 1 };   // an alarm outranks good news, good news a plain word
+// a banner stays up at least 1.5 s before a lesser one takes its place: «Пробудился Каменный страж» used to give way
+// to «Звёздный осколок погас» within a second. The lesser one waits (the latest of them) and shows after
+// Погоня за рекордом: the records a run is chasing, taken as it starts (kept in the save, so a reload chases the same):
+// the best time on this map while it is under the Lord's hour, and the most foes and the highest level of any run.
+// A first run has none and passes nothing, as on the results screen
+function chaseBase(g) {
+  const mr = ((meta.recs || {}).maps || {})[g.mapId], top = runRecords(meta);
+  return { t: mr && mr.runs && mr.best >= CONFIG.chase.from && mr.best < CONFIG.finale.at ? mr.best : 0, k: (top.k || {}).v || 0, lv: (top.lv || {}).v || 0, done: [], at: -1 };
+}
+const chaseClock = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+let chaseShown = '';
+// in the last `lead` seconds before the map's best time a gold line under the clock counts down («до рекорда 0:47»);
+// past it the clock flashes gold, a banner and a fanfare, and the line says «новый рекорд!» for `hold` s. Beating the
+// most foes or the highest level of any run gets a pop-up
+function chaseTick(g) {
+  const c = g.chase, C = CONFIG.chase;
+  let txt = '', won = false;
+  if (c && !g.over) {
+    if (c.t && !c.done.includes('t') && !g.endless) {
+      const left = c.t - g.t;
+      if (left < 0) {
+        c.done.push('t'); c.at = g.t;
+        if (mode === 'play') {
+          showBanner(`Новый рекорд карты: ${MAPS[g.mapId].name}!`, 'rec');
+          sfx.play('record');
+          const el = $('timer'); el.classList.remove('rec'); void el.offsetWidth; el.classList.add('rec');
+        }
+      } else if (left <= C.lead) txt = 'до рекорда ' + chaseClock(left);
+    }
+    if (c.at >= 0 && g.t - c.at < C.hold) { txt = 'новый рекорд!'; won = true; }
+    for (const [k, v, pic, name, val] of [['k', g.kills, icon('iSkull'), 'врагов за забег', fmtNum], ['lv', g.level, spritePic('gemBlue'), 'уровня', x => x]]) {
+      if (!c[k] || c.done.includes(k) || v <= c[k]) continue;
+      c.done.push(k);
+      toasts.push(`<img src="${pic}" alt=""><span><b>Новый рекорд ${name}</b><i>Прежний: ${val(c[k])}. Посмотреть в Летописи</i></span>`);
+      if (!toastBusy) nextToast();
+    }
+  }
+  if (txt !== chaseShown) {
+    chaseShown = txt; const el = $('chase');
+    el.textContent = txt; el.hidden = !txt;
+    if (won !== el.classList.contains('won')) el.classList.toggle('won', won);
+  }
+}
+
+// the last minute before the Lord: a banner as 14:00 strikes, the clock turns crimson, and in the last ten seconds it
+// beats once a second. Only a clock that runs past 14:00 raises the banner (a reload after it does not)
+let clockG = null, clockT = 0, clockMode = '', clockBeat = 0;
+function lordClock(g) {
+  const at = CONFIG.finale.at, left = at - g.t;
+  if (clockG !== g) { clockG = g; clockT = g.t; }
+  if (!g.finale && clockT < at - 60 && g.t >= at - 60 && mode === 'play') showBanner('Минута до Владыки сумерек', 'boss');
+  clockT = g.t;
+  const m = g.finale || g.over || left > 60 ? '' : left <= 10 ? 'last near' : 'near';
+  const el = $('timer');
+  if (m !== clockMode) { clockMode = m; el.className = m; }
+  const beat = m === 'last near' ? Math.ceil(left) : 0;
+  if (beat !== clockBeat) { clockBeat = beat; if (beat) { el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); } }
+}
+
 function showBanner(text, cls) {
-  const b = $('banner');
+  const b = $('banner'), now = performance.now(), rank = BANNER_RANK[cls] || 0;
+  if (!b.hidden && now < bannerHold && rank < bannerRank) {
+    bannerWait = [text, cls]; clearTimeout(bannerWaitT);
+    bannerWaitT = setTimeout(() => { const w = bannerWait; bannerWait = null; if (w && !['menu', 'dying', 'over'].includes(mode)) showBanner(...w); }, bannerHold - now);
+    return;
+  }
+  bannerHold = now + 1500; bannerRank = rank;
   b.textContent = text; b.className = cls; b.hidden = false;
   void b.offsetWidth; b.classList.add('show');
+  if (!$('toast').hidden) placeToast();   // a pop-up on screen steps down below the banner
+  coverMark();
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => { b.hidden = true; }, 2600);
+  bannerTimer = setTimeout(() => { b.hidden = true; coverMark(); }, 2600);
 }
+
+// the theme under a fight: the Lord's once he has come, the guardian's while one of the
+// map's guardians is up, else the map's day or dusk theme
+const guardUp = g => g.enemies.some(e => e.boss && !e.dead && e.hp > 0 && !ENEMIES[e.type].final);
+const lordUp = g => g.enemies.some(e => !e.dead && e.hp > 0 && ENEMIES[e.type].final);
+// Вечная ночь has a theme of its own; the Lord's comes back with him each time he rises again
+const fieldMusic = g => g.endless ? (lordUp(g) ? 'finale' : 'night') : g.finale ? 'finale' : guardUp(g) ? 'guard' : mapMusic(g, g.dusk ? 'dusk' : 'run');
 
 function handleEvents() {
   for (const ev of game.events) {
     sfx.play(ev);
-    if (ev === 'dusk' || ev === 'finale') sfx.music(ev);
+    if (EV_MET[ev]) metEvent(ev);
+    if (ev === 'dusk' || ((ev === 'boss' || ev === 'bossdown') && !game.over && !game.won)) sfx.music(fieldMusic(game));   // a guardian up keeps its theme past dusk
+    else if (ev === 'finale') sfx.music('finale');
+    else if (game.endless && (ev === 'endless' || ev === 'lordback' || ev === 'lorddown')) sfx.music(fieldMusic(game));
+    if (ev === 'streakmark') { const k = $('streak'); k.classList.remove('pop'); void k.offsetWidth; k.classList.add('pop'); }
+    if (ev === 'nightgrow') { const k = $('nightk'); k.classList.remove('tick'); void k.offsetWidth; k.classList.add('tick'); }
     else if (ev === 'gameover' || ev === 'victory') sfx.music(null);
+    if (ev === 'coin') flyCoin();
+    if (ev === 'bossdown') { fallT = 0; fallP = FALL; }
+    else if (ev === 'elitedown' && (fallT < 0 || fallP === FALL_ELITE)) { fallT = 0; fallP = FALL_ELITE; }   // never cuts a guardian's fall short
     if (ev === 'hurt') sfx.buzz(35);
     else if (ev === 'gameover' || ev === 'revive') sfx.buzz(180);
-    if (SHAKE[ev]) renderer.shake(SHAKE[ev]);
+    if (ev === 'gameover' && game.hero.hp <= 0) setTimeout(() => sfx.footfall(1), 320);   // the body hits the ground as he topples (see fallenHero)
+    if (SHAKE[ev] && opts.shake) renderer.shake(SHAKE[ev]);
     if (BANNERS[ev]) showBanner(...BANNERS[ev]);
+    else if (ev === 'elite') { showBanner(eliteName() + ' несёт сундук', ''); metGift(newestGift()); }
+    else if (ev === 'boss') showBanner('Пробудился ' + ENEMIES[game.boss ? game.boss.type : MAPS[game.mapId].boss].name, 'boss');   // each map's own guardian
+    else if (ev === 'herdend') showBanner(game.herdEv ? `Стадо умчалось. Растоптано врагов: ${game.herdEv}` : 'Стадо умчалось', game.herdEv ? 'good' : '');
+    else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');
+    else if ((ev === 'gasboom' || ev === 'gasboomfar') && game.gasEv >= CONFIG.gas.banner) showBanner(`Газ рванул: врагов ${game.gasEv}`, 'good');
+    else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
+    else if (ev === 'sailend') { const b = game.sail; showBanner(b && b.rams ? `Ладья рассыпалась. Протаранено врагов: ${b.rams}` : 'Ладья рассыпалась', b && b.rams ? 'good' : ''); }
+    else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
+    else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
     if (ev === 'kill') wantTip('gems', 0.6);
-    else if (ev === 'elite') wantTip('elite', 2.8);
+    else if (ev === 'hurt') wantTip('dash', 0.8);
+    else if (ev === 'rain') wantTip('meteor', 1.2);
+    else if (ev === 'caveup') wantTip('cavein', 0.1);
+    else if (ev === 'gasup') wantTip('gas', 0.6);
+    else if (ev === 'geyserup') wantTip('geyser', 0.6);
+    else if (ev === 'funnelup') wantTip('funnel', 0.1);
+    else if (ev === 'fairyup') wantTip('fairy', 0.4);
+    else if (ev === 'wispup') wantTip('wisps', 0.4);
+    else if (ev === 'mirage') wantTip('mirage', 1.2);
+    else if (ev === 'gulp') wantTip('gemeater', 0.4);
+    else if (ev === 'blizzard') wantTip('blizzard', 1.2);
+    else if (ev === 'avalanche') wantTip('avalanche', 0.5);
+    else if (ev === 'tide') wantTip('tide', 1.5);
+    else if (ev === 'alarm') wantTip('alarm', 1.5);
+    else if (ev === 'watchup') wantTip('watch', 0.6);
+    else if (ev === 'sailup') wantTip('sail', 0.6);
+    else if (ev === 'millup') wantTip('mill', 0.6);
+    else if (ev === 'riftcrack') wantTip('rift', 0.3);
+    else if (ev === 'raiseup') wantTip('necro', 0.6);
+    else if (ev === 'wormwarn') wantTip('worm', 0.3);
+    else if (ev === 'rootwarn') wantTip('rootling', 0.2);
+    else if (ev === 'bristle') wantTip('hedgehog', 0.2);
+    else if (ev === 'salamander') wantTip('salamander', 0.3);
+    else if (ev === 'skid') wantTip('ice', 0.2);
+    else if (ev === 'heelrise' || ev === 'heelnear') wantTip('heels', 0.3);
+    else if (ev === 'closewarn' || ev === 'closeburn') wantTip('closing', 0.4);
+    else if (ev === 'moonwarn') wantTip('moon', 0.3);
+    else if (ev === 'hungerlow' || ev === 'starving') wantTip('hunger', 0.3);
+    else if (ev === 'heave') wantTip('yeti', 0.2);
+    else if (ev === 'block') wantTip('shieldman', 0.2);
+    else if (ev === 'hexup') wantTip('frostwitch', 0.2);
+    else if (ev === 'ropenear') wantTip('trapper', 0.1);
+    else if (ev === 'bannerup') wantTip('bannerman', 2);
+    else if (ev === 'hookup') wantTip('angler', 0.2);
+    else if (ev === 'muckup') wantTip('kikimora', 0.2);
+    else if (ev === 'damup') wantTip('beaver', 0.1);
+    else if (ev === 'ringtell') wantTip('ringer', 0.1);
+    else if (ev === 'stingup') wantTip('scorpion', 0.1);
+    else if (ev === 'blowtell') wantTip('blower', 0.1);
+    else if (ev === 'whirlup') wantTip('convict', 0.1);
+    else if (ev === 'lay') wantTip('brooder', 0.6);
+    else if (ev === 'swellup') wantTip('bloater', 0.1);
+    else if (ev === 'heft') wantTip('guardthrow', 0.1);
+    else if (ev === 'vultureaim') wantTip('vulture', 0.1);
+    else if (ev === 'sentrylit') wantTip('sentry', 0.1);
+    else if (ev === 'crawlcut') wantTip('crawler', 0.1);
+    else if (ev === 'faceup') wantTip('face', 0.1);
+    else if (ev === 'mimic') wantTip('mimic', 0.5);
+    else if (ev === 'trader') wantTip('trader', 1.2);
+    else if (ev === 'captive') wantTip('captive', 1.2);
+    else if (ev === 'starfall') wantTip('starfall', 1.2);
+    else if (ev === 'latch') wantTip('tick', 0.3);
+    else if (ev === 'herd') wantTip('herd', 0.3);
+    else if (ev === 'elite') { if (tipSeen('elite')) wantTip('gifts', 2.8); else wantTip('elite', 2.8); }
+    if (ev === 'gem') xpGlintAt = performance.now();
     if (ev === 'levelup') { const x = $('xpbox'); x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); }
   }
   game.events.length = 0;
 }
 
+let dashReq = false, dashShown = -1, nightShown = '', hudBand = '';   // a dash asked for between steps waits for the next one
+// ?fps in the address: a corner readout of frames per second and the ms a frame spends simulating and drawing
+const PERF = /[?&]fps\b/.test(location.search) ? { n: 0, step: 0, draw: 0, worst: 0, t0: performance.now() } : null;
+function perfTick(now, a, b, c) {
+  PERF.n++; PERF.step += b - a; PERF.draw += c - b; PERF.worst = Math.max(PERF.worst, c - a);
+  if (now - PERF.t0 < 1000) return;
+  const n = PERF.n, st = { fps: Math.round(n * 1000 / (now - PERF.t0)), step: +(PERF.step / n).toFixed(2), draw: +(PERF.draw / n).toFixed(2), worst: +PERF.worst.toFixed(1),
+    foes: game ? game.enemies.length : 0, shots: game ? game.projectiles.length : 0, fx: game ? game.fx.length : 0 };
+  window.__perf = st;
+  if (!PERF.el) { PERF.el = document.createElement('div'); PERF.el.id = 'perf'; document.body.appendChild(PERF.el); }
+  PERF.el.textContent = `${st.fps} к/с · сим ${st.step} мс · рисунок ${st.draw} мс · худший ${st.worst} мс · враги ${st.foes} · снаряды ${st.shots} · fx ${st.fx}`;
+  PERF.n = PERF.step = PERF.draw = PERF.worst = 0; PERF.t0 = now;
+}
+// Звуки карты: the map's own air under the fight, from the first step of a run to its results (not in the menu), quiet
+// while the game is paused or hidden, and off with «Погода и живность» like the weather and the critters
+const AMB_ON = new Set(['play', 'choice', 'shop', 'pause', 'dying']);
+function syncAmb() {
+  const live = game && opts.life && AMB_ON.has(mode);
+  sfx.ambience(live ? game.mapId || 'forest' : null, live && (game.dusk || game.challenges.some(id => CHALLENGES[id] && CHALLENGES[id].mods.dark)));
+  sfx.pauseAmb(document.hidden || mode === 'pause');
+}
+
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  const pa = PERF && performance.now();
   let dim = 0;
+  padTick(dt);
+  navCheck();
   if (mode === 'play') {
-    acc += dt;
+    acc += dt * fallScale(dt);
     const mv = input.get();
     updateTips(dt, mv);
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); checkMastery(); }
+    if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
+    if (input.takeDash()) dashReq = true;
     while (acc >= STEP) {
-      stepGame(game, STEP, input.get());
+      stepGame(game, STEP, dashReq ? { ...input.get(), dash: true } : input.get());
+      dashReq = false;
       acc -= STEP;
       if (game.over) { acc = 0; break; }
     }
     handleEvents();
     updateHud();
-    if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); }
+    guardSteps(dt);
+    heartbeat(dt);
+    if (game.over) { mode = 'dying'; dyingT = 0; input.reset(); dropSavedRun(); }
+    else if (game.shop) showShop();
     else if (game.pendingLevels || game.pendingChests) {
       // let the level-up shockwave play out briefly before the cards appear
-      if (burstT < 0) burstT = 0.35;
+      if (burstT < 0) burstT = game.kitTurn ? 0.75 : 0.35;   // Походный мешок: the pack pops open over his head first
+      if (fallT < 0) burstT -= dt;
+      if (burstT <= 0) {
+        burstT = -1;
+        const fresh = !game.offer, i = plainOffer(game);   // only coins and bread on the cards: taken at once, no pause
+        if (i >= 0) { sfx.play(game.offer[i].kind === 'heal' ? 'heal' : 'coin'); takeOffer(game, i); handleEvents(); } else showChoice(fresh);
+      }
+    } else if (game.omenOffer) {   // Знамения: the sky flashes, then the three omens
+      if (burstT < 0) burstT = 0.6;
       burstT -= dt;
-      if (burstT <= 0) { burstT = -1; showChoice(); }
+      if (burstT <= 0) { burstT = -1; showOmen(); }
     }
   } else if (mode === 'dying') {
     dyingT += dt;
     fxSystem(game, dt * 0.5);
     handleEvents();
-    dim = Math.min(1, dyingT / 1.4) * (game.won ? 0.4 : 1);
+    dim = Math.min(1, dyingT / 1.4) * (game.won && !game.endless ? 0.4 : 1);
     if (dyingT > 1.4) showGameOver();
   } else if (mode === 'menu') {
     stepGame(demo, Math.min(dt, 0.05), demoInput(demo));
     demo.events.length = 0;
   }
+  if (game && mode !== 'play' && mode !== 'menu' && (game.omens || []).includes('rush')) game.rushHoldTo = game.t + CONFIG.omen.rush.hold;   // Разбег: a card or the pause is no stop
   if ((mode === 'play') !== tip.shown) { tip.shown = mode === 'play'; $('tip').style.visibility = tip.shown ? '' : 'hidden'; }
-  const shown = mode === 'menu' ? demo : game;
-  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won ? 0.4 : 1) : dim);
+  const shown = mode === 'menu' ? demo : game, pb = PERF && performance.now();
+  renderer.draw(shown, mode === 'play' ? input.joy : null, mode === 'menu' ? 0.3 : 0.5, mode === 'over' ? (game.won && !game.endless ? 0.4 : 1) : dim);
+  if (PERF) perfTick(now, pa, pb, performance.now());
+  syncAmb();
   requestAnimationFrame(frame);
 }
 
@@ -471,10 +2538,12 @@ window.addEventListener('pointerdown', firstGesture);
 window.addEventListener('keydown', firstGesture);
 
 $('skull').src = icon('iSkull');
+$('dashIcon').src = icon('iHaste');
 $('coinIcon').src = icon('iCoin');
 window.addEventListener('resize', () => renderer.resize());
+window.addEventListener('pagehide', persistRun);
 showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, stepGame, applyUpgrade, getUpgradeChoices, spawnEnemy };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, PASSIVES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };

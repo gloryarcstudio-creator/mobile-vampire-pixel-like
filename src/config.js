@@ -3,8 +3,47 @@
 
 const CONFIG = {
   targetViewWidth: 300,        // render pixels across the short side of the screen
+  wideView: 0.79,              // a wide (desk) screen: its height × this counts as the short side (720 px tall → ×2)
   pixelsPerUnit: 1.7,          // art pixels per world unit (gameplay stays in world units)
-  hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4 },
+  hero: { maxHp: 100, speed: 58, radius: 5, magnet: 38, iframes: 0.4,
+          // Медальон возмездия: each wound strikes back, per level of the medallion: every foe within r + rPer × level
+          // (× area) takes dmg × level (× might, so crits and the smith's bonus count) and is thrown back. Most of the bot's
+          // wounds are the shamans' shots, with no one near: three medallions (48 forest runs) won 28 at dmg 12 r 34, 31 at
+          // dmg 16 r 40; three Зачарованный щит 35, nothing given 32
+          revenge: { dmg: 16, r: 40, rPer: 4, kb: 170 },
+          // Знак ловчего: the toughest foe on the screen (most health left) is marked; the hero's blows on it are
+          // dmg + dmgPer × level stronger (×1.3 at the first level, ×1.7 at the fifth). Struck down, it heals heal +
+          // healPer × level and leaves xp times more crystals; the next mark comes gap s later. A mark that slips off the
+          // screen by more than `margin` is dropped
+          mark: { dmg: 0.2, dmgPer: 0.1, heal: 3, healPer: 1, xp: 1, gap: 1.2, margin: 10 },
+          // Перламутровая раковина: a foe's shot that would wound the hero glances off with chance + chancePer × level
+          // and flies straight back at `speed` at the foe nearest (within `seek`) to where it was shot from, or back the way it
+          // came: dmg + dmgPer × level (× might)
+          shell: { chance: 0.1, chancePer: 0.1, dmg: 14, dmgPer: 6, speed: 220, seek: 40 },
+          // Медвежья лапа: every blow throws foes back kb × level harder; a foe flying faster than `min` that crashes into
+          // another (ahead of it, touching) knocks it over: share + sharePer × level of the blow that threw it (at least
+          // dmg + dmgPer × level; × might), times its speed over `ref` (at most `cap`), and sends it on at `pass` of that
+          // speed (elites less), so a pack goes over like skittles. The flyer keeps `keep` of its speed; one foe is knocked
+          // again only after `cool` s. Three levels since C168 (was five at 0.2 / 3 / 0.1 a level): the last one as strong as
+          // the fifth was, and it takes no item slot (`free` in PASSIVES)
+          paw: { kb: 1 / 3, min: 40, dmg: 6, dmgPer: 5, share: 0.8, sharePer: 0.17, ref: 100, cap: 1.5, pass: 0.6, keep: 0.35, cool: 0.3 },
+          // Чаша мудреца: a crystal of experience picked up counts twice with the chance PASSIVES.chalice.per × level (all of
+          // its value, Мудрость and the druid's bonus included). Its gold twin and «×2» rise off the hero at most once in
+          // `fxGap` s (late in a run a vacuumed field brings hundreds a second), and so does its chime
+          sage: { fxGap: 0.12 },
+          // Огниво: a blow (not a scorch: a flame tick, a burn, poison) sets the foe alight with the chance PASSIVES.flint.per
+          // × level: it burns `t` s, `k` of the blow every BURN.every s (a stronger fire it already has is kept), and one that
+          // dies burning sets its neighbours alight (spreadFire). Its sparks and strike show at most once in `fxGap` s
+          flint: { t: 3, k: 0.3, fxGap: 0.08 },
+          // Лисий хвост: a foe's blow (a bite, a shot, its rope or sting: anything that comes from a foe, not a map's fire
+          // or a trial's ring) misses with the chance PASSIVES.foxtail.per × level. The hero is out of reach `iframes` s
+          // after (or the next frame's touch would try again) and runs `speed` times as fast for `t` s
+          fox: { iframes: 0.4, speed: 1.25, t: 0.8 } },
+  graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
+  dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
+          // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
+          // `r` for `cut` (times might), throwing it aside at `kb`
+          feather: { cd: 0.15, cut: 18, r: 9, kb: 110 } },
   maxEnemies: 320,
   maxGems: 220,
   maxWeapons: 4,
@@ -13,16 +52,289 @@ const CONFIG = {
   spawn: { base: 1.0, perMin: 1.3, max: 14 },   // enemies per second
   hpScalePerMin: 0.25,                           // enemy HP multiplier growth
   late: { from: 8, hp: 0.06, dmg: 0.012, spawnMax: 24, spawnPerMin: 2 },   // after minute 8 growth turns quadratic
-  finale: { at: 900, gold: 150, spawnMul: 0.35 },  // minute 15: the Dusk Lord comes; beating him wins the run
+  // Погоня за рекордом (main.js chaseTick): the clock counts down the last `lead` s to this map's best time (only a best
+  // of `from` s or more, under the Lord's hour); «новый рекорд!» stays `hold` s
+  chase: { lead: 60, hold: 5, from: 90 },
+  finale: { at: 900, gold: 150, spawnMul: 0.35, cap: 140 },  // minute 15: the Dusk Lord comes; beating him wins the run.
+                                                  // His arrival scatters the small fry, and the crowd stays under `cap` while he fights
+  bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
+  chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
+  // Мастерство оружия: foes each weapon has beaten over all runs (its evolution counts for it); at each step it earns
+  // a rank (бронза, серебро, золото) and gold for the shrine, banked with the run
+  mastery: { steps: [1000, 5000, 20000], gold: [50, 100, 200], names: ['бронза', 'серебро', 'золото'], of: ['бронзы', 'серебра', 'золота'] },
+  // Походный мешок (Sanctuary): `at` s into the run (past the map's title) the hero opens his pack: a card choice of items
+  // he has not got yet, no weapons, once per level of it
+  kit: { at: 3 },
+  trace: { every: 5, max: 240, marks: 80, brink: 0.25, safe: 0.5 },   // Ход забега: the hero's lowest health every 5 s (halved past 240), turning points; «на волоске» below 25% and back over 50%
+  quests: { gold: [40, 60, 90], bonus: 60, map: 300, hero: 300 },   // Поручения дня: gold by tier, for all three; 5 minutes on a map / with a hero
+  thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
+  endless: { lordEvery: 300, swarmIn: 20, eliteIn: 40, bossIn: 100,   // Вечная ночь after the win: when things come back
+             grow: { after: 180, hp: 0.2, dmg: 0.1 } },   // Ночь крепнет: from `after` s into the night, every minute foes come ×(1+hp) tougher
+                                                         // and ×(1+dmg) harder-hitting, compounding
   dmgScalePerMin: 0.08,                          // enemy contact damage growth
   bossEvery: 180,                                // seconds
+  // Страж в ярости: wounded below `at` of its health, a map's guardian walks `speed` times faster and slams `every` times
+  // as often (the wind-up stays as long, so the ring is as fair to read); its next slam may come after `soon` s
+  guardRage: { at: 0.35, every: 0.65, speed: 1.3, soon: 0.8 },
+  // Глыба стража: a guardian the hero keeps away from (farther than `far`, nearer than `range`, on screen) stops and tears
+  // a boulder out of the ground (`heft` s), then hurls it at the hero's feet, `lead` of the way he will go while it flies
+  // (no further than `reach`); it flies `fly` s and comes down in a ring `r` across: `mul` of the guardian's touch to the
+  // hero inside (not dashing). First `first` s after it comes, then every `every` s (in a rage × guardRage.every);
+  // `rest` s to straighten up
+  guardThrow: { far: 60, range: 150, first: 5, every: 6.5, heft: 0.8, fly: 0.95, lead: 0.6, reach: 150, r: 15, mul: 0.6, rest: 0.35 },
+  // Пороховая ночь (a trial): a fallen foe's charge burns `fuse` s, then bursts in a ring of `r`: `dmg` to the hero
+  // standing in it, `foeDmg` (as a weapon's blow) to every foe in it, so a burst can finish the weak ones and set off the
+  // next charge. At foeDmg 25 the chains mowed the crowds down and the trial made the run easier (bot that steps out of
+  // the rings, forest 96: 84 wins against 76 without it); at 8 they only finish the wounded
+  powder: { fuse: 0.7, r: 14, dmg: 12, foeDmg: 8 },
   swarmEvery: 70,                                // seconds, ring of bats
   potionChance: 0.012,
   magnetChance: 0.004,                           // Звёздный компас: pulls every gem on the map
   critChance: 0.08, critMult: 2,
   levelUpWave: { radius: 48, push: 260 },
-  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5 },   // elite enemies carry a chest
+  // elite enemies carry a chest; each one is born with a gift (`traits`, picked at random):
+  //   swift    — fast (capped just under the hero's base speed), but frailer
+  //   ward     — a shield of `ward` × its health soaks hits first and grows back `after` seconds after the last hit
+  //   volatile — bursts into a ring of slow orbs when it falls
+  //   leader   — every `every` seconds calls `n` of its kind to its side
+  //   frost    — breathes cold round it: inside the frost the hero walks slower
+  //   shade    — sinks into its shadow and comes up ahead of the hero
+  //   bind     — chains foes round it to itself: they take part of every blow on it
+  //   viscous  — time runs thick round it: the hero's shots crawl through the circle
+  //   twins    — walks between hollow doubles of itself that soak up the hero's blows
+  //   glutton  — swallows the foes round it, grows on them, and spills crystals for them all when it falls
+  elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
+           traits: {
+             swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
+             ward:     { name: 'Элита под оберегом', ward: 0.5, regen: 0.3, after: 3 },
+             volatile: { name: 'Взрывная элита', orbs: 10, speed: 38, r: 4, dmg: 0.6, life: 3.2 },
+             leader:   { name: 'Элита-вожак', every: 6, first: 2, n: 3 },
+             // gathers light for `windup` s, then gives back `heal` of their max HP to every hurt foe within `r`
+             // (not to itself, not to a guardian); tries again `every` s later, or in half a second if nobody near was hurt
+             mend:     { name: 'Целящая элита', every: 5, first: 2.5, windup: 0.6, r: 50, heal: 0.3 },
+             // hoarfrost round it, `r` wide and `flat` as tall (an ellipse, as it lies on the ground): the hero inside walks
+             // at `slow` of his pace, a quarter second longer after he steps out. A dash still carries him out
+             frost:    { name: 'Стужевая элита', r: 40, flat: 0.62, slow: 0.65 },
+             // sinks into its shadow (`sink` s, out of reach), and `warn` s later comes up `ahead` before the hero, where he is
+             // heading (standing, between him and where it was); a dark mark shows the spot all that time. Up again (`rise` s)
+             // it neither moves nor bites. Tries every `every` s while the hero is `near`..`far` off; not burrowers, fliers, ticks
+             shade:    { name: 'Теневая элита', every: 6, first: 4, near: 60, far: 180, sink: 0.4, warn: 0.7, rise: 0.35, ahead: 45 },
+             // throws a glowing chain to each of up to `n` foes within `r` of it (one every `gap` s, the first `first` s after
+             // it comes); every chain takes `per` of each blow on it and passes it, split evenly, to the foes at the other ends.
+             // A chain snaps when its foe falls, goes under or strays past `snap`; a new one is thrown `every` s after that
+             bind:     { name: 'Связующая элита', n: 3, r: 60, snap: 110, first: 1.2, gap: 0.3, every: 4, per: 0.25 },
+             // time runs thick round it: the hero's flying shots (arrows, axes, spears, gusts, darts, cracks) inside a circle
+             // `r` across move and age at `slow` of their pace, so they reach the crowd round it late. A shot loosed inside the
+             // circle flies as usual: the way past it is to close in. Blades round the hero, auras, beams, lightning are not shots
+             viscous:  { name: 'Вязкая элита', r: 44, slow: 1 / 3 },
+             // walks between `n` hollow doubles of itself, `gap` × its size apart in a line across its way to the hero. A double bites
+             // nobody and bursts at the first blow, but it draws the hero's weapons like the real one; a burst one grows
+             // back `regrow` s later. Every `every` s all of them shimmer and the real one takes another place in the line.
+             // Only the real one casts a shadow
+             twins:    { name: 'Двоящаяся элита', n: 2, gap: 3.4, first: 0.5, every: 6, regrow: 4 },
+             // swallows the nearest plain foe within `reach` of its edge every `every` s (the first `first` s after it comes),
+             // `max` at most: each meal adds `hp` of the max HP it came with (and heals as much), `grow` to its size and `dmg` to
+             // its bite; the swallowed flies into it over `fly` s. No kill, no crystal for the swallowed: when the glutton
+             // falls it spills crystals worth `spill` × all their experience in a ring round it
+             glutton:  { name: 'Ненасытная элита', first: 2, every: 2.5, reach: 8, max: 8, hp: 0.15, grow: 0.07, dmg: 0.05, fly: 0.3, spill: 2 },
+           } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
+  // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
+  // first opens with its scene, the rest follow straight on), and `gold` instead of the plain chest's
+  guardChest: { picks: 2, gold: [30, 50] },
+  // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
+  props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
+           drops: [['coin', 12], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 11], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['key', 5], ['drum', 8], ['flies', 6]],
+           scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
+           freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
+           drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
+           // Банка светлячков: for `t` s `n` fireflies circle the hero `r` away (each swinging in and out), and each stings a foe
+           // within `reach` of it for `dmg` (might and crits count), then rests `hit` s; at night each is a small light
+           flies: { t: 15, n: 8, r: [16, 32], spin: 1.6, dmg: 10, hit: 0.5, reach: 6 },
+           // Рябиновый оберег: for `t` s `n` rowan berries circle the hero `r` away; each turns aside one blow (any wound that
+           // goes through hurtHero: bites, shots, map events), popping, and he is safe `iframes` s after. A fresh one refills them
+           ward: { t: 45, n: 3, r: 13, spin: 2.4, iframes: 0.5 },
+           // Морок: a flask of lilac haze. The hero's double stands where he drank it for `t` s; plain walkers within `r` of it
+           // (the ones a rune would draw) go for it instead of him, `pull` of their step; it beckons in a wave every `wave` s.
+           // When its time is out (or he is a screen away) it bursts: foes within `burst` wade, slowed, `slow` s
+           mirage: { t: 7, r: 120, pull: 1, wave: 1.2, burst: 45, slow: 2.5, warn: 1.5 },
+           // Ржавый ключ: somewhere `dist` away (a random way) a buried cache shows, a gold arrow pointing to it; reach it within
+           // `t` s (within `r` + the hero's own) and it bursts open: a chest at that spot and `coins` coins round it. In time it
+           // sinks back (nothing lost). A fresh key while one waits only winds its time back to full
+           key: { dist: [180, 260], t: 30, r: 10, coins: [4, 7], coin: [2, 4] },
+           mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
+  // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
+  // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
+  // usual number of them (kills per second, smoothed) in time drops a chest and coins. A missed vow costs nothing.
+  // Туманная топь: Прилив. Every `every` s for `dur` s the mire swells to (1 + `grow`) of its size over `ramp` s and sinks
+  // back at the end; as it rises, `rise` drowned climb out of the pools nearest the hero (but not right beside him)
+  // Сумеречное стадо (forest): a few times a run a herd of twilight stags gallops across the field along a marked lane, in `waves`
+  // passes; foes caught on it are trampled (elites and guardians only lose a share of their health), the hero is hurt once per pass
+  alarm: { first: 200, every: 150, dur: 12, ramp: 0.6, speed: 1.35, xp: 2, toll: 3 },   // Набат (ruins): foes rush, gems are worth double
+  // Сторожевой костёр (maps with `watch`): every `every` s (from `first`) the outpost's old watch fire flares up `dist`
+  // from the hero (ahead of him if he walks). The dead are drawn to the living flame: plain walkers within `lure` turn
+  // towards it (`pull`) and each one at it (within `r` + its own radius + `touch`) tramples `bite` of its `hp` a second.
+  // The hero within `warm` of it mends `heal` a second. Kept burning `hold` s, it flares into a signal fire: every foe
+  // within `burst` is burnt for `dmg` (+ `perMin` a minute, less to elites and guardians), thrown back `kb` and set
+  // alight `burn` s, and a chest is left by it; trampled out, it smokes and is gone (`fade`). Not in the finale
+  watch: { first: 270, every: 150, dist: [52, 72], r: 8, hp: 100, hold: 20, lure: 120, pull: 0.85, touch: 5, bite: 4, warm: 34, heal: 1.5,
+           burst: 95, dmg: 60, perMin: 6, elite: 0.5, boss: 0.25, kb: 130, burn: 2, fade: 1.5 },
+  herd: { first: 230, every: 150, waves: 3, warn: 1.7, gap: 0.9, n: 7, speed: 140, half: 16, aim: 8, spread: 90, r: 7, edge: 40, hurt: 12, elite: 0.3, boss: 0.06, kb: 120 },
+  tide: { first: 240, every: 150, dur: 16, ramp: 3, grow: 0.5, rise: 3, near: 30, far: 150 },
+  // Снежный перевал: Метель. Every `every` s for `dur` s the wind blows left or right (ramping over `ramp` s): it pushes
+  // the hero at `push` (quicker downwind, slower against it), carries crystals at `gems` and blows floating enemies along
+  blizzard: { first: 270, every: 150, dur: 14, ramp: 1.5, push: 14, gems: 6, floaters: 0.6 },
+  // Снежный перевал: Лавина. Every `every` s (from `first`) the slope above rumbles and `crags` rocks stand out of the snow
+  // `above` over the hero (one within `near` of him, the rest within `spread`); `warn` s later a wall of snow `depth`
+  // deep rolls down the whole screen at `speed`, from just above its top edge to just below its bottom (`edge` beyond
+  // the sides). Below each crag a lane `lee` wide stays clear: the snow parts round the rock. Caught in it, the hero is
+  // hurt once (`hurt`) and carried `carry` s down; walkers are buried (elites and guardians lose `elite` / `boss` of
+  // their health), fliers and spirits pass over; loose crystals ride down with it. A dash goes through unharmed
+  avalanche: { first: 330, every: 165, warn: 2.4, crags: 3, near: 30, spread: 120, above: 30, edge: 60, lee: 26, speed: 95, depth: 28,
+               hurt: 16, carry: 0.3, kb: 100, elite: 0.25, boss: 0.05 },
+  // Испытание «Тень по пятам»: the hero's own shadow walks his path `delay` s behind him (the trial's `heels` mod; the path
+  // is kept a sample every `step` s). It rises `rise` s after the run starts; meeting it hurts (`dmg`). Standing still
+  // brings it to him: `warn` s before it arrives a ring closes in at his feet. A dash goes through it
+  heels: { step: 0.05, rise: 0.6, r: 9, dmg: 10, warn: 1.2 },
+  // Испытание «Тесный круг»: the dusk closes round the spot where the run began (the trial's `closing` mod). The ring's
+  // radius starts at `r[0]`; at each time in `at` the next ring is shown for `warn` s, then the dusk closes to it over
+  // `shrink` s. Outside it the hero burns: `dmg` (+ `perMin` a minute of the run) a blow, paced by his blink after a blow.
+  // Foes, crystals and finds are not touched by it; after the last step the ring stays as it is, the night too
+  closing: { r: [380, 300, 230, 175, 135], at: [160, 340, 520, 700], warn: 10, shrink: 20, grace: 0.75, tick: 0.6, dmg: 6, perMin: 0.8 },
+  // Испытание «Кровавая луна»: the moon rises `first` s into the run and again every `every` s (start to start), for `dur`
+  // s; `warn` s before, a warning. While it is up the foes (not guardians or the Lord) run × `speed`, every blow a foe
+  // deals the hero is × `dmg`, and every crystal that falls is worth × `xp`. Speed alone helped the flee bot (foes came
+  // into reach sooner: 70 forest wins of 96 against 55 with no trial), so the moon bites too and pays less
+  moon: { first: 60, every: 75, dur: 15, warn: 4, speed: 1.4, xp: 1.5, dmg: 2 },
+  // Испытание «Голодный край»: fullness counts seconds of food (`max` at the start). From `from` s it melts a second a
+  // second; each fallen foe feeds `kill` s, less as the horde grows (divided by run time / `fade` once past it: there
+  // are ever more foes to eat), an elite `elite` s, a guardian `boss`. Potions heal but don't feed: at 1.2% a foe they
+  // came so often late in a run that they alone kept the bar full. Under `warn` s the bar under the hero flashes;
+  // empty, he loses `starve` health a second, a bite every `tick` s
+  // Серия: foes beaten less than `gap` s apart are one streak, and a wound ends it. From `show` the HUD counts it with a line that drains to
+  // the gap; at each of `marks` it flares (a gold count rising over the hero, a chime). Nothing in the fight changes
+  streak: { gap: 2, show: 10, marks: [100, 250, 500, 1000, 2500, 5000, 10000] },
+  hunger: { max: 30, from: 15, kill: 1, fade: 33, elite: 8, boss: 20, warn: 10, starve: 4, tick: 0.5 },
+  // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
+  // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
+  // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
+  // Пепельная пустошь: Разлом. Every `every` s (from `first`, between the fire rains) the ground cracks open in a jagged
+  // line across the whole screen, `near` from the hero (side and slant by the run's bog hash, no rng). For `warn` s the
+  // crack runs along its course (`grow` s end to end) and glows; then lava wells up in it for `open` s and it cools in
+  // `cool`. As it opens the hero within `w` of it is burnt (`hurt`); standing in the open seam burns him `tick` (with
+  // the usual pause after a wound). Every `every2` s foes in it take `dmg` + `perMin` a minute and catch fire (elites
+  // and guardians a share `elite` / `boss` of it). A dash goes over it
+  rift: { first: 285, every: 150, warn: 2.2, grow: 1.1, open: 6, cool: 1.5, near: [18, 34], segs: 12, jag: 6, w: 6, hurt: 14, tick: 6,
+          every2: 0.5, dmg: 16, perMin: 3, elite: 0.5, boss: 0.2, burn: 1.6 },
+  meteor: { first: 210, every: 150, dur: 12, rate: 1.4, fall: 1.1, r: 13, hurt: 14, foe: 45, aim: 0.45, lead: 0.9, spread: 85, near: 45,
+            ember: { r: 8, life: 2.5, dmg: 3 } },
+  // Хрустальные копи: Обвал. Every `every` s (from `first`) the roof cracks over the hero: an oval `r` across marks where it
+  // comes down `warn` s later, centred where the hero is heading (`lead` s of running) give or take `off`. The rock hurts
+  // the hero (`hurt`) and every foe (`foe`) caught under it, then lies as a heap (`mound`: r, life) that walkers have to go
+  // round and fliers and spirits pass over; `squash` flattens circles into the ovals of the floor
+  cavein: { first: 120, every: 75, warn: 1.7, r: 40, hurt: 22, foe: 90, lead: 0.5, off: 14, squash: 0.7, near: 70, mound: { r: 15, life: 30 } },
+  // Гремучий газ (maps with `gas`): from `first`, every `every` s, `n` clouds seep up `dist` from the hero (at least `gap`
+  // apart), each an oval of `r` (`squash` deep) that swells over `rise`, drifts at `drift` and thins away over the last
+  // `fade` of its `life`. A blow on a foe standing in a cloud lights it: the flame runs through it for `fuse` s, then it
+  // bursts: foes within `reach`·r take `foe` (times might) and are thrown out at `kb`; the hero, if still in it and not
+  // dashing, `hurt`. A burst lights the clouds it touches, after `chain` s. `near`: closer than this the blast is loud;
+  // a burst felling `banner` or more says so
+  gas: { first: 200, every: 95, n: 3, dist: [48, 92], gap: 46, r: 24, squash: 0.7, rise: 1.5, life: 30, fade: 2.5, drift: 3,
+         fuse: 0.6, chain: 0.18, reach: 1.15, foe: 70, kb: 90, hurt: 14, near: 80, banner: 5 },
+  // Гейзеры (maps with `geyser`): every `every` s (from `first`) `n` vents crack open round the hero (`dist` from his feet,
+  // at least `gap` apart; placed by a hash of the run's seed) over `open` s and live `life` s. They blow in turn, each every
+  // `cycle` s: it bubbles `tell` s, then a column of steam stands `blow` s. A foe on the vent (within `r`) is scalded (`foe`
+  // times might; elites `elite` and guardians `boss` of their health) and flung out at `kb`, up in the air for `toss` s. The
+  // hero on it is thrown `fly` over the crowd in `air` s (the way he walks, or straight out from the vent), untouchable
+  // meanwhile; landing, he knocks the foes within `land` back (`landKb`, `landDmg`). `near`: closer than this it is loud
+  geyser: { first: 165, every: 150, n: 3, dist: [40, 78], gap: 44, r: 11, squash: 0.7, open: 1.2, life: 26, cycle: 6, tell: 1.2, blow: 0.6,
+            foe: 60, elite: 0.12, boss: 0.03, kb: 150, toss: 0.55, fly: 100, air: 0.6, land: 30, landKb: 130, landDmg: 20, near: 90 },
+  // Поющие пески: Воронка. Every `every` s (from `first`) the sand starts to sing near the hero, and `warn` s later a funnel
+  // opens there (`dist` from the hero's feet, towards where he is heading) for `dur` s, gathering strength over `ramp` s
+  // and losing it over the last `fade` s. Within `r` it drags walkers to its middle: the hero at up to `pull`, foes at up
+  // to `foe` (`edge` of that at the rim, all of it at the middle). In the middle (`core`) it swallows common foes whole,
+  // bites elites (`bite` every `tick` s) and burns the hero (`hurt`). Guardians, fliers and spirits it leaves alone.
+  // Ведьмин круг (maps with `fairy`): every `every` s (from `first`) a ring of `n` pale mushrooms grows `dist` from the
+  // hero (ahead of him if he walks) and stays `life` s. Standing in it (radius `r`, flattened `flat` like the ground)
+  // for `need` s in all, not necessarily at once, lights its mushrooms one by one and wakes it: spores throw every foe
+  // within `burst` back (`kb`) and sting it for `dmg`, the hero mends `heal`, and a chest is left in its middle.
+  // A ring nobody stood in withers away over `wither` s. Not in the Dusk Lord's finale
+  fairy: { first: 300, every: 150, dist: [70, 100], r: 24, flat: 0.62, n: 12, life: 16, need: 4, burst: 80, kb: 140, dmg: 30, heal: 15, wither: 1.2 },
+  // Болотные огни (maps with `wisps`): every `every` s (from `first`) a pale light kindles `dist` from the hero (ahead of
+  // him if he walks), floating `hover` over the ground. Reaching it (within `r` of its foot) catches it: a coin of
+  // `gold` + `goldStep` per light already caught falls, and it flits `fly` s on to the next spot, `dist` further along
+  // its course (of `tries` spots it picks one in the mire if any: the lights lead into the bog). A light nobody
+  // reaches in `wait` s goes out (`fade`). Catching the `n`-th sets the gas along the whole path alight: a flame runs
+  // back from the last light to the first at `speed`, burning every foe within `w` of it once (`dmg` + `perMin` a minute,
+  // less to elites and guardians) and setting it on fire (`burn` s); a chest is left at the last light. Not in the finale
+  wisps: { first: 310, every: 150, n: 6, dist: [55, 80], tries: 6, turn: 1.1, hover: 11, r: 11, fly: 0.4, wait: 7, blink: 2, fade: 0.8,
+           gold: 2, goldStep: 1, flare: { w: 12, speed: 220, dmg: 30, perMin: 6, burn: 2, elite: 0.5, boss: 0.25, glow: 1.4 } },
+  funnel: { first: 150, every: 100, warn: 1.6, dur: 8, ramp: 0.6, fade: 0.8, r: 52, core: 10, pull: 28, foe: 60, edge: 0.3,
+            dist: [26, 38], bite: 40, tick: 0.3, hurt: 6 },
+  // Жернов (maps with `mill`): every `every` s (from `first`) an old millstone breaks off its axle and comes to rest on
+  // its edge `dist` from the hero (ahead of him if he walks). It is solid: walkers go round it, the hero stands against it,
+  // and when he walks into it he pushes it off at `kick` (× `dash` when he dashes into it) the way from him to it. It rolls
+  // on, slowing (`drag` a second) until under `min` it stops. While faster than `crush`, every walker it runs into is
+  // crushed (an elite loses `elite` of its health and slows it to `eslow`, a guardian loses `boss` and stops it dead), each
+  // plain one it crushes slowing it by `slow`; bats and spirits fly over it. After `life` s it cracks apart (cracks show
+  // for the last `crack` s); left `far` behind, it is lost. Placed by a hash of the run's seed, not s.rng. Not in the finale
+  mill: { first: 330, every: 180, dist: [42, 60], r: 9, kick: 135, dash: 1.5, drag: 1.4, min: 10, crush: 40, slow: 0.95,
+          elite: 0.3, eslow: 0.4, boss: 0.06, kb: 170, life: 30, crack: 6, far: 300 },
+  // Песчаная ладья (maps with `sail`): every `every` s (from `first`) the wind beaches a sand yacht `dist` from the hero; it
+  // waits `wait` s. A hero whose feet come within `board` of it steps aboard, and for `ride` s it carries him at `speed`
+  // (filling its sail over `hoist` s): it keeps its course and turns toward the stick at `turn` rad/s; it cannot stop and
+  // the dash waits. Its bow rams every foe within `reach` of a point `front` ahead: dmg + perMin a minute (an elite × elite,
+  // a guardian × boss and not thrown), thrown aside by `kb`, struck again no sooner than `again` s. Then the sail tears
+  // and it falls to planks. Placed by a hash of the run's seed, not s.rng: a run that never boards one plays as before
+  sail: { first: 210, every: 150, dist: [55, 75], wait: 25, board: 9, ride: 12, hoist: 0.5, speed: 112, turn: 2.6,
+          front: 8, reach: 13, dmg: 30, perMin: 6, elite: 0.6, boss: 0.3, kb: 150, again: 0.6, spray: 0.06, fade: 1.2 },
+  // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
+  // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
+  // Падающая звезда: every `every` s (from `first`) a star falls `beyond` past the edge of the view, ahead of the
+  // walking hero; it streaks down for `fall` s and strikes the ground, hurting every foe within `r` for `dmg` plus `pct`
+  // of its health (guardians and the Lord take only `dmg`), and leaves a star shard that burns `life` s. Picking the
+  // shard up fills the experience bar (a level-up) and heals `heal`. Not in the finale
+  starfall: { first: 150, every: 210, beyond: 40, fall: 1.1, r: 28, dmg: 30, pct: 0.5, life: 30, heal: 15 },
+  // Пленный стрелок: from `first` s, and `every` s after he goes, an archer tied to a stake waits just past the edge of the
+  // screen ahead for `life` s. Standing by him (within `r` of his feet) for `need` s cuts his ropes (the cut grows back
+  // at `heal` speed while the hero is away); then for `serve` s he walks at the hero's back (`behind` from him, at least
+  // `speed`, faster when left behind) and looses an arrow every `rate` s at the nearest foe within `range`: `dmg` and
+  // `perMin` more for each minute of the run, through `pierce` foes, flying at `arrow`. Foes don't touch him. At the end
+  // he bows and goes, leaving a purse of `gold` (+`goldMin` a minute). One who waits tied into the finale slips away
+  captive: { first: 320, every: 220, life: 40, r: 14, need: 2, heal: 0.5, serve: 45, behind: 16, speed: 60, range: 100, rate: 0.7,
+    dmg: 14, perMin: 1.5, pierce: 2, arrow: 230, gold: 15, goldMin: 1 },
+  trader: { first: 240, every: 200, life: 45, r: 12, hold: 0.6,
+    wares: {
+      potion: { name: 'Целебный отвар', icon: 'potion', text: 'Лечит половину здоровья', base: 20, perMin: 2 },
+      tome:   { name: 'Свиток знаний',  icon: 'iBook',   text: 'Сразу новый уровень', base: 40, perMin: 6 },
+      dice:   { name: 'Кость удачи',    icon: 'iDice',   text: '+1 переброс и +1 изгнание карточек', base: 30, perMin: 0 },
+      dust:   { name: 'Звёздная пыль',  icon: 'iMagnet', text: 'Все кристаллы и монеты летят к тебе', base: 15, perMin: 1 },
+      whet:   { name: 'Точильный камень', icon: 'iWhet', text: 'Урон +6% до конца забега', base: 30, perMin: 5, per: 0.06 },   // stacks visit after visit
+      casket: { name: 'Запертый ларец', icon: 'iCasket', text: 'Сундук у твоих ног: улучшение или эволюция', base: 40, perMin: 7 },
+    },
+    offer: 4 },   // wares a visit: the potion always, and `offer` − 1 of the rest, a different set each visit
+  // Знамения (OMENS): at these times the sky gives a sign, and of `offer` omens the hero keeps one to the end of the run
+  omen: { at: [300, 600], offer: 3, early: 90,          // Звездочёт: one more at `early`, and one more omen to pick from
+          reap: { every: 20, dmg: 30, r: 28 },          // Жатва: every 20th foe down bursts and hurts all round it
+          dew: { heal: 0.25 },                         // Роса: health back for each crystal picked up
+          storm: { every: 5, dmg: 60, r: 14 },          // Гроза: a bolt at the toughest foe on the screen
+          wrath: { per: 100, step: 0.01, cap: 0.3 },    // Ярость: +1% damage for every 100 foes down this run
+          gleam: { dmg: 40, r: 60, heal: 5, arcs: 6 },   // Зарница: each new level strikes every foe in `r`, `arcs` bolts to the nearest, heals `heal`
+          lull: { still: 0.4, rate: 1.3 },              // Затишье: standing still `still` s, the weapons' clocks run × `rate`
+          beast: { below: 0.5, might: 0.3, speed: 0.1, cue: 4 },   // Загнанный зверь: under half health, damage and speed up; the growl at most once in `cue` s
+          hunt: { every: 0.7, step: 0.06, cap: 6, fly: 0.7 },
+          poise: { every: 5, step: 0.04, cap: 10 },
+          thick: { r: 70, step: 0.03, cap: 12, every: 0.25, cue: 8 },
+          rime: { first: 2, every: 8, r: 75, slow: 3, boss: 1 },
+          // Разбег: each `every` s the hero keeps running is +`step` damage, up to `cap` steps (rooted or hooked he neither gains
+          // nor loses); standing still past `grace` s loses them all. A dash and a skid on ice count as running. `cue`: the gust
+          // and the sound of the loss only when at least that many steps go. `hold`: after a card, the pause or any panel the stand
+          // counts only after that many s, so the thumb has time to find the stick again
+          rush: { every: 1, step: 0.02, cap: 15, grace: 0.4, cue: 4, hold: 1.5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
+  altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
+  // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
+  // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
+  daily: { bonus: 1.5, unlock: 60 },
 };
 
 // Weapons. `levels[i]` is applied when the weapon reaches level i + 2.
@@ -42,26 +354,26 @@ const WEAPONS = {
   },
   orbit: {
     name: 'Рунные клинки', icon: 'iOrbit', max: 6,
-    desc: 'Клинки кружат вокруг героя и режут всех рядом.',
-    base: { dmg: 9, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
+    desc: 'Клинки кружат вокруг героя и режут всех рядом, а раз в пару секунд разлетаются широким кругом и возвращаются.',
+    base: { dmg: 14, count: 2, radius: 24, spin: 3.2, hitCd: 0.45 },
     levels: [
       { text: '+1 клинок', mod: { count: 1 } },
-      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: '+6 урона', mod: { dmg: 6 } },
       { text: 'Радиус больше на 25%', mod: { radius: 6 } },
       { text: '+1 клинок', mod: { count: 1 } },
-      { text: '+1 клинок и +6 урона', mod: { count: 1, dmg: 6 } },
+      { text: '+1 клинок и +8 урона', mod: { count: 1, dmg: 8 } },
     ],
   },
   aura: {
     name: 'Святое пламя', icon: 'iAura', max: 6,
-    desc: 'Огненный круг жжёт врагов вокруг.',
-    base: { dmg: 4, radius: 22, tick: 0.5 },
+    desc: 'Огненный круг жжёт врагов вокруг и поджигает их. Сгоревший враг перекидывает огонь на соседей.',
+    base: { dmg: 9, radius: 28, tick: 0.5, burn: 2, flares: 0 },   // `flares`: tongues of flame that lash out past the circle
     levels: [
       { text: 'Круг шире', mod: { radius: 5 } },
-      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: '+4 урона', mod: { dmg: 4 } },
       { text: 'Жжёт чаще', mod: { tick: -0.1 } },
       { text: 'Круг шире', mod: { radius: 6 } },
-      { text: '+4 урона и шире', mod: { dmg: 4, radius: 5 } },
+      { text: '+5 урона, круг шире, и раз в секунду пламя хлещет языком за круг', mod: { dmg: 5, radius: 5, flares: 1 } },
     ],
   },
   lightning: {
@@ -113,6 +425,273 @@ const WEAPONS = {
       { text: '+4 урона', mod: { dmg: 4 } },
     ],
   },
+  sickle: {
+    name: 'Лунный серп', icon: 'iSickle', max: 6,
+    desc: 'Летит к врагу, разворачивается и возвращается: режет всех и туда, и обратно.',
+    base: { dmg: 14, cd: 1.6, count: 1, range: 70, speed: 150, size: 1 },
+    levels: [
+      { text: '+1 серп', mod: { count: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: 'Летит дальше', mod: { range: 20 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.3 } },
+      { text: '+1 серп и +10 урона', mod: { count: 1, dmg: 10 } },
+    ],
+  },
+  // a war hammer: when a foe comes within reach, the hero raises it and brings it down on the ground in front of
+  // them, hurting and knocking back everyone in a circle. Few hits but heavy ones, so rusty plate barely blunts it
+  hammer: {
+    name: 'Боевой молот', icon: 'iHammer', kind: 'hammer', max: 6,
+    desc: 'Тяжёлый удар оземь перед героем бьёт и отбрасывает всех в круге, а волна от удара задевает и тех, кто дальше. Броня его почти не держит.',
+    base: { dmg: 44, cd: 1.6, radius: 20, reach: 16, count: 1, knock: 110 },
+    levels: [
+      { text: '+12 урона', mod: { dmg: 12 } },
+      { text: 'Круг удара шире', mod: { radius: 5 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.4 } },
+      { text: 'Бьёт ещё и за спину', mod: { count: 1 } },
+      { text: '+20 урона, круг шире', mod: { dmg: 20, radius: 4 } },
+    ],
+  },
+  // a spirit wolf runs down enemies within `range` of the hero and bites, one bite per `cd` seconds;
+  // with no prey about it trots at the hero's side
+  spirit: {
+    name: 'Дух-волк', icon: 'iSpirit', kind: 'familiar', max: 6,
+    desc: 'Призрачный волк сам бегает за врагами рядом с тобой и кусает их.',
+    base: { dmg: 20, cd: 0.7, count: 1, range: 80, speed: 110 },
+    levels: [
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: '+1 волк', mod: { count: 1 } },
+      { text: 'Кусает чаще', mod: { cd: -0.15 } },
+      { text: '+12 урона, бегает дальше', mod: { dmg: 12, range: 20 } },
+      { text: '+1 волк', mod: { count: 1 } },
+    ],
+  },
+  // a rune traced on the ground under the hero: it arms after `arm` s and bursts when a foe steps on it, hurting
+  // everyone within `radius`. Foes chase the hero, so a hero on the move leaves a trail of them behind. `count`
+  // runes lie on the ground at once (a new one wipes out the oldest), never two on the same spot
+  rune: {
+    name: 'Руна-ловушка', icon: 'iRune', kind: 'rune', max: 6,
+    desc: 'Под ногами героя остаётся руна и манит к себе врагов поблизости. Наступит враг, и она взорвётся, раня всех вокруг.',
+    base: { dmg: 36, cd: 0.8, count: 5, radius: 22, life: 10, arm: 0.4, charges: 1 },
+    levels: [
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: '+1 руна на земле', mod: { count: 1 } },
+      { text: 'Взрыв шире', mod: { radius: 4 } },
+      { text: 'Чертит быстрее', mod: { cd: -0.25 } },
+      { text: '+14 урона, взрыв шире', mod: { dmg: 14, radius: 2 } },
+    ],
+  },
+  // a crystal hovering at the hero's head: every `cd` s it finds the arc `sweep` wide with the most foes within `len`
+  // and draws a beam of light `width` wide across it over `dur` s. Everyone the beam passes over is hurt once a sweep.
+  // `count` beams take the next best arcs
+  prism: {
+    name: 'Кристальная призма', icon: 'iPrism', kind: 'prism', max: 6,
+    desc: 'Кристалл над головой героя бьёт лучом света туда, где врагов больше всего, и проводит им по толпе. Луч прошивает всех на пути.',
+    base: { dmg: 20, cd: 1.9, count: 1, len: 110, width: 6, sweep: 0.5, dur: 0.3 },
+    levels: [
+      { text: '+7 урона', mod: { dmg: 7 } },
+      { text: 'Луч длиннее и шире', mod: { len: 20, width: 2 } },
+      { text: 'Перезарядка быстрее', mod: { cd: -0.3 } },
+      { text: '+1 луч', mod: { count: 1 } },
+      { text: '+11 урона, луч шире', mod: { dmg: 11, width: 2, sweep: 0.15 } },
+    ],
+  },
+  // a stone idol set down beside the hero: it stands `life` s and every `rate` s throws a stone dart at the foe nearest
+  // to it within `range`. It stays where it was put, so it guards a spot: the hero who circles back past his idols
+  // gets the most out of them. `count` idols go down each time, every `cd` s
+  idol: {
+    name: 'Сторожевой идол', icon: 'iIdol', kind: 'idol', max: 6,
+    desc: 'Герой ставит на землю каменного идола. Пока идол стоит, он сам мечет каменные дротики в ближайших врагов.',
+    base: { dmg: 9, cd: 4, count: 1, life: 6, rate: 0.6, range: 90, speed: 200, fan: 1 },
+    levels: [
+      { text: '+1 идол', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Мечет чаще', mod: { rate: -0.15 } },
+      { text: 'Стоит дольше', mod: { life: 3 } },
+      { text: '+1 идол и +6 урона', mod: { count: 1, dmg: 6 } },
+    ],
+  },
+  // Звёздная поступь: while the hero walks, a star is left on the ground every `gap` of his way; it shines `life` s and
+  // stings a foe standing on it (within `r`) for `dmg`, once every `tick` s per foe however many stars he treads.
+  // Standing still lays none: it pays the hero who keeps moving and leads the chase along his own trail.
+  // `rows`: stars laid side by side across the way (Зеркало-двойник adds a row)
+  stride: {
+    name: 'Звёздная поступь', icon: 'iStride', kind: 'trail', max: 6,
+    desc: 'За идущим героем остаётся тропа из звёзд. Враг на ней получает урон. Кто стоит на месте, тропы не оставляет.',
+    base: { dmg: 9, tick: 0.4, life: 3, r: 10, gap: 6, rows: 1 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Звёзды горят дольше', mod: { life: 1.2 } },
+      { text: 'Тропа шире', mod: { r: 2.5 } },
+      { text: 'Жалит чаще', mod: { tick: -0.1 } },
+      { text: '+7 урона, тропа шире', mod: { dmg: 7, r: 1.5 } },
+    ],
+  },
+  // Праща: a stone flies at the nearest foe and, striking it, hops on to the nearest foe within `hop` (× area) it has not
+  // struck yet, `bounces` times. Good against a crowd spread thin, where a straight shot finds one foe at a time
+  sling: {
+    name: 'Праща', icon: 'iSling', kind: 'sling', max: 6,
+    desc: 'Камень летит в ближайшего врага и отскакивает от него к следующему.',
+    base: { dmg: 14, cd: 1.4, count: 1, bounces: 2, hop: 55, speed: 210 },
+    levels: [
+      { text: '+1 отскок', mod: { bounces: 1 } },
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: '+1 камень', mod: { count: 1 } },
+      { text: 'Бросает чаще', mod: { cd: -0.3 } },
+      { text: '+2 отскока и +10 урона', mod: { bounces: 2, dmg: 10 } },
+    ],
+  },
+  // Ветряной оберег: every `cd` s (once a foe or a foe's shot is near) a ring of wind runs out from the hero to `r` in
+  // `dur` s: it blows away every foe's shot it meets (one in flight, not a ground patch), strikes each foe once and pushes
+  // it back by `kb`. No count, so the mirror gives it nothing; the area stat widens the ring
+  gust: {
+    name: 'Ветряной оберег', icon: 'iGust', kind: 'gust', max: 7,
+    desc: 'Кольцо ветра расходится от героя: сдувает вражеские выстрелы, ранит и отталкивает врагов.',
+    base: { dmg: 18, cd: 2.4, r: 40, dur: 0.35, kb: 60 },
+    levels: [
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: 'Кольцо шире на 20%', mod: { r: 8 } },
+      { text: 'Порывы чаще', mod: { cd: -0.4 } },
+      { text: '+10 урона, отталкивает сильнее', mod: { dmg: 10, kb: 30 } },
+      { text: 'Кольцо шире на 20%', mod: { r: 8 } },
+      { text: '+14 урона, порывы чаще', mod: { dmg: 14, cd: -0.4 } },
+    ],
+  },
+  // Сумеречный омут: every `cd` s `count` pools of dusk open on the ground where the foes stand thickest (on a foe within
+  // `range` of the hero and on screen, the one with the most others round it; never two on one spot). For `life` s each
+  // drags the foes within `r` toward its middle, `pull` at the middle and less toward the rim (guardians, the Lord and
+  // the stone heads stand fast), and stings them for `dmg` every `tick` s; then it closes with a burst of `burst` on
+  // everyone in it. It herds a crowd together for the other weapons to mow down
+  well: {
+    name: 'Сумеречный омут', icon: 'iWell', kind: 'well', max: 6,
+    desc: 'Там, где врагов гуще всего, открывается тёмный омут. Он стягивает врагов к середине и жалит, а потом схлопывается со взрывом.',
+    base: { dmg: 5, tick: 0.4, cd: 3.4, count: 1, r: 32, life: 2.6, pull: 70, burst: 30, range: 110 },
+    levels: [
+      { text: '+12 к взрыву', mod: { burst: 12 } },
+      { text: 'Омут шире', mod: { r: 6 } },
+      { text: 'Открывается чаще', mod: { cd: -0.8 } },
+      { text: '+1 омут', mod: { count: 1 } },
+      { text: '+18 к взрыву, жалит сильнее', mod: { burst: 18, dmg: 3 } },
+    ],
+  },
+  // Цепной кистень: a spiked iron ball on a chain the hero whirls round him (FLAIL in core.js has the swing). It strikes
+  // every foe it sweeps through, once a pass; harder the faster it flies over the ground, so running with the swing
+  // makes it hit harder and against it softer. `len` the chain, `spin` the turn (rad/s, quicker with the cooldown
+  // stat), `r` the ball. More balls (`count`, the mirror too) share the circle evenly
+  flail: {
+    name: 'Цепной кистень', icon: 'iFlail', kind: 'flail', max: 6,
+    desc: 'Шипастый шар на цепи кружит вокруг героя и сшибает врагов. Чем быстрее летит шар, тем сильнее бьёт: на бегу хлещет по тем, кто впереди.',
+    base: { dmg: 26, count: 1, len: 32, spin: 4.2, r: 7, kb: 80 },
+    levels: [
+      { text: '+8 урона', mod: { dmg: 8 } },
+      { text: 'Цепь длиннее', mod: { len: 6 } },
+      { text: '+1 шар', mod: { count: 1 } },
+      { text: 'Кружит быстрее, +8 урона', mod: { spin: 0.8, dmg: 8 } },
+      { text: '+1 шар и +10 урона', mod: { count: 1, dmg: 10 } },
+    ],
+  },
+  // Жадная лоза: thorny shoots spring from the hero's hand to the nearest foes within `range` (Знак ловчего's quarry
+  // first; a big foe can take more than one when nobody else is near) and hold on, growing out in `grow` s. Every
+  // `tick` s (quicker with the cooldown stat) each one drinks: `dmg` to its foe and `sip` health back to the hero, at
+  // most `cap` a second from all of them. A held foe wades (slowed; a boss doesn't). A shoot lets go when its foe falls
+  // or pulls farther than `snap`, and grows again after `rest` s. `count` shoots (the mirror too)
+  vine: {
+    name: 'Жадная лоза', icon: 'iVine', kind: 'vine', max: 6,
+    desc: 'Колючие побеги впиваются в ближайших врагов и держат их. Каждый глоток ранит врага и лечит героя.',
+    base: { dmg: 7, tick: 0.5, count: 1, range: 70, snap: 95, sip: 0.2, cap: 1.5, grow: 0.25, rest: 0.6 },
+    levels: [
+      { text: '+1 побег', mod: { count: 1 } },
+      { text: '+3 урона, пьёт больше', mod: { dmg: 3, sip: 0.1 } },
+      { text: 'Тянется дальше', mod: { range: 20, snap: 20 } },
+      { text: '+1 побег', mod: { count: 1 } },
+      { text: '+5 урона, пьёт чаще', mod: { dmg: 5, tick: -0.1 } },
+    ],
+  },
+  // Зеркальный диск: a polished disc flung at the nearest foe (fanned out when there are several). It glances off the
+  // edges of the view and cuts whatever it passes, each foe at most every 0.4 s; every glance speeds it up (DISC in
+  // core.js) and after `life` s it fades. Size × area, life × duration
+  disc: {
+    name: 'Зеркальный диск', icon: 'iDisc', kind: 'disc', max: 6,
+    desc: 'Блестящий диск летит к врагу и отскакивает от краёв экрана, рассекая всех на пути. С каждым отскоком летит быстрее.',
+    base: { dmg: 10, cd: 3.5, count: 1, speed: 150, life: 4, size: 1 },
+    levels: [
+      { text: '+1 диск', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Летает дольше', mod: { life: 1.5 } },
+      { text: '+1 диск', mod: { count: 1 } },
+      { text: '+7 урона, диски крупнее', mod: { dmg: 7, size: 0.3 } },
+    ],
+  },
+  // Пчелиный рой: `count` bees hover round the hero on a loose ring (`ring` out). When its `cd` is up, each darts at a foe
+  // within `range` of the hero (the one nearest to it, two never on one), stings it for `dmg`, leaps on to `hop` more foes
+  // within `hopR` of it and flies back to the ring at `speed`; on the way back it stings nothing. Range × area.
+  // A first version (one sting a flight, 9 a sting, rest 1.1 s) dealt 55 a second while held, 20th of 21 weapons;
+  // two stings a flight at 10 → 20 dealt 90, 14th; 12 → 24 about 100, 15th (forest 96: 54 wins, 61 before)
+  bees: {
+    name: 'Пчелиный рой', icon: 'iBees', kind: 'bees', max: 6,
+    desc: 'Пчёлы кружат вокруг тебя и бросаются на врагов рядом: каждая жалит двоих и возвращается.',
+    base: { dmg: 12, cd: 0.6, count: 3, range: 70, speed: 230, ring: 18, hop: 1, hopR: 34 },
+    levels: [
+      { text: '+1 пчела', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Бросаются чаще', mod: { cd: -0.2 } },
+      { text: '+1 пчела', mod: { count: 1 } },
+      { text: '+7 урона, летают дальше', mod: { dmg: 7, range: 25 } },
+    ],
+  },
+  // Гриб-пылевик (C175), the first poison: every `cd` s the hero squeezes the puffball at the nearest foe within `range`
+  // (× area) and spores burst out in a cone of half-angle `arc` that far. Each foe in it takes `dmg` and a layer of poison,
+  // up to `stacks` layers; every layer eats `tox` a second (ticks every POISON.every s) until `dur` s after the last cloud
+  // that reached it. `count` clouds (Зеркало-двойник adds one), each at the nearest foe outside the clouds already aimed.
+  // A first version (dmg 4, cd 1.8, range 64, arc 0.5, tox 5 a layer, dur 4) dealt 33 a second while held, last of 22, and
+  // the bot won 2 of the 10 forest runs it took it in (forest 96: 47 wins, 60 without it in the deck). Range was the
+  // trouble: the bot keeps the foes off. Forest 48 with it from the start: range 70 and dmg 10, tox 10 dealt 122 a second
+  // (28 wins), range 90 203 (35), range 90 with dmg 14, tox 16 261 (39)
+  spores: {
+    name: 'Гриб-пылевик', icon: 'iSpores', kind: 'spores', max: 6,
+    desc: 'Гриб пыхает облаком спор в сторону ближайшего врага. Каждое облако добавляет яда, и отравленные враги тают на глазах.',
+    base: { dmg: 10, cd: 1.4, count: 1, range: 90, arc: 0.6, stacks: 3, tox: 10, dur: 3.5 },
+    levels: [
+      { text: '+1 слой яда', mod: { stacks: 1 } },
+      { text: 'Яд сильнее', mod: { tox: 4 } },
+      { text: 'Облако шире и дальше', mod: { arc: 0.15, range: 12 } },
+      { text: '+1 облако', mod: { count: 1 } },
+      { text: '+1 слой яда, яд сильнее', mod: { stacks: 1, tox: 4 } },
+    ],
+  },
+  // Фонарь душ (C187), the first weapon fed by kills: a lantern hangs over the hero's back shoulder, and every foe that falls
+  // within `reach` (× area) of the hero, to any blow, gives it a soul, up to `cap`. Every `cd` s, once a foe is within
+  // `range`, it lets out `count` flames and every soul it holds as pale fires that home on the foes (`speed`, `pierce`).
+  // Its own flames feed it too, so in a thick crowd the volleys swell. Зеркало-двойник adds a flame to each volley
+  souls: {
+    name: 'Фонарь душ', icon: 'iSouls', kind: 'souls', max: 6,
+    desc: 'Враг, павший рядом с тобой, отдаёт душу фонарю за плечом. Фонарь выпускает души огоньками, и те сами находят врагов.',
+    base: { dmg: 12, cd: 1.5, count: 1, cap: 4, reach: 100, range: 130, speed: 115, pierce: 1 },
+    levels: [
+      { text: '+2 души в залпе', mod: { cap: 2 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Залп чаще', mod: { cd: -0.3 } },
+      { text: '+1 огонёк', mod: { count: 1 } },
+      { text: '+7 урона, +2 души', mod: { dmg: 7, cap: 2 } },
+    ],
+  },
+  // Серебряная нить (C193), the first weapon of lines: every `cd` s, once a foe is within `range`, the hero throws a silver
+  // peg out `THREAD.ring` from him, to one side or the other of the nearest foe, by turns; he keeps `count` pegs (the oldest
+  // goes), each for `life` s (× Янтарная слеза's dur). Each peg is tied to the next, and the last to the first once three
+  // stand, by a thread no longer than `span` (× area). A foe that touches a thread makes it ring: every foe touching it
+  // takes `dmg`, is slowed for `slow` s and thrown `kb` off it, and that thread rests `twang` s. Зеркало-двойник: a peg more.
+  // First tried at dmg 14, rest 0.6, threads 3 thick: 74 dps, and --give thread:1 won 24 of 48 against 36 plain; now 98 dps, 32
+  thread: {
+    name: 'Серебряная нить', icon: 'iThread', kind: 'thread', max: 6,
+    desc: 'Герой втыкает в землю серебряные колышки, и между ними натягивается нить. Враг заденет нить, и она звенит: ранит и замедляет всех, кто её касается.',
+    base: { dmg: 22, cd: 1.3, count: 3, life: 7, span: 110, range: 140, twang: 0.45, slow: 0.8, kb: 20 },
+    levels: [
+      { text: '+1 колышек', mod: { count: 1 } },
+      { text: '+7 урона', mod: { dmg: 7 } },
+      { text: 'Нить звенит чаще', mod: { twang: -0.1 } },
+      { text: '+1 колышек, нить длиннее', mod: { count: 1, span: 30 } },
+      { text: '+9 урона', mod: { dmg: 9 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -125,13 +704,13 @@ const WEAPONS_EVOLVED = {
   },
   maelstrom: {
     name: 'Ледяной вихрь', icon: 'iMaelstrom', kind: 'orbit', from: 'orbit', needs: 'area', evolved: true, max: 1,
-    desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются.',
-    base: { dmg: 20, count: 6, radius: 34, spin: 3.8, hitCd: 0.35, slow: 1.2 },
+    desc: 'Шесть ледяных клинков на широкой орбите, задетые враги замедляются. Взмах уносит их ещё дальше.',
+    base: { dmg: 34, count: 6, radius: 40, spin: 4.2, hitCd: 0.35, slow: 1.2, reach: 0.6 },
   },
   phoenix: {
     name: 'Пламя феникса', icon: 'iPhoenix', kind: 'aura', from: 'aura', needs: 'heart', evolved: true, max: 1,
-    desc: 'Широкий круг огня жжёт чаще и лечит героя, пока кого-то жжёт.',
-    base: { dmg: 11, radius: 42, tick: 0.3, heal: 0.6 },
+    desc: 'Широкий круг огня жжёт чаще, поджигает надолго, хлещет двумя языками за круг и лечит героя, пока кого-то жжёт.',
+    base: { dmg: 20, radius: 46, tick: 0.3, heal: 0.6, burn: 3, flares: 2 },
   },
   wrath: {
     name: 'Буря гнева', icon: 'iWrath', kind: 'lightning', from: 'lightning', needs: 'might', evolved: true, max: 1,
@@ -156,9 +735,112 @@ Object.assign(WEAPONS_EVOLVED, {
     base: { dmg: 10, cd: 1.6, count: 4, radius: 20, life: 3, leech: 0.35 },
   },
 });
+Object.assign(WEAPONS_EVOLVED, {
+  moonpack: {
+    name: 'Лунная стая', icon: 'iMoonpack', kind: 'familiar', from: 'spirit', needs: 'crit', evolved: true, max: 1,
+    desc: 'Четыре лунных волка, каждый укус рвёт и тех, кто рядом.',
+    base: { dmg: 52, cd: 0.45, count: 4, range: 105, speed: 130, cleave: 11 },
+  },
+  quake: {
+    name: 'Раскол земли', icon: 'iQuake', kind: 'hammer', from: 'hammer', needs: 'might', evolved: true, max: 1,
+    desc: 'Молот бьёт с обеих сторон, и от каждого удара по земле бегут три огненные трещины.',
+    base: { dmg: 64, cd: 1.4, radius: 26, reach: 18, count: 2, knock: 130, cracks: 3 },
+  },
+  eclipse: {
+    name: 'Затмение', icon: 'iEclipse', kind: 'sickle', from: 'sickle', needs: 'magnet', evolved: true, max: 1,
+    desc: 'Три тёмных серпа веером, по пути притягивают к герою кристаллы и монеты.',
+    base: { dmg: 40, cd: 1.1, count: 3, range: 95, speed: 175, size: 1.5, vacuum: 26 },
+  },
+  sigil: {
+    name: 'Рунная печать', icon: 'iSigil', kind: 'rune', from: 'rune', needs: 'haste', evolved: true, max: 1,
+    desc: 'Золотые печати взрываются трижды, а задетые враги еле плетутся.',
+    base: { dmg: 58, cd: 0.5, count: 7, radius: 30, life: 14, arm: 0.3, charges: 3, rearm: 0.5, slow: 1.6 },
+  },
+  // `ring`: the beams start evenly round the hero and together sweep the whole circle
+  rainbow: {
+    name: 'Радужная призма', icon: 'iRainbow', kind: 'prism', from: 'prism', needs: 'twin', evolved: true, max: 1,
+    desc: 'Три радужных луча за один взмах обходят весь круг вокруг героя. Задетые враги ослеплены и бредут медленнее.',
+    base: { dmg: 26, cd: 2.0, count: 3, len: 120, width: 8, sweep: 2.1, dur: 0.6, ring: 1, slow: 0.6 },
+  },
+  // `fan`: each throw is a spread of that many darts; `pierce`: a dart goes through that many foes
+  circle: {
+    name: 'Каменный круг', icon: 'iCircle', kind: 'idol', from: 'idol', needs: 'armor', evolved: true, max: 1,
+    desc: 'Три идола встают кругом около героя и стоят дольше. Каждый мечет веер из трёх дротиков, и те пробивают врагов насквозь.',
+    base: { dmg: 20, cd: 6, count: 3, life: 11, rate: 0.55, range: 110, speed: 230, fan: 3, pierce: 2 },
+  },
+  // `slow`: a foe on the river of stars wades through it for that many seconds
+  milky: {
+    name: 'Млечный путь', icon: 'iMilky', kind: 'trail', from: 'stride', needs: 'amber', evolved: true, max: 1,
+    desc: 'Тропа становится рекой звёзд: шире, горит дольше и жалит сильнее, а враги в ней вязнут.',
+    base: { dmg: 22, tick: 0.35, life: 5, r: 16, gap: 6, slow: 0.5, rows: 1 },
+  },
+  // `ramp`: each hop strikes that much harder than the one before
+  lucky: {
+    name: 'Счастливый камень', icon: 'iLucky', kind: 'sling', from: 'sling', needs: 'clover', evolved: true, max: 1,
+    desc: 'Два зелёных камня скачут от врага к врагу по восемь раз, и каждый отскок бьёт сильнее прежнего.',
+    base: { dmg: 30, cd: 0.9, count: 2, bounces: 8, hop: 70, speed: 250, ramp: 0.15 },
+  },
+  // `reflect`: each shot the storm blows away flies back as a dart of this damage at the nearest foe
+  stormeye: {
+    name: 'Око бури', icon: 'iStormEye', kind: 'gust', from: 'gust', needs: 'feather', evolved: true, max: 1,
+    desc: 'Вихрь рвётся от героя куда дальше и чаще, а каждый сдутый выстрел летит обратно во врагов.',
+    base: { dmg: 60, cd: 1.3, r: 66, dur: 0.4, kb: 110, reflect: 40 },
+  },
+  // `wrath`: every wound the hero takes sets the balls raging for FLAIL.wrath.t s: they whirl faster, on a longer chain,
+  // and strike harder
+  chainwrath: {
+    name: 'Цепь возмездия', icon: 'iChainWrath', kind: 'flail', from: 'flail', needs: 'revenge', evolved: true, max: 1,
+    desc: 'Три тяжёлых шара на длинной цепи. Каждая рана приводит их в ярость: три секунды они кружат быстрее, дальше и бьют сильнее.',
+    base: { dmg: 70, count: 3, len: 46, spin: 5, r: 8, kb: 130, wrath: 1 },
+  },
+  // `gems`: as it closes, the crystals lying in it fly to the hero
+  abyss: {
+    name: 'Бездна', icon: 'iAbyss', kind: 'well', from: 'well', needs: 'magnet', evolved: true, max: 1,
+    desc: 'Два широких омута тянут сильнее, жалят чаще и взрываются втрое мощнее. Кристаллы из схлопнутого омута сами летят к герою.',
+    base: { dmg: 9, tick: 0.4, cd: 2.8, count: 2, r: 46, life: 3, pull: 70, burst: 90, range: 130, gems: 1 },
+  },
+  // `ramp`: the longer a shoot holds, the harder it drinks: each sip deals `ramp` more of `dmg`, up to ×`rampMax` (red
+  // flowers open along it); `jump`: when its foe falls, the shoot leaps straight on to the nearest one (no rest)
+  gorge: {
+    name: 'Ненасытный вьюн', icon: 'iGorge', kind: 'vine', from: 'vine', needs: 'mark', evolved: true, max: 1,
+    desc: 'Пять побегов. Чем дольше держат врага, тем сильнее пьют, а с павшего сразу перекидываются на соседа.',
+    base: { dmg: 16, tick: 0.35, count: 5, range: 105, snap: 135, sip: 0.4, cap: 3, grow: 0.15, rest: 0.4, ramp: 0.12, rampMax: 2.5, jump: 1 },
+  },
+  // `mirror`: a foe's shot the disc flies through is turned back as a pearl at the nearest foe, with the disc's own damage
+  pearlmirror: {
+    name: 'Перламутровое зерцало', icon: 'iPearlDisc', kind: 'disc', from: 'disc', needs: 'shell', evolved: true, max: 1,
+    desc: 'Четыре перламутровых диска летают дольше, а выстрелы врагов, сквозь которые пролетают, отбивают назад жемчужинами.',
+    base: { dmg: 30, cd: 3, count: 4, speed: 165, life: 6.5, size: 1.4, mirror: 1 },
+  },
+  // `alarm`: when the hero is wounded, every bee on the ring darts out at once
+  hiverage: {
+    name: 'Гнев улья', icon: 'iHive', kind: 'bees', from: 'bees', needs: 'bell', evolved: true, max: 1,
+    desc: 'Семь злых пчёл, каждая жалит троих за вылет. А стоит тебя ранить, весь рой разом бросается в бой.',
+    base: { dmg: 22, cd: 0.4, count: 7, range: 95, speed: 250, ring: 22, hop: 2, hopR: 40, alarm: 1 },
+  },
+  // an `arc` past half a turn puffs all round the hero; `frail`: a poisoned foe takes that much more from every blow, a layer
+  mycel: {
+    name: 'Грибница', icon: 'iMycel', kind: 'spores', from: 'spores', needs: 'regen', evolved: true, max: 1,
+    desc: 'Споры клубятся кольцом вокруг тебя. Яд копится до восьми слоёв, и отравленный враг получает больше урона от всего.',
+    base: { dmg: 18, cd: 1.2, count: 1, range: 95, arc: 3.2, stacks: 8, tox: 16, dur: 3.5, frail: 0.02 },
+  },
+  // `burn`: each flame sets the foe it strikes alight that long (BURN.k of its damage, and fire leaps on from one that dies)
+  soulfire: {
+    name: 'Негасимый фонарь', icon: 'iSoulfire', kind: 'souls', from: 'souls', needs: 'flint', evolved: true, max: 1,
+    desc: 'Фонарь горит синим огнём и держит десять душ. Огоньки прошивают двоих и поджигают их, а сгоревший враг отдаёт фонарю душу.',
+    base: { dmg: 24, cd: 1.1, count: 3, cap: 10, reach: 120, range: 140, speed: 130, pierce: 2, burn: 2.5 },
+  },
+  // `web`: every peg is tied to every other one (not only to the next), so six pegs hold fifteen threads
+  web: {
+    name: 'Поющая сеть', icon: 'iWeb', kind: 'thread', from: 'thread', needs: 'paw', evolved: true, max: 1,
+    desc: 'Каждый колышек связан нитью с каждым другим. Сеть звенит чаще и громче: задетых врагов отбрасывает прочь.',
+    base: { dmg: 38, cd: 0.9, count: 6, life: 6, span: 150, range: 150, twang: 0.35, slow: 1.0, kb: 80, web: 1 },
+  },
+});
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
 
 // Passives: each level adds `per` to hero stat `stat`.
+// `with`: a companion item, offered only while that weapon (or its evolution) is held
 const PASSIVES = {
   might:  { name: 'Кулак великана',    icon: 'iMight',  max: 5, stat: 'might',  per: 0.10, text: '+10% урона' },
   haste:  { name: 'Сапоги странника',  icon: 'iHaste',  max: 5, stat: 'speed',  per: 0.10, text: '+10% скорости бега' },
@@ -167,10 +849,43 @@ const PASSIVES = {
   magnet: { name: 'Звёздный амулет',   icon: 'iMagnet', max: 5, stat: 'magnet', per: 0.40, text: 'Кристаллы опыта летят к тебе издалека' },
   regen:  { name: 'Росток жизни',      icon: 'iRegen',  max: 5, stat: 'regen',  per: 0.30, text: '+0.3 здоровья в секунду' },
   armor:  { name: 'Зачарованный щит',  icon: 'iArmor',  max: 5, stat: 'armor',  per: 1,    text: 'Каждый удар по тебе слабее на 1' },
+  // Медный колокольчик: after a wound the hero can't be hurt for `per` s longer a level (CONFIG.hero.iframes 0.4 → 1.0):
+  // in a crowd that spaces the bites out, and a second shot close behind the first goes by. With three from the start
+  // (48 forest runs): +0.15 s 39 wins, +0.2 s 41, three Зачарованный щит 43
+  bell:   { name: 'Медный колокольчик', icon: 'iBell',  max: 3, stat: 'grace',  per: 0.2,  text: 'После раны ты неуязвим дольше: +0,2 секунды' },
   area:   { name: 'Кристалл простора', icon: 'iArea',   max: 5, stat: 'area',   per: 0.10, text: '+10% к размеру атак' },
+  // every weapon that throws, swings or summons several of something gets one more: an arrow, a blade, a wolf, a rune
+  // (the stat `amount` is added to the weapon's `count`; Святое пламя has no count and gains nothing)
+  twin:   { name: 'Зеркало-двойник',   icon: 'iMirror', max: 2, stat: 'amount', per: 1,    text: '+1 снаряд к каждому оружию: лишняя стрела, клинок, волк, руна, луч или ряд звёзд' },
+  crit:   { name: 'Совиный глаз',      icon: 'iOwl',    max: 5, stat: 'crit',   per: 0.08, text: '+8% к шансу двойного удара', with: 'spirit' },
+  // the dash (CONFIG.dash.feather): back 15% sooner per level, and it cuts through the foes on its way. `dashes`: offered
+  // only once the hero has dashed that many times this run, so one who never dashes is not offered a card he cannot use.
+  // `free`: takes none of the four item slots (in one it cost a dashing bot 22 wins of 96: a slot is worth more than it)
+  // Четырёхлистник: a level-up or a chest without an evolution deals a fourth card with this chance (sure at the third level).
+  // `tweaks`: offered only once the cards were rerolled or banished this run, so it goes to one who weighs his cards
+  // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
+  // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
+  // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread'],
+            text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше' },
+  clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
+  // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
+  revenge: { name: 'Медальон возмездия', icon: 'iRevenge', max: 5, stat: 'revenge', per: 1, text: 'Каждая рана бьёт в ответ: волна вокруг тебя ранит и отбрасывает врагов' },
+  // Знак ловчего: the toughest foe in sight wears the hunter's mark (CONFIG.hero.mark, markSystem in core.js)
+  mark:    { name: 'Знак ловчего', icon: 'iMark', max: 5, stat: 'mark', per: 1, text: 'Метит самого крепкого врага на экране: по нему урон +30%. Сражённый, он лечит тебя и даёт вдвое больше опыта' },
+  // Перламутровая раковина: a foe's shot (arrows, hexes, quills, fire; not a thrown clump, a ring or a snowball) that would
+  // wound the hero glances off it now and then and flies back at the foes (CONFIG.hero.shell, hazardSystem → shellTurn)
+  shell:   { name: 'Перламутровая раковина', icon: 'iShell', max: 5, stat: 'shell', per: 1, text: 'Выстрел врага, который ранил бы тебя, иногда отскакивает и летит обратно в стрелка. +10% к шансу за уровень' },
+  paw:     { name: 'Медвежья лапа', icon: 'iPaw', max: 3, stat: 'shove', per: 1, free: true, text: 'Удары отбрасывают врагов на треть сильнее, а отброшенный враг сшибает тех, в кого врежется. Не занимает место под предмет' },
+  // Чаша мудреца: the only item that speeds up levelling (CONFIG.hero.sage, pickupSystem in core.js)
+  chalice: { name: 'Чаша мудреца', icon: 'iChalice', max: 5, stat: 'sage', per: 0.08, text: 'Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень' },
+  // Огниво: any weapon's blow may set the foe alight (CONFIG.hero.flint, flintCatch in core.js)
+  foxtail: { name: 'Лисий хвост', icon: 'iFoxtail', max: 5, stat: 'evade', per: 0.05, text: 'Удар врага иногда проходит мимо, и ты на миг бежишь быстрее: +5% к шансу за уровень' },
+  flint:   { name: 'Огниво', icon: 'iFlint', max: 5, stat: 'ignite', per: 0.04, text: 'Удар поджигает врага с шансом 4% за уровень: он горит 3 секунды, а сгорев, поджигает соседей' },
+  feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { might: 1, speed: 1, cd: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, revives: 0 };
+const BASE_STATS = { evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -184,7 +899,19 @@ const SHRINE = {
   wisdom:  { name: 'Мудрость',          icon: 'iBook',   max: 5, stat: 'growth',  per: 0.08, text: '+8% опыта',             base: 30 },
   greed:   { name: 'Жадность',          icon: 'iCoin',   max: 5, stat: 'greed',   per: 0.10, text: '+10% золота',           base: 20 },
   luck:    { name: 'Удача',             icon: 'iStarfall', max: 3, stat: 'crit',  per: 0.02, text: '+2% шанса крита',       base: 45 },
+  reach:   { name: 'Простор',           icon: 'iArea',   max: 3, stat: 'area',    per: 0.04, text: '+4% к размеру атак',    base: 40 },
+  tempo:   { name: 'Быстрая рука',      icon: 'iTome',   max: 3, stat: 'cd',      per: -0.03, text: 'Оружие перезаряжается на 3% быстрее', base: 50 },
+  resin:   { name: 'Вековой янтарь',    icon: 'iAmber',  max: 3, stat: 'dur',     per: 0.05, text: '+5% к длительности: тернии, руны, идолы, звёзды', base: 30 },
+  dice:    { name: 'Кости судьбы',      icon: 'iDice',   max: 3, stat: 'rerolls', per: 1,    text: '+1 переброс карточек за забег', base: 40 },
+  oblivion: { name: 'Печать забвения',  icon: 'iSeal',   max: 3, stat: 'banishes', per: 1,   text: '+1 изгнание за забег',  base: 50 },
+  horseshoe: { name: 'Подкова',        icon: 'iHorseshoe', max: 3, stat: 'luck', per: 0.1, text: 'Шанс +10%, что на выборе выпадет четвёртая карточка', base: 60 },
   revive:  { name: 'Второе дыхание',    icon: 'iAnkh',   max: 1, stat: 'revives', per: 1,    text: 'Один раз за забег встаёшь с половиной здоровья', base: 150 },
+  // `dashMore`: dashes held in store beside the first; each one used comes back on its own, as long as the first does
+  boots:   { name: 'Ветер в сапогах',   icon: 'iDash2',  max: 1, stat: 'dashMore', per: 1, text: 'Два рывка подряд: второй копится отдельно', base: 120 },
+  // `forge`: levels the hero's own weapon starts the run with above the first (never past its last level)
+  forge:   { name: 'Кузня',             icon: 'iForge',  max: 2, stat: 'forge',    per: 1, text: 'Оружие героя начинает забег на уровень выше', base: 100 },
+  // `kit`: item choices at the start of a run, before the first crystal (CONFIG.kit)
+  kit:     { name: 'Походный мешок',    icon: 'iPack',   max: 2, stat: 'kit',      per: 1, text: 'В начале забега выбери предмет в дорогу из трёх', base: 120 },
 };
 const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));
 
@@ -200,48 +927,488 @@ const ENEMIES = {
               ranged: { keep: 62, every: 3.2, windup: 0.55, speed: 58, dmg: 7, r: 3, life: 4 } },
   boar:     { name: 'Клыкастый вепрь',  sprite: 'boar',     hp: 42,  speed: 30, dmg: 12, r: 6,  xp: 5, from: 360, weight: 3,
               charge: { range: 70, windup: 0.7, dash: 0.55, speed: 165, rest: 0.5, cd: 2.6 } },
+  // Корнехват (forest): walks up slowly; near and on screen it stops and drives its roots into the ground for `windup` s,
+  // and a ring of root tips breaks the soil where the hero stands (`r`). After `warn` s the roots shoot up: a hero
+  // still in the ring takes `hit` × its bite and is held fast for `hold` s. A dash tears free (and slips the ring).
+  // `gap`: seconds between any two root rings, so two of them cannot keep the hero tied down
+  // Лесной клещ (forest): a clutch of `nest` lies in wait in the grass `ahead` of where the hero walks (within `cone`
+  // radians of his way), out of reach of every blow, for `hide` s. A tuft twitching now and then gives them away. Once
+  // he comes within `wake` they spring out and latch on: no bite, but each one clinging drinks `drain` health a second
+  // (growing with the night like a bite) and slows him by `slow`; no more than `max` find a hold at once. Blows that land
+  // round the hero hit them there. A dash shakes them all off: flung `fling` away and dazed for `stun` s. Within `leap`
+  // of him a loose one leaps again (a push of `jump` × the distance lands it about on him, `air` s up, every `every` s).
+  // No more than `nests` clutches lie in wait at once
+  tick:     { name: 'Лесной клещ',      sprite: 'tick',     hp: 16,  speed: 34, dmg: 0,  r: 4,  xp: 1, from: 210, weight: 1,
+              latch: { nest: 3, nests: 2, ahead: 110, cone: 1.2, hide: 25, wake: 46, drain: 2.5, slow: 0.1, max: 4, fling: 170, stun: 0.8,
+                       leap: 50, jump: 9, air: 0.3, every: 1.8 } },
+  // Колючий ёж (forest): ambles up like any biter. Struck (and not reloading, `every` s), it curls into a ball for `tell` s
+  // with its quills up, then fires `n` quills evenly all round: each flies `speed` for `life` s (its reach) and pricks
+  // for `dmg` (grows with the night like a bite). A hero who keeps off it while it is curled is never touched
+  hedgehog: { name: 'Колючий ёж',       sprite: 'hedgehog', hp: 36,  speed: 22, dmg: 7,  r: 6,  xp: 4, from: 180, weight: 2,
+              quills: { n: 8, every: 2.6, tell: 0.45, speed: 75, life: 0.75, r: 2, dmg: 6 } },
+  rootling: { name: 'Корнехват',        sprite: 'rootling', hp: 34,  speed: 15, dmg: 7,  r: 6,  xp: 5, from: 240, weight: 1.2,
+              snare: { near: 70, windup: 0.4, warn: 0.95, r: 13, hold: 1.2, hit: 0.5, first: 2, every: 6.5, gap: 2.5 } },
   // Snow pass
   frostling:{ name: 'Ледяной комок',    sprite: 'frostling', hp: 9,  speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
-  wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 2, from: 35,  weight: 2.5, pack: 3 },
-  wisp:     { name: 'Ледяной огонёк',   sprite: 'wisp',     hp: 18,  speed: 30, dmg: 7,  r: 5,  xp: 3, from: 150, weight: 4, float: true,
+  wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 1, from: 35,  weight: 2.5, pack: 3 },
+  wisp:     { name: 'Ледяной огонёк',   sprite: 'wisp',     hp: 22,  speed: 30, dmg: 8,  r: 5,  xp: 3, from: 150, weight: 4, float: true,
               frost: { r: 13, life: 4, slow: 0.55 } },   // leaves a slick of ice that slows the hero
-  golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
-  icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true },
+  yeti:     { name: 'Снежный йети',     sprite: 'yeti',     hp: 70,  speed: 19, dmg: 11, r: 7,  xp: 6, from: 330, weight: 0.8,
+              roll: { range: 125, near: 20, first: 1.2, every: 9, gap: 3, windup: 1.05, rest: 0.45, speed: 76, r: [4, 9], grow: 1.6, life: 3.6,
+                      hit: 0.9, crush: 26, lane: 125 } },   // heaves a snowball down the lane he shows; it grows as it rolls and flattens foes in its way too.
+                                                          // `gap`: seconds between any two yetis starting a heave, so one lane shows at a time
+  // Ледяной щитоносец (pass): walks at the hero behind a slab of ice. A shot flying at his face (within `arc` of straight on:
+  // the cosine of the angle between its flight and his way to the hero, below −arc) shatters on the slab and does nothing:
+  // arrows, spears, axes, darts, sling stones. Blows round the hero, from the side or from the sky land as on anyone.
+  // After `hits` shots the slab bursts (drawn `cracked` from `crack` left on, `bare` after), and bare he walks `fast` × as fast
+  shieldman: { name: 'Ледяной щитоносец', sprite: 'shieldman', hp: 44, speed: 18, dmg: 10, r: 6, xp: 5, from: 240, weight: 1.6,
+              shield: { hits: 6, crack: 3, arc: 0.35, fast: 1.5, cracked: 'shieldmanCracked', bare: 'shieldmanBare' } },
+  // Ледяная ворожея (pass): keeps her distance like a shaman, and every `every` s spins a hex of frost on her staff for
+  // `windup` s and lets it fly where the hero stands: slow (`speed`), for `life` s. It bites lightly, and a hero it touches
+  // is numbed for `numb.t` s: every one of his weapons runs on a clock `numb.rate` as fast (blades turn slower, bolts and
+  // axes come seldom). Another hex while numbed starts the time again. A dash goes through it; a rowan ward takes it whole
+  frostwitch: { name: 'Ледяная ворожея', sprite: 'frostwitch', hp: 30, speed: 22, dmg: 6, r: 5, xp: 5, from: 300, weight: 1.3,
+              ranged: { keep: 82, every: 6.5, windup: 0.9, speed: 50, dmg: 4, r: 4, life: 4.5, hand: [6, -12], hex: true },
+              numb: { t: 4, rate: 0.55 } },
+  // Снежные ловчие (pass): come in twos with a rope of ice stretched between them (the second steps out of the snow beside
+  // the first), and each makes for a point `span`/2 to one side of the hero, across the way they come, so the rope sweeps
+  // over him. A hero the rope touches (within `w` of it, not dashing) is caught, if they stand at least `taut` × span apart:
+  // a blow of `mul` × their bite, and his feet tangle (`slow` × speed for `t` s), at most once in `gap` s a pair; then they
+  // run on past him (`pass` s at `run` × speed) and wheel round. Past `max` apart the rope goes slack and holds no one.
+  // One fallen, the rope drops and the other walks on alone (`weight` is half a lone foe's: each comes with its mate).
+  // `near`: the rope this close first, a tip; `pull`: the rope
+  // draws them together when they stray past span
+  trapper:  { name: 'Снежный ловчий',   sprite: 'trapper',  hp: 46,  speed: 23, dmg: 7,  r: 5,  xp: 3, from: 200, weight: 0.6,
+              rope: { span: 58, max: 92, taut: 0.45, w: 3.5, mul: 0.85, slow: 0.5, t: 1.4, gap: 2.4, pass: 1.3, run: 1.15, near: 60, pull: 0.6 } },
+  // Ash wastes
+  cinder:   { name: 'Тлеющий уголёк',   sprite: 'cinder',   hp: 9,   speed: 21, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
+  beetle:   { name: 'Огнежук',          sprite: 'beetle',   hp: 16,  speed: 28, dmg: 7,  r: 5,  xp: 2, from: 60,  weight: 5,
+              burn: { r: 10, life: 3, dmg: 4 } },        // dies into a smouldering patch that burns the hero
+  imp:      { name: 'Бес-поджигатель',  sprite: 'imp',      hp: 20,  speed: 30, dmg: 6,  r: 5,  xp: 4, from: 240, weight: 2.5, float: true,
+              ranged: { keep: 70, every: 3.6, windup: 0.5, speed: 60, dmg: 6, r: 3, life: 4, hand: [6, -2] } },
+  // burrows under the ash where nothing can reach it (`under`: no hits, no bites), creeping toward the hero; close in,
+  // it marks the spot the hero stands on with a ring of cracks (`warn` s) and bursts out there, hurting whoever is
+  // within `r` (× `hit` of its bite); then it stays up `up` s to be beaten, sinks for `dive` s and burrows again
+  worm:     { name: 'Пепельный червь',  sprite: 'worm',     hp: 46,  speed: 34, dmg: 8,  r: 6,  xp: 5, from: 300, weight: 1.6,
+              burrow: { near: 48, warn: 0.95, r: 15, hit: 1.4, up: 2.4, dive: 0.45, under: [1.6, 3], dig: 1.5 } },   // `dig`: speed × under the ash
+  // runs at the hero; within `near` it swings round him in an arc, `orbit` away (one way or the other), at speed ×
+  // `fast` for `lap` s, dropping a small flame every `every` s behind it: each catches after 0.3 s and burns `dmg` while
+  // the hero stands in it, for `life` s. Then it runs in to bite, and after `rest` s may swing round again
+  salamander: { name: 'Огненная саламандра', sprite: 'salamander', hp: 26, speed: 34, dmg: 6, r: 5, xp: 4, from: 200, weight: 2,
+              trail: { near: 70, orbit: 46, fast: 1.6, lap: 2.6, every: 0.12, life: 2.4, r: 5, dmg: 4, rest: 2.4 } },
+  // Пепельная наседка (ash): comes on slowly. From `first` s, every `every` s while the hero is within `near`, she squats
+  // for `squat` s and lays a Жаркое яйцо `back` behind her (on the side away from him); no more than `max` of hers lie about
+  brooder:  { name: 'Пепельная наседка', sprite: 'brooder', hp: 70, speed: 17, dmg: 8, r: 7, xp: 8, from: 270, weight: 1.1,
+              lay: { first: 4, every: 7, near: 150, squat: 0.8, max: 3, back: 8, egg: 'emberEgg' } },
+  // Жаркое яйцо: laid, never spawned. Lies still and harmless for `hatch` s, glowing hotter and cracking over the last
+  // `crack`; then it bursts and `n` cinders worth `xp` each climb out round it, `ring` apart, over `rise` s. Broken first,
+  // nothing hatches. `by`: who lays it (the bestiary's «Где»)
+  emberEgg: { name: 'Жаркое яйцо', sprite: 'emberEgg', hp: 14, speed: 0, dmg: 0, r: 4, xp: 1, from: 0, weight: 0,
+              egg: { hatch: 6, crack: 2, n: 3, into: 'cinder', ring: 8, xp: 1, rise: 0.35, by: 'brooder' } },
+  // Жаробрюх (ash): a bloated ash beast, embers smouldering in its belly. Walks at the hero, at `rush` times its pace once
+  // within `far`; within `near` it stops and swells for `fuse` s, a ring of radius `r` burning round it, then bursts: the
+  // hero within it takes `hurt`, every foe within it `foe` (guardians and the lord `boss` of that) and is flung `kb`.
+  // Felled before that, it bursts all the same `late` s later, but only on the foes: the fuse had not caught. Elites never swell
+  bloater:  { name: 'Жаробрюх', sprite: 'bloater', hp: 100, speed: 22, dmg: 6, r: 6, xp: 4, from: 230, weight: 1.2,
+              blast: { far: 70, rush: 1.7, near: 24, fuse: 1.1, r: 30, hurt: 18, foe: 40, boss: 0.25, kb: 120, late: 0.12 } },
+  // Misty marsh
+  mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
+  gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
+  toad:     { name: 'Жаба-прыгунья',    sprite: 'toad',     hp: 15,  speed: 10, dmg: 6,  r: 5,  xp: 2, from: 55,  weight: 5,
+              charge: { range: 999, windup: 0.32, dash: 0.3, speed: 150, rest: 0.2, cd: 0.8, hop: true } },   // moves in leaps
+  angler:   { name: 'Болотный удильщик', sprite: 'angler',  hp: 30,  speed: 20, dmg: 7,  r: 6,  xp: 5, from: 300, weight: 0.9,
+              hook: { keep: 62, range: 105, near: 26, first: 2, every: 8, gap: 3, windup: 0.9, speed: 160, len: 115, r: 3, back: 240,
+                      pull: 210, to: 16, hit: 0.6, lure: [5, -6] } },   // casts a hook down the line he shows; on the hero it drags him in.
+                                                                      // `lure`: where the line starts, in world units from his centre (facing right)
+  // Кикимора (marsh): keeps at a distance like a caster and now and then (ready, on screen, `near`..`range` from the hero,
+  // no other one just threw: `gap`) gathers a clump of mire over her head for `windup` s, then flings it where the hero
+  // will be `lead` s on if he keeps going. It flies `fly` s (the spot is marked on the ground); a hero within `hit` of
+  // it is struck (`dmg`); it leaves a puddle `r` across for `life` s in which he wades as in the mire
+  kikimora: { name: 'Кикимора',         sprite: 'kikimora', hp: 32,  speed: 20, dmg: 6,  r: 6,  xp: 5, from: 270, weight: 1.1,
+              muck: { keep: 70, range: 125, near: 24, first: 2.5, every: 7, gap: 2.5, windup: 0.75, fly: 0.85, lead: 0.1, reach: 130, hit: 9, dmg: 8, r: 15, life: 8, rest: 0.4 } },
+  // Бобр-запрудник (marsh): walks in like any walker. Ready (`first` s after he comes, then about every `every`), on screen,
+  // `near`..`range` from the hero and no dam begun by anyone in the last `gap` s, he stops and slaps the water with his tail
+  // for `windup` s: pale outlines show where the logs will rise, `ahead` past where the hero will be by then if he keeps on
+  // his way. Then `n` logs, `step` apart, rise across that way: each a heap of radius `log` that walkers and the hero go
+  // round (gnats, bats and spirits fly over it, a dash jumps it). The dam stands `life` s and sinks over the last `sink`;
+  // with `max` dams standing a new one sends the oldest under. A moment to get his breath (`rest`), and he waddles on
+  beaver:   { name: 'Бобр-запрудник',   sprite: 'beaver',   hp: 40,  speed: 24, dmg: 7,  r: 6,  xp: 5, from: 240, weight: 1.1,
+              dam: { near: 24, range: 120, first: 3, every: 9, gap: 3.5, windup: 0.9, ahead: 26, n: 5, step: 9, log: 5, life: 11, sink: 0.8, rest: 0.6, max: 3 } },
+  drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
+              rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
+  // Fallen outpost (ruins)
+  rat:      { name: 'Крыса',            sprite: 'rat',      hp: 7,   speed: 30, dmg: 4,  r: 4,  xp: 1, from: 0,   weight: 10 },
+  archer:   { name: 'Мёртвый стрелок',  sprite: 'archer',   hp: 18,  speed: 24, dmg: 6,  r: 5,  xp: 3, from: 220, weight: 2,
+              ranged: { keep: 74, every: 3.6, windup: 0.6, speed: 85, dmg: 6, r: 2.5, life: 3, hand: [8, -2], arrow: true } },   // arrows fly faster than hexes
+  armored:  { name: 'Ржавый латник',    sprite: 'armored',  hp: 60,  speed: 16, dmg: 12, r: 7,  xp: 6, from: 200, weight: 3, armor: 3 },   // each hit loses `armor` damage (at least 1 gets through)
+  // keeps his distance and every `every` s raises `n` of `type` around him (runes glow for `windup` s first, then they
+  // climb out for `rise` s), never more than `max` at once; the raised give `xp` and crumble to dust when he falls
+  necro:    { name: 'Костяной жрец',    sprite: 'necro',    hp: 34,  speed: 22, dmg: 6,  r: 5,  xp: 6, from: 320, weight: 1.4,
+              raise: { keep: 80, every: 8, first: 2.5, windup: 1.1, n: 3, ring: 22, max: 6, type: 'skeleton', xp: 1, rise: 0.8, hand: [8, -14] } },
+  // Мёртвый дозорный walks his rounds along a leg aimed close past the hero, his lantern lighting a cone `len` long and
+  // `cone` (half-angle) wide ahead of him. While he is on screen and the hero stands in the light, his eye fills; held
+  // there `spot` s, he stops and blows his horn for `horn` s (kill him now and nobody comes), then the garrison (`call`)
+  // climbs out of the rubble round him (`ring`, rising `rise` s, worth `xp` each) and his lantern is shuttered `rest` s.
+  // Out of the light the eye empties `cool` × as fast. He walks `legs` legs, `turn` s at each end, then goes; `max` at once
+  sentry:   { name: 'Мёртвый дозорный', sprite: 'sentry',   hp: 40,  speed: 19, dmg: 7,  r: 5,  xp: 3, from: 250, weight: 1.2, lamp: [8, -4],
+              watch: { len: 80, cone: 0.4, off: 26, past: 70, turn: 0.7, legs: 4, spot: 0.6, cool: 0.6, horn: 1, rest: 9, max: 2,
+                       call: [['skeleton', 5], ['armored', 2]], ring: 22, rise: 0.8, xp: 1 } },
+  // Павший знаменосец: holds back about `keep` from the hero behind the crowd, the garrison's banner up; every foe within
+  // `r` of him (not guardians, not another bannerman) marches `speed` times as fast. So many on the field at once (`max`)
+  bannerman: { name: 'Павший знаменосец', sprite: 'bannerman', hp: 50, speed: 15, dmg: 7, r: 6, xp: 6, from: 300, weight: 1.2,
+               banner: { r: 64, flat: 0.8, speed: 1.35, keep: 72, max: 2 } },
+  // Каторжник (ruins): a dead convict still dragging his iron ball on a `chain`. Within `near` of the hero (and on screen,
+  // `gap` s after any other convict started) he swings it up for `wind` s (a red ring shows its path), then whirls it
+  // round himself for `spin` s on an oval R wide (`sq` of that deep, as rings lie on the ground), `w` rad/s, walking at
+  // `walk` of his pace. The ball (radius `ball`) strikes the hero it passes over for dmg × mul and smashes every other
+  // foe it meets once a whirl (`foe`, thrown out by `kb`). Then he reels for `dizzy` s, standing, struck `frail` times harder.
+  // Not `whirl`: that flag is the Пыльник's (a funnel takes it); sharing the name made sandlings walk like convicts
+  convict:  { name: 'Каторжник',        sprite: 'convict',  hp: 110, speed: 15, dmg: 10, r: 7,  xp: 8, from: 280, weight: 0.9,
+              chainBall: { chain: 13, first: 2.5, every: 7.5, near: 50, gap: 4, wind: 0.9, spin: 2.2, R: 30, sq: 0.7, w: 6.5, walk: 0.3,
+                           ball: 5, mul: 1.3, foe: 35, kb: 110, dizzy: 1.5, frail: 1.5 } },
+  // Crystal mines
+  shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
+  // a stone glutton that goes for the experience lying about rather than the hero: a gem within `range` that the hero
+  // is not already pulling in, it hurries to (`rush` × its speed) and swallows. Each point of experience inside adds `hp`
+  // health (`hpMax` at most in all); past each of `stages` ([swallowed, sprite, size]) it grows. Killed, it gives back `back` × all it swallowed.
+  gemeater: { name: 'Рудоед',           sprite: 'gemeater', hp: 50,  speed: 26, dmg: 8,  r: 6,  xp: 3, from: 270, weight: 2,
+              eat: { range: 85, rush: 1.25, hp: 3, hpMax: 200, back: 1.5, stages: [[0, 'gemeater', 1], [8, 'gemeater2', 1.3], [20, 'gemeater3', 1.65]] } },
+  miner:    { name: 'Мёртвый рудокоп',  sprite: 'miner',    hp: 46,  speed: 18, dmg: 10, r: 6,  xp: 5, from: 190, weight: 3, armor: 1, lamp: [5, -11] },   // the helmet turns the lightest blows; its lamp (offset from the sprite centre) still burns
+  // Жильный многоног (Хрустальные копи): `n` plated parts in a chain, `gap` apart; the head hunts weaving `weave` rad at `weaveF`,
+  // each part follows the one ahead (up to `catchup` × its speed). The head has `headHp` × health and bites full; a part bites
+  // `bodyDmg` ×. A part whose front falls grows a head and hunts on its own: cut in the middle, it is two. `max` chains at once
+  crawler:  { name: 'Жильный многоног', sprite: 'crawler', hp: 12,  speed: 27, dmg: 9,  r: 5,  xp: 1, from: 230, weight: 1.1,
+              chain: { part: 'crawlerSeg', n: 8, gap: 5.5, max: 2, weave: 0.7, weaveF: 2.4, catchup: 1.9, pull: 20, headHp: 2, bodyDmg: 0.6 } },
+  // Кварцевый звонарь: keeps about `keep` off like a caster. Ready, on screen and no other one rang in the last `gap` s, he
+  // raises his quartz fork for `tell` s (pale lanes already run out from him where the ring will open), then strikes it:
+  // a ring of sound `band` thick runs out from his feet at `speed` to `reach`. It has `gaps` openings `gapW` rad wide;
+  // a hero whose foot the band crosses outside an opening (not dashing) is struck for `hurt`, once a ring. Again after `every` s
+  ringer:   { name: 'Кварцевый звонарь', sprite: 'ringer', hp: 34, speed: 19, dmg: 7, r: 6, xp: 5, from: 260, weight: 1,
+              ring: { keep: 58, range: 105, near: 22, first: 3, every: 9, gap: 3.5, tell: 0.9, speed: 62, reach: 125, band: 5, gaps: 3, gapW: 0.62, hurt: 7, rest: 0.5 } },
+  // Singing sands
+  sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true, whirl: true },   // `whirl`: wobbles like a bat but stays on the sand, so a funnel takes it
+  // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood
+  // (up to `reach` from him): whoever is within `r` of that spot takes `mul` times his bite. Again after `every` s
+  // Пустынный гриф (dunes): circles high over the hero (`orbit` wide), out of reach of every blow: only its shadow crosses
+  // the sand. Every `every` s or so (the first after `first`), while on screen, it hangs still for `aim` s and a lane on
+  // the sand shows its dive: from its shadow through where the hero will be in `lead` s, and `over` beyond. Then it
+  // dives along the lane at `speed`, low enough to bite and to be hit, and climbs back up for `rise` s. After `dives`
+  // dives it flies off for good; no more than `flock` circle at once. `height`: how high it flies, in render pixels
+  vulture:  { name: 'Пустынный гриф',   sprite: 'vulture',  hp: 30,  speed: 42, dmg: 12, r: 6,  xp: 5, from: 240, weight: 1.6,
+              dive: { orbit: 62, height: 26, first: 4, every: 5.5, aim: 0.75, lead: 0.3, speed: 200, over: 34, rise: 0.7, dives: 4, flock: 3 } },
+  // Поющий лик (Поющие пески): a statue head sunk in the sand, put down `ahead` on the hero's way; it does not move or bite.
+  // Once the hero is within `near`, it wakes for `wake` s (its eyes kindle, the arc it will sweep shows on the sand), then sings:
+  // a ray `len` long and `w` rad wide turns `turn` rad/s through `sweep` rad, centred on where the hero stood; in it the hero
+  // takes `dmg` every `tick` s. Then `rest` s of silence. Far behind (`far` × the view) it sinks away; `max` at once
+  face:     { name: 'Поющий лик',       sprite: 'face',     hp: 80,  speed: 0,  dmg: 0,  r: 9,  xp: 6, from: 200, weight: 1.1,
+              song: { ahead: 150, cone: 0.9, near: 80, wake: 1.1, len: 78, w: 0.24, turn: 1.5, sweep: 4.2, tick: 0.25, dmg: 12, rest: 6, max: 2, far: 1.1 } },
+  // Ветродуй (Поющие пески): keeps `keep` from the hero. Ready (`first`, then about every `every` s) with the hero within
+  // `range` and on screen, and `gap` s after any other one blew, he plants his feet and fills his cheeks (`tell` s; a pale
+  // wedge on the sand shows the way he will blow), then blows sand along it for `blow` s: `len` long, `arc` rad to each side.
+  // A hero in it is pushed away from him at up to `push` (half that at the far end; he can still walk out sideways; a dash
+  // goes through) and the grit stings him once a blast, `sting` times his bite. Then `rest` s
+  blower:   { name: 'Ветродуй',         sprite: 'blower',   hp: 30,  speed: 22, dmg: 6,  r: 6,  xp: 5, from: 230, weight: 1.2,
+              blow: { keep: 62, range: 88, first: 3, every: 8, gap: 3, tell: 0.9, blow: 1.1, len: 95, arc: 0.34, push: 80, sting: 0.6, rest: 0.6 } },
+  scorpion: { name: 'Барханный скорпион', sprite: 'scorpion', hp: 44, speed: 21, dmg: 9,  r: 6,  xp: 5, from: 190, weight: 3,
+              sting: { near: 20, reach: 30, lead: 0.8, lunge: 0.15, stop: 6, r: 8, windup: 0.6, rest: 0.45, every: 3, first: 0.8, mul: 1.8 } },
+  // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
+  mimic:    { name: 'Фонарь-обманка',   sprite: 'mimic',    hp: 40,  speed: 44, dmg: 9,  r: 5,  xp: 4,
+              mimic: { wake: 16, rise: 0.45, pounce: 170, coins: 6, coin: [2, 4] } },   // stands among the lanterns; wakes when the hero comes near or a weapon touches it
+  magpie:   { name: 'Сорока-воровка',   sprite: 'magpie',   hp: 60,  speed: 50, dmg: 0,  r: 5,  xp: 3, float: true, thief: true },
+  // guardians: every few seconds near the hero they raise their fists and slam the ground (`slam`):
+  // a telegraphed ring that hurts whoever stays inside; each guardian leaves something of its land behind
+  golem:    { name: 'Каменный страж',   sprite: 'golem',    hp: 900, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffd27a',
+                      // the forest's own: `n` cracks race out (one at the hero) at `speed`; `warn` s behind each crack's front
+                      // the roots burst from it and stand `up` s; whoever they catch is hurt `dmg` and held `hold` s, as by a Корнехват
+                      roots: { n: 3, len: 120, speed: 150, warn: 0.6, up: 0.5, w: 5, dmg: 8, hold: 0.9 } } },
+  icegolem: { name: 'Ледяной страж',    sprite: 'icegolem', hp: 950, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#b9efff', leave: { kind: 'frost', n: 4, r: 13, life: 5, slow: 0.55 } } },
+  ashgolem: { name: 'Пепельный исполин', sprite: 'ashgolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#ffa030', leave: { kind: 'ember', n: 4, r: 10, life: 4, dmg: 4 } } },
+  boggolem: { name: 'Трясинный страж',  sprite: 'boggolem', hp: 1000, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#bede40', raise: { type: 'drowned', n: 2 } } },
+  irongolem:{ name: 'Железный страж',   sprite: 'irongolem', hp: 1050, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8d0e4', raise: { type: 'skeleton', n: 2 } } },
+  crystalgolem: { name: 'Хрустальный страж', sprite: 'crystalgolem', hp: 1100, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#c8a8ff', raise: { type: 'shardling', n: 3 } } },
+  sandgolem: { name: 'Песчаный страж', sprite: 'sandgolem', hp: 1150, speed: 17, dmg: 22, r: 10, xp: 50, boss: true,
+              slam: { r: 34, windup: 1.1, every: 5, first: 3, mul: 0.8, ring: '#f0d27a', raise: { type: 'sandling', n: 3 } } },
   dusklord: { name: 'Владыка сумерек',  sprite: 'dusklord', hp: 750, speed: 19, dmg: 24, r: 11, xp: 0, boss: true, final: true, float: true,
               lord: { every: 4.2, windup: 0.9, n: 12, speed: 46, dmg: 8, r: 3.5, life: 4.5,
-                      summonEvery: 12, summonN: 5, summon: 'wraith', enrage: 0.5 } },
+                      summonEvery: 12, summonN: 5, summon: 'wraith', summonMax: 12,
+                      // the hero farther than `far` for `wait` s: he melts into the dark and steps out `dist` from the hero
+                      step: { far: 150, wait: 2, fade: 0.6, emerge: 0.5, dist: 60 },
+                      // Явление: he does not walk in from past the edge; a pool of shadow opens `dist` ahead of the hero and he
+                      // rises out of it over `time` s, out of reach meanwhile (at 15:00 and each time he comes back in the night)
+                      arrive: { dist: 60, time: 2.4 },
+                      // three stages by health: below phases[0] he starts to rush, below phases[1] he is enraged
+                      phases: [0.7, 0.4], roar: 0.8, pace: [1, 0.8, 0.65],
+                      plans: [['ring'], ['ring', 'rush'], ['ring', 'rush', 'spin']],
+                      rush: { windup: 0.85, speed: 150, len: 130, range: 140, rest: 0.5, burst: 8 },   // burst: a ring of orbs where he stops
+                      spin: { lead: 0.5, dur: 2.4, rate: 0.12, arms: 3, turn: 2.2, speed: 50 } } },
+};
+
+// Bestiary: one line per enemy, shown once the player has beaten one.
+const LORE = {
+  mimic: 'Притворяется фонарём, каких много у края дороги. Подойдёшь или заденешь оружием, и он вскочит на тонких лапах и бросится кусаться. Самонаводящееся оружие спящего не замечает. Внимательный заметит, как фонарь иногда моргает. Зато внутри у него горсть золота и всё, что нашлось бы в настоящем фонаре.',
+  magpie: 'Утаскивает блестящее и улетает. Летит рывками и присаживается передохнуть — тут её и лови. Не кусается, но и клад не отдаст, если упустить.',
+  slime: 'Медленный и липкий. Поодиночке не страшен, но приходит толпой с первых секунд.',
+  bat: 'Летит зигзагом и быстро догоняет. Хрупкая: хватает одного удара.',
+  skeleton: 'Старый страж рубежа, которого подняли сумерки. Крепче слизней и бьёт больнее.',
+  wraith: 'Быстрый дух, скользит сквозь толпу. Налетает стаями, а Владыка зовёт духов на подмогу.',
+  troll: 'Медленный здоровяк с толстой шкурой. Бьёт так, что подпускать его не стоит.',
+  ooze: 'Если его разрубить, разваливается на трёх слизней.',
+  shaman: 'Держится поодаль и бросает колдовские сгустки. Перед броском в руке разгорается огонёк.',
+  boar: 'Замирает, дрожит и бросается рывком по прямой. Красная дорожка показывает, куда.',
+  frostling: 'Ожившая ледышка. Медленная, но на перевале их всегда много.',
+  tick: 'Бурый клещ с собаку величиной. Выводок сидит в траве у тропы, и выдаёт его только дрожащий пучок. Сам не кусает: прыгает, цепляется и пьёт кровь, и чем больше их на тебе, тем тяжелее идти. Рывок стряхивает всех разом.',
+  hedgehog: 'Лесной ёж ростом с барсука, иглы у него как вязальные спицы. Сам по себе неспешен, но стоит его задеть, сворачивается в колючий клубок, иглы встают дыбом, и через миг он выстреливает ими во все стороны. Пока он клубок, держись подальше.',
+  rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
+  wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
+  wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
+  trapper: 'Охотники с перевала, что не вернулись с последней облавы. Ходят всегда вдвоём и держат между собой верёвку изо льда: заходят с двух сторон, и верёвка сама находит того, кто между ними. Кто в неё попал, тот спотыкается, а пока выпутывается, подоспевают остальные.',
+  frostwitch: 'Отшельница с перевала, что разговаривает со стужей. Держится поодаль, а на конце её ледяного посоха медленно закручивается белый вихрь: она отпускает его туда, где стоит герой. Вихрь летит неспешно, ранит слабо, но морозит руки: несколько секунд всё оружие героя бьёт реже, клинки вокруг него кружат медленнее. Рывок проносит сквозь вихрь, рябиновый оберег принимает его целиком.',
+  shieldman: 'Воин, вмёрзший в перевал. Идёт на героя за глыбой прозрачного льда: стрелы, копья, топоры и камни, летящие ему в лицо, разбиваются о неё. После шести таких ударов лёд трескается и рассыпается, и без щита он бежит в полтора раза быстрее. Святое пламя, Вихрь секир, Лунный серп, молнии и всё, что бьёт сбоку, его щит не держит.',
+  yeti: 'Лохматый великан с перевала. Поднимает над головой снежный ком и катит его по прямой: ком растёт на ходу, сбивает героя и давит всех, кто попался на пути, даже своих. Красная дорожка показывает, куда покатится.',
+  golem: 'Каменный страж леса. Приходит раз в три минуты, медленный и очень живучий. Вблизи заносит кулаки и бьёт оземь: из круга надо успеть выйти. От удара по земле бегут три трещины, одна прямо к тебе, и из них рвутся корни: сойди с трещины, а схватили — вырвись рывком. Роняет сундук.',
+  icegolem: 'Страж перевала, обросший льдом. Его удар оземь оставляет вокруг наледь. Приходит раз в три минуты и тоже роняет сундук.',
+  cinder: 'Тлеющий комок угля с огоньком на макушке. Медленный, но в пустоши их всегда много.',
+  beetle: 'Шустрый жук с раскалённым панцирем. Умирая, оставляет тлеющее пятно: в нём жжёт.',
+  imp: 'Порхает поодаль и швыряет огненные шары. Перед броском шар в лапе вспыхивает.',
+  worm: 'Роется в горячем пепле, и под землёй его ничем не достать. Подкравшись, выжигает под героем кольцо трещин и вырывается оттуда. Наверху он недолго: бей, пока снова не ушёл в пепел.',
+  salamander: 'Ящерица с огненным гребнем, в горячем пепле ей тепло. Забегает вокруг героя дугой, и позади неё загорается дорожка огоньков. Наступишь — обожжёт, но огоньки скоро гаснут.',
+  brooder: 'Чешуйчатая тварь пустоши с горячим зобом. Ходит медленно и вразвалку, а время от времени присаживается и оставляет позади жаркое яйцо.',
+  bloater: 'Раздутая тварь пустоши: в брюхе у неё, как в горне, тлеют угли, и шкура на нём потрескалась от жара. Подобравшись, замирает, раздувается и лопается огнём, обжигая всех вокруг, и своих тоже. Срази его раньше, и огонь достанется только тем, кто стоит рядом с ним.',
+  emberEgg: 'Кладка пепельной наседки. Пока цело, просто греется, но с каждой секундой горячее, а под конец трескается. Не разбил вовремя, и из него выкатятся три уголька.',
+  ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
+  mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
+  gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
+  toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
+  beaver: 'Старый бобр с проседью на загривке и обгрызенным хвостом. Топь он считает своей запрудой, а героя щепкой, которую надо остановить. Шлёпнет хвостом по воде, и поперёк пути, куда ты бежишь, из тины встают брёвна. Запруда стоит недолго, но держит всех, кто ходит: и тебя, и тех, кто гонится за тобой. Рывок её перескакивает.',
+  kikimora: 'Болотная хозяйка в космах тины. Держится поодаль, набирает над головой ком грязи и швыряет туда, куда ты идёшь: на земле заранее темнеет метка. Ком бьёт, а растёкшаяся лужа держит, как трясина. Сверни, пока ком летит.',
+  angler: 'Сидит в тине, над пастью качается светящаяся приманка. Закидывает крючок по прямой: зацепит героя, подтянет к самой пасти. Перед броском приманка разгорается, а красная линия показывает, куда полетит крючок. Рывок срывает с крючка.',
+  drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
+  rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
+  shardling: 'Каменная мелочь из Хрустальных копей: на спине у неё растут кристаллы. Быстрая, хрупкая, бегает стаями.',
+  gemeater: 'Каменный обжора из копей. Кристаллы опыта на земле ему милее героя: бежит к ним, глотает и раздувается, а мешок на спине светится всё ярче. Убей его, и он отдаст проглоченное в полтора раза больше.',
+  miner: 'Рудокоп, которого копи так и не отпустили. Лампа на каске до сих пор горит, а каска гасит самые лёгкие удары.',
+  crystalgolem: 'Страж Хрустальных копей, обросший кристаллами. Ударом оземь выбивает из пола трёх осколышей. Приходит каждые три минуты.',
+  sandling: 'Маленький смерч с глазами-угольками. Крутится на острие, петляет и бросается под ноги стаями. Хрупкий.',
+  face: 'Голова забытого колосса, засыпанная по подбородок. Таких по пескам много, но у этой на лбу золотой знак. Подойдёшь, и она открывает глаза и поёт: песня идёт по кругу, как луч маяка, и режет всё на своём пути. Пока лик молчит, его можно разбить.',
+  vulture: 'Лысый гриф с крыльями шире всадника. Кружит высоко над головой, и стрелы его не достают: видна только тень на песке. Зависнув, высматривает, куда ты идёшь, а на песке ложится его путь. Потом падает камнем вдоль него и снова набирает высоту. Пока пикирует, он низко, и его можно сбить.',
+  blower: 'Пустынный дух из красной глины, приземистый и пузатый, в обрывках выцветшего кушака. Близко не подходит: держится поодаль, а потом упирается ногами, набирает полные щёки и дует. Песок летит клином, сбивает с ног и сечёт лицо. Кто попал в порыв, того относит прочь, иной раз прямо в толпу. Уйди вбок, пока он надувается, или проскочи порыв рывком.',
+  scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
+  sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
+  archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
+  crawler: 'Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух.',
+  ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
+  bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
+  convict: 'Умер в подвале заставы, прикованный к чугунному ядру, и так и не снял кандалов. Волочит ядро за собой, а подойдя, раскручивает его на цепи вокруг себя: красный круг на земле показывает, где оно пролетит. Ядру всё равно, кого бить, и мертвецы на его пути разлетаются. Раскрутившись, он шатается и пропускает удары.',
+  sentry: 'Стоял в дозоре, когда застава пала, и до сих пор обходит стены с фонарём. Идёт мимо, светя перед собой. Попадёшь в свет, он заметит, остановится и затрубит в рог, и из-под плит встанет гарнизон. Пока трубит, его можно успеть сразить.',
+  necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
+  armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
+  irongolem: 'Страж заставы, окованный железом. Ударом оземь поднимает из-под плит двух скелетов. Приходит раз в три минуты и роняет сундук.',
+  boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
+  dusklord: 'Хозяин сумерек. В 15:00 поднимается из лужи тени прямо на пути героя и, пока встаёт, неуязвим. Бросает кольца сгустков и зовёт духов. Раненый бросается напролом по прямой, а на последней трети сил впадает в ярость и крутит спираль из сгустков.',
 };
 
 // Maps: which enemies come, what the swarms and the 3-minute boss are, and how the ground looks.
+// `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
+// a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'blizzard', 'avalanche', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'funnel', 'sail'];
 const MAPS = {
-  forest: { name: 'Сумеречный лес', desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж.', cost: 0,
-    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar'], swarm: ['bat', 'wraith'], boss: 'golem',
-    look: { ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
+  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи. Временами через лес проносится сумеречное стадо, а на полянах вырастают ведьмины круги.', cost: 0, herd: true,
+    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true,
+    look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
-              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'] } },
-  pass: { name: 'Снежный перевал', desc: 'Волчьи стаи и ледяные огоньки: после них остаётся наледь, на ней герой скользит медленнее.',
+              ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
+            sunset: '255,140,60', night: '12,6,38' } },
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом от выстрелов в лицо, а ворожеи морозят руки: оружие бьёт реже. Ловчие ходят парой и ловят ледяной верёвкой. Налетает метель, со склона сходит лавина: от неё укрывают скалы.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar'], from: { wraith: 220, troll: 250 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem',
-    look: { ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper'], from: { wraith: 150, troll: 210 },
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true,
+    look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
-              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'] } },
+              ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
+            sunset: '255,150,170', night: '6,14,42' } },
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
+    cost: 400, unlockAt: 720,
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater'], from: { wraith: 160, troll: 230 },
+    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true,
+    look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
+            patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
+              ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
+            sunset: '255,100,40', night: '26,6,10' } },
+  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. В прилив трясина разливается, а болотные огни манят за собой по топи.',
+    cost: 450, unlockAt: 780, bog: true, tide: true, wisps: true,
+    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver'], from: { wraith: 170, troll: 240 },
+    swarm: ['gnat', 'wraith'], boss: 'boggolem',
+    look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
+            patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
+              ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
+            mist: true, sunset: '230,170,90', night: '4,18,16' } },
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник раскручивает над головой чугунное ядро на цепи. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов.',
+    cost: 500, unlockAt: 840, alarm: true, watch: true, mill: true,
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict'], from: { wraith: 160, troll: 260 },
+    swarm: ['rat', 'wraith'], boss: 'irongolem',
+    look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
+            patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
+              ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
+            sunset: '255,150,90', night: '14,10,26' } },
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт.',
+    cost: 550, unlockAt: 900,
+    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer'], from: { wraith: 160, troll: 250 },
+    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true,
+    look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
+            patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
+              ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
+            sunset: '200,150,255', night: '10,6,28' } },
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Страж песков поднимает из дюн пыльников.',
+    cost: 600, unlockAt: 900,
+    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower'], from: { wraith: 160, troll: 250 },
+    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true,
+    // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
+    look: { ambient: 'sand', glowLife: 'scarabs', prints: ['#86622f', '#d9b67e'], ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
+            patch: 'duneShade', decor: [['ripple', 0], ['ripple', 1], ['sandRock', 0], ['sandRock', 1], ['statue', 0], ['ripple', 0], ['pillar', 0], ['hornSkull', 0],
+              ['dryBush', 0], ['dryBush', 1], ['urn', 0], ['bones', 0], ['statue', 1], ['ripple', 1]], preview: ['scorpion', 'sandling', 'skeleton'], prop: 'censer', propChips: ['#fbe08a', '#ffb040', '#a87a24', '#3a2408'],
+            sunset: '255,150,70', night: '16,10,36' } },
 };
 
 // Playable heroes: starting weapon and stat changes; extra heroes are unlocked with gold.
+// `alt`: Облик победителя, the hero's second look once he has beaten the Lord: his sprite with the colours of the clothes
+// turned this many degrees round the colour wheel (sprites.js, hueTurn)
 const HEROES = {
-  wanderer:  { name: 'Странник',      sprite: 'hero',      weapon: 'bolt', cost: 0,
+  wanderer:  { name: 'Странник',      sprite: 'hero',      weapon: 'bolt', cost: 0, alt: 90,
                perks: [['+', 'Без слабых мест']], mods: {} },
-  warden:    { name: 'Латница',       sprite: 'knight',    weapon: 'axe',  cost: 250,
+  warden:    { name: 'Латница',       sprite: 'knight',    weapon: 'axe',  cost: 250, alt: 270,
                perks: [['+', '+20 к здоровью'], ['+', 'Броня +1: удары слабее'], ['-', 'Скорость −12%']],
                mods: { maxHp: 20, armor: 1, speed: -0.12 } },
-  pyre:      { name: 'Жрица пламени', sprite: 'priestess', weapon: 'aura', cost: 400,
+  pyre:      { name: 'Жрица пламени', sprite: 'priestess', weapon: 'aura', cost: 400, alt: 180,
                perks: [['+', 'Зона оружия +15%'], ['+', '+0.4 здоровья в секунду'], ['-', 'Здоровья на 20 меньше']],
                mods: { area: 0.15, regen: 0.4, maxHp: -20 } },
+  ranger:    { name: 'Следопытка',    sprite: 'ranger',    weapon: 'spear', cost: 300, alt: 90,
+               perks: [['+', 'Скорость +10%'], ['+', 'Кристаллы летят издалека'], ['-', 'Здоровья на 20 меньше']],
+               mods: { speed: 0.1, magnet: 0.4, maxHp: -20 } },
+  druid:     { name: 'Друид',         sprite: 'druid',     weapon: 'thorns', cost: 350, alt: 180,
+               perks: [['+', '+10 к здоровью'], ['+', 'Опыта на 10% больше'], ['-', 'Скорость −10%']],
+               mods: { maxHp: 10, growth: 0.1, speed: -0.1 } },
+  witch:     { name: 'Лунная ведьма', sprite: 'witch',     weapon: 'sickle', cost: 450, alt: 90,
+               perks: [['+', 'Шанс крита +8%'], ['+', 'В сумерках (с 8:00) урон +15%'], ['-', 'Здоровья на 15 меньше']],
+               mods: { crit: 0.08, duskMight: 0.15, maxHp: -15 } },
+  tamer:     { name: 'Хозяйка стаи',  sprite: 'tamer',     weapon: 'spirit', cost: 400, alt: 180,
+               perks: [['+', 'Волки кусают на 25% сильнее'], ['+', 'Скорость +5%'], ['-', 'Здоровья на 10 меньше']],
+               mods: { petMight: 0.25, speed: 0.05, maxHp: -10 } },
+  smith:     { name: 'Кузнец',        sprite: 'smith',     weapon: 'hammer', cost: 350, alt: 180,
+               perks: [['+', 'Урон по элите и стражам +30%'], ['+', '+25 к здоровью'], ['-', 'Скорость −6%']],
+               mods: { bigMight: 0.3, maxHp: 25, speed: -0.06 } },
+  scribe:    { name: 'Рунописец',     sprite: 'scribe',    weapon: 'rune', cost: 400, alt: 90,
+               perks: [['+', 'Руны манят врагов вдвое дальше'], ['+', 'Руны бьют на 30% сильнее'], ['-', 'Здоровья на 10 меньше']],
+               mods: { runeLure: 1, runeMight: 0.3, maxHp: -10 } },
+  dancer:    { name: 'Танцовщица клинков', sprite: 'dancer', weapon: 'orbit', cost: 400, alt: 180,
+               perks: [['+', 'На 1 рунный клинок больше'], ['+', 'Клинки разлетаются вдвое чаще'], ['-', 'Здоровья на 10 меньше']],
+               mods: { bladeCount: 1, bladeSwing: 1, maxHp: -10 } },
+  storm:     { name: 'Заклинатель бурь', sprite: 'storm', weapon: 'lightning', cost: 450, alt: 270,
+               perks: [['+', 'Молния перескакивает ещё на двух врагов'], ['+', 'Перескок бьёт в полную силу'], ['-', 'Здоровья на 15 меньше']],
+               mods: { zapChain: 2, zapArc: 0.3, maxHp: -15 } },
+  cutter:    { name: 'Огранщица',     sprite: 'cutter',    weapon: 'prism', cost: 450, alt: 90,
+               perks: [['+', 'Лучи призмы на 25% длиннее'], ['+', 'На полпути луч раскалывается на три'], ['-', 'Здоровья на 15 меньше']],
+               mods: { beamLen: 0.25, beamFork: 1, maxHp: -15 } },
+  sculptor:  { name: 'Ваятель',       sprite: 'sculptor',  weapon: 'idol', cost: 450, alt: 270,
+               perks: [['+', 'Идолы манят к себе врагов'], ['+', 'Идолы стоят на 30% дольше'], ['-', 'Скорость −8%']],
+               mods: { idolLure: 1, idolLife: 0.3, speed: -0.08 } },
+  stargazer: { name: 'Звездочёт',     sprite: 'stargazer', weapon: 'bolt', cost: 450, alt: 50,
+               perks: [['+', 'Первое знамение уже на 1:30'], ['+', 'Знамение на выбор из четырёх'], ['-', 'Здоровья на 10 меньше']],
+               mods: { omenEarly: 1, omenPick: 1, maxHp: -10 } },
+  pilgrim:   { name: 'Скиталица',     sprite: 'pilgrim',   weapon: 'stride', cost: 400, alt: 150,
+               perks: [['+', 'Скорость +12%'], ['+', 'Звёзды тропы горят вдвое дольше'], ['-', 'Здоровья на 15 меньше']],
+               mods: { speed: 0.12, trailLife: 1, maxHp: -15 } },   // C79: 0.5 → 1 (bot, forest 48 runs: 30 → 40 wins; the herd's middle is 37)
+  shepherd:  { name: 'Пастушка',      sprite: 'shepherd',  weapon: 'sling', cost: 400, alt: 200,
+               perks: [['+', 'Камни пращи отскакивают на 2 раза больше'], ['+', 'Золота за забег на 20% больше'], ['-', 'Здоровья на 10 меньше']],
+               mods: { slingHops: 2, greed: 0.2, maxHp: -10 } },
+  // Мельник: his wind ward carries the crystals it passes over to him (`gustGather`), and a shot it blows away flies
+  // back at the nearest foe for `gustBack` damage (on top of Око бури's own)
+  miller:    { name: 'Мельник',       sprite: 'miller',    weapon: 'gust', cost: 400, alt: 210,
+               perks: [['+', 'Ветряной оберег несёт к тебе кристаллы'], ['+', 'Сдутые выстрелы летят обратно во врагов'], ['-', 'Здоровья на 10 меньше']],
+               mods: { gustGather: 1, gustBack: 20, maxHp: -10 } },
+  // Перевозчица: as her pool of dusk closes, she mends `wellHeal` for each foe the burst catches (WELL.healMax at most a
+  // burst), and the foes it catches wade slowly for `wellSlow` s, wet through with the dark water
+  ferry:     { name: 'Перевозчица',   sprite: 'ferry',     weapon: 'well', cost: 400, alt: 150,
+               perks: [['+', 'Взрыв омута лечит: 0,5 за врага, до 3'], ['+', 'Задетые взрывом вязнут 0,8 секунды'], ['-', 'Здоровья на 20 меньше']],
+               mods: { wellHeal: 0.5, wellSlow: 0.8, maxHp: -20 } },
+  // Кочевница: what speed adds to her flail's blow counts `flailRun` + 1 times over (only the gain: the slow side strikes
+  // no softer), and her chain is `flailLen` longer
+  nomad:     { name: 'Кочевница',     sprite: 'nomad',     weapon: 'flail', cost: 400, alt: 200,
+               perks: [['+', 'Прибавка к удару кистеня на бегу вдвое больше'], ['+', 'Цепь кистеня длиннее на 6'], ['-', 'Здоровья на 15 меньше']],
+               mods: { flailRun: 1, flailLen: 6, maxHp: -15 } },
+  // Травница: her vine drinks `vineSip` more a sip (and its cup holds that much more a second), and when a held foe
+  // falls its shoot leaps straight on to the next (`vineJump`, like Ненасытный вьюн)
+  herbalist: { name: 'Травница',      sprite: 'herbalist', weapon: 'vine', cost: 400, alt: 180,
+               perks: [['+', 'Лоза лечит на 50% больше'], ['+', 'С павшего врага побег сразу перекидывается на соседа'], ['-', 'Здоровья на 15 меньше']],
+               mods: { vineSip: 0.5, vineJump: 1, maxHp: -15 } },
+  // Вестница: two dashes back to back from the start (`dashMore`, as Ветер в сапогах, and with it three), and each dash
+  // cuts the foes it passes as Перо буревестника's first level does (`feather`, which the item's cards add to)
+  herald:    { name: 'Вестница',      sprite: 'herald',    weapon: 'gust', cost: 400, alt: 160,
+               perks: [['+', 'Два рывка подряд'], ['+', 'Рывок рассекает врагов на пути'], ['-', 'Здоровья на 15 меньше']],
+               mods: { dashMore: 1, feather: 1, maxHp: -15 } },
+  // Скоморох: a wandering juggler. Each time his disc glances off an edge of the view it hits `discEdge` harder (of its
+  // own damage, adding up: +15%, +30%, …), and his discs fly `discLife` s longer, so they glance more
+  jester:    { name: 'Скоморох',      sprite: 'jester',    weapon: 'disc', cost: 400, alt: 200,
+               perks: [['+', 'Каждый отскок диска: +15% к его урону'], ['+', 'Диски летают на секунду дольше'], ['-', 'Здоровья на 15 меньше']],
+               mods: { discEdge: 0.15, discLife: 1, maxHp: -15 } },
+  // Пасечница: a beekeeper with a smoker. Her swarm has `beeCount` more bees (Гнев улья's too), and each bee, having
+  // stung, flies on to `beeHop` more foes before it comes home
+  beekeeper: { name: 'Пасечница',     sprite: 'beekeeper', weapon: 'bees', cost: 400, alt: 150,
+               perks: [['+', 'В рое на 1 пчелу больше'], ['+', 'Ужалив, пчела летит жалить ещё одного врага'], ['-', 'Здоровья на 15 меньше']],
+               mods: { beeCount: 1, beeHop: 1, maxHp: -15 } },
+  // Грибник: an old mushroom forager with a big puffball. His spore clouds reach `sporeReach` further, and the poison
+  // on a foe builds `sporeStacks` layers deeper (Грибница's too)
+  forager:   { name: 'Грибник',       sprite: 'forager',   weapon: 'spores', cost: 400, alt: 200,
+               perks: [['+', 'Яд копится на 2 слоя глубже'], ['+', 'Облако спор на 20% дальше'], ['-', 'Здоровья на 15 меньше']],
+               mods: { sporeStacks: 2, sporeReach: 0.2, maxHp: -15 } },
+  // Провожатая: she sees the dead off. Her lantern holds `soulCap` more souls (Негасимый фонарь's too), so its volleys
+  // are bigger, and each of its flames goes through `soulPierce` more foes
+  guide:     { name: 'Провожатая',    sprite: 'guide',     weapon: 'souls', cost: 400, alt: 160,
+               perks: [['+', 'Фонарь держит на 2 души больше'], ['+', 'Огоньки прошивают ещё одного врага'], ['-', 'Здоровья на 15 меньше']],
+               mods: { soulCap: 2, soulPierce: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
+
+// Знамения (CONFIG.omen): `mods` add to the stats like an item, `hpMul` scales the health; the rest is in omenSystem / omenKill
+const OMENS = {
+  reap:  { name: 'Жатва',    icon: 'iOmenReap',  text: 'Каждый 20-й поверженный враг вспыхивает и ранит всех вокруг' },
+  dew:   { name: 'Роса',     icon: 'iOmenDew',   text: 'Каждый подобранный кристалл опыта лечит 0,25 здоровья' },
+  storm: { name: 'Гроза',    icon: 'iOmenStorm', text: 'Раз в 5 секунд молния бьёт самого крепкого врага на экране' },
+  miser: { name: 'Скупец',   icon: 'iOmenCoin',  mods: { greed: 0.5 }, hpMul: 0.85, text: '+50% золота, но здоровья на 15% меньше' },
+  steel: { name: 'Сталь',    icon: 'iOmenSteel', mods: { armor: 2, speed: -0.06 }, text: 'Удары по тебе слабее на 2, но бег на 6% медленнее' },
+  dusk:  { name: 'Сумрак',   icon: 'iOmenDusk',  mods: { duskMight: 0.25 }, text: 'С 8:00 и до конца забега урон +25%' },
+  wrath: { name: 'Ярость',   icon: 'iOmenWrath', text: '+1% урона за каждые 100 поверженных врагов в забеге, до +30%' },
+  moons: { name: 'Две луны', icon: 'iOmenMoons', mods: { rerolls: 2, banishes: 1 }, text: '+2 переброса и +1 изгнание карточек' },
+  gleam: { name: 'Зарница',  icon: 'iOmenGleam', text: 'Каждый новый уровень зажигает зарницу: она ранит врагов вокруг и лечит 5 здоровья' },
+  lull:  { name: 'Затишье',  icon: 'iOmenLull',  text: 'Пока стоишь на месте, оружие бьёт на 30% чаще' },
+  beast: { name: 'Загнанный зверь', icon: 'iOmenBeast', text: 'Пока здоровья меньше половины, урон +30% и бег на 10% быстрее' },
+  poise: { name: 'Без царапины', icon: 'iOmenPoise', text: 'Пока тебя не ранят, урон растёт: +4% каждые 5 секунд, до +40%. Рана сбрасывает всё' },
+  hunt:  { name: 'Охотничий азарт', icon: 'iOmenHunt', text: 'Элита приходит чаще, а каждая сражённая даёт +6% урона до конца забега, до +36%' },
+  thick: { name: 'В гуще', icon: 'iOmenThick', text: 'Чем теснее толпа, тем сильнее удары: +3% урона за каждого врага в круге вокруг тебя, до +36%' },
+  rime:  { name: 'Иней', icon: 'iOmenRime', text: 'Каждые 8 секунд от тебя расходится иней: враги рядом замедлены на 3 секунды' },
+  rush:  { name: 'Разбег', icon: 'iOmenRush', text: 'Пока бежишь без остановки, урон растёт: +2% каждую секунду, до +30%. Стоит замереть, и разбег пропадает' },
+};
+
+// Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
+// and again up to `max` (gold has no end); `stat` and `per` work as on a passive, `gold` is paid at once.
+// While no item is left at all, the bread stays as the last card.
+const BOONS = {
+  fury:   { name: 'Жар битвы',       icon: 'iBoonMight', stat: 'might',  per: 0.03, max: 20, text: '+3% урона' },
+  stride: { name: 'Попутный ветер',  icon: 'iBoonHaste', stat: 'speed',  per: 0.02, max: 10, text: '+2% скорости бега' },
+  tempo:  { name: 'Ровное дыхание',  icon: 'iBoonTome',  stat: 'cd',     per: -0.02, max: 10, text: 'Оружие перезаряжается на 2% быстрее' },
+  brawn:  { name: 'Закалённое тело', icon: 'iBoonHeart', stat: 'maxHp',  per: 6,    max: 20, text: '+6 к здоровью и лечит 6' },
+  reach:  { name: 'Широкий замах',   icon: 'iBoonArea',  stat: 'area',   per: 0.03, max: 10, text: '+3% к размеру атак' },
+  spring: { name: 'Тихий родник',    icon: 'iBoonRegen', stat: 'regen',  per: 0.1,  max: 10, text: '+0.1 здоровья в секунду' },   // C84
+  knack:  { name: 'Зоркость',        icon: 'iBoonOwl',   stat: 'crit',   per: 0.02, max: 10, text: '+2% к шансу двойного удара' },
+  purse:  { name: 'Горсть монет',    icon: 'iBoonCoin',  gold: 20,       text: '+20 золота' },
+};
 
 // First-run tips, each shown once per device (ids kept in sr_meta.tips).
 // `run` tips pop up over the battlefield; `panel` tips sit inside a menu panel.
@@ -249,10 +1416,201 @@ const TIPS = {
   move:   { run: true, text: 'Веди пальцем в любом месте экрана, чтобы идти', desk: 'Ходи на WASD или стрелках' },
   auto:   { run: true, text: 'Оружие бьёт само. Твоё дело не попасться толпе' },
   gems:   { run: true, text: 'Собирай кристаллы: они дают новый уровень' },
+  dash:   { run: true, text: 'Кнопка справа внизу — рывок: короткий бросок, во время которого тебя не задеть', desk: 'Пробел — рывок: короткий бросок, во время которого тебя не задеть' },
   lowhp:  { run: true, text: 'Мало здоровья! Зелья падают с врагов, лечат на 30' },
   elite:  { run: true, text: 'Элита и стражи роняют сундуки. В сундуке бывает эволюция' },
-  choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится' },
+  gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег пробей, взрывная рассыплет огни, вожак зовёт своих, целящая лечит, стужевая замедляет' },
+  mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
+  prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
+  mirage: { run: true, text: 'Морок: пока двойник стоит, враги рядом идут к нему, а не к тебе. Лопнув, он их замедлит' },
+  bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
+  shot:   { run: true, text: 'Этот враг бьёт издали: огонёк у него в руке значит, что сейчас бросок. Выстрел летит туда, где ты стоишь, так что шагни в сторону, и он пролетит мимо' },
+  tick: { run: true, text: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок стряхивает всех клещей разом', desk: 'На тебе клещ! Он пьёт здоровье и тянет к земле. Рывок (пробел) стряхивает всех клещей разом' },
+  starfall: { run: true, text: 'Падает звезда! Беги по белой стрелке: осколок сразу даёт новый уровень, но через 30 секунд гаснет' },
+  captive: { run: true, text: 'У края экрана ждёт пленный стрелок. Постой рядом, пока не перережешь верёвки, и он пойдёт с тобой и будет стрелять во врагов' },
+  trader: { run: true, text: 'За краем экрана ждёт торговец. Подойди к нему: зелье, свиток и другое за золото этого забега' },
+  alarm:  { run: true, text: 'Набат: враги бегут быстрее, зато опыта с них вдвое. Самое время собирать кристаллы' },
+  herd:   { run: true, text: 'Сумеречное стадо: уйди с полосы, где клубится пыль. Кто останется на ней, попадёт под копыта' },
+  tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
+  blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
+  avalanche: { run: true, text: 'Лавина! Встань прямо под скалой, в светлую полосу: снег обойдёт скалу и тебя. Рывок тоже проносит сквозь снег' },
+  beaver: { run: true, text: 'Бобр-запрудник шлёпает хвостом, и там, куда ты бежишь, проступают тени брёвен: через миг встанет запруда. Сверни, пока не встала, или перескочи её рывком. Брёвна держат и врагов' },
+  kikimora: { run: true, text: 'Кикимора швыряет ком тины туда, куда ты идёшь: где темнеет метка, туда он и упадёт. Сверни в сторону, а из лужи выходи: в ней вязнешь, как в трясине' },
+  angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
+  trapper: { run: true, text: 'Снежные ловчие ходят парой и держат ледяную верёвку. Не стой между ними: верёвка ранит и путает ноги. Перескочи её рывком или убей одного, и верёвка упадёт' },
+  frostwitch: { run: true, text: 'Ледяная ворожея закручивает на посохе снежный вихрь. Попадёт — обморозит руки, и несколько секунд всё оружие будет бить реже. Сверни с пути вихря или проскочи его рывком' },
+  shieldman: { run: true, text: 'Ледяной щитоносец закрывается щитом: выстрелы ему в лицо разбиваются. Шесть ударов, и щит рассыпется. Бей сбоку или тем, что бьёт вокруг тебя' },
+  yeti:   { run: true, text: 'Снежный йети катит ком по красной дорожке. Отойди с неё в сторону, а лучше заведи ком в толпу: он давит и врагов' },
+  hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
+  rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
+  closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
+  moon: { run: true, text: 'Кровавая луна восходит раз в минуту с небольшим: пока она в небе, враги бегут быстрее и бьют вдвое больнее, а кристаллы падают крупнее. Держись и собирай' },
+  heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
+  hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
+  ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
+  salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
+  brooder: { run: true, text: 'Пепельная наседка кладёт жаркие яйца. Разбей яйцо, пока не треснуло, иначе из него выкатятся три уголька' },
+  bloater: { run: true, text: 'Жаробрюх раздувается и лопается огнём: выйди из красного круга. Убитый раньше, он взорвётся среди врагов, а тебя не тронет' },
+  worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
+  crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
+  bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },
+  convict: { run: true, text: 'Каторжник раскручивает ядро: красный круг показывает, где оно пролетит. Отойди за круг или прижмись к нему вплотную, а потом бей, пока он шатается' },
+  sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
+  necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
+  meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
+  rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
+  geyser: { run: true, text: 'Гейзеры! Встань на бурлящий гейзер, и пар подбросит тебя высоко над толпой. Врагов на нём он ошпарит и раскидает' },
+  face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
+  vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
+  blower: { run: true, text: 'Ветродуй надувает щёки: светлый клин на песке показывает, куда он дунет. Уйди из клина вбок, иначе порыв отнесёт тебя прочь' },
+  guardthrow: { run: true, text: 'Страж вырывает из земли глыбу: если держаться от него подальше, он швырнёт её в тебя. Где темнеет круг его цвета, туда она и упадёт: не стой на месте' },
+  scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
+  gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
+  ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
+  cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
+  gas:    { run: true, text: 'Гремучий газ: ударь врага в жёлтом облаке, и оно вспыхнет, а через миг рванёт. Заманивай толпу в облако, но сам из него выйди' },
+  watch:  { run: true, text: 'Сторожевой костёр! Мертвецы идут его затоптать. Продержи его 20 секунд: он вспыхнет, обожжёт всех вокруг и оставит сундук. У огня и ты согреешься' },
+  wisps:  { run: true, text: 'Болотный огонёк! Догони его: он даст золото и перелетит дальше. Шестой подожжёт весь путь, по которому ты шёл, и врагов на нём' },
+  fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
+  funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
+  sail:   { run: true, text: 'Песчаная ладья! Встань на неё: 12 секунд она мчит тебя по дюнам и таранит врагов. Рули джойстиком, остановить её нельзя' },
+  mill:   { run: true, text: 'Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу' },
+  altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
+  choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
   shrine: { panel: true, text: 'Золото остаётся с тобой. Потрать его в Святилище или на нового героя' },
 };
 const TIP_LOWHP = 0.35;  // share of max HP that triggers the low-health tip
+
+// Achievements: each pays its gold once (ids kept in sr_meta.ach). Done when the run value
+// `stat` (see runStats in core.js) reaches `goal`; checked during the run and when it ends.
+// Поручения дня: three goals a day, one of each tier (0 easy, 1 middling, 2 hard), each to be reached in a single run.
+// `by` is the run value it is measured in (questValue in core.js); goals are [goal, tier, text].
+// Two more kinds come from what the player has: 5 minutes on a map other than the forest, or with a hero other than the Wanderer.
+const QUESTS = {
+  kills:    { icon: 'iSkull', by: 'kills', goals: [[1500, 0, 'Победи 1\u00a0500 врагов за забег'], [3000, 1, 'Победи 3\u00a0000 врагов за забег'], [5000, 2, 'Победи 5\u00a0000 врагов за забег']] },
+  survive:  { icon: 'iTome', by: 't', goals: [[300, 0, 'Продержись 5 минут'], [480, 1, 'Продержись 8 минут'], [600, 2, 'Продержись 10 минут']] },
+  level:    { icon: 'iBook', by: 'level', goals: [[20, 0, 'Дойди до 20 уровня'], [30, 1, 'Дойди до 30 уровня'], [40, 2, 'Дойди до 40 уровня']] },
+  guardian: { icon: 'iMight', by: 'bossKills', goals: [[1, 0, 'Победи стража'], [2, 1, 'Победи двух стражей за забег'], [3, 2, 'Победи трёх стражей за забег']] },
+  evolve:   { icon: 'iEclipse', by: 'evolutions', goals: [[1, 1, 'Создай эволюцию оружия'], [2, 2, 'Создай две эволюции за забег']] },
+  skeleton: { icon: 'iSkull', by: 'beast', type: 'skeleton', goals: [[200, 0, 'Победи 200 скелетов за забег'], [400, 1, 'Победи 400 скелетов за забег']] },
+  wraith:   { icon: 'iSkull', by: 'beast', type: 'wraith', goals: [[200, 0, 'Победи 200 духов за забег'], [400, 1, 'Победи 400 духов за забег']] },
+  troll:    { icon: 'iSkull', by: 'beast', type: 'troll', goals: [[40, 1, 'Победи 40 троллей за забег'], [100, 2, 'Победи 100 троллей за забег']] },
+  gold:     { icon: 'iCoin', by: 'gold', goals: [[100, 0, 'Собери 100 золота за забег'], [200, 1, 'Собери 200 золота за забег'], [400, 2, 'Собери 400 золота за забег']] },
+  clean:    { icon: 'iArmor', by: 'clean', goals: [[90, 1, 'Полторы минуты без единой раны'], [150, 2, 'Две с половиной минуты без единой раны']] },
+  trader:   { icon: 'iDice', by: 'traderBuys', goals: [[1, 0, 'Купи что-нибудь у торговца']] },
+  vow:      { icon: 'iSeal', by: 'vows', goals: [[1, 1, 'Исполни обет алтаря']] },
+  shard:    { icon: 'starshard', by: 'shards', goals: [[1, 0, 'Подбери звёздный осколок'], [2, 1, 'Подбери два звёздных осколка за забег']] },
+  lantern:  { icon: 'lantern', by: 'props', goals: [[5, 0, 'Разбей 5 фонарей за забег'], [10, 1, 'Разбей 10 фонарей за забег'], [15, 2, 'Разбей 15 фонарей за забег']] },
+  dodge:    { icon: 'hex', by: 'dodges', goals: [[5, 0, 'Уйди от 5 выстрелов за забег'], [20, 1, 'Уйди от 20 выстрелов за забег']] },
+  gifts:    { icon: 'chestOpen', by: 'eliteKinds', goals: [[2, 0, 'Победи элиту с двумя разными дарами за забег'], [3, 1, 'Победи элиту с тремя разными дарами за забег'], [4, 2, 'Победи элиту с четырьмя разными дарами за забег']] },
+  map:      { icon: 'iDaily', by: 'map', goals: [] },
+  hero:     { icon: 'iLaurel', by: 'hero', goals: [] },
+};
+
+const ACHIEVEMENTS = {
+  survive5:  { name: 'Пять минут',       text: 'Продержись 5 минут',                     stat: 't',          goal: 300,  gold: 40 },
+  boss:      { name: 'Страж пал',        text: 'Победи стража',                          stat: 'bossKills',  goal: 1,    gold: 40 },
+  evolve:    { name: 'Перерождение',     text: 'Эволюционируй оружие',                   stat: 'evolutions', goal: 1,    gold: 50 },
+  rich:      { name: 'Тугой кошель',     text: 'Собери 100 золота за забег',             stat: 'gold',       goal: 100,  gold: 50 },
+  nohit:     { name: 'Неуловимый',       text: 'Первые 3 минуты без единой раны',        stat: 'cleanT',     goal: 180,  gold: 60 },
+  kills1000: { name: 'Тысяча',           text: 'Победи 1000 врагов за забег',            stat: 'kills',      goal: 1000, gold: 60 },
+  level30:   { name: 'Закалённый',       text: 'Достигни 30 уровня',                     stat: 'level',      goal: 30,   gold: 60 },
+  survive10: { name: 'Полночь',          text: 'Продержись 10 минут',                    stat: 't',          goal: 600,  gold: 80 },
+  night20:   { name: 'Неспящий',         text: 'В Вечной ночи продержись до 20:00',      stat: 'night',      goal: 1200, gold: 150 },
+  evolve2:   { name: 'Две легенды',      text: 'Две эволюции за один забег',             stat: 'evolutions', goal: 2,    gold: 120 },
+  armory4:   { name: 'Оружейник',        text: 'Открой в Оружейной 4 эволюции',          stat: 'evoKinds',   goal: 4,    gold: 200 },
+  kills5000: { name: 'Жнец',             text: 'Победи 5000 врагов за забег',            stat: 'kills',      goal: 5000, gold: 120 },
+  win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
+  winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
+  winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
+  winMarsh:  { name: 'Хозяин топи',      text: 'Победи Владыку в Туманной топи',         stat: 'wonMarsh',   goal: 1,    gold: 300 },
+  allHeroes: { name: 'Мастер на все руки', text: 'Победи Владыку каждым героем',          stat: 'heroesWon',  goal: Object.keys(HEROES).length, gold: 400 },
+  trader:    { name: 'Щедрый гость',     text: 'Купи у торговца 3 товара за один забег',  stat: 'traderBuys', goal: 3,    gold: 100 },
+  winRuins:  { name: 'Хозяин заставы',   text: 'Победи Владыку на Павшей заставе',       stat: 'wonRuins',   goal: 1,    gold: 350 },
+  winMines:  { name: 'Хозяин копей',     text: 'Победи Владыку в Хрустальных копях',     stat: 'wonMines',   goal: 1,    gold: 400 },
+  winDunes:  { name: 'Хозяин песков',    text: 'Победи Владыку в Поющих песках',          stat: 'wonDunes',   goal: 1,    gold: 450 },
+  daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
+  trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
+  wonDark:   { name: 'Свет во тьме',     text: 'Победи Владыку в испытании «Безлунье»',  stat: 'wonDark',    goal: 1,    gold: 200 },
+  wonLone:   { name: 'Одним клинком',    text: 'Победи Владыку в испытании «Аскет»',     stat: 'wonLone',    goal: 1,    gold: 250 },
+  wonPowder: { name: 'Сапёр',            text: 'Победи Владыку в испытании «Пороховая ночь»', stat: 'wonPowder', goal: 1, gold: 200 },
+  wonMelt:   { name: 'Ни крошки',        text: 'Победи Владыку в испытании «Тающие кристаллы»', stat: 'wonMelt', goal: 1, gold: 250 },
+  wonIce:    { name: 'Конькобежец',      text: 'Победи Владыку в испытании «Гололёд»', stat: 'wonIce', goal: 1, gold: 200 },
+  wonHeels:  { name: 'Быстрее тени',     text: 'Победи Владыку в испытании «Тень по пятам»', stat: 'wonHeels', goal: 1, gold: 200 },
+  wonHunger: { name: 'Пир победителя',   text: 'Победи Владыку в испытании «Голодный край»', stat: 'wonHunger', goal: 1, gold: 200 },
+  wonFate:   { name: 'Баловень судьбы',  text: 'Победи Владыку в испытании «Жребий»', stat: 'wonFate', goal: 1, gold: 200 },
+  wonClosing: { name: 'Хозяин круга',    text: 'Победи Владыку в испытании «Тесный круг»', stat: 'wonClosing', goal: 1, gold: 200 },
+  wonMoon:   { name: 'Под кровавой луной', text: 'Победи Владыку в испытании «Кровавая луна»', stat: 'wonMoon', goal: 1, gold: 200 },
+  magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
+  elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
+  vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
+  trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
+  caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
+  gasBlast:  { name: 'Гремучая смесь',   text: 'Пусть один взрыв газа унесёт 12 врагов',  stat: 'gasBest',    goal: 12,   gold: 120 },
+  fairyRings: { name: 'Хоровод',       text: 'Разбуди три ведьминых круга за один забег', stat: 'fairies', goal: 3, gold: 150 },
+  watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150 },
+  wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150 },
+  funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150 },
+  sailRam:    { name: 'Лихой кормчий', text: 'Протарань песчаной ладьёй 30 врагов за одну поездку', stat: 'sailBest', goal: 30, gold: 150 },
+  starfall:  { name: 'Звездопад',        text: 'Подбери три звёздных осколка за один забег', stat: 'shards', goal: 3, gold: 150 },
+  rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
+  // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
+  alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150 },
+  tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150 },
+  avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150 },
+  windGems:  { name: 'По ветру',         text: 'Подбери 300 кристаллов опыта за одну метель', stat: 'windBest', goal: 300,  gold: 120 },
+  // the new foes' own lessons: shake the ticks off with a dash, step off a vulture's lane, keep out of the sentry's light
+  shookTicks: { name: 'Отряхнулся',      text: 'Стряхни рывком 8 клещей за один забег',   stat: 'shook',      goal: 8,    gold: 100 },
+  untouched: { name: 'Песчаный вихрь',   text: 'В Поющих песках продержись 10 минут, и пусть ни один гриф тебя не заденет', stat: 'untouched', goal: 600, gold: 150 },
+  // Колючий ёж: bites and quills alike (forest bot: 2 runs of 32 reach 10:00 without a hedgehog wound)
+  unpricked: { name: 'Ежовые рукавицы',  text: 'В Сумеречном лесу продержись 10 минут, и пусть ни один колючий ёж тебя не ранит', stat: 'unpricked', goal: 600, gold: 120 },
+  quiet:     { name: 'Тише тени',        text: 'На Павшей заставе продержись 10 минут, не дав дозорному дотрубить', stat: 'quiet', goal: 600, gold: 120 },
+  // chop a многоног from the head down (cut in two, it is not whole); let a singing head's song go by you
+  headFirst: { name: 'С головы',         text: 'Изруби за один забег 30 жильных многоногов с головы до хвоста (разрубленные надвое не в счёт)', stat: 'chainsClean', goal: 30, gold: 120 },
+  offKey:    { name: 'Мимо нот',         text: 'Пусть 10 песен поющих ликов пройдут мимо тебя за один забег', stat: 'songsMissed', goal: 10, gold: 150 },
+  // a shot that flies just past the hero (CONFIG.graze): goal from bots, 32 runs each on forest and mines: a bot that never
+  // dodges makes ~20 a run and 150 in 3 of 64; one that steps aside ~40, 150 in 11 of 64 (late runs, the Lord's rings)
+  windEars:  { name: 'Ветер в ушах',     text: 'Уйди от 150 выстрелов за один забег: пусть пролетят впритирку и мимо', stat: 'dodges', goal: 150, gold: 120 },
+  // Ветряной оберег: shots it blew away in one run (forest bot: ~450 a run with it from the first second, ~420 when picked up)
+  calm:      { name: 'Штиль',            text: 'Сдуй Ветряным оберегом 400 вражеских выстрелов за один забег', stat: 'blown', goal: 400, gold: 150 },
+  bestiary:  { name: 'Знаток',           text: 'Открой всех врагов в бестиарии',         stat: 'beasts',     goal: Object.keys(ENEMIES).length, gold: 200 },
+  // the bestiary's two other sections over all runs: each map's own event (one a map) and every elite gift
+  witness:   { name: 'Очевидец',         text: 'Открой в бестиарии все события карт и все дары элиты', stat: 'witnessed', goal: MAP_EVENT_FLAGS.reduce((n, f) => n + Object.values(MAPS).filter(m => m[f]).length, 0) + Object.keys(CONFIG.elite.traits).length, gold: 200 },
+};
+
+// Challenges: optional run modifiers for experienced players. Each adds `gold` to the run's gold
+// multiplier. They open after a win or a run of `CHALLENGE_UNLOCK` seconds.
+const CHALLENGES = {
+  horde:  { name: 'Орда',             text: 'Врагов в полтора раза больше',      gold: 0.3, mods: { spawnMul: 1.5 } },
+  swift:  { name: 'Быстрые тени',     text: 'Враги на 20% быстрее',              gold: 0.5, mods: { enemySpeed: 1.2 } },
+  glass:  { name: 'Стеклянная пушка', text: 'Здоровья вдвое меньше, урон +25%',  gold: 0.4, mods: { hpMul: 0.5, might: 0.25 } },
+  famine: { name: 'Без зелий',        text: 'С врагов не падают зелья',          gold: 0.2, mods: { potions: 0 } },
+  // `dark`: night from the first minute (only the light pools show the field); `weapons`: weapon slots at most,
+  // `passives`: extra item slots. One weapon alone is harsh on a blind pick (bot: 12 wins of 96 even with +30%),
+  // but a player who takes the evolution key early wins nearly as often as with four (57 vs 69, `mix --smart`)
+  dark:   { name: 'Безлунье',         text: 'Ночь с первой минуты',              gold: 0.25, mods: { dark: 1 } },
+  lone:   { name: 'Аскет',            text: 'Одно оружие, зато урон +30% и пятый предмет', gold: 0.35, mods: { weapons: 1, passives: 1, might: 0.3 } },
+  // `powder`: that share of fallen foes leave a lit charge that goes off CONFIG.powder.fuse s later (not guardians)
+  powder: { name: 'Пороховая ночь',   text: 'Каждый четвёртый враг взрывается после смерти', gold: 0.3, mods: { powder: 0.25 } },
+  // `gemLife`: a crystal of experience left on the ground melts away after this many seconds (not one already flying
+  // to the hero). A more frequent elite was tried first: its chests made the run easier (76–80 wins of 96 against 72)
+  melt:   { name: 'Тающие кристаллы', text: 'Кристаллы тают через 10 секунд', gold: 0.4, mods: { gemLife: 10 } },
+  // `grip`: the ground is ice; the hero's speed eases toward the stick at this rate a second (1 − e^(−grip·t)), so he
+  // stops and turns with a slide, and a dash carries on as a skid; `gripGo`, the rate while he only speeds up along his
+  // way (from a stand too), so a start is not sluggish. Foes keep their footing
+  ice:    { name: 'Гололёд',          text: 'Лёд под ногами: героя заносит', gold: 0.3, mods: { grip: 2.5, gripGo: 6 } },
+  // `heels`: the hero's shadow follows his path that many seconds behind and hurts him when they meet (CONFIG.heels)
+  heels:  { name: 'Тень по пятам',    text: 'Тень идёт по твоим следам: не стой на месте', gold: 0.35, mods: { heels: 3 } },
+  // `hunger`: fullness melts and only fallen foes feed it; empty, the hero starves (CONFIG.hunger)
+  hunger: { name: 'Голодный край',    text: 'Сытость тает: корми героя победами', gold: 0.35, mods: { hunger: 1 } },
+  // `fate`: no choosing on a level-up or a chest: a frame runs over the cards and stops on the one the run drew when
+  // they were dealt (an evolution, if one is among them). Rerolls and banishes have nothing to work on. The blind bot
+  // takes the first card anyway, so it plays the same either way: the trial is only as hard as a build left to chance
+  fate:   { name: 'Жребий',           text: 'Карточку выбирает жребий, а не ты', gold: 0.3, mods: { fate: 1 } },
+  // `closing`: the dusk closes in a ring round the spot where the run began, step by step; outside it burns (CONFIG.closing)
+  closing: { name: 'Тесный круг',     text: 'Сумрак смыкается кольцом: за ним жжёт', gold: 0.3, mods: { closing: 1 } },
+  // `moon`: a blood moon rises for a while every minute or so: the foes run faster and bite harder, the crystals are worth more (CONFIG.moon)
+  moon:   { name: 'Кровавая луна',    text: 'Раз в минуту восходит луна: враги злее, опыта больше', gold: 0.3, mods: { moon: 1 } },
+};
+const CHALLENGE_UNLOCK = 600;

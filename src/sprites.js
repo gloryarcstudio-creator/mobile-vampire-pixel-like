@@ -50,6 +50,23 @@ const R = {
   wolf:    ['#15182a', '#2c3250', '#4f5878', '#7c86a8', '#c0c8de'],
   pine:    ['#0f2630', '#1a3d45', '#285a5a', '#3a7a6c'],
   straw:   ['#4e4a6a', '#8a87a6', '#c9cbe0'],
+  scout:   ['#0f2a26', '#1b4c42', '#2a7461', '#45a083', '#86d4b0'],
+  bark:    ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'],
+  sage:    ['#1a2a14', '#304a22', '#4c6e32', '#729650', '#a6c47a'],
+  ochre:   ['#2e1a10', '#5a361c', '#8a5a2c', '#b8843e', '#dcb060'],
+  ash:     ['#1c1518', '#30262a', '#4b3e40', '#6f605c', '#9a8a80'],
+  lava:    ['#4a0a06', '#9a200c', '#e8501a', '#ffa030', '#ffe890'],
+  obsid:   ['#0b0912', '#1a1628', '#2e2a44', '#4c4a6a', '#8a88b0'],
+  chitin:  ['#120806', '#28120c', '#462014', '#6a3420', '#8e4a2c'],
+  imp:     ['#2e060c', '#5e1018', '#9a2026', '#d24434', '#f87a56'],
+  mud:     ['#1e1a10', '#3a3220', '#5a4c2e', '#7c6a3e', '#a08c54'],
+  weed:    ['#16260f', '#2a441a', '#456a26', '#6a9234', '#98bc52'],
+  toad:    ['#14240c', '#2c4a18', '#4c7426', '#76a236', '#aad064'],
+  belly:   ['#5e5a2a', '#9c9452', '#cec684', '#f2ecb8'],
+  drown:   ['#122a28', '#244a44', '#3e7466', '#66a28a', '#a2d0b6'],
+  peat:    ['#17140e', '#2a2618', '#443e28', '#625c3a', '#857e52'],
+  marshL:  ['#3e5a0e', '#7ea21c', '#bede40', '#eaffa8', '#ffffff'],
+  water:   ['#142824', '#1e3c34', '#2c5648', '#3e7462'],
 };
 const INK = '#120a1c';
 
@@ -95,6 +112,19 @@ function mkHero(f) {
   for (const [x, y] of [[10, 5], [10, 6], [10, 7], [10, 8], [10, 9], [11, 10], [11, 4]]) PF.px(p, x, y + b, R.gold[1]);
   PF.px(p, 11, 5 + b, R.hood[0]);
   return PF.outline(p);
+}
+
+// «Тень по пятам»: the Странник's own shadow, for the wound list and the trial's achievement: his shape gone near-black,
+// darker low down, a cold lilac edge where light falls from above, two pale eyes in the hood
+function mkHeelShade() {
+  const src = mkHero(4), p = PF.create(src.w, src.h), D = ['#0d0918', '#141026', '#1d1734'];
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
+    if (!PF.get(src, x, y)) continue;
+    PF.set(p, x, y, !PF.get(src, x, y - 1) ? '#9a8ee0' : D[y < 11 ? 2 : y < 19 ? 1 : 0]);
+  }
+  for (const [x, y] of [[2, 23], [1, 21], [3, 25], [17, 22]]) PF.set(p, x, y, '#1d1734');   // wisps of the dark off its hem
+  for (const x of [12, 14]) { PF.set(p, x, 8, '#f0ecff'); PF.set(p, x, 9, '#6a5cb4'); }
+  return p;
 }
 
 // shared gait for the heroes: 0-3 walk, 4-5 idle breathing
@@ -146,7 +176,1065 @@ function mkKnight(f) {
   return PF.outline(p);
 }
 
+// Ranger: pale-green hooded cloak, fur collar, an ice spear held forward
+function mkRanger(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  // cloak streaming behind
+  PF.poly(p, [[7, 8 + b], [10, 9 + b], [8.5, 20 + b], [4 - flow, 22 + b], [3 - flow, 16 + b], [5, 10 + b]], R.scout, { vShade: -0.6, bias: 0.3 });
+  // legs in leather boots
+  PF.capsule(p, 9, 18.5 + b, 9 - sw, 23.3, 1.4, 1.2, R.pants);
+  PF.ellipse(p, 9.6 - sw, 24.5, 2.2, 1.3, R.leather);
+  PF.capsule(p, 11.2, 18.5 + b, 11.2 + sw, 23.3, 1.5, 1.3, R.pants);
+  PF.ellipse(p, 11.8 + sw, 24.5 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  // tunic with a belt and quiver strap
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [14.5, 19.5 + b], [6.8, 19.5 + b]], R.scout, { vShade: 0.6, bias: 0.4 });
+  PF.line(p, 7, 17.5 + b, 14.4, 17.5 + b, R.leather[2]); PF.px(p, 11, 17.5 + b, R.gold[3]);
+  PF.line(p, 8, 11.5 + b, 13, 16.5 + b, R.leather[1]);
+  // fur collar
+  PF.ellipse(p, 10.5, 11 + b, 3.6, 1.6, R.wolf.slice(2), { rim: false });
+  // spear held forward, tip up and out
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.line(p, 9 + ax, 19 + b, 17.5 + ax, 6 + b, R.wood[2]);
+  PF.poly(p, [[16.6 + ax, 6.6 + b], [19 + ax, 2 + b], [18.4 + ax, 7.4 + b]], R.ice);
+  PF.px(p, 18.6 + ax, 3 + b, R.ice[4]);
+  PF.capsule(p, 12.6, 12.6 + b, 14.2 + ax, 15.4 + b, 1.4, 1.2, R.scout);
+  PF.ellipse(p, 14.6 + ax, 15.2 + b, 1.3, 1.3, R.skin);
+  // hood over a face with a dark fringe
+  PF.ellipse(p, 10.2, 7 + b, 4.8, 4.8, R.scout, { bias: 0.35 });
+  PF.poly(p, [[6, 6 + b], [8, 1.5 + b], [11, 2.5 + b]], R.scout);
+  PF.ellipse(p, 12.6, 8.8 + b, 2.5, 2.9, R.skin);
+  PF.poly(p, [[10.8, 5.8 + b], [14.8, 6 + b], [14.6, 7.4 + b], [12, 7 + b]], R.leather.slice(0, 3));
+  PF.px(p, 13.2, 8.4 + b, INK); PF.px(p, 15, 9.6 + b, R.skin[1]); PF.px(p, 13.8, 10.8 + b, R.skin[1]);
+  return PF.outline(p);
+}
+
+// Druid: antlered hood, moss-green robe, a crooked staff that sprouts leaves
+function mkDruid(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  // staff behind, held in the far hand
+  const st = walk ? sw * 0.3 : 0;
+  PF.line(p, 4 + st, 25, 5.5 + st, 6 + b, R.bark[2]);
+  PF.line(p, 5.5 + st, 6 + b, 4 + st, 3.5 + b, R.bark[3]);
+  PF.ellipse(p, 3.4 + st, 3.4 + b, 1.6, 1.2, R.leaf); PF.ellipse(p, 6.6 + st, 4.6 + b, 1.4, 1, R.leaf);
+  PF.px(p, 5 + st, 2 + b, R.red[3]);
+  // feet under the hem
+  PF.ellipse(p, 9 - sw * 0.6, 25, 1.8, 1.1, R.bark);
+  PF.ellipse(p, 12.5 + sw * 0.6, 25, 1.9, 1.1, R.bark);
+  // robe with a leafy trim
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [15.2, 18], [16, 24.5], [12, 24 - flow * 0.3], [8.5, 24.5], [5, 24], [6.2, 18]], R.ochre, { vShade: 0.5, bias: 0.35 });
+  for (const x of [6, 8, 10, 12, 14]) PF.px(p, x, 24 - (x % 4 ? 0 : 1), R.leaf[3]);
+  PF.line(p, 7, 17 + b, 14.6, 17 + b, R.bark[2]); PF.px(p, 10.5, 17 + b, R.green[3]);
+  // bark mantle
+  PF.poly(p, [[7.2, 10.5 + b], [13.8, 10.5 + b], [13, 14 + b], [10.5, 15.5 + b], [7.6, 14 + b]], R.sage, { bias: 0.4 });
+  // near arm, open palm with a sprout
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 12.6, 12.5 + b, 14.8 + ax, 15.6 + b, 1.5, 1.3, R.ochre);
+  PF.ellipse(p, 15.5 + ax, 16.2 + b, 1.3, 1.2, R.skin);
+  PF.line(p, 16 + ax, 15 + b, 16 + ax, 13 + b, R.leaf[2]); PF.px(p, 15 + ax, 13 + b, R.leaf[3]); PF.px(p, 17 + ax, 12.6 + b, R.leaf[3]);
+  // hood with antlers, beard
+  PF.line(p, 8, 4 + b, 6, 0.5 + b, R.bone[2]); PF.px(p, 5, 1.5 + b, R.bone[3]); PF.px(p, 7.5, 1 + b, R.bone[2]);
+  PF.line(p, 11, 3.5 + b, 13, 0 + b, R.bone[3]); PF.px(p, 14, 1 + b, R.bone[3]); PF.px(p, 11.5, 0.5 + b, R.bone[2]);
+  PF.ellipse(p, 10, 7 + b, 4.6, 4.6, R.sage, { bias: 0.3 });
+  PF.ellipse(p, 12.4, 8.8 + b, 2.5, 2.9, R.skin);
+  PF.poly(p, [[11, 10 + b], [15, 10.2 + b], [14, 13.5 + b], [12, 12.6 + b]], R.straw, { bias: 0.5 });
+  PF.px(p, 13, 8.2 + b, INK); PF.line(p, 12.3, 7.2 + b, 14, 7.2 + b, R.straw[1]);
+  return PF.outline(p);
+}
+
+// Рунописец: an old rune-scribe in a deep ink-blue hooded robe stitched with glowing runes, a grey beard under the hood,
+// a staff topped with a rune stone in the far hand, a scroll case on a strap; the near hand traces a glyph in the air
+const SCRIBE = ['#0a141e', '#13283a', '#1e3e56', '#2e5a78', '#46809e'];
+function mkScribe(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  // staff behind, a rune stone on top that glows
+  const st = walk ? sw * 0.3 : 0;
+  PF.line(p, 3.6 + st, 25, 5 + st, 5 + b, R.wood[2]); PF.line(p, 4.4 + st, 25, 5.6 + st, 6 + b, R.wood[1]);
+  PF.line(p, 5 + st, 5 + b, 3.8 + st, 3.6 + b, R.wood[3]); PF.line(p, 5 + st, 5 + b, 6.4 + st, 3.4 + b, R.wood[3]);
+  PF.ellipse(p, 5.1 + st, 2.6 + b, 1.7, 1.5, ['#2a1c5c', '#5a42b0', '#9a7cf0', '#d6c4ff'], { bias: 0.25 });
+  PF.px(p, 5 + st, 2 + b, fl ? '#ffffff' : '#efe4ff');
+  // feet under the hem
+  PF.ellipse(p, 9 - sw * 0.6, 25, 1.8, 1.1, R.leather);
+  PF.ellipse(p, 12.5 + sw * 0.6, 25, 1.9, 1.1, R.leather);
+  // the long robe, runes stitched along the hem
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [15.2, 18], [16, 24.5], [12, 24 - flow * 0.3], [8.5, 24.5], [5, 24], [6.2, 18]], SCRIBE, { vShade: 0.5, bias: 0.35 });
+  PF.line(p, 5.4, 23.2, 15.6, 23.2, SCRIBE[1]);
+  for (const [x, y] of [[6.5, 22.2], [9, 22], [11.5, 22.2], [14, 22]]) { PF.px(p, x, y, fl ? '#d6c4ff' : '#b49cff'); PF.px(p, x + 1, y + (x % 2 ? -1 : 1) * 0.5, '#8a6ce0'); }
+  PF.line(p, 10.5, 12 + b, 10.8, 21.5, SCRIBE[2]);   // the robe's fold
+  // a belt with a scroll case on its strap
+  PF.line(p, 7, 16.5 + b, 14.6, 16.5 + b, R.leather[2]); PF.px(p, 10.5, 16.5 + b, R.gold[3]);
+  PF.line(p, 8, 11.5 + b, 13.8, 16 + b, R.leather[1]);
+  PF.box(p, 13.2, 15.2 + b, 2.2, 4.5, R.leather, { r: 0.8, flat: 0.5 }); PF.px(p, 14.2, 15 + b, R.gold[2]);
+  // near arm raised a little, two fingers tracing a glowing glyph in the air
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 12.6, 12.5 + b, 15 + ax, 14.4 + b, 1.6, 1.4, SCRIBE);
+  PF.ellipse(p, 15.8 + ax, 14 + b, 1.3, 1.2, R.skin);
+  PF.px(p, 17.4 + ax, 12.6 + b, '#d6c4ff'); PF.px(p, 18.2 + ax, 11.8 + b, fl ? '#ffffff' : '#b49cff'); PF.px(p, 17.6 + ax, 11 + b, '#8a6ce0');
+  // the deep hood, a lit face under it, a long grey beard
+  PF.ellipse(p, 10.2, 7 + b, 4.8, 4.8, SCRIBE, { bias: 0.3 });
+  PF.poly(p, [[6, 8 + b], [5.4, 12 + b], [8, 11.5 + b]], SCRIBE.slice(0, 4), { rim: false });   // the hood's fall over the shoulder
+  PF.ellipse(p, 12.4, 8.6 + b, 2.4, 2.7, R.skin, { bias: 0.4 });
+  PF.line(p, 10.4, 6.6 + b, 14.6, 6.4 + b, SCRIBE[0]);   // the hood's shadow on the brow
+  PF.poly(p, [[10.8, 9.8 + b], [14.6, 9.8 + b], [14.4, 13 + b], [12.6, 15 + b], [11.2, 13.2 + b]], R.steel.slice(1), { bias: 0.5 });
+  PF.px(p, 13.2, 8 + b, '#e8dcff');   // the eye catches the rune light
+  PF.px(p, 12, 12 + b, R.steel[2]); PF.px(p, 13.4, 13.4 + b, R.steel[2]);
+  return PF.outline(p);
+}
+
+// Танцовщица клинков: a lithe blade-dancer in a sleeveless slate tunic trimmed with gold, a long crimson sash at the waist whose tails
+// stream behind her, silver hair in a high tail bound with a crimson band; a curved rune-blade in each hand, one held low and
+// forward, the other raised behind her head, violet runes glowing along both
+const DANCER = ['#0e0f1a', '#1d2032', '#30354e', '#4a516e', '#6e7896'];
+const SASH = ['#3a0a16', '#741a2c', '#b02c3e', '#e2525a'];
+function mkDancer(f) {
+  const p = PF.create(22, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  const rune = fl ? '#e2ccff' : '#a979ff';
+  // the far blade raised behind her head, curving back
+  PF.capsule(p, 7.4, 12.4 + b, 5.6, 9 + b, 1.2, 1.1, R.skin);   // far arm
+  PF.line(p, 5.4, 8.6 + b, 3, 3.4 + b, R.steel[3]); PF.line(p, 4.4, 8.8 + b, 2.2, 4.2 + b, R.steel[2]); PF.px(p, 2.4, 2.8 + b, R.steel[4]);
+  PF.px(p, 3.8, 6 + b, rune); PF.px(p, 3.2, 4.8 + b, rune);
+  PF.px(p, 5.8, 9.4 + b, R.gold[2]);   // its guard
+  // sash tails streaming behind
+  PF.poly(p, [[8, 16.5 + b], [9, 17.6 + b], [5.6 - flow, 21.6 + b], [3.2 - flow * 1.3, 22.4 + b], [4.4 - flow, 20.4 + b]], SASH, { bias: 0.4 });
+  PF.poly(p, [[8.4, 17 + b], [9.2, 17.4 + b], [6.8 - flow * 0.6, 23.4 + b], [5.6 - flow * 0.8, 23.6 + b]], SASH.slice(0, 3), { bias: 0.4 });
+  // legs: dark fitted trousers, soft wrapped boots
+  PF.capsule(p, 9.2, 18.5 + b, 9 - sw, 23.2, 1.3, 1.1, R.pants);
+  PF.ellipse(p, 9.6 - sw, 24.5, 2, 1.2, R.leather);
+  PF.capsule(p, 11.4, 18.5 + b, 11.6 + sw, 23.2, 1.4, 1.2, R.pants);
+  PF.ellipse(p, 12.2 + sw, 24.5 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  PF.line(p, 8.2 - sw, 22.6, 10.4 - sw, 22.6, R.leather[3]); PF.line(p, 10.8 + sw, 22.6, 13 + sw, 22.6, R.leather[3]);   // boot wraps
+  // the tunic, slit at the hip
+  PF.poly(p, [[8, 11 + b], [13.4, 11 + b], [14.2, 19.6 + b], [11.2, 19 + b], [10.4, 20 + b], [7.4, 19.6 + b]], DANCER, { vShade: 0.6, bias: 0.4 });
+  PF.line(p, 10.6, 11.6 + b, 10.6, 15.6 + b, DANCER[4]); PF.line(p, 8.2, 11.2 + b, 13.2, 11.2 + b, R.gold[2]); PF.line(p, 7.6, 19.4 + b, 10.2, 19.8 + b, R.gold[1]);
+  // the crimson sash wound at the waist, a knot at the side
+  PF.box(p, 7.6, 16 + b, 6.8, 1.8, SASH, { flat: 0.5, rim: false });
+  PF.ellipse(p, 8.4, 17 + b, 1.2, 1.1, SASH.slice(1));
+  // near arm thrust forward and low, the near blade curving out ahead of her
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 12.8, 12.2 + b, 15.2 + ax, 15.2 + b, 1.3, 1.2, R.skin);
+  PF.ellipse(p, 15.8 + ax, 15.6 + b, 1.2, 1.1, R.skin);
+  PF.px(p, 15.6 + ax, 14.6 + b, R.gold[2]); PF.px(p, 16.2 + ax, 14.4 + b, R.gold[3]);   // the guard
+  PF.line(p, 16.4 + ax, 14 + b, 19.4 + ax, 11.6 + b, R.steel[3]); PF.line(p, 19.4 + ax, 11.6 + b, 20.6 + ax, 9.6 + b, R.steel[3]);
+  PF.line(p, 16.6 + ax, 14.8 + b, 19.8 + ax, 12.4 + b, R.steel[2]); PF.px(p, 20.8 + ax, 9 + b, R.steel[4]);
+  PF.px(p, 18 + ax, 12.8 + b, rune); PF.px(p, 19.6 + ax, 11 + b, rune);
+  // shoulders bare, a leather bracer on the near forearm
+  PF.line(p, 14 + ax * 0.6, 13.8 + b, 14.8 + ax * 0.8, 14.6 + b, R.leather[2]);
+  // head: short silver hair, a crimson band whose ends flutter behind
+  PF.ellipse(p, 11, 7 + b, 3.8, 4, R.skin, { bias: 0.4 });
+  PF.poly(p, [[8.4, 4.2 + b], [5.6 - flow, 4.2 + b], [3.6 - flow * 1.3, 6.4 + b + fl * 0.6], [5 - flow, 7.4 + b], [8, 6.6 + b]], R.steel.slice(1, 4), { bias: 0.4 });   // the high tail, streaming back
+  PF.poly(p, [[7.2, 7 + b], [7.6, 4 + b], [9.6, 2.4 + b], [12.4, 2.4 + b], [14.6, 4 + b], [15, 6.2 + b], [13.8, 5.4 + b], [12.6, 6.2 + b], [11.8, 5 + b], [10.6, 6 + b], [10.4, 9.6 + b], [9, 10 + b], [7.6, 9.4 + b]], R.steel.slice(1, 4), { bias: 0.45 });
+  PF.px(p, 10.4, 3.2 + b, R.steel[4]); PF.px(p, 12.4, 3.4 + b, R.steel[4]);
+  PF.line(p, 7.6, 4.6 + b, 14.6, 4.2 + b, SASH[2]); PF.px(p, 7.4, 4.8 + b, SASH[3]);   // the crimson band
+  PF.px(p, 13.2, 7.4 + b, INK); PF.px(p, 13.6, 9.2 + b, SASH[1]);   // eye and mouth
+  return PF.outline(p);
+}
+
+// Заклинатель бурь: a storm-caller in a long storm-grey coat with a yellow zigzag down the front and a cloak lined
+// with gold; his pale hair stands straight up, charged; a copper rod in the far hand with a crackling orb on top,
+// and a little arc of lightning jumping between the fingers of the near hand
+const STORM = ['#0e121e', '#1c2438', '#2e3a56', '#46587a', '#6a80a6'];
+const BOLT = ['#8a6a10', '#e0b020', '#ffe45a', '#fff8c8'];
+function mkStormcaller(f) {
+  const p = PF.create(21, 28);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  // cloak behind, gold lining showing at its edge
+  PF.poly(p, [[7, 9.5 + b], [10, 10 + b], [8.8, 21 + b], [4.4 - flow, 23 + b], [3.4 - flow, 16 + b], [5.2, 11 + b]], STORM.slice(0, 4), { vShade: -0.6, bias: 0.3 });
+  PF.line(p, 3.6 - flow, 16.4 + b, 4.4 - flow, 22.6 + b, BOLT[1]);
+  // the copper rod in the far hand, an orb on top crackling
+  const rx = walk ? sw * 0.3 : 0;
+  PF.line(p, 3.4 + rx, 26, 3.6 + rx, 7 + b, R.rust[2]); PF.line(p, 4.2 + rx, 26, 4.4 + rx, 7.4 + b, R.rust[1]);
+  PF.line(p, 3.8 + rx, 6.8 + b, 2.2 + rx, 5.2 + b, R.rust[3]); PF.line(p, 3.8 + rx, 6.8 + b, 5.4 + rx, 5.2 + b, R.rust[3]);
+  PF.ellipse(p, 3.8 + rx, 3.8 + b, 2.1, 2.1, BOLT, { bias: 0.3 });
+  PF.px(p, 3.2 + rx, 3 + b, '#ffffff');
+  const arcs = fl ? [[0.8, 2.4], [1.4, 1.4], [6.4, 2], [5.8, 1]] : [[0.8, 4.8], [1.4, 5.8], [6.4, 4.2], [6.8, 3.2]];
+  for (const [x, y] of arcs) PF.px(p, x + rx, y + b, fl ? BOLT[3] : BOLT[2]);
+  // legs and boots
+  PF.capsule(p, 9.4, 19 + b, 9.2 - sw, 24, 1.4, 1.2, R.pants);
+  PF.ellipse(p, 9.8 - sw, 25.4, 2.2, 1.3, R.leather);
+  PF.capsule(p, 11.8, 19 + b, 12 + sw, 24, 1.5, 1.3, R.pants);
+  PF.ellipse(p, 12.6 + sw, 25.4 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  // the long coat, a zigzag of lightning stitched down its front, a belt with a copper buckle
+  PF.poly(p, [[8, 11.5 + b], [14, 11.5 + b], [15, 18 + b], [15.4, 21.6 + b], [11.4, 21 + b], [7, 21.6 + b], [7.4, 18 + b]], STORM, { vShade: 0.5, bias: 0.4 });
+  for (const [x0, y0, x1, y1] of [[12.6, 12 + b, 11.2, 14.4 + b], [11.2, 14.4 + b, 12.8, 15.4 + b], [12.8, 15.4 + b, 11.4, 18 + b], [11.4, 18 + b, 12.6, 19 + b], [12.6, 19 + b, 11.6, 21 + b]]) PF.line(p, x0, y0, x1, y1, BOLT[2]);
+  PF.line(p, 7.6, 17 + b, 14.8, 17 + b, R.leather[1]); PF.px(p, 9.4, 17 + b, R.rust[3]);
+  PF.poly(p, [[7.6, 11 + b], [14.4, 11 + b], [13.4, 13.4 + b], [8.4, 13.4 + b]], STORM.slice(1), { bias: 0.5 });   // a short shoulder cape
+  // near arm forward, palm up, an arc jumping between the fingers
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 13, 12.6 + b, 15.4 + ax, 15 + b, 1.5, 1.3, STORM);
+  PF.ellipse(p, 16.2 + ax, 15 + b, 1.3, 1.2, R.skin);
+  PF.px(p, 17.4 + ax, 13.6 + b, BOLT[3]); PF.px(p, 18 + ax, 12.6 + b, fl ? '#ffffff' : BOLT[2]); PF.px(p, 17.2 + ax, 12 + b, BOLT[2]); PF.px(p, 18.4 + ax, 11.2 + b, fl ? BOLT[2] : BOLT[3]);
+  // head: a lean face, eyes lit yellow, pale hair standing straight up
+  PF.ellipse(p, 11.4, 7.6 + b, 3.6, 3.8, R.skin, { bias: 0.4 });
+  const hair = ['#7a6a3a', '#c8b872', '#efe6b0', '#fffbe0'];
+  PF.poly(p, [[7.6, 7.4 + b], [7.2, 3.8 + b], [8.4, 1.2 + b], [9.4, 3.4 + b], [10.2, 0.2 + b], [11.4, 2.8 + b], [12.6, 0.4 + b], [13.4, 3.2 + b], [14.8, 1.8 + b], [14.8, 5.6 + b], [12.6, 5 + b], [10.4, 5.6 + b], [9.4, 8.6 + b], [8, 9.2 + b]], hair, { bias: 0.4 });
+  PF.px(p, 13.4, 7.8 + b, BOLT[2]); PF.px(p, 13.8, 7.8 + b, fl ? '#ffffff' : BOLT[3]);
+  PF.line(p, 12.4, 10 + b, 14.2, 9.8 + b, R.skin[1]);
+  return PF.outline(p);
+}
+
+// Огранщица: a gem-cutter in a long teal robe under a leather work apron with a tool belt, a short mantle studded with
+// little crystals, dark plum hair in a bun with a stray lock; a brass loupe over the near eye; the near hand holds up a
+// cut crystal that catches the light, the far hand a small cutting hammer
+const CUTTER = ['#0c2228', '#163c44', '#235e66', '#3a8784', '#6fbcae'];
+const PLUM = ['#24102a', '#40204a', '#62346a', '#8c5486'];
+function mkCutter(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  // the far hand low behind, a little hammer
+  PF.capsule(p, 8, 12.6 + b, 6.2 - flow * 0.4, 16 + b, 1.2, 1.1, CUTTER.slice(0, 4));
+  PF.ellipse(p, 5.8 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  PF.line(p, 5.4 - flow * 0.4, 17.2 + b, 4.2 - flow * 0.4, 19.8 + b, R.wood[2]);
+  PF.box(p, 2.8 - flow * 0.4, 19.4 + b, 3, 1.6, R.steel.slice(1), { r: 0.3, rim: false, flat: 0.5 });
+  // legs: soft boots peeping out under the robe
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long robe, flaring at the hem as she walks
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], CUTTER, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 6.8 - flow * 0.5, 23.4, 15 + flow * 0.5, 23.4, CUTTER[1]);
+  // the leather apron over it, a pocket, a belt hung with a chisel and a file
+  PF.poly(p, [[9.2, 15 + b], [13.6, 15 + b], [14.2, 22.4 + b * 0.5], [9, 22.4 + b * 0.5]], R.leather, { vShade: 0.4, bias: 0.45 });
+  PF.box(p, 10.2, 18.6 + b, 2.6, 1.8, R.leather.slice(0, 3), { r: 0.3, rim: false, flat: 0.6 });
+  PF.line(p, 8, 14.8 + b, 14.4, 14.8 + b, R.leather[1]); PF.px(p, 11.2, 14.8 + b, R.gold[3]);
+  PF.line(p, 8.4, 15.4 + b, 8.2, 17.4 + b, R.steel[3]); PF.line(p, 13.8, 15.4 + b, 14, 17 + b, R.steel[2]);
+  // a short mantle over the shoulders, little crystals sewn on
+  PF.poly(p, [[7.6, 10.6 + b], [14, 10.6 + b], [14.6, 13.4 + b], [11, 14.2 + b], [7.2, 13.4 + b]], CUTTER.slice(1), { bias: 0.5 });
+  for (const [x, y] of [[8.4, 12.6], [10.4, 13.2], [12.4, 13], [13.8, 12.2]]) PF.px(p, x, y + b, (x * 3 + f) % 4 < 2 ? R.ice[4] : R.ice[2]);
+  // near arm raised, holding up a cut crystal that flashes
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 13, 12 + b, 15.4 + ax, 10.2 + b, 1.4, 1.2, CUTTER.slice(0, 4));
+  PF.ellipse(p, 16.2 + ax, 9.6 + b, 1.2, 1.2, R.skin);
+  PF.poly(p, [[16.6 + ax, 5.2 + b], [18.2 + ax, 7 + b], [16.8 + ax, 9 + b], [15.2 + ax, 7 + b]], R.ice, { sideShade: -0.8, rim: false });
+  PF.px(p, 16.2 + ax, 6.4 + b, '#ffffff');
+  if (fl) { PF.px(p, 18.8 + ax, 5.2 + b, R.ice[4]); PF.px(p, 19.4 + ax, 4.6 + b, '#ffffff'); PF.px(p, 14.6 + ax, 4.8 + b, R.ice[3]); }
+  // head: plum hair in a bun with a stray lock, a brass loupe over the near eye
+  PF.ellipse(p, 11, 7 + b, 3.7, 3.9, R.skin, { bias: 0.4 });
+  PF.ellipse(p, 6.8, 3.6 + b, 1.9, 1.8, PLUM, { bias: 0.4 });   // the bun, tied with a gold cord
+  PF.poly(p, [[7.2, 7.6 + b], [7.4, 4.8 + b], [9.4, 3.2 + b], [12.6, 3.2 + b], [14.6, 4.8 + b], [14.4, 5.4 + b], [12, 4.8 + b], [10.4, 5.4 + b], [9.8, 9 + b], [8.4, 10 + b]], PLUM, { bias: 0.45 });
+  PF.px(p, 8.2, 4.6 + b, R.gold[2]); PF.px(p, 8.6, 4 + b, R.gold[3]);
+  PF.line(p, 13.8, 5.6 + b, 14.4, 8.2 + b, PLUM[2]);   // the stray lock
+  PF.px(p, 9.8, 3.2 + b, PLUM[3]); PF.px(p, 7, 3 + b, PLUM[3]);
+  PF.ellipse(p, 13.2, 7.4 + b, 1.4, 1.4, R.gold, { rim: false });   // the loupe
+  PF.px(p, 13.2, 7.4 + b, fl ? '#ffffff' : R.ice[3]); PF.line(p, 12, 7 + b, 10.4, 6.4 + b, R.gold[1]);
+  PF.px(p, 13.4, 9.6 + b, R.skin[1]);   // mouth
+  return PF.outline(p);
+}
+
+// Ваятель: an old sculptor in a sand-coloured hooded mantle powdered with stone dust, a long white beard spilling out
+// of the hood; a little stone idol of his own making rides on his back and peers over his
+// shoulder with ember eyes; the near hand raises a wooden mallet, the far one holds a chisel
+const SCULPT = ['#24160c', '#4a301a', '#76522c', '#a67c46', '#d2aa6c'];
+const WBEARD = ['#4e4a56', '#8e8a98', '#cfcbd6', '#f4f2f6'];
+function mkSculptor(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2, ink = '#0c0a12';
+  // the idol on his back, peering over the far shoulder
+  PF.box(p, 2.5, 5.5 + b, 5.5, 8.5, R.stone, { r: 0.8, flat: 0.4, bias: 0.5 });
+  PF.ellipse(p, 5.2, 5.6 + b, 2.7, 1.5, R.stone, { rim: false, bias: 0.55 });
+  PF.line(p, 3, 7 + b, 7.5, 7 + b, R.stone[3]);
+  PF.px(p, 3.6, 8 + b, ink); PF.px(p, 6.4, 8 + b, ink);
+  PF.px(p, 4.2, 8 + b, fl ? R.ember[4] : R.ember[2]); PF.px(p, 5.8, 8 + b, fl ? R.ember[4] : R.ember[2]);
+  PF.line(p, 5, 8.4 + b, 5, 9.6 + b, R.stone[4]); PF.line(p, 3.8, 11 + b, 6.4, 11 + b, ink);
+  // the far hand low behind, a chisel in it
+  PF.capsule(p, 8, 12.6 + b, 6.6 - flow * 0.4, 16 + b, 1.2, 1.1, SCULPT.slice(0, 4));
+  PF.ellipse(p, 6.2 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  PF.line(p, 5.8 - flow * 0.4, 17.4 + b, 5.2 - flow * 0.4, 20.2 + b, R.steel[3]); PF.px(p, 5.1 - flow * 0.4, 20.6 + b, R.steel[4]);
+  // sandals
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long mantle, stone dust on the hem, a rope belt with a hanging end
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.2 + flow * 0.5, 23.6], [11, 23.2], [6.6 - flow * 0.5, 23.6], [7, 17 + b]], SCULPT, { vShade: 0.5, bias: 0.4 });
+  for (const [x, y] of [[8, 22.6], [10, 22.9], [12.6, 22.5], [14, 21.8], [9, 20.6], [13, 19.8]]) PF.px(p, x, y, R.stone[3]);
+  PF.line(p, 7.8, 15.6 + b, 14.3, 15.6 + b, R.rust[2]); PF.px(p, 9.2, 16.6 + b, R.rust[2]); PF.px(p, 9.4, 17.6 + b, R.rust[1]);
+  PF.line(p, 8.6, 11.2 + b, 13.4, 15 + b, R.leather[2]);   // the strap the idol hangs from
+  // the hood thrown back round the shoulders
+  PF.poly(p, [[7.2, 9.4 + b], [14.2, 9.6 + b], [14.8, 12.6 + b], [11, 13.6 + b], [7, 12.6 + b]], SCULPT.slice(1), { bias: 0.5 });
+  // near arm raised, the mallet up
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 13, 12 + b, 15.6 + ax, 10.4 + b, 1.4, 1.2, SCULPT.slice(0, 4));
+  PF.ellipse(p, 16.2 + ax, 9.8 + b, 1.2, 1.2, R.skin);
+  PF.line(p, 16.4 + ax, 9 + b, 17.4 + ax, 5.6 + b, R.wood[3]);
+  PF.box(p, 15.6 + ax, 1.6 + b, 4.6, 3.8, R.wood.slice(0, 4), { r: 0.7, flat: 0.4 });
+  PF.line(p, 16.2 + ax, 2 + b, 19.2 + ax, 2 + b, R.wood[3]);
+  if (fl) { PF.px(p, 19.8 + ax, 6.2 + b, R.stone[4]); PF.px(p, 20 + ax, 4.4 + b, R.stone[3]); }   // chips fly off the last blow
+  // head: the hood up, a long white beard spilling out of it down the chest, bushy white brows
+  PF.ellipse(p, 10.2, 6.6 + b, 4.4, 4.5, SCULPT, { bias: 0.5 });
+  PF.ellipse(p, 12.2, 7.6 + b, 2.6, 3, R.skin, { bias: 0.5, rim: false });
+  PF.line(p, 9.8, 4.4 + b, 9.4, 9.8 + b, SCULPT[1]); PF.line(p, 8.2, 3 + b, 12, 2.4 + b, SCULPT[4]);   // the hood's edge, light on its top
+  PF.poly(p, [[10, 8.8 + b], [14.6, 8.6 + b], [14.2, 11.6 + b], [12.6, 14.6 + b], [11.2, 12.6 + b], [10.2, 10.8 + b]], WBEARD, { bias: 0.5, rim: false });
+  PF.line(p, 12.6, 9.8 + b, 12.4, 13.4 + b, WBEARD[1]);
+  PF.line(p, 12.4, 6.4 + b, 14.2, 6.4 + b, WBEARD[3]); PF.px(p, 13.4, 7.2 + b, ink);   // brow and eye
+  PF.px(p, 14.8, 8 + b, R.skin[2]);   // the nose
+  return PF.outline(p);
+}
+
+// Звездочёт: a young star-reader in a deep-blue hooded robe sewn with silver stars, a silver crescent clasp at the throat,
+// a brass spyglass raised to the eye, a satchel of star charts at the hip and a small star that circles the head
+const STARROBE = ['#0e1030', '#1c2260', '#2f3a92', '#4b5cc4', '#7f92ea'];
+function mkStargazer(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2, ink = '#0c0a12';
+  // the satchel of rolled charts behind the far hip
+  PF.box(p, 4.4, 15 + b, 4, 4.4, R.leather, { r: 0.8, flat: 0.4 });
+  PF.line(p, 5, 14.2 + b, 5.6, 12.6 + b, R.bone[1]); PF.line(p, 6.6, 14.2 + b, 7.4, 12.2 + b, R.bone[2]);
+  // boots under the robe
+  PF.ellipse(p, 9.4 - sw, 24.6, 2.1, 1.2, R.leather.slice(0, 3));
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.2, 1.3, R.leather.slice(0, 3));
+  // the long robe, flaring at the hem, stars sewn on it
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], STARROBE, { vShade: 0.5, bias: 0.4 });
+  for (const [x, y, c] of [[9, 21.4, 3], [13.4, 20.4, 4], [11, 18.2 + b, 3], [8.4, 17.4 + b, 4], [13.2, 15.2 + b, 3], [10.4, 22.6, 4]]) PF.px(p, x, y, c === 4 ? '#e8ecff' : '#aab4e8');
+  PF.line(p, 7.8, 15.8 + b, 14.3, 15.8 + b, R.gold[1]); PF.px(p, 11, 15.8 + b, R.gold[3]);   // a thin gilt cord at the waist
+  // the far arm hangs, the hand at the satchel
+  PF.capsule(p, 8.4, 12.4 + b, 7.4 - flow * 0.3, 16 + b, 1.2, 1.1, STARROBE.slice(1, 4));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.6 + b, 1.1, 1.1, R.skin);
+  // head: the hood up, a young face under it, the eye at the spyglass
+  PF.ellipse(p, 10.4, 6.8 + b, 4.4, 4.5, STARROBE.slice(0, 4), { bias: 0.5 });
+  PF.poly(p, [[8, 4 + b], [10.6, 0.6 + b], [12.6, 3.4 + b]], STARROBE.slice(0, 4), { bias: 0.5, rim: false });   // the hood's soft point
+  PF.ellipse(p, 12.4, 7.6 + b, 2.5, 2.9, R.skin, { bias: 0.5, rim: false });
+  PF.line(p, 9.8, 4.4 + b, 9.4, 10 + b, STARROBE[0]); PF.line(p, 8.4, 3 + b, 11.8, 2.2 + b, STARROBE[4]);
+  PF.px(p, 14.6, 8.2 + b, R.skin[2]);   // the nose
+  PF.line(p, 12.4, 10 + b, 13.6, 10 + b, R.skin[1]);   // the mouth
+  // the hood falls round the shoulders, a silver crescent at the throat
+  PF.poly(p, [[7.4, 9.6 + b], [14, 9.8 + b], [14.6, 12.6 + b], [11, 13.4 + b], [7.2, 12.6 + b]], STARROBE.slice(0, 4), { bias: 0.5 });
+  PF.px(p, 11.2, 11.4 + b, '#e8ecff'); PF.px(p, 10.6, 11.8 + b, '#aab4e8'); PF.px(p, 11.4, 12.2 + b, '#aab4e8');
+  // near arm up, the brass spyglass held to the eye and pointed at the sky ahead
+  const ax = walk ? -sw * 0.2 : 0;
+  PF.capsule(p, 13.2, 12.2 + b, 15.4 + ax, 9.4 + b, 1.4, 1.2, STARROBE.slice(1, 4));
+  PF.ellipse(p, 15.6 + ax, 8.8 + b, 1.2, 1.2, R.skin);
+  PF.capsule(p, 13.6 + ax, 7.4 + b, 19 + ax, 3.6 + b, 1.1, 1.5, R.gold);
+  PF.line(p, 15.6 + ax, 6.2 + b, 16.4 + ax, 5.6 + b, R.gold[0]); PF.px(p, 19.4 + ax, 3.2 + b, '#ffffff');
+  PF.px(p, 13.6, 7 + b, ink);   // the near eye shut behind the glass
+  // a small star that circles the head
+  const a = f / 6 * Math.PI * 2, sx = 10.4 + Math.cos(a) * 6.2, sy = 3 + b + Math.sin(a) * 1.6;
+  PF.px(p, sx, sy, fl ? '#ffffff' : '#ffe48a'); PF.px(p, sx - 1, sy, '#ffe48a'); PF.px(p, sx + 1, sy, '#ffe48a'); PF.px(p, sx, sy - 1, '#ffe48a'); PF.px(p, sx, sy + 1, '#ffe48a');
+  return PF.outline(p);
+}
+
+// Скиталица: a young wanderer of the night roads in a dusk-violet hooded cloak sprinkled with stars, a cream scarf
+// streaming behind her; a tall staff topped with a star in the near hand, little wings on the heels of her boots,
+// a lock of silver hair out of the hood. Stars twinkle off her heels as she walks
+const NIGHTB = ['#1c0e2c', '#36204e', '#563474', '#7a52a0', '#a47ecc'];   // dusk violet, so she is not taken for the Звездочёт
+const SCARF = ['#5a3e18', '#9c7a36', '#d8b86a', '#fff0b8'];
+function mkPilgrim(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2, ink = '#0c0a12';
+  // the scarf streaming out behind
+  PF.poly(p, [[8.4, 10 + b], [5.4, 10.6 + b + flow * 0.3], [2.2, 12.4 + flow], [1, 14 + flow], [3.2, 13.8 + flow], [6, 12.6 + b], [8.6, 12 + b]], SCARF, { bias: 0.45 });
+  PF.px(p, 1.4, 14.6 + flow, SCARF[1]); PF.px(p, 2.8, 14.4 + flow, SCARF[2]);
+  // the far hand low behind
+  PF.capsule(p, 8, 12.6 + b, 6.6 - flow * 0.4, 16 + b, 1.2, 1.1, NIGHTB.slice(0, 4));
+  PF.ellipse(p, 6.2 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  // boots, a little wing at each heel
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  PF.px(p, 7.4 - sw, 23.8, R.ice[3]); PF.px(p, 6.8 - sw, 23.2, R.ice[4]); PF.px(p, 10.4 + sw, 23.6, R.ice[3]);
+  // the long cloak, stars sewn over it that twinkle in turn
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], NIGHTB, { vShade: 0.5, bias: 0.4 });
+  for (const [x, y, k] of [[9, 17.4, 0], [12.6, 19, 1], [10.4, 21.4, 2], [13.6, 15.6, 3], [8.2, 20.2, 1]]) PF.px(p, x, y + (y < 20 ? b : 0), (k + f) % 4 === 0 ? '#ffffff' : R.ice[3]);
+  PF.line(p, 7.8, 15.2 + b, 14.2, 15.2 + b, SCARF[2]); PF.px(p, 11, 15.2 + b, R.starG[3]);   // a cord belt with a star clasp
+  // near arm forward, holding the tall star staff
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.line(p, 17 + ax, 4 + b, 16.2 + ax, 23.6, R.wood[2]); PF.line(p, 17.6 + ax, 4.4 + b, 16.8 + ax, 23.6, R.wood[1]);
+  PF.capsule(p, 13, 12 + b, 15.6 + ax, 13.2 + b, 1.4, 1.2, NIGHTB.slice(0, 4));
+  PF.ellipse(p, 16.6 + ax, 13 + b, 1.2, 1.2, R.skin);
+  const sx = 17.2 + ax, sy = 2.6 + b;   // the star on top, flaring every other frame
+  PF.px(p, sx, sy, '#ffffff');
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, sx + dx, sy + dy, R.starG[3]);
+  if (fl) for (const [dx, dy] of [[2, 0], [-2, 0], [0, -2], [1, -1], [-1, 1]]) PF.px(p, sx + dx, sy + dy, R.starG[2]);
+  // head: the hood up, a lock of silver hair falling out of it, a calm face
+  PF.ellipse(p, 10.6, 6.8 + b, 4.4, 4.5, NIGHTB, { bias: 0.5 });
+  PF.ellipse(p, 12.2, 7.6 + b, 2.6, 3, R.skin, { bias: 0.45, rim: false });
+  PF.line(p, 8.2, 3 + b, 12.4, 2.4 + b, NIGHTB[4]);   // light on the hood's top
+  PF.line(p, 9.4, 8.4 + b, 9, 11.6 + b, '#c8ccdc'); PF.px(p, 9.6, 8 + b, '#eef0f8'); PF.px(p, 8.8, 12.2 + b, '#a8acc0');   // the silver lock out of the hood
+  PF.px(p, 13.2, 7.2 + b, ink); PF.px(p, 14.6, 8 + b, R.skin[2]); PF.px(p, 13.4, 9.6 + b, R.skin[1]);   // eye, nose, mouth
+  PF.px(p, 8.6, 4.4 + b, R.starG[3]);   // a star pinned to the hood
+  if (walk && fl) { PF.px(p, 6 - sw, 25.6, '#ffffff'); PF.px(p, 4.6 - sw, 24.8, R.ice[3]); }   // stars off her heels
+  return PF.outline(p);
+}
+
+// Перевозчица: a ferrywoman of the dusk waters in a long hooded cloak of dark teal, its hem soaked darker and dripping,
+// a fare coin on a cord at her throat; the near hand holds a tall punt pole with a little lantern hung from its top,
+// a violet flame in it that swings as she walks
+const FERRY = ['#081a1e', '#11313a', '#1d4d55', '#2f7270', '#5ea39a'];
+function mkFerry(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2, ink = '#0c0a12';
+  // the far hand low behind
+  PF.capsule(p, 8, 12.6 + b, 6.6 - flow * 0.4, 16 + b, 1.2, 1.1, FERRY.slice(0, 4));
+  PF.ellipse(p, 6.2 - flow * 0.4, 16.6 + b, 1.1, 1.1, R.skin);
+  // dark boots under the hem
+  PF.ellipse(p, 9.4 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long cloak, flaring as she walks, its hem soaked dark and ragged
+  PF.poly(p, [[8, 11 + b], [13.6, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 23.6], [11, 23.2], [6.4 - flow * 0.5, 23.6], [7, 17 + b]], FERRY, { vShade: 0.5, bias: 0.4 });
+  for (let x = 7; x <= 15; x++) PF.px(p, x + (x < 11 ? -flow * 0.5 : flow * 0.5), 22.4 + (x % 2 ? 0.8 : 0), FERRY[0]);
+  for (const [x, y] of [[8.4, 19.6], [12.8, 18.4], [10.6, 21]]) PF.px(p, x, y + b, FERRY[4]);   // the wet cloth catching the light
+  // drops of the dark water falling off the hem in turn
+  PF.px(p, 7.4 - flow * 0.5, 24 + f % 3, R.arcane[2]); PF.px(p, 15 + flow * 0.5, 24.4 + (f + 1) % 3, R.arcane[1]);
+  // a rope belt, and the fare coin at her throat
+  PF.line(p, 7.8, 15.6 + b, 14.2, 15.6 + b, R.wood[3]); PF.px(p, 8.6, 16.4 + b, R.wood[3]);
+  PF.px(p, 11.4, 12.2 + b, R.gold[2]); PF.px(p, 12.4, 12.2 + b, R.gold[3]); PF.px(p, 11.8, 11.4 + b, R.wood[3]);
+  // the near arm forward, holding the tall punt pole, a little brass lantern on its top with a violet flame flickering in it
+  const ax = walk ? -sw * 0.3 : 0, lx = 17.4 + ax, ly = 2.4 + b;
+  PF.line(p, 17 + ax, 4 + b, 16.2 + ax, 25, R.wood[2]); PF.line(p, 17.6 + ax, 4.4 + b, 16.8 + ax, 25, R.wood[1]);
+  PF.box(p, lx - 1.5, ly - 1.6, 3, 3.4, R.gold.slice(0, 3), { r: 0, rim: false, flat: 0.55 });
+  PF.px(p, lx, ly - 2.2, R.gold[1]);   // its cap
+  PF.px(p, lx, ly, fl ? '#ffffff' : R.arcane[3]); PF.px(p, lx, ly + 1, R.arcane[2]); PF.px(p, lx - 0.8, ly + 0.6, fl ? R.arcane[2] : R.arcane[1]);   // the flame
+  PF.capsule(p, 13, 12 + b, 15.6 + ax, 13.2 + b, 1.4, 1.2, FERRY.slice(0, 4));
+  PF.ellipse(p, 16.6 + ax, 13 + b, 1.2, 1.2, R.skin);
+  // head: long dark hair down to the shoulders, a pale calm face lit violet from the lantern side, under a wide flat
+  // boatman's hat with a violet band
+  const HAIR = ['#120a12', '#2a1a26', '#3e2638', '#5a3a50'];
+  PF.capsule(p, 9.6, 6.6 + b, 8.4 - flow * 0.3, 11.8 + b, 2.2, 1.6, HAIR, { bias: 0.4 });
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.5, rim: false });
+  PF.px(p, 13.2, 7.4 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]);   // eye, nose, mouth
+  PF.px(p, 14.4, 6.8 + b, '#e2ccff');   // the lantern's light on her cheek
+  PF.ellipse(p, 10.8, 3.4 + b, 2.9, 1.9, R.leather, { bias: 0.5 });   // the hat's crown
+  PF.ellipse(p, 11, 5 + b, 6.2, 1.2, R.leather, { bias: 0.55 });   // its wide brim
+  PF.line(p, 8.2, 4.2 + b, 13.4, 4.2 + b, R.arcane[1]); PF.px(p, 9.4, 4.2 + b, R.arcane[2]);   // the band
+  PF.line(p, 5.4, 5.6 + b, 16.4, 5.6 + b, R.leather[0]);   // the brim's shadow edge
+  return PF.outline(p);
+}
+
+// Пленный стрелок: a young archer in a faded blue-grey tunic under a leather jerkin, a leather cap with a red feather, a
+// quiver of arrows on his back, a short bow. `look`: 'walk' (frames as a hero's), 'shoot' (the bow up, its string drawn
+// back to his cheek), 'tied' (hands bound behind him to a stake, ropes round his chest; frame 1 he strains at them)
+const TUNIC = ['#1a2230', '#2e3e52', '#4a6078', '#7690a8', '#a8c0d4'];
+function mkBowman(f, look) {
+  const p = PF.create(21, 27);
+  const tied = look === 'tied', shoot = look === 'shoot', { walk, sw, b, flow } = tied || shoot ? { walk: false, sw: 0, b: 0, flow: 0 } : heroGait(f), ink = '#0c0a12';
+  const lean = tied && f === 1 ? 1 : 0;
+  if (tied) {   // the stake behind him, taller than he is, its top cut to a point
+    PF.box(p, 4, 2, 3, 24, R.wood.slice(0, 4), { r: 0, rim: false, flat: 0.5 });
+    PF.px(p, 5, 1, R.wood[2]); PF.px(p, 5, 0, R.wood[3]);
+  }
+  // the quiver on his back, fletchings showing over his shoulder
+  PF.capsule(p, 7.4 - flow * 0.3, 9.6 + b, 6.6 - flow * 0.3, 16 + b, 1.4, 1.2, R.leather);
+  for (const [x, y, c] of [[7, 8.2, '#e8eef8'], [8, 7.6, '#d84a3a'], [6.4, 8.8, '#e8eef8']]) PF.px(p, x - flow * 0.3, y + b, c);
+  // the far arm (behind him when bound)
+  if (!tied && !shoot) { PF.capsule(p, 8.4, 12.2 + b, 7.4 - flow * 0.3, 15.8 + b, 1.2, 1.1, TUNIC.slice(1, 4)); PF.ellipse(p, 7.2 - flow * 0.3, 16.4 + b, 1.1, 1.1, R.skin); }
+  // legs in brown trousers, short boots
+  PF.capsule(p, 9.4, 18.6 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.wood.slice(0, 4));
+  PF.capsule(p, 11.8, 18.6 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.wood.slice(0, 4));
+  PF.ellipse(p, 9.6 - sw, 24.6, 1.9, 1.2, R.leather);
+  PF.ellipse(p, 12.2 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2, 1.3, R.leather);
+  // the tunic to mid-thigh, a leather jerkin over it, a belt
+  PF.poly(p, [[8.2 + lean, 10.8 + b], [13.6 + lean, 10.8 + b], [14.2 + lean, 16 + b], [14.6 + flow * 0.4, 19.6 + b], [7.4 - flow * 0.4, 19.6 + b], [7.8 + lean, 16 + b]], TUNIC, { vShade: 0.5, bias: 0.4 });
+  PF.poly(p, [[8.6 + lean, 11 + b], [13.2 + lean, 11 + b], [13.6 + lean, 15.6 + b], [8.2 + lean, 15.6 + b]], R.leather.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 7.8 + lean, 16.2 + b, 14.2 + lean, 16.2 + b, R.wood[1]); PF.px(p, 11 + lean, 16.2 + b, R.gold[2]);
+  if (tied) {   // the ropes round his chest and the stake
+    for (const y of [12.4, 14.8]) { PF.line(p, 4.4, y - 0.6, 14.2 + lean, y + 0.4, '#c8a46a'); PF.px(p, 9 + lean, y, '#8a6a3a'); PF.px(p, 12.4 + lean, y + 0.4, '#8a6a3a'); PF.px(p, 5.4, y - 0.5, '#8a6a3a'); }
+  }
+  // head: brown hair, a young face, a leather cap with a red feather
+  const hx = lean;
+  PF.ellipse(p, 10.8 + hx, 6.8 + b, 3.8, 3.9, R.wood.slice(1, 4), { bias: 0.5 });
+  PF.ellipse(p, 12.2 + hx, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2 + hx, 7.4 + b, ink); PF.px(p, 14.6 + hx, 8.2 + b, R.skin[2]); PF.px(p, 13.4 + hx, 9.8 + b, tied ? R.skin[0] : R.skin[1]);
+  PF.ellipse(p, 10.8 + hx, 4.4 + b, 3.6, 1.9, R.leather, { bias: 0.5 });
+  PF.line(p, 7.6 + hx, 5.4 + b, 14.6 + hx, 5.4 + b, R.leather[0]);
+  PF.line(p, 8.4 + hx, 3.6 + b, 6 + hx - flow * 0.5, 1.6 + b, '#d84a3a'); PF.px(p, 5.6 + hx - flow * 0.5, 1.2 + b, '#ff8a6a');   // the feather
+  if (tied) return PF.outline(p);
+  if (shoot) {   // both arms up: the bow held out in front, the string drawn back to the cheek, an arrow on it
+    PF.line(p, 17.8, 4.4, 19, 9.6, R.wood[2]); PF.line(p, 19, 9.6, 17.8, 15, R.wood[2]); PF.px(p, 18.6, 9.6, R.wood[3]);   // the bow
+    PF.line(p, 17.8, 4.4, 14.2, 9.4, '#e8e0c8'); PF.line(p, 14.2, 9.4, 17.8, 15, '#e8e0c8');   // the drawn string
+    PF.line(p, 14.4, 9.4, 20, 9.4, '#d8c49a'); PF.px(p, 20, 9.4, R.steel[2]);   // the arrow
+    PF.capsule(p, 13, 11.6, 18.2, 10.2, 1.3, 1.1, TUNIC.slice(1, 4)); PF.ellipse(p, 18.6, 9.8, 1.1, 1.1, R.skin);
+    PF.capsule(p, 12.6, 12, 14.4, 10, 1.3, 1.1, TUNIC.slice(1, 4)); PF.ellipse(p, 14.4, 9.6, 1.1, 1.1, R.skin);
+    return PF.outline(p);
+  }
+  // the near arm, the short bow held low by its grip
+  const ax = walk ? -sw * 0.3 : 0;
+  PF.capsule(p, 13.4, 12 + b, 15.6 + ax, 14.4 + b, 1.3, 1.1, TUNIC.slice(1, 4));
+  PF.line(p, 16.6 + ax, 9 + b, 17.4 + ax, 14.4 + b, R.wood[2]); PF.line(p, 17.4 + ax, 14.4 + b, 16.6 + ax, 19.6 + b, R.wood[2]);
+  PF.line(p, 16.4 + ax, 9.2 + b, 16.4 + ax, 19.4 + b, '#e8e0c8');
+  PF.ellipse(p, 16.4 + ax, 14.6 + b, 1.1, 1.1, R.skin);
+  return PF.outline(p);
+}
+
+// Кочевница: a rider of the open steppe, on foot: a tall felt cap of deep crimson with a fur brim and a tassel at its
+// tip, two long black braids, a saffron quilted coat to the knee trimmed with fur and tied with a crimson sash, its ends
+// flying, tall boots; the near hand holds the short grip of her flail, a few links hanging from it (the ball itself
+// flies on its chain in play)
+const SAFFRON = ['#2e1c06', '#5e3a0e', '#946016', '#c89028', '#ecc25a'];
+const STEPFUR = ['#2a1a10', '#5a3a24', '#8a6440', '#bc9468', '#e0c49a'];
+const FELT = ['#2a060c', '#5a1420', '#8e2232', '#c03a44', '#e87a70'];
+function mkNomad(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // two long braids down her back, swinging as she walks, red cords at their ends
+  PF.capsule(p, 8.6, 7.4 + b, 6.6 - flow * 0.7, 16.2 + b, 1.2, 0.9, BRAID.slice(0, 3));
+  PF.capsule(p, 9.6, 7.8 + b, 8.4 - flow * 0.4, 15.4 + b, 1.1, 0.8, BRAID);
+  PF.px(p, 6.4 - flow * 0.7, 17 + b, FELT[3]); PF.px(p, 8.2 - flow * 0.4, 16.2 + b, FELT[2]);
+  // the far arm low behind, a quilted sleeve with a fur cuff
+  PF.capsule(p, 8.4, 12.2 + b, 7.2 - flow * 0.3, 15.8 + b, 1.3, 1.2, SAFFRON.slice(1, 4));
+  PF.px(p, 7.2 - flow * 0.3, 16 + b, STEPFUR[3]);
+  PF.ellipse(p, 7 - flow * 0.3, 16.8 + b, 1.1, 1.1, R.skin);
+  // dark trousers into tall riding boots
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.peat);
+  PF.capsule(p, 11.8, 19 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.peat);
+  PF.capsule(p, 9.4 - sw * 0.6, 21.6, 9.6 - sw, 24.2, 1.3, 1.3, R.leather);
+  PF.capsule(p, 12 + sw * 0.6, 21.6, 12.4 + sw, 24 - (walk && sw > 1 ? 0.6 : 0), 1.4, 1.4, R.leather);
+  // the saffron quilted coat to the knee, flaring as she walks, its stitched rows, a fur hem
+  PF.poly(p, [[8, 10.8 + b], [13.8, 10.8 + b], [14.4, 16 + b], [15.2 + flow * 0.5, 20.6 + b], [6.8 - flow * 0.5, 20.6 + b], [7.4, 16 + b]], SAFFRON, { vShade: 0.5, bias: 0.4 });
+  for (const y of [13, 17.6]) for (let x = 8; x <= 14; x += 2) PF.px(p, x, y + b, SAFFRON[1]);   // the quilting
+  PF.line(p, 7 - flow * 0.5, 20.6 + b, 15 + flow * 0.5, 20.6 + b, STEPFUR[2]);
+  for (let x = 7; x <= 15; x += 2) PF.px(p, x + (x < 11 ? -flow * 0.5 : flow * 0.5), 21.2 + b, STEPFUR[1]);
+  PF.line(p, 11.6, 11.4 + b, 12.4, 20 + b, STEPFUR[3]);   // the fur edge down the front
+  // the crimson sash, its ends flying behind
+  PF.line(p, 7.6, 15.6 + b, 14.2, 15.6 + b, FELT[2]); PF.line(p, 7.8, 16.4 + b, 14, 16.4 + b, FELT[1]);
+  PF.line(p, 7.6, 16.4 + b, 5.6 - flow * 0.8, 18.4 + b + (walk ? (f % 2) * 0.6 : 0), FELT[3]);
+  // the near arm forward, holding the flail's short grip, an iron ring and a few links hanging from it
+  const ax = walk ? -sw * 0.3 : 0, hx = 16.2 + ax, hy = 13.6 + b;
+  PF.capsule(p, 13.4, 12 + b, hx - 0.6, hy, 1.4, 1.2, SAFFRON.slice(1, 4));
+  PF.px(p, hx - 1.2, hy - 0.4, STEPFUR[3]);   // the fur cuff
+  PF.line(p, hx + 0.4, hy + 0.6, hx + 2.4, hy - 2.2, R.wood[2]); PF.px(p, hx + 2.6, hy - 2.6, R.wood[3]);   // the grip
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin);
+  const sway = walk ? Math.sin(f / 4 * Math.PI * 2) * 0.8 : 0;
+  for (let k = 0; k < 3; k++) PF.px(p, hx + 2.8 + sway * k * 0.5, hy - 1.6 + k * 1.2, k % 2 ? R.steel[3] : R.steel[1]);   // the links
+  // head: a young face weathered by the wind, a bold dark brow, under a tall felt cap with a fur brim, its tip
+  // leaning back with a little tassel
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2, 7.4 + b, ink); PF.line(p, 12.6, 6.4 + b, 13.8, 6.4 + b, BRAID[0]);   // eye and brow
+  PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]); PF.px(p, 12.6, 8.8 + b, '#d0705e');   // nose, mouth, a wind-burnt cheek
+  PF.poly(p, [[7.8, 5.2 + b], [8.6, 2.2 + b], [9.8, 1 + b], [12.6, 1.6 + b], [14.4, 5.2 + b]], FELT, { bias: 0.45 });
+  PF.px(p, 8.8, 1.2 + b, FELT[3]); PF.px(p, 8 - flow * 0.4, 1.6 + b, R.gold[2]); PF.px(p, 7.6 - flow * 0.5, 2.4 + b, R.gold[1]);   // the tip leaning back, its tassel
+  PF.capsule(p, 7.4, 5.6 + b, 14.8, 5.6 + b, 1.2, 1.2, STEPFUR.slice(0, 4), { bias: 0.5 });   // the fur brim
+  for (const x of [8.4, 10.4, 12.4, 14.2]) PF.px(p, x, 5.2 + b, STEPFUR[3]);
+  return PF.outline(p);
+}
+
+// Травница: a gatherer of meadow herbs under a wide straw hat with a sprig of flowers in its band, a heather-plum shawl
+// tied over a long sage-green dress, an auburn braid at her shoulder, a wicker basket of herbs and red berries on her
+// far hip; round her near forearm a living vine winds, its tip curling up from her hand (the shoots grow from it in play)
+const STRAW = ['#3a2a0c', '#6e5418', '#a8862e', '#d4b452', '#f2dc8a'];
+const HEATHER = ['#24101e', '#4a1e3a', '#743058', '#a04c7a', '#c87aa2'];
+const SAGE = ['#16241a', '#2c4430', '#4a6a48', '#6e9068', '#9cb890'];
+const WICKER = ['#3a220e', '#6a4420', '#9a6c34', '#c49a58'];
+const AUBURN = ['#2a0e06', '#5a2210', '#8a3c1c', '#b45e2e'];
+function mkHerbalist(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm low behind, its hand on the basket's handle
+  PF.capsule(p, 8.4, 12.2 + b, 6.6 - flow * 0.2, 15.6 + b, 1.2, 1.1, HEATHER.slice(1, 4));
+  PF.ellipse(p, 6.4 - flow * 0.2, 16 + b, 1, 1, R.skin);
+  // the wicker basket on her far hip: woven rows, a heap of green herbs and red berries in it, the handle arching over
+  PF.line(p, 4 - flow * 0.2, 16.4 + b, 6.4 - flow * 0.2, 14.6 + b, WICKER[2]); PF.line(p, 6.4 - flow * 0.2, 14.6 + b, 8.6 - flow * 0.2, 16.4 + b, WICKER[2]);
+  PF.poly(p, [[3.2, 16.6 + b], [9.6, 16.6 + b], [8.8, 20.4 + b], [4, 20.4 + b]].map(([x, y]) => [x - flow * 0.2, y]), WICKER, { vShade: 0.5, bias: 0.4 });
+  for (let x = 4; x <= 8; x += 2) { PF.px(p, x - flow * 0.2, 18 + b, WICKER[1]); PF.px(p, x + 1 - flow * 0.2, 19.2 + b, WICKER[1]); }   // the weave
+  for (const [x, y, c] of [[4, 16, R.leaf[2]], [5, 15.4, R.leaf[3]], [7, 15.6, R.leaf[2]], [8, 16, R.leaf[3]], [6, 16, R.red[2]], [7.2, 16.4, R.red[3]], [4.8, 16.6, R.red[3]]]) PF.px(p, x - flow * 0.2, y + b, c);
+  // legs in dark stockings, low shoes, peeping out under the hem
+  PF.capsule(p, 9.6, 20 + b, 9.6 - sw, 23.4, 1.1, 1, R.peat);
+  PF.capsule(p, 11.8, 20 + b, 11.8 + sw, 23.4, 1.2, 1.1, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.4, 1.8, 1.1, R.leather);
+  PF.ellipse(p, 12.2 + sw, 24.2 - (walk && sw > 1 ? 0.6 : 0), 1.9, 1.2, R.leather);
+  // the long sage dress, swaying as she walks, a darker hem
+  PF.poly(p, [[8.2, 11 + b], [13.6, 11 + b], [14.6, 16 + b], [15.6 + flow * 0.5, 22 + b], [6.6 - flow * 0.5, 22 + b], [7.4, 16 + b]], SAGE, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 6.8 - flow * 0.5, 22 + b, 15.4 + flow * 0.5, 22 + b, SAGE[1]);
+  for (let x = 8; x <= 14; x += 3) PF.px(p, x + (x < 11 ? -flow * 0.4 : flow * 0.4), 20.6 + b, SAGE[4]);   // little white flowers stitched on the hem
+  // the heather shawl over her shoulders, its two ends knotted at her breast, a fringe below
+  PF.poly(p, [[7.6, 10.4 + b], [14.2, 10.4 + b], [14.6, 13.4 + b], [11.6, 15.6 + b], [8, 14.2 + b]], HEATHER, { bias: 0.4 });
+  PF.px(p, 12, 13.6 + b, HEATHER[4]); PF.px(p, 11.4, 14.4 + b, HEATHER[3]);   // the knot
+  for (const x of [8.4, 9.6, 10.8]) PF.px(p, x, 14.8 + b + (x === 9.6 ? 0.6 : 0), HEATHER[1]);   // the fringe
+  // the near arm forward; a vine winds round the forearm, leaves on it, its tip curling up past her fingers
+  const ax = walk ? -sw * 0.3 : 0, hx = 16 + ax, hy = 14 + b;
+  PF.capsule(p, 13.4, 12 + b, hx - 0.6, hy, 1.3, 1.1, HEATHER.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin);
+  const curl = walk ? Math.sin(f / 4 * Math.PI * 2) * 0.5 : (f === 5 ? 0.4 : 0);
+  for (const [x, y, c] of [[13.6, 12.6, R.leaf[1]], [14.4, 13.6, R.leaf[2]], [15.2, 12.8, R.leaf[1]], [16, 13, R.leaf[2]]]) PF.px(p, x + ax * 0.6, y + b, c);   // round the arm
+  for (const [x, y, c] of [[17, 13, R.leaf[2]], [17.8, 12, R.leaf[3]], [18.2, 10.8, R.leaf[2]], [17.8, 9.8, R.leaf[3]], [17, 9.6, R.leaf[2]]]) PF.px(p, x + ax + curl, y + b, c);   // the tip curling up
+  PF.px(p, 19 + ax + curl, 11.6 + b, R.green[3]); PF.px(p, 16.6 + ax + curl, 9 + b, R.bone[3]);   // a leaf and a thorn
+  // head: a kind face, rosy cheek, an auburn braid over the near shoulder
+  PF.ellipse(p, 12.2, 7.9 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2, 7.6 + b, ink); PF.px(p, 14.6, 8.4 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]); PF.px(p, 12.6, 8.8 + b, '#e08a7a');
+  PF.capsule(p, 10.2, 7 + b, 10.6, 11.6 + b, 1, 0.8, AUBURN);   // hair at the nape and the braid
+  PF.px(p, 10.6, 12.4 + b, R.green[2]);   // a green tie at its end
+  // the wide straw hat: a flat crown, a broad brim tilted a little, a plum band with a sprig of flowers
+  PF.ellipse(p, 11.6, 3.6 + b, 3.6, 2.6, STRAW, { bias: 0.4 });
+  PF.capsule(p, 5.4, 5.6 + b, 17.8, 5.2 + b, 1.1, 1.1, STRAW.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 8.4, 4.6 + b, 14.8, 4.4 + b, HEATHER[2]);   // the band
+  for (const x of [6.4, 9, 13.4, 16.4]) PF.px(p, x, 5 + b, STRAW[4]);   // light on the weave of the brim
+  PF.px(p, 8.6, 3.6 + b, '#fff2b0'); PF.px(p, 9.2, 3 + b, R.red[3]); PF.px(p, 8, 4 + b, R.leaf[3]);   // the sprig
+  return PF.outline(p);
+}
+
+// Вестница: the outpost's herald. A sky-blue tunic with a gold belt, a short saffron cape flying behind, a leather
+// satchel on her far hip with a sealed letter in it, a cap with a long white feather, little wings at her heels, and
+// wind curling off the fingers of her near hand
+const HERALD = ['#0c2232', '#173f58', '#24668a', '#3c94b8', '#74c4dc'];
+const HAIRD = ['#140c0a', '#2e1c14', '#4a3020', '#6c4a30'];
+function mkHerald(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the short cape flying out behind her shoulders, longer as she runs
+  PF.poly(p, [[8.4, 10 + b], [11, 10 + b], [9.6, 16 + b], [5.6 - flow * 1.4, 17.4 + b], [4.4 - flow * 1.6, 15 + b], [6.2 - flow, 12 + b]], SCARF, { bias: 0.45, vShade: 0.4 });
+  PF.px(p, 5 - flow * 1.6, 16.6 + b, SCARF[0]); PF.px(p, 6.6 - flow * 1.2, 17.2 + b, SCARF[1]);   // its ragged edge
+  // the far arm low behind, its hand on the satchel's strap
+  PF.capsule(p, 9, 12 + b, 7.6 - flow * 0.2, 15.6 + b, 1.2, 1.1, HERALD.slice(0, 4));
+  PF.ellipse(p, 7.4 - flow * 0.2, 16 + b, 1, 1, R.skin);
+  // the satchel on her far hip: leather flap, a brass stud, the sealed letter sticking out with its red wax
+  PF.poly(p, [[5.4, 15.6 + b], [10, 15.6 + b], [10, 19.6 + b], [5.6, 19.6 + b]], R.leather, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 5.6, 16.4 + b, 9.8, 16.4 + b, R.leather[3]); PF.px(p, 7.8, 17.4 + b, R.gold[3]);
+  PF.line(p, 6.2, 14.2 + b, 6.8, 15.6 + b, R.bone[3]); PF.px(p, 6, 13.8 + b, R.bone[2]); PF.px(p, 6.6, 15 + b, R.red[2]);
+  // legs in pale breeches, short boots with little white wings at the heels
+  PF.capsule(p, 9.8, 19 + b, 9.8 - sw, 23.2, 1.2, 1.1, R.pants);
+  PF.capsule(p, 12, 19 + b, 12 + sw, 23.2, 1.2, 1.1, R.pants.slice(1).concat(['#6a5c80']));
+  PF.ellipse(p, 9.8 - sw, 24.3, 1.9, 1.1, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.1 - (walk && sw > 1 ? 0.6 : 0), 2, 1.2, R.leather);
+  for (const [x, y] of [[8 - sw, 23.4], [10.4 + sw, 23.2 - (walk && sw > 1 ? 0.6 : 0)]]) { PF.px(p, x, y, R.petalW[2]); PF.px(p, x - 0.8, y - 0.8, R.petalW[1]); PF.px(p, x - 1.4, y - 0.2, R.petalW[0]); }
+  // the tunic, belted, its skirt flaring a little as she runs
+  PF.poly(p, [[8.6, 10.6 + b], [13.6, 10.6 + b], [14.2, 15 + b], [15 + flow * 0.4, 19.6 + b], [7.6 - flow * 0.4, 19.6 + b], [8.2, 15 + b]], HERALD, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 8.2, 15.6 + b, 14.2, 15.6 + b, R.leather[2]); PF.px(p, 12.4, 15.6 + b, R.gold[3]); PF.px(p, 12.4, 15 + b, R.gold[2]);   // belt and buckle
+  PF.line(p, 9.4, 11 + b, 13.4, 15 + b, R.leather[1]);   // the satchel's strap across her chest
+  PF.line(p, 7.8 - flow * 0.4, 19.4 + b, 14.8 + flow * 0.4, 19.4 + b, HERALD[1]);
+  // the near arm forward, the hand open; the wind curls off her fingers
+  const ax = walk ? -sw * 0.3 : 0, hx = 16.2 + ax, hy = 13.6 + b, gust = (f % 4) * 0.5;
+  PF.capsule(p, 13.4, 11.8 + b, hx - 0.6, hy, 1.3, 1.1, HERALD.slice(1, 5));
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin);
+  for (const [x, y, c] of [[17.8, 12.4, R.ice[3]], [18.8, 11.4, R.ice[2]], [19.2, 10.2, R.ice[3]], [18.4, 9.4, R.ice[4]], [17.4, 9.8, R.ice[2]]]) PF.px(p, x + ax + (y < 10.5 ? gust * 0.4 : 0), y + b, c);
+  // head: a bright face, dark hair cut short at the nape
+  PF.ellipse(p, 12.2, 7.9 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2, 7.6 + b, ink); PF.px(p, 14.6, 8.4 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]); PF.px(p, 12.6, 8.8 + b, '#e08a7a');
+  PF.capsule(p, 10, 6.6 + b, 10.2, 10 + b, 1.1, 0.9, HAIRD);
+  PF.px(p, 11, 6 + b, HAIRD[2]); PF.px(p, 10.6, 10.6 + b, HAIRD[1]);
+  // the cap, sky blue with a gold band, and a long white feather sweeping back off it
+  PF.ellipse(p, 11.8, 5 + b, 3.2, 2, HERALD.slice(1), { bias: 0.4 });
+  PF.capsule(p, 9, 5.8 + b, 15.2, 5.8 + b, 0.7, 0.7, HERALD.slice(0, 3));
+  PF.line(p, 9.4, 5.2 + b, 14.6, 5.2 + b, R.gold[2]);
+  const fx = flow * 0.6;
+  PF.capsule(p, 10.4, 4 + b, 4.6 - fx, 2.4 + b + fx * 0.4, 1, 0.6, R.petalW);
+  PF.line(p, 10, 4 + b, 5.2 - fx, 2.8 + b + fx * 0.4, R.petalW[1]);
+  return PF.outline(p);
+}
+
+// Скоморох: a wandering juggler in motley, the back half of his tunic red and the front half saffron (his hose the other
+// way round), a white ruff, a soft two-pointed cap with a brass bell on each point, a painted rosy cheek, a tambourine
+// at his hip; the near hand is held high with a silver disc spinning on a fingertip, turning as he walks and slowly
+// as he stands
+const MOTLEY_R = ['#2a0a0e', '#5e1420', '#9c2430', '#d0423e', '#f07a5e'];
+const MOTLEY_Y = ['#3a2006', '#7a4a0c', '#c08818', '#eebc36', '#ffe68a'];
+function mkJester(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm low behind, its hand at the tambourine
+  PF.capsule(p, 8.6, 12.2 + b, 7.4 - flow * 0.3, 15.6 + b, 1.2, 1.1, MOTLEY_R.slice(0, 4));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.2 + b, 1.1, 1.1, R.skin);
+  // legs in parti-coloured hose (the far one saffron, the near one red) and soft shoes with curled toes
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.2, 1.2, 1.1, MOTLEY_Y.slice(0, 4));
+  PF.capsule(p, 11.8, 19 + b, 11.8 + sw, 23.2, 1.3, 1.2, MOTLEY_R.slice(0, 4));
+  PF.ellipse(p, 9.8 - sw, 24.4, 2, 1.1, R.leather); PF.px(p, 11.6 - sw, 23.4, R.leather[3]);
+  const ny = 24.3 - (walk && sw > 1 ? 0.6 : 0);
+  PF.ellipse(p, 12.4 + sw, ny, 2.1, 1.2, R.leather); PF.px(p, 14.4 + sw, ny - 1, R.leather[3]); PF.px(p, 14.6 + sw, ny - 1.8, R.gold[3]);
+  // the tunic, red behind and saffron in front, its hem cut in points that swing as he walks
+  PF.poly(p, [[8.4, 10.6 + b], [11.2, 10.6 + b], [11.2, 19.8 + b], [7.4 - flow * 0.4, 19.8 + b], [7.8, 15 + b]], MOTLEY_R, { vShade: 0.5, bias: 0.4 });
+  PF.poly(p, [[11.2, 10.6 + b], [13.8, 10.6 + b], [14.4, 15 + b], [15 + flow * 0.4, 19.8 + b], [11.2, 19.8 + b]], MOTLEY_Y, { vShade: 0.5, bias: 0.4 });
+  for (const [x, c] of [[8.2, MOTLEY_R[1]], [10.2, MOTLEY_R[2]], [12.2, MOTLEY_Y[2]], [14.2, MOTLEY_Y[3]]]) PF.px(p, x + (x < 11 ? -flow * 0.3 : flow * 0.3), 20.6 + b, c);   // the points of the hem
+  PF.line(p, 7.8, 15.8 + b, 14.4, 15.8 + b, R.leather[1]); PF.px(p, 11.6, 15.8 + b, R.gold[3]);   // belt and buckle
+  // the tambourine at his far hip: a wooden ring with brass jingles
+  PF.ellipse(p, 7.4, 17.8 + b, 2, 2.2, R.wood, { bias: 0.4 }); PF.ellipse(p, 7.6, 17.8 + b, 1, 1.2, ['#e8d8b0', '#f6ecd0'], { rim: false });
+  PF.px(p, 5.6, 17.2 + b, R.gold[3]); PF.px(p, 6.4, 19.6 + b, R.gold[2]); PF.px(p, 8.8, 16.2 + b, R.gold[3]);
+  // the white ruff
+  for (let x = 8.6; x <= 13.8; x += 1.3) PF.ellipse(p, x, 10.8 + b, 0.9, 0.8, R.petalW.slice(1), { rim: false });
+  // head: a merry face with a painted rosy cheek and a grin
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 13.2, 7.4 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 12.8, 8.8 + b, '#e05a5a'); PF.px(p, 12.6, 9 + b, '#f08080');
+  PF.line(p, 13.4, 9.8 + b, 14.4, 9.4 + b, R.skin[1]);
+  // the soft cap, red and saffron, its two points flopping (the back one swings as he walks), a brass bell on each
+  PF.ellipse(p, 11.4, 5.2 + b, 3.4, 2.2, MOTLEY_Y.slice(1), { bias: 0.45, clip: (x) => x >= 11 });
+  PF.ellipse(p, 11.4, 5.2 + b, 3.4, 2.2, MOTLEY_R.slice(1), { bias: 0.45, clip: (x) => x < 11 });
+  PF.capsule(p, 8.8, 6.2 + b, 14.4, 6.2 + b, 0.7, 0.7, R.petalW.slice(1, 4));   // its pale band
+  const bk = flow * 0.8;
+  PF.capsule(p, 9.4, 4.4 + b, 5.6 - bk, 6.4 + b + bk * 0.4, 1.3, 0.7, MOTLEY_R.slice(1));
+  PF.ellipse(p, 5.2 - bk, 7.2 + b + bk * 0.4, 0.9, 0.9, R.gold, { rim: false });
+  PF.capsule(p, 11.6, 3.6 + b, 9.4 - bk * 0.5, 1 + b, 1.2, 0.6, MOTLEY_Y.slice(1));   // the other point up and back
+  PF.ellipse(p, 8.8 - bk * 0.5, 0.9 + b, 0.9, 0.9, R.gold, { rim: false });
+  // the near arm raised high, a silver disc spinning flat on a fingertip over his head
+  const ax = walk ? -sw * 0.2 : 0, hx = 17.4 + ax, hy = 7 + b;
+  PF.capsule(p, 14, 11.8 + b, hx, hy + 1.2, 1.3, 1.1, MOTLEY_Y.slice(1, 5));
+  PF.ellipse(p, hx, hy, 1.1, 1.1, R.skin);
+  PF.line(p, hx, hy - 1, hx, hy - 2.4, R.skin[2]);   // the finger
+  const turn = walk ? [2.6, 1.7, 0.8, 1.7][f] : [2.6, 2.2][f - 4], dy = hy - 3.4;
+  PF.ellipse(p, hx, dy, turn, 1.1, ['#6a7486', '#aab6c8', '#dfe8f4', '#ffffff'], { bias: 0.3 });
+  PF.px(p, hx - turn * 0.5, dy - 0.4, '#ffffff'); if (turn > 2) { PF.px(p, hx + turn * 0.5, dy - 0.4, '#ffffff'); PF.px(p, hx, dy + 0.6, '#8a94a8'); }
+  return PF.outline(p);
+}
+// Пасечница: a beekeeper in a honey-gold smock under a long cream apron, a round pale hat with a fine veil hanging from
+// its brim to her shoulders (her face shows through the mesh), a wooden hive frame of comb on her far hip; the near hand
+// holds out a tin smoker, its bellows behind, a puff of grey smoke curling up from the spout (a new puff each step)
+const HONEY = ['#3a1e06', '#7a4410', '#b8741c', '#e4a432', '#f8d870'];
+const VEIL = ['#6e6c60', '#a8a698', '#d6d4c6', '#f4f2e6'];
+const COPPER = ['#3a1a0c', '#7a3a1a', '#b86a34', '#e8a46a'];
+const SMOKE = ['#a8a8b0', '#d4d4da', '#f0f0f4'];
+function mkBeekeeper(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) PF.px(p, x + i, y + j, c); };
+  // the far arm low behind, its hand on the hive frame at her hip: a wooden frame full of honey comb
+  PF.capsule(p, 8.4, 12.2 + b, 6.8 - flow * 0.2, 15.4 + b, 1.2, 1.1, HONEY.slice(1, 4));
+  const fx = 3.2 - flow * 0.2, fy = 15.2 + b;
+  rect(fx, fy, 5, 5, R.wood[1]); rect(fx + 1, fy + 1, 3, 3, HONEY[2]);
+  for (const [x, y] of [[1, 1], [3, 1], [2, 2], [1, 3], [3, 3]]) PF.px(p, fx + x, fy + y, HONEY[4]);   // the capped cells
+  PF.ellipse(p, 6.8 - flow * 0.2, 15.8 + b, 1, 1, R.skin);
+  // legs in dark stockings, low shoes, under the hem
+  PF.capsule(p, 9.6, 20 + b, 9.6 - sw, 23.4, 1.1, 1, R.peat);
+  PF.capsule(p, 11.8, 20 + b, 11.8 + sw, 23.4, 1.2, 1.1, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.4, 1.8, 1.1, R.leather);
+  PF.ellipse(p, 12.2 + sw, 24.2 - (walk && sw > 1 ? 0.6 : 0), 1.9, 1.2, R.leather);
+  // the honey-gold smock, swaying as she walks, a darker hem; the long cream apron down its front with a pocket
+  PF.poly(p, [[8.2, 11 + b], [13.6, 11 + b], [14.6, 16 + b], [15.4 + flow * 0.5, 21.8 + b], [6.8 - flow * 0.5, 21.8 + b], [7.4, 16 + b]], HONEY, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7 - flow * 0.5, 21.8 + b, 15.2 + flow * 0.5, 21.8 + b, HONEY[1]);
+  PF.poly(p, [[11, 13.4 + b], [14.2, 13.4 + b], [14.8, 17 + b], [15 + flow * 0.4, 21 + b], [11, 21 + b]], VEIL, { vShade: 0.4, bias: 0.4 });
+  PF.line(p, 11.6, 17.4 + b, 13.8, 17.4 + b, VEIL[1]); PF.px(p, 12.6, 18.2 + b, VEIL[1]);   // its pocket
+  PF.line(p, 8, 13.6 + b, 14.2, 13.6 + b, VEIL[1]);   // the apron string at the waist
+  // the near arm forward, holding out the smoker: a copper can with a spout, its leather bellows behind
+  const ax = walk ? -sw * 0.3 : 0, hx = 16 + ax, hy = 15 + b;
+  PF.capsule(p, 13.4, 12 + b, hx - 0.8, hy, 1.3, 1.1, HONEY.slice(1, 4));
+  rect(hx - 3.2, hy - 0.6, 2, 3, R.leather[2]); PF.px(p, hx - 3.2, hy - 0.6, R.leather[3]);   // the bellows
+  rect(hx - 0.6, hy - 2, 3, 4, COPPER[2]); PF.line(p, hx + 1.4, hy - 2, hx + 1.4, hy + 1, COPPER[1]); PF.px(p, hx - 0.6, hy - 1.6, COPPER[3]);   // the can
+  PF.line(p, hx - 0.6, hy, hx + 1.4, hy, COPPER[0]);   // its band
+  PF.px(p, hx + 0.4, hy - 3, COPPER[1]); PF.px(p, hx + 1.4, hy - 3, COPPER[1]); PF.px(p, hx + 1.4, hy - 4, COPPER[2]);   // the spout
+  PF.ellipse(p, hx - 1, hy + 0.6, 1.1, 1.1, R.skin);
+  const q = walk ? f / 4 : (f - 4) / 2;   // a puff of white smoke rising off the spout and drifting back
+  PF.ellipse(p, hx + 2.4 - q * 1.2, hy - 6 - q * 2.2, 1.2 + q * 0.5, 1 + q * 0.4, SMOKE, { rim: false });
+  PF.px(p, hx + 2 - q, hy - 4.6 - q, SMOKE[1]);
+  // head: a calm face, rosy cheek
+  PF.ellipse(p, 12.2, 7.9 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.px(p, 14.6, 8.4 + b, R.skin[2]); PF.px(p, 12.6, 8.8 + b, '#e08a7a');
+  // the veil: cream gauze falling from the brim to her shoulders, a window of dark mesh over the face (a dot every other
+  // point), so the face and the eye show through it
+  for (let y = 6; y <= 11; y++) for (let x = 8; x <= 16; x++) {
+    const win = x >= 11 && x <= 15 && y <= 10;
+    if (!win) PF.px(p, x, y + b, y === 11 || x === 8 ? VEIL[1] : VEIL[(x + y) % 2 ? 2 : 3]);
+    else if (x % 2 === 0 && y % 2 === 0) PF.px(p, x, y + b, '#4a4650');
+  }
+  PF.px(p, 13.2, 7.6 + b, ink);   // the eye
+  // the round pale hat: a low crown, a broad flat brim
+  PF.ellipse(p, 12, 3.6 + b, 3.4, 2.4, VEIL, { bias: 0.4 });
+  PF.capsule(p, 6.6, 5.4 + b, 17.4, 5.4 + b, 1, 1, VEIL.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 9, 4.8 + b, 15, 4.8 + b, HONEY[2]);   // a honey-coloured band
+  return PF.outline(p);
+}
+
+// Грибник: an old mushroom forager in a short chanterelle-orange hooded cape (a little red-capped mushroom grows on the
+// hood) over a moss-green smock, a long grey beard down his chest, a crooked staff in the far hand; the near hand holds
+// out a big puffball, and a yellow-green puff of spores rises from it at each step
+const CHANT = ['#3a1c08', '#6e3614', '#a85a20', '#d8863a', '#f4b468'];
+const GREYB = ['#4a4850', '#86848e', '#c0bec8', '#ecebf2'];
+const PUFFB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'];
+const SPORE = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
+function mkForager(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the crooked staff in the far hand, its top hooked over, planted by his far foot
+  const st = 5.6 - flow * 0.3;
+  PF.line(p, st + 0.8, 7 + b, st - 0.2, 24.4, R.wood[2]);
+  PF.px(p, st + 0.8, 6 + b, R.wood[2]); PF.px(p, st + 1.8, 5.4 + b, R.wood[3]); PF.px(p, st + 2.6, 6 + b, R.wood[2]);   // the crook
+  PF.px(p, st + 0.6, 10 + b, R.wood[3]); PF.px(p, st + 0.2, 17 + b, R.wood[1]);   // knots
+  // the far arm reaching to the staff
+  PF.capsule(p, 8.6, 12 + b, st + 1.4, 12.8 + b, 1.2, 1.1, CHANT.slice(1, 4));
+  PF.ellipse(p, st + 1, 12.8 + b, 1.1, 1.1, R.skin);
+  // legs in dark breeches, worn boots
+  PF.capsule(p, 9.6, 19.4 + b, 9.6 - sw, 23.3, 1.2, 1.1, R.peat);
+  PF.capsule(p, 11.8, 19.4 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.peat);
+  PF.ellipse(p, 9.8 - sw, 24.4, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.2 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the moss-green smock to the knee, a rope belt
+  PF.poly(p, [[8.2, 11 + b], [13.8, 11 + b], [14.6, 16 + b], [15.2 + flow * 0.4, 20.4 + b], [7 - flow * 0.4, 20.4 + b], [7.6, 16 + b]], R.moss, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.4 - flow * 0.4, 20.2 + b, 14.8 + flow * 0.4, 20.2 + b, R.moss[0]);
+  PF.line(p, 7.8, 15.6 + b, 14.4, 15.6 + b, PUFFB[2]); PF.px(p, 9, 16.6 + b, PUFFB[2]); PF.px(p, 9, 17.4 + b, PUFFB[1]);
+  // the orange cape over his shoulders, ragged at its hem
+  PF.poly(p, [[7.6, 9.6 + b], [14.6, 9.6 + b], [15.4, 13.4 + b], [13.6, 14.2 + b], [11.4, 13.6 + b], [9.4, 14.4 + b], [7, 13.6 + b]], CHANT, { bias: 0.45 });
+  // head: an old face, a big nose, the long grey beard falling to his belt
+  PF.ellipse(p, 12.4, 7.6 + b, 2.6, 2.8, R.skin, { bias: 0.5, rim: false });
+  PF.px(p, 15, 7.8 + b, R.skin[3]); PF.px(p, 15, 8.6 + b, R.skin[2]);
+  PF.poly(p, [[10.6, 9 + b], [15.2, 9 + b], [14.8, 12 + b], [13.6, 15.2 + b], [12.6, 15.6 + b], [11.2, 12.4 + b]], GREYB, { bias: 0.6, rim: false });
+  PF.line(p, 12.4, 10.4 + b, 12.8, 14.4 + b, GREYB[1]); PF.px(p, 14.2, 10.6 + b, GREYB[1]);
+  PF.px(p, 13.6, 6.4 + b, GREYB[3]); PF.px(p, 14.4, 6.4 + b, GREYB[2]);   // a bushy brow
+  PF.px(p, 13.8, 7.4 + b, ink);   // the eye
+  // the hood up, and the small red-capped mushroom growing on its crown
+  PF.poly(p, [[7.4, 9.8 + b], [7.8, 5 + b], [10, 2.4 + b], [13.4, 2.4 + b], [15.2, 4.6 + b], [14.4, 5.4 + b], [11.2, 5.6 + b], [10.2, 9.8 + b]], CHANT, { bias: 0.36 });
+  PF.line(p, 11.4, 5.6 + b, 14.4, 5.4 + b, CHANT[1]); PF.line(p, 11, 5.8 + b, 10.4, 9.4 + b, CHANT[0]);   // the hood's deep edge frames his face
+  PF.line(p, 11, 1.6 + b, 11, 2.6 + b, PUFFB[3]);
+  PF.ellipse(p, 11, 1 + b, 1.8, 0.9, R.red, { bias: 0.5, rim: false }); PF.px(p, 10.4, 0.6 + b, '#ffffff'); PF.px(p, 11.8, 1 + b, '#ffffff');
+  // the near arm out in front, holding up a big puffball
+  const ax = walk ? -sw * 0.3 : 0, hx = 16.2 + ax, hy = 14.6 + b;
+  PF.capsule(p, 13.4, 11.6 + b, hx - 0.6, hy + 0.4, 1.3, 1.1, CHANT.slice(1, 4));
+  PF.ellipse(p, hx + 0.6, hy - 1.8, 2.4, 2.1, PUFFB, { bias: 0.45 });
+  PF.px(p, hx - 0.2, hy - 1.4, PUFFB[1]); PF.px(p, hx + 1.4, hy - 1, PUFFB[1]); PF.px(p, hx + 0.6, hy - 3.8, PUFFB[0]);   // its freckles and the hole on top
+  PF.ellipse(p, hx - 0.4, hy, 1.1, 1.1, R.skin);
+  // the spores: a yellow-green puff rising off the hole and drifting back (a new puff each step)
+  const q = walk ? f / 4 : (f - 4) / 2;
+  PF.ellipse(p, hx + 1 - q * 1.4, hy - 6 - q * 2.4, 1.2 + q * 0.6, 1 + q * 0.4, SPORE.slice(1), { rim: false, bias: 0.5 });
+  PF.px(p, hx + 0.6 - q, hy - 4.6 - q, SPORE[2]); PF.px(p, hx + 2.2 - q * 2, hy - 7.6 - q * 2.6, SPORE[3]);
+  return PF.outline(p);
+}
+
+// Провожатая: she sees the dead off. A long midnight-blue robe to the ground, an ash-grey shawl drawn up over her head as a
+// deep hood and falling over her shoulders in long ends, a pale face in its shadow; the far hand holds a thin white birch
+// staff, the near hand is held out palm up, and a soul hovers over it, bobbing and flickering
+const ASHSHAWL = ['#34343e', '#5e5e6c', '#9494a4', '#c8c8d6', '#ececf4'];
+const SLATE = ['#0c1430', '#16245a', '#26388a', '#3a54b4', '#6a86dc'];
+const BIRCH = ['#4a463e', '#a8a294', '#dedad0', '#f6f4ee'];
+function mkGuide(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the thin birch staff in the far hand, planted by her far foot, dark marks on its white bark
+  const st = 5.4 - flow * 0.3;
+  PF.line(p, st + 0.6, 4.6 + b, st - 0.2, 24.6, BIRCH[2]);
+  for (const y of [8, 13, 18, 22]) PF.px(p, st + 0.6 - (y - 4.6) / 20 * 0.8, y + (y < 20 ? b : 0), BIRCH[0]);
+  PF.px(p, st + 0.6, 3.8 + b, BIRCH[3]);
+  // the far arm in its sleeve reaching to the staff
+  PF.capsule(p, 8.6, 12 + b, st + 1.2, 12.6 + b, 1.2, 1.1, SLATE.slice(1, 4));
+  PF.ellipse(p, st + 0.8, 12.6 + b, 1.1, 1.1, R.skin);
+  // the toes of soft dark shoes under the hem
+  PF.ellipse(p, 9.6 - sw * 0.6, 24.6, 1.8, 1, R.peat);
+  PF.ellipse(p, 12.6 + sw * 0.6, 24.6 - (walk && sw > 1 ? 0.5 : 0), 1.9, 1.1, R.peat);
+  // the long robe to the ground, swaying as she walks, a pale stitched hem
+  PF.poly(p, [[8.2, 11 + b], [13.8, 11 + b], [14.6, 17 + b], [15.4 + flow * 0.5, 24], [11, 23.6], [6.6 - flow * 0.5, 24], [7.2, 17 + b]], SLATE, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7 - flow * 0.5, 23.4, 15 + flow * 0.5, 23.4, SLATE[4]);
+  PF.line(p, 11, 15 + b, 11.2, 22.6, SLATE[1]);   // a fold down the front
+  // the shawl over the shoulders, its long ends hanging down the front, a fringe at their tips
+  PF.poly(p, [[7.4, 9.6 + b], [14.6, 9.6 + b], [15.2, 13.8 + b], [13.4, 13.2 + b], [11.2, 14 + b], [9, 13.2 + b], [7, 13.8 + b]], ASHSHAWL, { bias: 0.45 });
+  PF.capsule(p, 9.2, 12.6 + b, 8.8, 17.8 + b, 1, 0.9, ASHSHAWL.slice(1));
+  for (const x of [8.2, 9.2]) PF.px(p, x, 18.8 + b, ASHSHAWL[2]);
+  // head: a pale face deep in the hood, lit blue on the near side by the soul in her hand
+  PF.ellipse(p, 12.6, 7.8 + b, 2.4, 2.7, R.skin, { bias: 0.55, rim: false });
+  PF.px(p, 13.6, 7.4 + b, ink); PF.px(p, 14.8, 8.2 + b, R.skin[2]); PF.px(p, 13.6, 9.8 + b, R.skin[1]);   // eye, nose, mouth
+  PF.px(p, 14.6, 9 + b, '#bfe6ff'); PF.px(p, 14.2, 10 + b, '#8ccaf0');   // the soul's light on her cheek and chin
+  // the hood: drawn forward over the brow, its deep edge framing the face, falling behind to the shoulders
+  PF.poly(p, [[7.2, 10.4 + b], [7.4, 5 + b], [9.4, 2.2 + b], [13, 1.8 + b], [15.4, 3.8 + b], [15.6, 5.6 + b], [11.6, 5.4 + b], [10.6, 10.4 + b]], ASHSHAWL, { bias: 0.36 });
+  PF.line(p, 11.6, 5.6 + b, 15.4, 5.6 + b, ASHSHAWL[0]); PF.line(p, 11.2, 5.8 + b, 10.4, 10 + b, ASHSHAWL[1]);
+  PF.line(p, 9.8, 2.8 + b, 13.2, 2.4 + b, ASHSHAWL[4]);   // light on its crown
+  // the near arm held out, palm up, and the soul over it: a pale blue flame that bobs, a white heart, a trail of light
+  const ax = walk ? -sw * 0.25 : 0, hx = 17.2 + ax, hy = 14.6 + b;
+  PF.capsule(p, 13.4, 11.8 + b, hx - 0.8, hy + 0.2, 1.3, 1.1, SLATE.slice(1, 4));
+  PF.line(p, hx - 1.4, hy - 0.4, hx - 1.4, hy + 0.8, ASHSHAWL[3]);   // a pale cuff
+  PF.ellipse(p, hx, hy, 1.2, 0.9, R.skin);
+  const bob = [0, -0.6, -1, -0.6, 0, -0.5][f], lean = [0, 1, 0, -1, 0, 1][f], sy = hy - 3.4 + bob, sx = hx + 0.2;
+  PF.px(p, sx + lean * 0.6, sy - 2, SOUL_FL[1]);   // the flame's tip, leaning
+  PF.px(p, sx - 1, sy - 1, SOUL_FL[1]); PF.px(p, sx, sy - 1, SOUL_FL[2]); PF.px(p, sx + 1, sy - 1, SOUL_FL[1]);
+  PF.px(p, sx - 1, sy, SOUL_FL[2]); PF.px(p, sx, sy, SOUL_FL[3]); PF.px(p, sx + 1, sy, SOUL_FL[2]);
+  PF.px(p, sx, sy + 1, SOUL_FL[1]); PF.px(p, sx - 1, sy + 1, SOUL_FL[0]); PF.px(p, sx + 1, sy + 1, SOUL_FL[0]);
+  PF.px(p, sx + 2, sy - 3 + (f % 2), SOUL_FL[2]);   // a spark drifting off it
+  return PF.outline(p);
+}
+
+// Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
+// flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
+// and the pouch goes once round as she takes a step and back and forth when she stands
+const RUSSET = ['#2e100c', '#5c2416', '#8e3e20', '#bc6430', '#e0925a'];
+const FLEECE = ['#5c503e', '#a49678', '#d8ccb0', '#f4ecd8', '#ffffff'];
+const BRAID = ['#1e0e08', '#3e2212', '#62381c', '#8a5430'];
+function mkShepherd(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the long braid behind, swinging as she walks, a green ribbon at its end
+  PF.capsule(p, 8.2, 7 + b, 6.2 - flow * 0.6, 15.4 + b, 1.3, 1, BRAID);
+  PF.px(p, 6 - flow * 0.6, 16.4 + b, R.green[2]); PF.px(p, 5.4 - flow * 0.6, 16.8 + b, R.green[3]);
+  // the far arm low behind
+  PF.capsule(p, 8.4, 12.4 + b, 7.4 - flow * 0.3, 16 + b, 1.2, 1.1, RUSSET.slice(1, 4));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.6 + b, 1.1, 1.1, R.skin);
+  // legs in dark stockings, short boots
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.peat);
+  PF.capsule(p, 11.8, 19 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the russet dress to the knee, flaring as she walks, a light hem
+  PF.poly(p, [[8.2, 11 + b], [13.6, 11 + b], [14.2, 16 + b], [15 + flow * 0.4, 20.4 + b], [7 - flow * 0.4, 20.4 + b], [7.6, 16 + b]], RUSSET, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.4 - flow * 0.4, 20.2 + b, 14.6 + flow * 0.4, 20.2 + b, RUSSET[4]);
+  // the fleecy vest over it: cream wool, curls at its edge, open down the front
+  PF.poly(p, [[8, 10.6 + b], [13.8, 10.6 + b], [14.2, 15.6 + b], [7.6, 15.6 + b]], FLEECE.slice(0, 4), { bias: 0.5 });
+  for (const [x, y] of [[8, 15.8], [9.6, 16.2], [11.2, 15.8], [12.8, 16.2], [14, 15.6], [7.8, 13], [14.2, 12.6]]) PF.px(p, x, y + b, FLEECE[3]);
+  PF.line(p, 11.2, 11.2 + b, 11.2, 15.2 + b, FLEECE[1]);
+  PF.capsule(p, 13.8, 15.4 + b, 14.8, 17.8 + b, 0.9, 0.5, R.bone);   // a horn at the belt
+  // head: dark hair under a green kerchief knotted at the nape, a young face with a rosy cheek
+  PF.ellipse(p, 10.6, 6.8 + b, 4.2, 4.3, BRAID, { bias: 0.5 });
+  PF.ellipse(p, 12.2, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.poly(p, [[6.6, 6.6 + b], [8.6, 2.6 + b], [12.6, 2 + b], [14.8, 4.4 + b], [14.6, 5.4 + b], [7.6, 7.2 + b]], R.green.slice(0, 4), { bias: 0.5 });
+  PF.poly(p, [[6.8, 6.4 + b], [4.6, 8.6 + b + flow * 0.3], [7, 8 + b]], R.green.slice(0, 3), { rim: false });   // the knot's tails
+  for (const [x, y] of [[9.4, 3.8], [12, 3.2], [10.8, 5.2], [13.6, 4.6]]) PF.px(p, x, y + b, '#ffe48a');
+  PF.px(p, 13.2, 7.4 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]); PF.px(p, 12.4, 8.8 + b, '#e8806e');
+  // the near arm up, whirling the sling over her head
+  const ax = walk ? -sw * 0.2 : 0, hx = 16.6 + ax, hy = 6.6 + b;
+  PF.capsule(p, 13.6, 12.2 + b, hx, hy + 1.4, 1.4, 1.2, RUSSET.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin);
+  const a = walk ? f / 4 * Math.PI * 2 : (f === 4 ? -0.6 : Math.PI + 0.6), sx = hx + Math.cos(a) * 3, sy = hy - 3.4 + Math.sin(a) * 1.4;
+  PF.line(p, hx, hy - 1, sx, sy, R.leather[3]);
+  PF.ellipse(p, sx, sy, 1.3, 1.1, R.leather);
+  PF.px(p, sx, sy - 0.6, R.stone[3]);
+  return PF.outline(p);
+}
+
+// Мельник: a stocky miller in a soft brown cap white with flour, a bushy moustache, a brown waistcoat over a cream
+// shirt with rolled sleeves and a flour-dusted apron; the near hand holds a tall staff with a little windmill on top, its
+// four vanes (two red, two cream) spinning fast as he walks and slowly as he stands
+const FLOUR = ['#6e6858', '#b4ac96', '#ddd6c0', '#f6f2e4', '#ffffff'];
+function mkMiller(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm behind, a rolled cream sleeve
+  PF.capsule(p, 8.4, 12 + b, 7.2 - flow * 0.3, 15.8 + b, 1.4, 1.2, FLOUR.slice(1, 4));
+  PF.ellipse(p, 7 - flow * 0.3, 16.4 + b, 1.2, 1.2, R.skin);
+  // legs in dark trousers, heavy boots
+  PF.capsule(p, 9.4, 19 + b, 9.4 - sw, 23.3, 1.4, 1.3, R.pants);
+  PF.capsule(p, 12, 19 + b, 12 + sw, 23.3, 1.5, 1.4, R.pants);
+  PF.ellipse(p, 9.6 - sw, 24.6, 2.2, 1.3, R.leather);
+  PF.ellipse(p, 12.6 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  // a stout body: a brown waistcoat over the cream shirt, an apron in front dusted with flour
+  PF.poly(p, [[7.4, 10.6 + b], [14, 10.6 + b], [15, 15 + b], [14.6, 19.6 + b], [7, 19.6 + b], [6.8, 15 + b]], R.ochre.slice(0, 4), { bias: 0.4 });
+  PF.line(p, 10.6, 11 + b, 10.6, 13 + b, FLOUR[2]);   // the shirt at the open collar
+  PF.poly(p, [[10.4, 13.4 + b], [14.6, 13.4 + b], [15 + flow * 0.3, 20.6 + b], [10 - flow * 0.3, 20.6 + b]], FLOUR.slice(0, 4), { vShade: 0.4, bias: 0.5 });
+  PF.line(p, 7, 14.4 + b, 10.4, 14.4 + b, FLOUR[1]);   // the apron string round the waist
+  for (const [x, y] of [[11.6, 17], [13.6, 15.4], [12.4, 19.4], [8.4, 12.6], [9, 17.6]]) PF.px(p, x, y + b, FLOUR[4]);
+  // head: a round face, rosy cheek, a bushy dark moustache, under a soft brown cap white with flour
+  PF.ellipse(p, 12.2, 8 + b, 3.3, 3.2, R.skin, { bias: 0.45 });
+  PF.ellipse(p, 10.6, 5.2 + b, 4.4, 2.3, R.ochre.slice(1), { bias: 0.55 });
+  PF.ellipse(p, 7.4, 6 + b + flow * 0.2, 1.9, 1.4, R.ochre.slice(1, 4), { bias: 0.5 });   // the cap's droop
+  PF.line(p, 8.4, 6.8 + b, 15, 6.6 + b, R.ochre[1]);   // its band
+  for (const [x, y] of [[9, 4.2], [11.6, 3.6], [13.2, 4.6], [7, 5.6]]) PF.px(p, x, y + b, FLOUR[4]);
+  PF.px(p, 13.6, 7.8 + b, ink); PF.px(p, 12.2, 9 + b, '#e8806e');
+  PF.px(p, 15.2, 8.6 + b, R.skin[2]);   // nose
+  PF.line(p, 12.6, 10 + b, 15.4, 9.8 + b, R.leather[1]); PF.line(p, 12.4, 10.6 + b, 14.2, 10.6 + b, R.leather[1]); PF.px(p, 15.6, 10.4 + b, R.leather[1]);   // moustache
+  // the tall staff in the near hand, the windmill on top
+  const sx = 17.4, top = 4.6 + b * 0.5;
+  PF.line(p, sx, top + 1, sx, 24, R.wood[2]); PF.line(p, sx + 1, top + 2, sx + 1, 24, R.wood[1]);
+  PF.capsule(p, 13.6, 12.2 + b, 16.4, 13.6 + b, 1.4, 1.2, FLOUR.slice(1, 4));
+  PF.ellipse(p, 16.9, 13.6 + b, 1.3, 1.3, R.skin);
+  const rot = walk ? f * Math.PI / 4 : (f - 4) * Math.PI / 8;
+  for (let k = 0; k < 4; k++) {
+    const a = rot + k * Math.PI / 2, c = k % 2 ? FLOUR[3] : R.red[2];
+    const x1 = sx + Math.cos(a) * 3, y1 = top + Math.sin(a) * 2.8, x2 = sx + Math.cos(a + 0.5) * 2.6, y2 = top + Math.sin(a + 0.5) * 2.4;
+    PF.line(p, sx, top, x1, y1, c); PF.line(p, sx, top, x2, y2, c); PF.px(p, x1, y1, c);
+  }
+  PF.px(p, sx, top, R.gold[3]);   // its pin
+  return PF.outline(p);
+}
+
+// Хозяйка стаи: a grey wolf pelt worn as a hood (ears up, snout over the brow), the pelt as a cloak with its tail,
+// an auburn braid, a fang necklace, a little spirit flame over the open palm
+function mkTamer(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  const pelt = R.wolf, hair = R.rust, fl = f % 2;
+  // pelt cloak streaming behind, the bushy tail at its hem
+  PF.poly(p, [[7, 8 + b], [10, 9 + b], [8.6, 19.5 + b], [4.2 - flow, 21.5 + b], [3 - flow, 15.5 + b], [5, 10 + b]], pelt, { vShade: -0.6, bias: 0.3 });
+  PF.ellipse(p, 3.6 - flow, 21.6 + b, 1.9, 1.4, pelt.slice(1), { bias: 0.4 });
+  PF.px(p, 2.6 - flow, 22.2 + b, pelt[4]);
+  // legs in dark leggings and wrapped boots
+  PF.capsule(p, 9, 18.5 + b, 9 - sw, 23.3, 1.4, 1.2, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.5, 2.2, 1.3, R.leather);
+  PF.capsule(p, 11.2, 18.5 + b, 11.2 + sw, 23.3, 1.5, 1.3, R.peat);
+  PF.ellipse(p, 11.8 + sw, 24.5 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  PF.px(p, 11.2 + sw, 22.4, R.leather[3]);
+  // hide tunic with a belt
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [14.6, 19.6 + b], [6.6, 19.6 + b]], R.bark, { vShade: 0.6, bias: 0.4 });
+  PF.line(p, 7, 17.4 + b, 14.4, 17.4 + b, R.leather[1]); PF.px(p, 10.8, 17.4 + b, R.ghost[3]);
+  for (const x of [7.6, 10, 12.6]) PF.px(p, x, 19.4 + b, R.bark[4]);
+  // auburn braid down the back
+  PF.capsule(p, 8.2, 8 + b, 6.6 - flow * 0.4, 14.5 + b, 1.2, 0.9, hair);
+  PF.px(p, 6.6 - flow * 0.4, 15.4 + b, R.bone[3]);
+  // pelt mantle on the shoulders, claws hanging, a fang necklace
+  PF.poly(p, [[6.8, 11 + b], [14, 11 + b], [13.4, 13.4 + b], [10.6, 14.6 + b], [7.2, 13.6 + b]], pelt.slice(1), { bias: 0.4 });
+  PF.px(p, 7.6, 14.2 + b, R.bone[3]); PF.px(p, 13.2, 14 + b, R.bone[3]);
+  for (const [x, y] of [[9.4, 13.6], [10.6, 14.2], [11.8, 13.6]]) PF.px(p, x, y + b, R.bone[4]);
+  // near arm, open palm with a spirit flame
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 12.6, 12.4 + b, 14.8 + ax, 15.4 + b, 1.5, 1.3, R.bark);
+  PF.ellipse(p, 15.5 + ax, 15.8 + b, 1.3, 1.2, R.skin);
+  PF.ellipse(p, 16.1 + ax, 13.4 + b, 1.3, 1.3, R.ghost.slice(1), { rim: false });
+  PF.poly(p, [[15, 13.2 + b], [17.2, 13.2 + b], [16.6 + fl * 0.4, 10.2 + b - fl * 0.6]], R.ghost.slice(2), { rim: false });
+  PF.px(p, 16.1 + ax, 13.4 + b, R.ghost[4]); PF.px(p, 17 + ax, 9.4 + b - fl, R.ghost[3]);
+  // face, then the wolf head worn over it: ears up, snout over the brow, a glinting glass eye
+  PF.ellipse(p, 12.5, 9.4 + b, 2.6, 2.9, R.skin);
+  PF.px(p, 13.3, 9.3 + b, INK); PF.px(p, 15, 10.3 + b, R.skin[1]); PF.px(p, 13.7, 11.4 + b, R.red[2]);
+  PF.poly(p, [[9.2, 7.2 + b], [10.6, 7.4 + b], [10.2, 11.4 + b], [9.2, 12 + b]], hair, { bias: 0.4 });
+  PF.ellipse(p, 9.8, 6 + b, 4.4, 3.4, pelt, { bias: 0.3 });
+  PF.poly(p, [[6.6, 4.2 + b], [7.6, 0.4 + b], [9.4, 3.4 + b]], pelt, { bias: 0.4 });
+  PF.poly(p, [[9.8, 3.2 + b], [11.4, 0.2 + b], [12.4, 3.6 + b]], pelt, { bias: 0.4 });
+  PF.px(p, 7.7, 2.2 + b, R.snout[2]); PF.px(p, 11.3, 2 + b, R.snout[2]);
+  PF.poly(p, [[11.2, 4.4 + b], [16.4, 5.8 + b], [16, 7.4 + b], [11.6, 7.6 + b]], pelt, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 12.4, 7.3 + b, 15.6, 7.1 + b, pelt[2]);
+  PF.px(p, 16.3, 6 + b, INK); PF.px(p, 13.8, 7.9 + b, R.bone[4]); PF.px(p, 15.2, 7.7 + b, R.bone[4]);
+  PF.line(p, 11.6, 4.1 + b, 13.6, 4.6 + b, pelt[0]); PF.px(p, 12.8, 5.2 + b, R.ice[3]);
+  PF.px(p, 11.8, 8.1 + b, hair[2]); PF.px(p, 12.8, 8.1 + b, hair[1]);
+  return PF.outline(p);
+}
+// Кузнец: a broad bald smith with a big copper beard, a soot-dark shirt with the sleeves rolled up, a heavy leather
+// apron, a war hammer resting on the shoulder (head behind the back), an ember glowing in the free hand
+const SOOT = ['#121014', '#221e26', '#36303c', '#4e4656'];
+const APRON = ['#24120a', '#4a2614', '#73401f', '#9a5e30', '#c08048'];
+const BEARD = ['#3a140a', '#6e2c12', '#a84c1e', '#d8762e', '#f2a458'];
+function mkSmith(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f), fl = f % 2;
+  // the hammer on the shoulder: haft from the near hand up over the shoulder, the head hanging behind the back
+  PF.line(p, 13.5, 13.5 + b, 5, 6 + b, R.wood[2]); PF.line(p, 13.5, 14.5 + b, 5, 7 + b, R.wood[1]);
+  PF.box(p, 1.5, 3 + b, 5, 7, R.steel, { r: 0.6, flat: 0.45 }); PF.line(p, 2, 3.5 + b, 5.5, 3.5 + b, R.steel[4]); PF.line(p, 2, 9 + b, 5.5, 9 + b, R.steel[1]);
+  PF.box(p, 3.2, 9.5 + b, 2, 1.5, R.gold, { rim: false, flat: 0.7 });
+  // legs in dark trousers and heavy boots
+  PF.capsule(p, 8.8, 19 + b, 8.8 - sw, 23.3, 1.7, 1.5, SOOT);
+  PF.ellipse(p, 9.4 - sw, 24.6, 2.5, 1.4, R.leather);
+  PF.capsule(p, 11.6, 19 + b, 11.6 + sw, 23.3, 1.8, 1.6, SOOT, { bias: 0.3 });
+  PF.ellipse(p, 12.3 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.6, 1.5, R.leather);
+  // broad torso in a soot-dark shirt
+  PF.ellipse(p, 10.4, 14.6 + b, 5.2, 4.8, SOOT, { bias: 0.3 });
+  // the leather apron, a pocket with tongs, a strap round the neck
+  PF.poly(p, [[7.4, 12.5 + b], [13.6, 12.5 + b], [14.6, 21.8 + b - flow * 0.2], [6.4, 21.8 + b]], APRON, { vShade: 0.7, bias: 0.35 });
+  PF.line(p, 6.6, 21.6 + b, 14.4, 21.6 + b, APRON[1]);
+  PF.box(p, 9, 16.5 + b, 3.5, 2.5, APRON.slice(0, 4), { rim: false, flat: 0.6 }); PF.px(p, 9.6, 16 + b, R.steel[3]); PF.px(p, 10.4, 15.6 + b, R.steel[2]);
+  PF.line(p, 8, 12.5 + b, 9.5, 10.5 + b, APRON[2]); PF.line(p, 13, 12.5 + b, 11.8, 10.5 + b, APRON[2]);
+  for (const [x, y] of [[8, 19], [12.5, 20], [10.5, 14]]) PF.px(p, x, y + b, APRON[4]);   // scuffs and burns
+  // bare far arm on the haft, near arm down with an ember in the fist
+  PF.capsule(p, 7.4, 12 + b, 8.6, 14.5 + b, 1.6, 1.4, R.skin);
+  const ax = walk ? -sw * 0.4 : 0;
+  PF.capsule(p, 13.6, 12.4 + b, 14.6 + ax, 16.6 + b, 1.8, 1.6, R.skin, { bias: 0.3 });
+  PF.line(p, 13, 12 + b, 14.6, 12 + b, SOOT[2]);   // the rolled-up sleeve
+  PF.ellipse(p, 14.8 + ax, 17.6 + b, 1.5, 1.4, R.skin);
+  PF.px(p, 15.6 + ax, 17.2 + b, fl ? R.ember[3] : R.ember[2]); PF.px(p, 15.8 + ax, 16.2 + b - fl, R.ember[4]);
+  // bald head with a sooty headband, bushy brows, a big copper beard over the chest
+  PF.ellipse(p, 11, 7.2 + b, 4.4, 4.3, R.skin, { bias: 0.3 });
+  PF.line(p, 7, 5.4 + b, 14.6, 5.4 + b, R.red[1]); PF.px(p, 6.8, 6.4 + b, R.red[1]); PF.px(p, 6.2, 7.2 + b, R.red[2]);
+  PF.px(p, 10, 3.6 + b, R.skin[3]); PF.px(p, 11, 3.2 + b, R.skin[3]);   // shine on the scalp
+  PF.px(p, 9.4, 8 + b, R.skin[1]); PF.px(p, 9.6, 8.8 + b, R.skin[1]);   // the ear
+  PF.poly(p, [[10.4, 9.6 + b], [12.2, 10.4 + b], [15.4, 10 + b], [15.2, 12.2 + b], [13.4, 14.6 + b], [11.2, 13.8 + b], [10, 11.6 + b]], BEARD, { bias: 0.45 });
+  PF.line(p, 12.6, 10 + b, 15.2, 9.8 + b, BEARD[3]);   // the moustache
+  PF.line(p, 12.4, 6.4 + b, 14.4, 6.4 + b, BEARD[1]);   // the brow
+  PF.px(p, 13.4, 7.5 + b, INK); PF.px(p, 15.6, 8.4 + b, R.skin[1]); PF.px(p, 14.2, 11.6 + b, BEARD[1]); PF.px(p, 12.4, 12.6 + b, BEARD[1]);
+  return PF.outline(p);
+}
 // Pyre priestess: white robe with gold trim, fiery hair, a flame hovering over her palm
+// Лунная ведьма: wide-brimmed hat, silver hair, a dark robe sewn with moons, a crescent sickle in hand
+function mkWitch(f) {
+  const p = PF.create(20, 27);
+  const { walk, sw, b, flow } = heroGait(f);
+  const robe = ['#1e1240', '#3a2878', '#5c44ac', '#8a6ede'], hair = ['#3c4466', '#6f7aa6', '#aab4d8', '#e6ebfa'];
+  // silver hair streaming behind
+  PF.poly(p, [[7, 6 + b], [10, 6 + b], [8.6, 12.5 + b], [5 - flow, 15.5 + b], [3.8 - flow, 11.5 + b], [5.5, 8 + b]], hair, { vShade: -0.6, bias: 0.2 });
+  // pointed boots under the hem
+  PF.ellipse(p, 9 - sw * 0.6, 25, 1.9, 1.1, R.obsid.slice(1));
+  PF.ellipse(p, 12.6 + sw * 0.6, 25, 2, 1.1, R.obsid.slice(1));
+  // robe with a ragged hem and a silver sash
+  PF.poly(p, [[7.5, 11 + b], [13.5, 11 + b], [15, 18], [16.3, 24.6], [14, 23.6], [12, 24.6 - flow * 0.3], [9.5, 23.6], [7, 24.6], [4.6, 24], [6, 18]], robe, { vShade: 0.5 });
+  PF.line(p, 7.2, 16.5 + b, 14.2, 16.5 + b, hair[1]); PF.px(p, 10.5, 16.5 + b, MOON[4]);
+  PF.line(p, 5.4, 23.6, 15.6, 23.6, hair[2]);
+  for (const [x, y] of [[8, 20], [13, 21], [10.5, 22.5]]) PF.px(p, x, y, hair[2]);
+  // arm reaching forward with the sickle
+  const ax = walk ? -sw * 0.35 : 0;
+  PF.capsule(p, 12.5, 12.5 + b, 15 + ax, 15.2 + b, 1.5, 1.3, robe);
+  PF.ellipse(p, 15.8 + ax, 15.6 + b, 1.3, 1.2, R.skin);
+  crescent(p, 17 + ax, 12.6 + b, 3, MOON, 0.6);
+  // face under the brim
+  PF.ellipse(p, 12.2, 8.9 + b, 2.7, 3, R.skin);
+  PF.px(p, 13.1, 8.7 + b, INK); PF.px(p, 14.6, 9.8 + b, R.skin[1]); PF.px(p, 13.4, 10.9 + b, R.red[2]);
+  PF.poly(p, [[10.5, 6.6 + b], [14.6, 6.6 + b], [14, 7.8 + b], [11, 8.4 + b]], hair.slice(0, 3));
+  // the hat: wide brim, a cone bent backwards, a moon pinned on it
+  PF.ellipse(p, 10.6, 6.2 + b, 6.4, 1.5, robe.slice(0, 3), { flat: 0.4 });
+  PF.line(p, 5, 7 + b, 16, 7 + b, hair[1]);
+  PF.poly(p, [[7.4, 6 + b], [13.4, 6 + b], [10.4, 2 + b], [6.6, 0.3 + b], [8.8, 2.6 + b]], robe, { bias: 0.35 });
+  crescent(p, 11.2, 4.2 + b, 1.4, MOON.slice(2), 0.55);
+  return PF.outline(p);
+}
 function mkPriestess(f) {
   const p = PF.create(20, 27);
   const { walk, sw, b, flow } = heroGait(f);
@@ -199,6 +1287,38 @@ function mkSlime(f) {
   return PF.outline(p, { amount: 0.75 });
 }
 
+// Сорока-воровка, side view facing right: 0 perched (wings folded), 1-3 wingbeat. A gold coin in the beak.
+function mkMagpie(f) {
+  const p = PF.create(22, 16);
+  const ink = ['#08070e', '#171522', '#2a2840', '#46445e'], sheen = ['#0b1820', '#1a3a48', '#2c6a78', '#58b4bc'];
+  const b = f === 0 ? 1 : [0, 0, -0.5, 0.5][f];
+  // long tail with a blue-green sheen
+  PF.poly(p, [[8, 8 + b], [1, 6.5 + b], [0.5, 8 + b], [1.5, 9.5 + b], [8, 10 + b]], sheen, { vShade: 0.6 });
+  PF.line(p, 2, 8 + b, 7, 8.6 + b, sheen[3]);
+  // the far wing peeks out on the downstroke
+  if (f === 3) PF.poly(p, [[10, 8 + b], [7, 13 + b], [9.5, 12.5 + b], [12, 9 + b]], ink.slice(0, 3));
+  // body and white belly
+  PF.ellipse(p, 11.5, 8.5 + b, 4.3, 3.2, ink);
+  PF.ellipse(p, 12.6, 9.8 + b, 2.8, 1.8, R.bone.slice(1), { flat: 0.6, rim: false });
+  // head, eye, beak with the stolen coin
+  PF.ellipse(p, 15.6, 5.6 + b, 2.5, 2.3, ink);
+  PF.px(p, 16.4, 5 + b, '#ffffff');
+  PF.line(p, 17.8, 6 + b, 19.6, 6.4 + b, '#8a8aa0');
+  PF.ellipse(p, 20, 7.6 + b, 1.4, 1.4, R.gold, { bias: 0.5 }); PF.px(p, 19.6, 7.1 + b, R.gold[4] || '#fff6c0');
+  // near wing: folded on the perch, then up, level, down
+  const wings = [
+    [[9, 7], [14, 6.5], [13, 9.5], [7, 9.6]],
+    [[10, 7], [6, 0.5], [9, 0.5], [13.5, 6.5]],
+    [[10, 6.8], [2.5, 5], [4, 7.5], [13, 8.5]],
+    [[10.5, 7.5], [8, 14], [11, 13.5], [13.5, 8.5]],
+  ][f];
+  PF.poly(p, wings.map(([x, y]) => [x, y + b]), ink, { vShade: 0.4 });
+  const [w0, w1] = [wings[0], wings[1]];
+  PF.line(p, (w0[0] + w1[0]) / 2, (w0[1] + w1[1]) / 2 + b, (w0[0] * 0.3 + w1[0] * 0.7), (w0[1] * 0.3 + w1[1] * 0.7) + b, R.bone[2]);
+  // legs while perched
+  if (f === 0) { PF.line(p, 11, 11.6 + b, 10.5, 13.5 + b, '#6a6070'); PF.line(p, 13, 11.6 + b, 13, 13.5 + b, '#6a6070'); }
+  return PF.outline(p);
+}
 function mkBat(f) {
   const p = PF.create(28, 19);
   const wy = [-5, -1, 4, 0][f];   // wing tip height
@@ -428,6 +1548,78 @@ function mkShaman(f) {
   return PF.outline(p);
 }
 
+// Ледяная ворожея (pass): a tall frost-blue hood trimmed with white fur, a pale face with ice-blue eyes, a long robe
+// stitched with snowflakes, and a crooked staff of ice crowned with a crystal (her hexes spin on it: hand [6, -12])
+function mkFrostwitch(f) {
+  const p = PF.create(22, 28), WR = ['#0e1838', '#1c3270', '#2f58a8', '#4f86d0', '#86b8ec'];   // deep winter blue: she must stand out on the snow
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 1 : 0;
+  // hem shuffling over the snow (no feet show)
+  PF.ellipse(p, 8 - sw, 26.4, 2, 0.9, WR.slice(0, 3));
+  PF.ellipse(p, 12.5 + sw, 26.4, 2, 0.9, WR.slice(0, 3));
+  // back arm in a wide sleeve
+  PF.capsule(p, 7, 13 + b, 4.5, 19 + b, 1.5, 1.2, WR.slice(0, 4));
+  PF.ellipse(p, 4.6, 19.8 + b, 1.1, 1.1, R.snow.slice(1, 4));
+  // the robe, flaring to the ground, fur along the hem, snowflakes stitched on it
+  PF.poly(p, [[7, 11 + b], [14, 11 + b], [17, 26], [4, 26]], WR, { vShade: -0.4 });
+  for (let x = 4; x <= 17; x++) PF.px(p, x, 25.6, x % 2 ? R.snow[4] : R.snow[3]);
+  for (const [cx, cy] of [[8, 19], [13, 22], [11, 16]]) {
+    PF.px(p, cx, cy + b * (cy < 20 ? 1 : 0), R.ice[3]); PF.px(p, cx - 1, cy + b * (cy < 20 ? 1 : 0), R.ice[2]); PF.px(p, cx + 1, cy + b * (cy < 20 ? 1 : 0), R.ice[2]);
+    PF.px(p, cx, cy - 1 + b * (cy < 20 ? 1 : 0), R.ice[2]); PF.px(p, cx, cy + 1 + b * (cy < 20 ? 1 : 0), R.ice[2]);
+  }
+  PF.line(p, 7, 14.5 + b, 14, 14.5 + b, R.ice[1]);   // a sash of ice-blue
+  // the hood: tall, its tip bent back, fur round the face
+  PF.poly(p, [[6, 12 + b], [5.5, 6 + b], [8, 2 + b], [6.5, 0 + b], [11, 1.5 + b], [15, 5 + b], [15.5, 12 + b]], WR, { vShade: -0.3 });
+  PF.ellipse(p, 11.6, 7.6 + b, 3.2, 3.4, R.snow.slice(2));   // fur ruff
+  PF.ellipse(p, 12, 7.8 + b, 2.3, 2.5, R.skin.slice(1).map((c, i) => PF.mix(c, '#cfe4ff', 0.45 + i * 0.05)));   // a face pale with cold
+  PF.px(p, 12, 7 + b, '#e8fbff'); PF.px(p, 13, 7 + b, R.ice[2]);   // ice-blue eyes
+  PF.px(p, 11, 7 + b, WR[1]);
+  PF.line(p, 12, 9.5 + b, 13, 9.5 + b, WR[1]);   // thin blue lips
+  // the staff of ice, crooked at the top round its crystal
+  PF.capsule(p, 17.2, 26, 17.6, 6, 0.6, 0.6, R.ice.slice(0, 4), { rim: false });
+  PF.line(p, 17.6, 6, 16, 3.5, R.ice[2]); PF.line(p, 17.6, 6, 19.4, 3.8, R.ice[2]);
+  PF.poly(p, [[17.6, 0], [19.6, 2.6], [17.6, 5.4], [15.6, 2.6]], R.ice);
+  PF.px(p, 17, 2, '#ffffff');
+  // front arm reaching for the staff
+  PF.capsule(p, 12.5, 12.5 + b, 15.8, 16 + b, 1.5, 1.2, WR.slice(0, 4));
+  PF.ellipse(p, 17, 16 + b, 1.2, 1.2, R.snow.slice(1, 4));
+  return PF.outline(p);
+}
+
+function mkTrapper(f) {   // Снежный ловчий: a hunter under a wolf's pelt (its head over his brow), a dark fur coat, a face pale as frost, a coil of ice rope at his hip
+  const p = PF.create(20, 25), CO = ['#16121a', '#2c2430', '#46383e', '#665252', '#8c7468'], PELT = ['#1e2028', '#3a3e4a', '#5c6270', '#8a909e', '#c4c8d2'];
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? 1 : 0;
+  // fur boots, striding
+  PF.capsule(p, 8, 19, 8 - sw, 23.2, 1.6, 1.5, CO.slice(0, 4));
+  PF.capsule(p, 12, 19, 12 + sw, 23.2, 1.6, 1.5, CO.slice(0, 4));
+  // back arm
+  PF.capsule(p, 6, 12 + b, 4.4, 17.5 + b, 1.5, 1.3, CO.slice(0, 4));
+  // the pelt hanging down his back
+  PF.poly(p, [[5, 9 + b], [15, 9 + b], [15.4, 15 + b], [4.6, 15 + b]], PELT.slice(0, 4), { vShade: -0.4 });
+  // the coat, belted, its skirt to the knees with pale fur at the hem
+  PF.poly(p, [[6.4, 10 + b], [13.6, 10 + b], [15.6, 20 + b], [4.4, 20 + b]], CO, { vShade: -0.35 });
+  for (let x = 5; x <= 15; x++) PF.px(p, x, 19.6 + b, x % 2 ? R.snow[4] : R.snow[3]);
+  PF.line(p, 5.4, 15 + b, 14.6, 15 + b, '#2a1a12'); PF.px(p, 10, 15 + b, '#c8a060');   // the belt and its buckle
+  // a coil of ice rope at the hip
+  for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; PF.px(p, Math.round(13.4 + Math.cos(a) * 2.6), Math.round(17 + b + Math.sin(a) * 1.8), i < 10 ? R.ice[2] : R.ice[3]); }
+  PF.px(p, 13, 15 + b, '#ffffff');
+  // the face under the pelt: pale and cold, dark hollows for eyes with a glint of ice in each, a white fur ruff under the chin
+  PF.ellipse(p, 10, 10.4 + b, 3.6, 1.6, R.snow.slice(2));
+  PF.ellipse(p, 10.2, 8 + b, 2.7, 2.6, ['#6e8098', '#a4b6c8', '#cfdbe6', '#eef4f8']);
+  PF.px(p, 9, 7.6 + b, '#1a2436'); PF.px(p, 11.4, 7.6 + b, '#1a2436');
+  PF.px(p, 9, 7.4 + b, '#9fe8ff'); PF.px(p, 11.4, 7.4 + b, '#9fe8ff');
+  PF.line(p, 9.6, 9.6 + b, 10.8, 9.6 + b, '#6e8098');
+  // the wolf's head over his brow: grey muzzle forward, ears up, a dark eye
+  PF.poly(p, [[5.6, 7 + b], [6, 3.6 + b], [7.4, 0.8 + b], [8.6, 2.6 + b], [11.4, 2.4 + b], [12.8, 0.6 + b], [14.4, 3.6 + b], [16.6, 5 + b], [15.2, 7 + b]], PELT, { vShade: -0.3 });
+  PF.px(p, 7.4, 2 + b, PELT[0]); PF.px(p, 12.8, 1.8 + b, PELT[0]);   // inner ears
+  PF.px(p, 13.6, 4.4 + b, '#0c0c10'); PF.px(p, 16.4, 5.4 + b, '#0c0c10');   // its eye and nose
+  for (let x = 6; x <= 15; x++) PF.px(p, x, 6.6 + b, x % 2 ? PELT[4] : PELT[3]);   // its pale jaw over his brow
+  // front arm, the rope's end in his fist
+  PF.capsule(p, 13.4, 11.6 + b, 16.6, 14.4 + b, 1.5, 1.3, CO.slice(0, 4));
+  PF.ellipse(p, 17.4, 14.6 + b, 1.2, 1.2, PELT.slice(2));
+  PF.line(p, 17.4, 15.6 + b, 18.6, 17.6 + b, R.ice[3]);
+  return PF.outline(p);
+}
+
 function mkBoar(f) {
   const p = PF.create(30, 20);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? 1 : 0;
@@ -541,6 +1733,125 @@ function mkChest() {
   return PF.outline(p);
 }
 
+// Лесной клещ: a fat dark-red tick seen from above: a swollen glossy body, a hard dark shield behind the small head
+// with two palps, eight legs fanning out that scuttle (the four frames swap their swing)
+const TICKC = ['#1e0c0a', '#3e1812', '#64281e', '#8c3a2a', '#b85a44'];
+function mkTick(f) {
+  const p = PF.create(19, 15), sw = [1, 0, -1, 0][f], cx = 9.5;
+  for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) {   // legs fanning from front to back, alternate pairs swinging
+    const k = (i % 2 ? sw : -sw) * 0.9, y0 = 6 + i * 1.6, x1 = cx + sg * (7.6 - Math.abs(i - 1.5) * 0.5), y1 = 2.6 + i * 3 + k;
+    PF.line(p, cx + sg * 3.6, y0, x1, y1, TICKC[1]);
+    PF.px(p, x1, y1, TICKC[0]);
+  }
+  PF.ellipse(p, cx, 8.6, 5.2, 4.8, TICKC.slice(0, 4), { bias: 0.5 });   // the swollen body
+  PF.ellipse(p, cx, 5.8, 3.2, 2.1, ['#160806', '#2e1410', '#4a2418'], { rim: false, bias: 0.45 });   // the hard shield behind the head
+  PF.px(p, cx - 2, 8, TICKC[4]); PF.px(p, cx - 2.6, 9, TICKC[3]);   // a glossy glint
+  PF.line(p, cx - 3.4, 12, cx + 3.4, 12, TICKC[3]);   // the pale fold round the back
+  PF.ellipse(p, cx, 3, 1.5, 1.2, ['#120606', '#2a120e'], { rim: false });   // the head
+  PF.px(p, cx - 1, 1.4 + (f % 2 ? 0.4 : 0), '#120606'); PF.px(p, cx + 1, 1.4 + (f % 2 ? 0 : 0.4), '#120606');   // palps
+  return PF.outline(p, { color: '#100606' });
+}
+
+// Пустынный гриф: broad dark wings with fingered tips, a pale ruff, a bald red head with a hooked beak; seen from below as
+// it glides (wings rise and fall slowly), and with its wings swept up and back as it dives
+const VULT = ['#1c100a', '#36200f', '#54341c', '#76502c', '#9a7044'], RUFF = ['#9c8c74', '#cfc2a6', '#f0e6d2'], BALD = ['#6a2422', '#a8443a', '#da7a66'];
+function vultureHead(p, cx, cy) {
+  PF.ellipse(p, cx, cy - 2, 3, 1.7, RUFF, { bias: 0.4 });   // the ruff of pale down round its neck
+  PF.ellipse(p, cx, cy - 4.4, 1.7, 1.6, BALD, { rim: false, bias: 0.4 });   // the bald head
+  PF.px(p, cx - 1, cy - 4.8, '#1a0a08'); PF.px(p, cx + 1, cy - 4.8, '#1a0a08');   // eyes
+  PF.px(p, cx, cy - 3.2, RUFF[1]); PF.px(p, cx, cy - 2.4, VULT[1]);   // the hooked beak, dark at the tip
+}
+function mkVulture(f) {
+  const p = PF.create(36, 19), cx = 18, cy = 9, wy = [-3, -1.5, 1.5, -0.5][f];
+  const wing = sg => {
+    const X = x => cx + sg * x;
+    PF.poly(p, [[X(2.5), cy - 1], [X(8), cy - 3 + wy * 0.4], [X(13.5), cy - 2.5 + wy], [X(15), cy + 0.5 + wy], [X(11), cy + 3 + wy * 0.5],
+      [X(7), cy + 3.5 + wy * 0.2], [X(4), cy + 3], [X(2.5), cy + 2]], VULT, { vShade: 0.8 });
+    PF.line(p, X(3), cy - 1, X(13.5), cy - 2.5 + wy, VULT[3]);   // the lighter coverts along the leading edge
+    for (let i = 0; i < 4; i++) PF.line(p, X(13.5), cy - 1.5 + wy + i * 0.7, X(17), cy - 3 + wy + i * 1.6, i % 2 ? VULT[1] : VULT[2]);   // fingered tips
+    for (let i = 0; i < 3; i++) PF.px(p, X(6 + i * 2.2), cy + 3 + wy * 0.3, VULT[0]);   // the ragged trailing edge
+  };
+  wing(-1); wing(1);
+  PF.poly(p, [[cx - 2, cy + 3.5], [cx + 2, cy + 3.5], [cx + 1.6, cy + 7.5], [cx - 1.6, cy + 7.5]], VULT.slice(0, 4), { vShade: 0.6 });   // tail fan
+  PF.ellipse(p, cx, cy + 1, 3, 3.8, VULT, { bias: 0.45 });   // body
+  PF.px(p, cx - 1, cy + 4.6, RUFF[0]); PF.px(p, cx + 1, cy + 4.6, RUFF[0]);   // feet tucked under
+  vultureHead(p, cx, cy);
+  return PF.outline(p, { color: '#120804' });
+}
+function mkVultureDive() {
+  const p = PF.create(22, 20), cx = 11, cy = 11;
+  for (const sg of [-1, 1]) {   // wings swept up and back, nearly closed
+    const X = x => cx + sg * x;
+    PF.poly(p, [[X(2), cy - 1], [X(6), cy - 5], [X(9.5), cy - 9], [X(8.5), cy - 5], [X(6), cy - 1], [X(3), cy + 2]], VULT, { vShade: -0.6 });
+    PF.line(p, X(2.5), cy - 1, X(9.5), cy - 9, VULT[3]);
+    PF.px(p, X(9), cy - 8, VULT[0]); PF.px(p, X(8), cy - 6, VULT[1]);
+  }
+  PF.ellipse(p, cx, cy + 1.5, 2.8, 4, VULT, { bias: 0.45 });
+  PF.poly(p, [[cx - 1.5, cy + 5], [cx + 1.5, cy + 5], [cx + 1, cy + 8], [cx - 1, cy + 8]], VULT.slice(0, 3));
+  PF.px(p, cx - 1, cy + 6, RUFF[1]); PF.px(p, cx + 1, cy + 6, RUFF[1]);   // talons out
+  vultureHead(p, cx, cy);
+  return PF.outline(p, { color: '#120804' });
+}
+
+// Падающая звезда: the shard it leaves, a five-pointed star of pale crystal with a white heart, cut facets catching the light
+const SHARD = ['#1f3c6a', '#3f78b8', '#8cc8f0', '#d8f0ff', '#ffffff'];
+function mkStarShard() {
+  const p = PF.create(15, 15), pts = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.9 : 6.8; pts.push([7.5 + Math.cos(a) * r, 7.8 + Math.sin(a) * r]); }
+  PF.poly(p, pts, SHARD, { sideShade: -0.7, vShade: 0.5 });
+  PF.line(p, 7.5, 2, 7.5, 7.5, SHARD[3]); PF.line(p, 3, 6.5, 7, 8, SHARD[3]);   // facet edges in the light
+  PF.px(p, 7, 7, '#ffffff'); PF.px(p, 8, 7, '#ffffff'); PF.px(p, 7, 8, SHARD[4]); PF.px(p, 6, 4, '#ffffff');
+  return PF.outline(p, { color: '#0c1a36' });
+}
+
+// the same chest with its lid thrown back: dark underside of the lid, a heap of gold shining inside
+function mkChestOpen() {
+  const p = PF.create(18, 19);
+  PF.box(p, 1.5, 1, 15, 6, R.wood.slice(0, 3), { r: 1.5 });   // the lid, seen from below
+  PF.line(p, 3, 5.5, 15, 5.5, R.wood[0]);
+  for (const x of [3, 14]) PF.box(p, x - 1, 1, 2.2, 6, R.steel.slice(0, 3), { r: 0.5 });
+  PF.box(p, 1, 9, 16, 9, R.wood, { r: 1 });   // the body
+  PF.ellipse(p, 9, 9.2, 6.6, 2.8, R.gold, { bias: 0.45 });   // gold heaped over the brim
+  for (const [x, y] of [[6, 8], [10, 7], [12, 9], [8, 9], [5, 10]]) PF.px(p, x, y, R.gold[3]);
+  PF.px(p, 9, 7, '#ffffff'); PF.px(p, 11, 8, R.gold[0]); PF.px(p, 7, 10, R.gold[1]);
+  for (const x of [3, 14]) PF.box(p, x - 1, 9.5, 2.2, 8.5, R.steel, { r: 0.5 });
+  PF.line(p, 2, 14, 15, 14, R.wood[1]);
+  PF.box(p, 7.5, 11, 3, 3.4, R.gold, { r: 0.8 });
+  PF.px(p, 9, 12.5, R.gold[0]);
+  return PF.outline(p);
+}
+
+// Сундук стража: a broader chest of dark oak bound in iron, gold corner caps, studs on the bands, a heavy gold lock
+// with a green guardian's rune glowing on it
+function mkChestBig() {
+  const p = PF.create(24, 18), oak = ['#1a0e08', '#3a2010', '#5c3418', '#82512a', '#a8723c'];
+  PF.box(p, 1, 7, 22, 10, oak, { r: 1 });
+  PF.box(p, 1, 1, 22, 7, oak, { r: 3 });
+  PF.line(p, 2, 8, 22, 8, oak[0]);
+  for (const x of [4, 12, 20]) { PF.box(p, x - 1.2, 1, 2.6, 16, R.steel, { r: 0.5 }); for (const y of [3, 11, 15]) PF.px(p, x, y, R.steel[4]); }
+  for (const [x, y] of [[1.5, 14.5], [21.5, 14.5], [1.5, 2.5], [21.5, 2.5]]) PF.box(p, x - 1, y - 1.5, 2.5, 3, R.gold, { r: 0.6 });
+  PF.line(p, 2, 12.5, 22, 12.5, oak[1]);
+  PF.box(p, 9.5, 5.5, 5, 6, R.gold, { r: 1 });
+  PF.px(p, 12, 8, '#7cff8a'); PF.px(p, 12, 9, '#2fbb4c'); PF.px(p, 11, 8, '#2fbb4c'); PF.px(p, 13, 8, '#2fbb4c'); PF.px(p, 12, 7, '#2fbb4c');
+  PF.px(p, 10, 6, R.gold[3]);
+  return PF.outline(p);
+}
+function mkChestBigOpen() {
+  const p = PF.create(24, 22), oak = ['#1a0e08', '#3a2010', '#5c3418', '#82512a', '#a8723c'];
+  PF.box(p, 1.5, 1, 21, 7, oak.slice(0, 3), { r: 2 });   // the lid, seen from below
+  PF.line(p, 3, 6.5, 21, 6.5, oak[0]);
+  for (const x of [4, 12, 20]) PF.box(p, x - 1.2, 1, 2.6, 7, R.steel.slice(0, 3), { r: 0.5 });
+  PF.box(p, 1, 10, 22, 11, oak, { r: 1 });   // the body
+  PF.ellipse(p, 12, 10.4, 9.4, 3.4, R.gold, { bias: 0.45 });   // a heap of gold over the brim
+  for (const [x, y] of [[6, 9], [9, 8], [14, 8], [17, 10], [11, 10], [7, 11], [15, 11]]) PF.px(p, x, y, R.gold[3]);
+  PF.px(p, 12, 7, '#ffffff'); PF.px(p, 16, 9, R.gold[0]); PF.px(p, 8, 10, R.gold[1]);
+  for (const x of [4, 12, 20]) { PF.box(p, x - 1.2, 11, 2.6, 10, R.steel, { r: 0.5 }); PF.px(p, x, 18, R.steel[4]); }
+  for (const x of [1.5, 21.5]) PF.box(p, x - 1, 17, 2.5, 3, R.gold, { r: 0.6 });
+  PF.line(p, 2, 16, 22, 16, oak[1]);
+  PF.box(p, 9.5, 13, 5, 5, R.gold, { r: 1 }); PF.px(p, 12, 15, '#2fbb4c'); PF.px(p, 12, 14.5, '#7cff8a');
+  return PF.outline(p);
+}
+
 function mkCompass() {
   const p = PF.create(14, 14);
   PF.ellipse(p, 7, 7, 6.2, 6.2, R.gold);
@@ -572,6 +1883,27 @@ function mkAxe() {
   PF.poly(p, [[7, 3.5], [10, 0.5], [13.5, 0.5], [14.5, 5], [13.5, 10], [10.5, 8], [8.5, 6]], R.steel, { vShade: 0.9 });
   PF.line(p, 13, 1, 14, 4, R.steel[4]); PF.line(p, 14, 5, 13, 9, R.steel[3]); PF.px(p, 11, 4, R.steel[1]);
   PF.px(p, 9, 4, R.leather[3]); PF.px(p, 10, 5, R.leather[2]);
+  return PF.outline(p);
+}
+
+// Боевой молот: an iron head with a brass collar on a long ash haft, grip wrapped in leather (head up, grip at the bottom)
+const QUAKE_IRON = ['#141826', '#262c44', '#3a4260', '#5e6a8c', '#8c98b8'];
+function mkHammer(big) {
+  const W = big ? 13 : 11, H = big ? 20 : 17, p = PF.create(W, H), cx = (W - 1) / 2, hh = big ? 7 : 6;
+  const head = big ? QUAKE_IRON : R.steel;
+  PF.capsule(p, cx, hh, cx, H - 2, 1, 1, R.wood);   // the haft
+  PF.line(p, cx + 1, hh + 2, cx + 1, H - 3, R.wood[1]);
+  for (let y = H - 6; y < H - 1; y += 2) PF.line(p, cx - 1, y, cx + 1, y, R.leather[2]);   // the wrapped grip
+  PF.px(p, cx, H - 1, R.gold[2]);   // pommel
+  PF.box(p, 0.5, 0.5, W - 1, hh, head, { r: 0.6, flat: 0.45 });   // the head
+  PF.line(p, 1, 1, W - 3, 1, head[4]);   // its lit top edge
+  PF.line(p, 1, hh - 1, W - 2, hh - 1, head[1]);   // and the shadowed underside
+  PF.box(p, cx - 1.5, hh - 0.5, 3, 2, R.gold, { r: 0.3, rim: false, flat: 0.7 });   // brass collar round the socket
+  PF.px(p, cx, 2, R.gold[3]); PF.px(p, cx, 3, R.gold[1]);   // a rivet through the head
+  if (big) {   // Раскол земли: glowing cracks run through the head
+    for (const [x, y] of [[2, 2], [2, 3], [3, 4], [9, 2], [10, 3], [10, 4], [11, 5]]) PF.px(p, x, y, R.ember[3]);
+    PF.px(p, 3, 3, R.ember[4]); PF.px(p, 10, 2, R.ember[2]);
+  }
   return PF.outline(p);
 }
 
@@ -616,6 +1948,154 @@ function mkThorns(f) {
   return PF.outline(p, { ink: '#0c0806', amount: 0.85 });
 }
 
+// a rune traced on the ground, seen at a slant: a ring with four notches and a branching glyph inside.
+// Frame 0 is still being drawn (dim); in 1–3 it glows and a bright spot runs round the ring
+function mkRuneMark(f, gold) {
+  const p = PF.create(23, 13), cx = 11, cy = 6, rx = 9.6, ry = 4.9;
+  const C = gold ? R.starG : R.arcane, dim = f === 0;
+  for (let i = 0; i < 80; i++) {
+    const a = i / 80 * Math.PI * 2, hot = !dim && Math.abs(((i / 80 - (f - 1) / 3 + 1) % 1) - 0.5) > 0.42;
+    PF.px(p, Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), dim ? C[1] : hot ? C[4] : C[2]);
+  }
+  for (const a of [0.25, 1.82, 3.39, 4.96]) {   // notches just outside the ring
+    const x = Math.round(cx + Math.cos(a) * (rx + 1.4)), y = Math.round(cy + Math.sin(a) * (ry + 1));
+    PF.px(p, x, y, dim ? C[0] : C[1]);
+  }
+  const g = dim ? C[1] : C[3], tip = dim ? C[2] : C[4];
+  PF.line(p, cx, cy - 3, cx, cy + 3, g);          // the stem
+  PF.line(p, cx - 1, cy - 1, cx - 3, cy - 3, g);  // a branch up and left
+  PF.line(p, cx + 1, cy, cx + 4, cy - 2, g);      // a branch up and right
+  PF.line(p, cx - 1, cy + 2, cx - 3, cy + 2, g);  // a foot
+  PF.px(p, cx, cy - 3, tip); PF.px(p, cx + 4, cy - 2, tip); PF.px(p, cx - 3, cy - 3, tip);
+  if (gold) { PF.px(p, cx + 3, cy + 2, C[3]); PF.px(p, cx - 5, cy, C[2]); PF.px(p, cx + 6, cy + 1, C[2]); }
+  return p;
+}
+
+// Кристальная призма: a six-sided crystal pointed at both ends, turning slowly in the air (four frames make a sixth of a
+// turn, which loops). Each face is shaded by where it faces, light from the upper left; on the rainbow one the colours
+// run round the faces and down the length
+const hexOf = (h, s, l) => {   // hsl (degrees, 0–1, 0–1) to #rrggbb for PF
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const c = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0');
+  return '#' + c(0) + c(8) + c(4);
+};
+const RAINBOW = [0, 32, 55, 130, 205, 275].map(h => [0.3, 0.5, 0.66, 0.8, 0.93].map(l => hexOf(h, 0.8, l)));
+// Фонарь душ: a little iron lantern with a ring to hang it by, a cap, glass panes between two posts and a pale blue soul
+// flame inside that leans and stretches from frame to frame. Негасимый фонарь: brass, and the flame burns a deeper blue
+const SOUL_FL = ['#2c6fb0', '#5fb4f0', '#a8e6ff', '#ffffff'], SOUL_FIRE = ['#2a3cc8', '#4f7dff', '#9cc4ff', '#f4f8ff'];
+const LAMP_IRON = ['#16161f', '#34364a', '#5c6078', '#9296ae'], LAMP_BRASS = ['#2a1a0c', '#6a4a22', '#b08a3c', '#f0d27a'];
+// the lantern as an icon (16x16), drawn a size up: ring, cap, glass with a cross bar, a teardrop flame, base and feet
+function lampIcon(p, M, F, G) {
+  const px = (x, y, c) => PF.px(p, x, y, c);
+  px(8, 0, M[3]); px(9, 0, M[2]); px(7, 1, M[2]); px(10, 1, M[1]); px(8, 2, M[2]); px(9, 2, M[1]);   // the ring
+  for (let x = 6; x <= 11; x++) px(x, 3, x === 7 ? M[3] : M[2]);   // the cap
+  for (let x = 5; x <= 12; x++) px(x, 4, x === 6 ? M[3] : M[1]);
+  for (let x = 4; x <= 13; x++) px(x, 5, x === 5 ? M[3] : M[1]);   // its brim
+  for (let y = 6; y <= 12; y++) { px(4, y, M[2]); px(13, y, M[0]); for (let x = 5; x <= 12; x++) px(x, y, G); }   // posts and glass
+  px(5, 6, '#5a7890'); px(5, 7, '#3e5a72');   // a gleam on the glass
+  for (const [x, y, c] of [[8, 6, F[1]], [9, 7, F[1]], [8, 7, F[2]], [7, 8, F[1]], [8, 8, F[2]], [9, 8, F[2]], [10, 8, F[1]], [7, 9, F[2]], [8, 9, F[3]], [9, 9, F[3]], [10, 9, F[2]],
+    [7, 10, F[1]], [8, 10, F[3]], [9, 10, F[2]], [10, 10, F[1]], [8, 11, F[1]], [9, 11, F[1]], [7, 11, F[0]], [10, 11, F[0]]]) px(x, y, c);   // the flame
+  for (let x = 4; x <= 13; x++) px(x, 13, x === 5 ? M[3] : M[1]);   // the base
+  for (let x = 5; x <= 12; x++) px(x, 14, M[0]);
+  px(5, 15, M[0]); px(12, 15, M[0]);
+}
+function mkSoulLamp(f, evo) {
+  const p = PF.create(9, 13), M = evo ? LAMP_BRASS : LAMP_IRON, F = evo ? SOUL_FIRE : SOUL_FL, G = evo ? '#1c1e4a' : '#163048';
+  const px = (x, y, c) => PF.px(p, x, y, c);
+  px(3, 0, M[2]); px(4, 0, M[3]); px(5, 0, M[2]); px(2, 1, M[1]); px(6, 1, M[1]); px(3, 2, M[1]); px(4, 2, M[2]); px(5, 2, M[1]);   // the ring
+  for (let x = 2; x <= 6; x++) px(x, 3, x === 3 ? M[3] : M[2]);   // the cap
+  for (let x = 1; x <= 7; x++) px(x, 4, x === 2 ? M[3] : M[1]);   // its brim
+  for (let y = 5; y <= 9; y++) { px(1, y, M[1]); px(7, y, M[0]); for (let x = 2; x <= 6; x++) px(x, y, G); }   // the posts and the glass
+  px(2, 5, '#5a7890');   // a gleam on the glass
+  const lean = [0, 1, 0, -1][f % 4], tall = f % 4 === 2;   // the flame: a tip that leans, a body, a white heart
+  if (tall) px(4, 5, F[1]);
+  px(4 + lean, 6, F[1]);
+  px(3, 7, F[1]); px(4, 7, F[2]); px(5, 7, F[1]);
+  px(3, 8, F[2]); px(4, 8, F[3]); px(5, 8, F[2]);
+  px(4, 9, F[1]); px(3, 9, F[0]); px(5, 9, F[0]);
+  for (let x = 1; x <= 7; x++) px(x, 10, x === 2 ? M[3] : M[1]);   // the base
+  for (let x = 2; x <= 6; x++) px(x, 11, M[0]);
+  px(2, 12, M[0]); px(6, 12, M[0]);   // its feet
+  return PF.outline(p, { ink: evo ? '#140a04' : '#0a0a12', amount: 0.6 });
+}
+
+// Серебряная нить: a silver peg (gold for the Поющая сеть) for the ground: a ring for a head, a collar the thread is tied
+// round, a short shaft going down into the earth (drawn with its tip at the bottom row but one)
+function mkPeg(evo) {
+  const p = PF.create(9, 15), M = evo ? ['#3a2008', R.gold[1], R.gold[2], R.gold[3], '#fff6d0'] : R.steel, TH = evo ? '#ffe9a8' : '#eef4ff';
+  const px = (x, y, c) => PF.px(p, x, y, c);
+  px(3, 1, M[3]); px(4, 1, M[4]); px(5, 1, M[3]);   // the ring, lit from the upper left
+  px(2, 2, M[4]); px(6, 2, M[2]); px(2, 3, M[3]); px(6, 3, M[1]); px(2, 4, M[3]); px(6, 4, M[1]);
+  px(3, 5, M[2]); px(4, 5, M[1]); px(5, 5, M[1]);
+  px(3, 6, TH); px(4, 6, '#ffffff'); px(5, 6, TH); px(2, 7, TH); px(1, 8, TH);   // the collar, the thread wound round it, a loose end
+  px(3, 7, M[2]); px(4, 7, M[3]); px(5, 7, M[1]);
+  for (let y = 8; y <= 12; y++) { px(4, y, M[y < 11 ? 3 : 2]); if (y < 11) px(5, y, M[1]); if (y < 10) px(3, y, M[2]); }   // the shaft, narrowing
+  px(4, 13, M[1]);
+  return PF.outline(p, { ink: evo ? '#1a0c02' : '#0c0c18', amount: 0.7 });
+}
+
+function mkPrism(f, rainbow) {
+  const p = PF.create(9, 15), cx = 4.5, my = 5.5, top = 0, bot = 15, R0 = 4.3, th = f * Math.PI / 12, F = Math.PI / 3;
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 9; x++) {
+    const yc = y + 0.5, hw = yc < my ? R0 * (yc - top) / (my - top) : R0 * (bot - yc) / (bot - my);
+    const u = (x + 0.5 - cx) / Math.max(0.01, hw);
+    if (hw < 0.5 || Math.abs(u) > 1.08) continue;
+    const al = Math.asin(Math.max(-1, Math.min(1, u))), k = Math.round((al + th) / F), n = k * F - th;   // the face here and its normal
+    const edge = Math.abs((al + th) / F - k) > 0.42;   // close to the ridge between two faces
+    let b = Math.cos(n + 0.7) * 0.55 + (yc < my ? 0.45 : -0.15) + 0.35;
+    if (edge && yc < my) b += 0.35;
+    const i = Math.max(0, Math.min(4, Math.round(b * 2.4)));
+    PF.px(p, x, y, rainbow ? RAINBOW[(((k + Math.floor(y / 2.5)) % 6) + 6) % 6][Math.max(2, i)] : R.ice[i]);
+  }
+  PF.px(p, 3, 2, '#ffffff'); PF.px(p, 4, 1, '#ffffff');   // a glint at the tip
+  return PF.outline(p, { ink: rainbow ? '#2a1650' : '#0b2340', amount: 0.6 });
+}
+
+// Сторожевой идол: a squat grey stone pillar on a mossy slab, a heavy brow over two deep sockets with embers in them,
+// a long nose and a grim carved mouth, chevrons cut down its front. Каменный круг: dark basalt, the cuts run with gold.
+// `ox`, `oy`: where its 13x17 box starts (the icon reuses it); `lit`: the eyes flare as it throws
+const BASALT = ['#120e1a', '#262036', '#3e3652', '#625879', '#9488ac'];
+function drawIdol(p, ox, oy, evo, lit) {
+  const st = evo ? BASALT : R.stone, cut = evo ? R.starG : R.ember, ink = '#0c0a12';
+  PF.box(p, ox + 0.5, oy + 13.5, 12, 3.5, st, { r: 0.6, flat: 0.4 });   // the slab
+  PF.poly(p, [[ox + 2.5, oy + 1.2], [ox + 10.5, oy + 1.2], [ox + 11.3, oy + 14.5], [ox + 1.7, oy + 14.5]], st, { sideShade: -0.7, vShade: 0.25, bias: 0.5 });   // the pillar, a little wider at the foot
+  PF.ellipse(p, ox + 6.5, oy + 1.8, 3.6, 1.6, st, { bias: 0.55, rim: false });   // its rounded crown
+  PF.line(p, ox + 3, oy + 3, ox + 10, oy + 3, st[3]);   // the heavy brow catches the light...
+  for (const [ex, ix] of [[3.5, 4.5], [7.5, 7.5]]) {   // ...over two deep sockets, embers in them (towards the nose)
+    PF.box(p, ox + ex, oy + 4.5, 2, 2, [ink, ink], { rim: false, flat: 1 });
+    PF.px(p, ox + ix, oy + 5, lit ? cut[4] : cut[2]);
+    if (lit) PF.px(p, ox + ix, oy + 6, cut[3]);
+  }
+  PF.line(p, ox + 6, oy + 5, ox + 6, oy + 8, st[4]); PF.line(p, ox + 7, oy + 6, ox + 7, oy + 8, st[1]);   // the long nose
+  PF.line(p, ox + 4, oy + 10, ox + 9, oy + 10, ink);   // a grim straight mouth
+  PF.px(p, ox + 4, oy + 9, st[1]); PF.px(p, ox + 9, oy + 9, st[1]); PF.px(p, ox + 6, oy + 11, st[3]);
+  for (const y of [13, 15]) { PF.px(p, ox + 4, oy + y - 1, evo ? cut[1] : st[1]); PF.px(p, ox + 5, oy + y, evo ? cut[2] : st[1]); PF.px(p, ox + 8, oy + y, evo ? cut[2] : st[1]); PF.px(p, ox + 9, oy + y - 1, evo ? cut[1] : st[1]);
+    PF.px(p, ox + 6, oy + y + 0.5, evo ? cut[3] : st[0]); PF.px(p, ox + 7, oy + y + 0.5, evo ? cut[3] : st[0]); }   // chevrons cut down its front
+  if (!evo) { PF.ellipse(p, ox + 2.5, oy + 15, 2.2, 1, R.moss, { rim: false }); PF.ellipse(p, ox + 9, oy + 1.2, 1.8, 0.8, R.moss, { rim: false }); PF.px(p, ox + 10, oy + 3, R.moss[1]); PF.px(p, ox + 11, oy + 16, R.moss[2]); }
+  else { for (const [x, y] of [[1, 15], [11, 14], [6, 1], [7, 1], [3, 8], [10, 8]]) PF.px(p, ox + x, oy + y, cut[x === 6 ? 3 : 2]); }
+}
+function mkIdol(f, evo) {
+  const p = PF.create(15, 19);
+  drawIdol(p, 1, 1, evo, f === 1);
+  return PF.outline(p, { ink: evo ? '#0a0610' : '#141424', amount: 0.6 });
+}
+// a stone dart, point to the right, flying flat; the evolved one has a gold point
+function mkDart(evo) {
+  const p = PF.create(10, 5), st = evo ? BASALT.slice(2) : R.stone.slice(2), tip = evo ? R.starG : R.ember;
+  PF.poly(p, [[0.5, 1.5], [6, 1], [9.5, 2.5], [6, 4], [0.5, 3.5]], st, { sideShade: -0.6, flat: 0.3, bias: 0.55 });
+  PF.px(p, 8, 2, tip[4]); PF.px(p, 7, 2, tip[3]); PF.px(p, 6, 2, tip[2]); PF.px(p, 1, 2, st[3]);
+  return PF.outline(p, { ink: '#141424', amount: 0.55 });
+}
+
+// Праща's stone: a round grey pebble; Счастливый камень's is green with a gold fleck (it is drawn spinning, so round)
+function mkPebble(lucky) {
+  const p = PF.create(7, 7);
+  PF.ellipse(p, 3.5, 3.5, 2.9, 2.6, lucky ? R.green.slice(0, 4) : R.stone.slice(1), { bias: 0.4 });
+  PF.px(p, 2, 2, lucky ? R.green[4] : R.stone[4]);
+  if (lucky) { PF.px(p, 4, 4, R.gold[3]); PF.px(p, 3, 4, R.gold[2]); }
+  return PF.outline(p, { ink: '#141424', amount: 0.55 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -637,6 +2117,27 @@ function mkFlame(f, ramp = R.ember) {
   PF.poly(p, [[0.8, 6], [3.5 + s, 0], [6.2, 6]], ramp, { rim: false, flat: 0.75 });
   PF.ellipse(p, 3.5, 7, 1.4, 1.8, ramp.slice(3), { rim: false });
   return p;
+}
+
+// Огненный дождь: a cracked obsidian stone falling down-right, a tail of fire streaming up-left
+function mkMeteor(f) {
+  const p = PF.create(24, 24);
+  const s = f ? 1.6 : 0;
+  PF.poly(p, [[15.4, 9.4], [1 - s, 1 - s], [9.6, 16.6]], R.lava, { rim: false, flat: 0.5, bias: 0.25 });
+  PF.poly(p, [[14.6, 11], [5.4 - s, 4.6 - s], [11.2, 14.6]], R.lava.slice(2), { rim: false, flat: 0.7 });
+  PF.ellipse(p, 16, 16, 5.6, 5.1, R.obsid, { bias: 0.3 });
+  PF.line(p, 13.2, 13.6, 16.4, 16.2, R.lava[3]); PF.line(p, 16.4, 16.2, 19, 15, R.lava[2]); PF.line(p, 16.4, 16.2, 15.4, 19, R.lava[2]);
+  PF.px(p, 13.4, 13, R.lava[4]); PF.px(p, 11.6 - s, 10.6 - s, R.lava[4]); PF.px(p, 18.6, 18.4, R.obsid[4]);
+  return PF.outline(p, { ink: '#2a0806', amount: 0.6 });
+}
+
+// a leaf tumbling down: broad, turning edge-on, broad the other way
+function mkLeaf(f, ramp) {
+  const p = PF.create(8, 7);
+  if (f === 0) { PF.ellipse(p, 4, 3.4, 3, 1.7, ramp, { bias: 0.4 }); PF.line(p, 1.6, 3.4, 6, 3.4, ramp[0]); PF.px(p, 0.6, 3.6, ramp[0]); }
+  else if (f === 1) { PF.line(p, 1, 3.6, 6.6, 3, ramp[2]); PF.px(p, 3.6, 3.2, ramp[3]); }
+  else { PF.poly(p, [[1.4, 5.6], [3.6, 1.2], [6.8, 0.8], [5, 4.4]], ramp, { bias: 0.4 }); PF.line(p, 1.6, 5.4, 6, 1.2, ramp[0]); }
+  return PF.outline(p, { amount: 0.5 });
 }
 
 // ---------- ground decor ----------
@@ -670,6 +2171,46 @@ function mkMushrooms() {
     PF.px(p, x - 1, y - 1, '#ffffff'); PF.px(p, x + 1, y - r * 0.5, R.bone[3]);
   }
   return PF.outline(p, { color: '#1c3426' });
+}
+// Ведьмин круг: a tuft of two pale mushrooms with spotted caps; lit (frame 0), the caps glow mint and the spots shine
+const FAIRY_DIM = ['#3c3552', '#6e6690', '#aaa3c8', '#dcd6ee'];
+const FAIRY_LIT = ['#2c5a48', '#5fae86', '#a8f0c4', '#eafff2'];
+// Болотный огонёк: a cold flame, round at the bottom and drawn up into a tip that sways from frame to frame; a white
+// core low in the round, cyan round it, a deep teal rim
+function mkBogLight(f) {
+  const p = PF.create(11, 15), sway = [0, 1, 1, 0, -1, -1][f % 6], tip = [1, 0, 1, 2, 1, 0][f % 6];
+  const RAMP = ['#1f6a7a', '#36a2b4', '#6cd8e4', '#b4f4f8', '#f4ffff'];
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 11; x++) {
+    let hw, cx;
+    if (y >= 9) { const dy = y - 9.5; hw = Math.sqrt(Math.max(0, 3.9 * 3.9 - dy * dy * 1.6)); cx = 5; }
+    else { const q = (9 - y) / (9 - tip); hw = 3.7 * (1 - q) + 0.4 * q; cx = 5 + sway * q * q * 1.6; }
+    if (y < tip || hw <= 0) continue;
+    const d = Math.abs(x - cx) / hw;
+    if (d > 1) continue;
+    const core = Math.hypot((x - 5) / 2.2, (y - 10) / 2.6), up = y < 6 ? (6 - y) / 6 : 0;
+    const k = Math.max(0, Math.min(4, Math.round(4.4 - d * 2.6 - (core > 1 ? 1 : 0) - up * 1.6)));
+    PF.px(p, x, y, RAMP[k]);
+  }
+  return PF.outline(p, { color: '#0c2a30' });
+}
+// Гремучий газ (the bestiary's picture): a lumpy cloud of yellow firedamp with bubbles in it and a spark catching at its edge
+const FIREDAMP = ['#4a5418', '#7a8a26', '#a8ba3c', '#d0e06a', '#eef6a8'];
+function mkGasPuff() {
+  const p = PF.create(19, 14);
+  for (const [x, y, rx, ry] of [[5, 8.4, 4.4, 3.8], [12.4, 8.6, 4.8, 3.8], [9, 5.4, 4.6, 4], [14.6, 5.6, 2.8, 2.6]]) PF.ellipse(p, x, y, rx, ry, FIREDAMP, { bias: 0.45 });
+  for (const [x, y] of [[7, 9], [11, 6], [13, 10]]) { PF.px(p, x, y, FIREDAMP[4]); PF.px(p, x + 1, y + 1, FIREDAMP[1]); }   // bubbles
+  PF.px(p, 17, 4, '#fff0a0'); PF.px(p, 18, 3, '#ff9a30'); PF.px(p, 16, 3, '#ff9a30'); PF.px(p, 17, 2, '#ff6a20'); PF.px(p, 18, 5, '#ff6a20');   // the spark
+  return PF.outline(p, { color: '#1e220a' });
+}
+function mkFairyShroom(lit) {
+  const p = PF.create(10, 11), cap = lit ? FAIRY_LIT : FAIRY_DIM;
+  for (const [x, y, r, h] of [[3.5, 4, 3, 10], [7.6, 6.6, 2, 10]]) {
+    PF.box(p, x - 0.7, y, 1.6, h - y, lit ? ['#7ab89a', '#c8f0dc', '#f4fff8'] : R.bone.slice(0, 4), { r: 0.4 });
+    PF.ellipse(p, x, y, r, r * 0.75, cap, { clip: (px, py) => py <= y + 0.5, bias: 0.5 });
+    PF.px(p, Math.round(x - r * 0.45), Math.round(y - r * 0.35), lit ? '#ffffff' : '#c8f0d8');
+    if (r > 2.5) { PF.px(p, Math.round(x + 1), Math.round(y - 1), lit ? '#ffffff' : '#c8f0d8'); PF.px(p, Math.round(x - 2), Math.round(y), lit ? '#eaffb0' : '#9ad8b0'); }
+  }
+  return PF.outline(p, { color: lit ? '#16382c' : '#1c1a2c' });
 }
 function mkBones() {
   const p = PF.create(14, 7);
@@ -710,8 +2251,390 @@ function mkPatch(v) {
 // ---------- 16x16 UI icons ----------
 
 function mkIcon(draw) { const p = PF.create(16, 16); draw(p); return PF.outline(p); }
+// Мастерство оружия: a medal on a ribbon, bronze on green, silver on blue, gold on red; the gold one has a laurel spray
+const BRONZE = ['#4a2412', '#8a4a22', '#c47a3a', '#f0b070'];
+function medal(p, metal, ribbon, laurel) {
+  PF.poly(p, [[3, 0], [7, 0], [9.2, 7], [6.4, 8]], ribbon.slice(0, 3), { flat: 0.4 });
+  PF.poly(p, [[9, 0], [13, 0], [9.6, 8], [6.8, 7]], ribbon.slice(0, 3), { flat: 0.4 });
+  PF.line(p, 5, 0, 7.6, 7, ribbon[3]);   // a light stripe down each band
+  PF.line(p, 11, 0, 8.4, 7, ribbon[3]);
+  PF.ellipse(p, 8, 10.6, 5, 5, metal, { rim: false });
+  PF.ellipse(p, 8, 10.6, 3.3, 3.3, [metal[0], metal[1]], { rim: false });   // the sunk face, dark so the star stands out
+  for (const [x, y] of [[8, 8], [7, 9], [8, 9], [9, 9], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10], [7, 11], [8, 11], [9, 11], [7, 12], [9, 12]]) PF.px(p, x, y, metal[3]);   // a star
+  PF.px(p, 8, 10, '#ffffff');
+  for (const [x, y] of [[4, 9], [4, 10], [5, 8]]) PF.px(p, x, y, metal[3]);   // light on the rim
+  if (laurel) for (const [x, y] of [[2, 11], [2, 13], [3, 14], [14, 11], [14, 13], [13, 14]]) PF.px(p, x, y, R.leaf ? R.leaf[2] : '#6abe30');
+}
 
+const PAW_PAD = ['#160a0e', '#2e1820', '#4a2a34'], BEAR_FUR = ['#24130c', '#5a331c', '#8a5530', '#b47a46', '#d9a468'];   // Медвежья лапа's pads and fur
 const ICON_MAKERS = {
+  iSpirit: p => { PF.poly(p, [[2.5, 7], [3.5, 0.5], [7, 4.5]], SPIRIT.slice(0, 4)); PF.poly(p, [[9, 4.5], [12.5, 0.5], [13.5, 7]], SPIRIT.slice(0, 4));
+    PF.ellipse(p, 8, 8, 6, 5, SPIRIT.slice(0, 4), { bias: 0.45 }); PF.poly(p, [[4.5, 9], [11.5, 9], [9.5, 15], [6.5, 15]], SPIRIT.slice(2), { flat: 0.5 });
+    PF.box(p, 7, 13.5, 2, 1.5, [INK, INK], { rim: false }); PF.line(p, 8, 12, 8, 13, SPIRIT[1]);
+    for (const x of [5, 10]) { PF.px(p, x, 7, R.gold[3]); PF.px(p, x + 1, 7, R.gold[2]); } PF.px(p, 3, 2, SPIRIT[4]); },
+  iMoonpack: p => { crescent(p, 8, 8, 7.2, MOON, 0.7); PF.ellipse(p, 9.5, 9.5, 4.4, 4, MOONW, { bias: 0.45 }); PF.poly(p, [[6.5, 7.5], [7, 3.5], [9, 6.5]], MOONW); PF.poly(p, [[10.5, 6.5], [12.5, 3.5], [13, 7.5]], MOONW);
+    PF.px(p, 8, 9, R.gold[3]); PF.px(p, 11, 9, R.gold[3]); PF.px(p, 9.5, 12, INK); },
+  iMirror: p => {   // a gilt hand mirror; in its glass a second, ghostly arrow beside the real one
+    PF.capsule(p, 5.5, 11, 2.2, 14.6, 1.3, 1.1, R.wood.slice(1)); PF.px(p, 2, 15, R.gold[2]); PF.px(p, 5, 11.5, R.gold[3]);
+    PF.ellipse(p, 9.3, 6.6, 6.2, 6.2, R.gold, { bias: 0.4 });
+    PF.ellipse(p, 9.3, 6.6, 4.6, 4.6, ['#0e2140', '#163a62', '#1f527e'], { bias: 0.35, rim: false });
+    const arrow = (dx, dy, c, c2) => { for (const [x, y] of [[5, 8], [6, 7], [7, 6]]) PF.px(p, x + dx, y + dy, c2); for (const [x, y] of [[8, 5], [6, 5], [7, 5], [8, 6], [8, 7]]) PF.px(p, x + dx, y + dy, c); };
+    arrow(0, -1, '#ffffff', R.ice[3]); arrow(4, 2, R.arcane[3], R.arcane[2]);   // the arrow and its double
+    PF.px(p, 15, 2, R.gold[3]); PF.px(p, 14, 1, R.gold[2]); },
+  iOwl: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.5, R.ochre, { bias: 0.45 }); PF.poly(p, [[2, 4], [3, 0.5], [6, 3]], R.ochre); PF.poly(p, [[10, 3], [13, 0.5], [14, 4]], R.ochre);
+    for (const x of [5, 11]) { PF.ellipse(p, x, 7.5, 2.6, 2.6, R.gold.slice(1), { rim: false }); PF.px(p, x, 7.5, INK); PF.px(p, x - 1, 6.5, '#ffffff'); }
+    PF.poly(p, [[7, 10], [9, 10], [8, 12.5]], R.rust.slice(1)); for (const [x, y] of [[5, 13], [8, 14], [11, 13]]) PF.px(p, x, y, R.ochre[1]); },
+  iSling: p => {   // a leather sling: two cords from the finger loop at the upper left down to the pouch, a stone in it, a whoosh behind
+    PF.line(p, 2, 2, 3, 10, R.leather[3]); PF.line(p, 2, 2, 11, 7, R.leather[2]);
+    PF.ellipse(p, 2, 2, 1.6, 1.6, R.leather, { rim: false }); PF.px(p, 2, 2, R.leather[0]);
+    PF.ellipse(p, 7.5, 10.5, 4.6, 3, R.leather, { bias: 0.45 });
+    PF.ellipse(p, 8, 8.6, 2.7, 2.5, R.stone.slice(1), { bias: 0.4 }); PF.px(p, 7, 7, R.stone[4]);
+    for (const [x, y] of [[14, 3], [15, 5], [14, 13], [15, 11], [13, 15]]) PF.px(p, x, y, '#cfd6ea'); },
+  iLucky: p => {   // a green stone with a clover leaf in gold, bouncing between three marks
+    for (const [x, y] of [[2, 13], [5, 9], [8, 12]]) PF.px(p, x, y, R.green[4]);
+    PF.line(p, 2, 13, 5, 9, R.green[2]); PF.line(p, 5, 9, 8, 12, R.green[2]); PF.line(p, 8, 12, 11, 8, R.green[2]);
+    PF.ellipse(p, 11, 5.5, 4.2, 4, R.green.slice(0, 4), { bias: 0.4 });
+    PF.px(p, 11, 4, R.gold[3]); PF.px(p, 10, 5, R.gold[3]); PF.px(p, 12, 5, R.gold[3]); PF.px(p, 11, 6, R.gold[2]); PF.px(p, 9, 3, R.green[4]); },
+  iMedal1: p => medal(p, BRONZE, R.green),
+  iMedal2: p => medal(p, R.steel.slice(0, 4), R.blue),
+  iMedal3: p => medal(p, R.gold, R.red, true),
+  iDisc: p => {   // Зеркальный диск: a silver disc in a brass rim, a glint across it, and a dotted path that glanced off a wall on the left
+    PF.line(p, 0, 3, 0, 15, '#8d97b6');
+    for (const [x, y] of [[4, 15], [2, 13], [1, 11], [2, 9], [3, 7.5]]) PF.px(p, x, y, '#dfe8f6');
+    const c = 9.5, R = 6;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - c, dy = y + 0.5 - 6.5, d = Math.hypot(dx, dy), lit = -(dx + dy) / (d || 1) / Math.SQRT2;
+      if (d > R) continue;
+      if (d > R - 1.3) PF.px(p, x, y, ['#7a4c18', '#c4903a', '#ffe08a'][lit > 0.35 ? 2 : lit > -0.35 ? 1 : 0]);
+      else PF.px(p, x, y, ['#6f7b9c', '#aab6d0', '#dfe8f6'][lit * d / R > 0.25 ? 2 : lit * d / R > -0.3 ? 1 : 0]);
+    }
+    for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 6 - t, Math.abs(t) < 2 ? '#ffffff' : '#dfe8f6');
+    PF.px(p, 9, 6, '#ffd56a'); },
+  iPearlDisc: p => {   // Перламутровое зерцало: a pearly disc with a rainbow sheen, a pearl flying off it and a broken arrow it turned
+    const PE = ['#ffd6ec', '#d6f4ff', '#fff1c4', '#e8dcf0'], c = 9, R = 6.4;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - c, dy = y + 0.5 - 9, d = Math.hypot(dx, dy), lit = -(dx + dy) / (d || 1) / Math.SQRT2;
+      if (d > R) continue;
+      if (d > R - 1.3) PF.px(p, x, y, ['#7a6496', '#c8b0dc', '#fff6fc'][lit > 0.35 ? 2 : lit > -0.35 ? 1 : 0]);
+      else PF.px(p, x, y, PE[Math.floor((dx * 0.6 + dy * 0.4 + d * 0.5 + 40) / 1.6) % 4]);
+    }
+    for (let t = -3; t <= 3; t++) PF.px(p, 9 + t, 9 - t, Math.abs(t) < 2 ? '#ffffff' : '#fff6fc');
+    PF.line(p, 1, 1, 4, 4, '#8a6a3a'); PF.px(p, 1, 3, '#d8d0c0'); PF.px(p, 3, 1, '#d8d0c0');   // the arrow it turned, snapped
+    PF.ellipse(p, 1.5, 7, 1.4, 1.4, ['#b8a8d0', '#e8dcf0', '#ffffff'], { rim: false }); PF.px(p, 3, 6, '#ffd6ec'); PF.px(p, 4, 5, '#d6f4ff'); },
+  iSouls: p => {   // Фонарь душ: an iron lantern with a pale blue flame, and a soul flying up into it from below on the left
+    const M = LAMP_IRON, F = SOUL_FL, G = '#163048';
+    lampIcon(p, M, F, G);
+    for (const [x, y, c] of [[0, 14, F[0]], [0, 12, F[0]], [1, 11, F[1]], [1, 9, F[1]], [2, 8, F[2]], [2, 7, F[2]], [3, 6, F[2]], [2, 6, F[3]], [3, 5, F[3]]]) PF.px(p, x, y, c);
+  },
+  iSoulfire: p => {   // Негасимый фонарь: a brass lantern burning deep blue, three souls circling it
+    const M = LAMP_BRASS, F = SOUL_FIRE, G = '#1c1e4a';
+    lampIcon(p, M, F, G);
+    for (const [x, y] of [[1, 4], [14, 7], [2, 13]]) { PF.px(p, x, y, F[3]); PF.px(p, x + 1, y, F[2]); PF.px(p, x, y + 1, F[1]); PF.px(p, x + 1, y + 1, F[2]); }
+    PF.px(p, 0, 7, F[1]); PF.px(p, 15, 10, F[1]); PF.px(p, 4, 15, F[1]); PF.px(p, 13, 2, F[0]);
+  },
+  iThread: p => {   // Серебряная нить: two silver pegs, near and far, a thread between their heads shivering in the middle as it rings
+    const M = R.steel, peg = (x, y, tall) => {   // (x, y): the ring's top middle
+      PF.px(p, x - 1, y, M[3]); PF.px(p, x, y, M[4]); PF.px(p, x + 1, y, M[2]);
+      PF.px(p, x - 1, y + 1, M[3]); PF.px(p, x + 1, y + 1, M[1]); PF.px(p, x - 1, y + 2, M[2]); PF.px(p, x, y + 2, M[3]); PF.px(p, x + 1, y + 2, M[1]);
+      for (let k = 3; k <= tall; k++) { PF.px(p, x, y + k, M[k < tall - 2 ? 3 : 2]); if (k < tall - 1) PF.px(p, x + 1, y + k, M[1]); }
+      PF.px(p, x - 1, y + tall + 1, '#4a3a2a'); PF.px(p, x, y + tall + 1, '#4a3a2a'); PF.px(p, x + 1, y + tall + 1, '#4a3a2a');   // the earth it is in
+    };
+    peg(2, 1, 11); peg(13, 5, 8);
+    for (let x = 3; x <= 12; x++) {   // the thread, and two faint echoes of it either side in the middle: it shivers
+      const q = (x - 3) / 9, y = Math.round(3 + q * 4), mid = x >= 6 && x <= 9;
+      PF.px(p, x, y, x === 7 || x === 8 ? '#ffffff' : '#dfe8f6');
+      if (mid) { PF.px(p, x, y - 2, x === 6 || x === 9 ? '#4f5c80' : '#7f93bd'); PF.px(p, x, y + 2, x === 6 || x === 9 ? '#4f5c80' : '#7f93bd'); }
+    }
+    for (const [x, y] of [[7, 0], [8, 0], [6, 10], [9, 11]]) PF.px(p, x, y, '#9fb8e6'); },   // it rings
+  iWeb: p => {   // Поющая сеть: four gold pegs, every one tied to every other by a pale gold thread, the middle aglow
+    const P = [[2, 3], [13, 2], [14, 12], [2, 13]];
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) PF.line(p, P[i][0], P[i][1], P[j][0], P[j][1], (i + j) % 2 ? '#ffe9a8' : R.gold[2]);
+    for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) PF.px(p, x, y, '#ffffff');
+    for (const [x, y] of P) { PF.px(p, x, y - 1, R.gold[3]); PF.px(p, x - 1, y, R.gold[3]); PF.px(p, x + 1, y, R.gold[1]); PF.px(p, x, y + 1, R.gold[1]); PF.px(p, x, y, '#3a2008'); PF.px(p, x, y + 2, R.gold[2]); } },
+  iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
+    const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
+    PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
+    for (const [x, y] of [[4, 10], [6, 12], [9, 10], [10, 13], [5, 13]]) PF.px(p, x, y, PB[1]);
+    PF.px(p, 7, 7, PB[0]); PF.px(p, 8, 7, PB[0]);   // the hole it puffs from
+    for (const [x, y, r] of [[8.5, 4.6, 1.9], [11.8, 2.8, 1.8], [5.2, 3.4, 1.4], [14, 5.2, 1.1]]) PF.ellipse(p, x, y, r, r, SPO, { bias: 0.45 });
+    for (const [x, y] of [[2, 1], [9, 0.6], [15, 1.4]]) PF.px(p, x, y, SPO[2]);
+    PF.line(p, 1, 15, 3, 13, R.leaf[2]); PF.line(p, 13, 15, 14.5, 12.5, R.leaf[2]); PF.line(p, 2, 15, 14, 15, R.leaf[1]); },
+  iMycel: p => {   // Грибница: three puffballs on white threads of mycelium, a ring of spores round them
+    const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'], TH = '#e8e4d4';
+    for (let i = 0; i < 14; i++) { const a = Math.PI * (1.05 + i / 13 * 0.9), x = 7.5 + Math.cos(a) * 7, y = 8.5 + Math.sin(a) * 7; PF.px(p, x, y, i % 3 ? SPO[2] : SPO[3]); }
+    PF.line(p, 0.5, 14.5, 15, 14.5, TH); PF.line(p, 3, 14.5, 1.5, 12.5, TH); PF.line(p, 12, 14.5, 14.5, 12, TH); PF.line(p, 7.5, 15, 8, 13, TH);
+    PF.ellipse(p, 4.3, 11.6, 3, 2.6, PB, { bias: 0.4 }); PF.ellipse(p, 11, 11, 3.8, 3.3, PB, { bias: 0.4 }); PF.ellipse(p, 7.6, 13, 2, 1.7, PB, { bias: 0.4 });
+    PF.px(p, 4, 9.5, PB[0]); PF.px(p, 11, 8, PB[0]); PF.px(p, 10, 12, PB[1]); PF.px(p, 3, 12, PB[1]);
+    PF.ellipse(p, 11, 5.4, 1.6, 1.4, SPO, { bias: 0.45 }); PF.ellipse(p, 4.6, 7, 1.3, 1.2, SPO, { bias: 0.45 }); },
+  iBees: p => {   // Пчелиный рой: three striped bees in flight, wings up, the dotted lines of their flight behind them
+    for (const [x, y] of [[1, 12], [3, 13], [5, 12], [9, 14], [11, 15], [13, 6], [14, 8]]) PF.px(p, x, y, '#e8dca0');
+    const bee = (x, y, big) => {
+      PF.ellipse(p, x, y, big ? 2.6 : 2.1, big ? 1.8 : 1.5, ['#b07a10', '#ffd23a', '#fff0a0'], { bias: 0.4 });   // the body
+      PF.line(p, x, Math.round(y - 1.5), x, Math.round(y + 1.5), '#2a2014');   // stripes
+      if (big) PF.line(p, x - 2, Math.round(y - 1), x - 2, Math.round(y + 1), '#2a2014');
+      PF.px(p, Math.round(x + (big ? 3 : 2.5)), Math.round(y), '#2a2014');   // the head
+      PF.px(p, Math.round(x - (big ? 3 : 2.5)), Math.round(y), '#4a3a24');   // the sting
+      PF.ellipse(p, x - 0.5, y - 2.6, 1.4, 1, ['#a8c0e0', '#e8f0ff', '#ffffff'], { rim: false });   // the wing
+    };
+    bee(5, 9, true); bee(11, 3.5, false); bee(11.5, 11, true); },
+  iHive: p => {   // Гнев улья: a straw skep with its dark doorway, and red angry bees boiling out of it
+    PF.ellipse(p, 7.5, 9, 5.6, 5.4, ['#7a4c18', '#c4903a', '#ecc06a'], { bias: 0.4 });   // the dome of straw
+    for (const y of [6, 9, 12]) PF.line(p, 3, y, 12, y, '#8a5a1e');   // its coils
+    PF.line(p, 2, 14, 13, 14, '#5a3410');   // the board it stands on
+    PF.ellipse(p, 7.5, 12.6, 1.6, 1.2, ['#1a1008', '#2a1810', '#3a2414'], { rim: false });   // the doorway
+    for (const [x, y] of [[2, 2], [12, 1], [14, 5]]) {   // angry bees round it
+      PF.px(p, x, y, '#ff6a3a'); PF.px(p, x + 1, y, '#2a1410'); PF.px(p, x - 1, y, '#ff6a3a'); PF.px(p, x, y - 1, '#ffffff');
+    }
+    PF.px(p, 4, 4, '#ff9a6a'); PF.px(p, 10, 3, '#ff9a6a'); },
+  iShell: p => {   // Перламутровая раковина: a scallop fanned out from its hinge, pearly ribs with a rainbow sheen, a pearl by it
+    const PE = ['#3a2a4a', '#6e5488', '#b49ac6', '#e2cfea', '#fff6fc'], hx = 7.5, hy = 14;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - hx, dy = hy - (y + 0.5), an = Math.atan2(dx, dy), d = Math.hypot(dx, dy);
+      if (Math.abs(an) > 0.98 || d > 11.6 - 0.9 * Math.abs(Math.sin((an + 0.19) * 8.27))) continue;   // a bump between each pair of ribs
+      PF.px(p, x, y, PE[d > 7.5 ? 3 : 2]);
+    }
+    for (const an of [-0.76, -0.38, 0, 0.38, 0.76]) {   // the ribs: a groove, and light along its left side
+      const ux = Math.sin(an), uy = -Math.cos(an);
+      PF.line(p, hx + ux * 2.5, hy + uy * 2.5, hx + ux * 10.6, hy + uy * 10.6, PE[1]);
+      PF.line(p, hx + ux * 4 - 0.9, hy + uy * 4, hx + ux * 9.6 - 0.9, hy + uy * 9.6, PE[4]);
+    }
+    PF.box(p, 4.6, 12.2, 6, 2.8, ['#3a2a4a', '#6e5488', '#b49ac6'], { r: 0.6 });   // the hinge and its little ears
+    for (const [x, y, c] of [[4, 6, '#ffd6ec'], [6, 4, '#d6f4ff'], [9, 4, '#fff1c4']]) PF.px(p, x, y, c);   // a rainbow sheen
+    PF.ellipse(p, 13.2, 13.2, 1.8, 1.8, ['#8a7aa0', '#d8cce8', '#fbf4ff'], { bias: 0.3 });   // a pearl
+    PF.px(p, 12.7, 12.5, '#ffffff'); },
+  iRevenge: p => {   // Медальон возмездия: a bronze medallion with a red gem like an angry eye, steel spikes standing out round its rim
+    for (let i = 0; i < 8; i++) {   // the spikes, between the compass points so the round face reads first
+      const a = (i + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      PF.line(p, 7.5 + c * 5, 7.5 + sn * 5, 7.5 + c * 7.4, 7.5 + sn * 7.4, i < 4 ? R.steel[2] : R.steel[3]);
+    }
+    PF.ellipse(p, 7.5, 7.5, 5.4, 5.4, R.gold, { rim: false });
+    PF.ellipse(p, 7.5, 7.5, 3.6, 3.6, [R.gold[0], R.gold[1]], { rim: false });   // the sunk face
+    PF.ellipse(p, 7.5, 7.5, 2.2, 2.2, R.red.slice(1, 4), { rim: false });   // the gem
+    PF.px(p, 6, 6, R.red[4]); PF.px(p, 7, 6, '#ffffff');   // its glint
+    for (const [x, y] of [[4, 3], [3, 4], [3, 5]]) PF.px(p, x, y, R.gold[3]); },   // light on the rim
+  iMark: p => {   // Знак ловчего: a flint arrowhead with barbs on a red cord, a red hunting ring painted on it, a hawk's feather at its bind
+    PF.line(p, 14, 0, 11, 3, R.bone[2]); PF.px(p, 15, 0, R.bone[3]); PF.px(p, 13, 0, R.bone[1]); PF.px(p, 14, 1, R.bone[1]);   // the feather
+    for (const [x, y] of [[7, 0], [8, 0], [6, 1], [9, 1]]) PF.px(p, x, y, R.red[3]);   // the cord's loop
+    PF.poly(p, [[2.6, 4.2], [5.6, 6.4], [10.4, 6.4], [13.4, 4.2], [12.4, 9.4], [8, 15.6], [3.6, 9.4]], R.stone.slice(1), { bias: 0.35 });
+    for (const [x, y] of [[4, 9], [11, 9], [6, 13], [9, 13]]) PF.px(p, x, y, R.stone[1]);   // knapped chips along its edges
+    for (let x = 6; x <= 9; x++) { PF.px(p, x, 2, x % 2 ? R.red[3] : R.red[2]); PF.px(p, x, 3, x % 2 ? R.red[2] : R.red[3]); PF.px(p, x, 4, x % 2 ? R.red[1] : R.red[2]); }   // the binding round its tang
+    for (const [x, y] of [[7, 7], [8, 7], [6, 8], [9, 8], [6, 9], [9, 9], [7, 10], [8, 10]]) PF.px(p, x, y, R.red[3]);   // the painted ring
+    PF.px(p, 7, 8, R.stone[4]); PF.px(p, 8, 8, R.stone[3]); PF.px(p, 7, 9, R.stone[3]); PF.px(p, 8, 9, R.stone[2]);
+    PF.px(p, 3, 5, R.stone[4]); PF.px(p, 12, 5, R.stone[4]); },   // light on the barbs
+  iBell: p => {   // Медный колокольчик: a bronze hand bell on a red ribbon, its clapper showing under the rim, ringing
+    PF.ellipse(p, 8, 2.2, 1.7, 1.5, R.gold.slice(1), { rim: false }); PF.px(p, 8, 2, null);   // the loop
+    PF.poly(p, [[5.2, 3.5], [10.8, 3.5], [11.6, 9.5], [13.8, 12.2], [2.2, 12.2], [4.4, 9.5]], R.gold, { bias: 0.35 });
+    PF.line(p, 2, 12, 13, 12, R.gold[1]);   // the rim
+    PF.ellipse(p, 8, 13.6, 1.6, 1.4, R.rust.slice(1), { rim: false });   // the clapper
+    for (const [x, y] of [[6, 5], [6, 6], [5, 8], [5, 9]]) PF.px(p, x, y, R.gold[3]);   // the shine down its side
+    for (const [x, y] of [[10, 2], [11, 1], [12, 1], [12, 2]]) PF.px(p, x, y, R.red[2]);   // the ribbon
+    for (const [x, y] of [[0, 6], [1, 5], [15, 6], [14, 5], [0, 9], [15, 9]]) PF.px(p, x, y, '#fff3b8'); },   // its ring
+  iGust: p => {   // Ветряной оберег: a whirl of wind round a pale eye, and a foe's red shot torn apart at its edge
+    for (let i = 0; i < 46; i++) {   // a spiral running out from the middle, brighter towards its tip
+      const t = i / 45, a = t * Math.PI * 3.4 + 0.6, r = 1.2 + t * 5.6;
+      PF.px(p, Math.round(7.5 + Math.cos(a) * r), Math.round(8 + Math.sin(a) * r * 0.9), t > 0.75 ? '#ffffff' : t > 0.4 ? R.ice[3] : R.ice[2]);
+    }
+    PF.px(p, 7, 8, '#ffffff'); PF.px(p, 8, 8, R.ice[3]);
+    for (const [x, y] of [[1, 3], [3, 1]]) PF.px(p, x, y, R.ice[3]);   // a gust trailing off
+    for (const [x, y, c] of [[14, 2, R.red[3]], [15, 1, R.red[2]], [13, 4, R.red[2]], [15, 4, R.red[3]]]) PF.px(p, x, y, c); },   // the shot, in bits
+  iFlail: p => {   // Цепной кистень: a wooden grip, an iron chain swinging up from it, and the spiked ball flying at its end
+    PF.line(p, 1, 14, 4, 11, R.wood[2]); PF.px(p, 1, 14, R.wood[1]); PF.px(p, 3, 11, R.wood[3]);   // the grip
+    PF.px(p, 4, 10, R.steel[3]); PF.px(p, 5, 11, R.steel[2]);   // its iron ring
+    for (const [x, y, k] of [[6, 9, 2], [7, 8, 3], [8, 7, 2], [9, 7, 3]]) PF.px(p, x, y, R.steel[k]);   // the chain, link by link
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      PF.line(p, 11 + c * 3, 4.5 + sn * 3, 11 + c * 4.7, 4.5 + sn * 4.7, c - sn > 0.3 ? R.steel[3] : R.steel[1]);
+    }
+    PF.ellipse(p, 11, 4.5, 3, 3, R.steel.slice(0, 4), { bias: 0.35, rim: false });
+    PF.px(p, 10, 3, '#ffffff');
+    for (const [x, y] of [[5, 2], [4, 4], [6, 1]]) PF.px(p, x, y, R.steel[2]); },   // its swish
+  iChainWrath: p => {   // Цепь возмездия: a blackened bronze ball with a red rune glowing in it, a red-hot chain whipping round
+    for (let i = 0; i < 26; i++) {   // the chain, curling round the ball
+      const t = i / 25, a = t * Math.PI * 1.5 + 2.4, r = 6.6 - t * 1.2;
+      PF.px(p, Math.round(8 + Math.cos(a) * r), Math.round(8.5 + Math.sin(a) * r * 0.85), i % 2 ? R.red[2] : R.steel[2]);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      PF.line(p, 8 + c * 3.4, 8 + sn * 3.4, 8 + c * 5.2, 8 + sn * 5.2, c - sn > 0.3 ? '#d8c0a0' : '#7a5a48');
+    }
+    PF.ellipse(p, 8, 8, 3.5, 3.5, ['#1e0f0c', '#43201a', '#6e3626', '#a5603e'], { bias: 0.35, rim: false });
+    for (const [x, y, k] of [[8, 7, 3], [8, 8, 4], [8, 9, 3], [7, 8, 2], [9, 8, 2]]) PF.px(p, x, y, R.red[k]);
+    PF.px(p, 6, 6, '#ffd8b0'); },
+  iVine: p => {   // Жадная лоза: a thorny green shoot winding up from the lower left, two leaves on it, its hooked tip in a foe's red drop
+    const pt = t => [1.5 + t * 11 + Math.sin(t * Math.PI * 2) * 1.8, 14.6 - t * 11.5 + Math.sin(t * Math.PI) * 0.6];
+    for (let i = 0; i <= 44; i++) { const [x, y] = pt(i / 44); PF.px(p, Math.round(x), Math.round(y), R.leaf[0]); PF.px(p, Math.round(x) + 1, Math.round(y), R.leaf[1]); }
+    for (let i = 0; i <= 44; i++) { const [x, y] = pt(i / 44); PF.px(p, Math.round(x), Math.round(y) - 1, i > 30 ? R.leaf[3] : R.leaf[2]); }
+    for (const [t, sd] of [[0.15, -1], [0.38, 1], [0.6, -1], [0.82, 1]]) { const [x, y] = pt(t); PF.px(p, Math.round(x) + sd * 2, Math.round(y) - 1 - (sd > 0 ? 1 : 0), R.bone[3]); }   // thorns
+    for (const [t, sd] of [[0.26, 1], [0.7, -1]]) { const [x, y] = pt(t); PF.ellipse(p, x + sd * 2.6, y - 2.2, 1.8, 1.1, R.green.slice(1, 4), { rim: false }); }   // leaves
+    PF.px(p, 13, 2, R.leaf[2]); PF.px(p, 14, 2, R.leaf[3]); PF.px(p, 14, 3, R.leaf[2]);   // the hook
+    PF.ellipse(p, 13.6, 6.2, 1.7, 2, R.red.slice(1, 4), { rim: false }); PF.px(p, 13, 5, R.red[4]); PF.px(p, 14, 4, R.red[2]); },   // the drop it drinks
+  iGorge: p => {   // Ненасытный вьюн: a dark shoot coiled round in a ring, red thorns on it, a red flower open at its heart
+    for (let i = 0; i < 52; i++) {
+      const t = i / 51, a = t * Math.PI * 2.1 + 0.4, r = 6.6 - t * 2.4, x = Math.round(8 + Math.cos(a) * r), y = Math.round(8.4 + Math.sin(a) * r * 0.9);
+      PF.px(p, x, y, '#2a0f1a'); PF.px(p, x, y - 1, t > 0.5 ? R.green[3] : R.green[2]);
+    }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.9; PF.px(p, Math.round(8 + Math.cos(a) * 7.6), Math.round(8.2 + Math.sin(a) * 6.9), R.red[3]); }   // thorns
+    for (const [dx, dy] of [[0, -2], [2, 0], [0, 2], [-2, 0]]) PF.ellipse(p, 8 + dx * 0.9, 8.4 + dy * 0.9, 1.6, 1.6, R.red.slice(1, 4), { rim: false });   // petals
+    PF.px(p, 8, 8, R.gold[3]); PF.px(p, 7, 7, R.gold[2]); PF.px(p, 9, 9, R.gold[2]); PF.px(p, 6, 6, R.red[4]); },
+  iWell: p => {   // Сумеречный омут: a dark violet pool lying flat on the ground, arms of dusk winding into it, sparks of its burst over it
+    PF.ellipse(p, 8, 10.6, 7.4, 4.3, R.cape.slice(0, 3), { flat: 0.9, rim: false });
+    PF.ellipse(p, 8, 10.9, 4.9, 2.7, R.cape.slice(0, 2), { flat: 0.7, rim: false });
+    PF.ellipse(p, 8, 11, 2.3, 1.2, [R.void[0], R.void[1]], { flat: 0.2, rim: false });
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 16; i++) {   // two arms winding in toward the middle
+      const t = i / 15, a = k * Math.PI + t * Math.PI * 1.6 + 0.3, r = 6.6 - t * 5.2;
+      PF.px(p, Math.round(7.6 + Math.cos(a) * r), Math.round(10.8 + Math.sin(a) * r * 0.58), t < 0.35 ? R.arcane[3] : t < 0.75 ? R.arcane[2] : R.arcane[1]);
+    }
+    for (let x = 4; x <= 11; x++) PF.px(p, x, 6, R.arcane[x % 3 ? 2 : 3]);   // the rim, catching the light along its far side
+    for (const [x, y, c] of [[3, 3, R.arcane[2]], [8, 1, '#ffffff'], [8, 2, R.arcane[3]], [7, 2, R.arcane[2]], [9, 2, R.arcane[2]], [12, 3, R.arcane[3]]]) PF.px(p, x, y, c); },
+  iAbyss: p => {   // Бездна: a black pool ringed in magenta, stars deep in it, and a crystal flying up out of it to the hero
+    PF.ellipse(p, 8, 11, 7.2, 4, [R.void[0], R.void[1], '#2a0838'], { flat: 0.3, rim: false });
+    for (let i = 0; i < 40; i++) {   // the magenta rim, brighter along its far side
+      const a = i / 40 * Math.PI * 2, x = Math.round(8 + Math.cos(a) * 7), y = Math.round(11 + Math.sin(a) * 3.9);
+      PF.px(p, x, y, Math.sin(a) < -0.3 ? '#f3a6ff' : '#b23ad6');
+    }
+    for (const [x, y, c] of [[5, 11, '#ffffff'], [10, 12, '#f3d2ff'], [8, 13, '#ffffff'], [11, 10, '#c88aff'], [6, 13, '#c88aff']]) PF.px(p, x, y, c);   // stars far down
+    PF.poly(p, [[11.5, 0.5], [14.5, 3.2], [11.5, 6], [8.5, 3.2]], R.green.slice(1), { bias: 0.5, rim: false });   // the crystal
+    PF.px(p, 10.5, 2.5, '#ffffff');
+    for (const [x, y] of [[9, 7], [8, 8], [10, 8]]) PF.px(p, x, y, R.green[3]); },   // its trail out of the pool
+  iStormEye: p => {   // Око бури: a dark storm swirling round a bright gold eye, a spark flung back out of it
+    PF.ellipse(p, 7.5, 8, 7, 6.6, R.hood.slice(0, 3), { bias: 0.5, rim: false });
+    for (let i = 0; i < 40; i++) {
+      const t = i / 39, a = t * Math.PI * 3 + 2.2, r = 1.6 + t * 4.6;
+      PF.px(p, Math.round(7.5 + Math.cos(a) * r), Math.round(8 + Math.sin(a) * r * 0.9), t > 0.6 ? R.ice[3] : R.hood[4]);
+    }
+    PF.ellipse(p, 7.5, 8, 1.8, 1.6, R.starG.slice(2), { rim: false }); PF.px(p, 7, 7, '#ffffff');
+    for (const [x, y, c] of [[13, 2, R.starG[2]], [14, 1, R.starG[3]], [15, 0, '#ffffff'], [12, 3, R.ice[3]]]) PF.px(p, x, y, c); },
+  iHorseshoe: p => {   // Подкова (Святилище): an iron horseshoe opening upward, six nail holes, a gold glint of luck at its heel
+    PF.ellipse(p, 8, 9, 6.7, 6.2, R.steel.slice(1, 4), { bias: 0.45, contrast: 0.35, rim: false });
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if ((x + 0.5 - 8) ** 2 / 3.3 ** 2 + (y + 0.5 - 9.6) ** 2 / 3.5 ** 2 < 1) PF.px(p, x, y, null);   // the hollow (pixel centres, as PF draws)
+      if (y <= 6 && x >= 6 && x <= 9) PF.px(p, x, y, null);                                   // the open top between the arms
+    }
+    for (const [x, y] of [[2, 7], [2, 10], [4, 13], [13, 7], [13, 10], [11, 13]]) PF.px(p, x, y, R.steel[0]);   // nail holes
+    for (const [x, y] of [[3, 4], [12, 4]]) PF.px(p, x, y, R.steel[3]);   // the heels catch the light
+    PF.px(p, 14, 1, R.gold[3]); PF.px(p, 13, 1, R.gold[2]); PF.px(p, 15, 1, R.gold[2]); PF.px(p, 14, 0, R.gold[2]); PF.px(p, 14, 2, R.gold[2]); },
+  iClover: p => {   // a four-leaf clover: four heart leaves on the diagonals, parted by seams, the stem down between the lower two
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {   // each leaf drawn in place, so all four take the light from the same side
+      const X = v => 8 + sx * v, Y = v => 8 + sy * v;
+      PF.poly(p, [[X(5.8), Y(2.2)], [X(2.2), Y(5.8)], [X(1), Y(1)]], R.green, { flat: 0.6, rim: false });
+      PF.ellipse(p, X(3.4), Y(5.4), 2.3, 2.3, R.green, { bias: 0.42 });
+      PF.ellipse(p, X(5.4), Y(3.4), 2.3, 2.3, R.green, { bias: 0.42 });
+      PF.line(p, X(4.4), Y(4.4), X(1.5), Y(1.5), R.green[1]);   // the vein
+    }
+    for (let k = 0; k < 16; k++) for (const v of [7, 8]) if (k < 6 || k > 9) { PF.px(p, k, v, null); PF.px(p, v, k, null); }   // the seams
+    for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) PF.px(p, x, y, R.green[1]);   // the heart where the leaves meet
+    for (let y = 9; y <= 14; y++) PF.px(p, y < 13 ? 8 : 9, y, R.leaf[2]);   // the stem down the lower seam
+  },
+  iFeather: p => {   // a storm petrel's slate feather, slanting up and right, with a gust curling past it
+    const SL = ['#1c2030', '#343a52', '#5a6482', '#8e9abb', '#d8e2f4'];
+    PF.poly(p, [[13.5, 0.5], [15, 3.5], [13.5, 7.5], [10.5, 10.5], [7, 12.8], [4.5, 13.5], [3, 11], [4, 7.5], [6.5, 4.5], [9.5, 2]], SL.slice(0, 4), { bias: 0.42 });
+    for (const [x, y] of [[11, 5], [9, 7], [7, 9], [5, 11]]) PF.line(p, x, y, x + 2, y + 2, SL[1]);   // the barbs part along the right side
+    for (const [x, y] of [[9, 3], [7, 5], [5, 7]]) PF.line(p, x, y, x - 1, y + 1, SL[1]);
+    PF.line(p, 3, 14, 13, 2, SL[4]); PF.px(p, 2, 15, R.bone[3]); PF.px(p, 1, 15, R.bone[2]);   // the shaft and the quill
+    for (const [x, y] of [[0, 4], [1, 3], [2, 2], [3, 2]]) PF.px(p, x, y, R.ice[3]); PF.px(p, 0, 7, R.ice[2]); PF.px(p, 1, 6, R.ice[2]); PF.px(p, 2, 6, R.ice[3]); },
+  iLaurel: p => {   // a golden laurel wreath, open at the top, tied with a red ribbon
+    for (const side of [-1, 1]) {
+      for (let i = 0; i <= 10; i++) { const a = Math.PI * (0.5 + i * 0.075); PF.px(p, 8 + side * Math.cos(a) * -5.2, 8.4 + Math.sin(a) * 5.2, R.gold[1]); }   // the stem
+      for (let i = 0; i < 4; i++) {   // leaves pointing out and up along it
+        const a = Math.PI * (0.62 + i * 0.2), cx = 8 + side * Math.cos(a) * -5.2, cy = 8.4 + Math.sin(a) * 5.2;
+        const nx = side * Math.cos(a) * -1, ny = Math.sin(a), tx = side * Math.sin(a), ty = -Math.cos(a) * -1;
+        PF.poly(p, [[cx, cy], [cx + nx * 2.6 + tx * 1.2, cy + ny * 2.6 - 1.4], [cx + tx * 2.2, cy - 2]], R.gold.slice(1), { rim: false, flat: 0.4 });
+      }
+    }
+    PF.box(p, 6.5, 13, 3, 2, R.red, { rim: false, flat: 0.6 }); PF.px(p, 6, 15, R.red[2]); PF.px(p, 10, 15, R.red[2]); },
+  iHammer: p => { PF.capsule(p, 8, 6, 8, 14.5, 1, 1, R.wood); for (const y of [11, 13]) PF.line(p, 7, y, 9, y, R.leather[2]); PF.px(p, 8, 15, R.gold[2]);
+    PF.box(p, 1.5, 0.5, 13, 6, R.steel, { r: 0.6, flat: 0.45 }); PF.line(p, 2, 1, 12, 1, R.steel[4]); PF.line(p, 2, 5, 13, 5, R.steel[1]);
+    PF.box(p, 6.5, 5.5, 3, 2, R.gold, { r: 0.3, rim: false, flat: 0.7 }); PF.px(p, 8, 3, R.gold[3]); },
+  iQuake: p => { PF.box(p, 0.5, 11.5, 15, 4, R.stone, { r: 0.5, flat: 0.5 });
+    for (const [x, y] of [[7, 12], [6, 13], [7, 14], [9, 12], [10, 13], [4, 14], [12, 14]]) PF.px(p, x, y, R.ember[3]);
+    PF.px(p, 8, 12, R.ember[4]); PF.capsule(p, 8, 6, 8, 10.5, 1, 1, R.wood);
+    PF.box(p, 1.5, 0.5, 13, 6, QUAKE_IRON, { r: 0.6, flat: 0.45 }); PF.box(p, 6.5, 5.5, 3, 2, R.gold, { r: 0.3, rim: false, flat: 0.7 });
+    for (const [x, y] of [[3, 2], [3, 3], [4, 4], [12, 2], [12, 3], [11, 4]]) PF.px(p, x, y, R.ember[3]); PF.px(p, 1, 10, R.ember[2]); PF.px(p, 14, 9, R.ember[2]); },
+  iRune: p => { PF.ellipse(p, 8, 8.5, 6.8, 6.4, R.stone.slice(0, 4), { bias: 0.35 }); const g = R.arcane;
+    for (const [x, y] of [[8, 3], [8, 13], [3, 8.5], [13, 8.5]]) PF.px(p, Math.round(x), Math.round(y), g[1]);   // notches round the edge
+    for (const [x0, y0, x1, y1] of [[8, 4, 8, 12], [7, 7, 4, 4], [9, 8, 12, 5], [7, 11, 4, 11]]) { PF.line(p, x0 + 1, y0, x1 + 1, y1, g[1]); PF.line(p, x0, y0, x1, y1, g[3]); }   // the glyph, with a violet shadow
+    PF.px(p, 8, 4, g[4]); PF.px(p, 4, 4, g[4]); PF.px(p, 12, 5, g[4]); PF.px(p, 8, 8, g[4]); },
+  iSigil: p => { const g = R.starG;
+    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 6.6), Math.round(8 + Math.sin(a) * 6.6), i % 12 < 2 ? g[4] : g[2]); }
+    for (const a of [0.4, 2, 3.5, 5.1]) PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(8 + Math.sin(a) * 4.6), g[1]);
+    PF.line(p, 8, 4, 8, 12, g[3]); PF.line(p, 7, 7, 5, 5, g[3]); PF.line(p, 9, 8, 11, 6, g[3]); PF.line(p, 7, 11, 5, 11, g[2]);
+    PF.px(p, 8, 4, g[4]); PF.px(p, 5, 5, g[4]); PF.px(p, 11, 6, g[4]); },
+  iStride: p => {   // a winged traveller's boot striding up and right, three stars left behind it on the ground
+    PF.box(p, 7.5, 1.5, 4.5, 8, R.leather, { r: 0.8, flat: 0.45 }); PF.box(p, 5.5, 8, 9.5, 4.5, R.leather, { r: 1.2, flat: 0.5 });
+    PF.line(p, 7, 2, 12, 2, R.gold[2]); PF.line(p, 5, 12, 15, 12, R.leather[0]);
+    PF.poly(p, [[12.5, 3], [15.5, 1], [15, 4.5]], R.ice.slice(2), { rim: false }); PF.px(p, 14, 2, '#ffffff');   // a little wing at the heel
+    const star = (x, y, c) => { PF.px(p, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, c); };
+    star(1.5, 14, R.ice[3]); star(4, 10, R.ice[2]); PF.px(p, 1, 9, R.ice[3]); PF.px(p, 3, 6, R.ice[4]); },
+  iAmber: p => {   // a drop of amber, honey-gold and glassy, with a tiny star caught inside it for ever
+    const AMB = ['#5a2a06', '#9a5210', '#d88a1c', '#f4b840', '#ffe08a'];
+    PF.poly(p, [[8, 1], [11.5, 6.5], [13, 10.5], [8, 15], [3, 10.5], [4.5, 6.5]], AMB, { sideShade: -0.6, vShade: 0.5 });
+    PF.ellipse(p, 8, 10.5, 5, 4.4, AMB, { bias: 0.4, rim: false });
+    PF.px(p, 8, 10, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, 8 + dx, 10 + dy, AMB[4]);   // the star inside
+    PF.line(p, 5.5, 7, 6.5, 5, AMB[4]); PF.px(p, 5, 9, '#fff6d8'); PF.px(p, 11, 12, AMB[1]); },
+  iMilky: p => {   // a river of stars sweeping across a night-blue disc
+    PF.ellipse(p, 8, 8, 7.3, 7.3, ['#0a0d24', '#141a3e', '#20285a'], { bias: 0.35 });
+    for (let i = 0; i < 26; i++) { const t = i / 25, x = 1.5 + t * 13, y = 12 - t * 8 + Math.sin(t * 6) * 1.2; PF.px(p, x, y, i % 3 ? '#9a7cff' : '#d9c8ff'); if (i % 2) PF.px(p, x, y + 1, '#5a46b8'); }
+    for (const [x, y] of [[4, 9], [8, 7], [12, 4]]) { PF.px(p, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, '#c9a2ff'); }
+    PF.px(p, 3, 3, '#ffffff'); PF.px(p, 12, 12, '#d9c8ff'); },
+  iIdol: p => drawIdol(p, 1.5, -0.5, false, true),
+  iCircle: p => {   // a basalt idol, gold in its cuts, two more standing behind it and a ring of gold on the ground
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 7.2), Math.round(12.5 + Math.sin(a) * 2.6), i % 8 < 2 ? R.starG[3] : R.starG[1]); }
+    for (const x of [1.5, 13.5]) { PF.box(p, x - 1.5, 4.5, 3, 7, BASALT, { r: 0.6, flat: 0.5 }); PF.ellipse(p, x, 4.6, 1.5, 1.2, BASALT, { rim: false }); PF.px(p, x - 0.5, 6, R.starG[3]); }
+    drawIdol(p, 1.5, -1, true, true); },
+  iPrism: p => {   // the crystal at the upper left, a beam of light out to the lower right
+    PF.line(p, 7, 9, 15, 13, R.ice[2]); PF.line(p, 7, 8, 15, 12, R.ice[3]); PF.line(p, 8, 9, 15, 12, '#ffffff');
+    PF.poly(p, [[4.5, 0.5], [8.5, 5.5], [4.5, 13.5], [0.5, 5.5]], R.ice, { sideShade: -0.8, vShade: 0.6 });
+    PF.line(p, 4, 2, 4, 11, R.ice[4]); PF.px(p, 3, 3, '#ffffff'); },
+  iRainbow: p => {   // a fan of three coloured beams out of a violet crystal
+    for (const [dy, c] of [[-4, RAINBOW[0]], [0, RAINBOW[3]], [4, RAINBOW[4]]]) { PF.line(p, 7, 8, 15, 8 + dy * 1.3, c[2]); PF.line(p, 8, 8, 15, 8 + dy * 1.3 + (dy < 0 ? 1 : -1), c[3]); }
+    PF.poly(p, [[4.5, 0.5], [8.5, 5.5], [4.5, 13.5], [0.5, 5.5]], CRYST, { sideShade: -0.8, vShade: 0.6 });
+    PF.line(p, 4, 2, 4, 11, RAINBOW[2][3]); PF.px(p, 2, 5, RAINBOW[0][3]); PF.px(p, 6, 6, RAINBOW[4][3]); PF.px(p, 3, 3, '#ffffff'); },
+  iSickle: p => { crescent(p, 8, 8, 7, MOON); PF.px(p, 2, 8, '#ffffff'); PF.px(p, 3, 11, MOON[3]); for (const [x, y] of [[13, 13], [14, 11], [11, 14]]) PF.px(p, x, y, MOON[2]); },
+  iEclipse: p => { crescent(p, 8, 8, 7.4, MOON); crescent(p, 7.8, 8.3, 6.1, DUSK, 0.66); PF.px(p, 1, 8, '#ffffff'); PF.px(p, 3, 3, MOON[3]);
+    PF.px(p, 13, 13, '#93d2ff'); PF.px(p, 14, 10, '#8af06c'); },
+  iPad: p => { PF.ellipse(p, 4, 10.5, 3.4, 4, R.steel, { bias: 0.4 }); PF.ellipse(p, 12, 10.5, 3.4, 4, R.steel, { bias: 0.4 });   // Геймпад: two grips,
+    PF.box(p, 1, 4, 14, 7.5, R.steel, { r: 3, flat: 0.5 });                                                                       // a cross on the left,
+    PF.line(p, 3, 7.5, 7, 7.5, R.void[1]); PF.line(p, 5, 5.5, 5, 9.5, R.void[1]);                               // four buttons on the right
+    PF.px(p, 11, 5.5, R.gold[3]); PF.px(p, 13, 7.5, R.red[3]); PF.px(p, 9, 7.5, R.ice[3]); PF.px(p, 11, 9.5, '#8af06c'); PF.px(p, 3, 5, R.steel[4]); },
+  iDice: p => { PF.box(p, 7, 1, 8, 8, R.bone.slice(1), { r: 1, flat: 0.5, dither: 0 });
+    for (const [x, y] of [[9, 3], [11, 5], [13, 7]]) PF.px(p, x, y, R.red[0]);
+    PF.box(p, 1, 6, 10, 10, R.bone, { r: 1, flat: 0.75, dither: 0 }); PF.line(p, 2, 15, 10, 15, R.bone[1]); PF.line(p, 10, 7, 10, 15, R.bone[1]);
+    for (const [x, y] of [[3, 8], [8, 8], [5.5, 10.5], [3, 13], [8, 13]]) PF.px(p, x, y, R.red[1]);
+    PF.px(p, 2, 7, '#ffffff'); },
+  // Точильный камень from the merchant: a grey whetstone with a blade drawn along it and sparks off the edge
+  iWhet: p => { PF.box(p, 1.5, 10.5, 13, 4.5, R.stone, { r: 1, flat: 0.55 });
+    PF.line(p, 2.5, 11, 13.5, 11, R.stone[4]); PF.line(p, 2.5, 14.5, 13.5, 14.5, R.stone[1]);
+    PF.poly(p, [[4, 10.2], [11.6, 3.6], [12.8, 4.8], [5.2, 11]], R.steel, { sideShade: -0.6, rim: false });
+    PF.line(p, 4.6, 10, 11.8, 3.9, R.steel[4]);
+    PF.line(p, 10.8, 3, 13.6, 5.8, R.gold[2]); PF.px(p, 10.8, 3, R.gold[3]);
+    PF.line(p, 13, 3.4, 14.8, 1.6, R.leather[2]); PF.px(p, 15, 1.2, R.gold[2]);
+    for (const [x, y, c] of [[2.2, 8.6, '#ffffff'], [1.2, 7.4, R.gold[3]], [3.2, 7, R.gold[2]], [0.8, 9.6, R.gold[2]]]) PF.px(p, x, y, c); },
+  // Гололёд: a skate's boot over a glassy plate of ice, its blade leaving two bright scratches
+  iIce: p => { PF.ellipse(p, 8, 13.5, 7.4, 2.4, R.ice.slice(1), { flat: 0.6, rim: false });
+    for (const [x, y] of [[1.5, 13.5], [3, 14.5]]) PF.line(p, x, y, x + 4, y, R.ice[4]);
+    PF.line(p, 9, 14.6, 11, 14, R.ice[0]); PF.line(p, 11, 14, 12.5, 14.8, R.ice[0]);
+    PF.box(p, 5, 1.5, 5.5, 8, R.leather, { r: 1 }); PF.box(p, 5, 6.5, 9.5, 3.5, R.leather, { r: 1.2 });
+    for (const y of [3, 5]) PF.line(p, 6, y, 9.5, y, R.bone[2]);
+    PF.line(p, 5.5, 10, 14, 10, R.leather[0]);
+    for (const x of [6.5, 12.5]) PF.line(p, x, 10.5, x, 11, R.steel[1]);
+    PF.line(p, 4.5, 11.5, 15, 11.5, R.steel[2]); PF.line(p, 5, 12, 14.5, 12, R.steel[0]); PF.px(p, 15.2, 11, R.steel[2]);
+    PF.px(p, 13.5, 2, '#ffffff'); PF.px(p, 12.5, 1, R.ice[3]); PF.px(p, 14.5, 1, R.ice[3]); PF.px(p, 12.5, 3, R.ice[3]); PF.px(p, 14.5, 3, R.ice[3]); },
+  // Запертый ларец: a small iron-bound chest with a gold padlock
+  iCasket: p => { PF.box(p, 1.5, 7.5, 13, 7, R.wood, { r: 1 }); PF.box(p, 1.5, 3, 13, 5, R.wood, { r: 2 });
+    for (const x of [3.5, 12.5]) PF.box(p, x - 0.9, 3, 1.9, 11.5, R.steel, { r: 0.4 });
+    PF.line(p, 2.5, 7.5, 13.5, 7.5, R.wood[0]);
+    PF.ellipse(p, 8, 7.2, 1.9, 2, R.gold, { rim: false }); PF.ellipse(p, 8, 7.4, 0.9, 1.1, R.wood.slice(1, 2), { rim: false });
+    PF.box(p, 6, 8, 4, 3.6, R.gold, { r: 0.6 }); PF.px(p, 8, 9.4, R.wood[0]); PF.px(p, 8, 10.4, R.wood[0]); PF.px(p, 6.6, 8.4, R.gold[4] || '#fff3c0'); },
+  iSeal: p => { for (let a = 0; a < 8; a++) PF.ellipse(p, 8 + Math.cos(a * 0.785) * 5.6, 8.5 + Math.sin(a * 0.785) * 5.6, 1.8, 1.8, R.red, { rim: false });
+    PF.ellipse(p, 8, 8.5, 6, 6, R.red, { bias: 0.4 }); PF.ellipse(p, 8, 8.5, 3.8, 3.8, R.red.slice(0, 3), { flat: 0.6, rim: false });
+    PF.line(p, 5.5, 6, 10.5, 11, R.gold[2]); PF.line(p, 10.5, 6, 5.5, 11, R.gold[2]); PF.px(p, 8, 8.5, R.gold[3]); PF.px(p, 5, 4, R.red[4] || '#ffb0a0'); },
+  iQuest: p => { PF.box(p, 3, 2, 10, 12, R.bone.slice(1), { r: 1, flat: 0.5 });   // a sheet between two rods, three lines and a wax seal
+    PF.capsule(p, 1.5, 2.5, 14.5, 2.5, 1.6, 1.6, R.wood); PF.capsule(p, 1.5, 13.5, 14.5, 13.5, 1.6, 1.6, R.wood);
+    for (const [y, x1] of [[5.5, 11], [7.5, 10], [9.5, 8]]) PF.line(p, 5, y, x1, y, R.bone[0]);
+    PF.ellipse(p, 10.5, 10.5, 2.3, 2.3, R.red); PF.px(p, 10, 10, R.red[4]); },
+  iDaily: p => { PF.box(p, 1.5, 2.5, 13, 12.5, R.bone.slice(1), { r: 1.2, flat: 0.5 }); PF.box(p, 1.5, 2.5, 13, 4, R.red, { r: 1 });
+    for (const x of [4.5, 11.5]) PF.box(p, x - 0.8, 0.5, 1.8, 4, R.steel, { r: 0.5 });
+    PF.poly(p, starPts(8, 10.5, 3.8, 1.7), R.gold, { bias: 0.4 }); },
   iBolt: p => { PF.ellipse(p, 8, 8, 5, 5, R.arcane, { bias: 0.55 }); PF.ellipse(p, 7, 7, 2, 2, R.arcane.slice(3), { rim: false });
     for (const [x, y] of [[8, 1], [8, 2], [8, 14], [8, 13], [1, 8], [2, 8], [14, 8], [13, 8]]) PF.px(p, x, y, R.arcane[3]); },
   iOrbit: p => { for (const [x, y] of [[8, 3], [3.5, 11], [12.5, 11]]) PF.poly(p, [[x, y - 3], [x + 2.5, y], [x, y + 3], [x - 2.5, y]], R.ice, { sideShade: -0.8 });
@@ -726,6 +2649,89 @@ const ICON_MAKERS = {
     PF.box(p, 4, 12, 8, 3.5, R.gold, { r: 1 }); PF.line(p, 5, 8, 11, 8, R.steel[1]); },
   iHaste: p => { PF.poly(p, [[4, 1], [9, 1], [9, 9], [14.5, 11], [14.5, 14.5], [3, 14.5], [3, 9]], R.leather, { bias: 0.5 });
     PF.line(p, 3, 13, 14, 13, R.leather[0]); PF.poly(p, [[0.5, 3], [4, 5], [4, 8], [1, 7]], R.petalW, { flat: 0.8 }); PF.px(p, 6, 4, R.gold[3]); PF.px(p, 6, 6, R.gold[3]); },
+  iDash2: p => {   // Ветер в сапогах: a winged boot with its pale twin a step behind and wind streaming past
+    PF.poly(p, [[1, 1.5], [4.5, 1.5], [4.5, 8], [7.5, 9.5], [7.5, 12], [0.5, 12], [0.5, 8]], ['#1d3f66', '#3a78b0', '#7fcff0'], { bias: 0.5 });
+    PF.poly(p, [[8.5, 4], [12, 4], [12, 11], [15.5, 12.5], [15.5, 15.5], [7.5, 15.5], [7.5, 11]], R.leather, { bias: 0.5 });
+    PF.line(p, 7.5, 14.5, 15, 14.5, R.leather[0]); PF.px(p, 10, 7, R.gold[3]); PF.px(p, 10, 9, R.gold[3]);
+    PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
+    PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
+    PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iFlint: p => {   // Огниво: a grey-tan flint, a steel striker slanting up against it, and a star of sparks where they meet
+    const ST = ['#22243a', '#4c5270', '#8890b0', '#d4daee'], FL = ['#3a2e2a', '#6e5c50', '#a08a76', '#d2c0a4'];
+    PF.poly(p, [[0.8, 5], [4.5, 1.8], [8.6, 3], [9.2, 8], [5.5, 10.2], [1.2, 9]], FL, { bias: 0.35, sideShade: -0.5 });   // the flint
+    PF.line(p, 2, 5, 4, 3, FL[3]); PF.px(p, 6, 7, FL[1]); PF.px(p, 3, 8, FL[1]);   // its glassy edge and chips
+    PF.poly(p, [[4.5, 13.2], [13.5, 8.2], [15, 10.2], [6, 15]], ST, { bias: 0.4, sideShade: -0.6 });   // the striker, slanting up
+    PF.line(p, 5, 13, 13, 8.6, ST[3]);   // its bright edge
+    PF.ellipse(p, 4, 14, 1.8, 1.6, ST, { rim: false }); PF.px(p, 4, 14, '#12121e');   // the curled end
+    for (const [x, y, c] of [[11, 6, '#ffffff'], [10, 6, '#fff0b0'], [12, 6, '#fff0b0'], [11, 5, '#fff0b0'], [11, 7, '#fff0b0'], [9, 5, '#ffd56a'], [13, 7, '#ffd56a'],
+      [12, 4, '#ffc54a'], [13, 3, '#ff9a3a'], [14, 5, '#ffc54a'], [15, 4, '#ff7a24'], [10, 3, '#ff9a3a'], [14, 1, '#ff7a24'], [8, 2, '#ff7a24']]) PF.px(p, x, y, c);
+  },
+  iFoxtail: p => {   // Лисий хвост: a bushy fox tail curled like a sickle: thin at the root, fattest at the bend, its outer curve
+    // ragged with tufts, a pointed white tip curling back over the top; a red cord with a gold bead ties the root
+    const FOX = ['#5a2408', '#a8480e', '#e07020', '#ff9a3a', '#ffc078'], WH = ['#8e8a9c', '#c8c6d4', '#f0eef6', '#ffffff'];
+    const K = [[11.4, 15.2], [8.4, 13.6], [6, 10.6], [5.4, 7], [6.8, 3.8], [9.6, 2], [13.2, 1.8]], N = 56, S = [];
+    for (let i = 0; i <= N; i++) {   // the spine, a Catmull-Rom curve through K
+      const u = i / N * (K.length - 1), j = Math.min(K.length - 2, Math.floor(u)), f = u - j;
+      const P0 = K[Math.max(0, j - 1)], P1 = K[j], P2 = K[j + 1], P3 = K[Math.min(K.length - 1, j + 2)];
+      const cr = q => 0.5 * (2 * P1[q] + (P2[q] - P0[q]) * f + (2 * P0[q] - 5 * P1[q] + 4 * P2[q] - P3[q]) * f * f + (3 * P1[q] - P0[q] - 3 * P2[q] + P3[q]) * f * f * f);
+      S.push([cr(0), cr(1), i / N]);
+    }
+    const rad = t => t < 0.45 ? 0.9 + 2.1 * Math.sin(Math.PI * t / 0.9) : 3 * Math.pow((1 - t) / 0.55, 0.55);
+    const saw = v => { const q = v - Math.floor(v); return q < 0.7 ? q / 0.7 : (1 - q) / 0.3; };
+    const at = (x, y) => {   // the nearest spine point, which side of the spine, and how far out the fur reaches there
+      let bi = 0, bd = 1e9; for (let i = 0; i <= N; i++) { const d = (x - S[i][0]) ** 2 + (y - S[i][1]) ** 2; if (d < bd) { bd = d; bi = i; } }
+      const a = S[Math.max(0, bi - 1)], b = S[Math.min(N, bi + 1)], t = S[bi][2];
+      const outer = (b[0] - a[0]) * (y - S[bi][1]) - (b[1] - a[1]) * (x - S[bi][0]) > 0;
+      const r = rad(t) * (!outer && t > 0.12 ? 1 + 0.38 * saw(t * 7) : 1);
+      return { t, d: Math.sqrt(bd), r, vx: (x - S[bi][0]) / r, vy: (y - S[bi][1]) / r };
+    };
+    const tube = white => (x, y) => { const q = at(x, y); if (q.d > q.r) return null;
+      if ((q.t > 0.66 + 0.06 * saw(q.vx * 1.5 + q.vy * 2.5)) !== white) return null;
+      return [q.vx, q.vy, Math.sqrt(Math.max(0, 1 - q.d * q.d / (q.r * q.r)))]; };
+    PF.fill(p, 0, 0, 15, 15, tube(false), FOX, { bias: 0.36, contrast: 0.8, rim: false });
+    PF.fill(p, 0, 0, 15, 15, tube(true), WH, { bias: 0.5, contrast: 0.7, rim: false });
+    const along = (t, off, len, c) => { const i = Math.round(t * N), a = S[Math.max(0, i - 1)], b = S[Math.min(N, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l, r = rad(t) * off, x = S[i][0] + ty * r, y = S[i][1] - tx * r;
+      PF.line(p, x, y, x - tx * len + ty * (off > 0.9 ? 1.4 : 0), y - ty * len - tx * (off > 0.9 ? 1.4 : 0), c); };
+    for (const t of [0.24, 0.4, 0.56]) along(t, 1.05, 1.4, FOX[2]);   // tufts sticking out of its outer curve
+    for (const [t, o] of [[0.34, -0.2], [0.52, 0.1]]) along(t, o, 1.6, FOX[1]);   // dark locks along the fur
+    PF.line(p, 10.4, 12.8, 9.2, 15, R.red[1]); PF.line(p, 11.4, 13.2, 10.2, 15.4, R.red[2]);   // the cord round its root
+    PF.ellipse(p, 13.4, 13.4, 0.9, 0.9, R.gold, { rim: false }); PF.px(p, 12.2, 13.6, R.red[1]); },   // and a bead
+  iChalice: p => {   // Чаша мудреца: a silver goblet, a crystal of experience rising out of it and a little twin beside it
+    const SV = ['#262a40', '#4f5876', '#8d97b6', '#c4cce0'], BL = R.blue.slice(0, 4), GR = R.green.slice(0, 4);
+    const gem = (x, y, r, C) => { PF.poly(p, [[x, y - r], [x + r * 0.8, y], [x, y + r], [x - r * 0.8, y]], C, { bias: 0.35 }); PF.px(p, x - 0.5, y - r * 0.4, '#ffffff'); };
+    PF.ellipse(p, 8, 8.3, 5.6, 1.4, GR, { rim: false, bias: 0.2 });   // the crystals heaped inside
+    gem(7.4, 4.3, 3.5, BL);   // the one rising out of it
+    PF.poly(p, [[1.5, 8], [14.5, 8], [13.5, 10.5], [10.5, 12.2], [5.5, 12.2], [2.5, 10.5]], SV, { sideShade: -0.6, bias: 0.45 });   // the bowl
+    PF.line(p, 2, 8, 14, 8, SV[3]); PF.line(p, 4, 10, 12, 10, R.gold[2]); PF.px(p, 8, 10, R.gold[3]);   // the lip, a gold band
+    PF.box(p, 7, 11.8, 2, 2.2, SV, { flat: 0.6 });   // the stem
+    PF.box(p, 4, 13.6, 8, 2, SV, { r: 0.8 });   // the foot
+    gem(13, 2.2, 1.8, BL);   // its twin
+    PF.px(p, 2.5, 3, R.gold[3]); PF.px(p, 2, 4, R.gold[2]); PF.px(p, 3, 4, R.gold[2]); PF.px(p, 2.5, 5, R.gold[3]); },   // a gold glint
+  iPaw: p => {   // Медвежья лапа: a shaggy brown paw held up: four toes with dark pads and pale claws, a big pad under them
+    for (const [x, y] of [[3.2, 6.2], [6.4, 4.4], [9.8, 4.4], [13, 6.2]]) PF.ellipse(p, x, y, 2.3, 2.3, BEAR_FUR, { bias: 0.45 });
+    PF.ellipse(p, 8.1, 10.6, 6.6, 4.9, BEAR_FUR, { bias: 0.45 });
+    for (const [x, y] of [[1.5, 10], [14.8, 10.5], [4, 14.8], [12, 14.8]]) PF.px(p, x, y, BEAR_FUR[1]);
+    PF.ellipse(p, 8.1, 11.2, 3.5, 2.5, PAW_PAD, { rim: false, bias: 0.3 });
+    for (const [x, y] of [[3.2, 6.6], [6.4, 4.8], [9.8, 4.8], [13, 6.6]]) PF.ellipse(p, x, y, 1.1, 1.1, PAW_PAD, { rim: false });
+    for (const [x, y, dx] of [[2.5, 3.2, -1], [6, 1.4, 0], [10, 1.4, 0], [13.6, 3.2, 1]]) { PF.px(p, x, y, R.bone[3]); PF.px(p, x + dx * 0.5, y - 1, R.bone[4]); } },
+  iPack: p => {   // Походный мешок: a leather pack, its flap down under a gold buckle, a rolled blue blanket tied on top
+    const wool = ['#1c3456', '#2f6296', '#4f96cc', '#9ad0ee'], flap = [R.leather[1], R.leather[2], R.leather[3], '#c99263'];
+    PF.box(p, 2.5, 5.5, 11, 9.8, R.leather, { r: 2.5, dither: 0, bias: 0.3 });
+    PF.poly(p, [[2.6, 5.6], [13.4, 5.6], [13.2, 9.4], [8, 11.4], [2.8, 9.4]], flap, { dither: 0, bias: 0.7, contrast: 0.5, rim: false });
+    PF.line(p, 3, 9.6, 7, 11.2, R.leather[0]); PF.line(p, 9, 11.2, 13, 9.6, R.leather[0]);
+    for (const [x, y, c] of [[7, 10, 2], [8, 10, 3], [9, 10, 2], [7, 11, 1], [8, 11, 0], [9, 11, 1], [7, 12, 1], [8, 12, 2], [9, 12, 1]]) PF.px(p, x, y, R.gold[c]);   // the buckle
+    PF.line(p, 4, 14.5, 12, 14.5, R.leather[0]);
+    PF.capsule(p, 3, 3.4, 12.2, 3.4, 2, 2, wool, { dither: 0, bias: 0.4 });
+    PF.ellipse(p, 12.8, 3.4, 1.3, 2, wool, { flat: 1, dither: 0, rim: false }); PF.px(p, 13, 3, wool[1]); PF.px(p, 12, 4, wool[1]);
+    PF.line(p, 5.5, 1.3, 5.5, 5.4, R.leather[0]); PF.line(p, 10, 1.3, 10, 5.4, R.leather[0]); },
+  iForge: p => {   // Кузня: a hammer comes down on a glowing bar laid across an anvil, sparks flying off it
+    PF.poly(p, [[0.5, 7.5], [14.5, 7.5], [14.5, 10], [11, 10.5], [10.5, 12.5], [12.5, 13], [13.5, 15.5], [2.5, 15.5], [3.5, 13], [5.5, 12.5], [5, 10.5], [3, 10], [0.5, 8.5]], R.stone, { bias: 0.35 });
+    PF.line(p, 1, 8, 14, 8, R.stone[4]); PF.line(p, 3, 15, 13, 15, R.stone[0]);
+    PF.box(p, 4.5, 6, 9, 1.8, R.ember, { r: 0.6, rim: false, flat: 0.6 }); PF.line(p, 6, 6, 12, 6, R.ember[4]);
+    PF.capsule(p, 15, 0.8, 10.5, 4.5, 0.7, 0.7, R.wood);
+    PF.box(p, 6, 0.5, 4.5, 4.5, R.steel, { r: 0.5, flat: 0.45 }); PF.line(p, 6.5, 1, 9.5, 1, R.steel[4]); PF.line(p, 6.5, 4.5, 10, 4.5, R.steel[1]);
+    for (const [x, y, c] of [[3, 4, 3], [2, 2, 4], [4, 1, 3], [1, 5, 2], [12, 4, 3], [14, 3, 2]]) PF.px(p, x, y, R.ember[c]); },
   iTome: p => { PF.box(p, 2, 0.5, 12, 2.5, R.wood, { r: 1 }); PF.box(p, 2, 13, 12, 2.5, R.wood, { r: 1 });
     PF.poly(p, [[4, 3], [12, 3], [8.6, 8], [12, 13], [4, 13], [7.4, 8]], R.glass, { flat: 0.55 });
     PF.poly(p, [[5, 4], [11, 4], [8, 7]], R.gold, { flat: 0.7, rim: false }); PF.poly(p, [[5, 12.5], [11, 12.5], [8, 10]], R.gold, { flat: 0.6, rim: false }); PF.px(p, 8, 9, R.gold[3]); },
@@ -740,6 +2746,18 @@ const ICON_MAKERS = {
     PF.line(p, 8, 4, 8, 11, R.ice[3]); PF.line(p, 5, 7, 11, 7, R.ice[3]); },
   iArea: p => { PF.poly(p, [[7, 0.5], [10.5, 5], [9.5, 15], [4.5, 15], [3.5, 5]], R.ice, { sideShade: -0.8 }); PF.poly(p, [[12.5, 5], [15, 9], [14, 15], [10, 15], [10.5, 9]], R.ice, { sideShade: -0.8 });
     PF.poly(p, [[2, 8], [4, 11], [4, 15], [0.5, 15], [0.5, 11]], R.ice, { sideShade: -0.8 }); PF.line(p, 6, 3, 6, 12, R.ice[4]); },
+  iClosing: p => {   // Испытание «Тесный круг»: a ring of violet dusk closing round a small gold spark (the hero)
+    for (let a = 0; a < 20; a++) { const t = a / 20 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(t) * 7.2), Math.round(8 + Math.sin(t) * 7.2), '#2e1048'); }
+    for (let a = 0; a < 28; a++) { const t = a / 28 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(t) * 6), Math.round(8 + Math.sin(t) * 6), a % 4 ? '#9a5ae0' : '#ecd6ff'); }
+    for (const [x, y] of [[3, 3], [13, 2], [2, 12], [14, 13]]) PF.px(p, x, y, '#6a34a8');   // wisps of the dusk outside
+    PF.ellipse(p, 8, 8.4, 1.7, 1.9, R.gold); PF.px(p, 8, 7, '#ffffff');
+  },
+  iBloodMoon: p => {   // Испытание «Кровавая луна»: a full red moon with dark seas in a ring of red haze
+    for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(t) * 7), Math.round(8 + Math.sin(t) * 7), a % 2 ? '#6a1426' : '#8a1c30'); }
+    PF.ellipse(p, 8, 8, 5.7, 5.7, ['#4a0814', '#86122a', '#c4243a', '#ee5a5e', '#ffb0a0'], { bias: 0.3, dither: 0 });
+    for (const [x, y] of [[9, 5], [10, 5], [10, 6], [5, 8], [6, 8], [6, 9], [10, 10], [11, 10]]) PF.px(p, x, y, '#9a1a30');
+    PF.px(p, 6, 4, '#ffe0d6'); PF.px(p, 5, 5, '#ffc4b8');
+  },
   iBread: p => { PF.ellipse(p, 8, 9, 7, 5, R.bread); for (const x of [5, 8, 11]) PF.line(p, x - 1, 6, x + 1, 9, R.bread[1]); PF.px(p, 4, 6, R.bread[4]); },
   iStarfall: p => { PF.poly(p, starPts(9, 8.5, 6.8, 3), R.starG, { bias: 0.38, sideShade: -0.5 });
     PF.line(p, 1, 1, 4, 4, R.starG[3]); PF.line(p, 1, 5, 3, 7, R.starG[2]); PF.line(p, 5, 0, 7, 2, R.starG[2]); PF.px(p, 8, 8, '#ffffff'); },
@@ -775,6 +2793,22 @@ const ICON_MAKERS = {
     PF.line(p, 4, 2.5, 4, 12, R.red[0]); PF.poly(p, [[7, 5], [11, 5], [11, 9], [7, 9]], R.gold, { flat: 0.6 }); PF.px(p, 9, 7, R.gold[3]); },
   iAnkh: p => { PF.ellipse(p, 8, 4.5, 3.4, 3.6, R.gold); PF.ellipse(p, 8, 4.5, 1.5, 1.9, R.cape, { flat: 0.2, rim: false });
     PF.box(p, 6.8, 7.5, 2.6, 8, R.gold, { r: 0.8 }); PF.box(p, 2.5, 8, 11, 2.6, R.gold, { r: 0.8 }); PF.px(p, 7, 2, '#ffffff'); },
+  iTrophy: p => { PF.line(p, 3, 3, 1.5, 5.5, R.gold[1]); PF.line(p, 1.5, 5.5, 4.5, 8.5, R.gold[1]);
+    PF.line(p, 13, 3, 14.5, 5.5, R.gold[1]); PF.line(p, 14.5, 5.5, 11.5, 8.5, R.gold[1]);
+    PF.poly(p, [[3, 2], [13, 2], [11.5, 8], [8, 10.5], [4.5, 8]], R.gold, { sideShade: -0.6, bias: 0.5 });
+    PF.line(p, 3, 2, 13, 2, R.gold[3]); PF.box(p, 7, 10, 2, 2.5, R.gold); PF.box(p, 4.5, 12.5, 7, 2.5, R.gold, { r: 0.5 });
+    PF.px(p, 8, 5, R.gold[4]); PF.px(p, 7, 5, R.gold[3]); PF.px(p, 9, 5, R.gold[3]); PF.px(p, 8, 4, R.gold[3]); PF.px(p, 8, 6, R.gold[3]); PF.px(p, 5, 3, '#ffffff'); },
+  iChron: p => {   // Летопись: an unrolled scroll with lines of writing and a quill
+    const PAPER = ['#8a6a3a', '#c8a468', '#ecd49a', '#fff2c8'];
+    PF.box(p, 2.5, 2, 10, 12, PAPER, { r: 0.5, flat: 0.7 });
+    PF.capsule(p, 2, 2, 13, 2, 1.4, 1.4, PAPER); PF.capsule(p, 2, 14, 13, 14, 1.4, 1.4, PAPER);
+    for (const [y, w] of [[5, 7], [7, 8], [9, 6], [11, 7]]) PF.line(p, 4, y, 3 + w, y, '#6a4a2a');
+    PF.line(p, 15, 0, 9, 10, '#f4f4ff'); PF.line(p, 14, 0, 10, 7, '#c0c8e8'); PF.line(p, 15, 1, 11, 7, '#c0c8e8'); PF.px(p, 9, 11, INK); },
+  iStreak: p => {   // Серия: a skull flying on, three gold streaks trailing behind it
+    for (const [y, x0, c] of [[4, 1, R.gold[2]], [8, 0, R.gold[3]], [12, 2, R.gold[2]]]) { PF.line(p, x0, y, x0 + 5, y, c); PF.px(p, x0 + 6, y, R.gold[4]); }
+    PF.ellipse(p, 10.5, 6.5, 4.6, 4.4, R.bone); PF.box(p, 7.5, 9.5, 6, 3.5, R.bone, { r: 1 });
+    PF.ellipse(p, 9, 7, 1.2, 1.4, R.void, { flat: 0, rim: false }); PF.ellipse(p, 12.4, 7, 1.2, 1.4, R.void, { flat: 0, rim: false });
+    PF.px(p, 10.7, 9, R.bone[0]); for (let x = 8; x <= 13; x += 2) PF.px(p, x, 12, R.bone[1]); },
   iSkull: p => { PF.ellipse(p, 8, 6.5, 6, 5.5, R.bone); PF.box(p, 4.5, 10, 7, 4, R.bone, { r: 1 });
     PF.ellipse(p, 5.6, 7, 1.6, 1.8, R.void, { flat: 0, rim: false }); PF.ellipse(p, 10.4, 7, 1.6, 1.8, R.void, { flat: 0, rim: false });
     PF.px(p, 8, 9, R.bone[0]); for (let x = 5; x <= 11; x += 2) PF.px(p, x, 12, R.bone[1]); },
@@ -807,40 +2841,518 @@ function mkFrostling(f) {
   return PF.outline(p, { ink: '#141a38', amount: 0.75 });
 }
 
-function mkWolf(f) {
+function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   const p = PF.create(31, 20);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 2.6, b = Math.cos(ph) > 0.3 ? 0 : 1;
-  const dark = R.wolf.slice(0, 4);
+  const dark = W.slice(0, 4);
   // bushy tail streaming back
-  PF.capsule(p, 7, 8.5 + b, 2.2, 6 + b - Math.sin(ph) * 1.2, 2, 1.3, R.wolf, { bias: 0.4 });
-  PF.px(p, 1.5, Math.round(6 + b - Math.sin(ph) * 1.2), R.wolf[4]);
+  PF.capsule(p, 7, 8.5 + b, 2.2, 6 + b - Math.sin(ph) * 1.2, 2, 1.3, W, { bias: 0.4 });
+  PF.px(p, 1.5, Math.round(6 + b - Math.sin(ph) * 1.2), W[4]);
   // far legs
   PF.capsule(p, 9.5, 12 + b, 9 + sw, 18, 1.1, 0.9, dark);
   PF.capsule(p, 20, 12 + b, 21 - sw, 18, 1.1, 0.9, dark);
   // lean body with a pale belly
-  PF.ellipse(p, 14.5, 10 + b, 8.4, 4.1, R.wolf, { bias: 0.36 });
-  PF.ellipse(p, 17, 12.3 + b, 5, 1.7, R.wolf.slice(3), { rim: false, dither: 0.55 });
+  PF.ellipse(p, 14.5, 10 + b, 8.4, 4.1, W, { bias: 0.36 });
+  PF.ellipse(p, 17, 12.3 + b, 5, 1.7, W.slice(3), { rim: false, dither: 0.55 });
   // shaggy back line
-  for (let x = 9; x <= 19; x += 2) PF.px(p, x, Math.round(6.2 + b + Math.abs(x - 14) * 0.08), R.wolf[1]);
+  for (let x = 9; x <= 19; x += 2) PF.px(p, x, Math.round(6.2 + b + Math.abs(x - 14) * 0.08), W[1]);
   // neck ruff
-  PF.ellipse(p, 20.5, 8.8 + b, 3.6, 4.2, R.wolf, { bias: 0.48 });
+  PF.ellipse(p, 20.5, 8.8 + b, 3.6, 4.2, W, { bias: 0.48 });
   // near legs
-  PF.capsule(p, 8, 12.5 + b, 7 - sw, 18.5, 1.3, 1, R.wolf);
-  PF.capsule(p, 19, 12.5 + b, 19.5 + sw, 18.5, 1.3, 1, R.wolf);
-  for (const x of [7 - sw, 19.5 + sw]) PF.px(p, Math.round(x), 19, R.wolf[0]);
+  PF.capsule(p, 8, 12.5 + b, 7 - sw, 18.5, 1.3, 1, W);
+  PF.capsule(p, 19, 12.5 + b, 19.5 + sw, 18.5, 1.3, 1, W);
+  for (const x of [7 - sw, 19.5 + sw]) PF.px(p, Math.round(x), 19, W[0]);
   // head with a long muzzle
-  PF.ellipse(p, 23.5, 7.2 + b, 3.6, 3.2, R.wolf, { bias: 0.42 });
-  PF.box(p, 25.5, 7 + b, 4.5, 2.6, R.wolf, { r: 1 });
-  PF.px(p, 29.6, 7 + b, INK); PF.px(p, 29.6, 8 + b, R.wolf[0]);
+  PF.ellipse(p, 23.5, 7.2 + b, 3.6, 3.2, W, { bias: 0.42 });
+  PF.box(p, 25.5, 7 + b, 4.5, 2.6, W, { r: 1 });
+  PF.px(p, 29.6, 7 + b, INK); PF.px(p, 29.6, 8 + b, W[0]);
   // ears
-  PF.poly(p, [[21, 5.5 + b], [21.6, 0.8 + b], [23.6, 4.6 + b]], R.wolf);
+  PF.poly(p, [[21, 5.5 + b], [21.6, 0.8 + b], [23.6, 4.6 + b]], W);
   PF.poly(p, [[23.2, 4.6 + b], [24.4, 1.2 + b], [25.4, 5 + b]], dark);
   // icy eye and a fang
-  PF.px(p, 24, 6 + b, R.ice[4]); PF.px(p, 25, 6 + b, R.ice[2]);
-  PF.line(p, 26, 9.4 + b, 29, 9.4 + b, R.wolf[0]); PF.px(p, 27, 10 + b, R.bone[4]);
+  PF.px(p, 24, 6 + b, eye[4]); PF.px(p, 25, 6 + b, eye[2]);
+  PF.line(p, 26, 9.4 + b, 29, 9.4 + b, W[0]); PF.px(p, 27, 10 + b, R.bone[4]);
+  return PF.outline(p, outline ? { color: outline } : undefined);
+}
+
+// Снежный йети: a hunched shaggy giant in pale fur with a hump of a back, a slate face with icy eyes and tusks
+// under a heavy brow, long arms with big slate fists. `heave`: both arms up, the snowball (drawn by the renderer) on its palms.
+const YETI = ['#262e4e', '#4a5680', '#8090ba', '#c2cee6', '#eef4ff'];
+const YSKIN = ['#16142a', '#2a2848', '#454270', '#6a6698'];
+function mkYeti(f, heave) {
+  const p = PF.create(30, 32);
+  const ph = f / 4 * Math.PI * 2, sw = heave ? 0 : Math.sin(ph) * 1.5, b = heave ? (f % 2) : (f % 2 ? 1 : 0);
+  const dark = YETI.slice(0, 4), T = { bias: 0.22, contrast: 0.85, rimColor: YETI[1], dither: 0.45 };
+  const shag = (x, y, w, ramp, o = {}) => {   // a ragged fringe of fur hanging from a line
+    for (let i = 0; i < w; i += 2) PF.poly(p, [[x + i - 1.2, y], [x + i + 1.2, y], [x + i + (o.lean || 0), y + 2.4 + (i % 4 ? 0.8 : 0)]], ramp, { rim: false, ...o });
+  };
+  const fist = (x, y, r) => {
+    PF.ellipse(p, x, y, r, r * 0.85, YSKIN, { bias: 0.35 });
+    PF.px(p, Math.round(x + r * 0.7), Math.round(y + r * 0.6), R.bone[3]); PF.px(p, Math.round(x - 0.2), Math.round(y + r * 0.8), R.bone[2]);   // claws
+  };
+  // the far arm: knuckles near the ground, or up over the head
+  if (heave) { PF.capsule(p, 11, 13 + b, 12, 3.5 + b, 2.6, 2.2, dark, T); fist(12.2, 2.4 + b, 2.2); }
+  else { PF.capsule(p, 10.5, 13 + b, 8 - sw, 21 + b, 2.6, 2.3, dark, T); shag(6.5 - sw, 19 + b, 4, dark, { lean: -0.4 }); fist(8 - sw, 23.6 + b, 2.4); }
+  // short legs, broad slate feet
+  PF.capsule(p, 12.5, 23, 12 - sw, 28.6, 2.8, 2.6, dark, T);
+  PF.ellipse(p, 12.6 - sw, 30, 3.4, 1.5, YSKIN.slice(0, 3));
+  PF.capsule(p, 17.5, 23, 18 + sw, 28.6, 2.9, 2.7, YETI, T);
+  PF.ellipse(p, 19 + sw, 30, 3.6, 1.5, YSKIN);
+  // the body: a heap of fur with a hump over the shoulders, ragged along the bottom
+  PF.ellipse(p, 15, 18 + b, 8.6, 7.4, YETI, T);
+  PF.ellipse(p, 13.5, 12 + b, 6.4, 4.8, YETI, { ...T, bias: 0.3 });
+  shag(7.5, 23.6 + b, 15, dark, { lean: -0.3 });
+  for (const [x, y, l] of [[9, 15, 2], [12, 18, 3], [10, 20, 2], [15, 21, 2], [17, 17, 2], [14, 14, 2]]) PF.line(p, x, y + b, x - 0.6, y + l + b, YETI[1]);   // strands
+  PF.px(p, 11, 10 + b, YETI[4]); PF.px(p, 14, 9 + b, YETI[4]); PF.px(p, 9, 12 + b, YETI[4]);
+  // the near arm, drawn behind the head when raised
+  if (heave) { PF.capsule(p, 17.5, 14 + b, 17.6, 3.5 + b, 2.8, 2.4, YETI, T); fist(17.6, 2.4 + b, 2.4); }
+  // the head, low and thrust forward: a shaggy crown, a slate face, a heavy brow
+  PF.ellipse(p, 21.5, 12 + b, 5, 4.8, YETI, T);
+  PF.ellipse(p, 23.6, 13.6 + b, 3.4, 3, YSKIN, { bias: 0.35 });
+  PF.poly(p, [[18.5, 9 + b], [20, 5.6 + b], [21.4, 8 + b], [23, 5.4 + b], [24, 8.4 + b], [26, 7.6 + b], [26.6, 11 + b], [19, 11 + b]], YETI.slice(1), { rim: false, vShade: 0.3 });   // the crown of fur
+  shag(20.6, 10.6 + b, 6, YETI.slice(2), { lean: 0.5 });
+  PF.px(p, 23, 12 + b, R.ice[3]); PF.px(p, 24, 12 + b, R.ice[4]); PF.px(p, 26, 12 + b, R.ice[2]);   // icy eyes under the brow
+  PF.line(p, 22.4, 15 + b, 26, 15 + b, YSKIN[0]);   // the maw
+  PF.px(p, 22, 14 + b, R.bone[4]); PF.px(p, 22, 13 + b, R.bone[3]); PF.px(p, 26, 14 + b, R.bone[3]); PF.px(p, 24, 16 + b, R.bone[2]);   // tusks
+  // the near arm swinging, with a big fist
+  if (!heave) {
+    PF.capsule(p, 18.5, 15.5 + b, 21.6 + sw, 21.5 + b, 2.9, 2.5, YETI, T);
+    shag(19 + sw, 19.6 + b, 5, YETI.slice(1), { lean: -0.3 });
+    fist(22.4 + sw, 24 + b, 2.7);
+  }
+  return PF.outline(p, { ink: '#141a38', amount: 0.85 });
+}
+
+// Ледяной щитоносец: a warrior frozen into the pass, in a dark rimed coat with a white fur collar, a pale icy face with
+// glowing eyes, frost-white hair and an icicle beard, holding a tall slab of clear ice before him.
+// look 0: the whole slab; 1: cracked, a corner gone; 2: the slab burst, an ice-crusted fist out in front, a longer stride
+const FROZE = ['#121a30', '#222d4c', '#37476e', '#566a96', '#8698c0'];
+const FFACE = ['#2a3860', '#5670a0', '#94b2d8', '#d2e6fa'];
+const SLAB = ['#1c4f80', '#3584bd', '#74c2ea', '#bfeeff', '#ffffff'];
+function mkShieldman(f, look) {
+  const p = PF.create(26, 30);
+  const bare = look === 2, ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * (bare ? 2.2 : 1.2), b = f % 2 ? -1 : 0, lean = bare ? 1 : 0;
+  const T = { bias: 0.3, contrast: 0.85 };
+  // the far arm hangs behind, a fist rimed white
+  PF.capsule(p, 7.5 + lean, 12 + b, 6 - sw * 0.6, 18.5 + b, 1.7, 1.5, FROZE.slice(0, 4), T);
+  PF.ellipse(p, 6 - sw * 0.6, 19.6 + b, 1.6, 1.4, FFACE.slice(0, 3));
+  // legs in padded trousers, fur boots
+  for (const [hx, s2, tone] of [[10, -1, FROZE.slice(0, 4)], [13.5, 1, FROZE]]) {
+    const fx = hx + s2 * sw;
+    PF.capsule(p, hx + lean * 0.5, 19.5 + b, fx, 26, 1.9, 1.7, tone, T);
+    PF.ellipse(p, fx + 0.6, 27.4, 2.6, 1.5, R.wolf.slice(s2 < 0 ? 0 : 1, s2 < 0 ? 4 : 5), { bias: 0.4 });
+    PF.line(p, fx - 1.5, 26.4, fx + 2.4, 26.4, R.snow[s2 < 0 ? 1 : 2]);   // the fur turn-down of the boot
+  }
+  // the coat: long, flaring at the hem, a belt
+  PF.poly(p, [[7 + lean, 10 + b], [16 + lean, 10 + b], [17 + lean, 21.5 + b], [5.5 + lean, 21.5 + b]], FROZE, { vShade: 0.25 });
+  PF.line(p, 6.5 + lean, 17 + b, 16.5 + lean, 17 + b, R.leather[1]); PF.px(p, 13 + lean, 17 + b, R.steel[2]);
+  for (const [x, y] of [[8, 14], [14, 12], [10, 20], [15, 19]]) PF.px(p, x + lean, y + b, FROZE[4]);   // rime on the cloth
+  PF.line(p, 11.5 + lean, 11 + b, 11.5 + lean, 16 + b, FROZE[1]);
+  // the fur collar
+  PF.ellipse(p, 11.5 + lean, 10.2 + b, 5.4, 2.2, R.snow, { bias: 0.5 });
+  // the head: pale icy face, hair streaming back frost-white, an icicle beard, glowing eyes
+  const hx = 12 + lean, hy = 6 + b;
+  PF.ellipse(p, hx, hy, 3.6, 3.8, FFACE, { bias: 0.5 });
+  PF.poly(p, [[hx - 3.9, hy - 0.4], [hx - 3, hy - 4.4], [hx + 1.6, hy - 4.6], [hx + 3.4, hy - 3], [hx + 0.6, hy - 2.6], [hx - 1.6, hy - 2], [hx - 2.2, hy + 1.6], [hx - 5.6, hy + 2.8], [hx - 4.8, hy + 0.8]], R.snow, { rim: false, vShade: 0.3 });   // hair, streaming back
+  for (const [x, l] of [[0, 3], [1.4, 4.4], [2.8, 2.6]]) PF.poly(p, [[hx - 0.6 + x, hy + 2.2], [hx + 0.9 + x, hy + 2.2], [hx + 0.2 + x, hy + 2.2 + l]], R.ice.slice(1), { rim: false });   // the icicle beard
+  for (const ex of [Math.round(hx + 0.6), Math.round(hx + 2.8)]) {   // eyes glowing under a frowning brow
+    PF.px(p, ex - 1, Math.round(hy - 1), FFACE[0]); PF.px(p, ex, Math.round(hy - 1), FFACE[0]);
+    PF.px(p, ex, Math.round(hy), '#ffffff'); PF.px(p, ex - 1, Math.round(hy), '#6ae6ff');
+  }
+  if (bare) {
+    // no slab left: the near arm thrust forward, the fist crusted in ice with shards still stuck to it
+    PF.capsule(p, 14 + lean, 12 + b, 19.5 + sw * 0.5, 15 + b, 2, 1.7, FROZE, T);
+    PF.ellipse(p, 21 + sw * 0.5, 15.3 + b, 2.4, 2.2, SLAB.slice(1), { bias: 0.4 });
+    PF.poly(p, [[20 + sw * 0.5, 13.6 + b], [21.4 + sw * 0.5, 10.4 + b], [22.4 + sw * 0.5, 13.8 + b]], SLAB, { rim: false });
+    PF.poly(p, [[22.4 + sw * 0.5, 15 + b], [25 + sw * 0.5, 14 + b], [23 + sw * 0.5, 16.8 + b]], SLAB, { rim: false });
+    PF.px(p, Math.round(20.4 + sw * 0.5), Math.round(14.6 + b), SLAB[4]);
+    return PF.outline(p, { ink: '#141a38', amount: 0.8 });
+  }
+  // the slab: a tall jagged sheet of clear ice before him, his gripping hand dim through it
+  const cr = look === 1;
+  const top = cr ? [[16, 7], [18.5, 4.6], [20.6, 6.4], [21.8, 9.2], [24, 8.6], [25, 10.5]] : [[16, 7], [18.5, 4.6], [21, 6.2], [23.4, 3.6], [25, 7]];
+  PF.poly(p, [...top.map(([x, y]) => [x, y + b]), [25, 24.6 + b], [23.2, 27.4], [18, 27.6], [16, 25.4 + b]], SLAB, { flat: 0.3, rim: false, dither: 0 });
+  PF.poly(p, [[17.2, 8.6 + b], [18.8, 6.6 + b], [20.8, 8 + b], [23.6, cr ? 11.4 + b : 6.4 + b], [23.8, 23.8 + b], [22.4, 26], [18.4, 26.2], [17.2, 24.2 + b]], SLAB.slice(1, 4), { contrast: 0.5, bias: 0.55, dither: 0.12, rim: false });
+  for (const [y, c] of [[14, FFACE[1]], [15, FFACE[0]], [16, FFACE[1]]]) PF.px(p, 17, y + b, c);   // the fingers round its edge
+  PF.line(p, 18, 13 + b, 20.4, 9 + b, SLAB[4]); PF.line(p, 18.6, 22 + b, 23, 14.4 + b, SLAB[3]); PF.line(p, 19.6, 22.4 + b, 23.2, 16.4 + b, SLAB[4]);   // glints
+  PF.px(p, 21, 18 + b, SLAB[1]); PF.px(p, 19, 17 + b, SLAB[1]); PF.px(p, 22, 21 + b, SLAB[1]);   // bubbles frozen in
+  if (cr) {   // the slab cracked through, a corner knocked off
+    const k = [[21.8, 9.2], [20.6, 12], [21.6, 14.4], [19.2, 18], [20.2, 21.4], [18.6, 25]];
+    for (let i = 1; i < k.length; i++) PF.line(p, k[i - 1][0], k[i - 1][1] + b, k[i][0], k[i][1] + b, '#0f2c4c');
+    PF.line(p, 21.6, 14.4 + b, 24.4, 16.4 + b, '#0f2c4c'); PF.line(p, 19.2, 18 + b, 17.2, 19.4 + b, '#0f2c4c');
+    for (const [x, y] of [[21.4, 11.5], [22.4, 14.2], [20, 18], [21, 21]]) PF.px(p, Math.round(x), Math.round(y + b), SLAB[4]);   // a bright lip along the crack
+  }
+  return PF.outline(p, { ink: '#141a38', amount: 0.8 });
+}
+
+// ---------- Павшая застава (ruins) ----------
+const RAT = ['#1c1618', '#3a2f30', '#5c4c48', '#857066', '#ad968a'];
+const RUST = ['#22130e', '#45281b', '#6c4029', '#93613d', '#bb8858'];
+const IRON = ['#1e2236', '#3a4260', '#5e6a8c', '#8c98b8', '#b4bed6'];
+const SANDST = ['#2a2628', '#4a4444', '#6e6662', '#968c84', '#c2b8ac'];
+const HOODG = ['#101c1a', '#1e322c', '#2e4a3e', '#456650', '#6a8a66'];
+// Крыса: low and quick, a long bare tail curling behind
+function mkRat(f) {
+  const p = PF.create(19, 11);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.4, b = f % 2 ? 0.5 : 0;
+  PF.line(p, 4, 7.5 + b, 1.5, 6 - Math.sin(ph) * 1.2, R.snout[1]); PF.line(p, 1.5, 6 - Math.sin(ph) * 1.2, 0, 3.5, R.snout[1]);
+  PF.capsule(p, 6.5, 8, 6.5 + sw, 10, 0.7, 0.6, RAT.slice(0, 3));
+  PF.capsule(p, 11.5, 8, 11.5 - sw, 10, 0.7, 0.6, RAT.slice(0, 3));
+  PF.ellipse(p, 8.6, 6.6 + b, 4.8, 2.9, RAT, { bias: 0.3 });
+  PF.ellipse(p, 13.4, 6 + b, 2.7, 2.1, RAT, { bias: 0.35 });
+  PF.poly(p, [[14.8, 4.9 + b], [18, 6.6 + b], [14.8, 7.7 + b]], RAT);
+  PF.px(p, 17, 6 + b, R.snout[2]); PF.px(p, 16, 7 + b, RAT[4]);
+  PF.ellipse(p, 12.2, 3.6 + b, 1.3, 1.4, R.snout);
+  PF.px(p, 14, 5 + b, R.red[3]);
+  PF.capsule(p, 5.5, 8.5, 5 - sw, 10, 0.8, 0.6, RAT);
+  PF.capsule(p, 12.5, 8.5, 13 + sw, 10, 0.8, 0.6, RAT);
+  return PF.outline(p);
+}
+// Мёртвый стрелок: a skeleton in a rotten green hood with a bow held out in front
+// Пепельный червь: a thick ringed body reared up out of the ash, molten seams between the rings, a round maw
+// full of teeth glowing from inside; it sways frame to frame
+const WORM = ['#16100e', '#2c211c', '#4a3a30', '#6e5a48', '#9a8068'];
+function mkWorm(f) {
+  const p = PF.create(22, 30);
+  const sw = [0, 1, 0, -1][f % 4];
+  // ash heaped round the base
+  PF.ellipse(p, 11, 27.5, 8.5, 2.4, R.ash);
+  // the body: rings from the ground up, each a little narrower and leaning with the sway
+  const rings = [[11, 24, 5.4], [11.3, 20.4, 5.1], [11.6, 16.8, 4.8], [12, 13.3, 4.5]];
+  rings.forEach(([x, y, r], i) => PF.ellipse(p, x + sw * i * 0.35, y, r, 2.6, WORM, { bias: 0.2 }));
+  rings.slice(0, 3).forEach(([x, y, r], i) => {   // molten seams between the rings
+    const cx = x + sw * i * 0.35, cy = y - 1.8;
+    PF.line(p, cx - r + 1.5, cy, cx + r - 1.5, cy, R.lava[2]);
+    PF.px(p, cx - 1, cy, R.lava[3]); PF.px(p, cx + 2, cy, R.lava[4]);
+  });
+  // the head, tipped toward the hero, with the maw open
+  const hx = 12.6 + sw * 1.4, hy = 8;
+  PF.ellipse(p, hx, hy, 5.2, 4.6, WORM, { bias: 0.3 });
+  PF.ellipse(p, hx + 1.4, hy + 0.4, 3, 2.6, R.lava.slice(0, 4));
+  PF.ellipse(p, hx + 1.6, hy + 0.6, 1.5, 1.2, ['#fff1a0', '#fff6d0']);
+  for (const [tx, ty] of [[-1.2, -2.2], [1.2, -2.6], [3.4, -1.6], [4, 1], [2.6, 2.8], [0, 2.8], [-1.6, 1.4]]) PF.px(p, hx + 1.4 + tx, hy + 0.4 + ty, R.bone[3]);
+  // embers caught on its back
+  PF.px(p, hx - 3, hy - 3, R.lava[3]); PF.px(p, 8 + sw, 18, R.lava[2]);
   return PF.outline(p);
 }
 
+// Костяной жрец: a long ragged robe, a skull in the hood with green sparks for eyes, one bony hand raised,
+// a crooked staff topped with a little skull and a green flame
+const GRAVE = ['#120c18', '#241a2e', '#3a2c46', '#56446a', '#7a6890'];
+const NECRO_FIRE = ['#1f7a34', '#3dbb4c', '#8af06c', '#d8ffc0'];
+function mkNecro(f) {
+  const p = PF.create(24, 30);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 0.8, b = f % 2 ? 1 : 0;
+  // the back arm, held up with its fingers spread
+  PF.capsule(p, 7.5, 12 + b, 4, 9 + b, 1.3, 1, GRAVE.slice(0, 4));
+  PF.line(p, 3, 8 + b, 2, 5.5 + b, R.bone[2]); PF.line(p, 3.6, 8 + b, 3.6, 5 + b, R.bone[3]); PF.line(p, 4.2, 8.4 + b, 5.2, 6.2 + b, R.bone[2]);
+  // the robe down to the ground, ragged at the hem and swaying
+  PF.poly(p, [[7, 10 + b], [14.5, 10 + b], [17 + sw, 27.5], [15.2, 26.3], [13.6, 28.6], [11.6, 26.6], [9.6, 28.6], [7.6, 26.4], [4.6 + sw, 27.6]], GRAVE, { vShade: -0.4 });
+  PF.line(p, 10.8, 12 + b, 10.8 + sw * 0.5, 26, GRAVE[1]);
+  PF.line(p, 7.5, 18 + b, 14, 18 + b, GRAVE[0]);
+  for (let x = 8; x <= 13; x++) PF.px(p, x, 12 + b + (x === 10 || x === 11 ? 1 : 0), x % 2 ? R.bone[3] : R.bone[1]);   // a string of finger bones
+  // the hood, peaked, with a skull deep inside it
+  PF.ellipse(p, 11, 6.8 + b, 5.3, 5.4, GRAVE, { bias: 0.3 });
+  PF.poly(p, [[7.5, 3 + b], [10, 0.2 + b], [13.5, 2.5 + b]], GRAVE);
+  PF.ellipse(p, 12.2, 7.6 + b, 3, 3, R.bone.slice(0, 4));
+  PF.box(p, 11.2, 9.4 + b, 3.6, 1.8, R.bone.slice(0, 4), { r: 0.7 });
+  PF.px(p, 11, 7 + b, R.void[0]); PF.px(p, 14, 7 + b, R.void[0]);
+  PF.px(p, 11, 7 + b, '#b6ff8a'); PF.px(p, 14, 7 + b, NECRO_FIRE[1]);
+  // the front arm and the crooked staff
+  PF.capsule(p, 13, 13 + b, 17, 15 + b, 1.3, 1, GRAVE);
+  PF.line(p, 18.6, 28.5, 18.6, 11, R.wood[2]); PF.line(p, 18.6, 11, 19.6, 8, R.wood[3]);
+  PF.ellipse(p, 18.3, 15.2 + b, 1.3, 1.3, R.bone.slice(0, 4));
+  PF.ellipse(p, 19.8, 6.2, 2.3, 2.1, R.bone.slice(0, 4));
+  PF.px(p, 19, 6, R.void[0]); PF.px(p, 21, 6, R.void[0]); PF.px(p, 20, 7.6, R.bone[0]);
+  // the flame on the skull flickers frame to frame
+  const tip = [[20, 0.6], [20.8, 1.2], [19.4, 0.8], [20.4, 0.2]][f % 4];
+  PF.ellipse(p, 20, 3.2, 1.6, 1.6, NECRO_FIRE);
+  PF.line(p, 20, 3, tip[0], tip[1], NECRO_FIRE[2]);
+  PF.px(p, 20, 3, NECRO_FIRE[3]);
+  return PF.outline(p);
+}
+
+function mkArcher(f) {
+  const p = PF.create(22, 29);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[8.2, -1, R.bone.slice(0, 4)], [10.8, 1, R.bone]]) {   // legs
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 27.3, 1.6, 0.9, tone);
+  }
+  // the hooded cloak, ragged at the hem
+  PF.poly(p, [[5, 9 + b], [13.5, 9 + b], [14.5, 21 + b], [12.5, 19.5 + b], [11, 22 + b], [9, 20 + b], [7, 22 + b], [5.5, 20 + b], [4, 21 + b]], HOODG);
+  PF.line(p, 9.5, 10 + b, 9.5, 19 + b, HOODG[1]);
+  PF.ellipse(p, 9.8, 5.8 + b, 5, 5, HOODG, { bias: 0.35 });
+  // the skull in the shadow of the hood
+  PF.ellipse(p, 10.8, 6.6 + b, 3.2, 3.1, R.bone.slice(0, 4));
+  PF.box(p, 9.6, 8.4 + b, 4.2, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.px(p, 11, 6 + b, R.void[0]); PF.px(p, 13, 6 + b, R.void[0]); PF.px(p, 13, 6 + b, R.red[3]); PF.px(p, 11, 6 + b, R.red[2]);
+  // arm out front holding the bow; a quiver over the shoulder
+  PF.line(p, 4.5, 8 + b, 3, 14 + b, R.leather[2]); PF.px(p, 4, 7 + b, R.red[3]); PF.px(p, 5, 7 + b, R.steel[3]);
+  PF.capsule(p, 12, 12 + b, 16, 13 + b, 0.8, 0.7, R.bone);
+  PF.line(p, 17, 5 + b, 18.5, 9 + b, R.wood[3]); PF.line(p, 18.5, 9 + b, 18.5, 17 + b, R.wood[3]); PF.line(p, 18.5, 17 + b, 17, 21 + b, R.wood[3]);
+  PF.line(p, 17, 5 + b, 17, 21 + b, R.bone[3]);
+  PF.px(p, 18, 13 + b, R.leather[1]);
+  return PF.outline(p);
+}
+// Мёртвый дозорный: a skeleton in a kettle hat and the faded tabard of the outpost's watch, a lantern held out on a
+// short pole ahead of him and a horn at his hip. `horn`: he stands, lantern lowered, and blows it
+const TABARD = ['#141826', '#262e48', '#3c4a6c', '#5a6c90', '#8296b8'];
+const HORN = ['#3a2a14', '#7a5c2a', '#b89452', '#e0c88a', '#fff2c8'];
+function mkSentry(f, horn) {
+  const p = PF.create(24, 29);
+  const ph = f / 4 * Math.PI * 2, sw = horn ? 0 : Math.sin(ph) * 1.5, b = horn ? (f % 2 ? -1 : 0) : f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[8.4, -1, R.bone.slice(0, 4)], [11, 1, R.bone]]) {   // legs
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 27.3, 1.7, 1, R.leather);
+  }
+  // the horn on its strap at the back hip (raised to the mouth when he blows it)
+  if (!horn) { PF.line(p, 6, 12 + b, 5, 18 + b, R.leather[1]); PF.capsule(p, 3.4, 17.6 + b, 6.4, 19.6 + b, 0.7, 1.2, HORN); }
+  // ribs under the tabard, its hem torn; a rusted belt
+  PF.box(p, 7, 10.5 + b, 6.5, 9, R.bone.slice(0, 4), { r: 1.5 });
+  PF.poly(p, [[6.8, 10 + b], [13.8, 10 + b], [14.2, 21.5 + b], [12.6, 20 + b], [11, 22 + b], [9.2, 20.2 + b], [7.4, 21.8 + b], [6.4, 20.4 + b]], TABARD, { vShade: 0.4, bias: 0.4 });
+  PF.line(p, 10.3, 10.5 + b, 10.3, 20 + b, TABARD[4]);   // the watch's pale stripe
+  PF.line(p, 6.8, 15.5 + b, 14, 15.5 + b, RUST[2]); PF.px(p, 10, 15.5 + b, RUST[4]);
+  // the skull under a broad iron kettle hat
+  PF.ellipse(p, 10.8, 7.4 + b, 3.4, 3.2, R.bone.slice(0, 4));
+  PF.box(p, 9.6, 9.2 + b, 4.4, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.px(p, 11.2, 7 + b, R.void[0]); PF.px(p, 13.2, 7 + b, R.void[0]); PF.px(p, 13.2, 7 + b, '#ffd27a');
+  PF.ellipse(p, 10.6, 4.6 + b, 3.6, 2.8, IRON, { bias: 0.4, clip: (x, y) => y < 5.4 + b });
+  PF.line(p, 5, 5.4 + b, 16.4, 5.4 + b, IRON[1]); PF.line(p, 5.6, 5 + b, 16, 5 + b, IRON[3]);
+  if (horn) {   // the lantern hangs low at his side; the horn goes up to the jaw, its bell lifted
+    PF.capsule(p, 12.5, 11.5 + b, 15, 17 + b, 0.8, 0.7, R.bone);
+    PF.line(p, 15.4, 17 + b, 15.4, 19.5 + b, R.steel[1]);
+    PF.box(p, 14, 19.5 + b, 3, 3.4, IRON.slice(0, 4), { r: 0.5 }); PF.px(p, 15, 20.8 + b, '#ffd27a'); PF.px(p, 15.6, 21.4 + b, '#fff3b8');
+    PF.capsule(p, 9, 12 + b, 12.6, 9.6 + b, 0.8, 0.7, R.bone);
+    PF.capsule(p, 13.4, 9.6 + b, 19, 5.2 + b, 0.7, 1.6, HORN);
+    PF.ellipse(p, 19.8, 4.4 + b, 1.6, 2, HORN); PF.px(p, 20.4, 3.6 + b, HORN[4]);
+    for (const [x, y] of [[22, 2], [22.6, 4.4], [21.8, 6.6]]) PF.px(p, x, y + b + (f % 2 ? 0 : -0.6), '#fff2c8');   // the blast
+  } else {   // the near arm out ahead, the lantern swinging on its short pole
+    PF.capsule(p, 12.5, 11.5 + b, 16, 13 + b, 0.8, 0.7, R.bone);
+    PF.line(p, 15.6, 13 + b, 20.4, 10.6 + b, R.wood[2]);
+    const sway = Math.round(Math.sin(ph) * 0.6);
+    PF.line(p, 20.4, 10.6 + b, 20.4 + sway, 12.2 + b, R.steel[1]);
+    PF.box(p, 19 + sway, 12.2 + b, 3.2, 3.8, IRON.slice(0, 4), { r: 0.5 });
+    PF.px(p, 20 + sway, 13.4 + b, '#ffd27a'); PF.px(p, 20.6 + sway, 14 + b, '#fff3b8'); PF.px(p, 20 + sway, 14.4 + b, '#ffb44a');
+    PF.ellipse(p, 16.2, 13.2 + b, 1.1, 1, R.bone);
+  }
+  return PF.outline(p);
+}
+// Каторжник: a big dead convict in a torn striped shirt, an iron collar round his neck and a shackle on his wrist; the
+// chain and ball are drawn by the renderer from his hand. `spin`: both hands up over his head, the chain wound round them;
+// `dizzy`: slumped, his skull lolling to one side
+const CONVICT_STRIPE = ['#1c1a22', '#2e2c36', '#8a8474', '#bdb6a2', '#e0dac8'];
+function mkConvict(f, pose) {
+  const p = PF.create(24, 28), spin = pose === 'spin', dizzy = pose === 'dizzy', walk = !pose;
+  const ph = f / 4 * Math.PI * 2, sw = walk ? Math.sin(ph) * 1.5 : 0, b = walk || spin ? (f % 2 ? -1 : 0) : 1, tx = dizzy ? 1 : 0;
+  for (const [hx, s2, tone] of [[9.6, -1, R.bone.slice(0, 4)], [13.4, 1, R.bone]]) {   // bony legs, set wide when he swings
+    const kx = hx + s2 * (spin ? 1.4 : sw * 0.5), fx = hx + s2 * (spin ? 2.8 : sw);
+    PF.capsule(p, hx, 19.5 + b, kx, 22.6, 0.9, 0.9, tone);
+    PF.capsule(p, kx, 22.6, fx, 25.6, 0.8, 0.8, tone);
+    PF.ellipse(p, fx + 0.8, 26.4, 1.8, 1, R.bone.slice(0, 3));
+  }
+  PF.box(p, 7.6 - (spin ? 1.6 : sw * 0.6), 23.8, 3.8, 1.5, IRON.slice(0, 4), { r: 0.6 });   // a shackle on the back ankle
+  // the far arm, behind him
+  if (spin) PF.capsule(p, 8.4, 11.4 + b, 10.8, 3 + b, 1.1, 0.9, R.bone.slice(0, 3));
+  else PF.capsule(p, 7.4 + tx, 11.4 + b, 5.6 - sw * 0.5 + tx, 18 + b, 1.1, 0.9, R.bone.slice(0, 3));
+  // the striped shirt: broad at the shoulders, torn at the hem
+  const top = 10 + b, bot = 19.6 + b, L = y => 6.2 + tx + (y - top) * 0.22, Rr = y => 17.4 + tx - (y - top) * 0.22;
+  PF.poly(p, [[L(top), top], [Rr(top), top], [Rr(bot), bot], [Rr(bot) - 1.6, bot - 1.2], [Rr(bot) - 3.2, bot + 0.6], [Rr(bot) - 5, bot - 0.8], [L(bot) + 2.2, bot + 0.6], [L(bot), bot - 0.8]],
+    CONVICT_STRIPE.slice(2, 5), { vShade: 0.35, bias: 0.45 });
+  for (let y = Math.ceil(top) + 2; y < bot - 0.5; y += 3) for (const dy of [0, 1]) {   // the black stripes, two rows deep
+    for (let x = Math.ceil(L(y + dy)); x <= Math.floor(Rr(y + dy)); x++) PF.px(p, x, y + dy, dy ? CONVICT_STRIPE[0] : CONVICT_STRIPE[1]);
+  }
+  PF.px(p, 15 + tx, 13.5 + b, R.bone[2]); PF.px(p, 14 + tx, 14.5 + b, R.bone[1]);   // ribs through a rent
+  // the skull, big and low on the iron collar, lolling when he reels
+  const hx0 = 12.8 + (dizzy ? 2 : 0), hy = 5.8 + b + (dizzy ? 1.6 : 0);
+  PF.ellipse(p, hx0 + 0.3, hy, 4.6, 3.9, R.bone.slice(0, 4), { bias: 0.4 });
+  PF.box(p, hx0 - 0.6, hy + 2.2, 4.8, 2.4, R.bone.slice(0, 4), { r: 0.8 });
+  const ex0 = Math.round(hx0) - 1, ey = Math.round(hy - 1);
+  for (const ex of [ex0, ex0 + 3]) for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) PF.px(p, ex + ox, ey + oy, R.void[0]);   // deep sockets
+  if (!dizzy) { PF.px(p, ex0 + 1, ey, '#9ad0ff'); PF.px(p, ex0 + 4, ey, '#9ad0ff'); }   // a cold glint in each
+  PF.px(p, ex0 + 2, ey + 2, R.bone[1]);   // the nose hole
+  PF.line(p, hx0 + 0.6, hy + 3.4, hx0 + 3.8, hy + 3.4, R.void[0]); PF.px(p, hx0 + 1.6, hy + 4.2, R.bone[3]); PF.px(p, hx0 + 3, hy + 4.2, R.bone[3]);   // the teeth
+  PF.box(p, 8 + tx, 8.6 + b, 8.6, 2, IRON.slice(0, 4), { r: 0.6 }); PF.px(p, 12 + tx, 10.4 + b, IRON[4]);   // the iron collar
+  // the near arm, a shackle on the wrist: hanging with the chain, or up over his head with the other
+  if (spin) {
+    PF.capsule(p, 15.6, 11.4 + b, 13.6, 3 + b, 1.1, 0.9, R.bone);
+    PF.box(p, 9.6, 1 + b, 6, 2.2, IRON.slice(0, 4), { r: 0.6 }); PF.px(p, 12.6, 0 + b, IRON[3]);
+  } else {
+    PF.capsule(p, 16 + tx, 11.4 + b, 17.6 + sw * 0.4 + tx, 17.6 + b, 1.1, 0.9, R.bone);
+    PF.box(p, 16 + sw * 0.4 + tx, 17 + b, 3.6, 1.8, IRON.slice(0, 4), { r: 0.6 });
+  }
+  return PF.outline(p);
+}
+// the convict's ball: a pitted iron sphere, a glint on top, a dull ring where the chain is fixed
+function mkIronBall() {
+  const p = PF.create(10, 10);
+  PF.ellipse(p, 5, 5, 4.4, 4.4, IRON.slice(0, 4), { bias: 0.4 });
+  PF.px(p, 3.5, 3, IRON[4]); PF.px(p, 4, 2.5, '#e6ecff'); PF.px(p, 6.5, 6.5, IRON[0]); PF.px(p, 3, 6.6, IRON[1]);
+  PF.px(p, 5, 0.6, R.steel[2]); PF.px(p, 5, 1.4, R.steel[1]);
+  return PF.outline(p);
+}
+// Ржавый латник: an empty suit of rusted plate behind a dented shield; slow and hard to hurt
+function mkArmored(f) {
+  const p = PF.create(26, 30);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.4, b = f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[9.5, -1, RUST.slice(0, 4)], [13.5, 1, RUST]]) {   // plated legs
+    const fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, fx, 26.5, 1.8, 1.6, tone, { bias: 0.35 });
+    PF.box(p, fx - 2, 26, 4.6, 2.6, tone, { r: 0.8 });
+  }
+  PF.box(p, 6.5, 17.5 + b, 11, 4, RUST.slice(0, 4), { r: 1 });   // tasset
+  PF.box(p, 6, 9 + b, 12, 10, RUST, { r: 2.5 });   // breastplate
+  for (const [x, y] of [[8, 15], [14, 11], [10, 17]]) PF.px(p, x, y + b, IRON[2]);   // bare iron where the rust flaked off
+  PF.line(p, 12, 10 + b, 12, 17 + b, RUST[1]); PF.px(p, 9, 12 + b, RUST[4]); PF.px(p, 15, 14 + b, RUST[0]);
+  PF.ellipse(p, 6.5, 10 + b, 3, 2.4, RUST, { bias: 0.4 }); PF.ellipse(p, 17.5, 10 + b, 3, 2.4, RUST, { bias: 0.4 });   // pauldrons
+  // a great helm with a dark slit and a faint glow inside
+  PF.box(p, 8, 1 + b, 8.5, 8.5, RUST, { r: 2 });
+  PF.box(p, 8.6, 4.4 + b, 7.6, 1.6, R.void, { r: 0, rim: false, flat: 0 });
+  PF.px(p, 13, 5 + b, '#ffb24a'); PF.px(p, 15, 5 + b, R.ember[2]);
+  PF.line(p, 12.2, 1.5 + b, 12.2, 3.5 + b, RUST[4]);
+  for (const [x, y] of [[10, 7.5], [14.5, 7.5]]) PF.px(p, x, y + b, RUST[0]);
+  // the shield: dented iron rimmed with rust, held in front
+  PF.box(p, 16, 10 + b, 8, 12, R.steel.slice(0, 4), { r: 3 });
+  PF.box(p, 17.5, 11.5 + b, 5, 9, RUST.slice(1), { r: 2, flat: 0.3 });
+  PF.line(p, 20, 12 + b, 20, 20 + b, R.steel[3]); PF.px(p, 18, 13 + b, R.steel[0]); PF.px(p, 22, 18 + b, R.steel[0]);
+  return PF.outline(p);
+}
+// Павший знаменосец: a skeleton of the outpost's garrison in rusted mail and a crimson tabard, an iron sallet on his skull,
+// holding up the garrison's tattered crimson banner with a pale tower on it; the cloth ripples from frame to frame
+const BANNER = ['#2a0810', '#5e1420', '#962430', '#c8443e', '#f07a5e'];
+function mkBannerman(f) {
+  const p = PF.create(28, 40);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.4, b = f % 2 ? -1 : 0, w = Math.sin(ph), w2 = Math.cos(ph);
+  // the pole, its foot on the ground beside him, a gilt spike on top
+  PF.line(p, 21, 2, 21, 37, R.wood[2]); PF.line(p, 22, 3, 22, 36, R.wood[1]);
+  PF.px(p, 21, 0, R.gold[3]); PF.px(p, 21, 1, R.gold[2]); PF.px(p, 20, 1, R.gold[1]); PF.px(p, 22, 1, R.gold[1]);
+  PF.line(p, 7, 2, 21, 2, R.wood[3]);   // the crossbar the cloth hangs from
+  // the banner: flies off to the left, its torn lower edge rippling
+  const pts = [[20.5, 2.5], [7.5, 2.5], [7 + w * 0.6, 11 + w], [8.8, 12.6 + w2 * 0.6], [10.4, 11.2 - w * 0.6], [12.2, 13.6 + w2 * 0.5], [14.2, 12 + w * 0.5], [16.4, 14 - w2 * 0.4], [18.4, 12.4], [20.5, 13.4]];
+  PF.poly(p, pts, BANNER.slice(0, 4), { bias: 0.4 });
+  for (const x of [10, 15]) { const fx = Math.round(x + w * 0.8); PF.line(p, fx, 4, fx, 10, BANNER[1]); }   // folds that wander as it ripples
+  for (const [x, y] of [[13, 4], [13, 5], [12, 6], [13, 6], [14, 6], [12, 7], [13, 7], [14, 7], [12, 8], [14, 8]]) PF.px(p, x + Math.round(w * 0.6), y, x === 13 && y === 4 ? '#ffffff' : R.bone[3]);   // the pale tower
+  PF.px(p, 9, 10, R.void[0]); PF.px(p, 17, 7, R.void[0]);   // holes in the cloth
+  // legs
+  for (const [hx, s2, tone] of [[11.2, -1, R.bone.slice(0, 4)], [13.8, 1, R.bone]]) {
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 30 + b, kx, 33.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 33.5, fx, 36.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 37.3, 1.6, 0.9, tone);
+  }
+  // mail to the knees, the crimson tabard over it with the tower on the chest
+  PF.box(p, 7.5, 19 + b, 11, 12, RUST, { r: 2 });
+  for (const [x, y] of [[8, 22], [8, 26], [17, 24], [17, 28]]) PF.px(p, x, y + b, IRON[2]);
+  PF.poly(p, [[9.5, 19.5 + b], [16.5, 19.5 + b], [16.5, 30 + b], [14.6, 28.6 + b], [13, 31 + b], [11.4, 28.6 + b], [9.5, 30 + b]], BANNER.slice(0, 4));
+  for (const [x, y] of [[13, 22], [12, 23], [13, 23], [14, 23], [12, 24], [14, 24]]) PF.px(p, x, y + b, R.bone[2]);
+  PF.capsule(p, 17, 21 + b, 20.4, 18.6 + b, 0.9, 0.8, R.bone);   // the arm up to the pole
+  PF.box(p, 19.6, 17.6 + b, 2.4, 2, R.bone.slice(1), { r: 0.6 });   // the bony hand round it
+  // the skull under an iron sallet, a red glint in the sockets
+  PF.ellipse(p, 13, 15.6 + b, 3.4, 3.2, R.bone.slice(0, 4));
+  PF.box(p, 11.6, 17.4 + b, 4.4, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.ellipse(p, 13, 13.6 + b, 4.2, 2.6, IRON, { bias: 0.4, clip: (x, y) => y < 14.6 + b });
+  PF.line(p, 8.6, 14.4 + b, 17.6, 14.4 + b, IRON[1]); PF.line(p, 15, 14 + b, 18.4, 15.2 + b, IRON[1]);   // the brim, swept back
+  PF.px(p, 12, 15.6 + b, R.void[0]); PF.px(p, 14.4, 15.6 + b, R.void[0]); PF.px(p, 12, 15.6 + b, R.red[3]); PF.px(p, 14.4, 15.6 + b, R.red[2]);
+  return PF.outline(p);
+}
+// broken column: a fluted stump with a jagged top, moss at the foot
+function mkColumn() {
+  const p = PF.create(14, 27);
+  PF.box(p, 1, 22, 12, 4.5, SANDST, { r: 1 });
+  PF.box(p, 2.5, 7, 9, 16, SANDST, { r: 1 });
+  for (const x of [4.5, 7, 9.5]) PF.line(p, x, 8, x, 21, SANDST[1]);
+  PF.poly(p, [[2.5, 8], [4, 3], [5.5, 6], [7.5, 1.5], [9, 5], [11.5, 4], [11.5, 8]], SANDST);
+  PF.ellipse(p, 3, 23.5, 2.4, 1.4, R.moss, { rim: false }); PF.px(p, 11, 22, R.moss[3]);
+  return PF.outline(p, { color: '#1a1618' });
+}
+function mkRubble(v) {
+  const p = PF.create(20, 11);
+  PF.box(p, 1, 4, 7, 6, SANDST, { r: 1 });
+  PF.box(p, 7, 5.5, 8, 5, SANDST.slice(0, 4), { r: 1 });
+  if (v) PF.box(p, 12, 2, 6, 5, SANDST, { r: 1 }); else PF.box(p, 4, 1, 5, 4, SANDST, { r: 1 });
+  PF.px(p, 15, 9, R.moss[2]); PF.px(p, 2, 9, R.moss[3]);
+  return PF.outline(p, { color: '#1a1618' });
+}
+// a torn war banner on a leaning pole
+function mkBanner() {
+  const p = PF.create(13, 28);
+  PF.line(p, 3, 27, 4, 1, R.wood[2]); PF.line(p, 4, 27, 5, 1, R.wood[1]);
+  PF.ellipse(p, 4.5, 1.5, 1.4, 1.4, R.gold);
+  PF.poly(p, [[5, 3], [12, 3.5], [12, 14], [10.5, 12], [9.5, 15.5], [8, 13], [6.5, 16], [5, 14]], R.red, { flat: 0.3 });
+  PF.ellipse(p, 8.5, 8.5, 2, 2.2, R.gold, { rim: false });
+  PF.px(p, 8, 8, R.gold[0]);
+  return PF.outline(p);
+}
+// paving slabs showing through the grass of the old courtyard (ground patch)
+function mkFlagstones(v) {   // worn paving of the old outpost: grey slabs with dark seams, a few cracked or gone, moss in the gaps
+  const p = PF.create(48, 22);
+  const ramp = ['#50524a', '#5f6158', '#6b6d63'], rows = v ? [[2, 6], [8, 6], [14, 6]] : [[3, 6], [9, 6.5]];
+  rows.forEach(([y, hgt], j) => {
+    for (let x = 2 + (j % 2) * 5, i = 0; x < 42; x += 10, i++) {
+      if ((i * 5 + j * 3 + (v ? 1 : 0)) % 7 === 3) continue;   // a slab is missing here
+      const w = 9 - (x * 7 + j) % 3;
+      PF.box(p, x, y, w, hgt - 1, ramp, { r: 0.5, rim: false, flat: 0.6, dither: 0 });
+      PF.line(p, x, Math.round(y + hgt - 1), Math.round(x + w - 1), Math.round(y + hgt - 1), '#3c3e37');   // the seam below
+      PF.line(p, Math.round(x + 1), Math.round(y), Math.round(x + w - 2), Math.round(y), '#75776c');   // worn top edge catches the light
+      if ((i + j) % 3 === 1) {   // a jagged crack
+        const cx = Math.round(x + 2 + (i % 3)), cy = Math.round(y + 1);
+        PF.px(p, cx, cy, '#43453e'); PF.px(p, cx + 1, cy + 1, '#43453e'); PF.px(p, cx + 1, cy + 2, '#43453e'); PF.px(p, cx + 2, cy + 3, '#43453e');
+      }
+      if ((i * 3 + j) % 4 === 0) PF.px(p, Math.round(x + w), Math.round(y + hgt - 2), '#5d7048');   // moss in the gap
+    }
+  });
+  return p;
+}
+
+// Сумеречное стадо: a pale stag of the twilight, starry hide and glowing antlers, at full gallop
+const TWI = ['#1e1a44', '#363878', '#5a62a8', '#8c9ad4', '#cdd8ff'];
+const ANTLER = ['#4e4290', '#ab9ef0', '#fff6c8'];
+// leg poses per frame: [hip x, knee dx, knee y, foot dx, foot y]; stretch, front lands, gathered, tucked
+const STAG_LEGS = [
+  { nf: [21, 3, 23, 7, 27], ff: [22.5, 4, 23.5, 8, 28], nh: [10, -2, 25, -7, 29], fh: [11.5, -1, 25, -6, 30] },
+  { nf: [21, 2, 25, 2, 31], ff: [22.5, 3, 25, 5, 30.5], nh: [10, -2, 25, -5, 30.5], fh: [11.5, -2, 25, -6, 29] },
+  { nf: [21, 1, 25, -2, 31], ff: [22.5, 0.5, 25, -1, 30.5], nh: [10, -1.5, 24.5, 3, 31], fh: [11.5, -1, 24.5, 5, 30.5] },
+  { nf: [21, 3, 24, 0, 27.5], ff: [22.5, 3.5, 24, 1, 28], nh: [10, -2, 24, 1, 28.5], fh: [11.5, -1.5, 24, 3, 28] },
+];
+function mkStag(f) {
+  const p = PF.create(36, 34);
+  const b = f === 1 || f === 2 ? 1 : 0, L = STAG_LEGS[f], dark = TWI.slice(0, 4);
+  const leg = ([x, kx, ky, fx, fy], ramp, r) => {   // thigh to the knee, shin to the hoof
+    PF.capsule(p, x, 20 + b, x + kx, ky + 1 + b * 0.5, r, r * 0.75, ramp);
+    PF.capsule(p, x + kx, ky + 1 + b * 0.5, x + fx, fy + 1, r * 0.7, r * 0.55, ramp);
+    PF.px(p, Math.round(x + fx), Math.round(fy + 1), TWI[0]);
+  };
+  leg(L.ff, dark, 1.2); leg(L.fh, dark, 1.3);   // far legs
+  // tail patch and body
+  PF.ellipse(p, 7.4, 17 + b, 2.2, 2.6, TWI.slice(2), { bias: 0.5 });
+  PF.ellipse(p, 11.5, 18 + b, 5.4, 4.5, TWI, { bias: 0.22 });   // haunch
+  PF.ellipse(p, 15.5, 19 + b, 7, 3.6, TWI, { bias: 0.22, rim: false });
+  PF.ellipse(p, 19.5, 18.4 + b, 5.4, 5, TWI, { bias: 0.26 });   // deep chest
+  PF.ellipse(p, 17, 21.6 + b, 4.6, 1.2, TWI.slice(3), { rim: false, dither: 0.55 });
+  for (const [x, y] of [[11, 15], [15, 14], [19, 15], [13, 17], [17, 17], [9, 17]]) PF.px(p, x, y + b, (x + y) % 3 ? TWI[3] : TWI[4]);   // stars on the hide
+  // neck and head held high
+  PF.capsule(p, 22.5, 17 + b, 26, 11 + b, 3, 2, TWI, { bias: 0.3 });
+  PF.ellipse(p, 27.5, 10.2 + b, 2.8, 2.4, TWI, { bias: 0.35 });
+  PF.box(p, 28.4, 9.6 + b, 4.6, 2.6, TWI, { r: 0.9 });
+  PF.px(p, 32, 9.6 + b, INK); PF.px(p, 31, 11.6 + b, TWI[1]);
+  PF.poly(p, [[25.2, 8.8 + b], [22, 7.4 + b], [25.6, 7.4 + b]], TWI);   // ear laid back
+  leg(L.nf, TWI, 1.4); leg(L.nh, TWI, 1.5);   // near legs
+  // antlers swept back and up, tines kept apart so they read; the far antler is only a dark stub
+  PF.line(p, 25.5, 8 + b, 23.5, 5.5 + b, ANTLER[0]); PF.line(p, 23.5, 5.5 + b, 22.5, 3 + b, ANTLER[0]);
+  PF.line(p, 27, 8 + b, 25, 4 + b, ANTLER[1]); PF.line(p, 25, 4 + b, 20, 1.5 + b, ANTLER[1]);
+  PF.line(p, 25.5, 5 + b, 27.5, 1 + b, ANTLER[1]); PF.line(p, 22.5, 2.8 + b, 23, 0 + b, ANTLER[1]);
+  for (const [x, y] of [[27.5, 1], [23, 0], [20, 1.5], [22.5, 3]]) PF.px(p, x, y + b, ANTLER[2]);
+  PF.px(p, 28, 9.2 + b, '#fff6c8');   // a bright eye
+  return PF.outline(p, { color: '#140f30' });
+}
+
+// Дух-волк and the evolved Лунная стая: the snow wolf's shape in spirit colours
+const SPIRIT = ['#1a3260', '#3266a8', '#5fa2e0', '#a6dcff', '#effaff'];
+const MOONW = ['#2c2456', '#5a4c9a', '#9a8ad8', '#d8ccff', '#ffffff'];
 function mkWisp(f) {
   const p = PF.create(19, 25);
   const w = Math.sin(f / 4 * Math.PI * 2);
@@ -883,6 +3395,52 @@ function mkSnowRock(v) {
   if (v) PF.ellipse(p, 11, 5.8, 1.8, 0.8, R.snow.slice(3), { rim: false });
   return PF.outline(p, { color: '#2a3458' });
 }
+// Лавина: a crag standing out of the snow, snow on its peak and shoulders and drifted round its foot; the avalanche
+// parts round it. v: the second shape
+function mkCrag(v) {
+  const p = PF.create(20, 26);
+  const body = v ? [[2, 25], [3, 15], [5.5, 9], [8.5, 3.5], [11, 6], [13, 2], [16, 8.5], [18, 16], [18.5, 25]]
+                 : [[1.5, 25], [2.5, 17], [5, 10], [8.5, 4], [10.5, 1.5], [13, 5], [15.5, 8], [17.5, 15], [18.5, 25]];
+  PF.poly(p, body, R.stone, { vShade: 0.5 });
+  PF.poly(p, v ? [[11, 25], [11.5, 13], [13, 3], [16, 8.5], [18, 16], [18.5, 25]] : [[11, 25], [11.5, 12], [12.5, 4], [15.5, 8], [17.5, 15], [18.5, 25]],
+    R.stone.slice(0, 3), { rim: false, vShade: 0.3 });   // the side away from the light
+  PF.line(p, 6, 13, 8, 20, R.stone[0]); PF.line(p, 13.5, 14, 12.5, 21, R.stone[0]); PF.line(p, 5, 18, 6, 23, R.stone[1]);   // cracks
+  const cap = v ? [[6.5, 7.5], [8.5, 3.5], [10.5, 6], [13, 2], [15.5, 7.5], [13.5, 8], [11, 8], [9, 9]]
+                : [[6, 8], [8.5, 4], [10.5, 1.5], [13, 5], [15, 7.5], [12.5, 8.5], [10, 7.5], [8, 9]];
+  PF.poly(p, cap, R.snow.slice(2), { rim: false });
+  PF.ellipse(p, 4.6, 14.5, 2.4, 1, R.snow.slice(2), { rim: false });
+  PF.ellipse(p, 15.6, 16.5, 2.2, 1, R.snow.slice(2), { rim: false });
+  PF.ellipse(p, 10, 24.4, 9.5, 1.8, R.snow.slice(1), { rim: false });   // snow drifted round its foot
+  PF.px(p, v ? 13 : 10, v ? 3 : 2, '#ffffff'); PF.px(p, 4, 14, '#ffffff');
+  return PF.outline(p, { color: '#14243a' });
+}
+// Разлом: a slab of cinder-dark ground split by a jagged crack, lava glowing up through it (the bestiary card)
+function mkRiftRock() {
+  const p = PF.create(24, 15);
+  PF.ellipse(p, 12, 8, 11.4, 6.2, R.stone.slice(0, 3), { bias: 0.4 });   // the ground round it, dark ash
+  const crack = [[1, 10], [4, 8], [7, 9.5], [10, 6.5], [13, 8], [16, 5], [19, 6.5], [23, 4]];
+  for (let i = 1; i < crack.length; i++) {   // the seam: dark lips, a red glow, a bright core
+    const [ax, ay] = crack[i - 1], [bx, by] = crack[i];
+    PF.line(p, ax, ay + 1.3, bx, by + 1.3, R.stone[0]); PF.line(p, ax, ay - 1.2, bx, by - 1.2, R.stone[0]);
+    PF.line(p, ax, ay + 0.6, bx, by + 0.6, R.ember[1]); PF.line(p, ax, ay - 0.5, bx, by - 0.5, R.ember[2]);
+    PF.line(p, ax, ay, bx, by, R.ember[3]);
+  }
+  for (const [x, y] of [[7, 9], [13, 7], [19, 6]]) PF.px(p, x, y, R.ember[4]);   // white-hot where it bubbles
+  for (const [x, y, c] of [[9, 3, R.ember[2]], [15, 2, R.ember[3]], [5, 5, R.ember[1]], [20, 2, R.ember[2]]]) PF.px(p, x, y, c);   // embers rising
+  for (const [x, y] of [[3, 12], [11, 12], [17, 11], [6, 4]]) PF.px(p, x, y, R.stone[3]);   // pale ash on the slabs
+  return PF.outline(p, { color: '#140a08' });
+}
+function mkGeyserVent() {   // Гейзеры: a low cone of pale mineral crust round a dark wet throat, a column of steam over it
+  const p = PF.create(24, 26);
+  const CRUST = ['#3a3030', '#5e5248', '#8a7c66', '#b8aa86', '#ddd2aa'];
+  PF.ellipse(p, 12, 21, 11.4, 4.4, CRUST, { bias: 0.45 });   // the skirt
+  PF.ellipse(p, 12, 19.6, 7.6, 3, CRUST.slice(1), { bias: 0.6 });   // the raised lip
+  PF.ellipse(p, 12, 19.4, 3.6, 1.5, ['#0c0a0c', '#1c2226', '#2e3a40'], { bias: 0.3, rim: false });   // the throat
+  for (const [x, y] of [[4, 21], [19, 20], [8, 23], [16, 23]]) PF.px(p, x, y, '#d8c040');   // sulfur stains
+  for (const [x, y, r] of [[12, 15, 3.4], [10.6, 10.6, 3.6], [13.2, 6, 3.4], [11.4, 2.6, 2.3]])   // the steam, billowing up
+    PF.ellipse(p, x, y, r, r * 0.85, ['#8aa2ae', '#bcd0da', '#e4f0f4', '#ffffff'], { bias: 0.62, rim: false });
+  return PF.outline(p, { color: '#140a08' });
+}
 function mkPine() {
   const p = PF.create(17, 24);
   PF.box(p, 7, 18, 3, 5, R.wood, { r: 0.5 });
@@ -911,12 +3469,1563 @@ function mkDrift(v) {
   return p;
 }
 
+// ---------- Ash wastes ----------
+
+function mkCinder(f) {
+  const p = PF.create(18, 19);
+  const sq = [0, 0.08, 0.16, 0.06][f], fl = [0, 1, 0, -1][f];
+  const rx = 6.4 * (1 + sq), ry = 5.6 * (1 - sq), cx = 9, cy = 18 - ry;
+  const clip = (x, y) => y <= 17;
+  // a flame licks from the top
+  const top = cy - ry;
+  PF.poly(p, [[cx - 3, top + 3], [cx - 0.5 + fl * 0.6, top - 4.5], [cx + 2.5, top + 3]], R.lava, { rim: false, flat: 0.7 });
+  PF.poly(p, [[cx - 1.5, top + 3], [cx + 0.2 + fl * 0.4, top - 1.5], [cx + 1.5, top + 3]], R.lava.slice(3), { rim: false });
+  // charred lump with a knob on the back
+  PF.ellipse(p, cx, cy + 0.5, rx, ry + 0.5, R.ash.slice(0, 4), { clip, bias: 0.45 });
+  PF.ellipse(p, cx - 4.2, cy + 1.8, 2.6, 2.4, R.ash.slice(0, 4), { clip });
+  // glowing cracks
+  for (const [x0, y0, x1, y1] of [[-5, 1, -2, 3], [-2, 3, 0, 2], [2, -3, 4, 0], [1, 4, 4, 3]]) PF.line(p, cx + x0, cy + y0, cx + x1, cy + y1, R.lava[2]);
+  PF.px(p, cx - 2, cy + 3, R.lava[3]); PF.px(p, cx + 3, cy - 1, R.lava[3]);
+  // ember eyes, looking right
+  const ey = Math.round(cy - 1);
+  for (const ex of [cx, cx + 3]) { PF.px(p, ex, ey, R.lava[3]); PF.px(p, ex + 1, ey, R.lava[4]); PF.px(p, ex, ey + 1, R.lava[2]); PF.px(p, ex + 1, ey + 1, R.lava[3]); }
+  return PF.outline(p, { ink: '#0e0608', amount: 0.75 });
+}
+
+function mkBeetle(f) {
+  const p = PF.create(23, 16);
+  const ph = f / 4 * Math.PI * 2, b = f % 2 ? 0 : 1;
+  // legs scuttle in a ripple, far side darker
+  for (let i = 0; i < 3; i++) {
+    const x = 6 + i * 4.5, sw = Math.sin(ph + i * 2.1) * 1.4;
+    PF.line(p, x + 1, 9 + b, x + 2 - sw, 13, R.chitin[0]);
+    PF.line(p, x, 10 + b, x - 1.5 + sw, 14.5, R.chitin[2]);
+  }
+  // shell split by a glowing seam
+  PF.ellipse(p, 10, 7.5 + b, 8, 5, R.chitin, { bias: 0.5 });
+  PF.line(p, 3.5, 6.5 + b, 16, 6.5 + b, R.lava[2]);
+  PF.px(p, 10, 6.5 + b, R.lava[3]); PF.px(p, 14, 6.5 + b, R.lava[3]);
+  for (const [x, y] of [[7, 4], [12, 4.5], [9, 9], [13, 9]]) PF.px(p, x, y + b, R.lava[2]);
+  PF.px(p, 8, 3 + b, R.chitin[4]); PF.px(p, 9, 3 + b, R.chitin[4]);
+  // head, ember eye, mandibles, feelers
+  PF.ellipse(p, 18, 8 + b, 2.8, 2.6, R.chitin.slice(0, 4));
+  PF.px(p, 19, 7 + b, R.lava[4]);
+  PF.line(p, 20, 9 + b, 21.5, 10 + b, R.chitin[3]); PF.line(p, 20, 10 + b, 21, 11.5 + b, R.chitin[3]);
+  PF.line(p, 19, 6 + b, 21.5, 1.5 + b, R.chitin[2]); PF.line(p, 18, 6 + b, 19, 2 + b, R.chitin[1]);
+  return PF.outline(p, { ink: '#0c0606' });
+}
+
+// Огненная саламандра: a long lizard low to the ground, dark red with glowing orange blotches, a warm belly and a crest of
+// small flames along its back that flicker; the tail swishes and the sprawled legs paddle in turn
+const SALA = ['#1e0806', '#4a120a', '#7e2210', '#b23a16', '#d8622a'];
+// Пепельная наседка: a squat, round ash-scaled creature with a glowing craw, a crest of flame-tipped feathers, a stumpy
+// beaked head and a fan of smoky tail feathers; she waddles on short legs. Squatting, she sinks down, lifts her tail
+// and a glowing egg shows under it
+const ASHSCALE = ['#120a0e', '#261a20', '#3e2e32', '#62504c', '#9a8676'];
+function mkBrooder(f, pose) {
+  const p = PF.create(23, 21), squat = pose === 'squat', ph = f / 4 * Math.PI * 2;
+  const b = squat ? 2 : (f % 2 ? 1 : 0), sw = squat ? 0 : Math.sin(ph) * 1.3;
+  // the tail: a fan of smoky feathers behind, raised high while she lays
+  for (const [dx, dy, c] of [[0, 0, 2], [-1.2, 1.6, 1], [1.2, -1.4, 3]]) PF.capsule(p, 6 + dx * 0.3, 10 + b, 2.2 + dx - (squat ? 0.6 : 0), (squat ? 2.4 : 5.4) + dy + b, 1.4, 0.8, ASHSCALE.slice(c - 1 > 0 ? c - 1 : 0, c + 2));
+  if (!squat) {   // stubby legs, stepping in turn
+    PF.capsule(p, 9 + sw, 16.5, 8.6 + sw, 19.4, 1.2, 1, ASHSCALE.slice(0, 3)); PF.capsule(p, 14 - sw, 16.5, 14.4 - sw, 19.4, 1.2, 1, ASHSCALE.slice(1, 4));
+    PF.line(p, 7.6 + sw, 19.6, 10 + sw, 19.6, ASHSCALE[0]); PF.line(p, 13.4 - sw, 19.6, 15.8 - sw, 19.6, ASHSCALE[1]);
+  } else {   // her egg glowing under the tail
+    PF.ellipse(p, 6.2, 17.6, 2.2, 2.4, R.ember.slice(1, 5), { bias: 0.4 }); PF.px(p, 5.6, 16.6, R.ember[4]);
+  }
+  // the round body, scaled; a hot craw glowing through on the breast
+  PF.ellipse(p, 11.6, 12.2 + b, 7.4, 5.6 - (squat ? 0.4 : 0), ASHSCALE, { bias: 0.5 });
+  for (const [x, y] of [[8, 9.6], [10.6, 8.8], [13.4, 9.2], [6.8, 12.4], [9.4, 12], [12, 12.2], [8.4, 14.8], [11, 15]]) {   // scallops of scale
+    PF.px(p, x, y + b, ASHSCALE[4]); PF.px(p, x + 1, y + 0.6 + b, ASHSCALE[3]); PF.px(p, x - 1, y + 0.6 + b, ASHSCALE[3]); PF.px(p, x, y + 1.2 + b, ASHSCALE[1]);
+  }
+  for (let x = 7; x <= 16; x++) PF.px(p, x, 17.2 + b - (squat ? 0.4 : 0) - Math.abs(x - 11.5) * 0.18, x % 3 ? R.ember[0] : R.ember[1]);   // her underside lit by the craw
+  PF.ellipse(p, 15.4, 13.4 + b, 2.8, 3.2, R.ember.slice(0, 4), { bias: 0.35 });
+  PF.px(p, 15.8, 12.6 + b, R.ember[4]); PF.px(p, 14.4, 14.6 + b, R.ember[1]);
+  // a stumpy neck and head with a hooked beak and an ember eye
+  PF.capsule(p, 16.4, 9.6 + b, 18, 6.6 + b, 2, 1.8, ASHSCALE.slice(1, 5));
+  PF.ellipse(p, 18.4, 5.4 + b, 2.7, 2.4, ASHSCALE.slice(1, 5), { bias: 0.45 });
+  PF.poly(p, [[20.4, 4.4 + b], [22.8, 5.6 + b], [21.8, 7 + b], [20.4, 6.6 + b]], R.bone.slice(0, 4), { flat: 0.6 });
+  PF.px(p, 18.6, 4.6 + b, '#1a0806'); PF.px(p, 19.4, 4.6 + b, squat ? '#fff3b8' : '#ffc54a'); PF.px(p, 19.4, 5.4 + b, R.ember[1]);
+  // the crest: flame-tipped feathers along the head and nape, flickering
+  for (const [x, y, hgt] of [[16.4, 3.6, 2.6], [17.6, 2.6, 3.2], [18.8, 2.4, 2.8], [15.4, 5.2, 2]]) {
+    const fl = (f + Math.round(x)) % 2 ? 0.6 : 0;
+    PF.line(p, x, y + b, x - 0.6, y - hgt - fl + b, R.ember[1]); PF.px(p, x - 0.6, y - hgt - fl + b, R.ember[3]);
+  }
+  // a wisp of smoke off the crest
+  PF.px(p, 15.6 - (f % 2), 0.6 + b, ASHSCALE[3]);
+  return PF.outline(p, { color: '#0c0608' });
+}
+// Жаркое яйцо: a pale, ash-speckled shell warm from inside, the heat glowing through cracks; frames 0..2 as it nears hatching
+const EGGSHELL = ['#4a2e26', '#8a5e4a', '#c89a78', '#ecd2b0', '#fff0dc'];
+function mkEmberEgg(f) {
+  const p = PF.create(10, 12), k = f % 3;
+  PF.ellipse(p, 5, 6.8, 3.9, 4.9, EGGSHELL, { bias: 0.42 });
+  for (const [x, y] of [[3.4, 7.6], [6.4, 9.2], [6.6, 5.4], [4.2, 10]]) PF.px(p, x, y, EGGSHELL[1]);   // flecks of soot
+  PF.px(p, 3.6, 4.2, EGGSHELL[4]);
+  const hot = k === 0 ? R.ember[1] : k === 1 ? R.ember[2] : R.ember[3];
+  PF.line(p, 2.4, 7, 4.4, 8.2, hot); PF.line(p, 4.4, 8.2, 6.4, 7, hot);
+  if (k >= 1) { PF.line(p, 6.4, 7, 7.8, 8, R.ember[2]); PF.line(p, 4.6, 3.2, 5.4, 5.2, R.ember[1]); PF.px(p, 5.4, 5.2, R.ember[2]); }
+  if (k >= 2) {
+    PF.line(p, 1.8, 6.6, 2.4, 7, R.ember[3]); PF.line(p, 5.4, 5.2, 7.2, 4.6, R.ember[3]); PF.line(p, 3.6, 9.6, 5.2, 10.2, R.ember[2]);
+    PF.px(p, 4.4, 8.2, R.ember[4]); PF.px(p, 6.4, 7, R.ember[4]); PF.px(p, 5.4, 5.2, R.ember[4]);
+  }
+  return PF.outline(p, { color: '#1a0c08' });
+}
+// Жаробрюх: a round, bloated ash beast on four stubby legs, its charred hide cracked by the heat inside: embers glow
+// through a web of cracks over its belly, two ember eyes and a jagged glowing maw in front, a stub of a vent smoking on
+// its back. Faces right. `swell` 1..3: puffing up before it bursts, the hide stretched thin, the cracks white-hot
+const BLOATHIDE = ['#0a0507', '#180c10', '#261619', '#382325', '#523632'];
+function mkBloater(f, swell = 0) {
+  const W = swell ? 25 : 17, H = swell ? 22 : 15, p = PF.create(W, H), k = 1 + swell * 0.16;
+  const step = f % 4, b = swell ? 0 : (step % 2 ? 1 : 0), sw = swell ? 0 : Math.sin(step / 4 * Math.PI * 2) * 0.9;
+  const rx = 7 * k, ry = 5.6 * k, cx = W / 2 - 0.4, cy = H - 1.8 - ry - (swell ? 0.4 : 0.6) + b * 0.5;
+  // two stubby legs showing under the belly, waddling in turn (squashed away under it once swollen)
+  if (swell < 2) for (const [x, ph] of [[cx - 3.4, 1], [cx + 3, -1]]) {
+    PF.capsule(p, x + sw * ph * 0.5, cy + ry * 0.55, x + sw * ph, H - 1.4, 1.3, 1.1, BLOATHIDE.slice(0, 3));
+    PF.line(p, x + sw * ph - 1, H - 1, x + sw * ph + 1.2, H - 1, BLOATHIDE[0]);
+  }
+  // the hide: charred, stretched thin over the heat (redder as it swells)
+  const hide = swell ? ['#140608', swell > 1 ? '#3e140e' : '#2c1212', swell > 1 ? '#6a2414' : '#46201a', swell > 2 ? '#9a3a18' : '#683426', swell > 2 ? '#c8642a' : '#8a5038'] : BLOATHIDE;
+  PF.ellipse(p, cx, cy, rx, ry, hide, { bias: 0.42 });
+  // a web of cracks over the belly and flank, glowing; brighter, and more of them, as it swells
+  const hot = R.ember, lvl = Math.min(4, 1 + swell), jit = (f % 2) * 0.3;
+  const cracks = [[[-0.75, -0.1], [-0.5, 0.15], [-0.6, 0.45]], [[-0.25, -0.55], [-0.1, -0.2], [-0.3, 0.1], [-0.05, 0.45]],
+                  [[0.2, -0.3], [0.35, 0.05], [0.15, 0.35], [0.35, 0.6]], [[-0.55, -0.45], [-0.35, -0.3]], [[0.05, 0.1], [0.3, 0.1]]];
+  cracks.forEach((c, i) => {
+    if (!swell && i > 2) return;
+    for (let j = 1; j < c.length; j++) {
+      const [x0, y0] = c[j - 1], [x1, y1] = c[j];
+      PF.line(p, cx + x0 * rx, cy + y0 * ry + jit, cx + x1 * rx, cy + y1 * ry + jit, hot[Math.max(1, lvl - (j % 2))]);
+    }
+    const [xe, ye] = c[c.length - 1]; PF.px(p, cx + xe * rx, cy + ye * ry, hot[lvl]);
+  });
+  // a hot underside, lit from within
+  for (let x = Math.ceil(cx - rx * 0.7); x <= cx + rx * 0.6; x++) PF.px(p, x, cy + ry - 0.6 - Math.abs(x - cx) * 0.12, x % 2 ? hot[Math.max(0, lvl - 2)] : hot[Math.max(0, lvl - 1)]);
+  // the face, in front: two ember eyes, a jagged maw glowing, wider as it swells
+  const fx = cx + rx * 0.62, ey = cy - ry * 0.28;
+  PF.px(p, fx - 1, ey, '#1a0604'); PF.px(p, fx, ey, swell > 2 ? '#fff3b8' : '#ffc54a');
+  PF.px(p, fx + 2, ey + 0.4, '#1a0604'); PF.px(p, fx + 3, ey + 0.4, swell > 2 ? '#fff3b8' : '#ffc54a');
+  const my = cy + ry * 0.18, mw = 4 + swell;
+  for (let i = 0; i <= mw; i++) {
+    const x = fx - 2 + i * 1.05, y = my + (i % 2 ? 0.8 : 0) - i * 0.12;
+    PF.px(p, x, y, '#1a0604'); PF.px(p, x, y + 1, hot[Math.min(4, lvl + (i % 2))]);
+  }
+  // the vent stub on its back, an ember in its throat; a curl of smoke off it
+  const vx = cx - rx * 0.3, vy = cy - ry * 0.9;
+  PF.ellipse(p, vx, vy, 1.8, 1.2, hide.slice(1, 4), { bias: 0.4 });
+  PF.px(p, vx, vy - 0.6, hot[lvl]); PF.px(p, vx - 1, vy - 0.6, hot[Math.max(1, lvl - 1)]);
+  PF.px(p, vx - 1 - (f % 2), vy - 2.4, '#5c4a48'); PF.px(p, vx - 0.4 + (f % 2), vy - 3.6, '#7a6a66');
+  return PF.outline(p, { color: '#0c0608' });
+}
+function mkSalamander(f) {
+  const p = PF.create(26, 13);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.3, tail = Math.sin(ph + 1) * 1.2;
+  PF.capsule(p, 10, 8, 9 - sw, 11.5, 0.9, 0.8, SALA.slice(0, 3));    // far legs
+  PF.capsule(p, 17, 8, 18 + sw, 11.5, 0.9, 0.8, SALA.slice(0, 3));
+  PF.capsule(p, 1.5, 6.5 + tail, 6, 7.5 + tail * 0.4, 0.6, 1.2, SALA.slice(1, 4));   // the tail, thin at the tip
+  PF.capsule(p, 5.5, 7.5 + tail * 0.4, 10, 8, 1.2, 1.9, SALA.slice(1, 4));
+  PF.ellipse(p, 13.5, 7.5, 5.6, 2.6, SALA.slice(1), { bias: 0.35 });   // body
+  PF.line(p, 10, 9.5, 17, 9.5, '#e08a40');   // warm belly
+  PF.ellipse(p, 20.5, 7, 3.2, 2.2, SALA.slice(1), { bias: 0.3 });   // head and snout
+  PF.px(p, 23, 7, SALA[3]); PF.px(p, 24, 7, SALA[2]); PF.px(p, 23, 8, SALA[2]);
+  PF.px(p, 21, 6, '#ffe890'); PF.px(p, 22, 6, '#1a0604');   // a bright eye
+  PF.line(p, 22, 8.5, 24, 8.5, '#140402');   // the mouth line
+  for (const [x, y] of [[11, 7], [14, 8], [16, 6.5], [8, 7.5], [19, 8], [4, 7]]) PF.px(p, x, Math.round(y + (x < 7 ? tail * 0.6 : 0)), '#ff8a2a');   // glowing blotches
+  const crest = [[9, 5], [11, 4.5], [13, 4.5], [15, 4.5], [17, 5], [19, 4.5]];   // flames along the back, lit in turn
+  crest.forEach(([x, y], i) => {
+    const hi = (i + f) % 3 === 0;
+    PF.px(p, x, Math.round(y), R.lava[hi ? 4 : 3]);
+    PF.px(p, x, Math.round(y) - 1, hi ? R.lava[3] : R.lava[2]);
+    if (hi) PF.px(p, x, Math.round(y) - 2, R.lava[2]);
+  });
+  PF.capsule(p, 12, 9, 11 + sw, 12, 1, 0.9, SALA.slice(0, 4));   // near legs
+  PF.capsule(p, 18.5, 9, 19.5 - sw, 12, 1, 0.9, SALA.slice(0, 4));
+  return PF.outline(p, { ink: '#0c0606' });
+}
+
+function mkImp(f) {
+  const p = PF.create(23, 25);
+  const w = [-2, 0, 2, 0][f], bob = f === 2 ? 1 : 0;
+  const cx = 10, cy = 13 + bob;
+  // leathery wings
+  for (const sgn of [-1, 1]) {
+    const X = x => cx + sgn * x;
+    PF.poly(p, [[X(2), cy - 2], [X(9), cy - 8 + w], [X(8.5), cy - 2 + w * 0.5], [X(6.5), cy - 3], [X(4.5), cy + 1]], R.wing, { vShade: 0.6 });
+    PF.line(p, X(2), cy - 2, X(9), cy - 8 + w, R.imp[0]);
+  }
+  // tail with an arrow tip
+  PF.line(p, cx - 2, cy + 5, cx - 6, cy + 8, R.imp[1]);
+  PF.poly(p, [[cx - 8, cy + 7], [cx - 6.5, cy + 10], [cx - 5, cy + 7.5]], R.imp);
+  // body and dangling legs
+  PF.ellipse(p, cx, cy + 2, 3.6, 4.2, R.imp, { bias: 0.5 });
+  PF.line(p, cx - 1.5, cy + 5.5, cx - 2.2, cy + 9, R.imp[1]); PF.line(p, cx + 1.5, cy + 5.5, cx + 2, cy + 9, R.imp[2]);
+  // head with horns
+  PF.ellipse(p, cx + 0.5, cy - 4, 3.8, 3.4, R.imp, { bias: 0.52 });
+  PF.poly(p, [[cx - 2.5, cy - 6], [cx - 4, cy - 10.5], [cx - 1, cy - 6.8]], R.bone);
+  PF.poly(p, [[cx + 2, cy - 6.8], [cx + 4.5, cy - 10.5], [cx + 3.8, cy - 5.6]], R.bone);
+  // ember eyes and a toothy grin
+  PF.px(p, cx + 1, cy - 4, R.lava[4]); PF.px(p, cx + 3, cy - 4, R.lava[4]);
+  PF.line(p, cx + 0.5, cy - 2, cx + 3.2, cy - 2, R.imp[0]); PF.px(p, cx + 2, cy - 1.6, R.bone[4]);
+  // arm holding a fireball (it flares before each throw)
+  PF.line(p, cx + 2, cy + 1, cx + 5, cy - 1, R.imp[2]);
+  PF.ellipse(p, cx + 6.8, cy - 2.6, 2.3, 2.3, R.lava, { rim: false, bias: 0.6 });
+  PF.px(p, cx + 6, cy - 3, R.lava[4]);
+  return PF.outline(p, { ink: '#14060a' });
+}
+
+function mkAshTuft(v) {
+  const p = PF.create(11, 8);
+  const blades = [[[2, 7], [0, 2]], [[4, 7], [3, 0]], [[5, 7], [6, 1]], [[7, 7], [9, 2]], [[6, 7], [8, 4]], [[3, 7], [1, 4]]];
+  blades.slice(0, 4 + v).forEach(([[x0, y0], [x1, y1]], i) => PF.line(p, x0, y0, x1, y1, R.ash[3 + (i % 2)]));
+  PF.line(p, 2, 7, 7, 7, R.ash[1]);
+  if (v === 1) PF.px(p, 3, 0, R.lava[3]);   // a stray ember
+  return p;
+}
+function mkEmberRock(v) {
+  const p = PF.create(14, 10);
+  PF.ellipse(p, 6.5, 6, v ? 5.5 : 4.6, v ? 3.5 : 3, R.ash);
+  if (v) PF.ellipse(p, 11, 7.2, 2.4, 1.8, R.ash);
+  PF.line(p, 4, 4, 6, 6, R.lava[2]); PF.line(p, 6, 6, 9, 5, R.lava[2]); PF.px(p, 6, 6, R.lava[3]);
+  if (v) PF.px(p, 11, 7, R.lava[3]);
+  return PF.outline(p, { color: '#140c10' });
+}
+function mkObsidian() {
+  const p = PF.create(13, 13);
+  PF.poly(p, [[1.5, 12], [3.5, 6], [6, 12]], R.obsid, { sideShade: -0.8 });
+  PF.poly(p, [[4, 12], [7, 1.5], [9.5, 12]], R.obsid, { sideShade: -0.8 });
+  PF.poly(p, [[8.5, 12], [10.5, 7], [12, 12]], R.obsid, { sideShade: -0.8 });
+  PF.line(p, 6.5, 3, 5.5, 9, R.obsid[4]); PF.px(p, 3, 8, R.obsid[3]);
+  PF.line(p, 1, 12, 12, 12, R.ash[2]);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkCharStump() {
+  const p = PF.create(16, 12);
+  PF.box(p, 2, 4, 12, 7, R.ash.slice(0, 4), { r: 2 });
+  PF.ellipse(p, 8, 4, 6, 2.6, ['#2a2024', '#3a2e30'], { flat: 0.5 });
+  PF.ellipse(p, 8, 4, 3.4, 1.3, R.lava.slice(1, 3), { flat: 0.5, rim: false });
+  PF.px(p, 8, 4, R.lava[3]);
+  PF.line(p, 1, 11, 4, 9, R.ash[2]); PF.line(p, 15, 11, 12, 9, R.ash[1]);
+  PF.line(p, 5, 6, 5, 9, R.ash[0]); PF.line(p, 10, 6, 11, 9, R.ash[0]);
+  return PF.outline(p, { color: '#140c10' });
+}
+// cracked crust over magma: the patch decor of the wastes, it glows at night
+function mkLavaPool(v) {
+  const p = PF.create(44, 20);
+  const n = (x, y) => (Math.sin(x * 1.7 + y * 3.1 + v) + Math.sin(x * 0.6 - y * 1.3)) * 0.06;
+  PF.ellipse(p, 22, 10, 21, 9, ['#2a2024', '#30252a'], { rim: false, dither: 0, flat: 0,
+    clip: (x, y) => Math.hypot((x - 22) / 21, (y - 10) / 9) < 0.9 + n(x, y) });
+  if (v) PF.ellipse(p, 21, 10, 8, 3.6, R.lava, { rim: false, flat: 0.55, clip: (x, y) => Math.hypot((x - 21) / 8, (y - 10) / 3.6) < 0.85 + n(y, x) * 2 });
+  const veins = [[6, 9, 14, 11], [14, 11, 19, 8], [25, 12, 33, 10], [33, 10, 38, 12], [18, 4, 24, 6], [10, 14, 16, 15]];
+  for (const [x0, y0, x1, y1] of veins) PF.line(p, x0, y0, x1, y1, R.lava[1]);
+  for (const [x, y] of [[14, 11], [33, 10], [21, 5], [12, 14]]) PF.px(p, x, y, R.lava[3]);
+  return p;
+}
+
+// ---------- Хрустальные копи (mines) ----------
+const CRYST = ['#2a1650', '#5a34a8', '#9a72e8', '#d4c0ff', '#ffffff'];
+const CAVE = ['#14121c', '#24212f', '#363244', '#4c475e', '#6a6480'];
+// a few violet crystals growing out of a point, pointing up and outwards
+function crystalTuft(p, x, y, size, n = 3, seed = 0) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5 + Math.sin(seed + i * 2.3) * 0.12, L = size * (i === (n >> 1) ? 1 : 0.62 + 0.1 * (i % 2)), w = Math.max(1.6, size * 0.24);
+    const ux = Math.cos(a), uy = Math.sin(a), nx = -uy * w, ny = ux * w, sh = L * 0.62;
+    PF.poly(p, [[x - nx, y - ny], [x + ux * sh - nx, y + uy * sh - ny], [x + ux * L, y + uy * L], [x + ux * sh + nx, y + uy * sh + ny], [x + nx, y + ny]], CRYST.slice(0, 4), { sideShade: -1, bias: 0.25 });
+    PF.line(p, Math.round(x + ux * L * 0.15 - nx * 0.4), Math.round(y + uy * L * 0.15 - ny * 0.4), Math.round(x + ux * sh - nx * 0.4), Math.round(y + uy * sh - ny * 0.4), CRYST[3]);   // the lit face
+    PF.px(p, Math.round(x + ux * (L - 1)), Math.round(y + uy * (L - 1)), CRYST[4]);   // a glint at the tip
+  }
+}
+// Осколыш: a little stone crawler with violet crystals growing out of its back; it scuttles on six thin legs
+function mkShardling(f) {
+  const p = PF.create(18, 14);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 0.5 : 0;
+  for (const [x, s2] of [[5, 1], [8.5, -1], [12, 1]]) PF.line(p, x, 10 + b, x - 1.5 + s2 * sw, 13, CAVE[1]);   // far legs
+  PF.ellipse(p, 9, 9.6 + b, 6.2, 3.2, CAVE, { bias: 0.3 });
+  crystalTuft(p, 8.4, 8.4 + b, 7.5, 3, f * 0.3);
+  PF.ellipse(p, 14.2, 9.8 + b, 2.4, 2, CAVE, { bias: 0.35 });   // the head
+  PF.px(p, 15.4, 9.4 + b, CRYST[3]); PF.px(p, 14.2, 9.2 + b, CRYST[2]);   // eyes catch the crystal light
+  for (const [x, s2] of [[6, -1], [9.5, 1], [13, -1]]) PF.line(p, x, 11.5 + b, x + 1.5 + s2 * sw, 13.5, CAVE[3]);   // near legs
+  return PF.outline(p, { color: '#08060c' });
+}
+// Жильный многоног: a chain of dark teal plates with cyan veins glowing in the seams and a crystal spine on each; seen from
+// the side, the head (mandibles forward, feelers swept up) leads to the right, the parts carry two pairs of thin legs each
+const VEIN = ['#0a1214', '#14262a', '#20403e', '#326056', '#4c8676'], VGLOW = ['#1f8a96', '#56d8e2', '#c6faff'];
+function crawlerLegs(p, xs, y, f, far) {
+  const sw = [1, 0.3, -1, -0.3][f];
+  xs.forEach((x, i) => { const k = (i % 2 ? sw : -sw) * 1.1; PF.line(p, x, y, x - 0.8 + k, y + 3, far ? VEIN[1] : VEIN[3]); });
+}
+function mkCrawlerSeg(f) {
+  const p = PF.create(14, 12), b = f % 2 ? 0.4 : 0;
+  crawlerLegs(p, [4.5, 9.5], 8.4 + b, f, true);
+  PF.ellipse(p, 7, 6.6 + b, 5.4, 3.4, VEIN, { bias: 0.35 });   // the plate
+  PF.line(p, 7, 4 + b, 7, 9 + b, VEIN[2]);   // a ridge across it
+  PF.line(p, 2.6, 8.6 + b, 11.4, 8.6 + b, VEIN[1]);   // its lower rim
+  PF.line(p, 11.2, 5 + b, 11.8, 8 + b, VGLOW[0]); PF.px(p, 11.4, 6 + b, VGLOW[1]);   // the glowing seam to the part ahead
+  PF.poly(p, [[5, 4.4 + b], [6, 0.8 + b], [7, 4.2 + b]], CRYST.slice(1, 4), { sideShade: -1 }); PF.px(p, 6, 1.6 + b, CRYST[4]);   // a crystal spine
+  crawlerLegs(p, [5.5, 10.5], 9 + b, (f + 2) % 4, false);
+  return PF.outline(p, { color: '#05090a' });
+}
+function mkCrawler(f) {
+  const p = PF.create(17, 13), b = f % 2 ? 0.4 : 0, m = [0, 0.6, 1, 0.6][f];
+  crawlerLegs(p, [4.5, 9], 9.4 + b, f, true);
+  PF.line(p, 12.4, 6 + b, 14, 2.4 + b, VEIN[3]); PF.line(p, 14, 2.4 + b, 16, 1.4 + b, VEIN[4]);   // a feeler swept forward
+  PF.ellipse(p, 7, 7.6 + b, 5.8, 3.8, VEIN, { bias: 0.35 });   // the head plate, broader than the parts
+  PF.line(p, 2.4, 9.8 + b, 11, 9.8 + b, VEIN[1]);
+  PF.ellipse(p, 12, 8.2 + b, 2.8, 2.6, VEIN, { bias: 0.4 });   // the snout
+  PF.px(p, 12.4, 7.2 + b, VGLOW[2]); PF.px(p, 13.4, 7.6 + b, VGLOW[1]);   // eyes glow like the veins
+  PF.line(p, 14, 9.6 + b, 16, 9.2 + b - m, '#d8eee6'); PF.line(p, 14, 10.6 + b, 16, 11.2 + b + m * 0.6, '#a8c8bc');   // pale mandibles open and close
+  PF.poly(p, [[4.6, 4.8 + b], [5.8, 0.8 + b], [7, 4.6 + b]], CRYST.slice(1, 4), { sideShade: -1 }); PF.px(p, 5.8, 1.6 + b, CRYST[4]);
+  crawlerLegs(p, [6, 10.5], 10 + b, (f + 2) % 4, false);
+  return PF.outline(p, { color: '#05090a' });
+}
+// Мёртвый рудокоп: a skeleton miner in a dented helmet with its lamp still lit, a torn leather apron, a pick over his shoulder
+function mkMiner(f) {
+  const p = PF.create(22, 29);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? -1 : 0;
+  for (const [hx, s2, tone] of [[8.4, -1, R.bone.slice(0, 4)], [11, 1, R.bone]]) {   // legs
+    const kx = hx + s2 * sw * 0.5, fx = hx + s2 * sw;
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 27.3, 1.7, 1, R.leather);   // old boots
+  }
+  // ribs under a torn leather apron
+  PF.box(p, 7, 10.5 + b, 6.5, 9, R.bone.slice(0, 4), { r: 1.5 });
+  for (const y of [12, 14, 16]) PF.line(p, 7.6, y + b, 12.8, y + b, R.bone[1]);
+  PF.poly(p, [[7.2, 13.5 + b], [13.6, 13.5 + b], [14, 21 + b], [12.4, 19.6 + b], [10.6, 21.4 + b], [8.6, 19.8 + b], [6.8, 21 + b]], R.leather, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.2, 13.5 + b, 13.6, 13.5 + b, R.leather[3]);
+  // the near arm carrying the pick, its head forward and down
+  const pk = -sw * 0.3;
+  PF.line(p, 13 + pk, 19.5 + b, 18 + pk, 9 + b, R.wood[2]); PF.line(p, 13.8 + pk, 19.8 + b, 18.8 + pk, 9.4 + b, R.wood[1]);
+  PF.poly(p, [[14.4 + pk, 8.4 + b], [18.4 + pk, 7.4 + b], [21.4 + pk, 11.6 + b], [18.6 + pk, 9.2 + b]], R.steel.slice(0, 4), { bias: 0.4 });
+  PF.capsule(p, 12.5, 11.5 + b, 15.2 + pk, 15.4 + b, 0.8, 0.7, R.bone);
+  PF.ellipse(p, 15.6 + pk, 15.6 + b, 1.2, 1.1, R.bone);
+  // the skull under the helmet, a lamp on its brim still burning
+  PF.ellipse(p, 10.8, 7.2 + b, 3.4, 3.2, R.bone.slice(0, 4));
+  PF.box(p, 9.6, 9 + b, 4.4, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.px(p, 11.2, 6.8 + b, R.void[0]); PF.px(p, 13.2, 6.8 + b, R.void[0]); PF.px(p, 13.2, 6.8 + b, CRYST[2]);
+  const HELM = ['#2a2416', '#4e4226', '#7a6838', '#a8904e', '#d0b46a'];
+  PF.ellipse(p, 10.4, 5 + b, 4.4, 3.6, HELM, { bias: 0.4, clip: (x, y) => y < 5.6 + b });
+  PF.line(p, 5.4, 5.4 + b, 15.8, 5.4 + b, HELM[1]); PF.line(p, 6, 4.4 + b, 9, 2.4 + b, HELM[4]);
+  PF.box(p, 13.6, 2.6 + b, 2.6, 2.6, HELM.slice(0, 3), { r: 0.6 });   // the lamp on the brim, still lit
+  PF.px(p, 15.6, 3.6 + b, '#fff3b8'); PF.px(p, 16.4, 3.6 + b, '#ffd27a'); PF.px(p, 15.6, 2.8 + b, '#ffd27a');
+  return PF.outline(p);
+}
+// Кварцевый звонарь: a stooped cave dweller in a hooded rag robe, quartz grown through the hump on his back, pale eyes
+// in the hood; in his near hand a tuning fork of violet quartz on a stone haft, taller than he is. Frames 0-3 shuffle
+// along, the fork upright; `tell` (ringerTell) has it raised over his head in both hands, its prongs ringing white
+function mkRinger(f, tell) {
+  const p = PF.create(22, 32);
+  const ROBE = ['#241a16', '#43302a', '#674a38', '#8c6a4c', '#b08c62'], SK = ['#1e2230', '#3a4258', '#5c6882', '#8a98b4'];
+  const ph = f / 4 * Math.PI * 2, sw = tell ? 0 : Math.sin(ph) * 1.3, b = tell ? 0 : (f % 2 ? 1 : 0);
+  const fork = (cx, top, h, hot) => {   // two quartz prongs joined at a base, on a stone haft below
+    PF.box(p, cx - 2.6, top, 1.8, h, CRYST.slice(hot ? 1 : 0, hot ? 5 : 4), { r: 0.6 });
+    PF.box(p, cx + 0.8, top, 1.8, h, CRYST.slice(hot ? 1 : 0, hot ? 5 : 4), { r: 0.6 });
+    PF.box(p, cx - 2.6, top + h - 1.4, 5.2, 2, CRYST.slice(0, 4), { r: 0.8 });
+    PF.px(p, cx - 2, top, hot ? '#ffffff' : CRYST[3]); PF.px(p, cx + 1.4, top, hot ? '#ffffff' : CRYST[3]);
+  };
+  // the back arm
+  if (tell) PF.capsule(p, 9.5, 15, 11, 8.5, 1.1, 1, SK.slice(0, 3));
+  else PF.capsule(p, 9, 16 + b, 8 - sw * 0.4, 22 + b, 1.1, 1, SK.slice(0, 3));
+  // bare grey feet under the hem
+  PF.ellipse(p, 9.5 + sw, 30.4, 2, 1, SK.slice(0, 3)); PF.ellipse(p, 13.5 - sw, 30.4, 2.2, 1, SK);
+  // the robe: hunched, hooded, its hem in rags
+  PF.poly(p, [[7, 14 + b], [13.5, 12.5 + b], [16, 20 + b], [16.5, 28.5], [15, 30], [13.5, 28.6], [12, 30.2], [10.5, 28.6], [9, 30], [7.4, 28.4], [6, 20 + b]], ROBE.slice(0, 4), { vShade: 0.6 });
+  PF.line(p, 8, 21 + b, 15, 21 + b, ROBE[0]);   // a rope belt
+  crystalTuft(p, 8.6, 15 + b, 5.5, 3, f * 0.4);   // quartz grown through the hump
+  // the hood thrust forward, a grey face deep in it, two pale eyes
+  PF.ellipse(p, 13.4, 12.6 + b, 4.4, 4, ROBE, { bias: 0.45 });
+  PF.ellipse(p, 15.6, 13.8 + b, 2.3, 2.3, ['#0c080c', '#160f14', '#21181c'], { rim: false });   // the dark of the hood
+  PF.px(p, 16.6, 13.4 + b, '#d8fcff'); PF.px(p, 15.2, 13.4 + b, '#56d8e2');   // two pale eyes
+  PF.px(p, 16, 15.2 + b, SK[2]); PF.px(p, 17, 15.4 + b, SK[1]);   // a grey chin
+  if (tell) {   // raised overhead in both hands, ringing
+    PF.line(p, 11.6, 9, 11.6, 3.5, R.stone[3]); PF.line(p, 12.4, 9, 12.4, 3.5, R.stone[1]);
+    fork(12, 0, 4.5, true);
+    PF.capsule(p, 12.6, 16.5, 12.4, 8.8, 1.2, 1, SK);
+    PF.ellipse(p, 12, 8.4, 1.4, 1.1, SK);
+  } else {   // held upright in his near hand, swinging a little as he shuffles
+    const k = -sw * 0.35;
+    PF.line(p, 17.6 + k, 26 + b, 18.2 + k, 10 + b, R.stone[3]); PF.line(p, 18.4 + k, 26 + b, 19 + k, 10 + b, R.stone[1]);
+    fork(18.6 + k, 2 + b, 9, false);
+    PF.capsule(p, 15, 17 + b, 17.6 + k, 19.5 + b, 1.2, 1, SK);
+    PF.ellipse(p, 18.2 + k, 19.6 + b, 1.3, 1.1, SK);
+  }
+  return PF.outline(p, { color: '#07060c' });
+}
+// Ветродуй: a squat pot-bellied spirit of packed red clay in the rags of a faded sash, amber slit eyes, round cheeks. Walking it
+// waddles on stubby legs; `tell` braces its feet, arms flung back, cheeks blown up huge and lips pursed; `blow` empties them
+// through a round mouth, sand pouring out of it
+const BLOWER_SAND = ['#2a140c', '#542816', '#84402a', '#b0623e', '#dc9468'];   // red desert clay, darker than the dunes it walks
+function mkBlower(f, pose) {
+  const p = PF.create(24, 25), S = BLOWER_SAND, SASH = ['#14303a', '#1e5a66', '#2f8c92', '#5ac4bc'];
+  const tell = pose === 'tell', blow = pose === 'blow', walk = !pose;
+  const ph = f / 4 * Math.PI * 2, sw = walk ? Math.sin(ph) * 1.4 : 0, b = walk ? (f % 2 ? 1 : 0) : 0;
+  const puff = tell ? 1.5 : blow ? 0.35 : 0;
+  // stubby legs, braced wide when it blows
+  const lx = tell || blow ? 6.5 : 8.5 + sw, rx = tell || blow ? 15 : 13.5 - sw;
+  PF.ellipse(p, lx, 22.6, 2.4, 1.7, S.slice(0, 3)); PF.ellipse(p, rx, 22.6, 2.5, 1.7, S.slice(0, 4));
+  // the back arm
+  if (walk) PF.capsule(p, 6, 14 + b, 4.5 - sw * 0.5, 18 + b, 1.3, 1.1, S.slice(0, 3));
+  else PF.capsule(p, 6, 13, 2.6, 15.5, 1.3, 1.1, S.slice(0, 3));
+  // the pot belly, a little rounder when filled with air; cracks in the packed sand
+  PF.ellipse(p, 11, 15.8 + b, 7 + puff * 0.6, 6.2 + puff * 0.4, S.slice(0, 4), { bias: 0.55 });
+  PF.line(p, 8, 18 + b, 9.5, 19.5 + b, S[0]); PF.px(p, 13, 17.5 + b, S[1]); PF.px(p, 12, 20.4 + b, S[1]);
+  // a faded sash, its ends fluttering behind
+  PF.poly(p, [[4.4, 13.4 + b], [17.8, 12.6 + b], [17.9, 14.8 + b], [4.3, 15.8 + b]], SASH, { vShade: 0.5 });
+  PF.poly(p, [[5, 14.4 + b], [1.6 - sw * 0.4, 17.6 + b], [3.2, 18.4 + b], [6, 15.6 + b]], SASH.slice(0, 3));
+  // the head, sunk into the shoulders, and a swirl of sand streaming off its crown
+  PF.ellipse(p, 11.4, 7.4 + b, 5.4, 4.9, S.slice(0, 5), { bias: 0.5 });
+  for (const [x, y, c] of [[7, 3.2, 3], [5.6, 3.6, 2], [4.6, 4.6, 2], [4.4, 5.8, 1], [5.6, 2.4, 3], [4, 2.8, 2], [2.8, 3.6, 1]]) PF.px(p, x - (f % 2) * 0.6, y + b, S[c]);
+  // a dark brow over sunken eyes
+  PF.line(p, 11.6, 5 + b, 16.6, 5.2 + b, S[1]);
+  if (tell || blow) { PF.line(p, 12.2, 6.4, 13.6, 6.8, '#1e1206'); PF.line(p, 14.8, 6.8, 16.2, 6.4, '#1e1206'); }   // squeezed shut
+  else {
+    PF.px(p, 12.4, 6.4 + b, '#1e1206'); PF.px(p, 13.4, 6.4 + b, '#ffcf4a'); PF.px(p, 15.2, 6.4 + b, '#1e1206'); PF.px(p, 16.2, 6.4 + b, '#ffcf4a');
+  }
+  // the cheeks: round, and blown up huge before it blows
+  const cr = 1.6 + puff * 1.7;
+  if (tell) PF.ellipse(p, 9, 9.6, cr * 0.75, cr * 0.75, S.slice(1, 5), { bias: 0.3 });
+  PF.ellipse(p, 15 + puff * 0.9, 9.4 + b, cr, cr * 0.9, S.slice(1, 5), { bias: 0.3 });
+  PF.px(p, 14.4 + puff * 0.4, 8.6 + b - puff, S[4]);
+  if (tell) { PF.px(p, 15.6, 8, S[4]); PF.line(p, 14, 12.6, 17.4, 12.4, S[0]); }   // stretched tight, a shadow under it
+  // the mouth: a little slit, pursed lips, or a round hole pouring sand
+  if (walk) PF.line(p, 15.6, 11 + b, 17, 10.6 + b, S[0]);
+  else if (tell) { PF.ellipse(p, 18.6, 9.8, 1.1, 1, ['#5a2a1a', '#8a4a30'], { rim: false }); PF.px(p, 18.8, 9.8, '#1e1206'); }
+  else {
+    PF.ellipse(p, 17.4, 10, 1.9, 1.9, S.slice(0, 3), { rim: false }); PF.ellipse(p, 17.7, 10, 1.1, 1.2, ['#120a04', '#1e1206'], { rim: false });
+    for (const [x, y, c] of [[20, 9.6, 3], [21.2, 10.4, 4], [22.4, 9.4, 3], [23.2, 10.8, 2], [21, 8.8, 2]]) PF.px(p, x, y, S[c]);   // sand pouring out
+  }
+  // the near arm: swinging as it waddles, flung back when it blows
+  if (walk) PF.capsule(p, 15, 14.4 + b, 17 + sw * 0.5, 18 + b, 1.3, 1.1, S.slice(1, 4));
+  else PF.capsule(p, 14, 14.4, 10.5, 17.6, 1.3, 1.1, S.slice(1, 4));
+  // grains trickling off it
+  for (const [x, y] of [[5, 21], [18, 20.5], [9, 24]]) PF.px(p, x + (f % 2), y, S[2]);
+  return PF.outline(p, { color: '#140a04' });
+}
+function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
+  const p = PF.create(v ? 18 : 13, v ? 20 : 14);
+  const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
+  PF.ellipse(p, cx, cy, v ? 7.5 : 5.2, v ? 2.6 : 2, CAVE.slice(0, 4), { bias: 0.35 });
+  crystalTuft(p, cx - (v ? 3 : 2), cy - 0.5, v ? 8 : 5, 2, 1.7);
+  crystalTuft(p, cx + (v ? 1 : 0.5), cy, v ? 14 : 9, 3, 0.4);
+  if (v) crystalTuft(p, cx + 5, cy - 0.5, 6, 2, 2.9);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkRails(v) {   // a length of the old mine track: two rails on wooden sleepers; one piece is buckled with a sleeper gone
+  const p = PF.create(34, 10);
+  for (let x = 2, i = 0; x < 32; x += 6, i++) {
+    if (v && i === 3) continue;
+    PF.box(p, x, 1, 3, 8, R.wood.slice(0, 4), { r: 0.5, flat: 0.5 });
+  }
+  for (const y of [2.5, 6.5]) {
+    const bend = (x) => v && y > 5 ? Math.max(0, 1.6 - Math.abs(x - 21) * 0.35) : 0;
+    for (let x = 0; x < 34; x++) { PF.px(p, x, Math.round(y - bend(x)), R.steel[2]); PF.px(p, x, Math.round(y + 1 - bend(x)), R.steel[1]); }
+  }
+  PF.px(p, 8, 2, R.steel[3]); PF.px(p, 20, 6, R.steel[3]);
+  return p;
+}
+function mkCart() {   // an abandoned ore cart, half full of rock and a few crystals
+  const p = PF.create(22, 17);
+  PF.ellipse(p, 6, 14.5, 2.4, 2.4, R.steel.slice(0, 3)); PF.ellipse(p, 16, 14.5, 2.4, 2.4, R.steel.slice(0, 3));
+  PF.poly(p, [[1.5, 5], [20.5, 5], [18.5, 13], [3.5, 13]], RUST, { vShade: 0.6, bias: 0.4 });
+  PF.line(p, 1.5, 5, 20.5, 5, RUST[4]); PF.line(p, 3, 9, 19, 9, RUST[1]);
+  for (const [x, y] of [[4, 4], [8, 3], [12, 3.5], [16, 4]]) PF.ellipse(p, x, y, 2.4, 1.6, CAVE.slice(1), { bias: 0.4 });
+  crystalTuft(p, 11, 4, 4.5, 2, 0.8);
+  PF.px(p, 6, 3, R.gold[3]);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkBeam() {   // a timber frame shoring up the gallery: two posts and a lintel
+  const p = PF.create(20, 25);
+  PF.box(p, 2, 3, 3.5, 21, R.wood.slice(0, 4), { r: 0.6 });
+  PF.box(p, 14.5, 3, 3.5, 21, R.wood.slice(0, 4), { r: 0.6 });
+  PF.box(p, 0.5, 1, 19, 3.6, R.wood, { r: 0.6 });
+  PF.line(p, 5.5, 4.5, 8.5, 7.5, R.wood[1]); PF.line(p, 14.5, 4.5, 11.5, 7.5, R.wood[1]);   // the braces
+  PF.px(p, 3, 2, R.steel[3]); PF.px(p, 16, 2, R.steel[3]);
+  return PF.outline(p, { color: '#120a06' });
+}
+function mkOreRock(v) {   // a rock seamed with gold or copper ore
+  const p = PF.create(16, 11);
+  PF.ellipse(p, 8, 6.5, 7, 4.2, CAVE.slice(1), { bias: 0.35 });
+  if (v) PF.ellipse(p, 12.5, 8, 3, 2.2, CAVE.slice(1), { bias: 0.35 });
+  const vein = v ? R.rust.slice(2) : R.gold.slice(1);
+  for (const [x0, y0, x1, y1] of [[4, 5, 7, 7], [7, 7, 10, 5], [9, 8, 12, 7]]) PF.line(p, x0, y0, x1, y1, vein[0]);
+  for (const [x, y] of [[5, 5], [10, 5], [11, 7]]) PF.px(p, x, y, vein[vein.length - 1]);
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkPick() {   // a pick left driven into the rock
+  const p = PF.create(13, 15);
+  PF.ellipse(p, 6, 12.5, 5, 2, CAVE.slice(1, 4), { bias: 0.4 });
+  PF.line(p, 4, 12, 9, 2, R.wood[2]); PF.line(p, 4.8, 12, 9.8, 2.4, R.wood[1]);
+  PF.poly(p, [[5, 3.5], [9.4, 1.4], [12.5, 4], [9.6, 2.8]], R.steel.slice(0, 4), { bias: 0.4 });
+  return PF.outline(p, { color: '#08060c' });
+}
+// the floor of the mines: dark rock with crystal shards poking through (ground patch); it glows at night
+// Рудоед: a squat stone glutton with a sac of clouded crystal on its back, glowing with the gems it swallowed. It grows
+// with its meal: `k` scales the whole body, `n` gems show through the sac.
+const SAC = ['#160f30', '#261c52', '#3c2f78', '#6a5aae', '#a898e4'];
+function mkGemeater(f, k, n) {
+  const W = Math.round(20 * k), H = Math.round(16 * k), p = PF.create(W, H);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.1 * k, b = f % 2 ? 0.5 : 0, cx = W * 0.44, base = H - 1.6;
+  for (const [x, s2] of [[0.26, 1], [0.6, -1]]) PF.capsule(p, W * x, base - 2.6 * k + b, W * x - 0.8 + s2 * sw, base, 0.9 * k, 0.8 * k, CAVE.slice(0, 3));   // far legs
+  PF.ellipse(p, cx, base - 3.4 * k + b, 7.8 * k, 4 * k, CAVE.slice(1), { bias: 0.3 });   // a rocky lump of a body
+  const sx = cx - 0.8 * k, sy = base - 7.6 * k + b, rx = 5.8 * k, ry = 4.7 * k;
+  PF.ellipse(p, sx, sy, rx, ry, SAC, { bias: 0.02, contrast: 0.6 });   // the sac, dark glass so the gems glow through it
+  const GEM = [['#2a6fd0', '#93d2ff', '#eaf6ff'], ['#2e9a3a', '#8af06c', '#e8ffd8'], ['#b0302a', '#ff6e5e', '#ffd8d0']];
+  for (let i = 0; i < n; i++) {   // the swallowed gems, packed in from the bottom of the sac
+    const a = i * 2.39996 + 0.6, d = Math.sqrt((i + 0.5) / Math.max(n, 6)) * 0.72;
+    const gx = Math.round(sx + Math.cos(a) * rx * d), gy = Math.round(sy + 0.6 * k + Math.abs(Math.sin(a)) * ry * d * 0.8 - (i % 2) * ry * 0.25), c = GEM[i % 5 === 4 ? 2 : i % 3 === 2 ? 1 : 0];
+    PF.px(p, gx, gy - 1, c[1]); PF.px(p, gx - 1, gy, c[0]); PF.px(p, gx + 1, gy, c[1]); PF.px(p, gx, gy + 1, c[0]); PF.px(p, gx, gy, c[2]);
+  }
+  PF.line(p, Math.round(sx - rx * 0.55), Math.round(sy - ry * 0.35), Math.round(sx - rx * 0.15), Math.round(sy - ry * 0.75), SAC[4]);   // the glassy shine
+  PF.px(p, Math.round(sx - rx * 0.6), Math.round(sy - ry * 0.1), '#ffffff');
+  const hx = cx + 6.4 * k, hy = base - 3.4 * k + b;
+  PF.ellipse(p, hx, hy, 3.6 * k, 3 * k, CAVE.slice(1), { bias: 0.35 });   // the head, all jaw
+  PF.line(p, Math.round(hx - 0.4 * k), Math.round(hy + 0.9 * k), Math.round(hx + 3 * k), Math.round(hy + 0.6 * k), '#0c0912');   // the mouth
+  PF.px(p, Math.round(hx + 0.6 * k), Math.round(hy + 0.4 * k), R.bone[3]); PF.px(p, Math.round(hx + 1.8 * k), Math.round(hy + 0.4 * k), R.bone[3]);   // teeth
+  PF.px(p, Math.round(hx + 1.2 * k), Math.round(hy - 1 * k), '#ffd27a');   // a greedy little eye
+  for (const [x, s2] of [[0.36, -1], [0.7, 1]]) PF.capsule(p, W * x, base - 2 * k + b, W * x + 0.8 + s2 * sw, base + 0.4, 1 * k, 0.9 * k, CAVE.slice(1, 4));   // near legs
+  return PF.outline(p, { color: '#08060c' });
+}
+// Обвал: the heap a cave-in leaves behind: broken rock piled high, a snapped prop across it and crystals shaken out of
+// the roof. Its foot is an oval 52 px across centred 30 px down (the heap's footprint in the world, see CONFIG.cavein).
+// (Not `mkRubble`: that is the ruins' scatter of stones, and a second function of the same name replaced it.)
+function mkCaveHeap(v) {
+  const p = PF.create(58, 46), X = x => v ? 58 - x : x;
+  const rock = (x, y, rx, ry, seam) => {
+    PF.ellipse(p, X(x), y, rx, ry, CAVE.slice(1), { bias: 0.35 });
+    PF.line(p, X(x - rx * 0.4), y - ry * 0.1, X(x + rx * 0.1), y + ry * 0.35, CAVE[0]);   // a crack across the face
+    if (seam) { PF.line(p, X(x - rx * 0.3), y + ry * 0.1, X(x + rx * 0.4), y - ry * 0.2, R.gold[2]); PF.px(p, X(x + rx * 0.4), y - ry * 0.2, R.gold[4]); }
+  };
+  rock(17, 22, 9, 7); rock(31, 17, 11, 9, true); rock(44, 22, 9, 7);   // the back of the heap, piled highest
+  rock(11, 30, 8, 6); rock(25, 28, 10, 7); rock(40, 29, 9, 6, true); rock(51, 32, 6, 4);
+  PF.capsule(p, X(7), 24, X(29), 14, 1.7, 1.5, R.wood.slice(1));   // the snapped prop, its broken end splintered
+  for (const [x, y] of [[29, 12], [31, 13], [30, 15]]) PF.px(p, X(x), y, R.wood[3]);
+  crystalTuft(p, X(37), 15, 12, 3, v * 3 + 1);   // crystals shaken out of the roof
+  crystalTuft(p, X(47), 27, 8, 2, v * 2 + 4);
+  rock(9, 36, 5, 3.5); rock(20, 36, 7, 5); rock(33, 36, 8, 5); rock(46, 37, 6, 4);   // the front, small stuff that rolled down
+  crystalTuft(p, X(16), 33, 6, 2, v + 2);
+  for (const [x, y] of [[4, 39], [14, 41], [26, 42], [38, 42], [52, 40], [56, 37]]) { PF.px(p, X(x), y, CAVE[3]); PF.px(p, X(x + 1), y, CAVE[2]); }
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkCrystalBed(v) {
+  const p = PF.create(44, 22);
+  const n = (x, y) => (Math.sin(x * 1.3 + y * 2.7 + v) + Math.sin(x * 0.5 - y * 1.1)) * 0.06;
+  PF.ellipse(p, 22, 13, 20, 8, ['#1e1b28', '#232030'], { rim: false, dither: 0, flat: 0, clip: (x, y) => Math.hypot((x - 22) / 20, (y - 13) / 8) < 0.9 + n(x, y) });
+  const tufts = v ? [[12, 15, 7], [22, 13, 10], [32, 16, 6], [17, 19, 5]] : [[15, 14, 6], [27, 15, 8], [21, 19, 5]];
+  for (const [x, y, sz] of tufts) crystalTuft(p, x, y, sz, sz > 4 ? 3 : 2, x * 0.3);
+  return p;
+}
+
+// ---------- Поющие пески (dunes) ----------
+const DUNE = ['#4a3018', '#7a5430', '#a87e48', '#d0a868', '#f0d49a'];
+const GRIT = ['#22140a', '#462c16', '#70502a', '#9c7442', '#e8cc90'];
+const SCORP = ['#140806', '#30140c', '#562818', '#844226', '#b46438'];
+const VENOM = ['#3e5a08', '#7aae18', '#c0f040', '#f0ffb8'];
+const TERRA = ['#2e140c', '#5a2a16', '#8c4626', '#b86a3c', '#de9a64'];
+const BRASS = ['#3a2408', '#6e4a14', '#a87a24', '#d8ac44', '#fbe08a'];
+const TURQ = ['#0a3438', '#16706c', '#34b4a0', '#94ecd4', '#ffffff'];
+// Пыльник: a little whirl of grit spinning on its tip, a dark hollow in the top of the funnel and two ember eyes in it
+function mkSandling(f) {
+  const p = PF.create(17, 20);
+  const ph = f / 4 * Math.PI * 2;
+  for (let i = 5; i >= 0; i--) {   // the funnel, from the tip up: each ring swings a little off the one below
+    const y = 5 + i * 2.3, rx = Math.max(1.3, 7 - i * 1.08), sway = Math.sin(ph + i * 0.9) * (0.3 + i * 0.22);
+    PF.ellipse(p, 8.5 + sway, y, rx, i ? 1.9 : 2.6, GRIT, { bias: 0.3 });
+  }
+  PF.ellipse(p, 8.5, 4.6, 4.6, 1.5, ['#1a0e06', '#2c1a0c'], { rim: false, flat: 1 });   // the hollow eye of the whirl
+  for (let i = 1; i < 6; i++) {   // streaks of pale grit wound round it, turning with the frames
+    const a = ph * 1.5 + i * 2.1, y = 5 + i * 2.3, rx = Math.max(1.2, 6.6 - i * 1.05) * 0.85, sway = Math.sin(ph + i * 0.9) * (0.3 + i * 0.22);
+    if (Math.sin(a) < 0) continue;
+    const x = 8.5 + sway + Math.cos(a) * rx, d = Math.cos(a) > 0 ? -1 : 1;
+    PF.px(p, x, y + 0.7, GRIT[4]); PF.px(p, x + d, y + 0.7, GRIT[4]); PF.px(p, x + 2 * d, y + 0.7, GRIT[3]);
+  }
+  for (const x of [6.5, 10.5]) { PF.px(p, x, 4.6, '#ffb43a'); PF.px(p, x, 3.6, '#ffe38a'); }
+  PF.outline(p, { color: '#1c0e06' });
+  for (const [x, y] of [[2, 17], [14, 18], [4, 19], [13, 15]]) if ((x + f) % 3) PF.px(p, x + (f % 2), y, GRIT[3]);   // grains flung off the tip
+  return p;
+}
+// Барханный скорпион: a dark rust-brown scorpion, claws forward, the tail curled over its back with a venom-green sting;
+// `up` rears the tail high and the sting glows (the windup of its strike)
+function mkScorpion(f, up = 0) {
+  const p = PF.create(30, up ? 24 : 19), oy = up ? 5 : 0;
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2;
+  for (let i = 0; i < 4; i++) {   // far legs
+    const x = 9 + i * 3, k = (i % 2 ? 1 : -1) * sw;
+    PF.line(p, x, 12 + oy, x - 1.5 + k, 17 + oy, SCORP[1]);
+  }
+  // the tail: a chain of segments up and over the back, ending in the sting
+  const tail = up ? [[8, 16], [6, 12.5], [6, 8.5], [8, 5], [11.5, 2.8], [15.5, 2.4], [19, 4]] : [[8, 11.5], [5.5, 9.5], [4.8, 6.6], [6.2, 4], [9.2, 3.2], [12, 4.4]];
+  tail.forEach(([x, y], i) => { if (i) PF.ellipse(p, x, y, 2.1 - i * 0.14, 1.9 - i * 0.12, SCORP, { bias: 0.35 }); });
+  const [tx, sy] = tail[tail.length - 1];
+  if (up) PF.poly(p, [[tx - 1, sy - 0.6], [tx + 2.6, sy + 1.2], [tx + 1.4, sy + 4.4], [tx - 0.6, sy + 1.6]], VENOM, { flat: 0.4 });   // the sting, swung forward and down
+  else PF.poly(p, [[tx + 0.5, sy - 1.3], [tx + 3.4, sy + 0.6], [tx + 0.8, sy + 1.4]], VENOM.slice(0, 3), { flat: 0.5 });
+  // body: a flat plated oval with three back ridges, the head end towards +x
+  PF.ellipse(p, 14, 12 + oy, 7.6, 3.6, SCORP, { bias: 0.25 });
+  for (const x of [11, 14, 17]) PF.line(p, x, 9.2 + oy, x - 0.6, 14.4 + oy, SCORP[1]);
+  PF.ellipse(p, 21.5, 12.2 + oy, 3.2, 2.6, SCORP, { bias: 0.25 });
+  PF.px(p, 22.4, 11 + oy, '#ff5a2e'); PF.px(p, 23.4, 11.2 + oy, '#ffa040');   // small red eyes
+  // the claws: an arm forward each side, the pincers opening and closing with the walk
+  const op = f % 2 ? 1 : 0;
+  for (const [ay, tone] of [[10.5, SCORP.slice(0, 4)], [14, SCORP]]) {
+    PF.capsule(p, 22, ay + oy, 25.5, ay + (ay < 12 ? -1.5 : 1.2) + oy, 1, 0.9, tone);
+    const cx = 27, cy = ay + (ay < 12 ? -1.6 : 1.4) + oy;
+    PF.ellipse(p, cx, cy, 2, 1.5, tone, { bias: 0.3 });
+    PF.line(p, cx + 1.4, cy - 0.6 - op * 0.6, cx + 2.6, cy - 1.2 - op, tone[2]); PF.line(p, cx + 1.4, cy + 0.6 + op * 0.6, cx + 2.6, cy + 1 + op, tone[2]);
+  }
+  for (let i = 0; i < 4; i++) {   // near legs
+    const x = 10 + i * 3, k = (i % 2 ? -1 : 1) * sw;
+    PF.line(p, x, 14 + oy, x + 1.2 + k, 18 + oy, SCORP[2]); PF.px(p, Math.round(x + 1.2 + k), Math.round(18 + oy), SCORP[0]);
+  }
+  PF.line(p, 9, 10 + oy, 19, 10 + oy, SCORP[4]);   // the sun on its back plates
+  PF.outline(p, { color: '#120604' });
+  if (up) { PF.px(p, Math.round(tx + 1), Math.round(sy + 1), '#ffffff'); PF.px(p, Math.round(tx + 1.4), Math.round(sy + 5) + f % 2, VENOM[3]); }   // a drop of venom glistens on the sting
+  return p;
+}
+// ripples the wind combs into the sand: a few long wavy strokes, darker in the troughs and lit on the crests
+function mkRipple(v) {
+  const p = PF.create(30, 9);
+  for (let k = 0; k < (v ? 4 : 3); k++) {
+    const y0 = 1.5 + k * 2.2, x0 = k % 2 ? 3 : 0, len = v ? 26 - k * 3 : 22 - k * 4;
+    for (let x = 0; x < len; x++) {
+      const y = y0 + Math.sin((x + k * 5) * 0.35) * 0.8;
+      PF.px(p, x0 + x, y, DUNE[1]); if (x % 3) PF.px(p, x0 + x, y - 1, DUNE[4]);
+    }
+  }
+  return p;
+}
+function mkSandRock(v) {   // a wind-worn lump of ochre stone, sand drifted up its foot
+  const p = PF.create(17, 12);
+  PF.ellipse(p, 8, 6.5, v ? 6.6 : 5.4, v ? 4.6 : 4, R.ochre, { bias: 0.3 });
+  if (v) PF.ellipse(p, 13, 8, 3, 2.4, R.ochre, { bias: 0.3 });
+  PF.line(p, 4, 5, 9, 4, R.ochre[1]); PF.line(p, 6, 7.5, 11, 7, R.ochre[1]);   // the bands the wind cut
+  PF.ellipse(p, 8, 10.4, v ? 8 : 6.6, 1.6, DUNE.slice(1, 4), { rim: false, flat: 0.6 });
+  return PF.outline(p, { color: '#2a1608' });
+}
+// the stone head of a fallen colossus, sunk to the chin in a dune: calm eyes, a cracked brow, a chipped nose
+function mkStatue(v) {
+  const p = PF.create(24, 22);
+  PF.ellipse(p, 12, 11, 8, 9, R.ochre, { bias: 0.25, clip: (x, y) => y < 18.5 });
+  PF.box(p, 4.5, 3, 15, 4.5, R.ochre.slice(0, 4), { r: 1.4 });   // a plain headband
+  PF.line(p, 5, 7.6, 19, 7.6, R.ochre[1]);
+  for (const x of [8.5, 15.5]) { PF.line(p, x - 2, 9.6, x + 1.5, 9.6, R.ochre[1]); PF.line(p, x - 1.5, 10.6, x + 1.5, 10.6, R.ochre[0]); }   // brows over half-shut eyes
+  PF.poly(p, [[11.6, 10], [13, 10], [13.8, 14.4], [11.4, 14.4]], R.ochre.slice(1, 5), { flat: 0.5 }); PF.line(p, 11.2, 14.6, 13.8, 14.6, R.ochre[0]);   // the nose, its tip chipped
+  PF.line(p, 9.6, 16.4, 15, 16.4, R.ochre[0]); PF.line(p, 10.6, 17.2, 14, 17.2, R.ochre[3]);   // closed lips
+  if (v) { PF.line(p, 14, 3, 17, 8, R.ochre[0]); PF.line(p, 17, 8, 16, 11, R.ochre[0]); }   // a long crack down the brow
+  else PF.poly(p, [[16, 3], [20, 3], [19.5, 7]], DUNE.slice(1, 4), { flat: 0.6 });   // sand heaped in a broken corner
+  PF.ellipse(p, 12, 19, 11.5, 3, DUNE.slice(1, 4), { flat: 0.5, bias: 0.4 });   // the dune it sinks into
+  return PF.outline(p, { color: '#2a1608' });
+}
+// Поющий лик: a statue head like the others in the dunes, but with a golden sign on its brow; awake, its eyes kindle and it
+// opens its mouth to sing (frames 1–2: the mouth opens and closes with the song)
+function mkFace(f) {
+  const p = PF.create(24, 22), G = ['#7a4a08', '#c88a18', '#ffd24a', '#fff2a0'];
+  PF.ellipse(p, 12, 11, 8, 9, R.ochre, { bias: 0.25, clip: (x, y) => y < 18.5 });
+  PF.box(p, 4.5, 3, 15, 4.5, R.ochre.slice(0, 4), { r: 1.4 });   // the headband
+  PF.line(p, 5, 7.6, 19, 7.6, R.ochre[1]);
+  PF.poly(p, [[12, 2.4], [14.6, 5.2], [12, 8], [9.4, 5.2]], G, { bias: 0.4 }); PF.px(p, 12, 4, G[3]); PF.px(p, 11.4, 4.8, G[3]);   // the golden sign on its brow
+  for (const x of [8.5, 15.5]) {
+    PF.line(p, x - 2, 9.6, x + 1.5, 9.6, R.ochre[1]);
+    if (f) { PF.line(p, x - 1.5, 10.6, x + 1.5, 10.6, '#2a1608'); PF.line(p, x - 1, 11.4, x + 1, 11.4, '#2a1608'); PF.px(p, x, 11, G[3]); PF.px(p, x - 0.6, 10.8, G[2]); }   // eyes open and kindled
+    else PF.line(p, x - 1.5, 10.6, x + 1.5, 10.6, R.ochre[0]);   // half-shut
+  }
+  PF.poly(p, [[11.6, 10], [13, 10], [13.8, 14.4], [11.4, 14.4]], R.ochre.slice(1, 5), { flat: 0.5 }); PF.line(p, 11.2, 14.6, 13.8, 14.6, R.ochre[0]);
+  if (!f) { PF.line(p, 9.6, 16.4, 15, 16.4, R.ochre[0]); PF.line(p, 10.6, 17.2, 14, 17.2, R.ochre[3]); }
+  PF.poly(p, [[16, 3], [20, 3], [19.5, 7]], DUNE.slice(1, 4), { flat: 0.6 });
+  PF.ellipse(p, 12, 19, 11.5, 3, DUNE.slice(1, 4), { flat: 0.5, bias: 0.4 });
+  if (f) {
+    PF.ellipse(p, 12.4, 16, f === 2 ? 2.4 : 1.8, f === 2 ? 1.8 : 1.2, ['#1a0c04', '#2a1608', '#3a2410'], { rim: false });   // the singing mouth, just over the sand
+    for (let i = 0; i < 3; i++) PF.px(p, 5 + i * 6 + f, 19.6 - (i % 2), DUNE[4]);   // sand trickling as it hums
+  }
+  return PF.outline(p, { color: '#2a1608' });
+}
+function mkPillar() {   // a broken pillar of ochre stone, its fluting worn smooth on the windward side
+  const p = PF.create(14, 26);
+  PF.box(p, 1, 21, 12, 4, R.ochre, { r: 1 });
+  PF.box(p, 2.5, 7, 9, 15, R.ochre, { r: 1 });
+  for (const x of [5, 7.5, 10]) PF.line(p, x, 8, x, 20, R.ochre[1]);
+  PF.poly(p, [[2.5, 8], [4, 2.5], [6, 5.5], [8, 1.5], [9.5, 5], [11.5, 3.5], [11.5, 8]], R.ochre);
+  PF.ellipse(p, 9.5, 23.5, 5, 2, DUNE.slice(1, 4), { flat: 0.6, rim: false });
+  return PF.outline(p, { color: '#2a1608' });
+}
+function mkHornSkull() {   // the bleached skull of a horned beast, half in the sand
+  const p = PF.create(20, 11);
+  PF.ellipse(p, 10, 6.5, 4.2, 3.4, R.bone);
+  PF.box(p, 8, 7.5, 4, 3.2, R.bone.slice(0, 4), { r: 1 });
+  PF.capsule(p, 6.6, 5, 2.4, 2.2, 1.2, 0.6, R.bone); PF.px(p, 1.6, 3, R.bone[2]);
+  PF.capsule(p, 13.4, 5, 17.6, 2.2, 1.2, 0.6, R.bone); PF.px(p, 18.4, 3, R.bone[2]);
+  PF.px(p, 8.5, 6, R.bone[0]); PF.px(p, 11.5, 6, R.bone[0]); PF.px(p, 9.5, 9.5, R.bone[1]); PF.px(p, 10.5, 9.5, R.bone[1]);
+  PF.ellipse(p, 13, 9.6, 4, 1.2, DUNE.slice(1, 4), { flat: 0.6, rim: false });
+  return PF.outline(p, { color: '#2a1608' });
+}
+function mkDryBush(v) {   // a tangle of grey-brown thorny twigs
+  const p = PF.create(17, 12);
+  const tw = ['#3a2a1c', '#6a5038', '#9a8060'];
+  const rays = v ? [[-2.4, 6], [-1.9, 7], [-1.4, 8], [-1, 6.5], [-0.6, 7.5], [-0.2, 5]] : [[-2.6, 5.5], [-2, 7], [-1.5, 6], [-1, 7.5], [-0.5, 6]];
+  for (const [a, L] of rays) {
+    const x1 = 8.5 + Math.cos(a) * L, y1 = 10.5 + Math.sin(a) * L;
+    PF.line(p, 8.5, 10.5, x1, y1, tw[1]);
+    PF.line(p, (8.5 + x1) / 2, (10.5 + y1) / 2, (8.5 + x1) / 2 + Math.cos(a + 0.7) * 2.4, (10.5 + y1) / 2 + Math.sin(a + 0.7) * 2.4, tw[2]);
+  }
+  PF.ellipse(p, 8.5, 10.8, 3, 1, tw, { rim: false });
+  return PF.outline(p, { color: '#22140a' });
+}
+function mkUrn() {   // a big clay jar, cracked open, the shards beside it
+  const p = PF.create(16, 15);
+  PF.ellipse(p, 6.5, 8.5, 4.8, 5.4, TERRA, { bias: 0.3 });
+  PF.box(p, 4, 2, 5, 2.4, TERRA.slice(0, 4), { r: 0.8 });
+  PF.line(p, 2.5, 7.5, 10.5, 7.5, TERRA[4]); PF.line(p, 2.5, 9, 10.5, 9, TERRA[1]);   // a painted band
+  PF.poly(p, [[8, 5.5], [11.5, 7], [11, 12], [8.5, 10]], ['#1a0a06', '#2e140c'], { rim: false, flat: 1 });   // the dark hole of the break
+  for (const [x, y, r] of [[13, 12.5, 1.8], [10.5, 13.4, 1.2]]) PF.ellipse(p, x, y, r, r * 0.6, TERRA.slice(1), { bias: 0.3 });
+  return PF.outline(p, { color: '#22100a' });
+}
+// a dune's shadowed lee: a darker crescent of sand with the wind's ripples on it (ground patch)
+function mkDuneShade(v) {
+  const p = PF.create(50, 20);
+  const n = (x, y) => (Math.sin(x * 0.9 + y * 2.1 + v) + Math.sin(x * 0.37 - y * 1.3)) * 0.05;
+  PF.ellipse(p, 25, 11, 23, 7.5, ['#9e7646', '#a47c4a'], { rim: false, dither: 0, flat: 0, clip: (x, y) => Math.hypot((x - 25) / 23, (y - 11) / 7.5) < 0.92 + n(x, y) && Math.hypot((x - 25 - 4) / 21, (y - 6.5) / 6.5) > 0.9 });
+  for (let k = 0; k < 4; k++) for (let x = 6 + k * 3; x < 44 - k * 4; x++) {
+    const y = 10 + k * 2 + Math.sin(x * 0.4 + k * 2 + v) * 0.7;
+    if (p.px[Math.floor(y) * 50 + x]) PF.px(p, x, y, x % 4 ? '#8e683c' : '#b48a54');
+  }
+  return p;
+}
+// Поющие пески: a brass censer on three legs, a flame in its bowl and a thread of incense curling up
+function mkCenser(f) {
+  const p = PF.create(15, 24);
+  PF.line(p, 3, 23, 5, 15, BRASS[1]); PF.line(p, 12, 23, 10, 15, BRASS[1]); PF.line(p, 7.5, 23, 7.5, 16, BRASS[0]);
+  for (const x of [3, 12]) PF.px(p, x, 23, BRASS[3]);
+  PF.ellipse(p, 7.5, 14.5, 5.6, 3.2, BRASS.slice(0, 4), { clip: (x, y) => y >= 13 });
+  PF.ellipse(p, 7.5, 13, 4.6, 1.4, ['#3a1408', '#6e2a10', '#c8501c', '#ffb040'], { rim: false, flat: 0.6 });
+  PF.box(p, 1.5, 12.5, 12, 1.6, BRASS.slice(1), { r: 0.5 });
+  for (const x of [4, 7.5, 11]) PF.px(p, x, 15.5, TURQ[2]);   // turquoise studs round the bowl
+  flick(p, 7.5, 11.5, f, R.ember, 1.15);
+  const curl = [[7.5, 5.5], [8.5, 4], [7.5, 2.5], [6.5, 1]];   // incense smoke
+  curl.forEach(([x, y], i) => { if ((i + f) % 4 !== 3) PF.px(p, x + Math.sin((f + i) * 1.4) * 0.8, y, i % 2 ? '#d8d0c8' : '#b8b0a8'); });
+  return PF.outline(p, { color: '#22140a' });
+}
+
+// ---------- lanterns (break them for a find) ----------
+
+const WARM = ['#a8691a', '#eaa92e', '#ffd27a', '#fff3b8'];
+function flick(p, cx, cy, f, ramp, big = 1) {      // a small flame that sways over four frames
+  const sway = [0, 0.6, 0.2, -0.5][f], tall = [0, 1, 0.4, 0.8][f];
+  PF.ellipse(p, cx, cy, 1.9 * big, 2 * big, ramp, { rim: false, bias: 0.6 });
+  PF.poly(p, [[cx - 1.8 * big, cy], [cx + sway, cy - (3.6 + tall) * big], [cx + 1.8 * big, cy]], ramp, { rim: false, flat: 0.8 });
+  PF.px(p, Math.round(cx), Math.round(cy), ramp[ramp.length - 1]);
+}
+// Фонарь-обманка: the map's own lantern, lifted on six spindly jointed legs, a jagged maw split across it and two eyes
+// lit inside. MIMIC_FACE says where on each lantern the maw [x0, x1, y], the eyes and the legs [x, y] go.
+const MIMIC_FACE = {
+  lantern: { m: [2.5, 10.5, 9], eyes: [[4.5, 6], [8.5, 6]], legs: [6.5, 15] },
+  icelamp: { m: [2.5, 10.5, 13], eyes: [[5, 9.5], [8, 9.5]], legs: [6.5, 16] },
+  brazier: { m: [1.5, 12.5, 13], eyes: [[5, 10.5], [9, 10.5]], legs: [7, 14] },
+  bogLamp: { m: [8, 14, 11.5], eyes: [[9.5, 9], [12.5, 9]], legs: [5, 17] },
+  censer:  { m: [2.5, 12.5, 15], eyes: [[5.5, 13.5], [9.5, 13.5]], legs: [7.5, 17] },
+};
+const MIMIC_LEG = ['#5a4a44', '#8a7466', '#b8a290'];
+function mkMimic(make, face, f) {
+  const base = make(f % 4), lift = 5, ox = 9, W = base.w + 18, H = base.h + lift, p = PF.create(W, H);
+  const F = MIMIC_FACE[face], [lx, ly] = F.legs, gy = H - 1;
+  for (let y = 0; y < base.h; y++) for (let x = 0; x < base.w; x++) { const c = base.px[y * base.w + x]; if (c) PF.px(p, ox + x, y, c); }
+  // the maw: a dark gash with needle teeth, gaping wider on alternate frames
+  const [m0, m1, my] = F.m, open = f % 2;
+  for (let x = Math.round(m0); x <= Math.round(m1); x++) {
+    PF.px(p, ox + x, my, '#1a0608'); PF.px(p, ox + x, my + 1 + open, '#1a0608');
+    if (open) PF.px(p, ox + x, my + 1, '#4a0c10');
+    if (x % 2 === 0) PF.px(p, ox + x, my - 1, R.bone[4]);
+    else PF.px(p, ox + x, my + 2 + open, R.bone[3]);
+  }
+  for (const [ex, ey] of F.eyes) {   // eyes in dark sockets
+    const x = ox + Math.round(ex), y = Math.round(ey);
+    PF.px(p, x - 1, y, '#1a0608'); PF.px(p, x + 1, y, '#1a0608'); PF.px(p, x, y, '#fff6d0');
+  }
+  PF.outline(p, { ink: '#140a10', amount: 0.8 });
+  // legs, drawn thin over the outline: two a side, scuttling in turn, a pale joint at each knee
+  for (let i = 0; i < 2; i++) for (const sd of [-1, 1]) {
+    const step = Math.sin((f + i * 2 + (sd > 0 ? 1 : 0)) * Math.PI / 2) * 1.6;
+    const ax = ox + lx + sd * (1.5 + i), ay = ly + i * 2;
+    const kx = ox + lx + sd * (7 + i * 1.5), ky = ly - 3 + i * 2.5 - Math.abs(step) * 0.7;
+    const fx = ox + lx + sd * (6 + i * 2.5) + step, c = i ? MIMIC_LEG[1] : MIMIC_LEG[0];
+    PF.line(p, ax, ay, kx, ky, c); PF.line(p, kx, ky, fx, gy, c);
+    PF.px(p, Math.round(kx), Math.round(ky), MIMIC_LEG[2]); PF.px(p, Math.round(fx), gy, MIMIC_LEG[2]);
+  }
+  return p;
+}
+
+// forest: an iron lantern on a wooden post
+function mkLantern(f) {
+  const p = PF.create(13, 24);
+  PF.box(p, 2.5, 20.5, 8, 3, R.stone, { r: 1.2 });
+  PF.box(p, 5, 11, 3, 10.5, R.wood, { r: 0.6 });
+  PF.px(p, 5, 14, R.wood[0]); PF.px(p, 7, 17, R.wood[1]);
+  PF.box(p, 2, 4, 9, 8, R.steel.slice(0, 3), { r: 0.6 });
+  PF.box(p, 3, 5, 7, 6, ['#6e3a10', '#a8691a', '#eaa92e', '#ffd27a'], { rim: false, flat: 0.3, dither: 0.8 });
+  flick(p, 6.5, 9, f, R.ember.slice(1), 1.25);
+  PF.poly(p, [[1, 4.5], [6.5, 0.5], [12, 4.5]], R.steel.slice(0, 4), { flat: 0.4 });
+  PF.px(p, 6, 0, R.steel[2]); PF.px(p, 5, 2, R.steel[3]);
+  PF.box(p, 2.5, 11, 8, 1.5, R.steel.slice(0, 3), { r: 0.3 });
+  return PF.outline(p, { color: '#16301f' });
+}
+// pass: a cold blue flame in a niche of an ice block on a stone base
+function mkIceLamp(f) {
+  const p = PF.create(13, 23);
+  PF.box(p, 1.5, 17, 10, 5.5, R.stone, { r: 1.5 });
+  PF.ellipse(p, 6.5, 17.3, 5, 1.5, R.snow.slice(1), { flat: 0.6 });
+  PF.poly(p, [[2.5, 17], [2.5, 6], [6.5, 2.5], [10.5, 6], [10.5, 17]], R.ice.slice(0, 4), { dither: 0.5 });
+  PF.box(p, 4, 8, 5, 7.5, ['#0e1c3a', '#163a62', '#1f4f80'], { rim: false, r: 1.5, flat: 0.5 });
+  flick(p, 6.5, 13, f, ['#2b73ad', '#5dbfe9', '#b9efff', '#ffffff'], 1.2);
+  PF.ellipse(p, 6.5, 4, 3.4, 1.6, R.snow.slice(2), { flat: 0.6 });
+  PF.px(p, 3, 8, '#ffffff'); PF.px(p, 3, 9, R.ice[3]); PF.px(p, 9, 16, R.ice[3]);
+  return PF.outline(p, { color: '#1c2448' });
+}
+// wastes: an iron brazier on three legs, full of coals
+function mkBrazier(f) {
+  const p = PF.create(15, 22);
+  PF.line(p, 3, 21, 5, 13, R.obsid[2]); PF.line(p, 11, 21, 9, 13, R.obsid[2]); PF.line(p, 7, 21, 7, 14, R.obsid[1]);
+  PF.ellipse(p, 7, 12.5, 6.4, 3.4, R.obsid.slice(0, 4), { clip: (x, y) => y >= 11 });
+  PF.ellipse(p, 7, 11, 5.4, 1.6, R.lava.slice(0, 4), { rim: false, flat: 0.6 });
+  for (const [x, y] of [[4, 11], [7, 10], [10, 11]]) PF.px(p, x, y, R.lava[4]);
+  flick(p, 5.5, 9.5, (f + 1) % 4, R.ember, 1);
+  flick(p, 8.5, 9.5, f, R.ember, 1.3);
+  PF.box(p, 0.5, 11, 14, 1.5, R.obsid.slice(1, 5), { r: 0.5 });
+  return PF.outline(p, { color: '#140c10' });
+}
+
+// Сторожевой костёр: the outpost's old watch fire. The hearth is a ring of grey wall stones round crossed logs charred at
+// the ends and a bed of coals; the flame over it comes in three sizes (as the dead trample it down) of four frames each
+function mkWatchHearth() {
+  const p = PF.create(26, 13);
+  PF.ellipse(p, 13, 7.5, 10, 4, ['#2a1408', '#4a2210', '#6e3414'], { rim: false, bias: 0.6 });   // the scorched earth inside
+  PF.ellipse(p, 13, 7.6, 5.6, 2.2, R.ember.slice(0, 4), { rim: false, bias: 0.55 });   // coals
+  for (const [x, y] of [[10, 7], [13, 8], [16, 7], [12, 6]]) PF.px(p, x, y, R.ember[4]);
+  PF.capsule(p, 6.5, 9.2, 19.5, 5.8, 1.3, 1.1, R.wood.slice(0, 4)); PF.capsule(p, 6.5, 5.8, 19.5, 9.2, 1.3, 1.1, R.wood.slice(1, 5));   // crossed logs
+  for (const [x, y] of [[6.5, 9.2], [19.5, 5.8], [6.5, 5.8], [19.5, 9.2]]) PF.ellipse(p, x, y, 1.2, 1.2, ['#1a0c06', '#3a1a0c'], { rim: false });   // charred ends
+  for (let i = 0; i < 11; i++) {   // the ring of stones, the front ones a little bigger
+    const a = i / 11 * Math.PI * 2 + 0.2, x = 13 + Math.cos(a) * 11, y = 7 + Math.sin(a) * 4.4, big = Math.sin(a) > 0 ? 1.7 : 1.3;
+    PF.ellipse(p, x, y, big + 0.3, big * 0.8, R.stone.slice(1, 5), { bias: 0.35 });
+  }
+  return PF.outline(p, { color: '#140c10' });
+}
+function mkWatchFlame(f) {
+  const k = Math.floor(f / 4), fr = f % 4, big = [1, 0.68, 0.4][k], p = PF.create(18, 28), cx = 9, by = 26;
+  const sway = [0, 0.8, 0.3, -0.7][fr], tall = [0, 1.5, 0.6, 1.1][fr];
+  const tongue = (ox, h, w, ramp, sw) => PF.poly(p, [[cx + ox - w, by], [cx + ox - w * 0.7, by - h * 0.45], [cx + ox + sw, by - h], [cx + ox + w * 0.7, by - h * 0.5], [cx + ox + w, by]], ramp, { rim: false, flat: 0.75 });
+  tongue(-3.2 * big, (13 + tall) * big, 3.2 * big, R.ember.slice(0, 3), sway - 1);
+  tongue(3 * big, (12 - tall * 0.5) * big, 3 * big, R.ember.slice(0, 3), sway + 1);
+  tongue(0, (22 + tall * 1.6) * big, 5.4 * big, R.ember.slice(1, 4), sway * 1.4);
+  tongue(0, (14 + tall) * big, 3.4 * big, R.ember.slice(2, 5), sway);
+  tongue(0, (7 + tall * 0.5) * big, 1.8 * big, [R.ember[4], '#ffffff'], sway * 0.5);
+  if (big > 0.5) for (const [x, y] of [[cx - 4 + sway, by - 24 * big], [cx + 3 + sway * 1.5, by - 20 * big - fr]]) PF.px(p, x, y, R.ember[3]);   // sparks lifting off
+  return p;
+}
+
+// the watch fire whole, burning in its hearth: for the bestiary and the achievement badge
+function mkWatchFire() {
+  const p = PF.create(26, 32), hearth = mkWatchHearth(), flame = mkWatchFlame(4);
+  const put = (q, ox, oy) => { for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const c = PF.get(q, x, y); if (c) PF.px(p, x + ox, y + oy, c); } };
+  put(hearth, 0, 19); put(flame, 4, 0);
+  return p;
+}
+
+// Песчаная ладья: a sand yacht, facing right. A boat-shaped wooden hull on two runners curled up at the front, a mast
+// two-thirds of the way forward and a striped lateen sail behind it on a boom. Frame 0: beached, the sail furled along the
+// boom (as it sinks into the sand); frames 1–2: the sail up, its trailing edge bellied out and the pennant streaming back.
+// The rider stands at the bow
+const SAIL_CLOTH = ['#6e4f32', '#b89a72', '#e4cfa6', '#fbf0d6'], SAIL_STRIPE = ['#5e1e14', '#9a3424', '#c4543a'];
+function mkSailBoat(f) {
+  const p = PF.create(42, 38), wood = R.wood, up = f > 0, bel = f === 2 ? 2.2 : 1.2;
+  PF.line(p, 8, 34, 36, 34, wood[2]); PF.line(p, 36, 34, 38, 32, wood[2]);   // the far runner
+  for (const x of [11, 30]) { PF.line(p, x, 31, x, 36, wood[0]); PF.line(p, x + 3, 31, x + 3, 34, wood[0]); }   // struts
+  PF.line(p, 4, 37, 37, 37, wood[3]); PF.line(p, 37, 37, 39, 36, wood[3]); PF.px(p, 40, 35, wood[4]); PF.px(p, 40, 34, wood[3]);   // the near one, its tip curled
+  PF.poly(p, [[5, 26], [35, 26], [40, 28], [35, 31], [8, 31], [4, 28.5]], wood.slice(1, 5), { vShade: 0.9, sideShade: 0.2 });   // hull
+  PF.line(p, 6, 26, 35, 26, wood[4]); PF.line(p, 7, 28.5, 36, 28.5, wood[1]);   // deck edge, a plank seam
+  for (const x of [12, 20, 28]) PF.px(p, x, 30, wood[1]);   // pegs
+  PF.box(p, 23, 2, 2, 25, wood.slice(0, 3), { r: 0 });   // mast
+  PF.line(p, 8, 22, 24, 22, wood[1]);   // boom
+  if (up) {   // under sail: the trailing edge bellies back, two rust stripes across
+    const sailPts = [[24, 3.5], [24, 21], [8.5, 21], [13 - bel, 13], [19 - bel * 0.6, 7]];
+    PF.poly(p, sailPts, SAIL_CLOTH.slice(1), { vShade: 0.5, sideShade: -0.5 });
+    for (const [y, w] of [[9, 0.32], [15, 0.62]]) for (let x = 24 - 1; x > 24 - 16 * w - bel; x--) if (PF.get(p, x, y)) PF.px(p, x, y, SAIL_STRIPE[1]), PF.get(p, x, y + 1) && PF.px(p, x, y + 1, SAIL_STRIPE[2]);
+    PF.line(p, 22, 6, 22, 20, SAIL_CLOTH[3]);   // light down the luff
+  } else {   // beached: the sail furled on the boom, tied in three places
+    PF.capsule(p, 9, 20.5, 23, 20, 1.6, 1.3, SAIL_CLOTH.slice(1));
+    for (const x of [12, 16, 20]) PF.line(p, x, 18.6, x, 22, SAIL_STRIPE[0]);
+  }
+  const fl = f === 2 ? 1 : 0;   // the pennant at the masthead, streaming back
+  PF.poly(p, [[23, 1], [23, 4], [17 - fl, 3 + fl], [19, 2]], SAIL_STRIPE, { vShade: 0.3 });
+  return PF.outline(p, { color: '#1a0f08' });
+}
+
+// ---------- misty marsh ----------
+
+// Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
+function mkMudling(f) {
+  const p = PF.create(19, 17);
+  const sq = [0, 0.09, 0.16, 0.07][f];
+  const rx = 6.8 * (1 + sq), ry = 6 * (1 - sq), cx = 9.5, cy = 16 - ry;
+  const clip = (x, y) => y <= 15;
+  PF.line(p, cx - 2, cy - ry + 1, cx - 3.5 - sq * 6, cy - ry - 5, R.weed[2]);   // the reed
+  PF.px(p, Math.round(cx - 3.5 - sq * 6), Math.round(cy - ry - 6), R.mud[3]);
+  PF.ellipse(p, cx, cy + 0.5, rx, ry + 0.5, R.mud, { clip, bias: 0.45 });
+  PF.ellipse(p, cx - 1.5, cy - ry * 0.45, rx * 0.75, ry * 0.4, R.weed.slice(1), { clip, rim: false, dither: 0.8 });
+  for (const [x, l] of [[-4, 4], [-1, 5], [2, 3], [5, 4]]) PF.line(p, cx + x, cy - ry * 0.4, cx + x - 0.5, cy - ry * 0.4 + l, R.weed[1 + (x & 1)]);
+  PF.px(p, cx - 3, cy + 3, R.mud[4]); PF.px(p, cx + 4, cy + 2, R.mud[1]);
+  const ey = Math.round(cy - 0.5);
+  for (const ex of [cx + 0.5, cx + 3.5]) { PF.px(p, ex, ey, '#e8e2a8'); PF.px(p, ex + 1, ey, '#f8f4d0'); PF.px(p, ex + 1, ey + 1, INK); PF.px(p, ex, ey + 1, R.mud[1]); }
+  PF.line(p, cx + 2, ey + 3, cx + 4, ey + 3, R.mud[0]);
+  return PF.outline(p, { amount: 0.75 });
+}
+
+// Гнус: a small cloud of midges, every frame they swap places
+function mkGnat(f) {
+  const p = PF.create(16, 14);
+  const rng = makeRng(31 + f * 7);
+  for (let i = 0; i < 10; i++) {
+    const x = 2 + Math.floor(rng() * 12), y = 3 + Math.floor(rng() * 9);
+    PF.px(p, x, y, '#16160c');
+    PF.px(p, x + ((i + f) % 2 ? 1 : -1), y - 1, (i + f) % 3 ? '#d8dcc0' : '#ffffff');   // wings catch the light
+  }
+  PF.px(p, 7, 7, '#ff6a3a'); PF.px(p, 10, 9, '#ff6a3a');   // a couple of red eyes
+  return p;
+}
+
+// Жаба-прыгунья: 0 sits, 1 crouches to leap, 2 in the air, 3 lands
+function mkToad(f) {
+  const p = PF.create(22, 18);
+  const crouch = f === 1, air = f === 2, land = f === 3;
+  const cx = 10, cy = air ? 9 : crouch ? 12.5 : 11.5, ry = air ? 4.2 : crouch ? 4 : 5, rx = air ? 7.6 : 7;
+  // back leg: folded, stretched out behind in the air
+  if (air) { PF.capsule(p, cx - 4, cy + 2, cx - 9, cy + 5, 1.8, 1.1, R.toad.slice(0, 4)); PF.ellipse(p, cx - 9.5, cy + 5.6, 2, 0.9, R.toad.slice(0, 4)); }
+  else { PF.ellipse(p, cx - 4.2, cy + 2.6, 3.6, 2.8, R.toad.slice(0, 4)); PF.ellipse(p, cx - 2.5, 16.4, 2.8, 1, R.toad.slice(0, 4)); }
+  PF.ellipse(p, cx, cy, rx, ry, R.toad, { bias: 0.5 });
+  PF.ellipse(p, cx + 2, cy + ry * 0.45, rx * 0.6, ry * 0.5, R.belly, { rim: false, clip: (x, y) => y > cy });
+  for (const [x, y] of [[-3, -2], [0, -3], [-5, 0], [2, -1]]) PF.px(p, cx + x, Math.round(cy + y), R.toad[1]);   // warts
+  PF.px(p, cx - 1, Math.round(cy - 3), R.toad[4]);
+  // bulging eye and wide mouth
+  const ex = cx + 4, ey = Math.round(cy - ry + 0.5);
+  PF.ellipse(p, ex, ey, 2, 1.8, R.toad.slice(1));
+  PF.px(p, ex, ey, '#f0d040'); PF.px(p, ex + 1, ey, INK); PF.px(p, ex, ey - 1, '#fff6b0');
+  PF.line(p, cx + 3, Math.round(cy + 1), cx + rx - 0.5, Math.round(cy + 0.5), R.toad[0]);
+  // front leg: tucked, reaching forward in the air
+  if (air) PF.capsule(p, cx + 4, cy + 2, cx + 8.5, cy + 4.5, 1.1, 0.8, R.toad);
+  else { PF.capsule(p, cx + 4, cy + 2, cx + 5 + (land ? 1 : 0), 16, 1.1, 0.9, R.toad); PF.ellipse(p, cx + 6 + (land ? 1 : 0), 16.4, 1.8, 0.8, R.toad); }
+  return PF.outline(p, { ink: '#0c1408' });
+}
+
+// Болотный удильщик: a squat mire fish on stubby legs, a huge underslung maw full of needle teeth, weed on its back,
+// a whip of a stalk arching over its head (the glowing lure on its tip is drawn by the renderer)
+const ANGLER = ['#0c1a18', '#1a322e', '#2c5046', '#467260', '#709a80'];
+function mkAngler(f) {
+  const p = PF.create(28, 24);
+  const ph = f / 4 * Math.PI * 2, b = f % 2 ? 1 : 0, tw = Math.sin(ph) * 1.4, gape = f === 1 || f === 2 ? 1 : 0;
+  const dark = ANGLER.slice(0, 4);
+  // tail fin, flicking
+  PF.poly(p, [[6, 12 + b], [1, 7 + b + tw], [2.5, 13 + b], [1, 18 + b - tw], [6, 15 + b]], dark, { vShade: 0.4 });
+  // back leg and front fin-leg
+  PF.capsule(p, 9, 18 + b, 8 - tw * 0.5, 22, 1.6, 1.3, dark);
+  PF.ellipse(p, 8.5 - tw * 0.5, 22.6, 2.2, 0.9, dark);
+  // the body, fat and low, with a pale belly
+  PF.ellipse(p, 13, 14 + b, 8.4, 6.4, ANGLER, { bias: 0.34, rimColor: ANGLER[1] });
+  PF.ellipse(p, 15, 17.6 + b, 6.2, 2.4, R.belly.slice(0, 3), { rim: false, dither: 0.6, bias: 0.3 });
+  for (const [x, y] of [[9, 11], [12, 9], [15, 10], [8, 14], [11, 13]]) PF.px(p, x, y + b, ANGLER[1]);   // dark spots
+  PF.px(p, 13, 10 + b, ANGLER[4]); PF.px(p, 10, 12 + b, ANGLER[4]);
+  // weed trailing over the back
+  PF.line(p, 7, 9 + b, 10, 8 + b, R.weed[2]); PF.line(p, 10, 8 + b, 13, 8.6 + b, R.weed[3]); PF.line(p, 7, 9 + b, 6, 12 + b, R.weed[1]);
+  // the head and the great underslung maw
+  PF.ellipse(p, 20, 12 + b, 5.6, 5, ANGLER, { bias: 0.38, rimColor: ANGLER[1] });
+  PF.poly(p, [[16, 14 + b], [26.5, 12.5 + b - gape], [26.5, 14 + b], [17, 16 + b]], ['#1a0c10', '#2e1216'], { rim: false });   // the gullet
+  PF.poly(p, [[16, 16 + b], [26.5, 14 + b + gape], [26, 18 + b + gape], [17.5, 19 + b]], ANGLER.slice(1), { vShade: 0.5 });   // the jutting jaw
+  for (let x = 18; x <= 26; x += 2) { PF.px(p, x, Math.round(13.6 + b - gape * (x - 16) / 10), R.bone[4]); PF.px(p, x + 1, Math.round(14.8 + b + gape * (x - 16) / 10), R.bone[3]); }   // needle teeth
+  // a small mean eye high on the head
+  PF.px(p, 20, 9 + b, '#f0d040'); PF.px(p, 21, 9 + b, INK); PF.px(p, 20, 8 + b, '#fff6b0');
+  // front fin-leg
+  PF.capsule(p, 17, 18 + b, 19 + tw * 0.5, 22, 1.5, 1.2, ANGLER);
+  PF.ellipse(p, 20 + tw * 0.5, 22.6, 2.2, 0.9, ANGLER);
+  // the stalk, swaying a little
+  const sx = 22.5 + tw * 0.4;
+  PF.line(p, 18, 7.5 + b, 18.6, 3.5 + b, ANGLER[2]); PF.line(p, 18.6, 3.5 + b, 20.5, 1.6 + b, ANGLER[3]); PF.line(p, 20.5, 1.6 + b, sx, 2 + b, ANGLER[3]);
+  PF.px(p, Math.round(sx), 3 + b, ANGLER[2]);
+  return PF.outline(p, { ink: '#0a120c' });
+}
+
+// Корнехват: an old stump walking on its roots, moss on its crown and two amber knot-eyes; `cast` — it stands with
+// its twig arms and roots driven deep into the soil
+// Колючий ёж: a low dome of quills (dark roots, pale tips) over a tan face with a pointed snout, four short legs;
+// curled (`hedgehogCurl`), a round ball bristling all over, the quills standing longer on the second frame
+const QUILL = ['#22160f', '#3e2b1d', '#5e4530', '#8a6c4c', '#cdb894'], URCHIN = ['#5a3c26', '#9a714a', '#cfa57a', '#ecd2b0'];
+function quillTufts(p, cx, cy, rx, ry, from, to, len, step) {
+  for (let a = from; a <= to + 1e-6; a += step) {
+    const c = Math.cos(a), sn = Math.sin(a), x0 = cx + c * rx * 0.75, y0 = cy + sn * ry * 0.75, x1 = cx + c * (rx + len), y1 = cy + sn * (ry + len);
+    PF.line(p, x0, y0, x1, y1, QUILL[1]); PF.px(p, Math.round(x1), Math.round(y1), QUILL[4]);
+  }
+}
+function mkHedgehog(f) {
+  const p = PF.create(24, 16);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 0.5 : 0;
+  PF.capsule(p, 7, 11, 7 + sw, 14.5, 1, 0.9, URCHIN.slice(0, 3));    // far legs
+  PF.capsule(p, 14, 11, 14 - sw, 14.5, 1, 0.9, URCHIN.slice(0, 3));
+  PF.ellipse(p, 11.5, 11.5 + b, 6, 2.6, URCHIN.slice(1), { rim: false });   // belly
+  PF.ellipse(p, 10, 8.5 + b, 8.2, 5.4, QUILL.slice(0, 4), { bias: 0.25 });   // the dome of quills
+  quillTufts(p, 10, 8.5 + b, 7.4, 4.8, Math.PI * 0.95, Math.PI * 2.05, 1.6, 0.34);
+  for (const [x, y] of [[6, 6], [9, 5], [12, 6], [8, 8], [11, 8], [14, 8]]) PF.px(p, x, Math.round(y + b), QUILL[4]);
+  PF.poly(p, [[15, 7.5 + b], [22.5, 10.8 + b], [15.5, 13 + b]], URCHIN, { flat: 0.55, rim: false });   // face and snout
+  PF.ellipse(p, 16.5, 10 + b, 2.4, 2.6, URCHIN, { bias: 0.3, rim: false });
+  PF.px(p, 22, 10 + Math.round(b), '#120a08'); PF.px(p, 23, 11 + Math.round(b), '#120a08');   // nose
+  PF.px(p, 18, 9 + Math.round(b), '#120a08'); PF.px(p, 17, 8 + Math.round(b), URCHIN[3]);     // eye, brow
+  PF.px(p, 16, 7 + Math.round(b), URCHIN[0]);   // ear
+  PF.capsule(p, 9, 12, 8.5 - sw, 15, 1.1, 1, URCHIN.slice(0, 3));   // near legs
+  PF.capsule(p, 15.5, 12, 16 + sw, 15, 1.1, 1, URCHIN.slice(0, 3));
+  return PF.outline(p);
+}
+function mkHedgehogCurl(f) {
+  const p = PF.create(20, 18), len = f ? 2.8 : 1.6;
+  PF.ellipse(p, 10, 10, 6.4, 5.8, QUILL.slice(0, 4), { bias: 0.3 });
+  quillTufts(p, 10, 10, 5.6, 5, 0, Math.PI * 2 - 0.3, len, Math.PI / 8);
+  for (const [x, y] of [[7, 7], [10, 6], [13, 8], [8, 11], [12, 12], [10, 9]]) PF.px(p, x, y, QUILL[4]);
+  PF.px(p, 14, 12, '#120a08');   // the tip of a nose tucked in
+  return PF.outline(p);
+}
+
+function mkRootling(f, cast) {
+  const p = PF.create(24, 26);
+  const ph = f / 4 * Math.PI * 2, b = cast ? 1 : f % 2 ? 1 : 0, sw = cast ? 0 : Math.sin(ph) * 1.6;
+  const back = R.bark.slice(0, 4);
+  // roots it walks on: three a side, the near and far ones lifting in turn
+  for (let i = 0; i < 3; i++) {
+    const lift = cast ? 0 : Math.max(0, Math.sin(ph + i * 2.1)) * 1.6, spread = cast ? 1.5 : 1;
+    for (const sg of [-1, 1]) {
+      const x0 = 12 + sg * (2 + i * 1.6), x1 = 12 + sg * (4 + i * 3) * spread, y1 = 24 - (sg > 0 ? lift : Math.max(0, Math.sin(ph + i * 2.1 + Math.PI)) * 1.6 * (cast ? 0 : 1));
+      PF.line(p, x0, 19 + b, (x0 + x1) / 2, 21.5 + b * 0.5, i === 1 ? R.bark[2] : R.bark[1]);
+      PF.line(p, (x0 + x1) / 2, 21.5 + b * 0.5, x1, y1, i === 1 ? R.bark[1] : R.bark[0]);
+    }
+  }
+  if (cast) for (const [x, y] of [[3, 24], [6, 25], [18, 25], [21, 24], [12, 25]]) PF.px(p, x, y, '#5a4630');   // soil thrown up
+  // far twig arm
+  if (cast) { PF.line(p, 7, 12 + b, 4, 17, back[2]); PF.line(p, 4, 17, 3, 23, back[1]); }
+  else { PF.line(p, 7, 12 + b, 3, 10 + b - sw * 0.6, back[2]); PF.line(p, 3, 10 + b - sw * 0.6, 1.5, 7.5 + b - sw, back[1]); PF.px(p, 2, 11 + b, R.leaf[2]); }
+  // the trunk: a stout stump, bark ridges running down it
+  PF.box(p, 6, 7 + b, 12, 13, R.bark, { r: 3 });
+  for (const x of [8, 11, 14]) PF.line(p, x, 9 + b, x + (x % 2 ? 0.5 : -0.5), 18 + b, R.bark[1]);
+  PF.line(p, 16, 9 + b, 16, 17 + b, R.bark[3]);
+  // the cut crown with its rings, a cap of moss and a sprig
+  PF.ellipse(p, 12, 7.5 + b, 6, 2.4, ['#9a6a3e', '#c9925a', '#e2b07a'], { flat: 0.5 });
+  PF.ellipse(p, 12, 7.5 + b, 3.4, 1.2, ['#a8703e', '#a8703e'], { flat: 0.5, rim: false });
+  PF.ellipse(p, 9, 6.6 + b, 3.4, 1.6, R.moss, { rim: false, dither: 0.5 });
+  PF.line(p, 15, 6 + b, 16.5, 2 + b, R.wood[2]); PF.ellipse(p, 17.5, 2 + b, 1.8, 1.1, R.leaf, { rim: false }); PF.ellipse(p, 15.5, 3 + b, 1.4, 0.9, R.leaf.slice(1), { rim: false });
+  // the face: two hollow knots with amber light in them, a split for a mouth
+  const eye = cast && f % 2 ? '#fff0a0' : '#ffc040';
+  for (const x of [10, 14]) { PF.ellipse(p, x, 11.5 + b, 1.6, 1.4, ['#140a06', '#24120a'], { rim: false }); PF.px(p, x, 11 + b, eye); PF.px(p, x + (x < 12 ? 0 : 0), 12 + b, cast ? '#ffc040' : '#b8701c'); }
+  PF.line(p, 10, 15 + b, 14, 15.5 + b, '#1a0c06'); PF.px(p, 11, 16 + b, '#1a0c06'); PF.px(p, 13, 16 + b, R.bark[0]);
+  // near twig arm
+  if (cast) { PF.line(p, 17, 12 + b, 20, 17, R.bark[3]); PF.line(p, 20, 17, 21, 23, R.bark[2]); }
+  else { PF.line(p, 17, 12 + b, 21, 10 + b + sw * 0.6, R.bark[3]); PF.line(p, 21, 10 + b + sw * 0.6, 22.5, 7 + b + sw, R.bark[2]); PF.px(p, 22, 6 + b + sw, R.leaf[3]); }
+  return PF.outline(p, { color: '#1a1008' });
+}
+
+// Утопленник: a bloated, hunched corpse in rags and weed, arms reaching forward
+function mkDrowned(f) {
+  const p = PF.create(22, 28);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.8, b = f % 2 ? 1 : 0;
+  // back arm, limp
+  PF.capsule(p, 9, 11 + b, 13 + sw * 0.3, 16 + b, 1.4, 1.2, R.drown.slice(0, 4));
+  // legs, shuffling
+  for (const [hx, sg, tone] of [[8.5, -1, R.drown.slice(0, 4)], [11, 1, R.drown]]) {
+    PF.capsule(p, hx, 19 + b, hx + sg * sw, 25, 1.5, 1.3, tone);
+    PF.ellipse(p, hx + sg * sw + 1, 26, 2, 1, tone);
+  }
+  // body: swollen, wrapped in a torn tunic
+  PF.ellipse(p, 10, 15 + b, 5.2, 6, R.drown, { bias: 0.4 });
+  PF.poly(p, [[5, 12 + b], [14.5, 11 + b], [15, 19 + b], [13, 21.5 + b], [11, 20 + b], [9, 22 + b], [6, 20 + b]], ['#1a1c22', '#2c3038', '#424854', '#5c6270'], { vShade: 0.8 });
+  PF.line(p, 6, 16 + b, 14, 15 + b, '#1a1c22');
+  // head bent forward, hair like weed
+  PF.ellipse(p, 13, 7.5 + b, 4, 4, R.drown, { bias: 0.45 });
+  PF.poly(p, [[8.5, 6 + b], [11, 2.5 + b], [15.5, 3.5 + b], [16, 6 + b], [13, 5 + b], [11, 8 + b], [9.5, 12 + b]], R.weed, { vShade: 0.5 });
+  PF.line(p, 9.5, 8 + b, 8, 13 + b, R.weed[1]); PF.line(p, 11, 8 + b, 10.5, 12 + b, R.weed[2]);
+  PF.px(p, 14, 7 + b, '#e8ffe0'); PF.px(p, 15.5, 7 + b, '#e8ffe0'); PF.px(p, 14, 8 + b, R.drown[1]);   // pale empty eyes
+  PF.line(p, 14, 10 + b, 16, 10 + b, R.drown[0]);
+  // front arm stretched out, fingers dripping
+  PF.capsule(p, 12, 12 + b, 18 + sw * 0.4, 14 + b, 1.4, 1.1, R.drown);
+  PF.px(p, 19 + sw * 0.4, 14 + b, R.drown[3]); PF.px(p, 19 + sw * 0.4, 15 + b, R.drown[2]);
+  PF.px(p, 18, 16 + b + (f % 3), '#9fd8e8');   // a drip
+  return PF.outline(p, { ink: '#08140f' });
+}
+
+// Кикимора: a hunched marsh hag under a mane of weed that trails to the ground, a ragged peat-brown shawl, grey-green
+// skin, a long hooked nose, small glowing marsh-light eyes, a lily pad on her head, long thin arms with claws.
+// Frames 0-3 shuffle along; `heave` (kikimoraHeave) has both arms up over her head, ready to fling a clump of mire
+function mkKikimora(f, heave) {
+  const p = PF.create(24, 30), SK = ['#1c2a22', '#34483a', '#567060', '#7e9a84', '#b0c8b0'];
+  const ph = f / 4 * Math.PI * 2, sw = heave ? 0 : Math.sin(ph) * 1.6, b = heave ? 0 : (f % 2 ? 1 : 0), up = heave ? -1 : 0;
+  // weed hair falling from her crown down her back to the ground, in dark wet strands
+  PF.poly(p, [[9, 5 + b + up], [13, 4 + b + up], [11, 13 + b], [8.5, 21 + b], [7, 28], [3.5, 28], [4.5, 20 + b], [6, 11 + b]], R.weed.slice(0, 3), { vShade: 0.6 });
+  for (const [x0, x1, c] of [[6, 4.5, 2], [8, 6.5, 3], [10, 8, 2], [7, 5, 1]]) PF.line(p, x0, 9 + b, x1, 27, R.weed[c]);
+  // back arm
+  if (heave) PF.capsule(p, 11, 12, 10.5, 3, 1.2, 1, SK.slice(0, 4));
+  else PF.capsule(p, 11, 13 + b, 10 - sw * 0.4, 19 + b, 1.2, 1, SK.slice(0, 4));
+  // feet: webbed, peeking under the hem
+  PF.ellipse(p, 11.5 + sw, 27.6, 2, 1, SK.slice(0, 3)); PF.ellipse(p, 15.5 - sw, 27.6, 2.2, 1, SK);
+  // ragged peat-brown skirt with a torn hem, a muddy shawl over the hunched back
+  PF.poly(p, [[9, 12 + b], [16, 11 + b], [17.5, 18 + b], [18, 25], [16.5, 27], [15, 25.5], [13.5, 27.5], [12, 25.5], [10.5, 27.5], [9.5, 25], [8.5, 18 + b]], R.peat.slice(0, 4), { vShade: 0.7 });
+  PF.poly(p, [[8.5, 11 + b], [16.5, 10 + b], [17.5, 14.5 + b], [13, 16.5 + b], [8.5, 15.5 + b]], R.mud.slice(0, 4), { vShade: 0.5 });
+  for (const [x, y] of [[11, 19], [14, 21], [16, 23], [12, 23]]) PF.px(p, x, y + b, R.weed[3]);   // duckweed stuck to it
+  // head thrust forward: a long hooked nose, a toothy grin, a marsh-light eye
+  PF.ellipse(p, 14.5, 8 + b + up, 4, 3.8, SK, { bias: 0.45 });
+  PF.poly(p, [[17, 6.5 + b + up], [21.5, 10 + b + up], [20.5, 11 + b + up], [17.5, 10 + b + up]], SK.slice(1, 4), { rim: false });
+  PF.line(p, 18, 10.5 + b + up, 20.5, 11.2 + b + up, SK[0]);
+  PF.line(p, 15, 11 + b + up, 17.5, 11 + b + up, '#120a0a'); PF.px(p, 16, 11 + b + up, '#e8e0b0'); PF.px(p, 17, 11.6 + b + up, SK[1]);
+  PF.px(p, 16, 6.5 + b + up, '#3a2a10'); PF.px(p, 17, 6.5 + b + up, '#3a2a10'); PF.px(p, 16, 7.3 + b + up, '#ffe860'); PF.px(p, 17, 7.3 + b + up, '#fff8c0');
+  // hair over her brow, a lily pad with a pink bud on top
+  PF.poly(p, [[10.5, 5 + b + up], [14.5, 3.6 + b + up], [17, 5 + b + up], [13.5, 6.2 + b + up], [11.5, 9 + b + up]], R.weed.slice(1, 4), { rim: false });
+  PF.ellipse(p, 13.5, 3.4 + b + up, 3.6, 1.1, R.toad.slice(1), { rim: false }); PF.px(p, 14.5, 2.8 + b + up, R.toad[0]);
+  PF.px(p, 12, 2 + b + up, '#f6b8e0'); PF.px(p, 12, 1 + b + up, '#ffd8f0');
+  // front arm: hanging forward with long pale claws, or both raised over her head
+  if (heave) {
+    PF.capsule(p, 17, 12, 18.5, 3, 1.3, 1.1, SK);
+    for (const x of [16.5, 18.5, 20.5]) PF.px(p, x, 1.5, '#d8e8c8');
+  } else {
+    PF.capsule(p, 16, 12.5 + b, 19 + sw * 0.5, 17 + b, 1.3, 1.1, SK);
+    for (const [dx, dy] of [[1, 1], [2, 0], [0, 2]]) PF.px(p, 19.5 + sw * 0.5 + dx, 17.5 + b + dy, '#d8e8c8');
+  }
+  return PF.outline(p, { ink: '#0a120a' });
+}
+
+// Бобр-запрудник: an old beaver, hunched and heavy, dark-brown fur with grey frost on the nape, a pale belly, orange
+// front teeth, big webbed hind feet and a flat scaly tail. Frames 0-3 waddle along with the tail dragging; `slap`
+// (beaverSlap) rears up on the hind feet with the tail flung up high behind, about to come down on the water
+const BEAVER = ['#24140c', '#422616', '#663c22', '#8c5a34', '#b0804e'], BTAIL = ['#1a1618', '#302a2e', '#4a4246', '#665c60'];
+function mkBeaver(f, slap) {
+  const p = PF.create(26, 24);
+  const ph = f / 4 * Math.PI * 2, sw = slap ? 0 : Math.sin(ph) * 1.3, b = slap ? -1 : (f % 2 ? 1 : 0);
+  // the flat tail: dragged on the ground behind, or flung up over the back
+  if (slap) {
+    PF.capsule(p, 8, 15, 6, 9, 1.6, 1.4, BTAIL);
+    PF.ellipse(p, 4.6, 5.5, 2.6, 5, BTAIL, { bias: 0.3 });
+    for (const [x, y] of [[4, 3], [5, 5], [4, 7], [5, 9], [3, 5]]) PF.px(p, x, y, BTAIL[0]);   // the scales
+    PF.line(p, 1, 2, 1, 9, '#d8e8f0'); PF.px(p, 0, 4, '#d8e8f0');   // a swish behind it
+  } else {
+    PF.ellipse(p, 4.6, 19.8, 4.6, 2.2, BTAIL, { bias: 0.2 });
+    for (const [x, y] of [[2, 19], [4, 19], [6, 19], [3, 20], [5, 20], [7, 20], [4, 21]]) PF.px(p, x, y, (x + y) % 2 ? BTAIL[0] : BTAIL[3]);   // the scales
+  }
+  // far hind foot and far front paw
+  PF.ellipse(p, 11 - sw, 22, 2.4, 1, BEAVER.slice(0, 3));
+  PF.capsule(p, 18, 17 + b, 18.5 + sw, 21, 1, 0.9, BEAVER.slice(0, 3));
+  // the heavy hunched body and a paler belly
+  PF.ellipse(p, 12, 15 + b, 7.6, 6.2, BEAVER, { bias: 0.25 });
+  PF.ellipse(p, 13.5, 18.5 + b, 5, 2.4, BEAVER.slice(2), { rim: false, dither: 0.5 });
+  for (const [x, y] of [[8, 11], [11, 10], [14, 10], [9, 14], [12, 13]]) PF.px(p, x, y + b, BEAVER[3]);   // wet fur in tufts
+  // head: round, set off from the body by a dark jowl, a blunt pale muzzle, a small ear, a beady eye with a glint,
+  // and grey frost in the fur of the nape
+  for (const [x, y] of [[13, 10], [15, 10], [14, 11], [16, 9], [12, 11]]) PF.px(p, x, y + b, '#9c8c78');
+  PF.ellipse(p, 19.5, 11.5 + b, 4.6, 4, BEAVER, { bias: 0.35 });
+  PF.line(p, 16, 15 + b, 19, 15.5 + b, BEAVER[0]);   // the jowl over the chest
+  PF.ellipse(p, 22.5, 13 + b, 2.6, 2, BEAVER.slice(2), { rim: false });
+  PF.px(p, 24, 12 + b, '#100808'); PF.px(p, 25, 12 + b, '#100808'); PF.px(p, 24, 11 + b, '#4a3028');   // nose
+  PF.px(p, 17, 7 + b, BEAVER[0]); PF.px(p, 18, 7 + b, BEAVER[1]); PF.px(p, 17, 8 + b, BEAVER[2]);   // ear
+  PF.px(p, 20, 10 + b, '#0c0606'); PF.px(p, 21, 10 + b, '#0c0606'); PF.px(p, 20, 9 + b, '#f0e0d0');  // eye and its glint
+  PF.box(p, 21.5, 15 + b, 2, 2.4, ['#a85a10', '#e8902a', '#ffc860'], { r: 0 });   // the front teeth
+  PF.px(p, 22, 15 + b, '#fff0c0'); PF.line(p, 22.5, 15 + b, 22.5, 17 + b, '#7a3a08');
+  PF.px(p, 25, 14 + b, '#d8d0c0'); PF.px(p, 24, 14 + b, '#a89880');   // whiskers
+  // near hind foot, webbed and big, and the near front paw held to the chest
+  PF.ellipse(p, 10 + sw, 22.4, 3, 1.2, BTAIL.slice(1));
+  PF.px(p, 8 + sw, 22, BTAIL[0]); PF.px(p, 12 + sw, 22, BTAIL[0]);
+  if (slap) PF.capsule(p, 17, 16 + b, 19.5, 14 + b, 1.1, 1, BEAVER.slice(0, 4));
+  else PF.capsule(p, 16.5, 17 + b, 17 - sw, 21, 1.1, 1, BEAVER.slice(0, 4));
+  return PF.outline(p, { ink: '#100804' });
+}
+// one stake of a beaver's dam: a short log stood up in the mire, gnawed to a point on top with pale chewed wood under
+// the bark, twigs and mud packed round its foot (two kinds, so a dam is not a row of the same stake)
+function mkDamLog(v) {
+  const p = PF.create(14, 15);
+  const lean = v ? 0.6 : -0.4;
+  PF.ellipse(p, 7, 13, 6, 1.8, R.mud.slice(0, 4), { flat: 0.4 });   // packed mud
+  PF.capsule(p, 7, 13, 7 + lean, 6, 3.4, 3.1, R.bark);
+  PF.poly(p, [[4 + lean, 6.5], [7 + lean, 1.5 + v], [10 + lean, 6.5]], ['#6a4a26', '#a8804a', '#d8b47a', '#f0d8a4'], { vShade: 0.6 });   // gnawed point
+  PF.line(p, 4.5 + lean, 6.5, 9.5 + lean, 6.5, '#5a3a1c');
+  for (const [x, y] of [[6, 4], [8, 5], [7, 3]]) PF.px(p, Math.round(x + lean), y + v, '#f8e8c0');   // tooth marks
+  PF.line(p, 5.5, 8, 5.5, 12, R.bark[0]); PF.line(p, 8.5 + lean * 0.5, 9, 8.5, 12, R.bark[1]);   // bark furrows
+  // twigs and a leafy sprig stuck in at the foot
+  PF.line(p, 0, 12, 4, 10, R.bark[2]); PF.line(p, 13, 11, 9, 10 - v, R.bark[2]); PF.line(p, 1, 10, 3, 13, R.bark[1]);
+  PF.px(p, 0, 11, R.leaf[2]); PF.px(p, 12, 10 - v, R.leaf[3]);
+  PF.px(p, 5, 13, R.weed[3]); PF.px(p, 10, 13, R.weed[2]);   // duckweed
+  return PF.outline(p, { ink: '#140c06' });
+}
+
+// Жернов (Павшая застава): an old millstone on its edge, its face to the viewer, the tread showing past it. Its dressing
+// is 8 furrows 45° apart, so 4 frames 11.25° apart turn it smoothly; the eye in the middle is round for the same reason
+const GRANITE = ['#29231f', '#463d35', '#695e50', '#8f836f', '#b9ab92', '#d6caae'];
+function mkMillstone(v) {
+  const p = PF.create(36, 35), cx = 17, cy = 16.5, Rr = 15;
+  PF.fill(p, cx - Rr, cy - Rr, cx + Rr + 3, cy + Rr + 3, (x, y) => Math.hypot(x - cx - 1.8, y - cy - 1.5) <= Rr ? [0.5, 0.6, 0.5] : null, GRANITE.slice(0, 3), { rim: false });   // the tread
+  PF.fill(p, cx - Rr - 1, cy - Rr - 1, cx + Rr + 1, cy + Rr + 1, (x, y) => {   // the face: flat, its edge bevelled
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+    if (d > Rr - 0.4) return null;
+    const e = Math.max(0, d - (Rr - 3)) / 3;
+    return [dx / (d || 1) * e * 0.9 - 0.06, dy / (d || 1) * e * 0.9 - 0.1, 1 - e * 0.5];
+  }, GRANITE, { contrast: 0.85, bias: 0.46, rim: false });
+  for (let k = 0; k < 8; k++) {   // the furrows: a dark groove with a pale lip, bending a little toward the rim
+    const a = (k * 45 + v * 11.25) * Math.PI / 180;
+    for (let r = 5.5; r <= 12.5; r += 0.5) {
+      const b = a + (r - 5.5) * 0.035, x = cx + Math.cos(b) * r, y = cy + Math.sin(b) * r;
+      PF.px(p, x, y, GRANITE[1]);
+      PF.px(p, x + Math.cos(b + Math.PI / 2) * 1.1, y + Math.sin(b + Math.PI / 2) * 1.1, GRANITE[4]);
+    }
+  }
+  PF.fill(p, cx - 5, cy - 5, cx + 5, cy + 5, (x, y) => { const d = Math.hypot(x - cx, y - cy); return d <= 3.8 && d > 2.2 ? [(x - cx) / 3.8, (y - cy) / 3.8, 0.6] : null; }, ['#2a2e38', '#4a5060', '#7a8292', '#a8b0c0'], { rim: false });   // an iron rind round the eye
+  PF.fill(p, cx - 3, cy - 3, cx + 3, cy + 3, (x, y) => Math.hypot(x - cx, y - cy) <= 2.2 ? [0, 0, 1] : null, ['#0e0a08'], { rim: false, flat: 0 });   // the eye
+  return PF.outline(p, { ink: '#140e0a' });
+}
+
+function mkReed(v) {
+  const p = PF.create(10, 15);
+  const stems = [[2, 14, 1, 3], [4, 14, 5, 1], [6, 14, 8, 4], [5, 14, 3, 6], [7, 14, 9, 8]];
+  stems.slice(0, 3 + v).forEach(([x0, y0, x1, y1], i) => PF.line(p, x0, y0, x1, y1, R.weed[2 + (i % 3)]));
+  if (v !== 1) PF.line(p, 4, 14, 0, 9, R.weed[1]);
+  PF.line(p, 1, 14, 8, 14, R.mud[1]);
+  return p;
+}
+function mkBogTuft(v) {
+  const p = PF.create(11, 8);
+  const blades = [[[2, 7], [0, 3]], [[4, 7], [3, 0]], [[5, 7], [7, 1]], [[7, 7], [10, 3]], [[6, 7], [8, 4]], [[3, 7], [1, 5]]];
+  blades.slice(0, 4 + v).forEach(([[x0, y0], [x1, y1]], i) => PF.line(p, x0, y0, x1, y1, R.weed[2 + (i % 2)]));
+  if (v === 2) { PF.px(p, 3, 0, '#d8c86a'); PF.px(p, 7, 1, '#d8c86a'); }   // seed heads
+  PF.line(p, 2, 7, 7, 7, R.mud[2]);
+  return p;
+}
+function mkCattail() {
+  const p = PF.create(11, 22);
+  for (const [x0, x1, top] of [[3, 2, 4], [6, 7, 2], [8, 9.5, 8]]) {
+    PF.line(p, x0, 21, x1, top + 4, R.weed[2]);
+    PF.box(p, x1 - 1, top, 2.2, 4.5, R.wood.slice(0, 4), { r: 1 });
+    PF.px(p, Math.round(x1), top - 1, R.weed[3]);
+  }
+  PF.line(p, 4, 21, 1, 13, R.weed[3]); PF.line(p, 7, 21, 10, 15, R.weed[1]);
+  PF.line(p, 1, 21, 9, 21, R.mud[1]);
+  return PF.outline(p, { color: '#14200c' });
+}
+function mkMossRock(v) {
+  const p = PF.create(14, 10);
+  PF.ellipse(p, 6.5, 6, v ? 5.5 : 4.6, v ? 3.5 : 3, R.stone.slice(0, 4));
+  if (v) PF.ellipse(p, 11, 7.2, 2.4, 1.8, R.stone.slice(0, 4));
+  PF.ellipse(p, 5.5, 4, v ? 4.4 : 3.6, 2, R.moss, { clip: (x, y) => y < 5 + (x % 3 === 0 ? 1 : 0) });
+  PF.px(p, 3, 5, R.moss[3]); PF.px(p, 8, 4, R.moss[3]);
+  return PF.outline(p, { color: '#121a10' });
+}
+// a drowned dead tree: a split trunk with two bare branches
+function mkSnag() {
+  const p = PF.create(20, 26);
+  PF.capsule(p, 9, 25, 10, 9, 2.8, 1.8, R.bark);
+  PF.capsule(p, 10, 12, 16, 4, 1.2, 0.6, R.bark); PF.capsule(p, 9.5, 15, 3, 8, 1.2, 0.6, R.bark);
+  PF.line(p, 14, 6, 17, 6, R.bark[2]); PF.line(p, 5, 9.5, 3, 12, R.bark[2]);
+  PF.poly(p, [[8.5, 9], [10, 4], [11.5, 9]], R.bark);   // split top
+  PF.line(p, 10, 14, 10, 22, R.bark[0]);
+  PF.ellipse(p, 9.5, 25, 5, 1.3, R.moss, { flat: 0.4 });
+  for (const [x, y] of [[8, 18], [11, 13]]) PF.px(p, x, y, R.moss[2]);
+  PF.line(p, 15, 5, 15, 8, R.weed[2]); PF.line(p, 4, 10, 4, 13, R.weed[2]);   // weed hanging off the branches
+  return PF.outline(p, { color: '#14100a' });
+}
+// a wet patch: dark mud with a puddle, the patch decor of the marsh
+function mkMire(v) {
+  const p = PF.create(40, 18);
+  const n = (x, y) => (Math.sin(x * 1.3 + y * 2.7 + v) + Math.sin(x * 0.5 - y * 1.1)) * 0.07;
+  PF.ellipse(p, 20, 9, 19, 8, ['#2a2a1c', '#302e1e'], { rim: false, dither: 0, flat: 0,
+    clip: (x, y) => Math.hypot((x - 20) / 19, (y - 9) / 8) < 0.88 + n(x, y) });
+  PF.ellipse(p, v ? 17 : 23, 9, v ? 9 : 7, 3.6, R.water, { rim: false, flat: 0.45, clip: (x, y) => Math.hypot((x - (v ? 17 : 23)) / (v ? 8 : 6), (y - 9) / 3) < 0.85 + n(y, x) * 2 });
+  PF.px(p, v ? 14 : 21, 8, '#5a8a7a'); PF.px(p, v ? 15 : 22, 8, '#3e6a5c');
+  for (const [x, y] of [[6, 9], [31, 11], [27, 5], [10, 13]]) PF.px(p, x, y, R.mud[2]);
+  return p;
+}
+// a lily pad with a notch, now and then a white flower
+function mkLily(v) {
+  const p = PF.create(9, 6);
+  PF.ellipse(p, 4.5, 3, 4, 2.4, R.weed.slice(1), { clip: (x, y) => !(x > 4 && Math.abs(y - 3) < (x - 4) * 0.5) });
+  PF.px(p, 3, 2, R.weed[4]);
+  if (v) { PF.px(p, 3, 1, '#ffffff'); PF.px(p, 4, 1, '#ffe0ee'); PF.px(p, 3, 0, '#ffffff'); PF.px(p, 2, 1, '#f0c8d8'); PF.px(p, 3, 2, '#f0d040'); }
+  return PF.outline(p, { color: '#0c1a12' });
+}
+// marsh: a lantern of greenish marsh-fire hung from a crooked pole
+function mkBogLamp(f) {
+  const p = PF.create(16, 26);
+  PF.capsule(p, 4, 25, 5, 4, 1.3, 1, R.bark);
+  PF.capsule(p, 5, 4, 11, 3, 0.9, 0.8, R.bark);
+  PF.ellipse(p, 4.5, 25, 3, 1, R.moss, { flat: 0.4 });
+  PF.line(p, 11, 4, 11, 7, R.steel[1]);   // the chain, swaying a little
+  const sw = [0, 0.5, 0, -0.5][f];
+  PF.box(p, 8 + sw, 7, 6, 8, R.steel.slice(0, 3), { r: 0.6 });
+  PF.box(p, 9 + sw, 8, 4, 6, ['#30500e', '#5a8a18', '#9ac430', '#d8f080'], { rim: false, flat: 0.3, dither: 0.8 });
+  flick(p, 11 + sw, 12.5, f, R.marshL.slice(1), 1);
+  PF.poly(p, [[7.5 + sw, 7.5], [11 + sw, 5], [14.5 + sw, 7.5]], R.steel.slice(0, 4), { flat: 0.4 });
+  PF.box(p, 8 + sw, 14.5, 6, 1.4, R.steel.slice(0, 3), { r: 0.3 });
+  return PF.outline(p, { color: '#121c10' });
+}
+
+// Алтарь обета: a raised round dais with runes in its rim, a standing stone behind it, a floating crystal
+function mkAltarDais(f) {
+  const p = PF.create(44, 24);
+  PF.ellipse(p, 22, 13.5, 20.5, 9, R.stone.slice(0, 3), { flat: 0.6 });   // the side of the slab
+  PF.ellipse(p, 22, 11, 20.5, 9, R.stone.slice(1, 5), { flat: 0.45 });     // the top
+  PF.ellipse(p, 22, 10.6, 15, 6, R.stone.slice(0, 4), { flat: 0.7 });      // the worn floor, a step lower
+  for (const [x, y] of [[9, 12], [33, 9], [17, 16], [29, 15], [14, 7]]) PF.px(p, x, y, R.stone[1]);   // cracks
+  PF.line(p, 30, 14, 33, 15, R.stone[1]); PF.line(p, 11, 8, 13, 7, R.stone[1]);
+  const lit = f === 1, rc = lit ? R.arcane : R.stone;
+  for (let i = 0; i < 10; i++) {   // ten runes around the rim
+    const a = i / 10 * Math.PI * 2 + 0.3, x = Math.round(22 + Math.cos(a) * 18), y = Math.round(11 + Math.sin(a) * 7.8);
+    PF.px(p, x, y, rc[lit ? 3 : 0]); PF.px(p, x + (i % 2 ? 1 : -1), y, rc[lit ? 2 : 1]);
+    if (i % 3 === 0) PF.px(p, x, y - 1, rc[lit ? 2 : 1]);
+  }
+  // a sun sign carved into the floor
+  for (const [x, y] of [[0, -2], [0, 2], [-3, 0], [3, 0], [-2, -1], [2, -1], [-2, 1], [2, 1]]) PF.px(p, 22 + x, 10.5 + y, lit ? R.arcane[2] : R.stone[1]);
+  PF.px(p, 22, 10.5, lit ? R.arcane[4] : R.stone[0]);
+  return PF.outline(p, { color: '#14121e' });
+}
+function mkAltarStone(f) {
+  const p = PF.create(16, 26);
+  PF.poly(p, [[2.5, 25], [1.5, 15], [2.5, 8], [5.5, 2.5], [9.5, 1.5], [12.5, 5], [14, 13], [13.5, 25]], R.stone.slice(1, 5), { flat: 0.25 });
+  PF.line(p, 3, 9, 5, 6, R.stone[1]); PF.px(p, 12, 18, R.stone[1]); PF.px(p, 13, 19, R.stone[1]);
+  PF.ellipse(p, 8, 24.5, 6, 1.6, R.moss, { flat: 0.4 });
+  PF.ellipse(p, 3.5, 22, 1.6, 2.4, R.moss, { flat: 0.4 });
+  const rc = f === 1 ? R.arcane : R.stone;   // a carved eye-and-ray glyph
+  for (const [x, y] of [[8, 8], [7, 9], [9, 9], [6, 10], [10, 10], [7, 11], [9, 11], [8, 12], [8, 14], [8, 15], [6, 16], [10, 16], [8, 17], [8, 18]]) PF.px(p, x, y, rc[f === 1 ? 3 : 1]);
+  PF.px(p, 8, 10, rc[f === 1 ? 4 : 0]);
+  PF.line(p, 4, 20, 6, 21, R.stone[1]); PF.line(p, 11, 5, 12, 7, R.stone[3]);
+  return PF.outline(p, { color: '#14121e' });
+}
+// Странствующий торговец: an old peddler under a wide-brimmed hat, grey beard, patched travelling cloak, a tall pack
+// heaped with a rolled rug, a pot and bundles, a staff with a lantern hanging from it (frame 1: the flame flickers)
+const PEDDLER = ['#1e140e', '#3a2616', '#5c3c22', '#80583a', '#a87e58'];
+const PATCH = ['#1a2a3a', '#2a4460', '#3e6488', '#5a88b0'];
+function mkTrader(f) {
+  const p = PF.create(26, 30);
+  // the tall pack behind: a frame of poles, a rolled rug across the top, a copper pot, bundles
+  PF.line(p, 4, 6, 4, 25, R.wood[1]); PF.line(p, 11, 6, 11, 23, R.wood[1]);
+  PF.box(p, 3.5, 9.5, 9, 13, R.leather, { r: 1, flat: 0.4 });
+  for (const y of [12, 16, 20]) PF.line(p, 4, y, 11.5, y, R.leather[1]);
+  PF.capsule(p, 2, 8.5, 10.5, 8.5, 2.1, 2.1, R.red.slice(0, 4), { bias: 0.4 }); PF.line(p, 3, 7.5, 10, 7.5, R.red[2]);
+  for (const x of [4, 7, 10]) PF.px(p, x, 9.5, R.gold[2]);
+  PF.ellipse(p, 2, 8.5, 1.2, 2, R.red.slice(1, 4), { rim: false }); PF.px(p, 2, 8.5, R.red[0]);   // the rolled end
+  PF.ellipse(p, 5, 13.5, 2.4, 2.2, R.rust, { bias: 0.4 }); PF.px(p, 4.2, 12.6, R.rust[3]);   // the copper pot
+  PF.box(p, 7.5, 17.5, 4.5, 3.5, PATCH, { r: 0.6, flat: 0.5 });   // a blue bundle
+  // staff with a lantern on a hook, held out in front
+  PF.line(p, 21.5, 28, 21.5, 4, R.wood[2]); PF.line(p, 21.5, 4, 24, 4, R.wood[2]);
+  PF.line(p, 24, 4, 24, 6, R.steel[1]);
+  PF.box(p, 22.5, 6.5, 3, 4, R.steel.slice(0, 3), { r: 0.5, rim: false, flat: 0.6 });
+  PF.px(p, 24, 8, f === 1 ? R.ember[3] : R.ember[4]); PF.px(p, 24, 9, R.ember[2]);
+  // boots and a long cloak
+  PF.ellipse(p, 11.5, 28.4, 2.3, 1.2, R.leather); PF.ellipse(p, 16, 28.4, 2.3, 1.2, R.leather);
+  PF.poly(p, [[10, 13], [18, 13], [19.6, 27.6], [8.4, 27.6]], PEDDLER, { vShade: 0.6, bias: 0.35 });
+  PF.box(p, 15.5, 21.5, 3, 3, PATCH, { rim: false, flat: 0.6 }); PF.px(p, 16, 22, PATCH[3]);   // a patch
+  PF.line(p, 10, 19, 18.6, 19, R.leather[1]); PF.ellipse(p, 12, 21, 1.5, 1.6, R.gold, { rim: false });   // belt and coin purse
+  // arm out to the staff
+  PF.capsule(p, 17, 14.5, 20.6, 17, 1.6, 1.4, PEDDLER, { bias: 0.3 }); PF.ellipse(p, 21.3, 17, 1.3, 1.3, R.skin);
+  // face, a long grey beard, the wide hat with a feather
+  PF.ellipse(p, 15.3, 10.2, 2.8, 3, R.skin);
+  PF.poly(p, [[12.6, 11.4], [18.2, 11.2], [17.4, 16.6], [15.2, 18.4], [13.2, 15.6]], R.bone.slice(0, 4), { bias: 0.4 });
+  PF.line(p, 14.6, 11.6, 17.8, 11.4, R.bone[3]);
+  PF.px(p, 16.2, 9.8, INK); PF.px(p, 18.2, 10.8, R.skin[1]);
+  PF.ellipse(p, 14.5, 7, 7.5, 1.7, PEDDLER, { bias: 0.4 });   // brim
+  PF.poly(p, [[11.5, 7], [12.5, 2.5], [16.5, 2], [17.5, 7]], PEDDLER, { bias: 0.35 });   // crown
+  PF.line(p, 11.8, 6, 17.2, 6, R.red[2]);   // hatband
+  PF.line(p, 12, 5, 9.5, 1, R.gold[3]); PF.px(p, 10, 2, R.gold[2]);   // feather
+  return PF.outline(p);
+}
+
+function mkAltarGem(f) {
+  const p = PF.create(9, 13), rc = f === 1 ? R.arcane : ['#2a2240', '#4a3c70', '#7a68a8', '#b0a0d8', '#e0d8f4'];
+  PF.poly(p, [[4.5, 0.5], [8, 6], [4.5, 12.5], [1, 6]], rc.slice(0, 4), { flat: 0.2 });
+  PF.line(p, 4, 2, 4, 9, rc[4]); PF.px(p, 3, 4, rc[3]);
+  return PF.outline(p, { color: '#120a24' });
+}
+
+// Лунный серп: a crescent blade; the eclipse one is dark with a silver rim
+const MOON = ['#3a3f66', '#7c86b8', '#c4cdf0', '#f2f5ff', '#ffffff'];
+const DUSK = ['#120a26', '#2c1a5a', '#4c3394', '#7a62c8', '#b7a6f2'];
+function crescent(p, cx, cy, r, ramp, cut = 0.62) {
+  const ox = cx + r * 0.42, oy = cy - r * 0.32, rr = r * cut + 0.6;
+  PF.ellipse(p, cx, cy, r, r, ramp, { bias: 0.45, clip: (x, y) => Math.hypot(x + 0.5 - ox, y + 0.5 - oy) > rr });
+}
+function mkSickle() {
+  const p = PF.create(13, 13);
+  crescent(p, 6.5, 6.5, 5.6, MOON);
+  PF.px(p, 2, 6, '#ffffff'); PF.px(p, 3, 9, MOON[3]);
+  return PF.outline(p, { color: '#1c2448' });
+}
+function mkSickleBig() {
+  const p = PF.create(19, 19);
+  crescent(p, 9.5, 9.5, 8.4, MOON);
+  crescent(p, 9.2, 9.8, 7, DUSK, 0.66);
+  PF.px(p, 2, 9, '#ffffff'); PF.px(p, 3, 13, MOON[4]); PF.px(p, 4, 4, MOON[3]);
+  return PF.outline(p, { color: '#120a26' });
+}
+
+// Зеркальный диск: a polished silver disc in a brass rim with a little brass boss, lit from the upper left; the glint across
+// its face turns an eighth each frame (it is drawn by its spin, not rotated, so the pixels stay square). `kind`: 'disc',
+// 'discBig' (крупнее, the last level) or 'discPearl' (Перламутровое зерцало: a pearly rim, a face washed with rainbow sheen)
+const DISC_LOOK = {
+  disc:      { n: 11, rim: ['#7a4c18', '#c4903a', '#ffe08a'], face: ['#6f7b9c', '#aab6d0', '#dfe8f6'], boss: '#ffd56a', line: '#1c2448' },
+  discBig:   { n: 13, rim: ['#7a4c18', '#c4903a', '#ffe08a'], face: ['#6f7b9c', '#aab6d0', '#dfe8f6'], boss: '#ffd56a', line: '#1c2448' },
+  discPearl: { n: 15, rim: ['#7a6496', '#c8b0dc', '#fff6fc'], face: ['#ffd6ec', '#d6f4ff', '#fff1c4', '#e8dcf0'], boss: '#ffffff', line: '#3a2a4a', sheen: true },
+};
+function mkDisc(kind, f) {
+  const L = DISC_LOOK[kind], N = L.n, c = N / 2, R = N / 2 - 0.6, p = PF.create(N, N), ga = f * Math.PI / 4;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy);
+    if (d > R) continue;
+    const lit = -(dx + dy) / (d || 1) / Math.SQRT2;   // 1 toward the upper left
+    if (d > R - 1.3) { PF.px(p, x, y, L.rim[lit > 0.35 ? 2 : lit > -0.35 ? 1 : 0]); continue; }
+    if (L.sheen) { PF.px(p, x, y, L.face[Math.floor((dx * 0.6 + dy * 0.4 + d * 0.5 + 40) / 1.6) % 4]); continue; }
+    const k = lit * d / R + ((x + y) % 2 ? 0.08 : -0.08);   // a soft dither between the three shades
+    PF.px(p, x, y, L.face[k > 0.25 ? 2 : k > -0.3 ? 1 : 0]);
+  }
+  const gx = Math.cos(ga), gy = Math.sin(ga), G = R - 2;   // the glint across the face through the boss
+  for (let t = -G; t <= G; t += 0.5) PF.px(p, Math.floor(c + gx * t), Math.floor(c + gy * t), Math.abs(t) < G * 0.55 ? '#ffffff' : (L.sheen ? '#fff6fc' : L.face[2]));
+  PF.px(p, Math.floor(c), Math.floor(c), L.boss);
+  if (N > 11) for (const [x, y] of [[-1, 0], [0, -1]]) PF.px(p, Math.floor(c) + x, Math.floor(c) + y, L.boss);
+  return PF.outline(p, { color: L.line });
+}
+
+// Громовой свиток: a sealed scroll with a lightning rune
+function mkScroll() {
+  const p = PF.create(15, 12);
+  PF.box(p, 3, 2, 9, 8, ['#8a6a3a', '#cfae78', '#efd9a8', '#fff3d6'], { r: 0.5, flat: 0.5 });
+  PF.capsule(p, 2, 1.5, 2, 10.5, 1.8, 1.8, ['#6e4a20', '#b08848', '#dcc08a'], {});
+  PF.capsule(p, 12.5, 1.5, 12.5, 10.5, 1.8, 1.8, ['#6e4a20', '#b08848', '#dcc08a'], {});
+  PF.line(p, 8, 2, 6, 5, R.blue[1]); PF.line(p, 6, 5, 9, 5, R.blue[1]); PF.line(p, 9, 5, 6, 9, R.blue[1]);
+  PF.px(p, 9, 2, R.blue[2]); PF.px(p, 7, 5, R.blue[3]); PF.px(p, 5, 9, R.blue[2]);
+  PF.box(p, 6, 9.5, 3, 2.2, R.red, { r: 0.8 });
+  return PF.outline(p);
+}
+// Боевой барабан: a little red war drum, gold hoops, a zigzag cord, two sticks crossed over its head
+function mkDrum() {
+  const p = PF.create(15, 15);
+  PF.box(p, 2, 6, 11, 7, ['#40091a', '#6e1424', '#a52a30', '#cc3434'], { r: 0.6 });
+  PF.ellipse(p, 7.5, 12.4, 5.4, 1.4, R.gold, { rim: false });
+  PF.ellipse(p, 7.5, 6, 5.5, 2, R.gold, { rim: false });
+  PF.ellipse(p, 7.5, 5.8, 4.4, 1.3, ['#8a7556', '#d9c79e', '#f6ecd2'], { flat: 0.5, rim: false });
+  for (let x = 3; x <= 12; x++) PF.px(p, x, 8 + [0, 1, 2, 2, 1, 0][(x - 3) % 6] , x % 3 ? R.gold[2] : R.gold[3]);   // the cord, laced hoop to hoop
+  PF.line(p, 2, 1, 6, 5, R.wood[3]); PF.line(p, 13, 1, 9, 5, R.wood[3]);
+  PF.px(p, 2, 1, R.wood[4]); PF.px(p, 13, 1, R.wood[4]); PF.px(p, 3, 10, R.red[3]);
+  return PF.outline(p);
+}
+// Банка светлячков: a stoppered glass jar, dark inside, with fireflies glowing yellow-green that move between the two frames
+function mkFlies(f) {
+  const p = PF.create(13, 16);
+  PF.box(p, 1.5, 5, 10, 10.5, ['#122418', '#1c3a24', '#26502e'], { r: 2.2, rim: false });
+  PF.box(p, 2.5, 3.6, 8, 2, R.glass, { r: 0.5, rim: false });   // the neck
+  PF.box(p, 3, 0.8, 7, 3.2, R.wood, { r: 0.8 });                  // the cork
+  PF.line(p, 2.5, 7, 2.5, 13, R.glass[2]); PF.px(p, 2.5, 6.4, R.glass[3]); PF.px(p, 3.5, 14.4, R.glass[1]);   // light on the glass
+  PF.line(p, 10.5, 7, 10.5, 12, R.glass[1]);
+  for (const [x, y] of f ? [[5, 8], [8, 11], [6, 13], [8.5, 7.5]] : [[7, 8.5], [5, 11.5], [8.5, 13], [5.5, 7]]) {
+    PF.px(p, x - 1, y, '#6f9a3a'); PF.px(p, x + 1, y, '#6f9a3a'); PF.px(p, x, y - 1, '#6f9a3a'); PF.px(p, x, y + 1, '#6f9a3a');
+    PF.px(p, x, y, '#f4ffa8');
+  }
+  return PF.outline(p);
+}
+// Ржавый ключ: an old iron key gone rusty: a round bow with a hole at the top left, the shank slanting down to the right,
+// two teeth on its bit, a twist of faded red cord through the bow
+const KEY_IRON = ['#2a1810', '#5a3222', '#8e5a36', '#c08850', '#e8c08a'];
+function mkKey() {
+  const p = PF.create(13, 14);
+  PF.fill(p, 0, 0, 8, 8, (x, y) => { const d = Math.hypot(x - 4, y - 4); return d <= 3.6 && d >= 1.4 ? [(x - 4) / 3.6, (y - 4) / 3.6, 0.6] : null; }, KEY_IRON.slice(1), { bias: 0.5 });   // the bow
+  for (let i = 0; i <= 6; i++) { PF.px(p, 6 + i, 6 + i, i % 3 === 1 ? KEY_IRON[4] : KEY_IRON[3]); PF.px(p, 7 + i, 6 + i, KEY_IRON[2]); PF.px(p, 6 + i, 7 + i, KEY_IRON[1]); }   // the shank
+  for (const [i, L] of [[3, 2], [5, 3]]) for (let k = 1; k <= L; k++) { PF.px(p, 6 + i - k, 6 + i + k, KEY_IRON[k === L ? 1 : 2]); PF.px(p, 7 + i - k, 6 + i + k, KEY_IRON[1]); }   // the bit's two teeth
+  PF.px(p, 2, 2, KEY_IRON[4]); PF.px(p, 3, 1, KEY_IRON[3]);   // a glint on the bow
+  for (const [x, y] of [[5, 6], [3, 7], [10, 9]]) PF.px(p, x, y, '#3e6a5a');   // verdigris spots
+  PF.px(p, 1, 6, R.red[2]); PF.px(p, 0, 7, R.red[1]); PF.px(p, 1, 8, R.red[2]);   // the cord
+  return PF.outline(p);
+}
+// Тайник: a fresh mound of dark earth, the iron-banded corner of a buried chest poking out of it, a few clods round it
+const CACHE_SOIL = ['#1e130c', '#3a2616', '#5a3c22', '#7c5634'];
+function mkCache() {
+  const p = PF.create(17, 11);
+  PF.ellipse(p, 8.5, 7.4, 8, 3.4, CACHE_SOIL, { bias: 0.35 });
+  PF.poly(p, [[4, 6.6], [6.2, 2.6], [13, 3.4], [12.6, 6.6]], R.wood.slice(0, 4), { bias: 0.5 });   // the lid's corner
+  PF.line(p, 7.4, 2.8, 6.8, 6.4, R.steel[1]); PF.line(p, 11, 3.2, 10.8, 6.4, R.steel[1]); PF.line(p, 6.2, 2.6, 13, 3.4, R.steel[2]);   // iron bands
+  PF.px(p, 9, 4.6, R.gold[2]); PF.px(p, 9, 5.4, R.gold[1]);   // its lock
+  for (const [x, y] of [[1.5, 8.5], [15, 9], [3, 4.8], [14.6, 5.8]]) PF.px(p, x, y, CACHE_SOIL[2]);   // clods
+  return PF.outline(p);
+}
+// Рябиновый оберег: a sprig of rowan tied with a red thread loop: two leaves of little leaflets and a bunch of five glossy berries
+function mkWard() {
+  const p = PF.create(15, 15);
+  PF.line(p, 7, 1, 7, 8, R.wood[2]); PF.px(p, 6, 1, R.wood[3]);   // the stem
+  for (const [x, y, dx] of [[6, 4, -1], [8, 4, 1], [6, 6.5, -1], [8, 6.5, 1]]) {   // leaflets in pairs down the stem
+    for (let k = 0; k < (y < 5 ? 3 : 2); k++) { PF.px(p, x + dx * k * 2, y - k * 0.7, R.leaf[3 - (k % 2)]); PF.px(p, x + dx * (k * 2 + 1), y - k * 0.7, R.leaf[1 + (k % 2)]); PF.px(p, x + dx * k * 2, y + 1 - k * 0.7, R.leaf[1]); }
+  }
+  for (const [x, y] of [[5.5, 9.5], [9, 9.5], [3.8, 12.3], [7.2, 12.5], [10.7, 12.3]]) PF.ellipse(p, x, y, 1.75, 1.75, R.red.slice(0, 4), { dither: 0, bias: 0.5 });
+  for (const [x, y] of [[5, 9], [8.5, 9], [3.3, 11.8], [6.7, 12], [10.2, 11.8]]) PF.px(p, x, y, R.red[4]);
+  PF.px(p, 6, 8, R.red[3]); PF.px(p, 7, 8, R.red[2]); PF.px(p, 8, 8, R.red[3]); PF.px(p, 9, 7, R.red[2]);   // a red thread tied round the stem
+  return PF.outline(p);
+}
+// Морок: a round-bellied flask of lilac haze under a wax seal; the haze curls round inside, turning between the two frames
+const MIRAGE_HAZE = ['#2a1842', '#53307c', '#8a5cc0', '#c79cf4', '#f1dcff'];
+function mkMirage(f) {
+  const p = PF.create(13, 16);
+  PF.ellipse(p, 6.5, 10.6, 5.2, 4.7, MIRAGE_HAZE.slice(0, 4), { dither: 0, bias: 0.35 });   // the belly full of haze
+  PF.box(p, 4.6, 3.6, 3.8, 3.2, R.glass, { r: 0.6, rim: false });   // the neck
+  PF.box(p, 3.8, 0.8, 5.4, 3, ['#3c1226', '#6e2440', '#9c3c5c', '#cc6a86'], { r: 0.9 });   // the wax seal
+  PF.px(p, 5, 1, '#e89ab0');
+  const curl = f ? [[4, 11], [4, 10], [5, 9], [6, 8.6], [7.5, 9], [8, 10], [7.5, 11], [6.5, 11.6], [5.8, 11]]
+                 : [[9, 10], [9, 11], [8, 12], [7, 12.4], [5.5, 12], [5, 11], [5.5, 10], [6.5, 9.4], [7.2, 10]];
+  curl.forEach(([x, y], i) => PF.px(p, x, y, i < 4 ? MIRAGE_HAZE[4] : i < 6 ? MIRAGE_HAZE[3] : MIRAGE_HAZE[1]));
+  PF.px(p, 2.6, 9, R.glass[3]); PF.px(p, 2.6, 10, R.glass[2]); PF.px(p, 3.4, 7.6, R.glass[3]);   // light on the glass
+  PF.px(p, 10.4, 12, R.glass[1]);
+  return PF.outline(p);
+}
+const WRATH_IRON = ['#1e0f0c', '#43201a', '#6e3626', '#a5603e'];   // Цепь возмездия: bronze blackened in fire
+// Цепной кистень: the spiked iron ball, its eight spikes turned a sixteenth of a turn a frame so it spins as it flies;
+// `wrath`: Цепь возмездия's ball, blackened bronze with a red ember of a rune glowing in it
+function mkFlailBall(f, wrath) {
+  const S = wrath ? 17 : 15, c = (S - 1) / 2, p = PF.create(S, S), body = wrath ? WRATH_IRON : R.steel.slice(0, 4), rr = wrath ? 4.4 : 3.9;
+  for (let i = 0; i < 8; i++) {   // the spikes, darker on the shaded side
+    const a = (i + f / 4) / 8 * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a), lit = cs - sn > 0.3;
+    PF.line(p, Math.round(c + cs * (rr + 0.3)), Math.round(c + sn * (rr + 0.3)), Math.round(c + cs * (rr + 2.4)), Math.round(c + sn * (rr + 2.4)), wrath ? (lit ? '#d8c0a0' : '#7a5a48') : (lit ? R.steel[3] : R.steel[1]));
+  }
+  PF.ellipse(p, c, c, rr, rr, body, { bias: 0.35, rim: false });
+  if (wrath) {   // a rune glowing red through the bronze
+    for (const [x, y, k] of [[0, -1, 3], [0, 0, 4], [0, 1, 3], [-1, 0, 2], [1, 0, 2]]) PF.px(p, c + x, c + y, R.red[k]);
+  }
+  PF.px(p, Math.round(c - 1.4), Math.round(c - 1.6), wrath ? '#ffd8b0' : '#ffffff');   // the glint
+  return PF.outline(p);
+}
+// Ледяная печать: a frozen seal with a snowflake
+function mkFreeze() {
+  const p = PF.create(14, 14);
+  PF.ellipse(p, 7, 7, 6.2, 6.2, R.ice);
+  PF.ellipse(p, 7, 7, 4.4, 4.4, R.frost.slice(0, 3), { flat: 0.5, rim: false });
+  for (const [dx, dy] of [[0, 1], [0.87, 0.5], [0.87, -0.5]]) PF.line(p, Math.round(7 - dx * 3.6), Math.round(7 - dy * 3.6), Math.round(7 + dx * 3.6), Math.round(7 + dy * 3.6), '#dff4ff');
+  PF.px(p, 7, 7, '#ffffff'); PF.px(p, 4, 2, '#ffffff');
+  return PF.outline(p);
+}
+
 const SPRITES = {
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
   priestess:{ n: 6, make: mkPriestess },
+  ranger:   { n: 6, make: mkRanger },
+  druid:    { n: 6, make: mkDruid },
+  witch:    { n: 6, make: mkWitch },
+  tamer:    { n: 6, make: mkTamer },
+  smith:    { n: 6, make: mkSmith },
+  scribe:   { n: 6, make: mkScribe },
+  dancer:   { n: 6, make: mkDancer },
+  storm:    { n: 6, make: mkStormcaller },
+  cutter:   { n: 6, make: mkCutter },
+  sculptor: { n: 6, make: mkSculptor },
+  pilgrim:  { n: 6, make: mkPilgrim },
+  shepherd: { n: 6, make: mkShepherd },
+  miller: { n: 6, make: mkMiller },
+  ferry:  { n: 6, make: mkFerry },
+  nomad:  { n: 6, make: mkNomad },
+  herbalist: { n: 6, make: mkHerbalist },
+  herald: { n: 6, make: mkHerald },
+  jester: { n: 6, make: mkJester },
+  beekeeper: { n: 6, make: mkBeekeeper },
+  forager: { n: 6, make: mkForager },
+  guide: { n: 6, make: mkGuide },
+  bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
+  bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
+  captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
+  stargazer: { n: 6, make: mkStargazer },
   slime:    { n: 4, make: mkSlime },
   bat:      { n: 4, make: mkBat },
+  magpie:   { n: 4, make: mkMagpie },
   skeleton: { n: 4, make: mkSkeleton },
   wraith:   { n: 4, make: mkWraith },
   troll:    { n: 4, make: mkTroll },
@@ -924,26 +5033,106 @@ const SPRITES = {
   ooze:     { n: 4, make: mkOoze },
   shaman:   { n: 4, make: mkShaman },
   boar:     { n: 4, make: mkBoar },
+  stag:     { n: 4, make: mkStag },
+  rat:      { n: 4, make: mkRat },
+  archer:   { n: 4, make: mkArcher },
+  necro:    { n: 4, make: mkNecro },
+  sentry:   { n: 4, make: f => mkSentry(f) },
+  bannerman: { n: 4, make: mkBannerman },
+  convict: { n: 4, make: f => mkConvict(f) },
+  convictSpin: { n: 2, make: f => mkConvict(f, 'spin') },
+  convictDizzy: { n: 1, make: () => mkConvict(0, 'dizzy') },
+  ironBall: { n: 1, make: mkIronBall },
+  sentryHorn: { n: 2, make: f => mkSentry(f, true) },
+  worm:     { n: 4, make: mkWorm },
+  armored:  { n: 4, make: mkArmored },
+  irongolem:{ n: 4, make: f => mkGolem(f, { stone: IRON, moss: RUST.slice(1), rune: R.ember, shard: R.stone }) },
+  column:   { n: 1, make: mkColumn },
+  rubble:   { n: 2, make: mkRubble },
+  banner:   { n: 1, make: mkBanner },
+  flagstones: { n: 2, make: mkFlagstones },
+  shardling: { n: 4, make: mkShardling },
+  crawler:   { n: 4, make: mkCrawler },
+  crawlerSeg:{ n: 4, make: mkCrawlerSeg },
+  miner:     { n: 4, make: mkMiner },
+  crystal:   { n: 2, make: mkCrystal },
+  rails:     { n: 2, make: mkRails },
+  cart:      { n: 1, make: mkCart },
+  beam:      { n: 1, make: mkBeam },
+  oreRock:   { n: 2, make: mkOreRock },
+  pick:      { n: 1, make: mkPick },
+  crystalBed:{ n: 2, make: mkCrystalBed },
+  caveheap:  { n: 2, make: mkCaveHeap },
+  gemeater:  { n: 4, make: f => mkGemeater(f, 1, 2) },
+  gemeater2: { n: 4, make: f => mkGemeater(f, 1.3, 5) },
+  gemeater3: { n: 4, make: f => mkGemeater(f, 1.65, 9) },
+  crystalgolem: { n: 4, make: f => mkGolem(f, { stone: CAVE, moss: CRYST.slice(1), rune: CRYST, shard: CRYST }) },
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
   wolf:     { n: 4, make: mkWolf },
+  spiritWolf: { n: 4, make: f => mkWolf(f, SPIRIT, R.gold.concat(['#fff6c8']), '#0c1a3a') },
+  moonWolf:   { n: 4, make: f => mkWolf(f, MOONW, R.gold.concat(['#fff6c8']), '#160f30') },
   wisp:     { n: 4, make: mkWisp },
+  angler:   { n: 4, make: mkAngler },
+  rootling: { n: 4, make: f => mkRootling(f, false) },
+  hedgehog: { n: 4, make: mkHedgehog },
+  salamander: { n: 4, make: mkSalamander },
+  brooder: { n: 4, make: f => mkBrooder(f) },
+  brooderSquat: { n: 1, make: () => mkBrooder(0, 'squat') },
+  emberEgg: { n: 3, make: mkEmberEgg },
+  bloater: { n: 4, make: f => mkBloater(f) },
+  bloaterSwell: { n: 3, make: f => mkBloater(f, f + 1) },
+  hedgehogCurl: { n: 2, make: mkHedgehogCurl },
+  tick:     { n: 4, make: mkTick },
+  vulture:  { n: 4, make: mkVulture },
+  vultureDive: { n: 1, make: mkVultureDive },
+  rootlingCast: { n: 2, make: f => mkRootling(f, true) },
+  yeti:     { n: 4, make: f => mkYeti(f, false) },
+  shieldman: { n: 4, make: f => mkShieldman(f, 0) },
+  frostwitch: { n: 4, make: mkFrostwitch },
+  trapper: { n: 4, make: mkTrapper },
+  shieldmanCracked: { n: 4, make: f => mkShieldman(f, 1) },
+  shieldmanBare: { n: 4, make: f => mkShieldman(f, 2) },
+  yetiHeave:{ n: 2, make: f => mkYeti(f, true) },
   icegolem: { n: 4, make: f => mkGolem(f, { stone: R.frost, moss: R.snow.slice(1), rune: R.ice, shard: R.ice }) },
   spear:    { n: 1, make: () => mkSpear(false) },
   spearBig: { n: 1, make: () => mkSpear(true) },
   thorns:   { n: 3, make: mkThorns },
+  runeMark: { n: 4, make: f => mkRuneMark(f, false) },
+  sigilMark: { n: 4, make: f => mkRuneMark(f, true) },
+  soulLamp: { n: 4, make: f => mkSoulLamp(f, false) },
+  soulLampFire: { n: 4, make: f => mkSoulLamp(f, true) },
+  peg: { n: 1, make: () => mkPeg(false) },
+  pegGold: { n: 1, make: () => mkPeg(true) },
+  prism: { n: 4, make: f => mkPrism(f, false) },
+  prismRainbow: { n: 4, make: f => mkPrism(f, true) },
+  idol:     { n: 2, make: f => mkIdol(f, false) },
+  idolGold: { n: 2, make: f => mkIdol(f, true) },
+  pebble:   { n: 1, make: () => mkPebble(false) },
+  pebbleLucky: { n: 1, make: () => mkPebble(true) },
+  dart:     { n: 1, make: () => mkDart(false) },
+  dartGold: { n: 1, make: () => mkDart(true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
   gemRed:   { n: 1, make: () => mkGem(R.red, true) },
   potion:   { n: 1, make: mkPotion },
+  starshard:{ n: 1, make: mkStarShard },
   chest:    { n: 1, make: mkChest },
+  chestOpen:{ n: 1, make: mkChestOpen },
+  chestBig: { n: 1, make: mkChestBig },
+  chestBigOpen: { n: 1, make: mkChestBigOpen },
   magnet:   { n: 1, make: mkCompass },
   coin:     { n: 4, make: mkCoin },
   bolt:     { n: 1, make: mkBolt },
   axe:      { n: 1, make: mkAxe },
+  hammer:   { n: 1, make: () => mkHammer(false) },
+  hammerBig: { n: 1, make: () => mkHammer(true) },
   blade:    { n: 1, make: mkBlade },
   flame:    { n: 3, make: mkFlame },
+  meteor:   { n: 2, make: mkMeteor },
+  leafG:    { n: 3, make: f => mkLeaf(f, R.green.slice(0, 4)) },
+  leafO:    { n: 3, make: f => mkLeaf(f, R.gold) },
   flameP:   { n: 3, make: f => mkFlame(f, R.phoenix.slice(0, 4)) },
   star:     { n: 1, make: mkStar },
   bladeBig: { n: 1, make: mkBladeBig },
@@ -953,6 +5142,10 @@ const SPRITES = {
   flowerW:  { n: 1, make: () => mkFlower(R.petalW) },
   stone:    { n: 2, make: mkStone },
   mushroom: { n: 1, make: mkMushrooms },
+  fairyShroom: { n: 2, make: f => mkFairyShroom(f === 0) },
+  bogLight:  { n: 6, make: mkBogLight },
+  gasPuff:   { n: 1, make: mkGasPuff },
+  trophyFang: { n: 1, make: mkTrophyFang },
   bones:    { n: 1, make: mkBones },
   bush:     { n: 1, make: mkBush },
   stump:    { n: 1, make: mkStump },
@@ -961,13 +5154,255 @@ const SPRITES = {
   iceShard: { n: 1, make: mkIceShard },
   snowRock: { n: 2, make: mkSnowRock },
   pine:     { n: 1, make: mkPine },
+  crag:     { n: 2, make: f => mkCrag(f % 2) },
+  riftRock: { n: 1, make: mkRiftRock },
+  geyserVent: { n: 1, make: mkGeyserVent },
+  heelShade: { n: 1, make: () => mkHeelShade() },
+  ward:     { n: 1, make: () => mkWard() },
+  key:      { n: 1, make: () => mkKey() },
+  cache:    { n: 1, make: () => mkCache() },
+  mirage:   { n: 2, make: mkMirage },
+  flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
+  flailBallW: { n: 4, make: f => mkFlailBall(f, true) },
   snowStump:{ n: 1, make: mkSnowStump },
   drift:    { n: 2, make: mkDrift },
+  cinder:   { n: 4, make: mkCinder },
+  beetle:   { n: 4, make: mkBeetle },
+  imp:      { n: 4, make: mkImp },
+  ashgolem: { n: 4, make: f => mkGolem(f, { stone: R.ash, moss: R.lava.slice(1), rune: R.lava, shard: R.obsid }) },
+  ashTuft:  { n: 3, make: mkAshTuft },
+  emberRock:{ n: 2, make: mkEmberRock },
+  obsidian: { n: 1, make: mkObsidian },
+  charStump:{ n: 1, make: mkCharStump },
+  lavaPool: { n: 2, make: mkLavaPool },
+  lantern:  { n: 4, make: mkLantern },
+  icelamp:  { n: 4, make: mkIceLamp },
+  brazier:  { n: 4, make: mkBrazier },
+  watchHearth: { n: 1, make: mkWatchHearth },
+  watchFlame: { n: 12, make: mkWatchFlame },
+  watchFire: { n: 1, make: mkWatchFire },
+  sailBoat: { n: 3, make: mkSailBoat },
+  sailIcon: { n: 1, make: () => mkSailBoat(1) },   // under sail: for the bestiary and the achievement badge
+  mudling:  { n: 4, make: mkMudling },
+  gnat:     { n: 4, make: mkGnat },
+  kikimora: { n: 4, make: f => mkKikimora(f, false) },
+  kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
+  beaver: { n: 4, make: f => mkBeaver(f, false) },
+  beaverSlap: { n: 1, make: () => mkBeaver(0, true) },
+  damLog: { n: 2, make: v => mkDamLog(v) },
+  millstone: { n: 4, make: v => mkMillstone(v) },
+  ringer: { n: 4, make: f => mkRinger(f, false) },
+  ringerTell: { n: 1, make: () => mkRinger(0, true) },
+  blower: { n: 4, make: f => mkBlower(f) },
+  blowerTell: { n: 1, make: () => mkBlower(0, 'tell') },
+  blowerBlow: { n: 1, make: () => mkBlower(0, 'blow') },
+  toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
+  drowned:  { n: 4, make: mkDrowned },
+  boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },
+  reed:     { n: 3, make: mkReed },
+  bogTuft:  { n: 3, make: mkBogTuft },
+  cattail:  { n: 1, make: mkCattail },
+  mossRock: { n: 2, make: mkMossRock },
+  snag:     { n: 1, make: mkSnag },
+  mire:     { n: 2, make: mkMire },
+  lily:     { n: 2, make: mkLily },
+  bogLamp:  { n: 4, make: mkBogLamp },
+  mimic:    { n: 4, make: f => mkMimic(mkLantern, 'lantern', f) },
+  mimic_lantern: { n: 4, make: f => mkMimic(mkLantern, 'lantern', f) },
+  mimic_icelamp: { n: 4, make: f => mkMimic(mkIceLamp, 'icelamp', f) },
+  mimic_brazier: { n: 4, make: f => mkMimic(mkBrazier, 'brazier', f) },
+  mimic_bogLamp: { n: 4, make: f => mkMimic(mkBogLamp, 'bogLamp', f) },
+  mimic_censer: { n: 4, make: f => mkMimic(mkCenser, 'censer', f) },
+  censer:    { n: 4, make: mkCenser },
+  sandling:  { n: 4, make: mkSandling },
+  scorpion:  { n: 4, make: mkScorpion },
+  scorpionSting: { n: 2, make: f => mkScorpion(f, 1) },
+  sandgolem: { n: 4, make: f => mkGolem(f, { stone: R.ochre, moss: DUNE.slice(1), rune: TURQ, shard: R.ochre }) },
+  ripple:    { n: 2, make: mkRipple },
+  sandRock:  { n: 2, make: mkSandRock },
+  statue:    { n: 2, make: mkStatue },
+  face:      { n: 3, make: mkFace },
+  pillar:    { n: 1, make: mkPillar },
+  hornSkull: { n: 1, make: mkHornSkull },
+  dryBush:   { n: 2, make: mkDryBush },
+  urn:       { n: 1, make: mkUrn },
+  duneShade: { n: 2, make: mkDuneShade },
+  altarDais:  { n: 2, make: mkAltarDais },
+  altarStone: { n: 2, make: mkAltarStone },
+  trader:   { n: 2, make: mkTrader },
+  altarGem:   { n: 2, make: mkAltarGem },
+  scroll:   { n: 1, make: mkScroll },
+  sickle:   { n: 1, make: mkSickle },
+  sickleBig:{ n: 1, make: mkSickleBig },
+  disc:     { n: 4, make: f => mkDisc('disc', f) },
+  discBig:  { n: 4, make: f => mkDisc('discBig', f) },
+  discPearl:{ n: 4, make: f => mkDisc('discPearl', f) },
+  freeze:   { n: 1, make: mkFreeze },
+  drum:     { n: 1, make: mkDrum },
+  flies:    { n: 2, make: mkFlies },
 };
+// Знамения: each omen is a round piece of night sky in a thin gold rim, with its sign on it
+const OMEN_SKY = ['#120c2c', '#1f1648', '#2e2266', '#43338c'];
+// Охотничий азарт's trophy: a curved fang on a red cord, flying from a felled elite to the hero
+function mkTrophyFang() {
+  const p = PF.create(9, 12);
+  for (let y = 3; y <= 11; y++) {
+    const q = (y - 3) / 8, x = 3 + Math.round(2.6 * q * q), w = Math.max(0, Math.round(1.6 * (1 - q)));
+    for (let dx = -w; dx <= w; dx++) PF.px(p, x + dx, y, dx === -w ? R.bone[2] : dx === w ? R.bone[4] : R.bone[3]);
+  }
+  for (const [x, y] of [[1, 2], [2, 1], [3, 1], [4, 1], [5, 2]]) PF.px(p, x, y, R.red[3]);   // the cord's loop
+  PF.px(p, 3, 2, R.red[1]);
+  return PF.outline(p, { color: '#241410' });
+}
+function omenSky(p) {
+  PF.ellipse(p, 8, 8, 7.4, 7.4, R.gold.slice(0, 3), { rim: false, bias: 0.5 });
+  PF.ellipse(p, 8, 8, 6.4, 6.4, OMEN_SKY, { bias: 0.6, rim: false });
+  for (const [x, y] of [[4, 5], [11, 3], [12, 10], [3, 10]]) PF.px(p, x, y, '#8d7fd0');
+}
+Object.assign(ICON_MAKERS, {
+  iOmenReap: p => { omenSky(p);   // a burst: eight rays round a pale heart
+    PF.poly(p, starPts(8, 8, 5.2, 1.8, 8, -Math.PI / 2), R.arcane.slice(1), { bias: 0.35, rim: false });
+    PF.ellipse(p, 8, 8, 1.6, 1.6, R.arcane.slice(3), { rim: false }); },
+  iOmenDew: p => { omenSky(p);   // a drop of dew
+    PF.ellipse(p, 8, 9.5, 3.2, 3.2, R.ice, { bias: 0.4 }); PF.poly(p, [[5.2, 8.6], [8, 3], [10.8, 8.6]], R.ice, { flat: 0.6, rim: false });
+    PF.px(p, 7, 9, R.ice[4]); PF.px(p, 7, 8, R.ice[3]); },
+  iOmenStorm: p => { omenSky(p);   // a bolt from a small cloud
+    PF.ellipse(p, 6.5, 4.6, 2.6, 1.5, R.robe.slice(1), { bias: 0.4, rim: false }); PF.ellipse(p, 9.2, 4.3, 2, 1.4, R.robe.slice(1), { bias: 0.4, rim: false });
+    PF.poly(p, [[8.2, 5.2], [5, 9.8], [7.6, 9.8], [5.8, 13.6], [11.4, 8], [8.8, 8], [10.6, 5.2]], ['#a8691a', '#eaa92e', '#ffe48a', '#fff6c8'], { bias: 0.7 });
+    PF.line(p, 9.5, 6, 7.5, 9, '#ffffff'); },
+  iOmenCoin: p => { omenSky(p);   // one heavy coin
+    PF.ellipse(p, 8, 8, 4, 4, R.gold, { bias: 0.4 }); PF.ellipse(p, 8, 8, 2.4, 2.4, R.gold.slice(1, 3), { rim: false, flat: 0.6 });
+    PF.line(p, 8, 6.5, 8, 9.5, R.gold[3]); },
+  iOmenSteel: p => { omenSky(p);   // a steel plate shield
+    PF.poly(p, [[4.5, 4.5], [11.5, 4.5], [11.5, 8.5], [8, 12.5], [4.5, 8.5]], R.steel, { vShade: 0.8 });
+    PF.line(p, 8, 5, 8, 11.5, R.steel[1]); PF.px(p, 6, 6, R.steel[4]); },
+  iOmenDusk: p => { omenSky(p);   // the sun half under the edge of the world
+    PF.ellipse(p, 8, 10, 4.2, 4.2, R.fire.slice(1), { bias: 0.35, rim: false, clip: (x, y) => y < 10 });
+    PF.line(p, 2.5, 10, 13.5, 10, R.fire[4]); PF.line(p, 4, 11.5, 12, 11.5, R.fire[2]); },
+  iOmenWrath: p => { omenSky(p);   // a red flame
+    PF.ellipse(p, 8, 10, 3.6, 3.2, R.red.slice(1), { bias: 0.5, rim: false });
+    PF.poly(p, [[4.5, 9.5], [6.5, 6], [8.2, 2.6], [9.2, 6], [11.5, 9.5]], R.red.slice(1), { flat: 0.6, rim: false });
+    PF.ellipse(p, 8, 10.6, 1.9, 2.1, R.red.slice(3), { rim: false }); PF.px(p, 8, 8, R.red[3]); },
+  iOmenMoons: p => { omenSky(p);   // two crescent moons, a pale one and a violet one
+    crescent(p, 6.6, 7, 4.4, MOON, 0.62); crescent(p, 10.6, 10.2, 2.9, R.arcane.slice(2), 0.6); },
+  iOmenGleam: p => { omenSky(p);   // Зарница: a cloud bank lit from within over dark hills, a small gold «level up» chevron above
+    const inSky = (x, y) => (x - 8) ** 2 + (y - 8) ** 2 < 6.2 ** 2;
+    PF.ellipse(p, 8, 9.4, 5.8, 2.9, R.ice.slice(1), { bias: 0.3, rim: false, clip: inSky });
+    PF.ellipse(p, 8, 9.2, 3.4, 1.5, ['#d8f0ff', '#ffffff'], { rim: false });
+    PF.line(p, 4.6, 9.6, 6.4, 8.6, '#ffffff'); PF.line(p, 9.6, 8.6, 11.6, 9.8, '#ffffff');
+    PF.poly(p, [[1.5, 12.4], [4.5, 10.8], [7, 12], [10, 10.6], [14.5, 12.2], [14.5, 15], [1.5, 15]], OMEN_SKY.slice(0, 2), { rim: false, clip: inSky });
+    PF.line(p, 5.6, 5.6, 8, 3.2, R.gold[3]); PF.line(p, 8, 3.2, 10.4, 5.6, R.gold[3]); PF.px(p, 8, 3, R.gold[4] || '#fff6c8'); },
+  iOmenLull: p => { omenSky(p);   // Затишье: a crescent over still water, its reflection lying unbroken below
+    const inSky = (x, y) => (x - 8) ** 2 + (y - 8) ** 2 < 6.2 ** 2;
+    crescent(p, 8.4, 5.4, 2.8, MOON, 0.62);
+    PF.ellipse(p, 8, 12.4, 7, 3.4, ['#1a2452', '#243672', '#30488e'], { rim: false, clip: (x, y) => inSky(x, y) && y >= 9.5 });
+    PF.line(p, 2.6, 9.6, 13.4, 9.6, '#a8c8ff');
+    for (const [x, y] of [[7, 10.8], [8, 10.8], [9, 11], [7.4, 12.2], [8.6, 12.2], [8, 13.4]]) PF.px(p, x, y, '#d8e6ff'); },
+  iOmenBeast: p => { omenSky(p);   // Загнанный зверь: three claw marks torn down the night sky, the middle one longest
+    for (const [x0, from, to] of [[7, 4, 9], [11, 3, 12], [15, 6, 12]])
+      for (let y = from; y <= to; y++) {
+        const x = x0 - Math.floor(y / 2), mid = Math.abs(y - (from + to) / 2) / ((to - from) / 2);   // 0 in the middle, 1 at the ends
+        PF.px(p, x + 1, y, R.red[mid < 0.9 ? 1 : 0]);   // the dark depth of the tear
+        PF.px(p, x, y, mid < 0.35 ? R.red[4] : mid < 0.8 ? R.red[3] : R.red[2]);
+      } },
+  iOmenHunt: p => { omenSky(p);   // Охотничий азарт: an elite's gold crown on the night sky, shot through by a hunter's arrow
+    for (let x = 4; x <= 12; x++) for (let y = 8; y <= 10; y++) PF.px(p, x, y, y === 8 ? R.gold[4] : y === 9 ? R.gold[3] : R.gold[2]);   // the band
+    for (const cx of [4, 8, 12]) for (let k = 0; k < 4; k++) { PF.px(p, cx, 7 - k, k < 3 ? R.gold[3] : R.gold[4]); if (k < 2) { PF.px(p, cx - 1, 7 - k, R.gold[2]); PF.px(p, cx + 1, 7 - k, R.gold[3]); } }   // three points
+    PF.px(p, 8, 9, R.red[3]); PF.px(p, 6, 9, '#7fd8e8'); PF.px(p, 10, 9, '#7fd8e8');   // its gems
+    for (let i = 0; i <= 10; i++) { const x = 2 + i, y = 13 - i; if (i < 3) { PF.px(p, x, y, R.red[3]); PF.px(p, x, y - 1, R.red[2]); PF.px(p, x + 1, y, R.red[2]); } else if (i < 9) PF.px(p, x, y, R.wood ? R.wood[3] : '#a07040'); }   // the arrow: fletching, shaft
+    PF.px(p, 11, 4, '#e8eef4'); PF.px(p, 12, 3, '#ffffff'); PF.px(p, 11, 3, '#b8c4d0'); PF.px(p, 12, 4, '#b8c4d0'); },   // and its head
+  iOmenPoise: p => { omenSky(p);   // Без царапины: a clean upright blade in a ring of sparks, most of them lit gold, the last few still dark
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 2 + i / 8 * Math.PI * 2, x = Math.round(8 + Math.cos(a) * 4.8), y = Math.round(8 + Math.sin(a) * 4.8);
+      PF.px(p, x, y, i < 5 ? '#ffe070' : '#5c5294');
+    }
+    for (let y = 4; y <= 8; y++) { PF.px(p, 8, y, '#ffffff'); if (y > 4) PF.px(p, 9, y, R.steel[2]); }   // the blade
+    PF.line(p, 6, 9, 11, 9, R.gold[3]); PF.px(p, 6, 9, R.gold[2]); PF.px(p, 11, 9, R.gold[2]);   // the guard
+    PF.px(p, 8, 10, '#8a5a32'); PF.px(p, 9, 10, '#5a3820');   // the grip
+    PF.px(p, 8, 11, R.gold[3]); PF.px(p, 9, 11, R.gold[2]); },   // and its pommel
+  iOmenThick: p => { omenSky(p);   // В гуще: a crowd's red eyes closing in on a bright ember, an orange gauge arc lit over half of it
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i / 10 * Math.PI * 2, x = Math.round(8 + Math.cos(a) * 5.4), y = Math.round(8 + Math.sin(a) * 5.4);
+      PF.px(p, x, y, i < 6 ? '#ff9a3c' : '#4a3a80');   // the gauge
+    }
+    for (const [x, y] of [[5, 6], [11, 6], [5, 10], [11, 10], [8, 4], [8, 12]]) { PF.px(p, x, y, '#ff4a3a'); }   // the eyes pressing in
+    PF.poly(p, starPts(8, 8, 2.6, 1, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
+    PF.px(p, 8, 8, '#ffffff'); },
+  iOmenRush: p => { omenSky(p);   // Разбег: a gold double chevron racing to the right, three streaks of wind trailing behind it, dust kicked up below
+    for (const [x0, x1, y, c] of [[2, 6, 6, '#5c6cae'], [3, 7, 8, '#a8c8ff'], [2, 6, 10, '#5c6cae']]) for (let x = x0; x <= x1; x++) PF.px(p, x, y, x === x1 ? '#e4f0ff' : c);
+    for (const [ox, hi, lo] of [[7, R.gold[3], R.gold[2]], [10, '#fff2b0', R.gold[3]]])
+      for (let k = 0; k <= 3; k++) { PF.px(p, ox + k, 5 + k, hi); PF.px(p, ox + k, 11 - k, lo); }
+    PF.px(p, 13, 8, '#ffffff');
+    for (const [x, y] of [[3, 12], [5, 13], [4, 12]]) PF.px(p, x, y, '#8a7a9e'); },
+  iOmenRime: p => { omenSky(p);   // Иней: a six-armed snowflake on the night sky in a pale ring of frost
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 5.6), Math.round(8 + Math.sin(a) * 5.6), i % 2 ? '#9fd4f8' : '#e4f6ff'); }
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI / 2 + i / 6 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      for (let d = 1; d <= 4; d++) PF.px(p, Math.round(8 + c * d), Math.round(8 + sn * d), d < 4 ? '#ffffff' : '#bfe6ff');
+      const bx = 8 + c * 2.6, by = 8 + sn * 2.6;   // a pair of barbs on each arm
+      PF.px(p, Math.round(bx + Math.cos(a + 1.2) * 1.2), Math.round(by + Math.sin(a + 1.2) * 1.2), '#9fd4f8');
+      PF.px(p, Math.round(bx + Math.cos(a - 1.2) * 1.2), Math.round(by + Math.sin(a - 1.2) * 1.2), '#9fd4f8');
+    }
+    PF.px(p, 8, 8, '#ffffff'); },
+  iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
+    PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
+    PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
+    PF.ellipse(p, 8, 8, 1.5, 1.5, [R.gold[3], '#ffffff'], { rim: false }); },
+});
+
+// Сверх предела: a boon wears the icon of the item it grows, with a small gold four-point star in the upper right corner
+for (const [k, base] of [['iBoonMight', 'iMight'], ['iBoonHaste', 'iHaste'], ['iBoonTome', 'iTome'], ['iBoonHeart', 'iHeart'], ['iBoonArea', 'iArea'], ['iBoonRegen', 'iRegen'], ['iBoonOwl', 'iOwl'], ['iBoonCoin', 'iCoin']])
+  ICON_MAKERS[k] = p => {
+    ICON_MAKERS[base](p);
+    const star = PF.create(16, 16);
+    PF.poly(star, starPts(12.5, 3.5, 3.8, 1.5, 4, 0), R.arcane, { bias: 0.3, rim: false });
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {   // a one-pixel gap round the star, so the outline sets it apart
+      const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => PF.get(star, x + dx, y + dy));
+      if (near) PF.px(p, x, y, PF.get(star, x, y));
+    }
+    PF.px(p, 12, 3, '#ffffff');
+  };
 for (const k in ICON_MAKERS) SPRITES[k] = { n: 1, make: () => mkIcon(ICON_MAKERS[k]) };
+
+// Облик победителя: a hero's second look is his own sprite with the clothes in other colours: every coloured pixel's hue
+// is turned `rot` degrees; skin and greyish colours stay as they are, so faces, steel, stone and bone do not change
+function hueTurn(p, rot, keep = []) {
+  const skin = new Set([...R.skin, ...keep]), memo = new Map(), q = { w: p.w, h: p.h, px: p.px.slice() };
+  const turn = c => {
+    const n = parseInt(c.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2, d = mx - mn;
+    if (d === 0) return c;
+    const S = L > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (S < 0.3) return c;   // steel, stone and other greyish colours keep their tint
+    let H = (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    H = (H + rot) % 360;
+    const a = S * Math.min(L, 1 - L), f = k => { const t = (k + H / 30) % 12; return Math.round((L - a * Math.max(-1, Math.min(t - 3, 9 - t, 1))) * 255); };
+    return '#' + ((1 << 24) | (f(0) << 16) | (f(8) << 8) | f(4)).toString(16).slice(1);
+  };
+  for (let i = 0; i < q.px.length; i++) {
+    const c = q.px[i];
+    if (!c || skin.has(c)) continue;
+    if (!memo.has(c)) memo.set(c, turn(c));
+    q.px[i] = memo.get(c);
+  }
+  return q;
+}
+// colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
+const ALT_KEEP = { stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+  herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
+  herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
+  jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
+  beekeeper: [...R.leather, ...R.wood, ...R.peat, ...VEIL, ...COPPER, ...SMOKE, '#e08a7a', '#4a4650'],
+  forager: [...R.leather, ...R.wood, ...R.peat, ...R.red, ...GREYB, ...PUFFB, ...SPORE],
+  guide: [...R.peat, ...BIRCH, ...SOUL_FL, '#bfe6ff', '#8ccaf0'] };
+for (const id in HEROES) {
+  const h = HEROES[id], base = SPRITES[h.sprite];
+  if (h.alt !== undefined && base) SPRITES[h.sprite + 'Alt'] = { n: base.n, make: f => hueTurn(base.make(f), h.alt, ALT_KEEP[h.sprite]) };
+}
 
 // 3x5 pixel digits for damage numbers
 const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
+const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101', '×': '000101010101000' };   // for «+12%» and «×100» over the hero

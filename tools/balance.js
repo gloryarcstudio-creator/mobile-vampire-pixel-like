@@ -1,0 +1,554 @@
+#!/usr/bin/env node
+// Balance check: runs the pure simulation (config + core) headless with simple bots.
+//
+//   node tools/balance.js solo [--runs 6]                 one weapon only, ideal upgrade order
+//   node tools/balance.js mix  [--runs 24] [--hero id] [--map id] [--chal a,b] [--cfg '{"props":{"max":0}}']
+//                                                         normal runs, first offered upgrade; --cfg overrides CONFIG;
+//                                                         --smart picks like a player: evolution key, weapon levels, damage items
+//                                                         --dash dashes on when a blow is about to land (else it never dashes)
+//                                                         --sidestep steps off foes' shots in flight (else it never does)
+//                                                         --give feather:3,might:2 starts every run with these items (idol:6 a weapon at level 6)
+//                                                         --meta forge:2,might:5 starts every run with these Sanctuary levels bought
+//                                                         --omen dew keeps that omen whenever it is offered (else the first)
+//                                                         --captives goes to free a tied archer (else it leaves him)
+//                                                         --keys runs for the cache a rusty key shows (else it leaves it)
+//                                                         --sail boards a sand yacht and steers it at the nearest foes (else it leaves it)
+//                                                         --wisps follows the marsh lights (else it leaves them)
+//                                                         --mill pushes a ruins millstone into the thickest crowd beyond it (else it only bumps it)
+//                                                         --geyser steps onto a bubbling ash geyser near it when foes crowd in (else it walks over them by chance)
+//                                                         --seed0 96 starts the run seeds at 97 instead of 1 (a second sample, to tell a change from noise)
+//
+// solo prints, per weapon: kills by 5 and 15 minutes with an immortal hero that circles and
+// lets enemies come to it (fair to close-range weapons), and the median survival time of a
+// mortal hero that runs from enemies and grabs gems.
+// mix prints median survival, finales, wins, and per-weapon damage share and damage per
+// second while owned (from s.dmgBy); with boons taken, also from when the cards ran out of items (Сверх предела).
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process');
+
+const ROOT = path.join(__dirname, '..');
+function loadSim() {
+  const src = ['config', 'core'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
+  // config.js and core.js only declare globals; expose what the bots need.
+  return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, createGame, stepGame, applyUpgrade, getUpgradeChoices, fateOn, fateDraw, getChestChoices, getEvolutions, evolutionOf, enterEndless, closeShop, takeOmen, OMENS, closeRing, geyserPhase };')();
+}
+
+function fleeInput(S, s, altars, sidestep, captives, wisps, sail, mill, geyser, keys) {
+  const h = s.hero;
+  let fx = 0, fy = 0;
+  for (const e of s.enemies) {
+    if (e.sleep || e.state === 'hide' || e.state === 'sky') continue;   // a false lantern looks like any other lantern; ticks in
+                                                           // the grass are not seen, a vulture in the sky is no threat
+    const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) + 1;
+    if (d < 80) { fx += dx / d / d; fy += dy / d / d; }
+  }
+  let gx = 0, gy = 0, gd = 1e9;
+  for (const g of s.gems) {
+    const d = Math.hypot(g.x - h.x, g.y - h.y);
+    if (d < gd) { gd = d; gx = (g.x - h.x) / d; gy = (g.y - h.y) / d; }
+  }
+  fx = fx * 40 + gx * 0.6; fy = fy * 40 + gy * 0.6;
+  for (const e of s.enemies) {                              // step out of a guardian's slam circle while it winds up
+    const sl = S.ENEMIES[e.type].slam;
+    if (!sl || e.state !== 'slam') continue;
+    const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (d < sl.r + 12) { fx += dx / d * 5; fy += dy / d * 5; }
+  }
+  for (const e of s.enemies) {                              // and out past a convict's ring while his ball whirls (or winds up)
+    const K = S.ENEMIES[e.type].chainBall;
+    if (!K || (e.state !== 'wind' && e.state !== 'whirl')) continue;
+    const dx = h.x - e.x, dy = (h.y - e.y) / K.sq, d = Math.hypot(dx, dy) || 1;
+    if (d > K.R - K.ball - h.r - 4 && d < K.R + K.ball + h.r + 8) { fx += dx / d * 5; fy += dy / d * 5; }
+  }
+  for (const z of s.hazards) {                              // and out from under a guardian's boulder in flight
+    if (z.dead || z.kind !== 'boulder') continue;
+    const dx = h.x - z.x, dy = h.y + S.CONFIG.bog.foot - z.y, d = Math.hypot(dx, dy) || 1;
+    if (d < z.r + 10) { fx += dx / d * 5; fy += dy / d * 5; }
+  }
+  for (const c of s.gas || []) {                            // and out of a lit cloud of Гремучий газ before it bursts
+    if (!c.lit) continue;
+    const q = S.CONFIG.gas.squash, dx = h.x - c.x, dy = (h.y + S.CONFIG.bog.foot - c.y) / q, d = Math.hypot(dx, dy) || 1;
+    if (d < c.r * S.CONFIG.gas.reach + 10) { fx += dx / d * 5; fy += dy / d * 5; }
+  }
+  for (const z of s.hazards) {                              // step out of a charge's ring before it goes off (Пороховая ночь)
+    if (z.dead || z.kind !== 'powder') continue;
+    const dx = h.x - z.x, dy = h.y - z.y, d = Math.hypot(dx, dy) || 1;
+    if (d < z.r + 10) { fx += dx / d * 5; fy += dy / d * 5; }
+  }
+  for (const e of s.enemies) {                              // step off the Dusk Lord's lane while he aims a rush
+    if (e.state !== 'aim' || !S.ENEMIES[e.type].lord) continue;
+    const px = h.x - e.x, py = h.y - e.y, along = px * e.cdx + py * e.cdy, side = py * e.cdx - px * e.cdy;
+    if (along > -10 && along < S.ENEMIES[e.type].lord.rush.len + 10 && Math.abs(side) < e.r + h.r + 6) {
+      const sg = side >= 0 ? 1 : -1; fx += -e.cdy * sg * 6; fy += e.cdx * sg * 6;
+    }
+  }
+  for (const e of s.enemies) {                              // step off a yeti's lane just before he lets the ball go
+    if (e.state !== 'heave') continue;
+    const Rl = S.ENEMIES[e.type].roll, px = h.x - e.x, py = h.y - e.y, along = px * e.cdx + py * e.cdy, side = py * e.cdx - px * e.cdy;
+    if (e.stateT < 0.5 && along > 0 && along < Rl.speed * 1.2 && Math.abs(side) < Rl.r[1] + h.r + 4) { const sg = side >= 0 ? 1 : -1; fx += -e.cdy * sg * 4; fy += e.cdx * sg * 4; }
+  }
+  for (const e of s.enemies) {                              // and off an angler's line just before he casts
+    if (e.state !== 'lure' || e.stateT > 0.45) continue;
+    const K = S.ENEMIES[e.type].hook, px = h.x - e.x, py = h.y - e.y, along = px * e.cdx + py * e.cdy, side = py * e.cdx - px * e.cdy;
+    if (along > 0 && along < K.len + 6 && Math.abs(side) < K.r + h.r + 4) { const sg = side >= 0 ? 1 : -1; fx += -e.cdy * sg * 4; fy += e.cdx * sg * 4; }
+  }
+  for (const z of s.hazards) {                             // and off a snowball's path when it is about a second away
+    if (z.kind !== 'snowball') continue;
+    const vl = Math.hypot(z.vx, z.vy) || 1, ux = z.vx / vl, uy = z.vy / vl, px = h.x - z.x, py = h.y - z.y;
+    const along = px * ux + py * uy, side = py * ux - px * uy;
+    if (along > -z.r && along < vl * Math.min(1.2, z.life - z.t) && Math.abs(side) < z.r + h.r + 6) { const sg = side >= 0 ? 1 : -1; fx += -uy * sg * 4; fy += ux * sg * 4; }
+  }
+  if (sidestep) for (const z of s.hazards) {                // --sidestep: and off a shaman's orb, an imp's fire or an arrow
+    if (z.kind || z.dead) continue;                         // about to land (they fly to where the hero stood)
+    const vl = Math.hypot(z.vx, z.vy) || 1, ux = z.vx / vl, uy = z.vy / vl, px = h.x - z.x, py = h.y - z.y;
+    const along = px * ux + py * uy, side = py * ux - px * uy;
+    if (along > -z.r && along < vl * 0.8 && Math.abs(side) < z.r + h.r + 4) { const sg = side >= 0 ? 1 : -1; fx += -uy * sg * 4; fy += ux * sg * 4; }
+  }
+  for (const z of s.hazards) {                             // or a hook in flight
+    if (z.kind !== 'hook' || z.mode !== 'out') continue;
+    const vl = Math.hypot(z.vx, z.vy) || 1, ux = z.vx / vl, uy = z.vy / vl, px = h.x - z.x, py = h.y - z.y;
+    const along = px * ux + py * uy, side = py * ux - px * uy;
+    if (along > -z.r && along < vl * 0.5 && Math.abs(side) < z.r + h.r + 4) { const sg = side >= 0 ? 1 : -1; fx += -uy * sg * 4; fy += ux * sg * 4; }
+  }
+  for (const e of s.enemies) {                              // and sideways out of a sentry's lantern light once it falls on it
+    if (e.dead || !(e.eye > 0) || !S.ENEMIES[e.type].watch) continue;
+    const px = h.x - e.x, py = h.y - e.y, sg = py * e.cdx - px * e.cdy >= 0 ? 1 : -1;
+    fx += -e.cdy * sg * 5; fy += e.cdx * sg * 5;
+  }
+  for (const e of s.enemies) {                              // and out of a singing statue head's circle (or out of reach as it wakes)
+    if (e.dead || (e.state !== 'wake' && e.state !== 'sing') || !S.ENEMIES[e.type].song) continue;
+    const F = S.ENEMIES[e.type].song, px = h.x - e.x, py = h.y - e.y, d = Math.hypot(px, py) || 1;
+    if (d < F.len + 12) { fx += px / d * 6; fy += py / d * 6; }
+  }
+  for (const e of s.enemies) {                              // and off a vulture's lane just before it dives
+    if (e.state !== 'aim' || !S.ENEMIES[e.type].dive || e.stateT > 0.45) continue;
+    const px = h.x - e.x, py = h.y - e.y, along = px * e.cdx + py * e.cdy, side = py * e.cdx - px * e.cdy;
+    if (along > -6 && along < e.diveLen + 6 && Math.abs(side) < e.r + h.r + 6) { const sg = side >= 0 ? 1 : -1; fx += -e.cdy * sg * 5; fy += e.cdx * sg * 5; }
+  }
+  for (const e of s.enemies) {                              // and out of a scorpion's mark on the sand once it is about to strike
+    if (e.state !== 'sting' || e.stateT > 0.4) continue;
+    const K = S.ENEMIES[e.type].sting, dx = h.x - e.stx, dy = h.y - e.sty, d = Math.hypot(dx, dy) || 1;
+    if (d < K.r + h.r + 6) { fx += dx / d * 5; fy += dy / d * 5; }
+  }
+  for (const z of s.hazards) {                             // step out of a Корнехват's ring of root tips before they shoot up
+    if (z.kind !== 'roots' || z.sprung) continue;
+    const dx = h.x - z.x, dy = h.y + S.CONFIG.bog.foot - z.y, d = Math.hypot(dx, dy) || 1;
+    if (d < z.r + 8) { fx += dx / d * 4; fy += dy / d * 4; }
+  }
+  for (const m of s.mounds || []) {                        // go round a beaver's dam: off the log, towards the dam's nearer end
+    if (!m.dam) continue;
+    const n = S.ENEMIES.beaver.dam.n, q = S.CONFIG.cavein.squash, dx = h.x - m.x, dy = (h.y + S.CONFIG.bog.foot - m.y) / q, d = Math.hypot(dx, dy) || 1;
+    if (d > m.r + h.r + 12) continue;
+    const end = m.i < (n - 1) / 2 ? -1 : 1;
+    fx += dx / d * 3 + m.ax * end * 4; fy += dy / d * q * 3 + m.ay * end * 4;
+  }
+  if (s.cave) {                                            // run out from under a cracking roof
+    const c = s.cave, q = S.CONFIG.cavein.squash, dx = h.x - c.x, dy = (h.y + S.CONFIG.bog.foot - c.y) / q, d = Math.hypot(dx, dy) || 1;
+    if (d < c.r + 10) { fx += dx / d * 8; fy += dy / d * q * 8; }
+  }
+  if (s.funnel) {                                          // keep off a singing funnel's middle, and lean out against its pull
+    const C = S.CONFIG.funnel, f = s.funnel, dx = h.x - f.x, dy = h.y + S.CONFIG.bog.foot - f.y, d = Math.hypot(dx, dy) || 1;
+    const w = f.t < C.warn ? (d < C.core * 3 ? 4 : 0) : (d < C.r ? 2 + 6 * (1 - d / C.r) : 0);
+    fx += dx / d * w; fy += dy / d * w;
+  }
+  if (s.rift && s.rift.t > S.CONFIG.rift.warn - 1.2 && s.rift.t < S.CONFIG.rift.warn + S.CONFIG.rift.open) {   // step off a crack before the lava comes up
+    const pts = s.rift.pts, X = h.x, Y = h.y + S.CONFIG.bog.foot;
+    let best = 1e9, nx = 0, ny = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1;
+      const k = Math.max(0, Math.min(1, ((X - ax) * vx + (Y - ay) * vy) / L)), qx = ax + vx * k, qy = ay + vy * k, d = Math.hypot(X - qx, Y - qy);
+      if (d < best) { best = d; const l = Math.sqrt(L); nx = d > 0.5 ? (X - qx) / d : -vy / l; ny = d > 0.5 ? (Y - qy) / d : vx / l; }
+    }
+    if (best < S.CONFIG.rift.w + 12) { fx += nx * 7; fy += ny * 7; }
+  }
+  for (const z of s.hazards) {                             // step out of a falling stone's mark
+    if (z.kind !== 'meteor') continue;
+    const dx = h.x - z.x, dy = h.y + S.CONFIG.bog.foot - z.y, d = Math.hypot(dx, dy) || 1;
+    if (d < z.r + 8) { fx += dx / d * 4; fy += dy / d * 4; }
+  }
+  if (s.herd) {                                            // step off the stags' lane
+    const H = S.CONFIG.herd, dy = h.y - s.herd.y;
+    if (Math.abs(dy) < H.half + h.r + 6) fy += (dy >= 0 ? 1 : -1) * 6;
+  }
+  if (s.boss && S.ENEMIES[s.boss.type].final) {           // stay in range of the final boss
+    const bx = s.boss.x - h.x, by = s.boss.y - h.y, bd = Math.hypot(bx, by) || 1;
+    const k = bd > 45 ? 1.2 : bd < 30 ? -0.6 : 0;
+    fx += bx / bd * k; fy += by / bd * k;
+  }
+  if (s.closeR > 0) {                                     // «Тесный круг»: stay inside the ring and the next one
+    const N = S.closeRing(s.t).next, r = N ? Math.min(s.closeR, N.r) : s.closeR;
+    const dx = h.x - s.closeX, dy = h.y - s.closeY, d = Math.hypot(dx, dy) || 1;
+    if (d > r - 40) { const w = d > s.closeR ? 40 : Math.min(10, (d - (r - 40)) / 20); fx -= dx / d * w; fy -= dy / d * w; }   // caught out: back in first
+  }
+  const l = Math.hypot(fx, fy);
+  const out = l > 0.001 ? { x: fx / l, y: fy / l } : { x: Math.cos(s.t * 0.3), y: Math.sin(s.t * 0.3) };
+  if (wisps && s.wisps && !s.wisps.end && !s.wisps.flare) {   // --wisps: head for the marsh light (still shying from enemies)
+    const p = s.wisps.pts[s.wisps.k], dx = p.x - h.x, dy = p.y - (h.y + S.CONFIG.bog.foot), d = Math.hypot(dx, dy);
+    if (d < 3) return { x: 0, y: 0 };
+    const mx = out.x * 0.8 + dx / d, my = out.y * 0.8 + dy / d, ml = Math.hypot(mx, my) || 1;
+    return { x: mx / ml, y: my / ml };
+  }
+  if (geyser && s.geysers.length && !h.fly) {   // --geyser: crowded? step onto a vent that bubbles and ride it out
+    const fy = h.y + S.CONFIG.bog.foot, G = S.CONFIG.geyser;
+    let crowd = 0;
+    for (const e of s.enemies) if (!e.dead && !e.prop && Math.hypot(e.x - h.x, e.y - h.y) < 45) crowd++;
+    let best = null, bd = 1e9;
+    for (const v of s.geysers) {
+      const P = S.geyserPhase(v), d = Math.hypot(v.x - h.x, (v.y - fy) / G.squash);
+      if (P && (P.tell || P.blow) && d < 60 && d < bd) { best = v; bd = d; }
+    }
+    if (best && crowd >= 2) {
+      if (bd < 3) return { x: 0, y: 0 };
+      return { x: (best.x - h.x) / bd, y: (best.y - fy) / bd };
+    }
+  }
+  if (mill && s.mill && Math.hypot(s.mill.vx, s.mill.vy) < 25) {   // --mill: get behind the stone and walk it into the crowd beyond
+    const m = s.mill, fy = h.y + S.CONFIG.bog.foot, R = S.CONFIG.mill.r + h.r;
+    let cx = 0, cy = 0, n = 0;
+    for (const e of s.enemies) { if (e.dead || e.prop || e.boss || S.ENEMIES[e.type].float || S.ENEMIES[e.type].ghost || S.ENEMIES[e.type].wobble) continue; const dx = e.x - m.x, dy = e.y - m.y; if (dx * dx + dy * dy < 90 * 90) { cx += dx; cy += dy; n++; } }
+    const dm = Math.hypot(m.x - h.x, m.y - fy);
+    if (n >= 5 && dm < 90) {
+      const ul = Math.hypot(cx, cy) || 1, ux = cx / ul, uy = cy / ul, tx = m.x - ux * (R + 3), ty = m.y - uy * (R + 3), dx = tx - h.x, dy = ty - fy, d = Math.hypot(dx, dy);
+      if (d < 4) return { x: ux, y: uy };   // behind it: shove
+      const sx = m.x - h.x, sy = m.y - fy, side = sx * dy - sy * dx;   // go round it, not into it from the wrong side
+      let mx = dx / d, my = dy / d;
+      if (dm < R + 6 && sx * mx + sy * my > 0) { mx += (side > 0 ? sy : -sy) / dm; my += (side > 0 ? -sx : sx) / dm; }
+      const nx = out.x * 0.35 + mx, ny = out.y * 0.35 + my, nl = Math.hypot(nx, ny) || 1;
+      return { x: nx / nl, y: ny / nl };
+    }
+  }
+  if (sail && s.sail && !s.sail.end) {   // --sail: walk to a beached sand yacht; aboard, steer at the nearest foe it can ram
+    if (s.sail.ride) {
+      let best = null, bd = 90;
+      for (const e of s.enemies) { if (e.dead || e.boss || e.prop || e.ramT > s.t) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; best = e; } }
+      if (best) { const dx = best.x - h.x, dy = best.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; }
+      return out;
+    }
+    const dx = s.sail.x - h.x, dy = s.sail.y - (h.y + S.CONFIG.bog.foot), d = Math.hypot(dx, dy) || 1;
+    const mx = out.x * 0.5 + dx / d, my = out.y * 0.5 + dy / d, ml = Math.hypot(mx, my) || 1;
+    return { x: mx / ml, y: my / ml };
+  }
+  if (keys && s.cache) {   // --keys: run for a cache a rusty key showed (still shying from enemies)
+    const dx = s.cache.x - h.x, dy = s.cache.y - (h.y + S.CONFIG.bog.foot), d = Math.hypot(dx, dy) || 1;
+    const mx = out.x * 0.8 + dx / d, my = out.y * 0.8 + dy / d, ml = Math.hypot(mx, my) || 1;
+    return { x: mx / ml, y: my / ml };
+  }
+  if (captives && s.captive && s.captive.state === 'tied') {   // --captives: head for a tied archer (still shying from enemies) and stand by him
+    const dx = s.captive.x - h.x, dy = s.captive.y - (h.y + S.CONFIG.bog.foot), d = Math.hypot(dx, dy);
+    if (d < 3) return { x: 0, y: 0 };
+    const mx = out.x * 0.8 + dx / d, my = out.y * 0.8 + dy / d, ml = Math.hypot(mx, my) || 1;
+    return { x: mx / ml, y: my / ml };
+  }
+  if (altars && s.altar && !s.vow) {   // --altars: head for a waiting altar (still shying from enemies) and stand on it
+    const dx = s.altar.x - h.x, dy = s.altar.y - (h.y + S.CONFIG.bog.foot), d = Math.hypot(dx, dy);
+    if (d < 3) return { x: 0, y: 0 };
+    const mx = out.x * 0.8 + dx / d, my = out.y * 0.8 + dy / d, ml = Math.hypot(mx, my) || 1;
+    return { x: mx / ml, y: my / ml };
+  }
+  return out;
+}
+const circleInput = s => ({ x: Math.cos(s.t * 0.25) * 0.6, y: Math.sin(s.t * 0.25) * 0.6 });
+
+// --dash: the bot dashes on along its way when a blow is about to land (a foe about to touch it, a sting about to fall on
+// it), when the crowd closes in (`crowd` foes within 30) or when two ticks cling on. Without the flag it never dashes
+function wantDash(S, s, crowd = 3) {
+  const h = s.hero;
+  if ((s.dashCd > 0 && !(s.dashSpare > 0)) || h.dashT > 0) return false;   // (a dash in store counts: Ветер в сапогах, the herald)
+  if (s.latchN >= 2) return true;   // Лесной клещ: shake them off
+  if (h.iframes > 0) return false;
+  let near = 0;
+  for (const e of s.enemies) {
+    if (e.dead || e.prop || e.sleep || e.under || !(e.dmg > 0) || S.ENEMIES[e.type].thief) continue;
+    const d = Math.hypot(h.x - e.x, h.y - e.y);
+    if (d < e.r + h.r + 3) return true;
+    if (d < 30 && ++near >= crowd) return true;
+    if (e.state === 'sting' && e.stateT < 0.12 && Math.hypot(h.x - e.stx, h.y - e.sty) < S.ENEMIES[e.type].sting.r + h.r) return true;
+  }
+  return false;
+}
+
+// --dash with Перо буревестника: when the dash is ready, cut through the line with the most foes on it (at least
+// `min`), as long as the spot it lands on is not in the thick of them. Returns the direction, or null
+function cutDash(S, s, min = 3) {
+  const h = s.hero, D = S.CONFIG.dash, F = D.feather;
+  if (!(s.stats.feather > 0) || (s.dashCd > 0 && !(s.dashSpare > 0)) || h.dashT > 0) return null;
+  let best = null, bestV = min - 0.5;
+  for (let k = 0; k < 12; k++) {
+    const a = k / 12 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a), ex = h.x + ux * D.dist, ey = h.y + uy * D.dist;
+    let cut = 0, crowd = 0;
+    for (const e of s.enemies) {
+      if (e.dead || e.prop || e.sleep || e.under) continue;
+      const px = e.x - h.x, py = e.y - h.y, along = px * ux + py * uy, side = Math.abs(py * ux - px * uy);
+      if (along > -4 && along < D.dist + 4 && side < F.r + e.r) cut++;
+      if (Math.hypot(e.x - ex, e.y - ey) < 16) crowd++;
+    }
+    const v = cut - crowd * 1.5;
+    if (cut >= min && v > bestV) { bestV = v; best = { x: ux, y: uy }; }
+  }
+  return best;
+}
+
+const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) merge(a[k], b[k]); else a[k] = b[k]; };
+
+// One job = one run. Returns a plain object.
+function runJob(job) {
+  const S = loadSim();
+  if (job.cfg) merge(S.CONFIG, job.cfg);
+  const base = id => S.WEAPONS[id].from || id;
+  const meta = {};   // --meta forge:2: Sanctuary levels bought before the run
+  for (const m of job.meta || []) { const [id, lv] = m.split(':'); meta[id] = +lv || 1; }
+  const s = S.createGame(job.seed, { hero: job.hero || 'wanderer', map: job.map || 'forest', god: !!job.god, challenges: job.chal || [], meta });
+  s.view = { w: 234, h: 480 };
+  if (job.ban) s.banned = job.ban.slice();   // --ban: leave these weapons / items out of the cards
+  for (const g of job.give || []) {   // --give: start with these items (a weapon is raised to that level as well)
+    const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
+    for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
+  }
+  let pick;
+  if (job.weapon) {
+    const W = job.weapon, evo = S.evolutionOf(W);
+    s.weapons.length = 0;
+    S.applyUpgrade(s, { kind: 'weapon', id: W, level: 1 });
+    const pri = [evo.needs, 'might', 'tome', 'area', 'heart', 'armor', 'haste', 'magnet', 'regen'].filter((v, i, a) => a.indexOf(v) === i);
+    pick = () => {
+      const w = s.weapons[0];
+      if (w.level < S.WEAPONS[w.id].max) return { kind: 'weapon', id: w.id, level: w.level + 1 };
+      const n = Object.keys(s.passives).filter(id => !S.PASSIVES[id].free).length;
+      for (const id of pri) {
+        const l = s.passives[id] || 0;
+        if (l >= S.PASSIVES[id].max || (!l && n >= S.CONFIG.maxPassives)) continue;
+        return { kind: 'passive', id, level: l + 1 };
+      }
+      return { kind: 'heal' };
+    };
+  } else if (job.smart) {   // --smart: of the three cards, a held weapon's evolution key first, then its levels, then damage items
+    const rank = c => {
+      if (c.kind === 'passive' && s.weapons.some(w => { const e = S.evolutionOf(w.id); return e && e.needs === c.id; })) return 0;
+      if (c.kind === 'weapon' && c.level > 1) return 1;
+      const i = ['might', 'tome', 'area', 'twin'].indexOf(c.id);
+      if (c.kind === 'passive' && i >= 0) return 2 + i * 0.1;
+      if (c.kind === 'weapon') return 3;
+      return c.kind === 'passive' ? 4 : 5;
+    };
+    pick = () => S.getUpgradeChoices(s, s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3).map((c, i) => [rank(c) + i * 0.001, c]).sort((a, b) => a[0] - b[0])[0][1];
+  } else {
+    pick = () => S.getUpgradeChoices(s, 3)[0];
+  }
+  if (S.fateOn(s)) pick = () => { const o = S.getUpgradeChoices(s, s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3); s.fated++; return o[S.fateDraw(s, o)]; };   // «Жребий»: as the game deals it
+  const got = {}, marks = {}, qmarks = {};   // qmarks: Поручения дня counts at 5:00 and 10:00
+  const kpm = [], lowFull = [1e9];   // kills at each minute; lowest fullness in each minute («Голодный край»)
+  let boonAt = null;   // Сверх предела: when the first boon card was taken
+  let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0, mimics = 0, rings = 0, snared = 0, stings = 0, stung = 0, cuts = 0, latched = 0, shook = 0, nests = 0, dives = 0, lit = 0, hornups = 0, hornstops = 0, crawlcuts = 0;
+  for (const w of s.weapons) got[base(w.id)] = 0;
+  while (!s.over && s.t < job.tmax) {
+    const inp = job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars, job.sidestep, job.captives, job.wisps, job.sail, job.mill, job.geyser, job.keys);
+    if (job.dash) {
+      const cut = cutDash(S, s);
+      if (cut) { inp.x = cut.x; inp.y = cut.y; inp.dash = true; } else if (wantDash(S, s)) inp.dash = true;
+    }
+    S.stepGame(s, 1 / 60, inp);
+    if (s.events.includes('vow')) sworn++;
+    for (const ev of s.events) { if (ev === 'roll') rolls++; else if (ev === 'snowhit') snowhits++; else if (ev === 'crush') crushed++; else if (ev === 'hookcast') casts++; else if (ev === 'hooked') hooked++; else if (ev === 'mimic') mimics++; else if (ev === 'rootwarn') rings++; else if (ev === 'snared') snared++; else if (ev === 'stingup') stings++; else if (ev === 'stung') stung++; else if (ev === 'cut') cuts++; else if (ev === 'latch') latched++; else if (ev === 'ticknest') nests++; else if (ev === 'dive') dives++; else if (ev === 'shake') shook++; else if (ev === 'sentrylit') lit++; else if (ev === 'hornup') hornups++; else if (ev === 'hornstop') hornstops++; else if (ev === 'crawlcut') crawlcuts++; }
+    if (s.shop) S.closeShop(s);   // the bot never buys: if it wanders onto the merchant he just moves on
+    if (job.endless && s.won && !s.endless) S.enterEndless(s);   // stay for Вечная ночь
+    while (s.pendingLevels || s.pendingChests) {
+      if (s.pendingLevels) { S.applyUpgrade(s, pick()); s.pendingLevels--; s.kitTurn = false; }   // Походный мешок: one card turn
+      else { const ev = S.getEvolutions(s); S.applyUpgrade(s, ev.length ? ev[0] : pick()); s.pendingChests--; }
+    }
+    if (boonAt === null && Object.keys(s.boons).length) boonAt = s.t;
+    if (s.omenOffer) S.takeOmen(s, job.omen ? Math.max(0, s.omenOffer.indexOf(job.omen)) : 0);   // Знамения: the first, or --omen id when offered
+    for (const w of s.weapons) if (got[base(w.id)] === undefined) got[base(w.id)] = s.t;
+    for (const m of [300, 900]) if (marks[m] === undefined && s.t >= m) marks[m] = s.kills;
+    if (s.t >= kpm.length * 60) kpm.push(s.kills);   // kills at each minute (the hunger line)
+    if (s.t > 15 && s.full < lowFull[lowFull.length - 1]) lowFull[lowFull.length - 1] = s.full;
+    if (s.t >= lowFull.length * 60) lowFull.push(1e9);
+    for (const m of [300, 600]) if (qmarks[m] === undefined && s.t >= m) qmarks[m] = { props: s.propsBroken || 0, dodges: s.dodges || 0, gifts: (s.eliteKinds || []).length };
+    s.events.length = 0;
+  }
+  const dmg = {};
+  for (const [k, v] of Object.entries(s.dmgBy || {})) dmg[base(k)] = (dmg[base(k)] || 0) + v;
+  const total = Object.values(dmg).reduce((a, b) => a + b, 0) || 1;
+  return {
+    t: Math.round(s.t), won: !!s.won, night: s.endless ? Math.round(s.t - s.endlessFrom) : null, lords: s.lordsDown || 0, k300: marks[300], k900: marks[900], qmarks, props: s.propsBroken || 0, sworn, kept: s.vowsKept || 0, rains: s.rains || 0, dry: s.rainsDry || 0, herds: s.herds || 0, trampled: s.trampled || 0, herdBest: s.herdBest || 0, avals: s.avalanches || 0, heelHits: s.heelHits || 0, mucks: s.mucks || 0, muckHits: s.muckHits || 0, dams: s.dams || 0, damBump: s.damBumpT || 0, damFoe: s.damFoeT || 0, ringWaves: s.rings || 0, boulders: s.boulders || 0, boulderHits: s.boulderHits || 0, eggsLaid: s.eggsLaid || 0, eggsHatched: s.eggsHatched || 0, blasts: s.blasts || 0, blastHits: s.blastHits || 0, blastsFelled: s.blastsFelled || 0, blastKills: s.blastKills || 0, gasUps: s.gasUps || 0, gasBooms: s.gasBooms || 0, gasHits: s.gasHits || 0, gasKills: s.gasKills || 0, gasBest: s.gasBest || 0, blows: s.blows || 0, blowHits: s.blowHits || 0, blownBy: Math.round(s.blownBy || 0), vineLatches: s.vineLatches || 0, discThrows: s.discThrows || 0, discGlances: s.discGlances || 0, discPearls: s.discPearls || 0, starved: s.starved || 0, starveDmg: Math.round(s.starveDmg || 0), fed: Math.round(s.fed || 0), hungerOn: (s.challenges || []).includes('hunger') ? 1 : 0, kpm, lowFull, vineSips: s.vineSips || 0, vineHealed: Math.round(s.vineHealed || 0), ringHits: s.ringHits || 0, ringGaps: s.ringGaps || 0, rifts: s.rifts || 0, riftHits: s.riftHits || 0, riftDry: s.riftDry || 0, riftKills: s.riftKills || 0, riftBest: s.riftBest || 0, hmarks: s.huntMarks || 0, bindLinks: s.bindLinks || 0, lagShots: s.lagShots || 0, twinPops: s.twinPops || 0, twinSwaps: s.twinSwaps || 0, glutMeals: s.gluttonMeals || 0, glutSpills: s.gluttonSpills || 0, glutXp: s.gluttonXp || 0, numbs: s.numbs || 0, numbTime: s.numbTime || 0, closeOn: s.closeR > 0 ? 1 : 0, closeBurns: s.closeBurns || 0, closeOutT: s.closeOutT || 0, bindSnaps: s.bindSnaps || 0, bindPassed: Math.round(s.bindPassed || 0), hmarksDown: s.huntDown || 0, hmarkHeal: Math.round(s.huntHeal || 0), markLv: (s.passives || {}).mark || 0, freed: s.captivesFreed || 0, trophies: (s.omens || []).includes('hunt') ? s.trophies || 0 : -1, poiseBest: (s.omens || []).includes('poise') ? s.poiseBest || 0 : -1, poiseBreaks: s.poiseBreaks || 0, thickMean: (s.omens || []).includes('thick') ? (s.thickSum || 0) / Math.max(1e-9, s.thickHeld || 0) : -1, keys: s.keys || 0, cOpen: s.cachesOpened || 0, cLost: s.cachesLost || 0, rushMean: (s.omens || []).includes('rush') ? (s.rushSum || 0) / Math.max(1e-9, s.rushHeld || 0) : -1, rushFulls: s.rushFulls || 0, rushDrops: s.rushDrops || 0, thickBest: s.thickBest || 0, thickFulls: s.thickFulls || 0, sailN: s.sailN || 0, sailRides: s.sailRides || 0, sailRams: s.sailRams || 0, sailKills: s.sailKills || 0, sailBest: s.sailBest || 0, sailGone: s.sailGone || 0, millN: s.millN || 0, geyBlows: s.geyserBlows || 0, ropePairs: s.ropePairs || 0, ropeHits: s.ropeHits || 0, ropeTime: s.ropeTime || 0, geyFlights: s.geyserFlights || 0, geyScalds: s.geyserScalds || 0, geyKills: s.geyserKills || 0, geyLands: s.geyserLandHits || 0, millPushes: s.millPushes || 0, millKills: s.millKills || 0, millBest: Math.max(s.millBest || 0, s.mill ? s.mill.kills : 0), millHits: s.millHits || 0, watchN: s.watchN || 0, watchHeld: s.watchHeld || 0, watchLost: s.watchLost || 0, watchBurnt: s.watchBurnt || 0, watchKills: s.watchKills || 0, watchWarm: Math.round(s.watchWarm || 0), wispUp: s.wispN || 0, wispCaught: s.wispCaught || 0, wispChains: s.wispChains || 0, wispBurnt: s.wispBurnt || 0, wispKills: s.wispKills || 0, allyShots: s.allyShots || 0, allyKills: s.allyKills || 0, wards: s.wardsPicked || 0, wardBlocks: s.wardBlocks || 0, mirages: s.mirages || 0, mirageMost: s.mirageMost || 0, mirageSlowed: s.mirageSlowed || 0, heelOn: (s.challenges || []).includes('heels') ? 1 : 0, avalHits: s.avalHits || 0, buried: s.buried || 0, avalBest: s.avalBest || 0, caves: s.caves || 0, caveHits: s.caveHits || 0, caveBest: s.caveBest || 0, caveKills: s.caveKills || 0, funnels: s.funnels || 0, funnelHits: s.funnelHits || 0, funnelKills: s.funnelKills || 0, funnelBest: s.funnelBest || 0, gulped: s.gulped || 0, gemsBack: s.gemsBack || 0, xpTotal: s.xpTotal || 0, rolls, snowhits, crushed, casts, hooked, mimics, mimicsDown: s.mimicsDown || 0, rings, snared, stings, stung, cuts, latched, shook, nests, dives, diveHits: s.diveHits || 0, lit, hornups, hornstops, crawlcuts, chains: s.chains || 0, faces: s.faces || 0, songHits: s.songHits || 0, songsCut: s.songsCut || 0, songsMissed: s.songsMissed || 0, crawlSplit: s.crawlSplit || 0, chainsClean: s.chainsClean || 0, songsNipped: s.songsNipped || 0, horns: s.horns || 0, tshook: s.ticksShook || 0, dodges: s.dodges || 0, melted: s.melted || 0, blown: s.blown || 0, lv: s.level, hurtBy: s.hurtBy || {}, lastHurt: s.lastHurt || null, alarms: s.alarms || 0, alarmBest: s.alarmBest || 0, tides: s.tides || 0, tidesDry: s.tidesDry || 0, winds: s.winds || 0, windBest: s.windBest || 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) && s.t >= 600 ? 1 : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) && s.t >= 600 ? 1 : 0, drunk: Math.round(s.drunk || 0), dashes: s.dashes || 0, feather: s.passives.feather || 0, revenges: s.revenges || 0, shellLv: (s.passives || {}).shell || 0, shellTurned: s.shellTurned || 0, sporeOwn: s.weapons.some(w => w.id === 'spores' || w.id === 'mycel') ? 1 : 0, soulOwn: s.weapons.some(w => w.id === 'souls' || w.id === 'soulfire') ? 1 : 0, threadOwn: s.weapons.some(w => w.id === 'thread' || w.id === 'web') ? 1 : 0, webOwn: s.weapons.some(w => w.id === 'web') ? 1 : 0, threadPegs: s.threadPegs || 0, threadTwangs: s.threadTwangs || 0, threadHits: s.threadHits || 0, soulfire: s.weapons.some(w => w.id === 'soulfire') ? 1 : 0, soulsCaught: s.soulsCaught || 0, soulVolleys: s.soulVolleys || 0, soulFlames: s.soulFlames || 0, sporePuffs: s.sporePuffs || 0, sporeLayers: s.sporeLayers || 0, sporeFull: s.sporeFull || 0, poisonDmg: Math.round(s.poisonDmg || 0), poisonKills: s.poisonKills || 0, mycel: s.weapons.some(w => w.id === 'mycel') ? 1 : 0, kits: s.kitsOpened || 0, moons: s.moons || 0, moonXp: Math.round(s.moonXp || 0), rimes: s.rimes || 0, rimeSlowed: s.rimeSlowed || 0, sageLv: (s.passives || {}).chalice || 0, flintLv: (s.passives || {}).flint || 0, foxLv: (s.passives || {}).foxtail || 0, foxDodges: s.foxDodges || 0, flintLit: s.flintLit || 0, sageDoubles: s.sageDoubles || 0, sageXp: Math.round(s.sageXp || 0), xpAll: (() => { let a = s.xp; for (let l = 1; l < s.level; l++) a += S.CONFIG.xpForLevel(l); return Math.round(a); })(), pawLv: (s.passives || {}).paw || 0, pawTop: ((s.passives || {}).paw || 0) >= S.PASSIVES.paw.max ? 1 : 0, bumps: s.bumps || 0, beeStings: s.beeStings || 0, beeHops: s.beeHops || 0, stBest: s.streakBest || 0, stN: s.streaks || 0, stMarks: s.streakMarks || 0, stEnd: s.streak || 0, kills: s.kills, whirls: s.whirls || 0, whirlHits: s.whirlHits || 0, whirlFoes: s.whirlFoes || 0, bumpDmg: Math.round(s.bumpDmg || 0), bowlBest: s.bowlBest || 0, revengeDmg: Math.round(s.revengeDmg || 0), boons: Object.values(s.boons || {}).reduce((a, b) => a + b, 0), boonAt, omens: (s.omens || []).slice(),
+    weapons: s.weapons.map(w => {
+      const b = base(w.id);
+      const kills = Object.entries(s.killsW || {}).filter(([k]) => base(k) === b).reduce((n, [, v]) => n + v, 0);   // Мастерство оружия
+      return { id: b, share: (dmg[b] || 0) / total, dps: (dmg[b] || 0) / Math.max(1, s.t - got[b]), kills };
+    }),
+  };
+}
+
+// ---- parent: fan jobs out over child processes ----
+function runAll(jobs) {
+  const par = Math.max(1, Math.min(4, os.cpus().length));
+  const out = new Array(jobs.length);
+  let next = 0, done = 0;
+  return new Promise((resolve, reject) => {
+    const launch = () => {
+      if (next >= jobs.length) return;
+      const i = next++;
+      execFile(process.execPath, [__filename, '--job', JSON.stringify(jobs[i])], { maxBuffer: 1 << 20 }, (err, stdout) => {
+        if (err) return reject(err);
+        out[i] = JSON.parse(stdout);
+        process.stderr.write(`\r${++done}/${jobs.length}`);
+        if (done === jobs.length) { process.stderr.write('\n'); resolve(out); } else launch();
+      });
+    };
+    for (let k = 0; k < par; k++) launch();
+  });
+}
+
+const median = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[(b.length - 1) >> 1] : 0; };
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const pad = (v, n) => String(v).padStart(n);
+
+async function solo(runs, only) {
+  const S = loadSim();
+  const ids = Object.keys(S.WEAPONS).filter(id => !S.WEAPONS[id].evolved && (!only.length || only.includes(id)));
+  const jobs = [];
+  for (const weapon of ids) for (let r = 0; r < runs; r++) {
+    jobs.push({ weapon, seed: r + 1, god: true, bot: 'circle', tmax: 900 });
+    jobs.push({ weapon, seed: r + 1, god: false, bot: 'flee', tmax: 900 });
+  }
+  const res = await runAll(jobs);
+  console.log('weapon       kills@5m  kills@15m   survival (median, s)');
+  for (const id of ids) {
+    const g = res.filter((r, i) => jobs[i].weapon === id && jobs[i].god);
+    const m = res.filter((r, i) => jobs[i].weapon === id && !jobs[i].god);
+    console.log(`${id.padEnd(10)} ${pad(Math.round(mean(g.map(r => r.k300))), 9)} ${pad(Math.round(mean(g.map(r => r.k900))), 10)} ${pad(median(m.map(r => r.t)), 12)}`);
+  }
+}
+
+async function mix(runs, opts) {
+  const jobs = [];
+  for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1 + (opts.seed0 || 0), hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee', smart: opts.smart,
+    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, captives: opts.captives, keys: opts.keys, wisps: opts.wisps, sail: opts.sail, mill: opts.mill, geyser: opts.geyser, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen, meta: opts.meta });
+  const res = await runAll(jobs);
+  if (opts.endless) {
+    const n = res.filter(r => r.night !== null), ts = n.map(r => r.night);
+    console.log(`Вечная ночь: ${n.length} runs stayed after the win  time after the win: median ${median(ts)}s  max ${Math.max(0, ...ts)}s` +
+      `  reached 20:00 ${n.filter(r => r.t >= 1200).length}  Lord beaten again ${n.filter(r => r.lords > 0).length}`);
+  }
+  const sum = k => res.reduce((a, r) => a + (r[k] || 0), 0);
+  console.log(`runs ${runs}  median survival ${median(res.map(r => r.t))}s  finale (15:00) ${res.filter(r => r.t >= 900).length}  wins ${res.filter(r => r.won).length}  lanterns/min ${(mean(res.map(r => r.props / Math.max(1, r.t / 60)))).toFixed(1)}  vows ${sum('kept')}/${sum('sworn')}  dry rains ${sum('dry')}/${sum('rains')}  trampled ${sum('trampled')} in ${sum('herds')} herds (best herd per run: ${(() => { const b = res.map(r => r.herdBest || 0).sort((x, y) => x - y); return b.length ? `median ${b[b.length >> 1]}, max ${b[b.length - 1]}, 100+ in ${b.filter(x => x >= 100).length}` : '-'; })()})`);
+  if (sum('rolls')) console.log(`snowballs ${sum('rolls')}  hit the hero ${sum('snowhits')}  foes crushed ${sum('crushed')}`);
+  if (sum('casts')) console.log(`hooks cast ${sum('casts')}  hooked the hero ${sum('hooked')}`);
+  if (sum('mimics')) console.log(`false lanterns woke ${sum('mimics')}  beaten ${sum('mimicsDown')}`);
+  if (sum('rings')) console.log(`root rings ${sum('rings')}  held the hero ${sum('snared')}`);
+  const om = {};   // Знамения: how often each was kept, and how those runs ended
+  for (const r of res) for (const id of r.omens || []) { const o = om[id] || (om[id] = { n: 0, won: 0 }); o.n++; if (r.won) o.won++; }
+  if (Object.keys(om).length) console.log('omens kept (runs, of them won): ' + Object.entries(om).map(([id, o]) => `${id} ${o.n}/${o.won}`).join('  '));
+  const bo = res.filter(r => r.boonAt !== null);   // Сверх предела
+  if (bo.length) console.log(`boons: in ${bo.length} runs, first at ${Math.round(median(bo.map(r => r.boonAt)))}s (median), ${(sum('boons') / bo.length).toFixed(1)} per such run`);
+  if (sum('hungerOn')) { const st = res.filter(r => r.starved); console.log(`hunger: starved in ${st.length} runs, ${sum('starved')} s in all (per run, sorted: ${res.map(r => r.starved).sort((a, b) => a - b).join(' ')}), health lost ${sum('starveDmg')}, fullness eaten ${Math.round(sum('fed') / res.length)} a run`); }
+  if (sum('hungerOn')) { const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1]; const rate = [], low = [];
+    for (let m = 1; m <= 15; m++) { const k = res.filter(r => r.kpm.length > m).map(r => r.kpm[m] - r.kpm[m - 1]); if (k.length) rate.push(med(k)); const f = res.filter(r => r.lowFull.length > m - 1).map(r => Math.round(r.lowFull[m - 1])); if (f.length) low.push(med(f)); }
+    console.log(`hunger: kills a minute (median) ${rate.join(' ')}; lowest fullness a minute (median) ${low.join(' ')}`); }
+  {   // Серия: the longest streak a run, how many streaks of `show`+ a run ended, marks reached, the streak still running at the end
+    const med = k => { const v = res.map(r => r[k] || 0).sort((a, b) => a - b); return v[v.length >> 1]; };
+    console.log(`kill streaks (Серия): best a run median ${med('stBest')} (max ${Math.max(...res.map(r => r.stBest || 0))})  shown streaks ended a run median ${med('stN')}  marks ${sum('stMarks')}  still running at the end median ${med('stEnd')} of ${med('kills')} foes`);
+  }
+  if (sum('sailN')) console.log(`dunes sand yachts (Песчаная ладья): came ${sum('sailN')}  boarded ${sum('sailRides')}  left to the wind ${sum('sailGone')}  foes rammed ${sum('sailRams')} (${(sum('sailRams') / Math.max(1, sum('sailRides'))).toFixed(1)} a ride), rammed down ${sum('sailKills')}  most in a ride per run, sorted: ${res.map(r => r.sailBest || 0).sort((a, b) => a - b).join(' ')}`);
+  if (sum('beeStings')) console.log(`bee swarms (Пчелиный рой) in ${res.filter(r => r.beeStings).length} runs  stings ${sum('beeStings')}  of them leaps on (Гнев улья) ${sum('beeHops')}`);
+  if (sum('discThrows')) console.log(`mirror discs: flung ${sum('discThrows')} in ${res.filter(r => r.discThrows).length} runs  glanced off the edges ${sum('discGlances')} (${(sum('discGlances') / sum('discThrows')).toFixed(1)} a disc)  shots turned back by the evolution ${sum('discPearls')}`);
+  if (sum('vineLatches')) console.log(`greedy vines: foes caught ${sum('vineLatches')} in ${res.filter(r => r.vineLatches).length} runs  sips ${sum('vineSips')}  health drunk back ${sum('vineHealed')} (${Math.round(sum('vineHealed') / res.filter(r => r.vineLatches).length)} a run)`);
+  { const pr = res.filter(r => r.pawLv); if (pr.length) console.log(`bear paws (Медвежья лапа) in ${pr.length} runs (at the top level: ${pr.filter(r => r.pawTop).length}), foes knocked over ${sum('bumps')}, damage ${sum('bumpDmg')}, longest run of skittles per run, sorted: ${pr.map(r => r.bowlBest).sort((a, b) => a - b).join(' ')}; won ${pr.filter(r => r.won).length}`); }
+  { const fx = res.filter(r => r.foxLv); if (fx.length) console.log(`fox tails (Лисий хвост) in ${fx.length} runs (at 5: ${fx.filter(r => r.foxLv >= 5).length}): blows dodged ${sum('foxDodges')}, per run, sorted: ${fx.map(r => r.foxDodges).sort((a, b) => a - b).join(' ')}; won ${fx.filter(r => r.won).length}`); }
+  { const lr = res.filter(r => r.threadOwn); if (lr.length) console.log(`silver threads (Серебряная нить) in ${lr.length} runs (Поющая сеть in ${lr.filter(r => r.webOwn).length}): pegs ${sum('threadPegs')}, rang ${sum('threadTwangs')} times, ${sum('threadHits')} foes struck (${(sum('threadHits') / Math.max(1, sum('threadTwangs'))).toFixed(1)} a ring); won ${lr.filter(r => r.won).length}`); }
+  { const lr = res.filter(r => r.soulOwn); if (lr.length) console.log(`soul lanterns (Фонарь душ) in ${lr.length} runs (Негасимый фонарь in ${lr.filter(r => r.soulfire).length}): souls caught ${sum('soulsCaught')}, volleys ${sum('soulVolleys')}, flames ${sum('soulFlames')} (${(sum('soulFlames') / Math.max(1, sum('soulVolleys'))).toFixed(1)} a volley); won ${lr.filter(r => r.won).length}`); }
+  { const pr = res.filter(r => r.sporeOwn); if (pr.length) console.log(`puffballs (Гриб-пылевик) in ${pr.length} runs (Грибница in ${pr.filter(r => r.mycel).length}): clouds ${sum('sporePuffs')}, layers of poison laid ${sum('sporeLayers')}, foes brought to the most layers ${sum('sporeFull')}, poison dealt ${sum('poisonDmg')} and finished ${sum('poisonKills')} foes; won ${pr.filter(r => r.won).length}`); }
+  { const fr = res.filter(r => r.flintLv); if (fr.length) console.log(`flint (Огниво) in ${fr.length} runs (at 5: ${fr.filter(r => r.flintLv >= 5).length}): foes set alight ${fr.reduce((a, r) => a + r.flintLit, 0)}, per run, sorted: ${fr.map(r => r.flintLit).sort((a, b) => a - b).join(' ')}; won ${fr.filter(r => r.won).length}`); }
+  { const rr = res.filter(r => r.rimes); if (rr.length) console.log(`frost (Иней) in ${rr.length} runs: bursts ${rr.reduce((a, r) => a + r.rimes, 0)}, foes slowed per burst ${(rr.reduce((a, r) => a + r.rimeSlowed, 0) / Math.max(1, rr.reduce((a, r) => a + r.rimes, 0))).toFixed(1)}; won ${rr.filter(r => r.won).length}`); }
+  { const kr = res.filter(r => r.kits); if (kr.length) console.log(`travel packs (Походный мешок) opened ${kr.reduce((a, r) => a + r.kits, 0)} in ${kr.length} runs; won ${kr.filter(r => r.won).length}`); }
+  { const cr = res.filter(r => r.sageLv); if (cr.length) { const xp = cr.reduce((a, r) => a + r.xpAll, 0), add = cr.reduce((a, r) => a + r.sageXp, 0);
+    console.log(`sage's cups (Чаша мудреца) in ${cr.length} runs (at 5: ${cr.filter(r => r.sageLv >= 5).length}), crystals counted twice ${cr.reduce((a, r) => a + r.sageDoubles, 0)}, xp they added ${Math.round(add / Math.max(1, xp - add) * 100)}% over the rest, level at the end per run, sorted: ${cr.map(r => r.lv).sort((a, b) => a - b).join(' ')}; won ${cr.filter(r => r.won).length}`); } }
+  { const sr = res.filter(r => r.shellLv); if (sr.length) console.log(`pearl shells (Перламутровая раковина) in ${sr.length} runs (at 5: ${sr.filter(r => r.shellLv >= 5).length}), shots turned back ${sum('shellTurned')}, per run, sorted: ${sr.map(r => r.shellTurned).sort((a, b) => a - b).join(' ')}; won ${sr.filter(r => r.won).length}`); }
+  if (sum('eggsLaid')) console.log(`ash brooders' eggs: laid ${sum('eggsLaid')} (${res.filter(r => r.eggsLaid).length} runs), hatched ${sum('eggsHatched')} (${(100 * sum('eggsHatched') / sum('eggsLaid')).toFixed(0)}%), cinders out of them ${sum('eggsHatched') * 3}`);
+  if (sum('blasts') + sum('blastsFelled')) console.log(`ash bloaters (Жаробрюх): burst by their own fuse ${sum('blasts')} (on the hero ${sum('blastHits')}), felled first ${sum('blastsFelled')}; foes the fire killed ${sum('blastKills')}`);
+  if (sum('gasUps')) console.log(`mine gas: ${sum('gasUps')} seeps (${3 * sum('gasUps')} clouds), burst ${sum('gasBooms')}, hurt the hero ${sum('gasHits')}, foes felled ${sum('gasKills')}; best burst per run, sorted: ${res.map(r => r.gasBest).sort((x, y) => x - y).join(' ')}`);
+  if (sum('boulders')) console.log(`guardian boulders ${sum('boulders')} (${res.filter(r => r.boulders).length} runs)  struck the hero ${sum('boulderHits')} (${(100 * sum('boulderHits') / sum('boulders')).toFixed(0)}%)`);
+  { const mr = res.filter(r => r.moons); if (mr.length) console.log(`blood moon (Кровавая луна) in ${mr.length} runs: ${sum('moons')} moonrises, ${sum('moonXp')} extra xp (${Math.round(sum('moonXp') / Math.max(1, sum('xpAll')) * 100)}% of all xp); won ${mr.filter(r => r.won).length}`); }
+  if (sum('closeOn')) console.log(`tight ring (Тесный круг): ${sum('closeBurns')} burns outside the ring in ${res.filter(r => r.closeBurns).length} of ${sum('closeOn')} runs, ${Math.round(sum('closeOutT'))} s outside in all (median a run ${median(res.filter(r => r.closeOn).map(r => Math.round(r.closeOutT)))} s)`);
+  if (sum('numbs')) console.log(`frost witches (Ледяная ворожея): the hero numbed ${sum('numbs')} times in ${res.filter(r => r.numbs).length} runs, ${Math.round(sum('numbTime'))} s with numb hands in all (median a run where numbed ${median(res.filter(r => r.numbs).map(r => Math.round(r.numbTime)))} s)`);
+  if (sum('lagShots')) console.log(`viscous elites (Вязкая элита) in ${res.filter(r => r.lagShots).length} runs: the hero's shots slowed in their circles ${sum('lagShots')}`);
+  if (sum('whirls')) console.log(`ruins convicts' whirls ${sum('whirls')} (${res.filter(r => r.whirls).length} runs)  struck the hero ${sum('whirlHits')} (${(100 * sum('whirlHits') / sum('whirls')).toFixed(0)}%)  struck their own ${sum('whirlFoes')}`);
+  if (sum('blows')) console.log(`sand blowers' blasts ${sum('blows')} (${res.filter(r => r.blows).length} runs)  caught the hero ${sum('blowHits')}  pushed him ${sum('blownBy')} in all (${(sum('blownBy') / Math.max(1, sum('blowHits'))).toFixed(0)} a blast that caught him)`);
+  if (sum('ringWaves')) console.log(`quartz ringers' rings ${sum('ringWaves')} (${res.filter(r => r.ringWaves).length} runs)  struck the hero ${sum('ringHits')}  let by through an opening ${sum('ringGaps')}`);
+  if (sum('twinSwaps') || sum('twinPops')) console.log(`twin elites (Двоящаяся элита) in ${res.filter(r => r.twinSwaps || r.twinPops).length} runs: doubles burst ${sum('twinPops')}  places swapped ${sum('twinSwaps')}`);
+  if (sum('glutMeals')) console.log(`glutton elites (Ненасытная элита) in ${res.filter(r => r.glutMeals).length} runs: foes eaten ${sum('glutMeals')}  spilled on death ${sum('glutSpills')} times, ${Math.round(sum('glutXp'))} xp`);
+  if (sum('mucks')) console.log(`kikimora clumps thrown ${sum('mucks')}  struck the hero ${sum('muckHits')}`);
+  if (sum('dams')) console.log(`beaver dams raised ${sum('dams')}  hero leant on a log ${sum('damBump').toFixed(0)} s (${(sum('damBump') / sum('dams')).toFixed(2)} s a dam)  foes held ${sum('damFoe').toFixed(0)} foe-s`);
+  if (sum('mirages')) console.log(`mirage flasks (Морок) picked ${sum('mirages')} in ${res.filter(r => r.mirages).length} runs, most foes drawn at once per run, sorted: ${res.filter(r => r.mirages).map(r => r.mirageMost).sort((a, b) => a - b).join(' ')}; slowed by the bursts ${sum('mirageSlowed')}`);
+  if (sum('wards')) console.log(`rowan wards picked ${sum('wards')} in ${res.filter(r => r.wards).length} runs, blows turned aside ${sum('wardBlocks')} (${(sum('wardBlocks') / sum('wards')).toFixed(1)} a ward)`);
+  if (sum('heelOn')) console.log(`own shadow (Тень по пятам): ${sum('heelHits')} blows, ${(sum('heelHits') / res.length).toFixed(1)} a run, runs with none ${res.filter(r => !r.heelHits).length} of ${res.length}`);
+  if (sum('avals')) console.log(`avalanches ${sum('avals')}  hero caught ${sum('avalHits')}  buried ${sum('buried')} (${Math.round(sum('buried') / sum('avals'))} an avalanche, best ${Math.max(...res.map(r => r.avalBest))})`);
+  if (sum('freed')) console.log(`captive archers freed ${sum('freed')} in ${res.filter(r => r.freed).length} runs, arrows ${sum('allyShots')}, kills ${sum('allyKills')} (${Math.round(sum('allyKills') / sum('freed'))} a archer)`);
+  { const hr = res.filter(r => r.trophies >= 0); if (hr.length) console.log(`hunt trophies (Охотничий азарт) in ${hr.length} runs, per run, sorted: ${hr.map(r => r.trophies).sort((a, b) => a - b).join(' ')}; won ${hr.filter(r => r.won).length}`); }
+  { const pr = res.filter(r => r.poiseBest >= 0); if (pr.length) { const med = a => a.sort((x, y) => x - y)[a.length >> 1];   // Без царапины
+    console.log(`unscathed (Без царапины) in ${pr.length} runs: best sparks per run, sorted: ${pr.map(r => r.poiseBest).sort((a, b) => a - b).join(' ')}; rings broken a run, median ${med(pr.map(r => r.poiseBreaks))}; won ${pr.filter(r => r.won).length}`); } }
+  if (sum('keys')) console.log(`rusty keys ${sum('keys')} in ${res.filter(r => r.keys).length} runs: caches opened ${sum('cOpen')}, sunk ${sum('cLost')}`);
+  { const rr = res.filter(r => r.rushMean >= 0); if (rr.length) console.log(`rush (Разбег) in ${rr.length} runs: mean steps (of 15) while held per run, sorted: ${rr.map(r => r.rushMean.toFixed(1)).sort((a, b) => a - b).join(' ')}; reached full ${rr.reduce((n, r) => n + r.rushFulls, 0)} times, lost ${rr.reduce((n, r) => n + r.rushDrops, 0)} times; won ${rr.filter(r => r.won).length}`); }
+  { const tr = res.filter(r => r.thickMean >= 0); if (tr.length) console.log(`in the thick (В гуще) in ${tr.length} runs: mean foes counted while held per run, sorted: ${tr.map(r => r.thickMean.toFixed(1)).sort((a, b) => a - b).join(' ')}; full (12) roars ${tr.reduce((n, r) => n + r.thickFulls, 0)}; won ${tr.filter(r => r.won).length}`); }
+  if (sum('wispUp')) console.log(`marsh lights: chains ${sum('wispUp')}, lights caught ${sum('wispCaught')}, followed to the end ${sum('wispChains')} (in ${res.filter(r => r.wispChains).length} runs; per run, sorted ${res.map(r => r.wispChains).sort((a, b) => a - b).join(' ')}), foes burnt ${sum('wispBurnt')} (${(sum('wispBurnt') / Math.max(1, sum('wispChains'))).toFixed(1)} a flame), killed ${sum('wispKills')}`);
+  if (sum('ropePairs')) console.log(`snow trappers (Снежные ловчие): ${sum('ropePairs')} pairs in ${res.filter(r => r.ropePairs).length} runs  the hero caught ${sum('ropeHits')} times (${(sum('ropeHits') / sum('ropePairs')).toFixed(2)} a pair)  tangled ${Math.round(sum('ropeTime'))} s in all`);
+  if (sum('geyBlows')) console.log(`ash geysers (Гейзеры): blew ${sum('geyBlows')}  hero thrown ${sum('geyFlights')} times in ${res.filter(r => r.geyFlights).length} runs  foes scalded ${sum('geyScalds')} (killed ${sum('geyKills')})  knocked by landings ${sum('geyLands')}`);
+  if (sum('millN')) console.log(`ruins millstones (Жернов): came ${sum('millN')}  pushed ${sum('millPushes')}  foes crushed ${sum('millKills')}  elites/guardians struck ${sum('millHits')}  most by one stone per run, sorted: ${res.map(r => r.millBest).sort((a, b) => a - b).join(' ')}`);
+  if (sum('watchN')) console.log(`ruins watch fires (Сторожевой костёр): lit ${sum('watchN')}  held ${sum('watchHeld')}  trampled out ${sum('watchLost')}  foes burnt by the flare ${sum('watchBurnt')} (felled ${sum('watchKills')})  health warmed back ${sum('watchWarm')}`);
+  if (sum('rifts')) console.log(`rifts ${sum('rifts')}  hero burnt in ${sum('riftHits')} (dry ${sum('riftDry')})  foes burnt ${sum('riftKills')} (${Math.round(sum('riftKills') / sum('rifts'))} a rift, best ${Math.max(...res.map(r => r.riftBest))})`);
+  if (sum('bindLinks')) console.log(`binding elites: chains thrown ${sum('bindLinks')} in ${res.filter(r => r.bindLinks).length} runs, snapped ${sum('bindSnaps')}, damage carried to the chained ${sum('bindPassed')}`);
+  if (sum('hmarks')) console.log(`hunter's marks ${sum('hmarks')} in ${res.filter(r => r.hmarks).length} runs (item taken in ${res.filter(r => r.markLv).length}, at 5: ${res.filter(r => r.markLv >= 5).length}), struck down ${sum('hmarksDown')}, healed ${sum('hmarkHeal')}`);
+  if (sum('revenges')) console.log(`medallion rings ${sum('revenges')} in ${res.filter(r => r.revenges).length} runs, dealt ${sum('revengeDmg')} (${Math.round(sum('revengeDmg') / sum('revenges'))} a ring)`);
+  if (sum('dashes')) console.log(`dashes per minute ${(sum('dashes') / (sum('t') / 60)).toFixed(1)}  feather taken in ${res.filter(r => r.feather).length} runs (at 3: ${res.filter(r => r.feather >= 3).length})  foes cut ${sum('cuts')}`);
+  if (sum('dives')) console.log(`vulture dives ${sum('dives')}  hit the hero ${sum('diveHits')}`);
+  if (sum('tshook') || sum('untouched') || sum('quiet')) console.log(`lessons: ${res.filter(r => r.tshook >= 8).length} runs shook 8+ ticks off by dash (most ${Math.max(...res.map(r => r.tshook))})  untouched by vultures to 10:00 ${sum('untouched')}  quiet ruins to 10:00 ${sum('quiet')}`);
+  if (sum('faces')) console.log(`statue heads woke ${sum('faces')}  song hits on the hero ${sum('songHits')}  songs missed ${sum('songsMissed')} (runs with 10+: ${res.filter(r => r.songsMissed >= 10).length}, most ${Math.max(...res.map(r => r.songsMissed))})  broken mid-song ${sum('songsCut')} (runs with 3+: ${res.filter(r => r.songsCut >= 3).length}, most ${Math.max(...res.map(r => r.songsCut))})`);
+  const spread = k => res.map(r => r[k]).sort((a, b) => a - b).join(' ');
+  if (sum('dodges')) console.log(`near misses (shots flown just past the hero) per run, sorted: ${spread('dodges')}`);
+  if (sum('blown')) console.log(`shots blown away by the wind ward: ${sum('blown')} in ${res.filter(r => r.blown).length} runs`);   // Ветряной оберег
+  if (sum('melted')) {   // Тающие кристаллы
+    const mid = k => { const a = res.map(r => r[k]).sort((x, y) => x - y); return a[a.length >> 1]; };
+    console.log(`crystals melted per run: median ${mid('melted')}, level at the end: median ${mid('lv')}`);
+  }
+  {   // Поручения дня: the median count by 5:00 and 10:00 (runs that got there) and the share of runs that reached each goal by 10:00
+    const at = (m, k) => res.filter(r => r.qmarks && r.qmarks[m]).map(r => r.qmarks[m][k]);
+    const line = (k, goals) => { const a5 = at(300, k), a10 = at(600, k);
+      return `${k} ${a5.length ? median(a5) : '-'} / ${a10.length ? median(a10) : '-'} (by 10:00 ${goals.map(g => `${g}+ in ${a10.filter(v => v >= g).length}`).join(', ')})`; };
+    console.log(`quests, median by 5:00 / 10:00: ${line('props', [5, 10, 15])}  ${line('dodges', [5, 20])}  ${line('gifts', [2, 3, 4])}`);
+  }
+  if (sum('faces')) console.log(`per run, sorted: songs missed ${spread('songsMissed')}\n  broken mid-song ${spread('songsCut')}\n  broken while waking ${spread('songsNipped')}`);
+  {   // Раны: health lost per foe or map event over all runs, and who struck the last blow of the falls
+    const tot = {}, last = {}; let all = 0;
+    for (const r of res) { for (const [k, v] of Object.entries(r.hurtBy || {})) { tot[k] = (tot[k] || 0) + v; all += v; } if (!r.won && r.lastHurt) last[r.lastHurt] = (last[r.lastHurt] || 0) + 1; }
+    if (all) console.log('wounds (share of health lost): ' + Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${Math.round(v / all * 100)}%`).join('  ')
+      + '\n  last blow of the falls: ' + (Object.entries(last).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join('  ') || '-'));
+  }
+  if (sum('alarms')) console.log(`alarms ${sum('alarms')}  per run, sorted: most foes beaten in one alarm ${spread('alarmBest')}`);
+  if (sum('tides')) console.log(`tides ${sum('tides')}  kept out of the mire ${sum('tidesDry')}  per run, sorted: dry tides ${spread('tidesDry')}`);
+  if (sum('winds')) console.log(`blizzards ${sum('winds')}  per run, sorted: most crystals picked up in one ${spread('windBest')}`);
+  if (sum('chains')) console.log(`per run, sorted: crawlers killed whole ${spread('chainsClean')}\n  most pieces ${spread('crawlSplit')}`);
+  if (sum('chains')) console.log(`crawlers ${sum('chains')}  most pieces one was cut into: ${[2, 3, 4, 5].map(k => k + '+ in ' + res.filter(r => r.crawlSplit >= k).length + ' runs').join(', ')}  killed whole without a split ${sum('chainsClean')} (per run: ${[5, 10, 15, 20].map(k => k + '+ in ' + res.filter(r => r.chainsClean >= k).length).join(', ')}, most ${Math.max(...res.map(r => r.chainsClean))})`);
+  if (sum('chains')) console.log(`crawler chains ${sum('chains')}  heads regrown ${sum('crawlcuts')}`);
+  if (sum('lit')) console.log(`sentry light on the hero ${sum('lit')}  horns raised ${sum('hornups')}  blown ${sum('horns')}  cut short ${sum('hornstops')}`);
+  if (sum('latched')) console.log(`tick nests ${sum('nests')}  ticks latched ${sum('latched')}  shaken off ${sum('shook')} times  health drunk ${sum('drunk')} (${(sum('drunk') / res.length).toFixed(0)} per run)`);
+  if (sum('stings')) console.log(`scorpion stings ${sum('stings')}  hit the hero ${sum('stung')}`);
+  if (sum('gulped')) console.log(`gem eaters swallowed ${Math.round(sum('gulped'))} xp, gave back ${Math.round(sum('gemsBack'))} (per run: ${Math.round(sum('gulped') / runs)} in, ${Math.round(sum('gemsBack') / runs)} out)`);
+  if (sum('funnels')) console.log(`funnels ${sum('funnels')}  burnt the hero ${sum('funnelHits')}  foes swallowed ${sum('funnelKills')}  (best per run: ${(() => { const b = res.map(r => r.funnelBest).sort((x, y) => x - y); return `median ${b[b.length >> 1]}, max ${b[b.length - 1]}`; })()})`);
+  if (sum('caves')) console.log(`cave-ins ${sum('caves')}  hit the hero ${sum('caveHits')}  foes crushed ${sum('caveKills')}  (best per run: ${(() => { const b = res.map(r => r.caveBest).sort((x, y) => x - y); return `median ${b[b.length >> 1]}, max ${b[b.length - 1]}`; })()})`);
+  const agg = {};
+  for (const r of res) for (const w of r.weapons) (agg[w.id] = agg[w.id] || []).push(w);
+  console.log('weapon     owned  share  dmg/s while owned  kills a run');
+  for (const [id, a] of Object.entries(agg).sort((x, y) => mean(y[1].map(w => w.dps)) - mean(x[1].map(w => w.dps))))
+    console.log(`${id.padEnd(10)} ${pad(a.length, 5)} ${pad(Math.round(mean(a.map(w => w.share)) * 100) + '%', 6)} ${pad(Math.round(mean(a.map(w => w.dps))), 10)} ${pad(Math.round(mean(a.map(w => w.kills))), 18)}`);
+}
+
+const argv = process.argv.slice(2);
+const arg = (name, def) => { const i = argv.indexOf('--' + name); return i >= 0 ? argv[i + 1] : def; };
+if (argv[0] === '--job') {
+  process.stdout.write(JSON.stringify(runJob(JSON.parse(argv[1]))));
+} else if (argv[0] === 'solo') {
+  solo(+arg('runs', 6), (arg('weapons', '') || '').split(',').filter(Boolean));
+} else if (argv[0] === 'mix') {
+  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), meta: (arg('meta', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), captives: argv.includes('--captives'), keys: argv.includes('--keys'), wisps: argv.includes('--wisps'), sail: argv.includes('--sail'), mill: argv.includes('--mill'), geyser: argv.includes('--geyser'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')), seed0: +arg('seed0', 0) });
+} else {
+  console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
+}
