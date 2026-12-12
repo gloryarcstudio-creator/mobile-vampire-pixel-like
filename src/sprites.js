@@ -5020,6 +5020,16 @@ Object.assign(ICON_MAKERS, {
     for (const [x, y] of [[5, 6], [11, 6], [5, 10], [11, 10], [8, 4], [8, 12]]) { PF.px(p, x, y, '#ff4a3a'); }   // the eyes pressing in
     PF.poly(p, starPts(8, 8, 2.6, 1, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
     PF.px(p, 8, 8, '#ffffff'); },
+  iOmenRime: p => { omenSky(p);   // Иней: a six-armed snowflake on the night sky in a pale ring of frost
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 5.6), Math.round(8 + Math.sin(a) * 5.6), i % 2 ? '#9fd4f8' : '#e4f6ff'); }
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI / 2 + i / 6 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      for (let d = 1; d <= 4; d++) PF.px(p, Math.round(8 + c * d), Math.round(8 + sn * d), d < 4 ? '#ffffff' : '#bfe6ff');
+      const bx = 8 + c * 2.6, by = 8 + sn * 2.6;   // a pair of barbs on each arm
+      PF.px(p, Math.round(bx + Math.cos(a + 1.2) * 1.2), Math.round(by + Math.sin(a + 1.2) * 1.2), '#9fd4f8');
+      PF.px(p, Math.round(bx + Math.cos(a - 1.2) * 1.2), Math.round(by + Math.sin(a - 1.2) * 1.2), '#9fd4f8');
+    }
+    PF.px(p, 8, 8, '#ffffff'); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });

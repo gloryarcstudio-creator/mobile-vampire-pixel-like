@@ -4829,6 +4829,22 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(${i % 2 ? '255,240,190' : '255,150,70'},${(1 - k).toFixed(3)})`;
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d), 2, 2);
         }
+      } else if (f.type === 'rime') {   // Иней: a ring of frost runs out from the hero's feet, a pale bloom of rime fading behind it, flakes along its edge
+        const k = f.t / f.life, e = 1 - Math.pow(1 - Math.min(1, k / 0.55), 3), cx = Math.round(X(f.x)), cy = Math.round(Y(f.y) + 5), R = CONFIG.omen.rime.r * PPU * e, a = 1 - k;
+        l.fillStyle = `rgba(200,236,255,${(0.16 * a).toFixed(3)})`; l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.fill();
+        l.lineWidth = 3; l.strokeStyle = `rgba(24,52,104,${(0.45 * a).toFixed(3)})`; l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.stroke();
+        l.lineWidth = 1.5; l.strokeStyle = `rgba(226,246,255,${(0.95 * a).toFixed(3)})`; l.beginPath(); l.arc(cx, cy, R, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;
+        for (let i = 0; i < 14; i++) {   // flakes riding the edge: a little white cross with a blue rim
+          const an = (i + (f.seed || 0) * 0.37) / 14 * Math.PI * 2, x = Math.round(cx + Math.cos(an) * R), y = Math.round(cy + Math.sin(an) * R);
+          l.fillStyle = `rgba(120,190,255,${a.toFixed(3)})`; l.fillRect(x - 2, y, 5, 1); l.fillRect(x, y - 2, 1, 5);
+          l.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+        }
+        for (let i = 0; i < 26; i++) {   // rime left on the ground inside the ring, twinkling out
+          const q = ((i * 0.618 + (f.seed || 0) * 0.29) % 1), d = Math.sqrt((i * 0.377 + 0.13) % 1) * R, an = q * Math.PI * 2;
+          if ((i + Math.floor(k * 12)) % 3 === 0) continue;
+          l.fillStyle = `rgba(${i % 2 ? '255,255,255' : '170,220,255'},${(0.85 * a).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d), 1, 1);
+        }
       } else if (f.type === 'closeburn') {   // Тесный круг: the dusk scorches the hero: a violet flare, sparks curling up
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4;
         l.globalCompositeOperation = 'lighter';

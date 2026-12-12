@@ -2915,6 +2915,29 @@ const META = {
     thickT.off.four.join() === '0,1' && thickT.off.full.join() === '0,1,' && thickT.off.back.join() === '0,,0,0'
       && thickT.on.four.join() === '4,1.12' && thickT.on.hidden.join() === '4,true' && thickT.on.full.join() === '12,1.36,thickfull' && thickT.on.fell === 9
       && thickT.on.back.join() === '12,thickfull,1,12' && thickT.icon, JSON.stringify(thickT));
+  // Иней, the fifteenth omen: 2 s after it is taken and then every 8 s frost runs out from the hero's feet: foes within 75
+  // are slowed 3 s (a guardian only 1 s); one at 100 is not, nor a false lantern asleep; without the omen nothing
+  const rimeT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(6, { god: true }), h = g.hero, ev = [];
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = g.nextSwarm = g.herdT = g.fairyT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0;
+      if (on) { g.omenOffer = ['rime']; takeOmen(g, 0); }
+      const pin = (type, x, y) => { const e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.speed = 0; e.dmg = 0; return e; };
+      const foes = [pin('skeleton', 40, 0), pin('skeleton', -60, 30), pin('skeleton', 100, 0), pin('irongolem', 0, -50), pin('mimic', -30, -4)];
+      foes[4].sleep = true; foes[4].state = 'sleep';
+      const step = n => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => v === 'rime').map(v => v + '@' + g.t.toFixed(1))); } };
+      for (let i = 0; i < 180 && !ev.length; i++) step(1);
+      const first = foes.map(e => +(e.slowT || 0).toFixed(1)).join(), by = foes[0].slowBy || '', fx = g.fx.filter(f => f.type === 'rime').length;
+      step(60 * 9);
+      return { first, by, fx, ev: ev.join(' '), n: g.rimes, slowed: g.rimeSlowed };
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenRime', 2)) };
+  });
+  check('Иней: через 2 с и потом каждые 8 с от героя расходится иней, враги в 75 замедлены на 3 с, страж на 1 с; дальний и спящий фонарь нет; без знамения ничего',
+    rimeT.off.ev === '' && rimeT.off.n === 0 && rimeT.off.first === '0,0,0,0,0'
+      && rimeT.on.first === '3,3,0,1,0' && rimeT.on.by === 'ice' && rimeT.on.fx === 1 && rimeT.on.ev === 'rime@2.0 rime@10.0' && rimeT.on.n === 2 && rimeT.on.slowed === 6
+      && rimeT.icon, JSON.stringify(rimeT));
   // Ветродуй (Поющие пески): ready, he fills his cheeks 0.9 s with the wedge aimed at the hero, then blows 1.1 s: a hero
   // standing in it is pushed away (out past its end) and stung once; one who stepped aside out of the wedge is neither;
   // a second blower waits out the first one's pause; the poses have sprites (own states)
