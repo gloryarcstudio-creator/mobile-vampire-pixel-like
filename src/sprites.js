@@ -2452,6 +2452,16 @@ const ICON_MAKERS = {
     PF.ellipse(p, 8.1, 11.2, 3.5, 2.5, PAW_PAD, { rim: false, bias: 0.3 });
     for (const [x, y] of [[3.2, 6.6], [6.4, 4.8], [9.8, 4.8], [13, 6.6]]) PF.ellipse(p, x, y, 1.1, 1.1, PAW_PAD, { rim: false });
     for (const [x, y, dx] of [[2.5, 3.2, -1], [6, 1.4, 0], [10, 1.4, 0], [13.6, 3.2, 1]]) { PF.px(p, x, y, R.bone[3]); PF.px(p, x + dx * 0.5, y - 1, R.bone[4]); } },
+  iPack: p => {   // Походный мешок: a leather pack, its flap down under a gold buckle, a rolled blue blanket tied on top
+    const wool = ['#1c3456', '#2f6296', '#4f96cc', '#9ad0ee'], flap = [R.leather[1], R.leather[2], R.leather[3], '#c99263'];
+    PF.box(p, 2.5, 5.5, 11, 9.8, R.leather, { r: 2.5, dither: 0, bias: 0.3 });
+    PF.poly(p, [[2.6, 5.6], [13.4, 5.6], [13.2, 9.4], [8, 11.4], [2.8, 9.4]], flap, { dither: 0, bias: 0.7, contrast: 0.5, rim: false });
+    PF.line(p, 3, 9.6, 7, 11.2, R.leather[0]); PF.line(p, 9, 11.2, 13, 9.6, R.leather[0]);
+    for (const [x, y, c] of [[7, 10, 2], [8, 10, 3], [9, 10, 2], [7, 11, 1], [8, 11, 0], [9, 11, 1], [7, 12, 1], [8, 12, 2], [9, 12, 1]]) PF.px(p, x, y, R.gold[c]);   // the buckle
+    PF.line(p, 4, 14.5, 12, 14.5, R.leather[0]);
+    PF.capsule(p, 3, 3.4, 12.2, 3.4, 2, 2, wool, { dither: 0, bias: 0.4 });
+    PF.ellipse(p, 12.8, 3.4, 1.3, 2, wool, { flat: 1, dither: 0, rim: false }); PF.px(p, 13, 3, wool[1]); PF.px(p, 12, 4, wool[1]);
+    PF.line(p, 5.5, 1.3, 5.5, 5.4, R.leather[0]); PF.line(p, 10, 1.3, 10, 5.4, R.leather[0]); },
   iForge: p => {   // Кузня: a hammer comes down on a glowing bar laid across an anvil, sparks flying off it
     PF.poly(p, [[0.5, 7.5], [14.5, 7.5], [14.5, 10], [11, 10.5], [10.5, 12.5], [12.5, 13], [13.5, 15.5], [2.5, 15.5], [3.5, 13], [5.5, 12.5], [5, 10.5], [3, 10], [0.5, 8.5]], R.stone, { bias: 0.35 });
     PF.line(p, 1, 8, 14, 8, R.stone[4]); PF.line(p, 3, 15, 13, 15, R.stone[0]);

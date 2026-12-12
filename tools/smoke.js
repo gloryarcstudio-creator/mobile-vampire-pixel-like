@@ -79,7 +79,7 @@ const META = {
   const lost = Object.keys(META).filter(k => k !== 'gold' && k !== 'levels' && JSON.stringify(saved[k]) !== JSON.stringify(META[k]));
   check('sr_meta сохраняет все поля после перезагрузки', !lost.length, 'потеряны: ' + lost.join(', '));
   check('покупка в Святилище', saved.levels.vigor === 1 && saved.gold < META.gold);
-  check('в Святилище есть размер атак, перезарядка, длительность, подкова, второй рывок и кузня', await game(() => ['reach', 'tempo', 'resin', 'horseshoe', 'boots', 'forge'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 18));
+  check('в Святилище есть размер атак, перезарядка, длительность, подкова, второй рывок, кузня и походный мешок', await game(() => ['reach', 'tempo', 'resin', 'horseshoe', 'boots', 'forge', 'kit'].every(id => document.querySelector(`.buy[data-id="${id}"]`)) && document.querySelectorAll('.srow').length === 19));
   // Подкова: each level of it is +10% to the chance of a fourth card on a level-up (own states: a roll of 0.25 is under 30%, not under 0%)
   const shoe = await game(() => {
     const S = window.__sr, n = (lv, r) => { const g = createGame(4, { meta: lv ? { horseshoe: lv } : {} }); g.pendingLevels = 1; g.rng = () => r; return { luck: +g.stats.luck.toFixed(2), cards: S.currentOffer(g).length }; };
@@ -340,6 +340,25 @@ const META = {
     forge.none === 'bolt@1/1:10///0.23801' && forge.one === 'bolt@2/2:10/forge/1>2/0.23801' && forge.two === 'bolt@3/2:15/forge2/2>3/0.23801'
       && forge.over === forge.two && /^disc@3\/2:15\/forge2\/2>3\//.test(forge.jester) && /^[А-ЯЁ][а-яё -]+ · ур\. 3$/.test(forge.intro) && forge.row && forge.plainIntro
       && forge.cost === '100,303', JSON.stringify(forge));
+  // Походный мешок in the page: the pack pops open over the hero's head, then the cards «Походный мешок» of new items
+  // only; a card taken closes the turn (the item is taken off again so the run below goes as before)
+  await game(() => { const g = window.__sr.game; g.god = true; g.kitLeft = 1; window.__kitHad = Object.keys(g.passives); });
+  for (let i = 0; i < 24 && !await game(() => window.__sr.game.kitTurn && !document.getElementById('overlay').hidden && document.querySelectorAll('.card').length > 0); i++) await wait(250);   // the run may not be 3 s old yet
+  await wait(300);
+  const kitP = await game(() => {
+    const g = window.__sr.game, h2 = document.querySelector('#overlay h2'), sub = document.getElementById('choiceSub');
+    return { h2: h2 ? h2.textContent : '', sub: sub ? sub.textContent : '', cards: document.querySelectorAll('.card').length, turn: g.kitTurn, left: g.kitLeft,
+      kinds: (g.offer || []).map(c => c.kind + ':' + c.level + (window.__kitHad.includes(c.id) ? '!' : '')).join() };
+  });
+  await p.tap('.card[data-i="0"]'); await wait(400);
+  const kitDone = await game(() => {
+    const g = window.__sr.game, added = Object.keys(g.passives).filter(id => !window.__kitHad.includes(id));
+    for (const id of added) delete g.passives[id]; recalcStats(g);
+    return { added: added.length, turn: g.kitTurn, pend: g.pendingLevels, shut: document.getElementById('overlay').hidden };
+  });
+  check('Походный мешок: в начале забега карточки «Походный мешок» — только новые предметы; взятая закрывает выбор',
+    kitP.h2 === 'Походный мешок' && kitP.sub === 'Выбери, что взять в дорогу' && kitP.cards === 3 && kitP.kinds === 'passive:1,passive:1,passive:1' && kitP.turn && kitP.left === 0
+      && kitDone.added === 1 && !kitDone.turn && kitDone.pend === 0 && kitDone.shut, JSON.stringify({ kitP, kitDone }));
   await game(() => { const g = window.__sr.game; g.god = true; g.propT = 1e9; g.xp = g.xpNext - 0.01; g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1 }); });
   await wait(1300);
   check('карточки нового уровня', await game(() => document.querySelectorAll('.card').length === 3));
@@ -728,6 +747,35 @@ const META = {
     millT.up && millT.near >= 40 && millT.near <= 62 && millT.kick >= 125 && millT.kick <= 136 && Math.abs(millT.dir) < 0.05 && millT.stood <= 16
       && millT.crushed >= 3 && millT.kills === millT.crushed && millT.bat && millT.rest && millT.went > 95 && millT.round >= 12.5 && millT.still
       && millT.dash > 180 && millT.boss >= 1 && millT.bossStop && millT.bossHp < 100 && millT.broke && millT.t >= 30 && millT.t <= 33, JSON.stringify(millT));
+  // Походный мешок (Святилище): 3 s into the run the pack opens as a card turn of new items only (no weapon, nothing he
+  // already holds, no boons); a second level opens a second turn right after the first; without it nothing opens
+  const kitT = await game(() => {
+    const S = window.__sr, out = {};
+    const run = (meta, held) => {
+      const g = createGame(5, { map: 'forest', god: true, meta }), ev = [], offers = [];
+      g.spawnAcc = -1e9; g.propT = 1e9;
+      if (held) S.applyUpgrade(g, { kind: 'passive', id: held, level: 1 });
+      for (let i = 0; i < 60 * 6; i++) {
+        g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        ev.push(...g.events.filter(v => v === 'kitopen').map(v => v + '@' + g.t.toFixed(1)));
+        if (g.pendingLevels && g.kitTurn) {
+          const o = S.currentOffer(g); offers.push(o.map(c => c.kind + ':' + c.level + (c.id === held ? '!' : '')).join());
+          if (g.pendingLevels !== 1 || !g.fx.some(f => f.type === 'kit')) offers.push('bad');
+          takeOffer(g, 0); if (g.kitTurn) offers.push('stuck');
+        }
+      }
+      return [ev.join(' '), offers.join('/'), Object.keys(g.passives).length, g.kitLeft, g.kitsOpened, g.stats.kit].join('|');
+    };
+    out.none = run({}); out.one = run({ kit: 1 }); out.two = run({ kit: 2 }); out.held = run({ kit: 1 }, 'shell');
+    const deals = Array.from({ length: 200 }, (_, i) => { const g = createGame(i, { meta: { kit: 1 } }); g.kitTurn = true; g.pendingLevels = 1; return S.currentOffer(g); });
+    out.only = deals.every(o => o.length === 3 && o.every(c => c.kind === 'passive' && c.level === 1));
+    out.kinds = new Set(deals.flat().map(c => c.id)).size;
+    out.cost = [S.shrineCost('kit', 1), S.shrineCost('kit', 2)].join(); out.name = S.SHRINE.kit.name;
+    return out;
+  });
+  check('Походный мешок: на 3-й секунде выбор из трёх новых предметов (без оружия и уже взятых), второй уровень — второй выбор; без него ничего',
+    kitT.none === '||0|0|0|0' && kitT.one === 'kitopen@3.0|passive:1,passive:1,passive:1|1|0|1|1' && kitT.two === 'kitopen@3.0 kitopen@3.0|passive:1,passive:1,passive:1/passive:1,passive:1,passive:1|2|0|2|2'
+      && /^kitopen@3\.0\|passive:1,passive:1,passive:1\|2\|0\|1\|1$/.test(kitT.held) && kitT.only && kitT.kinds >= 12 && kitT.name === 'Походный мешок' && kitT.cost === '120,364', JSON.stringify(kitT));
   // Ледяная ворожея (pass): winds up a hex on her staff (0.9 s), lets it fly at the hero; it numbs him for 4 s: every
   // weapon's clock runs at 0.55, then the hands thaw. A rowan ward takes the hex whole (no numb); while he blinks it flies by
   const witchT = await game(() => {

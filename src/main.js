@@ -1336,13 +1336,14 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
   const beyond = choices.some(c => c.kind === 'boon') && !choices.some(c => c.kind === 'weapon' || c.kind === 'passive');   // Сверх предела
-  const sub = isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары'
+  const kit = !!game.kitTurn && !isChest;   // Походный мешок: the pack opened at the start of the run
+  const sub = kit ? 'Выбери, что взять в дорогу' : isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары'
     : more ? 'Вторая награда из сундука стража' : big ? 'В сундуке стража две награды. Выбери первую' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
   const opening = isChest && fresh && !more, fated = fateOn(game);
   mode = 'choice';
   input.reset();
   openPanel(`
-    <h2>${isEvo ? 'Эволюция!' : big || more ? 'Сундук стража!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
+    <h2>${kit ? 'Походный мешок' : isEvo ? 'Эволюция!' : big || more ? 'Сундук стража!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
     <p class="sub" id="choiceSub">${sub}</p>
     ${opening ? '<div class="chestfx" id="chestFx"><canvas id="chestCv" width="120" height="84"></canvas><b id="chestGold"></b></div>' : ''}
     <div class="cards${opening ? ' wait' : ''}" id="cards"></div>
@@ -1771,6 +1772,7 @@ function heroStats() {
     ...(st.shove ? [['iPaw', 'Толчок', '+' + Math.round(CONFIG.hero.paw.kb * st.shove * 100) + '%', st.shove]] : []),
     ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),
     ...(st.forge ? [['iForge', 'Кузня', `+${st.forge} ур.`, st.forge]] : []),
+    ...(st.kit ? [['iPack', 'Мешок', st.kit > 1 ? `${st.kit} предмета` : '1 предмет', st.kit]] : []),
     ...(st.feather ? [['iFeather', 'Рывок рассекает', String(Math.round(CONFIG.dash.feather.cut * st.feather * st.might)), st.feather]] : []),
     ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
@@ -2462,7 +2464,7 @@ function frame(now) {
     else if (game.shop) showShop();
     else if (game.pendingLevels || game.pendingChests) {
       // let the level-up shockwave play out briefly before the cards appear
-      if (burstT < 0) burstT = 0.35;
+      if (burstT < 0) burstT = game.kitTurn ? 0.75 : 0.35;   // Походный мешок: the pack pops open over his head first
       if (fallT < 0) burstT -= dt;
       if (burstT <= 0) {
         burstT = -1;

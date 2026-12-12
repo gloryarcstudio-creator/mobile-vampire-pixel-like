@@ -782,6 +782,9 @@ const CONFIG = {
   // Мастерство оружия: foes each weapon has beaten over all runs (its evolution counts for it); at each step it earns
   // a rank (бронза, серебро, золото) and gold for the shrine, banked with the run
   mastery: { steps: [1000, 5000, 20000], gold: [50, 100, 200], names: ['бронза', 'серебро', 'золото'], of: ['бронзы', 'серебра', 'золота'] },
+  // Походный мешок (Sanctuary): `at` s into the run (past the map's title) the hero opens his pack: a card choice of items
+  // he has not got yet, no weapons, once per level of it
+  kit: { at: 3 },
   trace: { every: 5, max: 240, marks: 80, brink: 0.25, safe: 0.5 },   // Ход забега: the hero's lowest health every 5 s (halved past 240), turning points; «на волоске» below 25% and back over 50%
   quests: { gold: [40, 60, 90], bonus: 60, map: 300, hero: 300 },   // Поручения дня: gold by tier, for all three; 5 minutes on a map / with a hero
   thief: { first: 110, every: 140, life: 15, fly: 2.2, perch: 1.1, swat: 0.25, far: 0.36, coins: 5, coin: [6, 9] },   // Сорока-воровка
@@ -1524,7 +1527,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -1549,6 +1552,8 @@ const SHRINE = {
   boots:   { name: 'Ветер в сапогах',   icon: 'iDash2',  max: 1, stat: 'dashMore', per: 1, text: 'Два рывка подряд: второй копится отдельно', base: 120 },
   // `forge`: levels the hero's own weapon starts the run with above the first (never past its last level)
   forge:   { name: 'Кузня',             icon: 'iForge',  max: 2, stat: 'forge',    per: 1, text: 'Оружие героя начинает забег на уровень выше', base: 100 },
+  // `kit`: item choices at the start of a run, before the first crystal (CONFIG.kit)
+  kit:     { name: 'Походный мешок',    icon: 'iPack',   max: 2, stat: 'kit',      per: 1, text: 'В начале забега выбери предмет в дорогу из трёх', base: 120 },
 };
 const shrineCost = (id, level) => Math.round(SHRINE[id].base * Math.pow(level, 1.6));
 
@@ -4822,6 +4827,16 @@ const ICON_MAKERS = {
     PF.ellipse(p, 8.1, 11.2, 3.5, 2.5, PAW_PAD, { rim: false, bias: 0.3 });
     for (const [x, y] of [[3.2, 6.6], [6.4, 4.8], [9.8, 4.8], [13, 6.6]]) PF.ellipse(p, x, y, 1.1, 1.1, PAW_PAD, { rim: false });
     for (const [x, y, dx] of [[2.5, 3.2, -1], [6, 1.4, 0], [10, 1.4, 0], [13.6, 3.2, 1]]) { PF.px(p, x, y, R.bone[3]); PF.px(p, x + dx * 0.5, y - 1, R.bone[4]); } },
+  iPack: p => {   // Походный мешок: a leather pack, its flap down under a gold buckle, a rolled blue blanket tied on top
+    const wool = ['#1c3456', '#2f6296', '#4f96cc', '#9ad0ee'], flap = [R.leather[1], R.leather[2], R.leather[3], '#c99263'];
+    PF.box(p, 2.5, 5.5, 11, 9.8, R.leather, { r: 2.5, dither: 0, bias: 0.3 });
+    PF.poly(p, [[2.6, 5.6], [13.4, 5.6], [13.2, 9.4], [8, 11.4], [2.8, 9.4]], flap, { dither: 0, bias: 0.7, contrast: 0.5, rim: false });
+    PF.line(p, 3, 9.6, 7, 11.2, R.leather[0]); PF.line(p, 9, 11.2, 13, 9.6, R.leather[0]);
+    for (const [x, y, c] of [[7, 10, 2], [8, 10, 3], [9, 10, 2], [7, 11, 1], [8, 11, 0], [9, 11, 1], [7, 12, 1], [8, 12, 2], [9, 12, 1]]) PF.px(p, x, y, R.gold[c]);   // the buckle
+    PF.line(p, 4, 14.5, 12, 14.5, R.leather[0]);
+    PF.capsule(p, 3, 3.4, 12.2, 3.4, 2, 2, wool, { dither: 0, bias: 0.4 });
+    PF.ellipse(p, 12.8, 3.4, 1.3, 2, wool, { flat: 1, dither: 0, rim: false }); PF.px(p, 13, 3, wool[1]); PF.px(p, 12, 4, wool[1]);
+    PF.line(p, 5.5, 1.3, 5.5, 5.4, R.leather[0]); PF.line(p, 10, 1.3, 10, 5.4, R.leather[0]); },
   iForge: p => {   // Кузня: a hammer comes down on a glowing bar laid across an anvil, sparks flying off it
     PF.poly(p, [[0.5, 7.5], [14.5, 7.5], [14.5, 10], [11, 10.5], [10.5, 12.5], [12.5, 13], [13.5, 15.5], [2.5, 15.5], [3.5, 13], [5.5, 12.5], [5, 10.5], [3, 10], [0.5, 8.5]], R.stone, { bias: 0.35 });
     PF.line(p, 1, 8, 14, 8, R.stone[4]); PF.line(p, 3, 15, 13, 15, R.stone[0]);
@@ -7503,10 +7518,20 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   s.dashSpare = s.stats.dashMore;   // Ветер в сапогах: the second dash is ready from the start
+  s.kitLeft = s.stats.kit || 0; s.kitTurn = false; s.kitsOpened = 0;   // Походный мешок: item choices yet to come at CONFIG.kit.at
   addWeapon(s, HEROES[s.heroId].weapon);
   forgeStart(s);
   s.hero.hp = s.hero.maxHp;
   return s;
+}
+
+// Походный мешок (Sanctuary): past the map's title the hero opens his pack: a card choice of items he has not got (no
+// weapons, no boons), taken like a level's cards, as many times as the levels bought. Never on top of other cards
+function kitSystem(s) {
+  if (s.t < CONFIG.kit.at || s.kitTurn || s.pendingLevels || s.pendingChests || s.offer) return;
+  s.kitLeft--; s.kitTurn = true; s.pendingLevels++; s.kitsOpened = (s.kitsOpened || 0) + 1;
+  addFx(s, { type: 'kit', x: s.hero.x, y: s.hero.y, t: 0, life: 0.9 });
+  s.events.push('kitopen');
 }
 
 // Кузня (Sanctuary): the hero's own weapon starts the run a level or two up, and sparks fly off the anvil as the run opens
@@ -7731,6 +7756,7 @@ function stepGame(s, dt, input) {
   heelSystem(s, dt);
   closingSystem(s, dt);
   hungerSystem(s, dt);
+  if (s.kitLeft > 0) kitSystem(s);
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
@@ -12743,16 +12769,16 @@ function takeOmen(s, i) {
 
 // `avoid`: ids to keep out while the pool has enough else (a reroll shows new cards); `strict` keeps them out always.
 function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
-  const pool = [];
+  const pool = [], kit = !!s.kitTurn;   // Походный мешок: new items only
   const banned = new Set(s.banned || []);
   const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
-  for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
-  if (s.weapons.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
+  if (!kit) for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
+  if (!kit && s.weapons.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
     for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved && !banned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
   const pCount = Object.keys(s.passives).filter(id => !PASSIVES[id].free).length;   // `free` items take no slot
   for (const id in PASSIVES) {
     const lvl = s.passives[id] || 0;
-    if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
+    if (lvl >= PASSIVES[id].max || banned.has(id) || (kit && lvl)) continue;
     if (lvl === 0 && !PASSIVES[id].free && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
     if (lvl === 0 && PASSIVES[id].with && ![].concat(PASSIVES[id].with).some(w => owned.has(w))) continue;   // companion item: only beside its weapon(s)
     if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
@@ -12774,7 +12800,7 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     if (!strict) draw(pool.filter(c => avoid.has(c.id)));
   } else draw(pool);
   // Сверх предела: boons fill the cards the items leave empty; with no item left the bread keeps the last place
-  if (out.length < n) {
+  if (out.length < n && !(kit && out.length)) {
     const boons = boonPool(s), lim = n - (dry && !strict ? 1 : 0);
     if (avoid) {
       draw(boons.filter(c => !avoid.has(c.id)), lim);
@@ -12858,7 +12884,7 @@ function takeOffer(s, i) {
   const c = currentOffer(s)[i];
   if (!c) return false;
   applyUpgrade(s, c);
-  s.offer = null; s.fatePick = null;
+  s.offer = null; s.fatePick = null; s.kitTurn = false;
   if (fateOn(s)) s.fated++;
   if (s.pendingLevels > 0) s.pendingLevels--; else if (s.pendingChests > 0) { chestTurn(s); s.pendingChests--; s.chestQ.shift(); }
   return true;
@@ -13041,6 +13067,7 @@ function loadRun(json) {
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
+  s.kitLeft = s.kitLeft || 0; s.kitTurn = !!s.kitTurn; s.kitsOpened = s.kitsOpened || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null; s.fatePick = s.fatePick ?? null; s.fated = s.fated || 0;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);
@@ -17790,6 +17817,16 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+      } else if (f.type === 'kit') {   // Походный мешок: the pack pops up over the hero's head in a warm glow, motes spilling out
+        const k = f.t / f.life, hx = Math.round(X(s.hero.x)), iy = Math.round(Y(s.hero.y)) - 30 - Math.round(Math.min(1, k * 4) * 6), a = Math.min(1, k * 6, (1 - k) * 3);
+        l.globalCompositeOperation = 'lighter'; glow(hx, iy, 16, 'rgba(255,200,110,A)', 0.5 * a); l.globalCompositeOperation = 'source-over';
+        spr('iPack', 0, hx, iy, false, k < 0.06, a);
+        for (let i = 0; i < 6; i++) {   // a few bright motes jump out of it
+          const an = -Math.PI / 2 + (i - 2.5) * 0.45, d = 6 + k * 18;
+          l.globalAlpha = a; l.fillStyle = i % 2 ? '#ffe48a' : '#ffffff';
+          l.fillRect(Math.round(hx + Math.cos(an) * d), Math.round(iy - 4 + Math.sin(an) * d + k * k * 10), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'forge') {   // Кузня: as the run opens the hero's weapon rings over his head under a blow per level it was forged up:
         // each blow flashes it white, throws a spray of sparks and lights one more gold pip under it; then it rises and fades
         const F = FORGE_FX, hx = Math.round(X(s.hero.x)), k = Math.max(0, (f.t - F.t0 - F.hit * f.n - F.hold) / (f.life - F.t0 - F.hit * f.n - F.hold));
@@ -19470,6 +19507,8 @@ function createAudio() {
     bumpbig: [120, () => { tone(150, 60, 0.09, 'sine', 0.035); [700, 900, 620].forEach((f, i) => tone(f, f * 0.8, 0.05, 'triangle', 0.007, i * 0.045)); }],
     // Кузня: as a run opens the forged weapon rings under the hammer, a bright anvil clang and a spit of sparks a blow
     forge:  [500, () => anvil(0.3)],
+    // Походный мешок: a buckle clicks, the flap rustles open, a soft two-note chime
+    kitopen: [600, () => { tone(2200, 1600, 0.03, 'square', 0.008); scrape(0.22, 0.012); [523, 784].forEach((f, i) => tone(f, f, 0.3, 'triangle', 0.016, 0.16 + i * 0.1)); }],
     forge2: [500, () => { anvil(0.3); anvil(0.66, 1.12); }],
     // Сторожевой костёр: it catches with a whoosh and a crackle under a low horn note; the dead stamping on it, a
     // dull thud and a hiss of sparks; held, it roars up with a bright chord; trampled out, a long hiss of steam
@@ -21300,13 +21339,14 @@ function showChoice(fresh = !game.offer) {   // a reload shows the same cards ag
   const tipId = isEvo ? null : isChest ? 'chest' : 'choice';
   const tipHtml = panelTip(tipId);
   const beyond = choices.some(c => c.kind === 'boon') && !choices.some(c => c.kind === 'weapon' || c.kind === 'passive');   // Сверх предела
-  const sub = isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары'
+  const kit = !!game.kitTurn && !isChest;   // Походный мешок: the pack opened at the start of the run
+  const sub = kit ? 'Выбери, что взять в дорогу' : isEvo ? 'Оружие готово переродиться' : beyond ? 'Всё оружие и предметы на пределе. Бери дары'
     : more ? 'Вторая награда из сундука стража' : big ? 'В сундуке стража две награды. Выбери первую' : isChest ? 'Выбери награду' : 'Уровень ' + game.level + '. Выбери улучшение';
   const opening = isChest && fresh && !more, fated = fateOn(game);
   mode = 'choice';
   input.reset();
   openPanel(`
-    <h2>${isEvo ? 'Эволюция!' : big || more ? 'Сундук стража!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
+    <h2>${kit ? 'Походный мешок' : isEvo ? 'Эволюция!' : big || more ? 'Сундук стража!' : isChest ? 'Сундук!' : 'Новый уровень!'}</h2>
     <p class="sub" id="choiceSub">${sub}</p>
     ${opening ? '<div class="chestfx" id="chestFx"><canvas id="chestCv" width="120" height="84"></canvas><b id="chestGold"></b></div>' : ''}
     <div class="cards${opening ? ' wait' : ''}" id="cards"></div>
@@ -21735,6 +21775,7 @@ function heroStats() {
     ...(st.shove ? [['iPaw', 'Толчок', '+' + Math.round(CONFIG.hero.paw.kb * st.shove * 100) + '%', st.shove]] : []),
     ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),
     ...(st.forge ? [['iForge', 'Кузня', `+${st.forge} ур.`, st.forge]] : []),
+    ...(st.kit ? [['iPack', 'Мешок', st.kit > 1 ? `${st.kit} предмета` : '1 предмет', st.kit]] : []),
     ...(st.feather ? [['iFeather', 'Рывок рассекает', String(Math.round(CONFIG.dash.feather.cut * st.feather * st.might)), st.feather]] : []),
     ...(st.mark ? [['iMark', 'Метка', markText(st), st.mark]] : []),
     ['iStarfall', 'Крит', st.crit > 0.005 ? Math.round(st.crit * 100) + '%' : '—', st.crit],
@@ -22426,7 +22467,7 @@ function frame(now) {
     else if (game.shop) showShop();
     else if (game.pendingLevels || game.pendingChests) {
       // let the level-up shockwave play out briefly before the cards appear
-      if (burstT < 0) burstT = 0.35;
+      if (burstT < 0) burstT = game.kitTurn ? 0.75 : 0.35;   // Походный мешок: the pack pops open over his head first
       if (fallT < 0) burstT -= dt;
       if (burstT <= 0) {
         burstT = -1;

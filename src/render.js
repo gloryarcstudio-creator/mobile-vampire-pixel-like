@@ -4499,6 +4499,16 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
+      } else if (f.type === 'kit') {   // Походный мешок: the pack pops up over the hero's head in a warm glow, motes spilling out
+        const k = f.t / f.life, hx = Math.round(X(s.hero.x)), iy = Math.round(Y(s.hero.y)) - 30 - Math.round(Math.min(1, k * 4) * 6), a = Math.min(1, k * 6, (1 - k) * 3);
+        l.globalCompositeOperation = 'lighter'; glow(hx, iy, 16, 'rgba(255,200,110,A)', 0.5 * a); l.globalCompositeOperation = 'source-over';
+        spr('iPack', 0, hx, iy, false, k < 0.06, a);
+        for (let i = 0; i < 6; i++) {   // a few bright motes jump out of it
+          const an = -Math.PI / 2 + (i - 2.5) * 0.45, d = 6 + k * 18;
+          l.globalAlpha = a; l.fillStyle = i % 2 ? '#ffe48a' : '#ffffff';
+          l.fillRect(Math.round(hx + Math.cos(an) * d), Math.round(iy - 4 + Math.sin(an) * d + k * k * 10), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'forge') {   // Кузня: as the run opens the hero's weapon rings over his head under a blow per level it was forged up:
         // each blow flashes it white, throws a spray of sparks and lights one more gold pip under it; then it rises and fades
         const F = FORGE_FX, hx = Math.round(X(s.hero.x)), k = Math.max(0, (f.t - F.t0 - F.hit * f.n - F.hold) / (f.life - F.t0 - F.hit * f.n - F.hold));

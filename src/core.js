@@ -114,10 +114,20 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
   recalcStats(s);   // first, so the hero's own extra blade is in the starting weapon
   s.dashSpare = s.stats.dashMore;   // Ветер в сапогах: the second dash is ready from the start
+  s.kitLeft = s.stats.kit || 0; s.kitTurn = false; s.kitsOpened = 0;   // Походный мешок: item choices yet to come at CONFIG.kit.at
   addWeapon(s, HEROES[s.heroId].weapon);
   forgeStart(s);
   s.hero.hp = s.hero.maxHp;
   return s;
+}
+
+// Походный мешок (Sanctuary): past the map's title the hero opens his pack: a card choice of items he has not got (no
+// weapons, no boons), taken like a level's cards, as many times as the levels bought. Never on top of other cards
+function kitSystem(s) {
+  if (s.t < CONFIG.kit.at || s.kitTurn || s.pendingLevels || s.pendingChests || s.offer) return;
+  s.kitLeft--; s.kitTurn = true; s.pendingLevels++; s.kitsOpened = (s.kitsOpened || 0) + 1;
+  addFx(s, { type: 'kit', x: s.hero.x, y: s.hero.y, t: 0, life: 0.9 });
+  s.events.push('kitopen');
 }
 
 // Кузня (Sanctuary): the hero's own weapon starts the run a level or two up, and sparks fly off the anvil as the run opens
@@ -342,6 +352,7 @@ function stepGame(s, dt, input) {
   heelSystem(s, dt);
   closingSystem(s, dt);
   hungerSystem(s, dt);
+  if (s.kitLeft > 0) kitSystem(s);
   spawnSystem(s, dt);
   propSystem(s, dt);
   altarSystem(s, dt);
@@ -5354,16 +5365,16 @@ function takeOmen(s, i) {
 
 // `avoid`: ids to keep out while the pool has enough else (a reroll shows new cards); `strict` keeps them out always.
 function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
-  const pool = [];
+  const pool = [], kit = !!s.kitTurn;   // Походный мешок: new items only
   const banned = new Set(s.banned || []);
   const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
-  for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
-  if (s.weapons.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
+  if (!kit) for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
+  if (!kit && s.weapons.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
     for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved && !banned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
   const pCount = Object.keys(s.passives).filter(id => !PASSIVES[id].free).length;   // `free` items take no slot
   for (const id in PASSIVES) {
     const lvl = s.passives[id] || 0;
-    if (lvl >= PASSIVES[id].max || banned.has(id)) continue;
+    if (lvl >= PASSIVES[id].max || banned.has(id) || (kit && lvl)) continue;
     if (lvl === 0 && !PASSIVES[id].free && pCount >= CONFIG.maxPassives + chMod(s, 'passives', 0, (x, v) => x + v)) continue;   // …and a fifth item
     if (lvl === 0 && PASSIVES[id].with && ![].concat(PASSIVES[id].with).some(w => owned.has(w))) continue;   // companion item: only beside its weapon(s)
     if (lvl === 0 && (s.dashes || 0) < (PASSIVES[id].dashes || 0)) continue;   // a dash item only for one who dashes
@@ -5385,7 +5396,7 @@ function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
     if (!strict) draw(pool.filter(c => avoid.has(c.id)));
   } else draw(pool);
   // Сверх предела: boons fill the cards the items leave empty; with no item left the bread keeps the last place
-  if (out.length < n) {
+  if (out.length < n && !(kit && out.length)) {
     const boons = boonPool(s), lim = n - (dry && !strict ? 1 : 0);
     if (avoid) {
       draw(boons.filter(c => !avoid.has(c.id)), lim);
@@ -5469,7 +5480,7 @@ function takeOffer(s, i) {
   const c = currentOffer(s)[i];
   if (!c) return false;
   applyUpgrade(s, c);
-  s.offer = null; s.fatePick = null;
+  s.offer = null; s.fatePick = null; s.kitTurn = false;
   if (fateOn(s)) s.fated++;
   if (s.pendingLevels > 0) s.pendingLevels--; else if (s.pendingChests > 0) { chestTurn(s); s.pendingChests--; s.chestQ.shift(); }
   return true;
@@ -5652,6 +5663,7 @@ function loadRun(json) {
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
   if (!Array.isArray(s.chestQ)) s.chestQ = [];
+  s.kitLeft = s.kitLeft || 0; s.kitTurn = !!s.kitTurn; s.kitsOpened = s.kitsOpened || 0;
   s.rerollsUsed = s.rerollsUsed || 0; s.banishesUsed = s.banishesUsed || 0; s.banned = s.banned || []; s.offer = s.offer || null; s.fatePick = s.fatePick ?? null; s.fated = s.fated || 0;
   s.challenges = (s.challenges || []).filter(id => CHALLENGES[id]);
   recalcStats(s);

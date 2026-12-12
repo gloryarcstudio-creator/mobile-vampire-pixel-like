@@ -743,6 +743,8 @@ function createAudio() {
     bumpbig: [120, () => { tone(150, 60, 0.09, 'sine', 0.035); [700, 900, 620].forEach((f, i) => tone(f, f * 0.8, 0.05, 'triangle', 0.007, i * 0.045)); }],
     // Кузня: as a run opens the forged weapon rings under the hammer, a bright anvil clang and a spit of sparks a blow
     forge:  [500, () => anvil(0.3)],
+    // Походный мешок: a buckle clicks, the flap rustles open, a soft two-note chime
+    kitopen: [600, () => { tone(2200, 1600, 0.03, 'square', 0.008); scrape(0.22, 0.012); [523, 784].forEach((f, i) => tone(f, f, 0.3, 'triangle', 0.016, 0.16 + i * 0.1)); }],
     forge2: [500, () => { anvil(0.3); anvil(0.66, 1.12); }],
     // Сторожевой костёр: it catches with a whoosh and a crackle under a low horn note; the dead stamping on it, a
     // dull thud and a hiss of sparks; held, it roars up with a bright chord; trampled out, a long hiss of steam
