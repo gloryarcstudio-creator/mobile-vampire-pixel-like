@@ -4251,6 +4251,67 @@ function mkKikimora(f, heave) {
   return PF.outline(p, { ink: '#0a120a' });
 }
 
+// Бобр-запрудник: an old beaver, hunched and heavy, dark-brown fur with grey frost on the nape, a pale belly, orange
+// front teeth, big webbed hind feet and a flat scaly tail. Frames 0-3 waddle along with the tail dragging; `slap`
+// (beaverSlap) rears up on the hind feet with the tail flung up high behind, about to come down on the water
+const BEAVER = ['#24140c', '#422616', '#663c22', '#8c5a34', '#b0804e'], BTAIL = ['#1a1618', '#302a2e', '#4a4246', '#665c60'];
+function mkBeaver(f, slap) {
+  const p = PF.create(26, 24);
+  const ph = f / 4 * Math.PI * 2, sw = slap ? 0 : Math.sin(ph) * 1.3, b = slap ? -1 : (f % 2 ? 1 : 0);
+  // the flat tail: dragged on the ground behind, or flung up over the back
+  if (slap) {
+    PF.capsule(p, 8, 15, 6, 9, 1.6, 1.4, BTAIL);
+    PF.ellipse(p, 4.6, 5.5, 2.6, 5, BTAIL, { bias: 0.3 });
+    for (const [x, y] of [[4, 3], [5, 5], [4, 7], [5, 9], [3, 5]]) PF.px(p, x, y, BTAIL[0]);   // the scales
+    PF.line(p, 1, 2, 1, 9, '#d8e8f0'); PF.px(p, 0, 4, '#d8e8f0');   // a swish behind it
+  } else {
+    PF.ellipse(p, 4.6, 19.8, 4.6, 2.2, BTAIL, { bias: 0.2 });
+    for (const [x, y] of [[2, 19], [4, 19], [6, 19], [3, 20], [5, 20], [7, 20], [4, 21]]) PF.px(p, x, y, (x + y) % 2 ? BTAIL[0] : BTAIL[3]);   // the scales
+  }
+  // far hind foot and far front paw
+  PF.ellipse(p, 11 - sw, 22, 2.4, 1, BEAVER.slice(0, 3));
+  PF.capsule(p, 18, 17 + b, 18.5 + sw, 21, 1, 0.9, BEAVER.slice(0, 3));
+  // the heavy hunched body and a paler belly
+  PF.ellipse(p, 12, 15 + b, 7.6, 6.2, BEAVER, { bias: 0.25 });
+  PF.ellipse(p, 13.5, 18.5 + b, 5, 2.4, BEAVER.slice(2), { rim: false, dither: 0.5 });
+  for (const [x, y] of [[8, 11], [11, 10], [14, 10], [9, 14], [12, 13]]) PF.px(p, x, y + b, BEAVER[3]);   // wet fur in tufts
+  // head: round, set off from the body by a dark jowl, a blunt pale muzzle, a small ear, a beady eye with a glint,
+  // and grey frost in the fur of the nape
+  for (const [x, y] of [[13, 10], [15, 10], [14, 11], [16, 9], [12, 11]]) PF.px(p, x, y + b, '#9c8c78');
+  PF.ellipse(p, 19.5, 11.5 + b, 4.6, 4, BEAVER, { bias: 0.35 });
+  PF.line(p, 16, 15 + b, 19, 15.5 + b, BEAVER[0]);   // the jowl over the chest
+  PF.ellipse(p, 22.5, 13 + b, 2.6, 2, BEAVER.slice(2), { rim: false });
+  PF.px(p, 24, 12 + b, '#100808'); PF.px(p, 25, 12 + b, '#100808'); PF.px(p, 24, 11 + b, '#4a3028');   // nose
+  PF.px(p, 17, 7 + b, BEAVER[0]); PF.px(p, 18, 7 + b, BEAVER[1]); PF.px(p, 17, 8 + b, BEAVER[2]);   // ear
+  PF.px(p, 20, 10 + b, '#0c0606'); PF.px(p, 21, 10 + b, '#0c0606'); PF.px(p, 20, 9 + b, '#f0e0d0');  // eye and its glint
+  PF.box(p, 21.5, 15 + b, 2, 2.4, ['#a85a10', '#e8902a', '#ffc860'], { r: 0 });   // the front teeth
+  PF.px(p, 22, 15 + b, '#fff0c0'); PF.line(p, 22.5, 15 + b, 22.5, 17 + b, '#7a3a08');
+  PF.px(p, 25, 14 + b, '#d8d0c0'); PF.px(p, 24, 14 + b, '#a89880');   // whiskers
+  // near hind foot, webbed and big, and the near front paw held to the chest
+  PF.ellipse(p, 10 + sw, 22.4, 3, 1.2, BTAIL.slice(1));
+  PF.px(p, 8 + sw, 22, BTAIL[0]); PF.px(p, 12 + sw, 22, BTAIL[0]);
+  if (slap) PF.capsule(p, 17, 16 + b, 19.5, 14 + b, 1.1, 1, BEAVER.slice(0, 4));
+  else PF.capsule(p, 16.5, 17 + b, 17 - sw, 21, 1.1, 1, BEAVER.slice(0, 4));
+  return PF.outline(p, { ink: '#100804' });
+}
+// one stake of a beaver's dam: a short log stood up in the mire, gnawed to a point on top with pale chewed wood under
+// the bark, twigs and mud packed round its foot (two kinds, so a dam is not a row of the same stake)
+function mkDamLog(v) {
+  const p = PF.create(14, 15);
+  const lean = v ? 0.6 : -0.4;
+  PF.ellipse(p, 7, 13, 6, 1.8, R.mud.slice(0, 4), { flat: 0.4 });   // packed mud
+  PF.capsule(p, 7, 13, 7 + lean, 6, 3.4, 3.1, R.bark);
+  PF.poly(p, [[4 + lean, 6.5], [7 + lean, 1.5 + v], [10 + lean, 6.5]], ['#6a4a26', '#a8804a', '#d8b47a', '#f0d8a4'], { vShade: 0.6 });   // gnawed point
+  PF.line(p, 4.5 + lean, 6.5, 9.5 + lean, 6.5, '#5a3a1c');
+  for (const [x, y] of [[6, 4], [8, 5], [7, 3]]) PF.px(p, Math.round(x + lean), y + v, '#f8e8c0');   // tooth marks
+  PF.line(p, 5.5, 8, 5.5, 12, R.bark[0]); PF.line(p, 8.5 + lean * 0.5, 9, 8.5, 12, R.bark[1]);   // bark furrows
+  // twigs and a leafy sprig stuck in at the foot
+  PF.line(p, 0, 12, 4, 10, R.bark[2]); PF.line(p, 13, 11, 9, 10 - v, R.bark[2]); PF.line(p, 1, 10, 3, 13, R.bark[1]);
+  PF.px(p, 0, 11, R.leaf[2]); PF.px(p, 12, 10 - v, R.leaf[3]);
+  PF.px(p, 5, 13, R.weed[3]); PF.px(p, 10, 13, R.weed[2]);   // duckweed
+  return PF.outline(p, { ink: '#140c06' });
+}
+
 function mkReed(v) {
   const p = PF.create(10, 15);
   const stems = [[2, 14, 1, 3], [4, 14, 5, 1], [6, 14, 8, 4], [5, 14, 3, 6], [7, 14, 9, 8]];
@@ -4729,6 +4790,9 @@ const SPRITES = {
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
   kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
+  beaver: { n: 4, make: f => mkBeaver(f, false) },
+  beaverSlap: { n: 1, make: () => mkBeaver(0, true) },
+  damLog: { n: 2, make: v => mkDamLog(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
   blower: { n: 4, make: f => mkBlower(f) },

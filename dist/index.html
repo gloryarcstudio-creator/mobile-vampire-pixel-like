@@ -1631,6 +1631,14 @@ const ENEMIES = {
   // it is struck (`dmg`); it leaves a puddle `r` across for `life` s in which he wades as in the mire
   kikimora: { name: 'Кикимора',         sprite: 'kikimora', hp: 32,  speed: 20, dmg: 6,  r: 6,  xp: 5, from: 270, weight: 1.1,
               muck: { keep: 70, range: 125, near: 24, first: 2.5, every: 7, gap: 2.5, windup: 0.75, fly: 0.85, lead: 0.1, reach: 130, hit: 9, dmg: 8, r: 15, life: 8, rest: 0.4 } },
+  // Бобр-запрудник (marsh): walks in like any walker. Ready (`first` s after he comes, then about every `every`), on screen,
+  // `near`..`range` from the hero and no dam begun by anyone in the last `gap` s, he stops and slaps the water with his tail
+  // for `windup` s: pale outlines show where the logs will rise, `ahead` past where the hero will be by then if he keeps on
+  // his way. Then `n` logs, `step` apart, rise across that way: each a heap of radius `log` that walkers and the hero go
+  // round (gnats, bats and spirits fly over it, a dash jumps it). The dam stands `life` s and sinks over the last `sink`;
+  // with `max` dams standing a new one sends the oldest under. A moment to get his breath (`rest`), and he waddles on
+  beaver:   { name: 'Бобр-запрудник',   sprite: 'beaver',   hp: 40,  speed: 24, dmg: 7,  r: 6,  xp: 5, from: 240, weight: 1.1,
+              dam: { near: 24, range: 120, first: 3, every: 9, gap: 3.5, windup: 0.9, ahead: 26, n: 5, step: 9, log: 5, life: 11, sink: 0.8, rest: 0.6, max: 3 } },
   drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
   // Fallen outpost (ruins)
@@ -1780,6 +1788,7 @@ const LORE = {
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
   gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
   toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
+  beaver: 'Старый бобр с проседью на загривке и обгрызенным хвостом. Топь он считает своей запрудой, а героя щепкой, которую надо остановить. Шлёпнет хвостом по воде, и поперёк пути, куда ты бежишь, из тины встают брёвна. Запруда стоит недолго, но держит всех, кто ходит: и тебя, и тех, кто гонится за тобой. Рывок её перескакивает.',
   kikimora: 'Болотная хозяйка в космах тины. Держится поодаль, набирает над головой ком грязи и швыряет туда, куда ты идёшь: на земле заранее темнеет метка. Ком бьёт, а растёкшаяся лужа держит, как трясина. Сверни, пока ком летит.',
   angler: 'Сидит в тине, над пастью качается светящаяся приманка. Закидывает крючок по прямой: зацепит героя, подтянет к самой пасти. Перед броском приманка разгорается, а красная линия показывает, куда полетит крючок. Рывок срывает с крючка.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
@@ -1835,9 +1844,9 @@ const MAPS = {
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
-  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина. В прилив трясина разливается, а болотные огни манят за собой по топи.',
+  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. В прилив трясина разливается, а болотные огни манят за собой по топи.',
     cost: 450, unlockAt: 780, bog: true, tide: true, wisps: true,
-    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora'], from: { wraith: 170, troll: 240 },
+    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
     look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
@@ -2016,6 +2025,7 @@ const TIPS = {
   tide:   { run: true, text: 'Прилив: трясина разливается, и из неё встают утопленники. Держись суши, пока вода не спадёт' },
   blizzard: { run: true, text: 'Метель: по ветру бежишь быстрее, против ветра медленнее. Кристаллы сносит ветром' },
   avalanche: { run: true, text: 'Лавина! Встань прямо под скалой, в светлую полосу: снег обойдёт скалу и тебя. Рывок тоже проносит сквозь снег' },
+  beaver: { run: true, text: 'Бобр-запрудник шлёпает хвостом, и там, куда ты бежишь, проступают тени брёвен: через миг встанет запруда. Сверни, пока не встала, или перескочи её рывком. Брёвна держат и врагов' },
   kikimora: { run: true, text: 'Кикимора швыряет ком тины туда, куда ты идёшь: где темнеет метка, туда он и упадёт. Сверни в сторону, а из лужи выходи: в ней вязнешь, как в трясине' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   frostwitch: { run: true, text: 'Ледяная ворожея закручивает на посохе снежный вихрь. Попадёт — обморозит руки, и несколько секунд всё оружие будет бить реже. Сверни с пути вихря или проскочи его рывком' },
@@ -6594,6 +6604,67 @@ function mkKikimora(f, heave) {
   return PF.outline(p, { ink: '#0a120a' });
 }
 
+// Бобр-запрудник: an old beaver, hunched and heavy, dark-brown fur with grey frost on the nape, a pale belly, orange
+// front teeth, big webbed hind feet and a flat scaly tail. Frames 0-3 waddle along with the tail dragging; `slap`
+// (beaverSlap) rears up on the hind feet with the tail flung up high behind, about to come down on the water
+const BEAVER = ['#24140c', '#422616', '#663c22', '#8c5a34', '#b0804e'], BTAIL = ['#1a1618', '#302a2e', '#4a4246', '#665c60'];
+function mkBeaver(f, slap) {
+  const p = PF.create(26, 24);
+  const ph = f / 4 * Math.PI * 2, sw = slap ? 0 : Math.sin(ph) * 1.3, b = slap ? -1 : (f % 2 ? 1 : 0);
+  // the flat tail: dragged on the ground behind, or flung up over the back
+  if (slap) {
+    PF.capsule(p, 8, 15, 6, 9, 1.6, 1.4, BTAIL);
+    PF.ellipse(p, 4.6, 5.5, 2.6, 5, BTAIL, { bias: 0.3 });
+    for (const [x, y] of [[4, 3], [5, 5], [4, 7], [5, 9], [3, 5]]) PF.px(p, x, y, BTAIL[0]);   // the scales
+    PF.line(p, 1, 2, 1, 9, '#d8e8f0'); PF.px(p, 0, 4, '#d8e8f0');   // a swish behind it
+  } else {
+    PF.ellipse(p, 4.6, 19.8, 4.6, 2.2, BTAIL, { bias: 0.2 });
+    for (const [x, y] of [[2, 19], [4, 19], [6, 19], [3, 20], [5, 20], [7, 20], [4, 21]]) PF.px(p, x, y, (x + y) % 2 ? BTAIL[0] : BTAIL[3]);   // the scales
+  }
+  // far hind foot and far front paw
+  PF.ellipse(p, 11 - sw, 22, 2.4, 1, BEAVER.slice(0, 3));
+  PF.capsule(p, 18, 17 + b, 18.5 + sw, 21, 1, 0.9, BEAVER.slice(0, 3));
+  // the heavy hunched body and a paler belly
+  PF.ellipse(p, 12, 15 + b, 7.6, 6.2, BEAVER, { bias: 0.25 });
+  PF.ellipse(p, 13.5, 18.5 + b, 5, 2.4, BEAVER.slice(2), { rim: false, dither: 0.5 });
+  for (const [x, y] of [[8, 11], [11, 10], [14, 10], [9, 14], [12, 13]]) PF.px(p, x, y + b, BEAVER[3]);   // wet fur in tufts
+  // head: round, set off from the body by a dark jowl, a blunt pale muzzle, a small ear, a beady eye with a glint,
+  // and grey frost in the fur of the nape
+  for (const [x, y] of [[13, 10], [15, 10], [14, 11], [16, 9], [12, 11]]) PF.px(p, x, y + b, '#9c8c78');
+  PF.ellipse(p, 19.5, 11.5 + b, 4.6, 4, BEAVER, { bias: 0.35 });
+  PF.line(p, 16, 15 + b, 19, 15.5 + b, BEAVER[0]);   // the jowl over the chest
+  PF.ellipse(p, 22.5, 13 + b, 2.6, 2, BEAVER.slice(2), { rim: false });
+  PF.px(p, 24, 12 + b, '#100808'); PF.px(p, 25, 12 + b, '#100808'); PF.px(p, 24, 11 + b, '#4a3028');   // nose
+  PF.px(p, 17, 7 + b, BEAVER[0]); PF.px(p, 18, 7 + b, BEAVER[1]); PF.px(p, 17, 8 + b, BEAVER[2]);   // ear
+  PF.px(p, 20, 10 + b, '#0c0606'); PF.px(p, 21, 10 + b, '#0c0606'); PF.px(p, 20, 9 + b, '#f0e0d0');  // eye and its glint
+  PF.box(p, 21.5, 15 + b, 2, 2.4, ['#a85a10', '#e8902a', '#ffc860'], { r: 0 });   // the front teeth
+  PF.px(p, 22, 15 + b, '#fff0c0'); PF.line(p, 22.5, 15 + b, 22.5, 17 + b, '#7a3a08');
+  PF.px(p, 25, 14 + b, '#d8d0c0'); PF.px(p, 24, 14 + b, '#a89880');   // whiskers
+  // near hind foot, webbed and big, and the near front paw held to the chest
+  PF.ellipse(p, 10 + sw, 22.4, 3, 1.2, BTAIL.slice(1));
+  PF.px(p, 8 + sw, 22, BTAIL[0]); PF.px(p, 12 + sw, 22, BTAIL[0]);
+  if (slap) PF.capsule(p, 17, 16 + b, 19.5, 14 + b, 1.1, 1, BEAVER.slice(0, 4));
+  else PF.capsule(p, 16.5, 17 + b, 17 - sw, 21, 1.1, 1, BEAVER.slice(0, 4));
+  return PF.outline(p, { ink: '#100804' });
+}
+// one stake of a beaver's dam: a short log stood up in the mire, gnawed to a point on top with pale chewed wood under
+// the bark, twigs and mud packed round its foot (two kinds, so a dam is not a row of the same stake)
+function mkDamLog(v) {
+  const p = PF.create(14, 15);
+  const lean = v ? 0.6 : -0.4;
+  PF.ellipse(p, 7, 13, 6, 1.8, R.mud.slice(0, 4), { flat: 0.4 });   // packed mud
+  PF.capsule(p, 7, 13, 7 + lean, 6, 3.4, 3.1, R.bark);
+  PF.poly(p, [[4 + lean, 6.5], [7 + lean, 1.5 + v], [10 + lean, 6.5]], ['#6a4a26', '#a8804a', '#d8b47a', '#f0d8a4'], { vShade: 0.6 });   // gnawed point
+  PF.line(p, 4.5 + lean, 6.5, 9.5 + lean, 6.5, '#5a3a1c');
+  for (const [x, y] of [[6, 4], [8, 5], [7, 3]]) PF.px(p, Math.round(x + lean), y + v, '#f8e8c0');   // tooth marks
+  PF.line(p, 5.5, 8, 5.5, 12, R.bark[0]); PF.line(p, 8.5 + lean * 0.5, 9, 8.5, 12, R.bark[1]);   // bark furrows
+  // twigs and a leafy sprig stuck in at the foot
+  PF.line(p, 0, 12, 4, 10, R.bark[2]); PF.line(p, 13, 11, 9, 10 - v, R.bark[2]); PF.line(p, 1, 10, 3, 13, R.bark[1]);
+  PF.px(p, 0, 11, R.leaf[2]); PF.px(p, 12, 10 - v, R.leaf[3]);
+  PF.px(p, 5, 13, R.weed[3]); PF.px(p, 10, 13, R.weed[2]);   // duckweed
+  return PF.outline(p, { ink: '#140c06' });
+}
+
 function mkReed(v) {
   const p = PF.create(10, 15);
   const stems = [[2, 14, 1, 3], [4, 14, 5, 1], [6, 14, 8, 4], [5, 14, 3, 6], [7, 14, 9, 8]];
@@ -7072,6 +7143,9 @@ const SPRITES = {
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
   kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
+  beaver: { n: 4, make: f => mkBeaver(f, false) },
+  beaverSlap: { n: 1, make: () => mkBeaver(0, true) },
+  damLog: { n: 2, make: v => mkDamLog(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
   blower: { n: 4, make: f => mkBlower(f) },
@@ -7343,6 +7417,7 @@ function createGame(seed, opts = {}) {
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
     boulders: 0, boulderHits: 0,   // Глыба стража: boulders hurled, the ones that struck the hero
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
+    lastDam: -9, damId: 0, dams: 0, damLogs: 0, damBumpT: 0, damFoeT: 0,   // Бобр-запрудник: when one last slapped, dams raised, logs, seconds the hero / foes leant on a log
     lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
     lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,
     lastWhirl: -1e9, whirls: 0, whirlHits: 0, whirlFoes: 0,   // Каторжник: when one last swung his ball up, whirls, blows on the hero, foes it smashed
@@ -7588,7 +7663,7 @@ function stepGame(s, dt, input) {
     }
     h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
   } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
-  if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
+  if (s.mounds.length && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
   h.moving = il > 0.05 || riding;
   s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
   const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
@@ -8171,6 +8246,8 @@ function enemySystem(s, dt) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.muck) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.dam) {
+      [vx, vy] = beaverAct(s, e, dt, dx, dy, d, vx, vy);
     } else if (def.ring) {
       [vx, vy] = ringerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.blow) {
@@ -8299,7 +8376,7 @@ function enemySystem(s, dt) {
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
-    if (s.mounds.length && !def.float && !def.wobble && !def.ghost) moundPush(s, e, e.r * 0.6, e.r * 0.6);   // walkers go round a heap of fallen rock; bats, gnats and spirits pass over
+    if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
 
     // contact damage
     if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
@@ -9134,16 +9211,21 @@ function swallowGem(s, e, g, E) {
   s.events.push('gulp');
 }
 
-// keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands
-function moundPush(s, o, foot, pad) {
+// keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands.
+// `jump`: a dashing hero goes over a beaver's logs. Says whether a log pushed it (for the counts)
+function moundPush(s, o, foot, pad, jump) {
   const q = CONFIG.cavein.squash;
+  let log = false;
   for (const m of s.mounds) {
+    if (m.dam && jump) continue;
     const R = m.r + pad, dx = o.x - m.x, dy = (o.y + foot - m.y) / q, d2 = dx * dx + dy * dy;
     if (d2 >= R * R) continue;
+    if (m.dam) log = true;
     if (d2 < 1e-6) { o.x = m.x + R; continue; }
     const k = R / Math.sqrt(d2);
     o.x = m.x + dx * k; o.y = m.y - foot + dy * k * q;
   }
+  return log;
 }
 
 // Глыба стража: the boulder leaves the guardian's hands over its head and flies at the hero's feet, `lead` of the way
@@ -9733,6 +9815,42 @@ function kikimoraAct(s, e, dt, dx, dy, d, spd) {
     return [0, 0];
   }
   return [vx, vy];
+}
+// Бобр-запрудник: walks in like any walker; ready, on screen, `near`..`range` from the hero and no dam begun just now, he
+// stops and slaps his tail ('slap'): the dam-to-be (e.dam: middle, the way across, the logs' spots) shows on the ground.
+// Then the logs rise as heaps (s.mounds with `dam`, the id of the dam) and he gets his breath back ('rest')
+function beaverAct(s, e, dt, dx, dy, d, vx, vy) {
+  const K = ENEMIES[e.type].dam, h = s.hero;
+  if (e.damCd === undefined) e.damCd = K.first;
+  if (e.state === 'slap') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    raiseDam(s, e.dam, K);
+    e.state = 'rest'; e.stateT = K.rest; e.spr = null; e.dam = null;
+    return [0, 0];
+  }
+  if (e.state === 'rest') { if ((e.stateT -= dt) <= 0) { e.state = null; e.damCd = K.every * (0.85 + (e.id % 4) * 0.1); } return [0, 0]; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.damCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastDam < K.gap)) {
+    const go = (h.moving ? CONFIG.hero.speed * s.stats.speed * K.windup : 0) + K.ahead, ux = h.dirX, uy = h.dirY;
+    const cx = h.x + ux * go, cy = h.y + CONFIG.bog.foot + uy * go, logs = [];   // across his way, at his feet's level
+    for (let i = 0; i < K.n; i++) { const o = (i - (K.n - 1) / 2) * K.step; logs.push({ x: cx - uy * o, y: cy + ux * o }); }
+    e.dam = { x: cx, y: cy, ax: -uy, ay: ux, logs, id: ++s.damId };
+    e.state = 'slap'; e.spr = 'beaverSlap'; e.stateT = K.windup; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastDam = s.t;
+    s.events.push('damup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// the logs come up out of the mire where their shadows lay; with `max` dams standing the oldest one sinks now
+function raiseDam(s, D, K) {
+  const ids = [...new Set(s.mounds.filter(m => m.dam && m.t < m.life - K.sink).map(m => m.dam))];
+  if (ids.length >= K.max) for (const m of s.mounds) if (m.dam === ids[0]) m.t = Math.max(m.t, m.life - K.sink);
+  D.logs.forEach((g, i) => {
+    s.mounds.push({ x: g.x, y: g.y, r: K.log, t: 0, life: K.life, seed: ((D.id * 0.618 + i * 0.37) % 1), dam: D.id, ax: D.ax, ay: D.ay, i });
+    addFx(s, { type: 'logsplash', x: g.x, y: g.y, t: 0, life: 0.5, seed: i });
+  });
+  s.dams++; s.damLogs += D.logs.length;
+  s.events.push('dam');
 }
 // Кварцевый звонарь: keeps his distance like the kikimora; ready, he raises his fork ('tell': the openings of the ring are
 // picked now, so the lanes show), then strikes it and a 'ringwave' runs out from his feet; a moment ('rest') and on he goes
@@ -10484,7 +10602,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -12747,6 +12865,7 @@ function loadRun(json) {
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
   s.boulders = s.boulders || 0; s.boulderHits = s.boulderHits || 0;
+  s.lastDam = s.lastDam ?? -9; s.damId = s.damId || 0; s.dams = s.dams || 0; s.damLogs = s.damLogs || 0; s.damBumpT = s.damBumpT || 0; s.damFoeT = s.damFoeT || 0;
   s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.lastWhirl = s.lastWhirl ?? -1e9; s.whirls = s.whirls || 0; s.whirlHits = s.whirlHits || 0; s.whirlFoes = s.whirlFoes || 0; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.discThrows = s.discThrows || 0; s.discGlances = s.discGlances || 0; s.discPearls = s.discPearls || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;
@@ -14506,6 +14625,47 @@ function createRenderer(canvas) {
   }
   // Песчаная ладья, beached: a gold dashed ring round where to step aboard, breathing, and the last seconds it waits
   // drawn as an arc that runs out
+  function damGround(s, X, Y) {
+    const by = {};
+    for (const m of s.mounds) if (m.dam) (by[m.dam] = by[m.dam] || []).push(m);
+    for (const id in by) {
+      const L = by[id].sort((a, b) => a.i - b.i), m0 = L[0], up = Math.min(1, m0.t / 0.2);
+      const sink = Math.max(0, Math.min(1, (m0.life - m0.t) / ENEMIES.beaver.dam.sink));
+      l.globalAlpha = up * sink;
+      for (let i = 1; i < L.length; i++) {
+        const a = L[i - 1], b = L[i], ax = X(a.x), ay = Y(a.y), bx = X(b.x), bly = Y(b.y);
+        if (Math.max(ax, bx) < -20 || Math.min(ax, bx) > W + 20 || Math.max(ay, bly) < -20 || Math.min(ay, bly) > H + 20) continue;
+        l.strokeStyle = '#2a1c10'; l.lineWidth = 9; l.lineCap = 'round'; l.beginPath(); l.moveTo(ax, ay); l.lineTo(bx, bly); l.stroke();
+        l.strokeStyle = '#4a3420'; l.lineWidth = 5; l.beginPath(); l.moveTo(ax, ay - 1); l.lineTo(bx, bly - 1); l.stroke(); l.lineCap = 'butt';
+        const mx = (ax + bx) / 2, my = (ay + bly) / 2, nx = (bly - ay), ny = -(bx - ax), nl = Math.hypot(nx, ny) || 1;
+        l.strokeStyle = '#7a5a34'; l.lineWidth = 1;   // a stick laid across the gap
+        l.beginPath(); l.moveTo(mx - (bx - ax) * 0.35 + nx / nl * 2, my - (bly - ay) * 0.35 + ny / nl * 2); l.lineTo(mx + (bx - ax) * 0.3 - nx / nl, my + (bly - ay) * 0.3 - ny / nl); l.stroke();
+      }
+      l.globalAlpha = 1;
+    }
+  }
+  function damShadow(s, e, X, Y) {
+    const D = e.dam, K = ENEMIES[e.type].dam, k = 1 - Math.max(0, e.stateT) / K.windup, R = K.log * PPU;
+    const blink = k > 0.7 ? (Math.floor(s.t * 14) % 2 ? 1 : 0.6) : 1, a = (0.55 + 0.45 * k) * blink;
+    const p0 = D.logs[0], p1 = D.logs[D.logs.length - 1];
+    l.strokeStyle = `rgba(20,12,6,${(a * 0.8).toFixed(3)})`; l.lineWidth = 4;   // a dark under-stroke, or it is lost on the green mire
+    l.beginPath(); l.moveTo(X(p0.x), Y(p0.y)); l.lineTo(X(p1.x), Y(p1.y)); l.stroke();
+    l.strokeStyle = `rgba(240,214,160,${a.toFixed(3)})`; l.lineWidth = 1; l.setLineDash([3, 3]); l.lineDashOffset = -s.t * 20;
+    l.beginPath(); l.moveTo(X(p0.x), Y(p0.y)); l.lineTo(X(p1.x), Y(p1.y)); l.stroke(); l.setLineDash([]);
+    for (const g of D.logs) {
+      const cx = X(g.x), cy = Y(g.y), r = R * (0.55 + 0.45 * k);
+      pxEllipse(l, cx, cy, r, r * CONFIG.cavein.squash, `rgba(30,20,10,${(0.35 + 0.3 * k).toFixed(3)})`);
+      l.strokeStyle = `rgba(20,12,6,${(a * 0.7).toFixed(3)})`; l.lineWidth = 3;
+      l.beginPath(); l.ellipse(cx, cy, r, r * CONFIG.cavein.squash, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(250,224,168,${a.toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, r, r * CONFIG.cavein.squash, 0, 0, Math.PI * 2); l.stroke();
+      const sh = Math.round(3 + 9 * k);   // the stake's ghost growing up out of its ring
+      l.fillStyle = `rgba(250,224,168,${(a * 0.45).toFixed(3)})`; l.fillRect(Math.round(cx) - 1, Math.round(cy) - sh, 3, sh);
+      const q = (s.t * 1.6 + g.x * 0.01) % 1;   // a ripple going out from each spot
+      l.strokeStyle = `rgba(200,220,200,${(0.35 * (1 - q) * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, r + q * 8, (r + q * 8) * CONFIG.cavein.squash, 0, 0, Math.PI * 2); l.stroke();
+    }
+  }
   function sailGround(s, X, Y) {
     const b = s.sail, C = CONFIG.sail;
     if (b.ride || b.end) return;
@@ -15607,6 +15767,11 @@ function createRenderer(canvas) {
       pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(30,24,10,${(0.2 + 0.35 * k).toFixed(3)})`);
     }
 
+    // Бобр-запрудник: under a standing dam a band of packed mud and sticks joins its stakes; while a beaver slaps his
+    // tail, the stakes-to-be show as pale rings on the mire with a dashed line through them, firmer as they are about to rise
+    if (s.mounds.length) damGround(s, X, Y);
+    for (const e of s.enemies) if (!e.dead && e.state === 'slap' && e.dam) damShadow(s, e, X, Y);
+
     // Глыба стража: the ground darkens where the boulder will come down, more as it nears
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'boulder') continue;
@@ -16016,6 +16181,16 @@ function createRenderer(canvas) {
         }
         heroBar(h, sx, sy, s);
         seenHero = { fr, sx, sy, blink };
+        continue;
+      }
+      if (a.mound && a.mound.dam) {   // Бобр-запрудник: a stake of the dam shoots up out of the mire, stands, and at the end sinks back
+        const m = a.mound, sp = SP.damLog[(m.i + m.dam) % 2], sx = X(m.x), foot = Y(m.y) + 3;
+        if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 30) continue;
+        const up = Math.min(1, m.t / 0.14), sink = Math.max(0, Math.min(1, (m.life - m.t) / ENEMIES.beaver.dam.sink));
+        const hgt = Math.max(1, Math.round(sp.h * Math.min(up, 0.35 + 0.65 * sink)));
+        l.globalAlpha = 0.4 + 0.6 * sink;
+        l.drawImage(sp.n, 0, 0, sp.w, hgt, Math.round(sx - sp.w / 2), foot - hgt, sp.w, hgt);   // the top comes up first and goes down last
+        l.globalAlpha = 1;
         continue;
       }
       if (a.mound) {   // Обвал: the heap drops into place, lies there, and at the end sinks into the dust
@@ -16958,7 +17133,7 @@ function createRenderer(canvas) {
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
-        for (const m of s.mounds) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
+        for (const m of s.mounds) if (!m.dam) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
         for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
@@ -17579,6 +17754,16 @@ function createRenderer(canvas) {
           l.globalAlpha = Math.min(1, 3 * (1 - k)); l.fillStyle = i % 5 === 4 ? T[3] : T[i % 3];
           const w = i % 3 === 0 ? 4 : i % 3 === 1 ? 3 : 2;
           l.fillRect(Math.round(cx + Math.cos(a) * dd) - 1, Math.round(cy + Math.sin(a) * dd * 0.62 - up) - 1, w, w - (i % 2));
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'logsplash') {   // Бобр-запрудник: a stake bursts up out of the mire: muddy water flies, a ring spreads
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.strokeStyle = `rgba(190,210,190,${(0.7 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, 5 + k * 10, (5 + k * 10) * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 7; i++) {
+          const a = i / 7 * Math.PI * 2 + f.seed, d = 2 + k * (6 + (i % 3) * 3);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#4a3a22' : '#a8c0b0';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(k * Math.PI) * 9), i % 2 + 1, i % 2 + 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'mucksplash') {   // Кикимора: the clump splats, mire flies out in drops
@@ -18809,6 +18994,8 @@ function createAudio() {
     ringslip: [500, () => { tone(2093, 2093, 0.25, 'sine', 0.012); tone(2637, 2637, 0.3, 'sine', 0.01, 0.06); }],
     muckup:   [500, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(260, 180, 0.35, 'sine', 0.025, 0.05); tone(90, 70, 0.3, 'triangle', 0.02, 0.2); }],
     muckthrow:[250, () => { tone(400, 180, 0.22, 'triangle', 0.025); }],
+    damup:    [400, () => { for (let i = 0; i < 3; i++) tone(950 + i * 40, 1350, 0.045, 'square', 0.007, i * 0.08); tone(120, 210, 0.5, 'sine', 0.016, 0.1); }],   // Бобр-запрудник: teeth chatter, the tail goes up
+    dam:      [250, () => { puff(0.12, 0.09); tone(170, 55, 0.14, 'sine', 0.055); for (let i = 0; i < 4; i++) tone(560 - i * 45, 300, 0.05, 'triangle', 0.022, 0.06 + i * 0.05); }],   // the slap on the water, and the stakes knock up out of the mire
     muckland: [200, () => { tone(180, 60, 0.18, 'sawtooth', 0.03); tone(110, 50, 0.25, 'sine', 0.04, 0.02); }],
     mucked:   [300, () => { tone(90, 40, 0.25, 'square', 0.04); }],
     // Глыба стража: rock tearing out of the ground with a grinding groan, a heavy whoosh away, a crash and crumble
@@ -20158,6 +20345,7 @@ function showBeast(id, back) {
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
+    ...(d.dam ? [['Запруда', `${d.dam.n} брёвен поперёк пути, стоит ${d.dam.life} секунд, держит и врагов`]] : []),
     ...(d.ring ? [['Кольцо', `бьёт на ${d.ring.hurt}, в нём ${d.ring.gaps} просвета`]] : []),
     ...(d.slam ? [['Глыба', `издали, бьёт на ${Math.round(d.dmg * CONFIG.guardThrow.mul)}`]] : []),
     ...(d.blow ? [['Порыв', `клин на ${d.blow.len} шагов, песок сечёт на ${Math.round(d.dmg * d.blow.sting)}`]] : []),
@@ -21012,6 +21200,7 @@ const HURT_TIP = {
   boar: 'Вепрь бросается по красной дорожке: пока он дрожит, сойди с неё вбок',
   toad: 'Жаба прыгает туда, где ты стоишь: не стой на месте',
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
+  beaver: 'Бобр поднимает запруду там, куда ты бежишь: сворачивай, пока брёвна проступают тенью, или перескочи их рывком. За запрудой можно и укрыться от толпы',
   kikimora: 'Кикимора швыряет ком туда, куда ты идёшь: сверни, пока он летит, а из лужи выходи сразу, в ней вязнешь',
   ringer: 'Когда звонарь поднял камертон, от него бегут светлые дорожки: встань на дорожку, и кольцо пройдёт мимо. Или проскочи его рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
@@ -21656,7 +21845,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -21872,6 +22061,7 @@ function handleEvents() {
     else if (ev === 'bannerup') wantTip('bannerman', 2);
     else if (ev === 'hookup') wantTip('angler', 0.2);
     else if (ev === 'muckup') wantTip('kikimora', 0.2);
+    else if (ev === 'damup') wantTip('beaver', 0.1);
     else if (ev === 'ringtell') wantTip('ringer', 0.1);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'blowtell') wantTip('blower', 0.1);

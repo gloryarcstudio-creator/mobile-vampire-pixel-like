@@ -71,6 +71,7 @@ function createGame(seed, opts = {}) {
     shadeBlinks: 0,                    // Теневая элита: times one went into its shadow
     boulders: 0, boulderHits: 0,   // Глыба стража: boulders hurled, the ones that struck the hero
     lastMuck: -9, mucks: 0, muckHits: 0,   // Кикимора: when one last threw, clumps thrown, the ones that struck the hero
+    lastDam: -9, damId: 0, dams: 0, damLogs: 0, damBumpT: 0, damFoeT: 0,   // Бобр-запрудник: when one last slapped, dams raised, logs, seconds the hero / foes leant on a log
     lastRing: -9, rings: 0, ringHits: 0, ringGaps: 0,   // Кварцевый звонарь: when one last rang, rings rung, rings that struck the hero, rings he let by through an opening
     lastBlow: -1e9, blows: 0, blowHits: 0, blownBy: 0, blownAt: -1e9,
     lastWhirl: -1e9, whirls: 0, whirlHits: 0, whirlFoes: 0,   // Каторжник: when one last swung his ball up, whirls, blows on the hero, foes it smashed
@@ -316,7 +317,7 @@ function stepGame(s, dt, input) {
     }
     h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
   } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
-  if (s.mounds.length) moundPush(s, h, CONFIG.bog.foot, h.r);   // nothing, not even a dash, goes through fallen rock
+  if (s.mounds.length && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
   h.moving = il > 0.05 || riding;
   s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
   const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
@@ -899,6 +900,8 @@ function enemySystem(s, dt) {
       [vx, vy] = yetiAct(s, e, dt, dx, dy, d, spd);
     } else if (def.muck) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.dam) {
+      [vx, vy] = beaverAct(s, e, dt, dx, dy, d, vx, vy);
     } else if (def.ring) {
       [vx, vy] = ringerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.blow) {
@@ -1027,7 +1030,7 @@ function enemySystem(s, dt) {
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
-    if (s.mounds.length && !def.float && !def.wobble && !def.ghost) moundPush(s, e, e.r * 0.6, e.r * 0.6);   // walkers go round a heap of fallen rock; bats, gnats and spirits pass over
+    if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
 
     // contact damage
     if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
@@ -1862,16 +1865,21 @@ function swallowGem(s, e, g, E) {
   s.events.push('gulp');
 }
 
-// keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands
-function moundPush(s, o, foot, pad) {
+// keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands.
+// `jump`: a dashing hero goes over a beaver's logs. Says whether a log pushed it (for the counts)
+function moundPush(s, o, foot, pad, jump) {
   const q = CONFIG.cavein.squash;
+  let log = false;
   for (const m of s.mounds) {
+    if (m.dam && jump) continue;
     const R = m.r + pad, dx = o.x - m.x, dy = (o.y + foot - m.y) / q, d2 = dx * dx + dy * dy;
     if (d2 >= R * R) continue;
+    if (m.dam) log = true;
     if (d2 < 1e-6) { o.x = m.x + R; continue; }
     const k = R / Math.sqrt(d2);
     o.x = m.x + dx * k; o.y = m.y - foot + dy * k * q;
   }
+  return log;
 }
 
 // Глыба стража: the boulder leaves the guardian's hands over its head and flies at the hero's feet, `lead` of the way
@@ -2461,6 +2469,42 @@ function kikimoraAct(s, e, dt, dx, dy, d, spd) {
     return [0, 0];
   }
   return [vx, vy];
+}
+// Бобр-запрудник: walks in like any walker; ready, on screen, `near`..`range` from the hero and no dam begun just now, he
+// stops and slaps his tail ('slap'): the dam-to-be (e.dam: middle, the way across, the logs' spots) shows on the ground.
+// Then the logs rise as heaps (s.mounds with `dam`, the id of the dam) and he gets his breath back ('rest')
+function beaverAct(s, e, dt, dx, dy, d, vx, vy) {
+  const K = ENEMIES[e.type].dam, h = s.hero;
+  if (e.damCd === undefined) e.damCd = K.first;
+  if (e.state === 'slap') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    raiseDam(s, e.dam, K);
+    e.state = 'rest'; e.stateT = K.rest; e.spr = null; e.dam = null;
+    return [0, 0];
+  }
+  if (e.state === 'rest') { if ((e.stateT -= dt) <= 0) { e.state = null; e.damCd = K.every * (0.85 + (e.id % 4) * 0.1); } return [0, 0]; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.damCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastDam < K.gap)) {
+    const go = (h.moving ? CONFIG.hero.speed * s.stats.speed * K.windup : 0) + K.ahead, ux = h.dirX, uy = h.dirY;
+    const cx = h.x + ux * go, cy = h.y + CONFIG.bog.foot + uy * go, logs = [];   // across his way, at his feet's level
+    for (let i = 0; i < K.n; i++) { const o = (i - (K.n - 1) / 2) * K.step; logs.push({ x: cx - uy * o, y: cy + ux * o }); }
+    e.dam = { x: cx, y: cy, ax: -uy, ay: ux, logs, id: ++s.damId };
+    e.state = 'slap'; e.spr = 'beaverSlap'; e.stateT = K.windup; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastDam = s.t;
+    s.events.push('damup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// the logs come up out of the mire where their shadows lay; with `max` dams standing the oldest one sinks now
+function raiseDam(s, D, K) {
+  const ids = [...new Set(s.mounds.filter(m => m.dam && m.t < m.life - K.sink).map(m => m.dam))];
+  if (ids.length >= K.max) for (const m of s.mounds) if (m.dam === ids[0]) m.t = Math.max(m.t, m.life - K.sink);
+  D.logs.forEach((g, i) => {
+    s.mounds.push({ x: g.x, y: g.y, r: K.log, t: 0, life: K.life, seed: ((D.id * 0.618 + i * 0.37) % 1), dam: D.id, ax: D.ax, ay: D.ay, i });
+    addFx(s, { type: 'logsplash', x: g.x, y: g.y, t: 0, life: 0.5, seed: i });
+  });
+  s.dams++; s.damLogs += D.logs.length;
+  s.events.push('dam');
 }
 // Кварцевый звонарь: keeps his distance like the kikimora; ready, he raises his fork ('tell': the openings of the ring are
 // picked now, so the lanes show), then strikes it and a 'ringwave' runs out from his feet; a moment ('rest') and on he goes
@@ -3212,7 +3256,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -5475,6 +5519,7 @@ function loadRun(json) {
   s.hurtBy = s.hurtBy || {}; s.lastHurt = s.lastHurt || null; s.dodges = s.dodges || 0;
   s.melted = s.melted || 0; s.blown = s.blown || 0; s.gathered = s.gathered || 0; s.stillT = s.stillT || 0; s.lullOn = !!s.lullOn; s.beastOn = !!s.beastOn; s.beastAt = s.beastAt ?? -9; s.beastT = s.beastT || 0; s.shadeBlinks = s.shadeBlinks || 0;
   s.boulders = s.boulders || 0; s.boulderHits = s.boulderHits || 0;
+  s.lastDam = s.lastDam ?? -9; s.damId = s.damId || 0; s.dams = s.dams || 0; s.damLogs = s.damLogs || 0; s.damBumpT = s.damBumpT || 0; s.damFoeT = s.damFoeT || 0;
   s.lastMuck = s.lastMuck ?? -9; s.mucks = s.mucks || 0; s.muckHits = s.muckHits || 0; s.lastRing = s.lastRing ?? -9; s.lastBlow = s.lastBlow ?? -1e9; s.lastWhirl = s.lastWhirl ?? -1e9; s.whirls = s.whirls || 0; s.whirlHits = s.whirlHits || 0; s.whirlFoes = s.whirlFoes || 0; s.blows = s.blows || 0; s.blowHits = s.blowHits || 0; s.blownBy = s.blownBy || 0; s.blownAt = s.blownAt ?? -1e9; s.rings = s.rings || 0; s.ringHits = s.ringHits || 0; s.ringGaps = s.ringGaps || 0; s.flailHits = s.flailHits || 0; s.vineLatches = s.vineLatches || 0; s.vineSips = s.vineSips || 0; s.vineHealed = s.vineHealed || 0; s.discThrows = s.discThrows || 0; s.discGlances = s.discGlances || 0; s.discPearls = s.discPearls || 0; s.full = s.full ?? CONFIG.hunger.max; s.starveT = s.starveT || 0; s.starved = s.starved || 0; s.starveDmg = s.starveDmg || 0; s.fed = s.fed || 0;
   s.trail = Array.isArray(s.trail) ? s.trail : []; s.heel = s.heel || null; s.heelFrom = s.heelFrom || 0; s.heelHits = s.heelHits || 0; s.heelWarn = !!s.heelWarn;
   if (!Array.isArray(s.trace)) { s.trace = []; s.traceLow = 1; s.traceEvery = CONFIG.trace.every; s.traceT = s.t + CONFIG.trace.every; s.marks = []; s.brinks = 0; s.brink = false; } for (const g of s.gems) if (g.born === undefined) g.born = s.t;

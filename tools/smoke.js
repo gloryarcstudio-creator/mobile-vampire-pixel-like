@@ -2916,6 +2916,39 @@ const META = {
     kikiT.look === 'kikimoraHeave' && kikiT.aim < 1 && kikiT.hits === 1 && kikiT.hurt >= 8 && kikiT.puddle && kikiT.wade && !kikiT.out
       && kikiT.mud > 0 && kikiT.mud / kikiT.dry > 0.55 && kikiT.mud / kikiT.dry < 0.65 && Math.abs(kikiT.gather - 0.75) < 0.05 && Math.abs(kikiT.fly - 0.85) < 0.05
       && kikiT.gone && kikiT.dodged && kikiT.sprites, JSON.stringify(kikiT));
+  // Бобр-запрудник (marsh): he stops and slaps his tail (his tail-up look); the dam-to-be lies across the hero's way, as far
+  // ahead as he will walk in the windup and 26 more; 0.9 s on five logs rise there. The hero walking on leans on it, a
+  // mudling coming the other way is held beyond it, a gnat flies over; a dash jumps it; it sinks after 11 s; a fourth
+  // dam sends the oldest one under
+  const damT = await game(() => {
+    const S = window.__sr, g = createGame(5, { map: 'marsh', god: true }), h = g.hero, K = S.ENEMIES.beaver.dam;
+    g.spawnAcc = -1e9; g.propT = g.starT = g.tideT = g.wispT = g.thiefT = g.traderT = g.altarT = g.captiveT = 1e9; g.weapons.length = 0;
+    const b = S.spawnEnemy(g, 'beaver', h.x - 40, h.y + 10); b.damCd = 0.1; b.dmg = 0;
+    const log = [], step = (n, inp) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp || { x: 1, y: 0 }); for (const v of g.events) if (/^dam/.test(v)) log.push([v, +g.t.toFixed(2)]); } };
+    let look = null, D = null, hx = 0; for (let i = 0; i < 40 && !look; i++) { step(1); if (b.state === 'slap') { look = b.spr; D = b.dam; hx = h.x; } }
+    const r = { look, ahead: D ? +(D.x - hx - S.CONFIG.hero.speed * g.stats.speed * K.windup - K.ahead).toFixed(1) : -1, across: D ? +Math.abs(D.ay).toFixed(2) : -1 };
+    step(110); const logs = g.mounds.filter(m => m.dam); r.logs = logs.length;
+    const t = (a, c) => { const i = log.findIndex(v => v[0] === a), j = log.findIndex(v => v[0] === c); return i < 0 || j < 0 ? -1 : +(log[j][1] - log[i][1]).toFixed(2); };
+    r.windup = t('damup', 'dam');
+    const dx = logs.length ? logs[0].x : 0;
+    r.lean = +(dx - h.x).toFixed(1); r.bump = +g.damBumpT.toFixed(2);
+    const mud = S.spawnEnemy(g, 'mudling', dx + 26, h.y), gnat = S.spawnEnemy(g, 'gnat', dx + 26, h.y - 6); mud.dmg = gnat.dmg = 0;
+    step(150, { x: 0, y: 0 }); r.held = +(mud.x - dx).toFixed(1); r.over = gnat.x < dx - 4; r.foeT = g.damFoeT > 0.5;
+    mud.dead = gnat.dead = true; g.dashCd = 0;
+    step(1, { x: 1, y: 0, dash: true }); step(20); r.dash = +(h.x - dx).toFixed(1);
+    b.damCd = 99; step(60 * K.life); r.gone = !g.mounds.some(m => m.dam);
+    const raise = i => raiseDam(g, { id: 100 + i, ax: 0, ay: 1, logs: [{ x: h.x + 40 + i * 30, y: h.y }] }, K);
+    for (let i = 0; i < 4; i++) { raise(i); step(6, { x: 0, y: 0 }); }
+    const live = id => g.mounds.some(m => m.dam === id && m.t < m.life - K.sink);
+    r.max = [100, 101, 102, 103].map(live).join(',');
+    r.sprites = ['beaver', 'beaverSlap', 'damLog'].map(n => S.renderer.sprite(n, 0).width).join(',') + ',' + S.renderer.sprite('damLog', 1).width;
+    g.mounds.length = 0;
+    return r;
+  });
+  check('Бобр-запрудник: шлёпает хвостом, запруда встаёт поперёк пути впереди героя, держит его и врагов, гнус пролетает, рывок перескакивает, тонет',
+    damT.look === 'beaverSlap' && Math.abs(damT.ahead) < 1 && damT.across > 0.99 && damT.logs === 5 && Math.abs(damT.windup - 0.9) < 0.05
+      && damT.lean > 9 && damT.lean < 11 && damT.bump > 0.5 && damT.held > 3 && damT.over && damT.foeT && damT.dash > 10 && damT.gone
+      && damT.max === 'false,true,true,true' && damT.sprites === '26,26,14,14', JSON.stringify(damT));
   // Глыба стража: a guardian held 100 off tears a boulder out of the ground 5 s after it comes (0.8 s), hurls it at the
   // feet of a hero who stands (0.95 s in the air), it strikes him once for 60% of the guardian's touch; the next comes
   // 7.65 s later and misses a hero who walks off while it flies; a guardian close by slams instead and never throws

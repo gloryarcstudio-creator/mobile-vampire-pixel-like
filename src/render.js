@@ -1505,6 +1505,47 @@ function createRenderer(canvas) {
   }
   // Песчаная ладья, beached: a gold dashed ring round where to step aboard, breathing, and the last seconds it waits
   // drawn as an arc that runs out
+  function damGround(s, X, Y) {
+    const by = {};
+    for (const m of s.mounds) if (m.dam) (by[m.dam] = by[m.dam] || []).push(m);
+    for (const id in by) {
+      const L = by[id].sort((a, b) => a.i - b.i), m0 = L[0], up = Math.min(1, m0.t / 0.2);
+      const sink = Math.max(0, Math.min(1, (m0.life - m0.t) / ENEMIES.beaver.dam.sink));
+      l.globalAlpha = up * sink;
+      for (let i = 1; i < L.length; i++) {
+        const a = L[i - 1], b = L[i], ax = X(a.x), ay = Y(a.y), bx = X(b.x), bly = Y(b.y);
+        if (Math.max(ax, bx) < -20 || Math.min(ax, bx) > W + 20 || Math.max(ay, bly) < -20 || Math.min(ay, bly) > H + 20) continue;
+        l.strokeStyle = '#2a1c10'; l.lineWidth = 9; l.lineCap = 'round'; l.beginPath(); l.moveTo(ax, ay); l.lineTo(bx, bly); l.stroke();
+        l.strokeStyle = '#4a3420'; l.lineWidth = 5; l.beginPath(); l.moveTo(ax, ay - 1); l.lineTo(bx, bly - 1); l.stroke(); l.lineCap = 'butt';
+        const mx = (ax + bx) / 2, my = (ay + bly) / 2, nx = (bly - ay), ny = -(bx - ax), nl = Math.hypot(nx, ny) || 1;
+        l.strokeStyle = '#7a5a34'; l.lineWidth = 1;   // a stick laid across the gap
+        l.beginPath(); l.moveTo(mx - (bx - ax) * 0.35 + nx / nl * 2, my - (bly - ay) * 0.35 + ny / nl * 2); l.lineTo(mx + (bx - ax) * 0.3 - nx / nl, my + (bly - ay) * 0.3 - ny / nl); l.stroke();
+      }
+      l.globalAlpha = 1;
+    }
+  }
+  function damShadow(s, e, X, Y) {
+    const D = e.dam, K = ENEMIES[e.type].dam, k = 1 - Math.max(0, e.stateT) / K.windup, R = K.log * PPU;
+    const blink = k > 0.7 ? (Math.floor(s.t * 14) % 2 ? 1 : 0.6) : 1, a = (0.55 + 0.45 * k) * blink;
+    const p0 = D.logs[0], p1 = D.logs[D.logs.length - 1];
+    l.strokeStyle = `rgba(20,12,6,${(a * 0.8).toFixed(3)})`; l.lineWidth = 4;   // a dark under-stroke, or it is lost on the green mire
+    l.beginPath(); l.moveTo(X(p0.x), Y(p0.y)); l.lineTo(X(p1.x), Y(p1.y)); l.stroke();
+    l.strokeStyle = `rgba(240,214,160,${a.toFixed(3)})`; l.lineWidth = 1; l.setLineDash([3, 3]); l.lineDashOffset = -s.t * 20;
+    l.beginPath(); l.moveTo(X(p0.x), Y(p0.y)); l.lineTo(X(p1.x), Y(p1.y)); l.stroke(); l.setLineDash([]);
+    for (const g of D.logs) {
+      const cx = X(g.x), cy = Y(g.y), r = R * (0.55 + 0.45 * k);
+      pxEllipse(l, cx, cy, r, r * CONFIG.cavein.squash, `rgba(30,20,10,${(0.35 + 0.3 * k).toFixed(3)})`);
+      l.strokeStyle = `rgba(20,12,6,${(a * 0.7).toFixed(3)})`; l.lineWidth = 3;
+      l.beginPath(); l.ellipse(cx, cy, r, r * CONFIG.cavein.squash, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(250,224,168,${a.toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, r, r * CONFIG.cavein.squash, 0, 0, Math.PI * 2); l.stroke();
+      const sh = Math.round(3 + 9 * k);   // the stake's ghost growing up out of its ring
+      l.fillStyle = `rgba(250,224,168,${(a * 0.45).toFixed(3)})`; l.fillRect(Math.round(cx) - 1, Math.round(cy) - sh, 3, sh);
+      const q = (s.t * 1.6 + g.x * 0.01) % 1;   // a ripple going out from each spot
+      l.strokeStyle = `rgba(200,220,200,${(0.35 * (1 - q) * k).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, r + q * 8, (r + q * 8) * CONFIG.cavein.squash, 0, 0, Math.PI * 2); l.stroke();
+    }
+  }
   function sailGround(s, X, Y) {
     const b = s.sail, C = CONFIG.sail;
     if (b.ride || b.end) return;
@@ -2606,6 +2647,11 @@ function createRenderer(canvas) {
       pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(30,24,10,${(0.2 + 0.35 * k).toFixed(3)})`);
     }
 
+    // Бобр-запрудник: under a standing dam a band of packed mud and sticks joins its stakes; while a beaver slaps his
+    // tail, the stakes-to-be show as pale rings on the mire with a dashed line through them, firmer as they are about to rise
+    if (s.mounds.length) damGround(s, X, Y);
+    for (const e of s.enemies) if (!e.dead && e.state === 'slap' && e.dam) damShadow(s, e, X, Y);
+
     // Глыба стража: the ground darkens where the boulder will come down, more as it nears
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'boulder') continue;
@@ -3015,6 +3061,16 @@ function createRenderer(canvas) {
         }
         heroBar(h, sx, sy, s);
         seenHero = { fr, sx, sy, blink };
+        continue;
+      }
+      if (a.mound && a.mound.dam) {   // Бобр-запрудник: a stake of the dam shoots up out of the mire, stands, and at the end sinks back
+        const m = a.mound, sp = SP.damLog[(m.i + m.dam) % 2], sx = X(m.x), foot = Y(m.y) + 3;
+        if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 30) continue;
+        const up = Math.min(1, m.t / 0.14), sink = Math.max(0, Math.min(1, (m.life - m.t) / ENEMIES.beaver.dam.sink));
+        const hgt = Math.max(1, Math.round(sp.h * Math.min(up, 0.35 + 0.65 * sink)));
+        l.globalAlpha = 0.4 + 0.6 * sink;
+        l.drawImage(sp.n, 0, 0, sp.w, hgt, Math.round(sx - sp.w / 2), foot - hgt, sp.w, hgt);   // the top comes up first and goes down last
+        l.globalAlpha = 1;
         continue;
       }
       if (a.mound) {   // Обвал: the heap drops into place, lies there, and at the end sinks into the dust
@@ -3957,7 +4013,7 @@ function createRenderer(canvas) {
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
-        for (const m of s.mounds) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
+        for (const m of s.mounds) if (!m.dam) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
         for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
@@ -4578,6 +4634,16 @@ function createRenderer(canvas) {
           l.globalAlpha = Math.min(1, 3 * (1 - k)); l.fillStyle = i % 5 === 4 ? T[3] : T[i % 3];
           const w = i % 3 === 0 ? 4 : i % 3 === 1 ? 3 : 2;
           l.fillRect(Math.round(cx + Math.cos(a) * dd) - 1, Math.round(cy + Math.sin(a) * dd * 0.62 - up) - 1, w, w - (i % 2));
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'logsplash') {   // Бобр-запрудник: a stake bursts up out of the mire: muddy water flies, a ring spreads
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.strokeStyle = `rgba(190,210,190,${(0.7 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, 5 + k * 10, (5 + k * 10) * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 7; i++) {
+          const a = i / 7 * Math.PI * 2 + f.seed, d = 2 + k * (6 + (i % 3) * 3);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#4a3a22' : '#a8c0b0';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(k * Math.PI) * 9), i % 2 + 1, i % 2 + 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'mucksplash') {   // Кикимора: the clump splats, mire flies out in drops

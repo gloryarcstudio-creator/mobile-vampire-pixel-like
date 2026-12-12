@@ -537,6 +537,8 @@ function createAudio() {
     ringslip: [500, () => { tone(2093, 2093, 0.25, 'sine', 0.012); tone(2637, 2637, 0.3, 'sine', 0.01, 0.06); }],
     muckup:   [500, () => { tone(140, 90, 0.4, 'sawtooth', 0.02); tone(260, 180, 0.35, 'sine', 0.025, 0.05); tone(90, 70, 0.3, 'triangle', 0.02, 0.2); }],
     muckthrow:[250, () => { tone(400, 180, 0.22, 'triangle', 0.025); }],
+    damup:    [400, () => { for (let i = 0; i < 3; i++) tone(950 + i * 40, 1350, 0.045, 'square', 0.007, i * 0.08); tone(120, 210, 0.5, 'sine', 0.016, 0.1); }],   // Бобр-запрудник: teeth chatter, the tail goes up
+    dam:      [250, () => { puff(0.12, 0.09); tone(170, 55, 0.14, 'sine', 0.055); for (let i = 0; i < 4; i++) tone(560 - i * 45, 300, 0.05, 'triangle', 0.022, 0.06 + i * 0.05); }],   // the slap on the water, and the stakes knock up out of the mire
     muckland: [200, () => { tone(180, 60, 0.18, 'sawtooth', 0.03); tone(110, 50, 0.25, 'sine', 0.04, 0.02); }],
     mucked:   [300, () => { tone(90, 40, 0.25, 'square', 0.04); }],
     // Глыба стража: rock tearing out of the ground with a grinding groan, a heavy whoosh away, a crash and crumble
