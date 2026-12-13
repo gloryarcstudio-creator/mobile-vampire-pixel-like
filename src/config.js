@@ -407,7 +407,11 @@ const CONFIG = {
           // r) takes `dmg` × might × the night's toll on the foes' health (it grows as they do; a guardian or the Lord ×
           // `boss`), each foe once in `every` s. Standing still, it is at his feet. A flat 16 a second behind (r 7) gave the
           // flee bot ~190 damage a run: forest 48 with only this omen 23 wins, only Разбег 26, no omen 22
-          umbra: { lag: 0.7, r: 10, dmg: 18, every: 0.5, boss: 0.5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
+          umbra: { lag: 0.7, r: 10, dmg: 18, every: 0.5, boss: 0.5 },
+          // Свет фонарей: lanterns come `every` of their gap apart (the first `first` s after it is taken), up to `max` at once;
+          // none holds plain gold or a crystal (the roll is on the finds alone), a beaten Фонарь-обманка's neither. Arrows show
+          // the lanterns off screen within `arrow` screens (sleeping false lanterns among them: they look like any other)
+          lamps: { every: 0.5, max: 3, first: 2, arrow: 1.6 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1531,6 +1535,7 @@ const OMENS = {
   thick: { name: 'В гуще', icon: 'iOmenThick', text: 'Чем теснее толпа, тем сильнее удары: +3% урона за каждого врага в круге вокруг тебя, до +36%' },
   rime:  { name: 'Иней', icon: 'iOmenRime', text: 'Каждые 8 секунд от тебя расходится иней: враги рядом замедлены на 3 секунды' },
   rush:  { name: 'Разбег', icon: 'iOmenRush', text: 'Пока бежишь без остановки, урон растёт: +2% каждую секунду, до +30%. Стоит замереть, и разбег пропадает' },
+  lamps: { name: 'Свет фонарей', icon: 'iOmenLamps', text: 'Фонари загораются вдвое чаще, к ним ведут стрелки, и в каждом только находка: ни простого золота, ни кристалла' },
   umbra: { name: 'Тень-спутница', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
 };
 

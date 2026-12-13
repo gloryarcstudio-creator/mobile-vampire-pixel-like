@@ -28,7 +28,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -6177,8 +6177,9 @@ function propSystem(s, dt) {
     else if (d < p.r + h.r) breakProp(s, p);     // walked into it
   }
   if (s.props.some(p => p.dead)) s.props = s.props.filter(p => !p.dead);
-  if ((s.propT -= dt) > 0 || s.props.length >= P.max) return;
-  s.propT = P.every * (0.75 + s.rng() * 0.5);
+  const lamps = hasOmen(s, 'lamps');   // Свет фонарей: twice as often, three at once
+  if ((s.propT -= dt) > 0 || s.props.length >= (lamps ? CONFIG.omen.lamps.max : P.max)) return;
+  s.propT = P.every * (lamps ? CONFIG.omen.lamps.every : 1) * (0.75 + s.rng() * 0.5);
   // just past the edge of the view, mostly ahead of a walking hero
   const a = h.moving && s.rng() < 0.7 ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.4 : s.rng() * Math.PI * 2;
   const c = Math.cos(a), sn = Math.sin(a);
@@ -6187,9 +6188,11 @@ function propSystem(s, dt) {
   if (s.t >= P.mimic.from && s.rng() < P.mimic.chance) {   // Фонарь-обманка: looks like any other lantern until it wakes
     const m = spawnEnemy(s, 'mimic', x, y);
     m.sleep = true; m.state = 'sleep';
+    if (lamps) s.events.push('lampup');   // the same chime: it must pass for a lantern
     return;
   }
   s.props.push({ id: s.nextId++, prop: true, x, y, r: P.r, dead: false, seed: s.rng() });
+  if (lamps) s.events.push('lampup');   // Свет фонарей: a lantern lit somewhere near
 }
 
 const mimicSprite = s => 'mimic_' + ((MAPS[s.mapId] || MAPS.forest).look.prop || 'lantern');   // dressed as this map's lantern
@@ -6211,8 +6214,10 @@ function wakeMimic(s, e) {
 // what a lantern holds: one roll on CONFIG.props.drops (a beaten Фонарь-обманка gives it too)
 function propFind(s, x, y) {
   const P = CONFIG.props;
-  let r = s.rng() * P.drops.reduce((n, d) => n + d[1], 0), kind = P.drops[0][0];
-  for (const [k, w] of P.drops) if ((r -= w) <= 0) { kind = k; break; }
+  const lamps = hasOmen(s, 'lamps'), drops = lamps ? P.drops.filter(d => d[0] !== 'coin' && d[0] !== 'gem') : P.drops;   // Свет фонарей: finds only
+  let r = s.rng() * drops.reduce((n, d) => n + d[1], 0), kind = drops[0][0];
+  for (const [k, w] of drops) if ((r -= w) <= 0) { kind = k; break; }
+  if (lamps) s.lampFinds++;
   if (kind === 'potion' && chMod(s, 'potions', 1, (a, v) => a * v) <= 0) kind = 'coin';   // «Без зелий» holds here too
   if (kind === 'coin') s.pickups.push({ kind, x, y, v: P.coin[0] + Math.floor(s.rng() * (P.coin[1] - P.coin[0] + 1)) });
   else if (kind === 'gem') dropGem(s, x, y, P.gem);
@@ -6529,6 +6534,7 @@ function takeOmen(s, i) {
   if (!id) return false;
   s.omens.push(id); s.omenOffer = null; s.buildVersion++;
   if (id === 'storm') s.stormT = 1;
+  if (id === 'lamps') s.propT = Math.min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
   if (id === 'hunt') s.nextElite = s.t + Math.max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
   recalcStats(s);
   s.events.push('omenTaken');
@@ -6789,7 +6795,7 @@ function loadRun(json) {
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};
   for (const id in s.boons) if (!BOONS[id]) delete s.boons[id];
-  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.thickT = s.thickT || 0; s.thick = s.thick || 0; s.thickBest = s.thickBest || 0; s.thickFulls = s.thickFulls || 0; s.thickFullAt = s.thickFullAt ?? -1e9; s.thickSum = s.thickSum || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0; s.thickHeld = s.thickHeld || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0;   // Иней
+  s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.lampFinds = s.lampFinds || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.thickT = s.thickT || 0; s.thick = s.thick || 0; s.thickBest = s.thickBest || 0; s.thickFulls = s.thickFulls || 0; s.thickFullAt = s.thickFullAt ?? -1e9; s.thickSum = s.thickSum || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0; s.thickHeld = s.thickHeld || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0;   // Иней
   s.moonUp = !!s.moonUp; s.moonWarn = s.moonWarn ?? -1; s.moons = s.moons || 0; s.moonXp = s.moonXp || 0;   // Кровавая луна (was lost in the comment above until C190)
   s.rushT = s.rushT || 0; s.rush = s.rush || 0; s.rushBest = s.rushBest || 0; s.rushFulls = s.rushFulls || 0; s.rushDrops = s.rushDrops || 0; s.rushSum = s.rushSum || 0; s.rushHeld = s.rushHeld || 0;   // Разбег
   s.umbraPath = s.umbraPath || []; s.umbraHits = s.umbraHits || 0; s.umbraKills = s.umbraKills || 0; s.umbraDmg = s.umbraDmg || 0; if (s.umbraCue === undefined) s.umbraCue = -1e9;   // Тень-спутница

@@ -3888,6 +3888,39 @@ const META = {
       && umbraT.on.lag >= 0.4 && umbraT.on.lag <= 0.65 && umbraT.on.way >= 16 && umbraT.on.way <= 22 && umbraT.on.aside === 0 && umbraT.on.walkHits === 1
       && umbraT.on.still >= 3 && umbraT.on.still <= 4 && umbraT.on.near >= 48 && umbraT.on.near <= 88 && umbraT.on.boss >= 8 && umbraT.on.boss <= 11
       && umbraT.on.path > 35 && umbraT.on.path < 55 && umbraT.icon, JSON.stringify(umbraT));
+  // Свет фонарей (знамение): taking it lights a lantern within 2 s; lanterns come about twice as often and up to three
+  // stand at once (two without it); every lantern holds a find, never gold or a crystal, and each is counted; a lantern
+  // lit chimes; the icon is drawn; without the omen as before (a low roll gives gold)
+  const lampsT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(8, { god: true }), h = g.hero, r = {};
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'propT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9;
+      if (on) { g.omenOffer = ['lamps']; takeOmen(g, 0); }
+      r.first = +g.propT.toFixed(2);
+      let chimes = 0, lit = 0;
+      const lamps = () => g.props.length + g.enemies.filter(e => e.sleep && !e.dead).length;
+      const step = (sec, clear) => { for (let i = 0; i < Math.round(sec * 60); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); chimes += g.events.filter(v => v === 'lampup').length; if (clear) { lit += lamps(); g.props.length = 0; g.enemies = g.enemies.filter(e => !e.sleep); } } };
+      step(2.05); r.early = lamps();
+      g.props.length = 0; step(240, true); r.lit = lit;   // taken away as they come: the cap never binds
+      step(90); r.cap = g.props.length;   // a false lantern is a foe, not one of the props
+      g.props.length = 0; g.enemies.length = 0; g.pickups.length = 0;
+      const gems0 = g.gems.length, kinds = [];
+      for (const roll of [0.01, 0.05, 0.12, 0.2, 0.3, 0.4, 0.45, 0.5, 0.6, 0.7, 0.8, 0.9, 0.99]) {
+        const pr = { id: g.nextId++, prop: true, x: h.x + 60, y: h.y, r: 5, dead: false, seed: 0.5 }; g.props.push(pr);
+        const rng = g.rng; let n = 0; g.rng = () => (n++ === 0 ? roll : rng()); S.damageEnemy(g, pr, 1, 0, 0, 0); g.rng = rng;
+        kinds.push(g.pickups.length ? g.pickups[g.pickups.length - 1].kind : g.gems.length > gems0 ? 'gem' : '-'); g.pickups.length = 0; g.gems.length = gems0;
+      }
+      r.kinds = kinds.join(); r.finds = g.lampFinds; r.chimes = chimes;
+      return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenLamps', 2)) };
+  });
+  check('Свет фонарей (знамение): первый фонарь через 2 с, фонари вдвое чаще, до трёх сразу; в каждом находка без золота и кристалла, находки считаются; без знамения как раньше',
+    lampsT.off.first > 2 && lampsT.off.early === 0 && lampsT.off.cap === 2 && lampsT.off.finds === 0 && lampsT.off.chimes === 0 && lampsT.off.kinds.startsWith('coin')
+      && lampsT.on.first <= 2 && lampsT.on.early === 1 && lampsT.on.cap === 3 && lampsT.on.lit >= lampsT.off.lit * 1.6 && lampsT.on.lit <= lampsT.off.lit * 2.6
+      && !/coin|gem|-/.test(lampsT.on.kinds) && new Set(lampsT.on.kinds.split(',')).size >= 6 && lampsT.on.finds === 13 && lampsT.on.chimes >= lampsT.on.lit && lampsT.icon, JSON.stringify(lampsT));
   // Ветродуй (Поющие пески): ready, he fills his cheeks 0.9 s with the wedge aimed at the hero, then blows 1.1 s: a hero
   // standing in it is pushed away (out past its end) and stung once; one who stepped aside out of the wedge is neither;
   // a second blower waits out the first one's pause; the poses have sprites (own states)

@@ -5771,6 +5771,14 @@ Object.assign(ICON_MAKERS, {
       for (let k = 0; k <= 3; k++) { PF.px(p, ox + k, 5 + k, hi); PF.px(p, ox + k, 11 - k, lo); }
     PF.px(p, 13, 8, '#ffffff');
     for (const [x, y] of [[3, 12], [5, 13], [4, 12]]) PF.px(p, x, y, '#8a7a9e'); },
+  iOmenLamps: p => { omenSky(p);   // Свет фонарей: a gold lantern, its flame white-hot, light running out from it in dots
+    for (const [x, y] of [[2, 8], [14, 8], [4, 4], [12, 4], [4, 12], [12, 12]]) PF.px(p, x, y, x === 2 || x === 14 ? '#fff2b0' : '#e0b860');
+    PF.px(p, 8, 2, R.gold[2]); PF.px(p, 7, 3, R.gold[1]); PF.px(p, 9, 3, R.gold[1]);   // the ring it hangs by
+    for (let x = 6; x <= 10; x++) PF.px(p, x, 4, R.gold[1]);
+    for (let x = 5; x <= 11; x++) { PF.px(p, x, 5, R.gold[2]); PF.px(p, x, 11, R.gold[2]); }   // the cap and the foot
+    for (let x = 6; x <= 10; x++) PF.px(p, x, 12, R.gold[1]);
+    for (let y = 6; y <= 10; y++) { PF.px(p, 6, y, R.gold[1]); PF.px(p, 10, y, R.gold[1]); for (let x = 7; x <= 9; x++) PF.px(p, x, y, y < 8 ? '#ffd27a' : '#ffb347'); }
+    PF.px(p, 8, 7, '#fff2b0'); PF.px(p, 8, 8, '#ffffff'); PF.px(p, 8, 9, '#ffe48a'); },
   iOmenUmbra: p => { omenSky(p);   // Тень по пятам: a gold figure striding right, its black shade (one pale eye) a step behind on the same way
     const FIG = [[1, 0], [2, 0], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4],
       [0, 5], [3, 5], [0, 6], [3, 6], [0, 7], [4, 7]];   // head, shoulders and arms, body, legs, the front foot forward

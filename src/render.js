@@ -1955,6 +1955,25 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Свет фонарей: a lantern (or a false one asleep: it must look the same) burns brighter, a gold ring runs out over the
+  // ground from its foot again and again, and sparks rise off its flame
+  function lampMark(s, sx, sy, seed) {
+    const q = (s.t * 0.8 + seed) % 1;
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, sy - 13, 22, 'rgba(255,196,90,A)', 0.2 + Math.sin(s.t * 3 + seed * 5) * 0.06);
+    l.globalCompositeOperation = 'source-over';
+    l.lineWidth = 1;
+    for (let k = 0; k < 2; k++) {   // two rings running out from the foot, half a beat apart, each with a dark under-line
+      const qq = (q + k * 0.5) % 1, rx = 6 + qq * 14, a = 1 - qq;
+      l.globalAlpha = 0.45 * a; l.strokeStyle = '#2a1808';
+      l.beginPath(); l.ellipse(sx, sy + 4, rx, rx * 0.45, 0, 0, Math.PI * 2); l.stroke();
+      l.globalAlpha = 0.95 * a; l.strokeStyle = '#ffd27a';
+      l.beginPath(); l.ellipse(sx, sy + 3, rx, rx * 0.45, 0, 0, Math.PI * 2); l.stroke();
+    }
+    l.fillStyle = '#fff2b0';
+    for (let i = 0; i < 3; i++) { const k = (s.t * 0.9 + i / 3 + seed) % 1; l.globalAlpha = 1 - k; l.fillRect(Math.round(sx + Math.sin(k * 6 + i * 2 + seed * 9) * 3), Math.round(sy - 18 - k * 14), 1, 1); }
+    l.globalAlpha = 1;
+  }
   // Обережный мел: the circle on the ground. A dark under-line so it reads on snow too, the chalk line over it, drawn round
   // in its first moments; an inner thin ring with six signs between the two, four short candles on the line, a faint warm
   // light inside. Its last seconds it flickers and the line wears away in gaps
@@ -3631,7 +3650,7 @@ function createRenderer(canvas) {
     for (const w of s.weapons) if (w.balls && WEAPONS[w.id].kind === 'flail' && !s.over) w.balls.forEach((b, i) => actors.push({ ball: b, w, i, x: b.x, y: b.y }));   // just behind the hero when they stand on one spot
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     actors.push(h);
-    const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern';
+    const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern', lampsOn = s.omens.includes('lamps');   // Свет фонарей: lanterns marked
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
       if (a === h) {
@@ -3936,6 +3955,7 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'lighter';
         glow(sx, sy - 13, 12, `rgba(${PROP_GLOW[propSpr] || PROP_GLOW.lantern},A)`, 0.22 + Math.sin(s.t * 9 + a.seed * 7) * 0.05);
         l.globalCompositeOperation = 'source-over';
+        if (lampsOn) lampMark(s, sx, sy, a.seed);
         continue;
       }
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
@@ -3950,6 +3970,7 @@ function createRenderer(canvas) {
           l.globalCompositeOperation = 'lighter';
           glow(sx, sy - 13, 12, pglow, 0.22 + Math.sin(s.t * 9 + a.phase * 7) * 0.05);
           l.globalCompositeOperation = 'source-over';
+          if (lampsOn) lampMark(s, sx, sy, a.phase);
           if ((s.t + a.phase * 3) % 4.2 < 0.24) {   // the tell: two eyes open for a blink
             const F = MIMIC_FACE[propSpr] || MIMIC_FACE.lantern, x0 = Math.round(sx - ps.w / 2), y0 = Math.round(sy + 3 - ps.h);
             for (const [ex, ey] of F.eyes) {
@@ -6682,6 +6703,11 @@ function createRenderer(canvas) {
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
+    if (!s.over && s.omens.includes('lamps')) {   // Свет фонарей: the lanterns off screen, a sleeping false one among them
+      const h = s.hero, near = Math.max(W, H) * CONFIG.omen.lamps.arrow, lit = o => Math.hypot(X(o.x) - X(h.x), Y(o.y) - Y(h.y)) < near;
+      for (const p of s.props) if (!p.dead && lit(p)) edgeArrow(p.x, p.y - 10, '#ffc861', 24);
+      for (const e of s.enemies) if (e.sleep && !e.dead && lit(e)) edgeArrow(e.x, e.y - 10, '#ffc861', 24);
+    }
     if (!s.over) {   // finds left off screen: chests (any distance, two at most) and, within two screens, a magnet, scroll or ice seal
       const h = s.hero, near = Math.max(W, H) * 2, far = [], thirsty = wantsPotion(s);
       let potion = null;

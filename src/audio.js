@@ -704,6 +704,8 @@ function createAudio() {
     // Морок: the seal pops and a wavering glassy chord swims up as the double stands; when it bursts, a soft pop and the
     // chord slides down, smeared
     mirage:   [400, () => { tone(820, 420, 0.06, 'square', 0.012); [622, 740, 932, 1245].forEach((f, i) => { tone(f, f * 1.02, 0.4, 'sine', 0.014, 0.05 + i * 0.07); tone(f * 1.007, f * 0.99, 0.4, 'triangle', 0.007, 0.06 + i * 0.07); }); }],
+    // Свет фонарей: a lantern lights somewhere near: a soft two-note chime, like a wick catching
+    lampup:   [800, () => { tone(1319, 1319, 0.25, 'sine', 0.009); tone(1976, 1976, 0.3, 'sine', 0.007, 0.09); tone(660, 680, 0.2, 'triangle', 0.004, 0.02); }],
     // Обережный мел: a dry scratch running round as the circle is drawn, then a low hum and a soft bell; a shot crumbling on
     // the line (a dull tick and a sift of grit); the circle wearing out (the line flares up with a bright note and a low thump,
     // dust sifts down, the hum sinks away)
