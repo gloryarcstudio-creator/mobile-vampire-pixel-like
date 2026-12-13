@@ -484,6 +484,7 @@ function createAudio() {
     // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
     foxdodge: [160, () => { puff(0.12, 0.03); tone(1400, 520, 0.1, 'sine', 0.008); tone(260, 300, 0.03, 'triangle', 0.006, 0.06); tone(280, 320, 0.03, 'triangle', 0.005, 0.11); }],
     // Калёный наконечник: the shot punches through: a bright metal tick and a short hot hiss going on past
+    jolt: [90, () => { tone(3400, 5600, 0.028, 'square', 0.005); tone(1900, 2900, 0.04, 'sawtooth', 0.0035, 0.014); scrape(0.045, 0.005); }],   // Искра в склянке: a spark leaps on, a dry crackle
     temper: [120, () => { tone(2900, 2700, 0.035, 'triangle', 0.009); tone(4400, 3600, 0.05, 'sine', 0.004, 0.012); scrape(0.07, 0.006); }],
     flint: [140, () => { scrape(0.05, 0.012); tone(3200, 2400, 0.04, 'square', 0.004); tone(5200, 4200, 0.09, 'sine', 0.003, 0.03); }],
     sagedouble: [110, () => { tone(1568, 1560, 0.06, 'triangle', 0.012); tone(2349, 2340, 0.12, 'sine', 0.009, 0.045); }],
@@ -981,7 +982,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,

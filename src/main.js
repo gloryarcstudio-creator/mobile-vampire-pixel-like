@@ -1743,6 +1743,7 @@ const CARD_STAT = {
   sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
   ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
   evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],
+  spill: ['Искра', st => Math.round(st.spill * 100) + '%', 'swap'],   // Искра в склянке: the share of a felling blow's leftover that leaps on
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
@@ -1828,6 +1829,7 @@ function heroStats() {
     ...(st.ignite ? [['iFlint', 'Поджог', Math.round(st.ignite * 100) + '%', st.ignite]] : []),
     ...(st.evade ? [['iFoxtail', 'Уворот', Math.round(st.evade * 100) + '%', st.evade]] : []),
     ...(st.temper ? [['iTemper', 'Насквозь', Math.round(st.temper * 100) + '%', st.temper]] : []),
+    ...(st.spill ? [['iSpill', 'Искра', Math.round(st.spill * 100) + '%', st.spill]] : []),
     ...(st.dread ? [['iDread', 'Испуг', Math.round(st.dread * 100) + '%', st.dread]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),

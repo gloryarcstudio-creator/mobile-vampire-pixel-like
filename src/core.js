@@ -81,6 +81,7 @@ function createGame(seed, opts = {}) {
     revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, tempers: 0, temperBest: 0, temperFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, threadPegs: 0, threadTwangs: 0, threadHits: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
+    jolts: [], joltN: 0, joltDmg: 0, joltKills: 0, joltLost: 0, joltBest: 0, joltHop: 0, pureHit: false,   // Искра в склянке: sparks in flight, thrown, what they dealt and felled, ones whose foe fell first, the longest chain
     gathered: 0,                       // crystals Мельник's wind carried to him
     stillT: 0, lullOn: false,          // how long the hero has stood still; Затишье is speeding his weapons
     beastOn: false, beastAt: -9, beastT: 0,   // Загнанный зверь: on now; when it last growled; seconds spent enraged
@@ -471,6 +472,7 @@ function stepGame(s, dt, input) {
   if (s.cache) cacheSystem(s, dt);
   captiveSystem(s, dt);
   projectileSystem(s, dt);
+  if (s.jolts.length) joltSystem(s, dt);   // Искра в склянке
   burnSystem(s, dt);
   if (s.psnOn) poisonSystem(s, dt);
   hazardSystem(s, dt);
@@ -4082,8 +4084,9 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.prop) { if (e.vein) veinChip(s, e, 'hit'); else if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
-  const crit = s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
-  dmg = Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
+  const pure = s.pureHit; s.pureHit = false;   // Искра в склянке: the spark carries a blow already counted with might and crits
+  const crit = !pure && s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
+  dmg = pure ? Math.max(1, Math.round(dmg)) : Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
@@ -4109,6 +4112,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
       if (e.ward <= 0) { e.ward = 0; addFx(s, { type: 'ring', x: e.x, y: e.y, r: e.r * 2.4, c: '#9cc8ff', t: 0, life: 0.45 }); s.events.push('wardbreak'); }
     }
   }
+  const hp0 = e.hp;
   e.hp -= dmg;
   if (s.stats.ignite > 0 && !s.softHit && s.rng() < s.stats.ignite) flintCatch(s, e, full);   // Огниво: the blow strikes a spark
   if (s.gas.length) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
@@ -4120,12 +4124,62 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
   const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
   if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
-  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor, t: 0, life: crit ? 0.8 : 0.6 });
+  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor, jolt: pure, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
+  if (e.hp < 0 && hp0 > 0 && s.stats.spill > 0) spillSpark(s, e, -e.hp);   // Искра в склянке: what was left over jumps on
   if (e.hp <= 0) killEnemy(s, e);
   else if (ENEMIES[e.type].quills && !e.state && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up
     e.state = 'curl'; e.stateT = ENEMIES[e.type].quills.tell; e.quillCd = ENEMIES[e.type].quills.every;
     s.events.push('bristle');
+  }
+}
+
+// Искра в склянке: a felling blow with `over` to spare throws a share of it at the nearest other foe in reach that no
+// spark is flying at yet; a spark that fells its foe throws one on, up to CONFIG.hero.spill.hops in a chain
+function spillSpark(s, e, over) {
+  const P = CONFIG.hero.spill, hop = s.joltHop + 1, dmg = over * s.stats.spill;
+  if (hop > P.hops || dmg < P.min) return;
+  let best = null, bd = Infinity;
+  forEnemiesNear(s, e.x, e.y, P.r, o => {
+    if (o === e || o.prop || o.sleep || o.illusion || o.hid || o.riseT > 0 || o.hp <= 0 || o.joltT > s.t) return;
+    const d = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+    if (d < bd) { bd = d; best = o; }
+  });
+  if (!best) return;
+  best.joltT = s.t + P.fly + 0.05;
+  s.jolts.push({ x: e.x, y: e.y - e.r * 0.4, o: best, dmg, t: 0, hop, src: s.dmgSrc || null, n: ++s.joltN });
+  s.events.push('jolt');
+}
+// the sparks fly; one whose foe fell (or slipped out of reach under the ash) before it came fizzles out
+function joltSystem(s, dt) {
+  const P = CONFIG.hero.spill;
+  for (let i = 0; i < s.jolts.length; i++) {
+    const k = s.jolts[i], o = k.o;
+    k.t += dt;
+    if (k.t < P.fly && !o.dead) continue;
+    if (o.dead || o.under || o.hid) {   // its foe fell first: once, it turns to the nearest other one round that spot
+      const f = Math.min(1, k.t / P.fly), x = k.x + (o.x - k.x) * f, y = k.y + (o.y - o.r * 0.4 - k.y) * f;
+      let best = null, bd = Infinity;
+      if (!k.re) forEnemiesNear(s, o.x, o.y, P.r * 0.6, q => {
+        if (q === o || q.prop || q.sleep || q.illusion || q.hid || q.riseT > 0 || q.hp <= 0 || q.joltT > s.t) return;
+        const d = (q.x - o.x) * (q.x - o.x) + (q.y - o.y) * (q.y - o.y);
+        if (d < bd) { bd = d; best = q; }
+      });
+      if (best) { k.o = best; k.re = true; k.x = x; k.y = y; k.t = 0; best.joltT = s.t + P.fly + 0.05; continue; }
+      s.jolts.splice(i--, 1); s.joltLost++;
+      addFx(s, { type: 'joltfizz', x, y, t: 0, life: 0.25, seed: k.n });
+      continue;
+    }
+    s.jolts.splice(i--, 1);
+    const hp0 = Math.max(0, o.hp + (o.ward || 0)), ty = o.y - o.r * 0.4, d = Math.hypot(o.x - k.x, ty - k.y) || 1;
+    const src = s.dmgSrc, soft = s.softHit, hop = s.joltHop;
+    s.dmgSrc = k.src; s.softHit = false; s.pureHit = true; s.joltHop = k.hop;
+    damageEnemy(s, o, k.dmg, (o.x - k.x) / d, (ty - k.y) / d, P.kb);
+    s.dmgSrc = src; s.softHit = soft; s.pureHit = false; s.joltHop = hop;
+    s.joltDmg += Math.min(Math.round(k.dmg), hp0);
+    if (o.dead || o.hp <= 0) s.joltKills++;
+    if (k.hop > s.joltBest) s.joltBest = k.hop;
+    addFx(s, { type: 'joltarc', x: k.x, y: k.y, tx: o.x, ty, hop: k.hop, t: 0, life: 0.22, seed: k.n });
   }
 }
 
@@ -7071,6 +7125,7 @@ function loadRun(json) {
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
   for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+  s.jolts = []; s.joltN = s.joltN || 0; s.joltDmg = s.joltDmg || 0; s.joltKills = s.joltKills || 0; s.joltLost = s.joltLost || 0; s.joltBest = s.joltBest || 0; s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
   s.boons = s.boons || {};

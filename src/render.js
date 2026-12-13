@@ -1368,6 +1368,26 @@ function createRenderer(canvas) {
       }
     });
   }
+  // Искра в склянке: a crackling pixel thread from (x0, y0) to (x1, y1), its kinks jumping every frame `fr`: a dark
+  // under-line (it reads on snow and sand too), a mint fringe, a pale (or, fresh, white) core
+  function joltLine(x0, y0, x1, y1, seed, a, core, fr) {
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(2, Math.round(L / 6)), nx = -(y1 - y0) / L, ny = (x1 - x0) / L, pts = [[x0, y0]];
+    for (let i = 1; i <= n; i++) { const k = i / n, w = i < n ? (hash(seed * 7 + i, fr) - 0.5) * 7 : 0; pts.push([x0 + (x1 - x0) * k + nx * w, y0 + (y1 - y0) * k + ny * w]); }
+    for (const pass of [0, 1, 2]) {
+      l.globalAlpha = a * (pass === 1 ? 0.6 : pass === 0 ? 0.7 : 1);
+      l.fillStyle = pass === 0 ? '#0c2a30' : pass === 1 ? '#3ee0b4' : core ? '#ffffff' : '#c4fff2';
+      for (let i = 1; i < pts.length; i++) {
+        const [px, py] = pts[i - 1], [qx, qy] = pts[i], m = Math.max(1, Math.round(Math.max(Math.abs(qx - px), Math.abs(qy - py))));
+        for (let j = 0; j <= m; j++) {
+          const x = Math.round(px + (qx - px) * j / m), y = Math.round(py + (qy - py) * j / m);
+          if (pass === 0) l.fillRect(x, y + 1, 1, 1);
+          else if (pass === 1) { l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3); }
+          else l.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    l.globalAlpha = 1;
+  }
   function drawShackle(s, X, Y) {
     const c = s.shackle;
     if (!c || s.over) return;
@@ -4899,7 +4919,16 @@ function createRenderer(canvas) {
         l.fillRect(Math.round(x - ux * k * 2.4 - uy * w) - (sz >> 1), Math.round(y - uy * k * 2.4 + ux * w) - (sz >> 1), sz, sz);
       }
     }
+    for (const k of s.jolts) {   // Искра в склянке: a spark leaping from the fallen foe to the next one, glowing mint
+      const o = k.o, f = Math.min(1, k.t / CONFIG.hero.spill.fly), x0 = X(k.x), y0 = Y(k.y);
+      k.hx = x0 + (X(o.x) - x0) * f; k.hy = y0 + (Y(o.y - o.r * 0.4) - y0) * f;
+      glow(k.hx, k.hy, 8, 'rgba(90,255,210,A)', 0.9);
+    }
     l.globalCompositeOperation = 'source-over';
+    for (const k of s.jolts) if (k.hx !== undefined) {   // and the thread it draws behind it
+      joltLine(X(k.x), Y(k.y), k.hx, k.hy, k.n, 0.9, true, Math.floor(s.t * 30));
+      l.fillStyle = '#ffffff'; l.fillRect(Math.round(k.hx) - 1, Math.round(k.hy) - 1, 3, 3);
+    }
     for (const p of s.projectiles) {
       if (p.kind === 'bolt') spr(p.star ? 'star' : 'bolt', 0, X(p.x), Y(p.y));
       else if (p.kind === 'soul') {   // Фонарь душ: a pale flame with a wavering tail back along its flight, a white heart
@@ -5142,6 +5171,7 @@ function createRenderer(canvas) {
         }
         for (const f of s.fx) {
           if (f.type === 'zap') light(X(f.x), Y(f.y), 40, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'joltarc') light(X(f.tx), Y(f.ty), 18, 0.5 * (1 - f.t / f.life));   // Искра в склянке
           else if (f.type === 'fall') light(X(f.x), Y(f.y), 96, 1.2 * (1 - f.t / f.life));
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
@@ -5852,6 +5882,26 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(x - Math.cos(a) * 2), Math.round(y - Math.sin(a) * 2), 1, 1);
         }
         l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'joltarc') {   // Искра в склянке: the spark struck: the thread it ran along crackles a moment and fades,
+        const k = f.t / f.life, tx = X(f.tx), ty = Y(f.ty);   // a white star where it hit, a few sparks thrown off (more down the chain)
+        joltLine(X(f.x), Y(f.y), tx, ty, f.seed, 1 - k * k, k < 0.35, Math.floor(s.t * 30));
+        l.globalCompositeOperation = 'lighter';
+        glow(tx, ty, 8 + f.hop * 2, 'rgba(90,255,210,A)', 0.9 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        if (k < 0.5) { const r = 1 + Math.round((1 - k / 0.5) * (1 + f.hop)); l.fillStyle = '#ffffff'; l.fillRect(Math.round(tx) - r, Math.round(ty), r * 2 + 1, 1); l.fillRect(Math.round(tx), Math.round(ty) - r, 1, r * 2 + 1); }
+        for (let i = 0; i < 3 + f.hop * 2; i++) {
+          const a = hash(f.seed, i) * 6.283, v = 30 + hash(i, f.seed) * 40;
+          l.fillStyle = i % 2 ? '#7ff5d4' : '#ffffff'; l.globalAlpha = 1 - k;
+          l.fillRect(Math.round(tx + Math.cos(a) * v * f.t), Math.round(ty + Math.sin(a) * v * f.t), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'joltfizz') {   // a spark whose foe fell before it came: it fizzles out, a few dim motes drifting up
+        const k = f.t / f.life;
+        for (let i = 0; i < 4; i++) {
+          l.fillStyle = i % 2 ? '#3ee0b4' : '#c4fff2'; l.globalAlpha = 0.8 * (1 - k);
+          l.fillRect(Math.round(X(f.x) + (hash(f.seed, i) - 0.5) * 8 * (0.4 + k)), Math.round(Y(f.y) - k * 8 - hash(i, f.seed) * 3), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'flint') {   // Огниво: steel strikes the flint on the foe: a white star, then sparks fan up and fall in arcs
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter';
@@ -6815,7 +6865,7 @@ function createRenderer(canvas) {
       l.globalAlpha = f.t < f.life * 0.6 ? 1 : 1 - (f.t - f.life * 0.6) / (f.life * 0.4);
       if (f.gold || f.heal || f.starve) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : f.starve ? '#ff8a4a' : '#ffd54a');   // gold picked up, health back, health hunger took
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
-      else digits(X(f.x), Y(f.y) - 6, f.v, f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
+      else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? '#a6ffe6' : f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
       l.globalAlpha = 1;
     }
     // Серия: a mark reached, «×100» swells in over the hero, rises and fades, a ring of its colour runs out at his feet

@@ -2836,6 +2836,42 @@ const META = {
   check('Калёный наконечник: на пятом уровне стрела, что застряла бы во враге, в половине случаев летит дальше и бьёт на четверть сильнее за каждый пробой, не больше трёх врагов сверху; стрела пленного стрелка не летит дальше; без запаса пробоя удача не тянется',
     temperT.temper === 0.5 && temperT.one >= 160 && temperT.one <= 240 && temperT.four >= 25 && temperT.four <= 80 && temperT.more === 0 && temperT.best === 3
       && temperT.count > 300 && temperT.fx && temperT.ev && temperT.ally === 1 && temperT.pinned === 4 && temperT.heat === '1,1.25,1.5,1.75' && temperT.draws === '0' && temperT.icon && temperT.max === 5, JSON.stringify(temperT));
+  // Искра в склянке: a blow that fells a foe with damage to spare throws a share of what is left (25% a level) at the
+  // nearest other foe within 46 as a spark: it strikes 0.07 s later as it is (might not counted twice, no crit), for the
+  // weapon that struck; a spark that fells its foe throws one on, three in a chain at most; none past reach, none below 1;
+  // a spark whose foe fell first turns once to another foe close by
+  const spillT = await game(() => {
+    const S = window.__sr, mk = lv => {
+      const g = createGame(6, { map: 'forest' }), h = g.hero;
+      g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.xpNext = 1e9;
+      if (lv) S.applyUpgrade(g, { kind: 'passive', id: 'spill', level: lv });
+      g.rng = () => 0.5;   // ±10% lands on ×1
+      return { g, h };
+    };
+    const foe = (g, x, y, hp) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.hp = e.maxHp = hp; e.speed = 0; e.dmg = 0; return e; };
+    const step = (g, h, n) => { const ev = []; for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = 0; h.y = 0; ev.push(...g.events); } return ev; };
+    const hit = (g, e, d) => { g.dmgSrc = 'bolt'; g.softHit = false; S.damageEnemy(g, e, d, 1, 0, 0); g.dmgSrc = null; };
+    const r = {};
+    { const { g, h } = mk(5); const v = foe(g, 40, 0, 10), b = foe(g, 60, 0, 1e6), c = foe(g, 120, 0, 1e6); step(g, h, 1);
+      g.events.length = 0; hit(g, v, 40); r.thrown = g.joltN; r.flying = g.jolts.length; r.ev = g.events.includes('jolt'); step(g, h, 6);
+      r.b = 1e6 - b.hp; r.c = 1e6 - c.hp; r.arc = g.fx.some(f => f.type === 'joltarc'); r.num = g.fx.some(f => f.type === 'num' && f.jolt && f.v === 38);
+      r.dealt = g.joltDmg; r.bolt = Math.round(g.dmgBy.bolt); r.stat = g.stats.spill; }
+    { const { g, h } = mk(5); g.stats.might = 2; const v = foe(g, 40, 0, 10), b = foe(g, 60, 0, 1e6); step(g, h, 1); hit(g, v, 40); step(g, h, 6); r.might2 = 1e6 - b.hp; }
+    { const { g, h } = mk(5); const row = [foe(g, 40, 0, 10), foe(g, 60, 0, 20), foe(g, 80, 0, 20), foe(g, 100, 0, 20), foe(g, 120, 0, 1e6)]; step(g, h, 1);
+      hit(g, row[0], 100); step(g, h, 30); r.chain = row.map(e => e.dead ? 'x' : Math.round(e.maxHp - e.hp)).join(); r.best = g.joltBest; r.kills = g.joltKills; r.n = g.joltN; }
+    { const { g, h } = mk(1); const v = foe(g, 40, 0, 10), b = foe(g, 60, 0, 1e6); step(g, h, 1); hit(g, v, 50); step(g, h, 6); r.lv1 = 1e6 - b.hp;
+      const v2 = foe(g, 40, 30, 10), b2 = foe(g, 60, 30, 1e6); step(g, h, 1); const n0 = g.joltN; hit(g, v2, 11); step(g, h, 6); r.small = g.joltN - n0 + ',' + (1e6 - b2.hp); }
+    { const { g, h } = mk(5); const v = foe(g, 40, 0, 10), c = foe(g, 100, 0, 1e6); step(g, h, 1); hit(g, v, 40); step(g, h, 6); r.far = g.joltN + ',' + (1e6 - c.hp); }
+    { const { g, h } = mk(0); const v = foe(g, 40, 0, 10), b = foe(g, 60, 0, 1e6); step(g, h, 1); hit(g, v, 40); step(g, h, 6); r.none = g.joltN + ',' + (1e6 - b.hp); }
+    { const { g, h } = mk(5); const v = foe(g, 40, 0, 10), b = foe(g, 60, 0, 30), b2 = foe(g, 72, 10, 1e6); step(g, h, 1);
+      hit(g, v, 40); b.dead = true; step(g, h, 12); r.turned = 1e6 - b2.hp; r.lost = g.joltLost; }
+    r.icon = !!S.renderer.iconURL('iSpill', 3); r.max = S.PASSIVES.spill.max;
+    return r;
+  });
+  check('Искра в склянке: остаток добивающего удара перескакивает искрой на ближнего соседа (25% за уровень), бьёт как есть, без второго множителя силы, и идёт в урон того же оружия; цепь не длиннее трёх, дальше 46 не прыгает',
+    spillT.thrown === 1 && spillT.flying === 1 && spillT.b === 38 && spillT.c === 0 && spillT.ev && spillT.arc && spillT.num && spillT.dealt === 38 && spillT.bolt === 48 && spillT.stat === 1.25
+      && spillT.might2 === 88 && spillT.chain === 'x,x,x,x,0' && spillT.best === 3 && spillT.kills === 3 && spillT.n === 3 && spillT.lv1 === 10 && spillT.small === '0,0' && spillT.far === '0,0'
+      && spillT.none === '0,0' && spillT.turned === 38 && spillT.lost === 0 && spillT.icon && spillT.max === 5, JSON.stringify(spillT));
   // Гриб-пылевик: a cloud of spores at the nearest foe poisons the foes in its cone (one layer a cloud, three at most at the
   // first level), not the one behind the hero nor the one out of reach; three layers eat 10 × 3 a second (ticks of 15);
   // with no new cloud the poison wears off after 3.5 s. Грибница puffs all round, and a poisoned foe takes 2% more a layer

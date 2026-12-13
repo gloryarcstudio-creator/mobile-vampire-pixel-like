@@ -2934,6 +2934,19 @@ const ICON_MAKERS = {
       [12, 4, '#ff9a3a'], [11, 4, '#ff7a2a'], [10, 4, '#e05a24'], [11, 5, '#e05a24'], [10, 5, '#b8452a'], [9, 5, '#a04030'], [11, 6, '#a04030'],   // the glowing point, cooling down the blade
       [15, 0, '#ffd070'], [13, 0, '#ffb050'], [15, 3, '#ff9a3a'], [11, 1, '#e05a24'], [15, 5, '#e05a24']]) PF.px(p, x, y, c);   // and sparks off it
   },
+  iSpill: p => {   // Искра в склянке: a round dark glass vial stoppered with a cork, a white zigzag spark crackling in a mint glow inside,
+    const GL = ['#0e1620', '#1a2e3e', '#2a5262', '#6ab8b4'], CK = ['#3a2414', '#7a4a26', '#b07a44'];   // and one leaping out
+    PF.ellipse(p, 8, 10.6, 5.4, 4.8, GL, { bias: 0.45 });   // the glass belly
+    PF.capsule(p, 8, 4.4, 8, 6.6, 1.9, 1.9, GL, { rim: false });   // the neck
+    PF.line(p, 6, 7, 10, 7, GL[0]);   // its lip
+    PF.capsule(p, 8, 2.2, 8, 3.6, 1.6, 1.6, CK, { rim: false }); PF.line(p, 7, 2, 9, 2, CK[2]);   // the cork
+    PF.ellipse(p, 8, 10.8, 3.6, 3.2, ['#14343a', '#1a5450', '#227064'], { rim: false, bias: 0.5 });   // a mint glow inside
+    const Z = [[10, 8], [9, 8], [8, 9], [7, 10], [8, 10], [9, 10], [10, 10], [9, 11], [8, 12], [7, 13]];   // the spark, a zigzag
+    for (const [x, y] of Z) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!Z.some(([u, v]) => u === x + dx && v === y + dy)) PF.px(p, x + dx, y + dy, '#3ee0b4');
+    for (const [x, y] of Z) PF.px(p, x, y, '#ffffff');
+    PF.px(p, 4, 9, '#cfe8f4'); PF.px(p, 4, 10, '#8ab8cc'); PF.px(p, 5, 8, '#cfe8f4');   // a shine on the glass
+    for (const [x, y, c] of [[12, 5, '#ffffff'], [13, 4, '#c4fff2'], [11, 4, '#7ff5d4'], [14, 2, '#7ff5d4'], [13, 6, '#3ee0b4'], [15, 3, '#3ee0b4']]) PF.px(p, x, y, c);   // and one leaping out
+  },
   iDread: p => {   // Страшная личина: a carved wooden mask: two curled horns, a long face, hollow eyes with red sparks, a fanged grin
     PF.capsule(p, 3.6, 4.6, 1.2, 0.8, 1.2, 0.7, R.bone, { rim: false }); PF.capsule(p, 12.4, 4.6, 14.8, 0.8, 1.2, 0.7, R.bone, { rim: false });   // horns
     PF.ellipse(p, 8, 8.6, 5.6, 6.8, R.wood, { bias: 0.42 });   // the face
