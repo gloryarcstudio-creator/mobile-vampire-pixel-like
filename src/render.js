@@ -1352,6 +1352,49 @@ function createRenderer(canvas) {
     }
   }
   const CHAIN_DARK = '#3a2206', CHAIN_LO = '#c47a1e', CHAIN_HI = '#ffe08a';
+  // Кандальная элита: the iron chain from its fist to the cuff on the hero's ankle. Slack, it sags; taut, it runs straight,
+  // shivers and glows red with the strain. In its last second the cuff blinks: it is about to spring open
+  const CHAIN_IRON = ['#1c2032', '#7c88a8', '#d8e0f0'];
+  function ironLinks(pts, red) {
+    pts.forEach(([x, y], i) => {
+      const px = Math.round(x), py = Math.round(y);
+      if (i % 2 === 0) {   // a link face-on
+        l.fillStyle = CHAIN_IRON[0]; l.fillRect(px - 2, py - 1, 4, 3);
+        l.fillStyle = red ? '#ff8a6a' : CHAIN_IRON[1]; l.fillRect(px - 1, py - 1, 2, 1); l.fillRect(px - 2, py, 1, 1); l.fillRect(px + 1, py, 1, 1); l.fillRect(px - 1, py + 1, 2, 1);
+        l.fillStyle = CHAIN_IRON[2]; l.fillRect(px - 1, py - 1, 1, 1);
+      } else {   // edge-on
+        l.fillStyle = CHAIN_IRON[0]; l.fillRect(px - 1, py - 1, 3, 2);
+        l.fillStyle = red ? '#ffc0a8' : CHAIN_IRON[2]; l.fillRect(px - 1, py - 1, 2, 1);
+      }
+    });
+  }
+  function drawShackle(s, X, Y) {
+    const c = s.shackle;
+    if (!c || s.over) return;
+    const e = s.enemies.find(o => o.id === c.by && !o.dead);
+    if (!e) return;
+    const h = s.hero, hsp = SP[heroSprite(s)], ex = X(e.x), ey = Y(e.y) + 2, hx = X(h.x), hy = Y(h.y) + Math.round((hsp ? hsp[0].h : 20) / 2) - 3;   // to his ankle
+    const len = Math.hypot(hx - ex, hy - ey), d = Math.hypot(h.x - e.x, h.y - e.y);
+    if (len < 3) return;
+    const grow = Math.min(1, c.age / 0.12), strain = Math.max(0, Math.min(1, (d - (c.L - 6)) / 6));   // the chain flies out to him over its first frames
+    const sag = Math.min(14, Math.max(0, c.L - d) * PPU * 0.5) * (1 - strain), qx = (ex + hx) / 2, qy = (ey + hy) / 2 + sag * 2;
+    const nx = -(hy - ey) / len, ny = (hx - ex) / len, jit = strain > 0.5 ? (Math.floor(s.t * 30) % 2 ? 1 : -1) * 0.8 : 0;
+    const P = u => { const a = 1 - u; return [a * a * ex + 2 * a * u * qx + u * u * hx + nx * jit * Math.sin(u * Math.PI), a * a * ey + 2 * a * u * qy + u * u * hy + ny * jit * Math.sin(u * Math.PI)]; };
+    const n = Math.max(2, Math.round(len / 2.5)), upto = Math.round(n * grow), pts = [];
+    for (let i = 0; i <= upto; i++) pts.push(P(i / n));
+    if (strain > 0) {   // pulled tight: a red glow of strain along it
+      l.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < pts.length; i += 3) glow(pts[i][0], pts[i][1], 6, 'rgba(255,90,60,A)', 0.25 * strain);
+      l.globalCompositeOperation = 'source-over';
+    }
+    ironLinks(pts, strain > 0.6 && Math.floor(s.t * 10) % 2);
+    l.fillStyle = CHAIN_IRON[0]; l.fillRect(Math.round(ex) - 2, Math.round(ey) - 2, 5, 5); l.fillStyle = CHAIN_IRON[1]; l.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 3, 3);   // its fist round the end
+    if (grow < 1) return;
+    const last = c.t < 1 && Math.floor(s.t * 12) % 2;   // the cuff
+    l.strokeStyle = CHAIN_IRON[0]; l.lineWidth = 3; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
+    l.strokeStyle = last ? '#ffffff' : strain > 0.6 ? '#ff8a6a' : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
+    l.fillStyle = CHAIN_IRON[2]; l.fillRect(Math.round(hx) - 3, Math.round(hy) - 2, 2, 1);
+  }
   function drawBinds(s, X, Y) {
     const T = CONFIG.elite.traits.bind;
     for (const e of s.enemies) {
@@ -2441,7 +2484,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -2456,6 +2499,7 @@ function createRenderer(canvas) {
     glutton:  ['#d6f04a', ['11111', '1.1.1', '.....', '1.1.1', '11111']],   // open jaws, teeth top and bottom
     charm:    ['#7ff0c8', ['.111.', '11.11', '1.1.1', '11.11', '.111.']],   // a rune in a ring, as cut on its stone
     gyre:     ['#d6be96', ['.1.1.', '1...1', '..1..', '1...1', '.1.1.']],   // stones round a heart
+    shackle:  ['#b8c4e0', ['.111.', '1...1', '.111.', '..1..', '.111.']],   // a cuff with a link hanging off it
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -4189,6 +4233,15 @@ function createRenderer(canvas) {
             l.fillStyle = i % 2 ? '#ffffff' : '#ff9ad0';
             l.fillRect(Math.round(sx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.6), 2, 2);
           }
+        } else if (tr === 'shackle' && a.shackT > 0 && !ice) {   // Кандальная элита winding up: an iron chain whirled in a loop over its head, faster and faster, the cuff at its end
+          const k = 1 - a.shackT / CONFIG.elite.traits.shackle.windup, cy = top - 11, sp = s.t * (8 + k * 14) + a.phase, rx = Math.round(dw * 0.3) + 3, ry = 3, n = 12;
+          l.strokeStyle = `rgba(200,210,235,${(0.25 + k * 0.4).toFixed(2)})`; l.lineWidth = 1; l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, 0, Math.PI * 2); l.stroke();   // the blur of the loop
+          const pts = []; for (let i = 0; i < n; i++) { const an = sp - i * 0.45; pts.push([sx + Math.cos(an) * rx, cy + Math.sin(an) * ry]); }
+          pts.push([sx + (flip ? -1 : 1) * 3, cy + 6]);   // down to its fist
+          ironLinks(pts.slice(1), false);
+          const [cx, cyy] = pts[0], hot = k > 0.6 && Math.floor(s.t * 16) % 2;   // the cuff
+          l.strokeStyle = CHAIN_IRON[0]; l.lineWidth = 3; l.beginPath(); l.ellipse(Math.round(cx), Math.round(cyy), 3.5, 2.5, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = hot ? '#ff6a4a' : CHAIN_IRON[2]; l.lineWidth = 1; l.beginPath(); l.ellipse(Math.round(cx), Math.round(cyy), 3.5, 2.5, 0, 0, Math.PI * 2); l.stroke();
         } else if (tr === 'leader' && a.callCd > 0 && a.callCd < LEADER_TELL && !ice) {   // about to call its kin: green rings drawn in, the glow swelling
           const k = 1 - a.callCd / LEADER_TELL, cy = top + dh / 2;
           l.globalCompositeOperation = 'lighter'; glow(sx, cy, 18 + k * 12, 'rgba(154,240,108,A)', 0.2 + k * 0.4); l.globalCompositeOperation = 'source-over';
@@ -4486,6 +4539,11 @@ function createRenderer(canvas) {
         const k = 1 - e.stateT / (d.lord ? d.lord.rush.windup : d.dive.aim), len = (d.lord ? d.lord.rush.len : e.diveLen) * PPU, ex = X(e.x), ey = Y(e.y) + 6;
         const a = Math.atan2(e.cdy, e.cdx);
         if (onScreen(ex, ey, len)) edges(ex, ey, Math.cos(a), Math.sin(a), 0, len, (e.r + h.r) * PPU, d.lord ? '255,90,120' : '255,170,80', 0.35 + 0.5 * k, [6, 4], -s.t * 30);
+      }
+      if (e.trait === 'shackle' && e.shackT > 0) {   // Кандальная элита winding up: a red line runs from it to the hero, as far as the chain will reach (grey and short of him once he is out of reach)
+        const T = CONFIG.elite.traits.shackle, k = 1 - e.shackT / T.windup, dx = h.x - e.x, dy = h.y - e.y, dd = Math.hypot(dx, dy) || 1, out = dd > T.near * 1.15;
+        const len = Math.min(dd, T.near * 1.15) * PPU * Math.min(1, 0.4 + k * 1.2), ex = X(e.x), ey = Y(e.y);
+        if (onScreen(ex, ey, len)) edges(ex, ey, dx / dd, dy / dd, e.r * PPU, len, 0, out ? '170,184,220' : '255,70,90', out ? 0.35 : 0.3 + 0.55 * k, [4, 3], -s.t * 40);
       }
       if (e.state === 'slam' && d.slam) {
         const k = 1 - e.stateT / d.slam.windup, R = d.slam.r * PPU, cx = X(e.x), cy = Y(e.y) + 6;
@@ -5079,6 +5137,7 @@ function createRenderer(canvas) {
 
     // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
+    drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
@@ -5497,6 +5556,36 @@ function createRenderer(canvas) {
           if (k < 0.45) spr('gyreStone', 4, cx, y, false, false, 1);
           l.globalAlpha = Math.max(0, 1 - k) * 0.7; l.fillStyle = '#8a7458';
           if (k >= 0.4) for (let i = 0; i < 6; i++) l.fillRect(Math.round(cx + (i - 2.5) * (1 + k * 3)), Math.round(cy - (i % 2) * k * 3), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shackhit') {   // Кандальная элита: the cuff claps shut on the hero's ankle: an iron ring closing in, sparks, a white flash
+        const k = f.t / f.life, sp = SP[heroSprite(s)], cx = X(f.x), cy = Y(f.y) + Math.round((sp ? sp[0].h : 20) / 2) - 3, R = 4 + Math.round((1 - Math.min(1, k * 3)) * 8);
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = '#1c2032'; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy, R, R * 0.5, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = '#d8e0f0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R, R * 0.5, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2 + 0.3, dd = 5 + k * 9; l.fillStyle = i % 2 ? '#ffd27a' : '#ffffff'; l.fillRect(Math.round(cx + Math.cos(an) * dd), Math.round(cy + Math.sin(an) * dd * 0.5 - Math.sin(k * Math.PI) * 3), 1, 1); }
+        if (k < 0.2) { l.globalAlpha = 1 - k * 5; l.fillStyle = '#ffffff'; l.fillRect(cx - 5, cy, 11, 1); l.fillRect(cx, cy - 3, 1, 7); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shacksnap' || f.type === 'shackfree') {   // the chain snaps (a dash): links fly apart from the middle, a flash at the cuff; it springs open (or its elite fell): the cuff falls off in two halves and the chain slithers back
+        const k = f.t / f.life, sp = SP[heroSprite(s)], hx = X(f.x), hy = Y(f.y) + Math.round((sp ? sp[0].h : 20) / 2) - 3, ex = X(f.ex), ey = Y(f.ey) + 2;
+        if (f.type === 'shacksnap') {
+          const mx = (hx + ex) / 2, my = (hy + ey) / 2, ux = hx - ex, uy = hy - ey, ul = Math.hypot(ux, uy) || 1, nx = -uy / ul, ny = ux / ul;
+          if (k < 0.15) { l.globalAlpha = 1 - k / 0.15; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.moveTo(ex, ey); l.lineTo(hx, hy); l.stroke(); }   // the chain flashing white as it goes
+          for (let i = 0; i < 12; i++) {   // links thrown out sideways and falling
+            const u = (i + 0.5) / 12, bx = ex + ux * u, by = ey + uy * u, side = (i % 2 ? 1 : -1) * (5 + (i * 7) % 6), push = (u - 0.5) * 2;
+            const x = Math.round(bx + nx * side * k * 3 + (ux / ul) * push * k * 14), y = Math.round(by + ny * side * k * 3 + (uy / ul) * push * k * 14 + k * k * 16 - Math.sin(k * Math.PI) * 7);
+            l.globalAlpha = 1 - k * k; l.fillStyle = CHAIN_IRON[0]; l.fillRect(x - 2, y - 2, 5, 4); l.fillStyle = i % 2 ? CHAIN_IRON[1] : CHAIN_IRON[2]; l.fillRect(x - 1, y - 2, 3, 1); l.fillRect(x - 2, y - 1, 1, 2); l.fillRect(x + 2, y - 1, 1, 2);
+          }
+          if (k < 0.3) { l.globalAlpha = 1 - k / 0.3; l.fillStyle = '#ffffff'; l.fillRect(Math.round(mx) - 6, Math.round(my), 13, 1); l.fillRect(Math.round(mx), Math.round(my) - 6, 1, 13); l.fillRect(Math.round(mx) - 2, Math.round(my) - 2, 5, 5); l.fillRect(hx - 5, hy, 11, 1); }
+        } else {
+          const pts = [], m = 14, upto = Math.round(m * (1 - k));   // the chain gone slack, pulled back to its elite link by link
+          for (let i = 0; i <= upto; i++) { const u = i / m; pts.push([ex + (hx - ex) * u, ey + (hy - ey) * u + Math.sin(u * Math.PI) * 8]); }
+          l.globalAlpha = Math.min(1, 1.6 - k * 1.6); ironLinks(pts, false);
+          for (const side of [-1, 1]) {   // the cuff's two halves dropping off his ankle
+            const x = Math.round(hx + side * (4 + k * 10)), y = Math.round(hy - Math.sin(Math.min(1, k * 2) * Math.PI) * 4 + Math.min(1, k * 1.6) * 7);
+            l.globalAlpha = 1 - k * k; l.fillStyle = CHAIN_IRON[0]; l.fillRect(x - 3, y - 1, 6, 3); l.fillStyle = CHAIN_IRON[2]; l.fillRect(x - 2, y - 1, 4, 1);
+          }
+          if (k < 0.2) { l.globalAlpha = 1 - k * 5; l.fillStyle = '#ffffff'; l.fillRect(hx - 4, hy - 1, 9, 1); }
         }
         l.globalAlpha = 1;
       } else if (f.type === 'gyrehit') {   // a whirling stone strikes the hero: a dull grey burst

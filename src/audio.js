@@ -908,6 +908,12 @@ function createAudio() {
     gyrechip: [100, () => { tone(420, 240, 0.04, 'square', 0.014); tone(1800, 1200, 0.03, 'triangle', 0.004, 0.005); }],
     gyrebreak: [300, () => { tone(180, 50, 0.14, 'square', 0.03); [900, 700, 1100, 800].forEach((f, i) => tone(f, f * 0.7, 0.04, 'triangle', 0.008, 0.04 + i * 0.035)); }],
     gyreregrow: [400, () => { tone(80, 140, 0.18, 'sawtooth', 0.012); puff(0.1, 0.012); }],
+    shackup:  [500, () => { for (let i = 0; i < 5; i++) tone(700 + (i % 2) * 260, 520, 0.03, 'square', 0.006, i * 0.11); tone(90, 120, 0.6, 'sawtooth', 0.01); }],   // Кандальная элита: the chain whirling, links rattling
+    shackle:  [300, () => { tone(260, 90, 0.1, 'square', 0.03); tone(1500, 1100, 0.06, 'triangle', 0.012, 0.01); tone(1900, 1500, 0.05, 'triangle', 0.008, 0.06); }],   // the cuff claps shut
+    shacktaut: [600, () => { tone(70, 55, 0.22, 'sawtooth', 0.016); tone(330, 300, 0.12, 'square', 0.005, 0.02); }],   // pulled tight: an iron creak
+    shacksnap: [300, () => { tone(1200, 600, 0.05, 'square', 0.02); [1500, 1100, 1700, 1300, 900].forEach((f, i) => tone(f, f * 0.8, 0.03, 'triangle', 0.007, 0.03 + i * 0.03)); }],   // a dash snaps it: links ringing apart
+    shackfree: [300, () => { tone(900, 700, 0.04, 'triangle', 0.01); [600, 500, 420].forEach((f, i) => tone(f, f * 0.9, 0.04, 'square', 0.006, 0.06 + i * 0.07)); }],   // it springs open and drops
+    shackmiss: [400, () => { tone(400, 200, 0.08, 'triangle', 0.008); puff(0.12, 0.008); }],   // thrown short: the chain thumps the ground
     gyrehit:  [200, () => { tone(120, 60, 0.12, 'square', 0.03); tone(260, 140, 0.06, 'triangle', 0.012); }],
     // Страшная личина: a foe takes fright: a short rising yelp over a hollow wooden knock
     fright:   [180, () => { tone(520, 1180, 0.09, 'square', 0.012); tone(160, 120, 0.06, 'triangle', 0.02); tone(1400, 1900, 0.05, 'sine', 0.006, 0.05); }],
@@ -976,7 +982,7 @@ function createAudio() {
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
-    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, gameover: 900, victory: 1000 };
+    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
   const mix = { level: 1, hushed: false };   // what the last small sound was played at (for the tests)

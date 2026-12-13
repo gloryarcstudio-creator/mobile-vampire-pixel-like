@@ -158,6 +158,12 @@ const CONFIG = {
              // weapon's blow chips it (`hits` blows, at least `rest` s apart); a broken stone grows back `regrow` s later.
              // A stone that sweeps into the hero strikes him for `dmg` of its elite's bite. With the elite gone they fall
              gyre:     { name: 'Элита в каменном вихре', n: 3, R: 9, flat: 0.8, spin: 2.2, r: 4, hits: 2, rest: 0.2, regrow: 8, dmg: 0.6 },   // first draft n 4, hits 3, regrow 7: a lone bolt reached the elite one shot in five
+             // swings an iron chain over its head for `windup` s (a red line runs to the hero) and, the hero still within `near`
+             // × 1.15 and not in a dash, claps a shackle on his ankle: for `hold` s he is chained to it, the chain as long as the
+             // gap then plus `slack` (`min`..`len`). Pulling past its length he keeps `drag` of his way and drags the elite after
+             // him. A dash snaps the chain, and the elite's fall drops it. It throws again `every` s later (half that on a miss),
+             // first `first` s after it comes, while the hero is within `near` and on screen; one chain on the hero at a time
+             shackle:  { name: 'Кандальная элита', first: 2.5, every: 8, near: 100, windup: 0.7, hold: 5, slack: 8, min: 36, len: 110, drag: 0.5 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -1664,6 +1670,7 @@ const TIPS = {
   wisps:  { run: true, text: 'Болотный огонёк! Догони его: он даст золото и перелетит дальше. Шестой подожжёт весь путь, по которому ты шёл, и врагов на нём' },
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
   charm:   { run: true, text: 'Удары скользят по элите с зелёной руной? Позади тебя встал камень-оберег, к ней от него тянется светлая нить. Коснись камня, и заговор спадёт. Оружие тоже разобьёт его, но за четыре удара' },
+  shackle: { run: true, text: 'Элита раскручивает цепь: красная линия тянется к тебе. Отбеги или проскочи рывком. Прикованный, ты тащишь её за собой, а рывок рвёт цепь' },
   gyre:    { run: true, text: 'Вокруг элиты кружат камни? Они ловят стрелы и топоры, а кто попадёт под них, получит удар. Бей тем, что задевает всех вокруг: камни раскалываются за два удара, но через несколько секунд отрастают.' },
   thunder: { run: true, text: 'Сухая гроза: молния подожжёт траву там, где темнеет пятно. Огонь бежит во все стороны. Не стой в пламени: уходи на чёрную золу, она уже не горит. Враги в огне горят тоже' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
