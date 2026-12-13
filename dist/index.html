@@ -1744,7 +1744,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2265,6 +2265,11 @@ const HEROES = {
   seeress:   { name: 'Вещунья',       sprite: 'seeress',   weapon: 'raven', cost: 400, alt: 300,
                perks: [['+', 'Вороны добивают раненых с 15% больше'], ['+', 'Добив врага, ворон сразу бросается на следующего'], ['-', 'Здоровья на 15 меньше']],
                mods: { ravenCut: 15, ravenChain: 1, maxHp: -15 } },   // forest 48: ravenCut 10 23 wins, 15 26 (wanderer 25)
+  // Летунья (C212): she flies kites. Her strings are `kiteLen` longer (× the weapon's `len`, Драконий змей's too), and a
+  // foe her string or kite cuts is slowed for `kiteSlow` s (slowBy 'kite'; not a guardian)
+  flyer:     { name: 'Летунья',       sprite: 'flyer',     weapon: 'kite', cost: 400, alt: 200,
+               perks: [['+', 'Нитка змея на четверть длиннее'], ['+', 'Задетый змеем враг на 0,6 с замедлен'], ['-', 'Здоровья на 10 меньше']],
+               mods: { kiteLen: 0.25, kiteSlow: 0.6, maxHp: -10 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -3809,6 +3814,59 @@ function mkSeeress(f) {
   const my = Math.round(hy - 2.6 - [0, 1, 2, 1, 0, 1][f]);
   PF.px(q, hx + 0.2, my, '#e2ccff'); PF.px(q, hx - 0.8, my, '#6a32c8'); PF.px(q, hx + 1.2, my, '#6a32c8'); PF.px(q, hx + 0.2, my - 1, '#a979ff'); PF.px(q, hx + 0.2, my + 1, '#a979ff');
   PF.px(q, st + 1.2, 1.2 + b, '#ffffff');
+  return q;
+}
+
+// Летунья: a young kite flyer. Copper hair cut short under a leather strap with brass goggles pushed up on her brow, a
+// freckled face; a sky-blue jacket with brass buttons and a belt, brown breeches, tall boots; a long scarf striped red
+// and yellow streams back from her neck in the wind; her near hand holds up a wooden reel wound with white string (the
+// kite's string runs from it), and the far arm swings behind
+const FLYJACK = ['#0c2446', '#1a4a82', '#2c78c0', '#58a8e6', '#a6d8ff'];   // saturated enough for the winner's look to turn
+const FLYHAIR = ['#3e140a', '#7a2e16', '#b4522a', '#e08446'];
+const FLYSCARF = ['#5a0e14', '#b0242a', '#e8483c', '#ffd24a', '#fff0a0'];
+function mkFlyer(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the scarf streaming back from her neck, two tails waving, stripes across them
+  const wv = [0, 0.8, 0, -0.8, 0.4, -0.4][f];
+  for (const [ty, len, ph] of [[11.2, 7.4, 0], [12.2, 6, 1.3]]) {
+    for (let j = 0; j <= len; j += 0.5) {
+      const x = 9 - j - flow * 0.3 * (j / len), y = ty + b + Math.sin(j * 0.9 + ph + wv * 2) * (0.3 + j * 0.12) + j * 0.15;
+      PF.px(p, x, y, FLYSCARF[(Math.floor(j) % 3 === 2) ? 3 : 2]); PF.px(p, x, y + 0.8, FLYSCARF[1]);
+    }
+  }
+  // the far arm behind, swinging with the step
+  PF.capsule(p, 8.4, 12.2 + b, 7.6 - flow * 0.5, 16 + b, 1.2, 1.1, FLYJACK.slice(1, 4));
+  PF.ellipse(p, 7.4 - flow * 0.5, 16.6 + b, 1.1, 1.1, R.skin);
+  // legs in brown breeches, tall boots
+  PF.capsule(p, 9.4, 18.6 + b, 9.4 - sw, 22.6, 1.3, 1.2, R.leather.slice(1, 4));
+  PF.capsule(p, 11.9, 18.6 + b, 11.9 + sw, 22.6, 1.4, 1.3, R.leather.slice(1, 4));
+  PF.capsule(p, 9.5 - sw, 22, 9.6 - sw, 24.2, 1.4, 1.3, R.peat);
+  PF.capsule(p, 12.1 + sw, 22 - (walk && sw > 1 ? 0.5 : 0), 12.3 + sw, 24.2 - (walk && sw > 1 ? 0.5 : 0), 1.5, 1.4, R.peat);
+  PF.ellipse(p, 9.9 - sw, 24.8, 2, 1.1, R.peat);
+  PF.ellipse(p, 12.8 + sw, 24.8 - (walk && sw > 1 ? 0.5 : 0), 2.1, 1.2, R.peat);
+  // the sky-blue jacket to the hips, a belt with a brass buckle, brass buttons down the front
+  PF.poly(p, [[8.2, 10.8 + b], [13.6, 10.8 + b], [14.2, 15 + b], [14.4 + flow * 0.2, 19 + b], [7.6 - flow * 0.2, 19 + b], [7.8, 15 + b]], FLYJACK, { vShade: 0.5, bias: 0.45 });
+  PF.line(p, 7.8, 16.6 + b, 14.2, 16.6 + b, R.leather[1]); PF.px(p, 11.6, 16.6 + b, R.gold[3]);
+  for (const y of [12.4, 14.2]) PF.px(p, 12, y + b, R.gold[2]);
+  PF.line(p, 8.6, 11.2 + b, 13.2, 11.2 + b, FLYJACK[4]);   // the light along the collar
+  // head: copper hair cut short, a freckled face, a leather strap round the head and brass goggles pushed up on her brow
+  PF.ellipse(p, 10.8, 6.6 + b, 4.2, 4.2, FLYHAIR, { bias: 0.5 });
+  PF.poly(p, [[7, 7 + b], [6.4, 10 + b], [8.4, 9.6 + b]], FLYHAIR.slice(0, 3), { rim: false });   // the bob behind
+  PF.ellipse(p, 12.4, 7.8 + b, 2.6, 2.8, R.skin, { bias: 0.45, rim: false });
+  PF.line(p, 7, 4.6 + b, 14.8, 4 + b, R.leather[1]);
+  PF.ellipse(p, 11.6, 3.8 + b, 1.3, 1.1, R.gold); PF.ellipse(p, 14, 3.6 + b, 1.2, 1.1, R.gold);
+  PF.px(p, 13.2, 7.4 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]);
+  PF.px(p, 12.2, 8.8 + b, '#d87a5e'); PF.px(p, 13.6, 8.8 + b, '#d87a5e');   // freckles
+  // the near arm held up forward, the reel in her hand
+  const ax = walk ? -sw * 0.15 : 0, hx = 17 + ax, hy = 10.4 + b;
+  PF.capsule(p, 13.6, 12 + b, hx - 0.6, hy + 0.8, 1.3, 1.1, FLYJACK.slice(1, 4));
+  PF.ellipse(p, hx, hy + 0.4, 1.1, 1.1, R.skin);
+  PF.ellipse(p, hx + 1.2, hy - 1.2, 1.9, 1.9, R.wood.slice(1, 5));   // the reel
+  PF.ellipse(p, hx + 1.2, hy - 1.2, 1, 1, ['#c8c0b0', '#f4ecd8']);
+  const q = PF.outline(p, { ink });
+  PF.px(q, hx + 1.2, hy - 1.2, '#3a2414');   // its axle
+  PF.px(q, 14.4, 3.2 + b, '#ffffff');   // a glint on the goggles
   return q;
 }
 
@@ -8175,6 +8233,7 @@ const SPRITES = {
   guide: { n: 6, make: mkGuide },
   spinner: { n: 6, make: mkSpinner },
   seeress: { n: 6, make: mkSeeress },
+  flyer: { n: 6, make: mkFlyer },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -8575,7 +8634,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -8651,7 +8710,7 @@ function createGame(seed, opts = {}) {
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
-    kiteCuts: 0, kiteFrights: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off
+    kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -13062,7 +13121,7 @@ function flailAct(s, w, ws, dt) {
 // змей): the cut foe takes fright for that long, as from Страшная личина (dreadable, then rests `CONFIG.hero.dread.rest`)
 const KITE = { follow: 3, turn: 3, still: 0.9, sway: 0.9, swayF: 2, fan: 0.75, reach: 1.35, over: 12, near: 0.45, trail: 0.8, r: 7, line: 3.5, from: 0.15, lift: 6, fxGap: 0.08 };
 function kiteAct(s, w, ws, dt) {
-  const h = s.hero, st = s.stats, n = Math.max(1, ws.count), L = ws.len * st.area;
+  const h = s.hero, st = s.stats, n = Math.max(1, ws.count), L = ws.len * st.area * (1 + (st.kiteLen || 0));   // Летунья: longer strings
   if (!w.hit) w.hit = new Map();
   if (w.ang === undefined) w.ang = Math.atan2(-h.dirY, -h.dirX);
   if (!(w.far >= 0)) w.far = L * KITE.trail;
@@ -13102,6 +13161,7 @@ function kiteAct(s, w, ws, dt) {
       const ed = Math.hypot(ex, ey) || 1;
       damageEnemy(s, e, ws.dmg, ex / ed, ey / ed, ws.kb);
       cuts++;
+      if (st.kiteSlow > 0 && !e.dead && !e.boss && !e.prop) { e.slowT = Math.max(e.slowT || 0, st.kiteSlow); e.slowBy = 'kite'; s.kiteSlowed++; }   // Летунья: the cut one is slowed
       if (ws.fear && !e.dead && !(e.fearT > 0) && !((e.dreadAt || 0) > s.t) && dreadable(e, ENEMIES[e.type])) {
         e.fearT = ws.fear; e.dreadAt = s.t + ws.fear + CONFIG.hero.dread.rest; s.kiteFrights++;
         addFx(s, { type: 'fright', x: e.x, y: e.y, r: e.r, foe: e.id, t: 0, life: 0.5 });
@@ -15500,7 +15560,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed']) s[k] = s[k] || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
@@ -16337,8 +16397,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     const pal = SLOW_SPECKS[a.slowBy];
     if (!pal) return;
@@ -16347,11 +16407,13 @@ function createRenderer(canvas) {
       let x = sx + ox, y;
       if (a.slowBy === 'ice' || a.slowBy === 'dusk') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
       else if (a.slowBy === 'rune' || a.slowBy === 'mirage' || a.slowBy === 'steam') y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
+      else if (a.slowBy === 'kite') { x = sx + (q - 0.5) * w * 1.5; y = sy - hgt * 0.3 + i * hgt * 0.2; }   // gusts off the kite blow past it
       else { y = sy + hgt / 2 - 1 - Math.round(Math.abs(Math.sin(q * Math.PI)) * 3); x += Math.round(Math.sin(q * 6.28 + i) * 2); }   // dust at its feet
       if (a.slowBy === 'star' && (q * 7 + i) % 1 > 0.6) continue;   // a twinkle, not a steady glow
       l.fillStyle = pal[(i + Math.floor(t * 4)) % pal.length];
       x = Math.round(x); y = Math.round(y);
       if (a.slowBy === 'star' || a.slowBy === 'prism' && i % 2) { l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3); }   // a little cross of light
+      else if (a.slowBy === 'kite') l.fillRect(x, y, 3 + (i & 1), 1);
       else l.fillRect(x, y, 1, a.slowBy === 'ice' ? 1 : 2);
     }
   }
@@ -16443,7 +16505,7 @@ function createRenderer(canvas) {
   // and sand, sagging a little when the hero stands), the tail streaming away downwind (bows on a cord; the dragon's a
   // scaled body tapering off), then the kite fluttering
   function drawKites(s, X, Y) {
-    const h = s.hero, hx = X(h.x) + (h.facing < 0 ? -4 : 4), hy = Y(h.y) - 1;
+    const h = s.hero, reel = (HEROES[s.heroId] || {}).sprite === 'flyer', hx = X(h.x) + (h.facing < 0 ? -1 : 1) * (reel ? 8 : 4), hy = Y(h.y) - (reel ? 4 : 1);   // Летунья holds it from her reel
     for (const w of s.weapons) {
       if (!w.kites || WEAPONS[w.id].kind !== 'kite') continue;
       const dragon = !!WEAPONS[w.id].evolved, lift = 6;
@@ -25947,6 +26009,8 @@ function heroStats() {
     ...(st.soulPierce ? [['iSoulfire', 'Пробой огонька', '+' + st.soulPierce, st.soulPierce]] : []),
     ...(st.ravenCut ? [['iRaven', 'Добивание', '+' + st.ravenCut + '%', st.ravenCut]] : []),
     ...(st.ravenChain ? [['iSeers', 'Цепь охоты', 'да', st.ravenChain]] : []),
+    ...(st.kiteLen ? [['iKite', 'Нитка змея', '+' + Math.round(st.kiteLen * 100) + '%', st.kiteLen]] : []),
+    ...(st.kiteSlow ? [['iKite', 'Замедление', String(st.kiteSlow).replace('.', ',') + ' с', st.kiteSlow]] : []),
     ...(st.pegMore ? [['iThread', 'Колышки', '+' + st.pegMore, st.pegMore]] : []),
     ...(st.threadW ? [['iWeb', 'Нить шире', '×' + ((THREAD.w + st.threadW) / THREAD.w).toFixed(0), st.threadW]] : []),
     ...(st.discEdge ? [['iDisc', 'Отскок диска', '+' + Math.round(st.discEdge * 100) + '%', st.discEdge]] : []),

@@ -55,7 +55,7 @@ function createGame(seed, opts = {}) {
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
-    kiteCuts: 0, kiteFrights: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off
+    kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -4466,7 +4466,7 @@ function flailAct(s, w, ws, dt) {
 // змей): the cut foe takes fright for that long, as from Страшная личина (dreadable, then rests `CONFIG.hero.dread.rest`)
 const KITE = { follow: 3, turn: 3, still: 0.9, sway: 0.9, swayF: 2, fan: 0.75, reach: 1.35, over: 12, near: 0.45, trail: 0.8, r: 7, line: 3.5, from: 0.15, lift: 6, fxGap: 0.08 };
 function kiteAct(s, w, ws, dt) {
-  const h = s.hero, st = s.stats, n = Math.max(1, ws.count), L = ws.len * st.area;
+  const h = s.hero, st = s.stats, n = Math.max(1, ws.count), L = ws.len * st.area * (1 + (st.kiteLen || 0));   // Летунья: longer strings
   if (!w.hit) w.hit = new Map();
   if (w.ang === undefined) w.ang = Math.atan2(-h.dirY, -h.dirX);
   if (!(w.far >= 0)) w.far = L * KITE.trail;
@@ -4506,6 +4506,7 @@ function kiteAct(s, w, ws, dt) {
       const ed = Math.hypot(ex, ey) || 1;
       damageEnemy(s, e, ws.dmg, ex / ed, ey / ed, ws.kb);
       cuts++;
+      if (st.kiteSlow > 0 && !e.dead && !e.boss && !e.prop) { e.slowT = Math.max(e.slowT || 0, st.kiteSlow); e.slowBy = 'kite'; s.kiteSlowed++; }   // Летунья: the cut one is slowed
       if (ws.fear && !e.dead && !(e.fearT > 0) && !((e.dreadAt || 0) > s.t) && dreadable(e, ENEMIES[e.type])) {
         e.fearT = ws.fear; e.dreadAt = s.t + ws.fear + CONFIG.hero.dread.rest; s.kiteFrights++;
         addFx(s, { type: 'fright', x: e.x, y: e.y, r: e.r, foe: e.id, t: 0, life: 0.5 });
@@ -6904,7 +6905,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed']) s[k] = s[k] || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;

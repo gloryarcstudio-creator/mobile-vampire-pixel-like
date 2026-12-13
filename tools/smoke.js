@@ -2605,6 +2605,37 @@ const META = {
     seerT.start === 'raven/85' && seerT.s.exec === 1 && seerT.s.dead && seerT.s.cd === 0 && seerT.s.chains === 1 && seerT.s.fx
       && seerT.w.exec === 0 && !seerT.w.dead && seerT.w.cd > 0.6 && seerT.w.chains === 0 && !seerT.w.fx
       && seerT.frames > 15 && seerT.alt > 15 && seerT.card === 3, JSON.stringify(seerT));
+  // Летунья: she starts with Воздушный змей and 90 health; her kite trails a running hero a quarter further out (about 90
+  // of 100 vs 76 of 80), and a foe it cuts is slowed 0.6 s by the kite (slowBy 'kite'), so it walks on slower; the
+  // wanderer's kite slows nobody (own states)
+  const flyT = await game(() => {
+    const S = window.__sr, mk = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.xpNext = 1e9;
+      if (hero !== 'flyer') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'kite', level: 1 }); }
+      return { g, h, w: g.weapons[0] };
+    }, run = hero => {
+      const r = {};
+      { const { g, h, w } = mk(hero);
+        for (let i = 0; i < 120; i++) S.stepGame(g, 1 / 60, { x: 1, y: 0 });
+        const k = w.kites[0]; r.trail = +Math.hypot(k.x - h.x, k.y - h.y).toFixed(1); }
+      { const { g, h } = mk(hero);
+        const e = S.spawnEnemy(g, 'skeleton', h.x + 70, h.y); e.hp = e.maxHp = 1e4; e.dmg = 0;
+        for (let i = 0; i < 240 && !g.kiteCuts; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        r.slowBy = e.slowBy || '-'; r.slowT = +(e.slowT || 0).toFixed(2); r.slowed = g.kiteSlowed;
+        const x0 = e.x, y0 = e.y; for (let j = 0; j < 12; j++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        r.pace = +(Math.hypot(e.x - x0, e.y - y0) / 0.2).toFixed(1); }
+      return r;
+    };
+    const g0 = createGame(4, { hero: 'flyer' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, s: run('flyer'), w: run('wanderer'),
+      frames: S.renderer.sprite('flyer', 5).width, alt: S.renderer.sprite('flyerAlt', 0).width, card: S.HEROES.flyer.perks.length };
+  });
+  check('Летунья: с Воздушным змеем, нитка её змея на четверть длиннее, задетый змеем враг замедлен 0,6 с; у Странника змей не замедляет',
+    flyT.start === 'kite/90' && flyT.s.trail > flyT.w.trail + 10 && flyT.s.trail <= 100.01 && flyT.w.trail <= 80.01
+      && flyT.s.slowBy === 'kite' && flyT.s.slowT > 0.5 && flyT.s.slowed >= 1 && flyT.w.slowBy === '-' && flyT.w.slowed === 0
+      && flyT.s.pace < flyT.w.pace * 0.7 && flyT.frames > 15 && flyT.alt > 15 && flyT.card === 3, JSON.stringify(flyT));
   // Чаша мудреца: with the cup at the fifth level about 40% of the crystals count twice (600 crystals of 1 in a row: the
   // xp is 600 plus one for each double, 204–276 doubles), and the gold twin with its chime comes at most once in 0.12 s;
   // without the cup every crystal counts once (own states)

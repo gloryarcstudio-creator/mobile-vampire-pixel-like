@@ -1129,6 +1129,59 @@ function mkSeeress(f) {
   return q;
 }
 
+// Летунья: a young kite flyer. Copper hair cut short under a leather strap with brass goggles pushed up on her brow, a
+// freckled face; a sky-blue jacket with brass buttons and a belt, brown breeches, tall boots; a long scarf striped red
+// and yellow streams back from her neck in the wind; her near hand holds up a wooden reel wound with white string (the
+// kite's string runs from it), and the far arm swings behind
+const FLYJACK = ['#0c2446', '#1a4a82', '#2c78c0', '#58a8e6', '#a6d8ff'];   // saturated enough for the winner's look to turn
+const FLYHAIR = ['#3e140a', '#7a2e16', '#b4522a', '#e08446'];
+const FLYSCARF = ['#5a0e14', '#b0242a', '#e8483c', '#ffd24a', '#fff0a0'];
+function mkFlyer(f) {
+  const p = PF.create(21, 27);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the scarf streaming back from her neck, two tails waving, stripes across them
+  const wv = [0, 0.8, 0, -0.8, 0.4, -0.4][f];
+  for (const [ty, len, ph] of [[11.2, 7.4, 0], [12.2, 6, 1.3]]) {
+    for (let j = 0; j <= len; j += 0.5) {
+      const x = 9 - j - flow * 0.3 * (j / len), y = ty + b + Math.sin(j * 0.9 + ph + wv * 2) * (0.3 + j * 0.12) + j * 0.15;
+      PF.px(p, x, y, FLYSCARF[(Math.floor(j) % 3 === 2) ? 3 : 2]); PF.px(p, x, y + 0.8, FLYSCARF[1]);
+    }
+  }
+  // the far arm behind, swinging with the step
+  PF.capsule(p, 8.4, 12.2 + b, 7.6 - flow * 0.5, 16 + b, 1.2, 1.1, FLYJACK.slice(1, 4));
+  PF.ellipse(p, 7.4 - flow * 0.5, 16.6 + b, 1.1, 1.1, R.skin);
+  // legs in brown breeches, tall boots
+  PF.capsule(p, 9.4, 18.6 + b, 9.4 - sw, 22.6, 1.3, 1.2, R.leather.slice(1, 4));
+  PF.capsule(p, 11.9, 18.6 + b, 11.9 + sw, 22.6, 1.4, 1.3, R.leather.slice(1, 4));
+  PF.capsule(p, 9.5 - sw, 22, 9.6 - sw, 24.2, 1.4, 1.3, R.peat);
+  PF.capsule(p, 12.1 + sw, 22 - (walk && sw > 1 ? 0.5 : 0), 12.3 + sw, 24.2 - (walk && sw > 1 ? 0.5 : 0), 1.5, 1.4, R.peat);
+  PF.ellipse(p, 9.9 - sw, 24.8, 2, 1.1, R.peat);
+  PF.ellipse(p, 12.8 + sw, 24.8 - (walk && sw > 1 ? 0.5 : 0), 2.1, 1.2, R.peat);
+  // the sky-blue jacket to the hips, a belt with a brass buckle, brass buttons down the front
+  PF.poly(p, [[8.2, 10.8 + b], [13.6, 10.8 + b], [14.2, 15 + b], [14.4 + flow * 0.2, 19 + b], [7.6 - flow * 0.2, 19 + b], [7.8, 15 + b]], FLYJACK, { vShade: 0.5, bias: 0.45 });
+  PF.line(p, 7.8, 16.6 + b, 14.2, 16.6 + b, R.leather[1]); PF.px(p, 11.6, 16.6 + b, R.gold[3]);
+  for (const y of [12.4, 14.2]) PF.px(p, 12, y + b, R.gold[2]);
+  PF.line(p, 8.6, 11.2 + b, 13.2, 11.2 + b, FLYJACK[4]);   // the light along the collar
+  // head: copper hair cut short, a freckled face, a leather strap round the head and brass goggles pushed up on her brow
+  PF.ellipse(p, 10.8, 6.6 + b, 4.2, 4.2, FLYHAIR, { bias: 0.5 });
+  PF.poly(p, [[7, 7 + b], [6.4, 10 + b], [8.4, 9.6 + b]], FLYHAIR.slice(0, 3), { rim: false });   // the bob behind
+  PF.ellipse(p, 12.4, 7.8 + b, 2.6, 2.8, R.skin, { bias: 0.45, rim: false });
+  PF.line(p, 7, 4.6 + b, 14.8, 4 + b, R.leather[1]);
+  PF.ellipse(p, 11.6, 3.8 + b, 1.3, 1.1, R.gold); PF.ellipse(p, 14, 3.6 + b, 1.2, 1.1, R.gold);
+  PF.px(p, 13.2, 7.4 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 13.4, 9.8 + b, R.skin[1]);
+  PF.px(p, 12.2, 8.8 + b, '#d87a5e'); PF.px(p, 13.6, 8.8 + b, '#d87a5e');   // freckles
+  // the near arm held up forward, the reel in her hand
+  const ax = walk ? -sw * 0.15 : 0, hx = 17 + ax, hy = 10.4 + b;
+  PF.capsule(p, 13.6, 12 + b, hx - 0.6, hy + 0.8, 1.3, 1.1, FLYJACK.slice(1, 4));
+  PF.ellipse(p, hx, hy + 0.4, 1.1, 1.1, R.skin);
+  PF.ellipse(p, hx + 1.2, hy - 1.2, 1.9, 1.9, R.wood.slice(1, 5));   // the reel
+  PF.ellipse(p, hx + 1.2, hy - 1.2, 1, 1, ['#c8c0b0', '#f4ecd8']);
+  const q = PF.outline(p, { ink });
+  PF.px(q, hx + 1.2, hy - 1.2, '#3a2414');   // its axle
+  PF.px(q, 14.4, 3.2 + b, '#ffffff');   // a glint on the goggles
+  return q;
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -5492,6 +5545,7 @@ const SPRITES = {
   guide: { n: 6, make: mkGuide },
   spinner: { n: 6, make: mkSpinner },
   seeress: { n: 6, make: mkSeeress },
+  flyer: { n: 6, make: mkFlyer },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -5892,7 +5946,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
