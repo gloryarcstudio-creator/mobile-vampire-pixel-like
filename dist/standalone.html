@@ -1520,6 +1520,23 @@ const WEAPONS = {
       { text: '+1 ворон, +8 урона', mod: { count: 1, dmg: 8 } },
     ],
   },
+  // Воздушный змей (C211): a paper kite on a string `len` long (× area) flies out over the nearest foe within `len` × 1.35
+  // and sways across the crowd there; with nobody near it trails behind the running hero, and over a standing one the wind
+  // takes it round (KITE in core.js has the flight). Every foe the string or the kite touches takes `dmg` and is pushed
+  // `kb` away from the hero, each foe no sooner than `rehit` s (× the cooldown stat) after its last cut. More kites
+  // (`count`, the mirror too) fly fanned out
+  kite: {
+    name: 'Воздушный змей', icon: 'iKite', kind: 'kite', max: 6,
+    desc: 'Бумажный змей на длинной нитке летит туда, где ближе всего враги, и кружит над ними. Нитка и змей режут всех, кого заденут.',
+    base: { dmg: 20, count: 1, len: 80, rehit: 0.5, kb: 30 },
+    levels: [
+      { text: '+6 урона', mod: { dmg: 6 } },
+      { text: 'Нитка длиннее', mod: { len: 14 } },
+      { text: '+1 змей', mod: { count: 1 } },
+      { text: 'Режет чаще, +6 урона', mod: { rehit: -0.12, dmg: 6 } },
+      { text: '+1 змей и +8 урона', mod: { count: 1, dmg: 8 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1668,6 +1685,13 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Вещие вороны', icon: 'iSeers', kind: 'raven', from: 'raven', needs: 'chalice', evolved: true, max: 1,
     desc: 'Четыре вещих ворона бросаются чаще и добивают крепче, а каждый кристалл, выбитый ими, засчитывается дважды.',
     base: { dmg: 46, cd: 0.5, count: 4, execute: 28, speed: 340, range: 180, sage: 1 },
+  },
+  // Драконий змей: three dragon kites with fierce painted faces; a foe they cut takes fright for `fear` s and runs from the
+  // hero (by Страшная личина's rules: not a guardian or an elite, and not again for its rest)
+  dragonkite: {
+    name: 'Драконий змей', icon: 'iDragonKite', kind: 'kite', from: 'kite', needs: 'dread', evolved: true, max: 1,
+    desc: 'Три змея с драконьими мордами на длинных нитках режут сильнее, а задетый враг пугается и бежит прочь.',
+    base: { dmg: 32, count: 3, len: 100, rehit: 0.35, kb: 45, fear: 1.4 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -4553,6 +4577,37 @@ function mkRaven(f, seer) {   // Чёрный ворон: wings up, level, down,
   PF.px(p, 13, 5.4 + b + (dive ? 1.2 : 0), seer ? '#ffd860' : '#ffffff');   // eye
   return p;
 }
+// Воздушный змей: a paper diamond kite seen from below, four panels (red, gold, blue, red) on a cross of thin sticks, the
+// paper bellied a little by the wind (three frames: the corners give and the tip swings). Драконий змей: a round kite
+// painted as a dragon's face, red with gold horns at the top, white glaring eyes, black brows and a fanged mouth
+function mkKite(f, dragon) {
+  const p = PF.create(16, 17), sw = [0, 0.6, -0.6][f], cx = 8;
+  const RED = ['#5a0e14', '#a8202a', '#e0423e', '#ff8a6e'], GLD = ['#6a3a0a', '#c07a14', '#f0b62e', '#ffe48a'], BLU = ['#0e1a4e', '#1f3a96', '#3a6ad8', '#8ab4ff'];
+  if (!dragon) {
+    const T = [cx, 0.5], Rr = [14.5, 5.5 + sw * 0.4], B = [cx + sw, 16], Lf = [1.5, 5.5 - sw * 0.4], C = [cx + sw * 0.2, 5.8];
+    PF.poly(p, [T, C, Lf], RED, { vShade: 0.4 });
+    PF.poly(p, [T, Rr, C], GLD, { vShade: 0.4 });
+    PF.poly(p, [Lf, C, B], BLU, { vShade: 0.5 });
+    PF.poly(p, [C, Rr, B], RED, { vShade: 0.5 });
+    PF.line(p, T[0], T[1] + 0.5, B[0], B[1] - 0.5, '#3a2414');   // the spine stick
+    PF.line(p, Lf[0] + 0.5, Lf[1], Rr[0] - 0.5, Rr[1], '#3a2414');   // the cross stick
+    PF.px(p, cx - 2, 3.2, '#ffd0c0'); PF.px(p, cx + 2.5, 3.6, '#fff6c8');   // the light through the paper near the top
+    return PF.outline(p, { color: '#1a0808' });
+  }
+  PF.ellipse(p, cx, 9, 6.6, 6.4 + sw * 0.15, RED, { bias: 0.35 });   // the face
+  for (const g of [-1, 1]) {
+    PF.poly(p, [[cx + g * 2.5, 4], [cx + g * (6.5 + sw * 0.3), 0.3], [cx + g * 5.5, 5.5]], GLD, { vShade: 0.3 });   // horns
+    PF.line(p, cx + g * 1.6, 6.6, cx + g * 4.6, 5.6 - (g > 0 ? 0 : 0), '#1a0606');   // the brow, scowling down to the middle
+    PF.ellipse(p, cx + g * 3, 8.2, 1.6, 1.3, ['#c8c0b0', '#ffffff']);   // the eye
+    PF.px(p, cx + g * 3, 8.3, '#100404');
+    PF.line(p, cx + g * 6.2, 10.5, cx + g * 7.8, 11.5 + sw * 0.5, GLD[2]);   // whiskers out to the sides
+  }
+  PF.px(p, cx - 1, 10.2, '#3a0606'); PF.px(p, cx + 1, 10.2, '#3a0606');   // nostrils
+  PF.line(p, cx - 3.5, 12.6, cx + 3.5, 12.6, '#200404'); PF.line(p, cx - 2.5, 13.4, cx + 2.5, 13.4, '#5a0e14');   // the mouth
+  PF.px(p, cx - 2.5, 13.2, '#ffffff'); PF.px(p, cx + 2.5, 13.2, '#ffffff');   // fangs
+  PF.px(p, cx, 3.8, GLD[3]);   // a gold mark on the brow
+  return PF.outline(p, { color: '#1a0404' });
+}
 function mkVulture(f) {
   const p = PF.create(36, 19), cx = 18, cy = 9, wy = [-3, -1.5, 1.5, -0.5][f];
   const wing = sg => {
@@ -5166,6 +5221,25 @@ const ICON_MAKERS = {
     PF.line(p, 3.8, 3.2, 6.6, 7.8, R.gold[3]);
     PF.ellipse(p, 8.4, 14, 1.5, 1.6, R.gold, { bias: 0.6 });
     PF.px(p, 12.6, 7.2, '#ffd860'); },
+  iKite: p => {   // Воздушный змей: a diamond kite up in the top right, its bowed tail waving down to the left, the string to the corner
+    const RED = ['#5a0e14', '#a8202a', '#e0423e', '#ff8a6e'], GLD = ['#6a3a0a', '#c07a14', '#f0b62e', '#ffe48a'], BLU = ['#0e1a4e', '#1f3a96', '#3a6ad8', '#8ab4ff'];
+    const T = [10.5, 0.5], Rr = [15.5, 4.5], B = [10.5, 11], Lf = [5.5, 4.5], C = [10.5, 4.8];
+    PF.poly(p, [T, C, Lf], RED); PF.poly(p, [T, Rr, C], GLD); PF.poly(p, [Lf, C, B], BLU); PF.poly(p, [C, Rr, B], RED);
+    PF.line(p, 10.5, 1, 10.5, 10.5, '#3a2414'); PF.line(p, 6, 4.6, 15, 4.6, '#3a2414');
+    PF.line(p, 10.5, 11, 15.5, 15.5, '#f4ecd8');   // the string
+    const tail = [[10, 11.5], [8.5, 12.6], [7, 12.4], [5.5, 13.4], [4, 13.2], [2.5, 14.2], [1, 14.4]];
+    tail.forEach(([x, y], i) => { PF.px(p, x, y, '#2a1a10'); if (i % 2 === 1) { PF.px(p, x, y - 1, i % 4 === 1 ? '#ff6a5a' : '#6aa0ff'); PF.px(p, x, y + 1, i % 4 === 1 ? '#ff6a5a' : '#6aa0ff'); } });   // bows
+    PF.px(p, 9, 2.5, '#ffd0c0'); },
+  iDragonKite: p => {   // Драконий змей: the dragon face kite, gold horns, glaring eyes, a long scaled body of a tail curling below
+    const RED = ['#5a0e14', '#a8202a', '#e0423e', '#ff8a6e'], GLD = ['#6a3a0a', '#c07a14', '#f0b62e', '#ffe48a'];
+    for (let i = 0; i < 7; i++) { const x = 3.5 + i * 0.9 - Math.sin(i * 0.9) * 2, y = 15 - i * 0.6 - Math.cos(i * 0.9) * 1.2; PF.ellipse(p, x, y, 1.4 - i * 0.08, 1.2, RED.slice(0, 3)); if (i % 2) PF.px(p, x, y - 0.6, GLD[3]); }   // the body
+    PF.ellipse(p, 10, 6.5, 5.4, 5.2, RED, { bias: 0.35 });
+    for (const g of [-1, 1]) {
+      PF.poly(p, [[10 + g * 2, 2.5], [10 + g * 5.2, 0], [10 + g * 4.4, 3.8]], GLD);
+      PF.ellipse(p, 10 + g * 2.4, 6, 1.3, 1.1, ['#c8c0b0', '#ffffff']); PF.px(p, 10 + g * 2.4, 6.1, '#100404');
+      PF.line(p, 10 + g * 1.2, 4.6, 10 + g * 3.6, 3.9, '#1a0606');
+    }
+    PF.line(p, 7.5, 9.6, 12.5, 9.6, '#200404'); PF.px(p, 8.2, 10.2, '#ffffff'); PF.px(p, 11.8, 10.2, '#ffffff'); },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -8111,6 +8185,8 @@ const SPRITES = {
   magpie:   { n: 4, make: mkMagpie },
   raven:    { n: 4, make: f => mkRaven(f, false) },
   seer:     { n: 4, make: f => mkRaven(f, true) },
+  kite:     { n: 3, make: f => mkKite(f, false) },
+  dragonKite: { n: 3, make: f => mkKite(f, true) },
   skeleton: { n: 4, make: mkSkeleton },
   wraith:   { n: 4, make: mkWraith },
   troll:    { n: 4, make: mkTroll },
@@ -8576,6 +8652,7 @@ function createGame(seed, opts = {}) {
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
+    kiteCuts: 0, kiteFrights: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -12975,6 +13052,74 @@ function flailAct(s, w, ws, dt) {
   w.hx = h.x; w.hy = h.y;
 }
 
+// Воздушный змей: each kite flies on its string as in a steady wind. Its base heading turns at `turn` a second toward the
+// nearest foe within `reach` × the string, and the kite goes out to `over` past that foe (no nearer than `near` of the
+// string, no further than all of it); with nobody near, it trails behind the running hero at `trail` of the string, and
+// over a standing hero the wind carries it round at `still` rad/s. Kites after the first fly fanned `fan` apart, and each
+// sways `sway` either side at `swayF` rad/s, so the string sweeps across the crowd. The kite drifts toward its place at
+// `follow` a second and never flies further out than its string. A foe within `line` of the string (from `from` of the
+// way out, past the hand and the hero's own feet, to the kite) or within `r` of the kite is cut: `dmg`, pushed `kb`
+// straight away from the hero, and not cut again by that weapon for `rehit` s (× the cooldown stat). `fear` (Драконий
+// змей): the cut foe takes fright for that long, as from Страшная личина (dreadable, then rests `CONFIG.hero.dread.rest`)
+const KITE = { follow: 3, turn: 3, still: 0.9, sway: 0.9, swayF: 2, fan: 0.75, reach: 1.35, over: 12, near: 0.45, trail: 0.8, r: 7, line: 3.5, from: 0.15, lift: 6, fxGap: 0.08 };
+function kiteAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, n = Math.max(1, ws.count), L = ws.len * st.area;
+  if (!w.hit) w.hit = new Map();
+  if (w.ang === undefined) w.ang = Math.atan2(-h.dirY, -h.dirX);
+  if (!(w.far >= 0)) w.far = L * KITE.trail;
+  const tgt = nearestTo(s, h.x, h.y, L * KITE.reach);
+  let want = null, far = L * KITE.trail;
+  if (tgt) { want = Math.atan2(tgt.y - h.y, tgt.x - h.x); far = Math.max(L * KITE.near, Math.min(L, Math.hypot(tgt.x - h.x, tgt.y - h.y) + KITE.over)); }
+  else if (h.moving) want = Math.atan2(-h.dirY, -h.dirX);   // towed: out the way he came
+  if (want !== null) {
+    let e = want - w.ang;
+    e = Math.atan2(Math.sin(e), Math.cos(e));
+    w.ang += e * Math.min(1, KITE.turn * dt);
+  } else w.ang += KITE.still * dt;   // standing alone: the wind takes it round
+  w.far += (far - w.far) * Math.min(1, KITE.follow * dt);
+  const R = Math.min(L, w.far);
+  const place = i => {
+    const a = w.ang + (i - (n - 1) / 2) * KITE.fan + Math.sin(s.t * KITE.swayF + i * 1.7) * KITE.sway;
+    return [h.x + Math.cos(a) * R, h.y + Math.sin(a) * R];
+  };
+  if (!w.kites || w.hx === undefined || Math.hypot(h.x - w.hx, h.y - w.hy) > 30) {   // new, or the hero jumped: up in its place
+    w.kites = [];
+  }
+  while (w.kites.length < n) { const [x, y] = place(w.kites.length); w.kites.push({ x, y, fxT: 0 }); }
+  if (w.kites.length > n) w.kites.length = n;
+  let cuts = 0;
+  for (let i = 0; i < n; i++) {
+    const k = w.kites[i], [px, py] = place(i), f = Math.min(1, KITE.follow * dt);
+    k.x += (px - k.x) * f; k.y += (py - k.y) * f;
+    let dx = k.x - h.x, dy = k.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (d > L) { k.x = h.x + dx / d * L; k.y = h.y + dy / d * L; dx = k.x - h.x; dy = k.y - h.y; d = L; }
+    const ux = dx / d, uy = dy / d, a0 = d * KITE.from;
+    forEnemiesNear(s, h.x + dx * 0.6, h.y + dy * 0.6, d * 0.42 + KITE.r, e => {
+      if (e.dead || (w.hit.get(e.id) || 0) > s.t) return;
+      const ex = e.x - h.x, ey = e.y - h.y, along = ex * ux + ey * uy, across = Math.abs(ex * uy - ey * ux);
+      const onKite = Math.hypot(e.x - k.x, e.y - k.y) < KITE.r + e.r, onLine = along > a0 && along < d && across < KITE.line + e.r;
+      if (!onKite && !onLine) return;
+      w.hit.set(e.id, s.t + ws.rehit * st.cd);
+      const ed = Math.hypot(ex, ey) || 1;
+      damageEnemy(s, e, ws.dmg, ex / ed, ey / ed, ws.kb);
+      cuts++;
+      if (ws.fear && !e.dead && !(e.fearT > 0) && !((e.dreadAt || 0) > s.t) && dreadable(e, ENEMIES[e.type])) {
+        e.fearT = ws.fear; e.dreadAt = s.t + ws.fear + CONFIG.hero.dread.rest; s.kiteFrights++;
+        addFx(s, { type: 'fright', x: e.x, y: e.y, r: e.r, foe: e.id, t: 0, life: 0.5 });
+        if (!(s.t - s.frightCue < 0.25)) { s.frightCue = s.t; s.events.push('fright'); }
+      }
+      if (!(k.fxT > s.t)) {   // a spark where it bit: on the kite, or the point of the string over the foe
+        k.fxT = s.t + KITE.fxGap;
+        const cx = onKite ? k.x : h.x + ux * Math.min(d, Math.max(a0, along)), cy = onKite ? k.y : h.y + uy * Math.min(d, Math.max(a0, along));
+        addFx(s, { type: 'kitecut', x: cx, y: cy, vx: -uy, vy: ux, dragon: !!ws.fear, t: 0, life: 0.28 });
+      }
+    });
+  }
+  if (cuts) { s.kiteCuts += cuts; s.events.push('kitecut'); }
+  if (s.t >= (w.hitClean || 0)) { for (const [id, t] of w.hit) if (t <= s.t) w.hit.delete(id); w.hitClean = s.t + 2; }
+  w.hx = h.x; w.hy = h.y;
+}
+
 // Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
 // the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
 const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24, healMax: 3 };   // `healMax`: the most Перевозчица mends a burst
@@ -13367,6 +13512,7 @@ function weaponSystem(s, dt) {
       case 'gust': gustAct(s, w, ws, dt); break;
       case 'well': wellAct(s, w, ws, dt); break;
       case 'flail': flailAct(s, w, ws, dt); break;
+      case 'kite': kiteAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -15355,7 +15501,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights']) s[k] = s[k] || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
@@ -16294,6 +16440,50 @@ function createRenderer(canvas) {
 
   // Чёрный ворон: its shadow on the ground (fainter the higher it flies), the bird flapping over the hero or diving with
   // its wings swept back and a dark streak behind
+  // Воздушный змей: the kite's shadow on the ground, the string from the hero's hand (a dark under-line so it reads on snow
+  // and sand, sagging a little when the hero stands), the tail streaming away downwind (bows on a cord; the dragon's a
+  // scaled body tapering off), then the kite fluttering
+  function drawKites(s, X, Y) {
+    const h = s.hero, hx = X(h.x) + (h.facing < 0 ? -4 : 4), hy = Y(h.y) - 1;
+    for (const w of s.weapons) {
+      if (!w.kites || WEAPONS[w.id].kind !== 'kite') continue;
+      const dragon = !!WEAPONS[w.id].evolved, lift = 6;
+      w.kites.forEach((k, i) => {
+        const kx = X(k.x), gy = Y(k.y), ky = gy - lift;
+        let ux = kx - hx, uy = ky - hy; const ud = Math.hypot(ux, uy) || 1; ux /= ud; uy /= ud;
+        l.globalAlpha = 0.6; shadow(kx, gy + 6, 8); l.globalAlpha = 1;
+        const sag = h.moving ? 1 : 3, n = Math.max(2, Math.round(ud));
+        for (let pass = 0; pass < 2; pass++) {   // the string, pixel by pixel
+          l.fillStyle = pass ? (dragon ? '#ffd27a' : '#f4ecd8') : 'rgba(20,12,24,0.5)';
+          l.globalAlpha = pass ? 0.9 : 1;
+          for (let j = 1; j < n; j++) {
+            const q = j / n, x = hx + (kx - hx) * q, y = hy + (ky - hy) * q + Math.sin(q * Math.PI) * sag;
+            l.fillRect(Math.round(x), Math.round(y) + (pass ? 0 : 1), 1, 1);
+          }
+        }
+        l.globalAlpha = 1;
+        const px = -uy, py = ux, seg = dragon ? 11 : 9;   // the tail, from the kite's foot on downwind
+        for (let j = 0; j < seg; j++) {
+          const d = 6 + j * (dragon ? 2.6 : 2.4), wig = Math.sin(s.t * 9 - j * 0.9 + i * 2) * (0.5 + j * 0.25);
+          const x = Math.round(kx + ux * d + px * wig), y = Math.round(ky + 3 + uy * d + py * wig);
+          if (dragon) {
+            const r = j < 3 ? 2 : j < 7 ? 1.5 : 1;
+            l.fillStyle = '#5a0e14'; l.fillRect(x - Math.ceil(r), y - Math.ceil(r) + 1, Math.ceil(r) * 2, Math.ceil(r) * 2);
+            l.fillStyle = j % 2 ? '#e0423e' : '#a8202a'; l.fillRect(x - Math.floor(r), y - Math.floor(r), Math.max(1, Math.floor(r) * 2), Math.max(1, Math.floor(r) * 2));
+            if (j % 2 === 0) { l.fillStyle = '#ffe48a'; l.fillRect(x, y - 1, 1, 1); }
+          } else {
+            l.fillStyle = '#2a1a10'; l.fillRect(x, y, 1, 1);
+            if (j % 2 === 1) {   // a bow: two little wings of cloth either side of the knot
+              l.fillStyle = j % 4 === 1 ? '#ff5a4a' : '#5a8eff';
+              for (const g of [-1, 1]) l.fillRect(Math.round(x + px * g * 1.6) - (px * g < 0 ? 1 : 0), Math.round(y + py * g * 1.6) - (py * g < 0 ? 1 : 0), 2, 2);
+              l.fillStyle = '#1a0e08'; l.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+        spr(dragon ? 'dragonKite' : 'kite', Math.floor(s.t * 7 + i * 1.3) % 3, kx, ky);
+      });
+    }
+  }
   function drawRavens(s, X, Y) {
     for (const w of s.weapons) {
       if (!w.ravens || WEAPONS[w.id].kind !== 'raven') continue;
@@ -20456,6 +20646,7 @@ function createRenderer(canvas) {
 
     drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
     drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
+    drawKites(s, X, Y);   // Воздушный змей, over the crowd too
 
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (s.murk) drawMurk(s, X, Y, camX, camY);
@@ -21703,6 +21894,18 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'kitecut') {   // the string bites: a white nick across it and three flecks thrown off (gold and red from the dragon)
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 6;
+        if (k < 0.45) {
+          l.globalAlpha = 1 - k / 0.45; l.fillStyle = '#ffffff';
+          for (let j = -3; j <= 3; j++) l.fillRect(Math.round(cx + f.vx * j), Math.round(cy + f.vy * j), 1, 1);
+        }
+        for (let j = 0; j < 3; j++) {
+          const a = j * 2.1 + f.x, dd = 2 + k * 8;
+          l.globalAlpha = 1 - k; l.fillStyle = f.dragon ? (j % 2 ? '#ffd27a' : '#ff5a3a') : (j % 2 ? '#fff2c8' : '#ff7a6a');
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'ravenpeck') {   // Чёрный ворон: the beak strikes, a white glint and two black feathers fluttering down
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4;
         if (k < 0.4) { l.globalAlpha = 1 - k / 0.4; l.fillStyle = '#ffffff'; l.fillRect(cx - 2, cy, 5, 1); l.fillRect(cx, cy - 2, 1, 5); }
@@ -23032,6 +23235,7 @@ function createAudio() {
     // Серебряная нить: a peg thrown is a short whistle and a dull tock as it bites the earth; a thread that rings is a plucked
     // string, each one a note on from the last (a pentatonic run, so a web ringing in a crowd plays a little tune)
     ravendive: [250, () => { tone(900, 420, 0.22, 'sine', 0.004); puff(0.12, 0.012); }],   // Чёрный ворон: a whoosh as it folds its wings and drops
+    kitecut: [110, () => { tone(2100, 1500, 0.035, 'triangle', 0.006); tone(700, 520, 0.05, 'square', 0.003, 0.005); }],   // Воздушный змей: the string's thin zing as it bites
     ravenpeck: [120, () => { tone(1500, 1100, 0.03, 'square', 0.007); tone(240, 160, 0.05, 'triangle', 0.01, 0.01); }],   // the beak's knock
     ravenexec: [200, () => { tone(520, 360, 0.09, 'sawtooth', 0.011); tone(330, 250, 0.16, 'sawtooth', 0.009, 0.08); }],   // finished off: a harsh caw, two notes
     pegthrow: [200, () => { tone(1100, 600, 0.08, 'sine', 0.005); tone(150, 90, 0.05, 'square', 0.006, 0.22); }],
@@ -23520,7 +23724,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -25671,8 +25875,9 @@ const W_NUM_BY = {
   souls: { count: 'Огоньки', cap: 'Душ в залпе', cd: 'Залп раз в', dmg: 'Огонёк', reach: '', range: '', speed: '' },
   thread: { count: 'Колышки', twang: 'Звенит раз в', span: 'Нить длиной', life: 'Стоят', range: '', kb: '', slow: '' },
   raven: { count: 'Вороны', cd: 'Бросается раз в', execute: 'Добивает раненых до', speed: '', range: '' },
+  kite: { count: 'Змеи', len: 'Нитка длиной', rehit: 'Режет врага раз в', kb: '' },
 };
-const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang']);
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : unit && W_PCT.has(k) ? '%' : '');   // «1 → 0,8 с»
 const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };

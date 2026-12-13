@@ -1893,6 +1893,37 @@ function mkRaven(f, seer) {   // Чёрный ворон: wings up, level, down,
   PF.px(p, 13, 5.4 + b + (dive ? 1.2 : 0), seer ? '#ffd860' : '#ffffff');   // eye
   return p;
 }
+// Воздушный змей: a paper diamond kite seen from below, four panels (red, gold, blue, red) on a cross of thin sticks, the
+// paper bellied a little by the wind (three frames: the corners give and the tip swings). Драконий змей: a round kite
+// painted as a dragon's face, red with gold horns at the top, white glaring eyes, black brows and a fanged mouth
+function mkKite(f, dragon) {
+  const p = PF.create(16, 17), sw = [0, 0.6, -0.6][f], cx = 8;
+  const RED = ['#5a0e14', '#a8202a', '#e0423e', '#ff8a6e'], GLD = ['#6a3a0a', '#c07a14', '#f0b62e', '#ffe48a'], BLU = ['#0e1a4e', '#1f3a96', '#3a6ad8', '#8ab4ff'];
+  if (!dragon) {
+    const T = [cx, 0.5], Rr = [14.5, 5.5 + sw * 0.4], B = [cx + sw, 16], Lf = [1.5, 5.5 - sw * 0.4], C = [cx + sw * 0.2, 5.8];
+    PF.poly(p, [T, C, Lf], RED, { vShade: 0.4 });
+    PF.poly(p, [T, Rr, C], GLD, { vShade: 0.4 });
+    PF.poly(p, [Lf, C, B], BLU, { vShade: 0.5 });
+    PF.poly(p, [C, Rr, B], RED, { vShade: 0.5 });
+    PF.line(p, T[0], T[1] + 0.5, B[0], B[1] - 0.5, '#3a2414');   // the spine stick
+    PF.line(p, Lf[0] + 0.5, Lf[1], Rr[0] - 0.5, Rr[1], '#3a2414');   // the cross stick
+    PF.px(p, cx - 2, 3.2, '#ffd0c0'); PF.px(p, cx + 2.5, 3.6, '#fff6c8');   // the light through the paper near the top
+    return PF.outline(p, { color: '#1a0808' });
+  }
+  PF.ellipse(p, cx, 9, 6.6, 6.4 + sw * 0.15, RED, { bias: 0.35 });   // the face
+  for (const g of [-1, 1]) {
+    PF.poly(p, [[cx + g * 2.5, 4], [cx + g * (6.5 + sw * 0.3), 0.3], [cx + g * 5.5, 5.5]], GLD, { vShade: 0.3 });   // horns
+    PF.line(p, cx + g * 1.6, 6.6, cx + g * 4.6, 5.6 - (g > 0 ? 0 : 0), '#1a0606');   // the brow, scowling down to the middle
+    PF.ellipse(p, cx + g * 3, 8.2, 1.6, 1.3, ['#c8c0b0', '#ffffff']);   // the eye
+    PF.px(p, cx + g * 3, 8.3, '#100404');
+    PF.line(p, cx + g * 6.2, 10.5, cx + g * 7.8, 11.5 + sw * 0.5, GLD[2]);   // whiskers out to the sides
+  }
+  PF.px(p, cx - 1, 10.2, '#3a0606'); PF.px(p, cx + 1, 10.2, '#3a0606');   // nostrils
+  PF.line(p, cx - 3.5, 12.6, cx + 3.5, 12.6, '#200404'); PF.line(p, cx - 2.5, 13.4, cx + 2.5, 13.4, '#5a0e14');   // the mouth
+  PF.px(p, cx - 2.5, 13.2, '#ffffff'); PF.px(p, cx + 2.5, 13.2, '#ffffff');   // fangs
+  PF.px(p, cx, 3.8, GLD[3]);   // a gold mark on the brow
+  return PF.outline(p, { color: '#1a0404' });
+}
 function mkVulture(f) {
   const p = PF.create(36, 19), cx = 18, cy = 9, wy = [-3, -1.5, 1.5, -0.5][f];
   const wing = sg => {
@@ -2506,6 +2537,25 @@ const ICON_MAKERS = {
     PF.line(p, 3.8, 3.2, 6.6, 7.8, R.gold[3]);
     PF.ellipse(p, 8.4, 14, 1.5, 1.6, R.gold, { bias: 0.6 });
     PF.px(p, 12.6, 7.2, '#ffd860'); },
+  iKite: p => {   // Воздушный змей: a diamond kite up in the top right, its bowed tail waving down to the left, the string to the corner
+    const RED = ['#5a0e14', '#a8202a', '#e0423e', '#ff8a6e'], GLD = ['#6a3a0a', '#c07a14', '#f0b62e', '#ffe48a'], BLU = ['#0e1a4e', '#1f3a96', '#3a6ad8', '#8ab4ff'];
+    const T = [10.5, 0.5], Rr = [15.5, 4.5], B = [10.5, 11], Lf = [5.5, 4.5], C = [10.5, 4.8];
+    PF.poly(p, [T, C, Lf], RED); PF.poly(p, [T, Rr, C], GLD); PF.poly(p, [Lf, C, B], BLU); PF.poly(p, [C, Rr, B], RED);
+    PF.line(p, 10.5, 1, 10.5, 10.5, '#3a2414'); PF.line(p, 6, 4.6, 15, 4.6, '#3a2414');
+    PF.line(p, 10.5, 11, 15.5, 15.5, '#f4ecd8');   // the string
+    const tail = [[10, 11.5], [8.5, 12.6], [7, 12.4], [5.5, 13.4], [4, 13.2], [2.5, 14.2], [1, 14.4]];
+    tail.forEach(([x, y], i) => { PF.px(p, x, y, '#2a1a10'); if (i % 2 === 1) { PF.px(p, x, y - 1, i % 4 === 1 ? '#ff6a5a' : '#6aa0ff'); PF.px(p, x, y + 1, i % 4 === 1 ? '#ff6a5a' : '#6aa0ff'); } });   // bows
+    PF.px(p, 9, 2.5, '#ffd0c0'); },
+  iDragonKite: p => {   // Драконий змей: the dragon face kite, gold horns, glaring eyes, a long scaled body of a tail curling below
+    const RED = ['#5a0e14', '#a8202a', '#e0423e', '#ff8a6e'], GLD = ['#6a3a0a', '#c07a14', '#f0b62e', '#ffe48a'];
+    for (let i = 0; i < 7; i++) { const x = 3.5 + i * 0.9 - Math.sin(i * 0.9) * 2, y = 15 - i * 0.6 - Math.cos(i * 0.9) * 1.2; PF.ellipse(p, x, y, 1.4 - i * 0.08, 1.2, RED.slice(0, 3)); if (i % 2) PF.px(p, x, y - 0.6, GLD[3]); }   // the body
+    PF.ellipse(p, 10, 6.5, 5.4, 5.2, RED, { bias: 0.35 });
+    for (const g of [-1, 1]) {
+      PF.poly(p, [[10 + g * 2, 2.5], [10 + g * 5.2, 0], [10 + g * 4.4, 3.8]], GLD);
+      PF.ellipse(p, 10 + g * 2.4, 6, 1.3, 1.1, ['#c8c0b0', '#ffffff']); PF.px(p, 10 + g * 2.4, 6.1, '#100404');
+      PF.line(p, 10 + g * 1.2, 4.6, 10 + g * 3.6, 3.9, '#1a0606');
+    }
+    PF.line(p, 7.5, 9.6, 12.5, 9.6, '#200404'); PF.px(p, 8.2, 10.2, '#ffffff'); PF.px(p, 11.8, 10.2, '#ffffff'); },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -5451,6 +5501,8 @@ const SPRITES = {
   magpie:   { n: 4, make: mkMagpie },
   raven:    { n: 4, make: f => mkRaven(f, false) },
   seer:     { n: 4, make: f => mkRaven(f, true) },
+  kite:     { n: 3, make: f => mkKite(f, false) },
+  dragonKite: { n: 3, make: f => mkKite(f, true) },
   skeleton: { n: 4, make: mkSkeleton },
   wraith:   { n: 4, make: mkWraith },
   troll:    { n: 4, make: mkTroll },

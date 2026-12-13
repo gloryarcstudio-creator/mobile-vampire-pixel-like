@@ -2967,6 +2967,60 @@ const META = {
       && ravenT.elite === '1,0,false' && ravenT.two === 2
       && ravenT.card === 'Вороны 1 → 2|Урон 32 → 40|Бросается раз в 0,8 → 0,6 с|Добивает раненых до 15 → 22%|Вороны 2 → 3 · Урон 40 → 48'
       && ravenT.evo === '-/seers' && ravenT.seers === '4,1,true' && ravenT.icons, JSON.stringify(ravenT));
+  // Воздушный змей: with no foe near, running, the kite trails behind on its string; standing, the wind takes it round him;
+  // a foe 60 off draws it out over that foe; a foe kept on the string is cut for 20 every 0.5 s (four times in 2 s), one at
+  // the hero's own hand is not, one on the kite is; level 4 gives a second kite; card numbers; Драконий змей from the kite
+  // and Страшная личина: its cut scares a plain foe off, not an elite; icons and sprites
+  const kiteT = await game(() => {
+    const S = window.__sr, mk = id => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.xpNext = 1e9;
+      S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
+      return { g, h, w: g.weapons[0] };
+    };
+    const r = {}, ang = (k, h) => Math.atan2(k.y - h.y, k.x - h.x);
+    { const A = mk('kite'), g = A.g, h = A.h, w = A.w, L = w.st.len;
+      for (let i = 0; i < 120; i++) S.stepGame(g, 1 / 60, { x: 1, y: 0 });
+      const k = w.kites[0], rx = k.x - h.x, d = Math.hypot(k.x - h.x, k.y - h.y);
+      r.trail = rx <= -0.45 * L && d >= 0.7 * L && d <= L + 0.01;
+      let turn = 0, a = ang(w.kites[0], h);
+      for (let i = 0; i < 180; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); const b = ang(w.kites[0], h); turn += Math.atan2(Math.sin(b - a), Math.cos(b - a)); a = b; }
+      r.still = turn >= 1; }
+    { const A = mk('kite'), g = A.g, h = A.h, w = A.w;
+      const e = S.spawnEnemy(g, 'skeleton', h.x + 60, h.y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0;
+      for (let i = 0; i < 150; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const k = w.kites[0], d = Math.hypot(k.x - h.x, k.y - h.y), off = Math.abs(ang(k, h));
+      r.over = [d >= 60 && d <= 80, off <= 1.1, g.kiteCuts > 0].join(); }
+    const keep = (id, at, elite) => {   // a foe held at `at` of the way from the hero to the kite, every step, for 2 s
+      const A = mk(id), g = A.g, h = A.h, w = A.w;
+      for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 1, y: 0 });
+      const e = S.spawnEnemy(g, 'skeleton', h.x, h.y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; if (elite) e.elite = true;
+      const out = { cuts: 0, first: 0, fear: false };
+      for (let i = 0; i < 120; i++) {
+        const k = w.kites[0]; e.x = h.x + (k.x - h.x) * at; e.y = h.y + (k.y - h.y) * at;
+        const c0 = g.kiteCuts; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 1, y: 0 });
+        if (g.kiteCuts > c0) { out.cuts++; if (!out.first) out.first = 1e4 - e.hp; }
+        if (g.kiteFrights) out.fear = true;
+      }
+      return out;
+    };
+    { const a = keep('kite', 0.6), b = keep('kite', 0.08), c = keep('kite', 1);
+      r.cut = [a.cuts, a.first >= 18 && a.first <= 22, b.cuts, c.cuts].join(); }
+    { const A = mk('kite'), g = A.g, w = A.w; for (let L = 2; L <= 4; L++) S.applyUpgrade(g, { kind: 'weapon', id: 'kite', level: L }); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.two = w.kites.length; }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'kite', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    { const g = createGame(4, { map: 'forest', god: true });
+      g.weapons.length = 0; for (let L = 1; L <= 6; L++) S.applyUpgrade(g, { kind: 'weapon', id: 'kite', level: L });
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'dread', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const a = keep('dragonkite', 0.6), b = keep('dragonkite', 0.6, true); r.dragon = [a.cuts >= 5, a.fear, b.cuts >= 5, b.fear].join(); }
+    r.icons = !!S.renderer.iconURL('iKite', 3) && !!S.renderer.iconURL('iDragonKite', 3) && S.renderer.sprite('kite', 1).height === 17 && S.renderer.sprite('dragonKite', 2).height === 17;
+    return r;
+  });
+  check('Воздушный змей: без врагов на бегу змей летит позади, у стоящего ветер несёт его по кругу; к врагу в 60 шагах вылетает над ним; нитка режет врага на 20 раз в 0,5 с, у руки героя не режет, сам змей режет; второй змей; числа на карточках; Драконий змей из змея и Страшной личины пугает простого врага, но не элиту',
+    kiteT.trail && kiteT.still && kiteT.over === 'true,true,true' && kiteT.cut === '4,true,0,4' && kiteT.two === 2
+      && kiteT.card === 'Урон 20 → 26|Нитка длиной 80 → 94|Змеи 1 → 2|Режет врага раз в 0,5 → 0,38 с · Урон 26 → 32|Змеи 2 → 3 · Урон 32 → 40' && kiteT.evo === '-/dragonkite' && kiteT.dragon === 'true,true,true,false' && kiteT.icons, JSON.stringify(kiteT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)

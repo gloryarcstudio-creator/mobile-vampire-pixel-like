@@ -1779,8 +1779,9 @@ const W_NUM_BY = {
   souls: { count: 'Огоньки', cap: 'Душ в залпе', cd: 'Залп раз в', dmg: 'Огонёк', reach: '', range: '', speed: '' },
   thread: { count: 'Колышки', twang: 'Звенит раз в', span: 'Нить длиной', life: 'Стоят', range: '', kb: '', slow: '' },
   raven: { count: 'Вороны', cd: 'Бросается раз в', execute: 'Добивает раненых до', speed: '', range: '' },
+  kite: { count: 'Змеи', len: 'Нитка длиной', rehit: 'Режет врага раз в', kb: '' },
 };
-const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang']);
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : unit && W_PCT.has(k) ? '%' : '');   // «1 → 0,8 с»
 const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };

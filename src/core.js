@@ -55,6 +55,7 @@ function createGame(seed, opts = {}) {
     wispT: 1e9, wisps: null, wispN: 0, wispCaught: 0, wispChains: 0, wispOut: 0, wispBurnt: 0, wispKills: 0,   // Болотные огни
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
+    kiteCuts: 0, kiteFrights: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -4454,6 +4455,74 @@ function flailAct(s, w, ws, dt) {
   w.hx = h.x; w.hy = h.y;
 }
 
+// Воздушный змей: each kite flies on its string as in a steady wind. Its base heading turns at `turn` a second toward the
+// nearest foe within `reach` × the string, and the kite goes out to `over` past that foe (no nearer than `near` of the
+// string, no further than all of it); with nobody near, it trails behind the running hero at `trail` of the string, and
+// over a standing hero the wind carries it round at `still` rad/s. Kites after the first fly fanned `fan` apart, and each
+// sways `sway` either side at `swayF` rad/s, so the string sweeps across the crowd. The kite drifts toward its place at
+// `follow` a second and never flies further out than its string. A foe within `line` of the string (from `from` of the
+// way out, past the hand and the hero's own feet, to the kite) or within `r` of the kite is cut: `dmg`, pushed `kb`
+// straight away from the hero, and not cut again by that weapon for `rehit` s (× the cooldown stat). `fear` (Драконий
+// змей): the cut foe takes fright for that long, as from Страшная личина (dreadable, then rests `CONFIG.hero.dread.rest`)
+const KITE = { follow: 3, turn: 3, still: 0.9, sway: 0.9, swayF: 2, fan: 0.75, reach: 1.35, over: 12, near: 0.45, trail: 0.8, r: 7, line: 3.5, from: 0.15, lift: 6, fxGap: 0.08 };
+function kiteAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, n = Math.max(1, ws.count), L = ws.len * st.area;
+  if (!w.hit) w.hit = new Map();
+  if (w.ang === undefined) w.ang = Math.atan2(-h.dirY, -h.dirX);
+  if (!(w.far >= 0)) w.far = L * KITE.trail;
+  const tgt = nearestTo(s, h.x, h.y, L * KITE.reach);
+  let want = null, far = L * KITE.trail;
+  if (tgt) { want = Math.atan2(tgt.y - h.y, tgt.x - h.x); far = Math.max(L * KITE.near, Math.min(L, Math.hypot(tgt.x - h.x, tgt.y - h.y) + KITE.over)); }
+  else if (h.moving) want = Math.atan2(-h.dirY, -h.dirX);   // towed: out the way he came
+  if (want !== null) {
+    let e = want - w.ang;
+    e = Math.atan2(Math.sin(e), Math.cos(e));
+    w.ang += e * Math.min(1, KITE.turn * dt);
+  } else w.ang += KITE.still * dt;   // standing alone: the wind takes it round
+  w.far += (far - w.far) * Math.min(1, KITE.follow * dt);
+  const R = Math.min(L, w.far);
+  const place = i => {
+    const a = w.ang + (i - (n - 1) / 2) * KITE.fan + Math.sin(s.t * KITE.swayF + i * 1.7) * KITE.sway;
+    return [h.x + Math.cos(a) * R, h.y + Math.sin(a) * R];
+  };
+  if (!w.kites || w.hx === undefined || Math.hypot(h.x - w.hx, h.y - w.hy) > 30) {   // new, or the hero jumped: up in its place
+    w.kites = [];
+  }
+  while (w.kites.length < n) { const [x, y] = place(w.kites.length); w.kites.push({ x, y, fxT: 0 }); }
+  if (w.kites.length > n) w.kites.length = n;
+  let cuts = 0;
+  for (let i = 0; i < n; i++) {
+    const k = w.kites[i], [px, py] = place(i), f = Math.min(1, KITE.follow * dt);
+    k.x += (px - k.x) * f; k.y += (py - k.y) * f;
+    let dx = k.x - h.x, dy = k.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (d > L) { k.x = h.x + dx / d * L; k.y = h.y + dy / d * L; dx = k.x - h.x; dy = k.y - h.y; d = L; }
+    const ux = dx / d, uy = dy / d, a0 = d * KITE.from;
+    forEnemiesNear(s, h.x + dx * 0.6, h.y + dy * 0.6, d * 0.42 + KITE.r, e => {
+      if (e.dead || (w.hit.get(e.id) || 0) > s.t) return;
+      const ex = e.x - h.x, ey = e.y - h.y, along = ex * ux + ey * uy, across = Math.abs(ex * uy - ey * ux);
+      const onKite = Math.hypot(e.x - k.x, e.y - k.y) < KITE.r + e.r, onLine = along > a0 && along < d && across < KITE.line + e.r;
+      if (!onKite && !onLine) return;
+      w.hit.set(e.id, s.t + ws.rehit * st.cd);
+      const ed = Math.hypot(ex, ey) || 1;
+      damageEnemy(s, e, ws.dmg, ex / ed, ey / ed, ws.kb);
+      cuts++;
+      if (ws.fear && !e.dead && !(e.fearT > 0) && !((e.dreadAt || 0) > s.t) && dreadable(e, ENEMIES[e.type])) {
+        e.fearT = ws.fear; e.dreadAt = s.t + ws.fear + CONFIG.hero.dread.rest; s.kiteFrights++;
+        addFx(s, { type: 'fright', x: e.x, y: e.y, r: e.r, foe: e.id, t: 0, life: 0.5 });
+        if (!(s.t - s.frightCue < 0.25)) { s.frightCue = s.t; s.events.push('fright'); }
+      }
+      if (!(k.fxT > s.t)) {   // a spark where it bit: on the kite, or the point of the string over the foe
+        k.fxT = s.t + KITE.fxGap;
+        const cx = onKite ? k.x : h.x + ux * Math.min(d, Math.max(a0, along)), cy = onKite ? k.y : h.y + uy * Math.min(d, Math.max(a0, along));
+        addFx(s, { type: 'kitecut', x: cx, y: cy, vx: -uy, vy: ux, dragon: !!ws.fear, t: 0, life: 0.28 });
+      }
+    });
+  }
+  if (cuts) { s.kiteCuts += cuts; s.events.push('kitecut'); }
+  if (s.t >= (w.hitClean || 0)) { for (const [id, t] of w.hit) if (t <= s.t) w.hit.delete(id); w.hitClean = s.t + 2; }
+  w.hx = h.x; w.hy = h.y;
+}
+
 // Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
 // the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
 const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24, healMax: 3 };   // `healMax`: the most Перевозчица mends a burst
@@ -4846,6 +4915,7 @@ function weaponSystem(s, dt) {
       case 'gust': gustAct(s, w, ws, dt); break;
       case 'well': wellAct(s, w, ws, dt); break;
       case 'flail': flailAct(s, w, ws, dt); break;
+      case 'kite': kiteAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -6834,7 +6904,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights']) s[k] = s[k] || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;

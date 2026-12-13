@@ -791,6 +791,23 @@ const WEAPONS = {
       { text: '+1 ворон, +8 урона', mod: { count: 1, dmg: 8 } },
     ],
   },
+  // Воздушный змей (C211): a paper kite on a string `len` long (× area) flies out over the nearest foe within `len` × 1.35
+  // and sways across the crowd there; with nobody near it trails behind the running hero, and over a standing one the wind
+  // takes it round (KITE in core.js has the flight). Every foe the string or the kite touches takes `dmg` and is pushed
+  // `kb` away from the hero, each foe no sooner than `rehit` s (× the cooldown stat) after its last cut. More kites
+  // (`count`, the mirror too) fly fanned out
+  kite: {
+    name: 'Воздушный змей', icon: 'iKite', kind: 'kite', max: 6,
+    desc: 'Бумажный змей на длинной нитке летит туда, где ближе всего враги, и кружит над ними. Нитка и змей режут всех, кого заденут.',
+    base: { dmg: 20, count: 1, len: 80, rehit: 0.5, kb: 30 },
+    levels: [
+      { text: '+6 урона', mod: { dmg: 6 } },
+      { text: 'Нитка длиннее', mod: { len: 14 } },
+      { text: '+1 змей', mod: { count: 1 } },
+      { text: 'Режет чаще, +6 урона', mod: { rehit: -0.12, dmg: 6 } },
+      { text: '+1 змей и +8 урона', mod: { count: 1, dmg: 8 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -939,6 +956,13 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Вещие вороны', icon: 'iSeers', kind: 'raven', from: 'raven', needs: 'chalice', evolved: true, max: 1,
     desc: 'Четыре вещих ворона бросаются чаще и добивают крепче, а каждый кристалл, выбитый ими, засчитывается дважды.',
     base: { dmg: 46, cd: 0.5, count: 4, execute: 28, speed: 340, range: 180, sage: 1 },
+  },
+  // Драконий змей: three dragon kites with fierce painted faces; a foe they cut takes fright for `fear` s and runs from the
+  // hero (by Страшная личина's rules: not a guardian or an elite, and not again for its rest)
+  dragonkite: {
+    name: 'Драконий змей', icon: 'iDragonKite', kind: 'kite', from: 'kite', needs: 'dread', evolved: true, max: 1,
+    desc: 'Три змея с драконьими мордами на длинных нитках режут сильнее, а задетый враг пугается и бежит прочь.',
+    base: { dmg: 32, count: 3, len: 100, rehit: 0.35, kb: 45, fear: 1.4 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

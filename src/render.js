@@ -664,6 +664,50 @@ function createRenderer(canvas) {
 
   // Чёрный ворон: its shadow on the ground (fainter the higher it flies), the bird flapping over the hero or diving with
   // its wings swept back and a dark streak behind
+  // Воздушный змей: the kite's shadow on the ground, the string from the hero's hand (a dark under-line so it reads on snow
+  // and sand, sagging a little when the hero stands), the tail streaming away downwind (bows on a cord; the dragon's a
+  // scaled body tapering off), then the kite fluttering
+  function drawKites(s, X, Y) {
+    const h = s.hero, hx = X(h.x) + (h.facing < 0 ? -4 : 4), hy = Y(h.y) - 1;
+    for (const w of s.weapons) {
+      if (!w.kites || WEAPONS[w.id].kind !== 'kite') continue;
+      const dragon = !!WEAPONS[w.id].evolved, lift = 6;
+      w.kites.forEach((k, i) => {
+        const kx = X(k.x), gy = Y(k.y), ky = gy - lift;
+        let ux = kx - hx, uy = ky - hy; const ud = Math.hypot(ux, uy) || 1; ux /= ud; uy /= ud;
+        l.globalAlpha = 0.6; shadow(kx, gy + 6, 8); l.globalAlpha = 1;
+        const sag = h.moving ? 1 : 3, n = Math.max(2, Math.round(ud));
+        for (let pass = 0; pass < 2; pass++) {   // the string, pixel by pixel
+          l.fillStyle = pass ? (dragon ? '#ffd27a' : '#f4ecd8') : 'rgba(20,12,24,0.5)';
+          l.globalAlpha = pass ? 0.9 : 1;
+          for (let j = 1; j < n; j++) {
+            const q = j / n, x = hx + (kx - hx) * q, y = hy + (ky - hy) * q + Math.sin(q * Math.PI) * sag;
+            l.fillRect(Math.round(x), Math.round(y) + (pass ? 0 : 1), 1, 1);
+          }
+        }
+        l.globalAlpha = 1;
+        const px = -uy, py = ux, seg = dragon ? 11 : 9;   // the tail, from the kite's foot on downwind
+        for (let j = 0; j < seg; j++) {
+          const d = 6 + j * (dragon ? 2.6 : 2.4), wig = Math.sin(s.t * 9 - j * 0.9 + i * 2) * (0.5 + j * 0.25);
+          const x = Math.round(kx + ux * d + px * wig), y = Math.round(ky + 3 + uy * d + py * wig);
+          if (dragon) {
+            const r = j < 3 ? 2 : j < 7 ? 1.5 : 1;
+            l.fillStyle = '#5a0e14'; l.fillRect(x - Math.ceil(r), y - Math.ceil(r) + 1, Math.ceil(r) * 2, Math.ceil(r) * 2);
+            l.fillStyle = j % 2 ? '#e0423e' : '#a8202a'; l.fillRect(x - Math.floor(r), y - Math.floor(r), Math.max(1, Math.floor(r) * 2), Math.max(1, Math.floor(r) * 2));
+            if (j % 2 === 0) { l.fillStyle = '#ffe48a'; l.fillRect(x, y - 1, 1, 1); }
+          } else {
+            l.fillStyle = '#2a1a10'; l.fillRect(x, y, 1, 1);
+            if (j % 2 === 1) {   // a bow: two little wings of cloth either side of the knot
+              l.fillStyle = j % 4 === 1 ? '#ff5a4a' : '#5a8eff';
+              for (const g of [-1, 1]) l.fillRect(Math.round(x + px * g * 1.6) - (px * g < 0 ? 1 : 0), Math.round(y + py * g * 1.6) - (py * g < 0 ? 1 : 0), 2, 2);
+              l.fillStyle = '#1a0e08'; l.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+        spr(dragon ? 'dragonKite' : 'kite', Math.floor(s.t * 7 + i * 1.3) % 3, kx, ky);
+      });
+    }
+  }
   function drawRavens(s, X, Y) {
     for (const w of s.weapons) {
       if (!w.ravens || WEAPONS[w.id].kind !== 'raven') continue;
@@ -4826,6 +4870,7 @@ function createRenderer(canvas) {
 
     drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
     drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
+    drawKites(s, X, Y);   // Воздушный змей, over the crowd too
 
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (s.murk) drawMurk(s, X, Y, camX, camY);
@@ -6073,6 +6118,18 @@ function createRenderer(canvas) {
         l.drawImage(sp.n, cx - Math.round(sp.w / 2), gy - sp.h + Math.round(k * k * sp.h));
         l.restore();
         pxEllipse(l, cx, gy - 1, Math.round(11 * (1 - k)) + 1, 2, 'rgba(235,243,255,0.8)');
+      } else if (f.type === 'kitecut') {   // the string bites: a white nick across it and three flecks thrown off (gold and red from the dragon)
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 6;
+        if (k < 0.45) {
+          l.globalAlpha = 1 - k / 0.45; l.fillStyle = '#ffffff';
+          for (let j = -3; j <= 3; j++) l.fillRect(Math.round(cx + f.vx * j), Math.round(cy + f.vy * j), 1, 1);
+        }
+        for (let j = 0; j < 3; j++) {
+          const a = j * 2.1 + f.x, dd = 2 + k * 8;
+          l.globalAlpha = 1 - k; l.fillStyle = f.dragon ? (j % 2 ? '#ffd27a' : '#ff5a3a') : (j % 2 ? '#fff2c8' : '#ff7a6a');
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'ravenpeck') {   // Чёрный ворон: the beak strikes, a white glint and two black feathers fluttering down
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4;
         if (k < 0.4) { l.globalAlpha = 1 - k / 0.4; l.fillStyle = '#ffffff'; l.fillRect(cx - 2, cy, 5, 1); l.fillRect(cx, cy - 2, 1, 5); }
