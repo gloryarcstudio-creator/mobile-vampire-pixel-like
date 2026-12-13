@@ -757,6 +757,9 @@ function createAudio() {
     gasboomfar: [200, () => { roar(0.5, 0.045, 0.1); tone(85, 30, 0.5, 'sine', 0.04); }],
     gashit:  [300, () => { tone(320, 110, 0.22, 'square', 0.035); roar(0.25, 0.04, 0.1); }],
     geyserup:   [900, () => { tone(58, 40, 1.0, 'sawtooth', 0.04); roar(1.1, 0.03, 0.5); for (let i = 0; i < 4; i++) tone(1500 - i * 160, 700, 0.03, 'square', 0.01, 0.15 + i * 0.2); }],   // Гейзеры: the ground cracks, a rumble below
+    springup:   [900, () => { puff(1.2, 0.03); tone(70, 50, 0.6, 'sine', 0.03); for (let i = 0; i < 7; i++) tone(240 + (i % 4) * 60, 380 + (i % 4) * 70, 0.05, 'sine', 0.012, 0.3 + i * 0.13); }],   // Горячий источник: snow heaves, water wells up bubbling
+    springin:   [700, () => { puff(0.18, 0.02); tone(420, 180, 0.12, 'sine', 0.016); tone(900, 520, 0.08, 'sine', 0.008, 0.05); }],   // a splash as the hero wades in
+    springgone: [900, () => { for (let i = 0; i < 5; i++) tone(2400 - i * 220, 1900 - i * 200, 0.04, 'triangle', 0.007, i * 0.09); puff(0.5, 0.01); }],   // the spring ices shut with a crackle
     geysertell: [600, () => { for (let i = 0; i < 6; i++) tone(190 + (i % 3) * 55, 300 + (i % 3) * 70, 0.05, 'sine', 0.014, i * 0.17); roar(1.0, 0.012, 0.9); }],   // it bubbles, louder to the blow
     geyserblow: [250, () => { roar(0.9, 0.07, 0.12); scrape(0.8, 0.035); tone(140, 60, 0.4, 'sine', 0.05); }],   // the steam shoots up: a roaring hiss
     geyserfar:  [400, () => { roar(0.6, 0.025, 0.15); }],

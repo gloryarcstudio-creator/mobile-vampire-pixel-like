@@ -277,6 +277,14 @@ const CONFIG = {
   // a burst felling `banner` or more says so
   gas: { first: 200, every: 95, n: 3, dist: [48, 92], gap: 46, r: 24, squash: 0.7, rise: 1.5, life: 30, fade: 2.5, drift: 3,
          fuse: 0.6, chain: 0.18, reach: 1.15, foe: 70, kb: 90, hurt: 14, near: 80, banner: 5 },
+  // Горячий источник (maps with `hotspring`): every `every` s (from `first`) a hot spring breaks out of the snow `dist` from
+  // the hero's feet (placed by a hash of the run's seed). It opens over `open` s and steams for `life` s, the last `fade`
+  // of them icing over. The hero standing in it (within `r`, the ellipse squashed by `squash`) warms up fast: `heal`
+  // health a second until the spring has given `pool` (then it ices over), and frozen hands (Ледяная ворожея) thaw
+  // `thaw` times faster. Foes wading in are slowed (`slow` s, refreshed while in the water); ice-born ones (`frost`) melt
+  // instead: `melt` damage every `tick` s. `near`: closer than this it is loud
+  hotspring: { first: 190, every: 150, dist: [45, 85], r: 15, squash: 0.62, open: 1.4, life: 26, fade: 4, heal: 8, pool: 45, thaw: 3,
+               slow: 0.6, frost: ['frostling', 'wisp'], melt: 9, tick: 0.5, near: 120 },
   // Гейзеры (maps with `geyser`): every `every` s (from `first`) `n` vents crack open round the hero (`dist` from his feet,
   // at least `gap` apart; placed by a hash of the run's seed) over `open` s and live `life` s. They blow in turn, each every
   // `cycle` s: it bubbles `tell` s, then a column of steam stands `blow` s. A foe on the vent (within `r`) is scalded (`foe`
@@ -1326,7 +1334,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'funnel', 'sail'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'funnel', 'sail'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
@@ -1334,10 +1342,10 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом от выстрелов в лицо, а ворожеи морозят руки: оружие бьёт реже. Ловчие ходят парой и ловят ледяной верёвкой. Налетает метель, со склона сходит лавина: от неё укрывают скалы.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом от выстрелов в лицо, ворожеи морозят руки, ловчие ловят ледяной верёвкой. Налетает метель, сходит лавина: от неё укрывают скалы. А горячий источник лечит.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper'], from: { wraith: 150, troll: 210 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true,
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
@@ -1582,6 +1590,7 @@ const TIPS = {
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
+  hotspring: { run: true, text: 'Горячий источник! Пробеги через него: вода быстро лечит, пока не остынет, и отогревает замёрзшие руки. Враги в воде вязнут, а ледяные твари тают' },
   geyser: { run: true, text: 'Гейзеры! Встань на бурлящий гейзер, и пар подбросит тебя высоко над толпой. Врагов на нём он ошпарит и раскидает' },
   face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },

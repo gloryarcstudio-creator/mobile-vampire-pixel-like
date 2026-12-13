@@ -3680,6 +3680,19 @@ function mkGeyserVent() {   // Гейзеры: a low cone of pale mineral crust 
     PF.ellipse(p, x, y, r, r * 0.85, ['#8aa2ae', '#bcd0da', '#e4f0f4', '#ffffff'], { bias: 0.62, rim: false });
   return PF.outline(p, { color: '#140a08' });
 }
+function mkHotSpring() {   // Горячий источник: a pool of turquoise water in the snow, stones with snow caps round it, steam over it
+  const p = PF.create(26, 24);
+  PF.ellipse(p, 13, 18.5, 12.4, 5, ['#9aa8c4', '#c2cee4', '#e4ecf8', '#ffffff'], { bias: 0.35 });   // the snowbank round it
+  PF.ellipse(p, 13, 18.5, 9.4, 3.6, ['#2a3040', '#3c4456'], { bias: 0.4, rim: false });   // wet dark earth at the lip
+  PF.ellipse(p, 13, 18.4, 7.8, 2.8, ['#1a5a70', '#1f6f86', '#2f9eac', '#5fd0cc'], { bias: 0.55, rim: false });   // the water
+  PF.px(p, 11, 18, '#c8f6f0'); PF.px(p, 12, 18, '#c8f6f0'); PF.px(p, 15, 19, '#c8f6f0');
+  for (const [x, y] of [[4, 18], [6, 21], [21, 17], [20, 21], [9, 15], [17, 15]]) {   // stones with snow on top
+    PF.px(p, x, y, '#4c5266'); PF.px(p, x + 1, y, '#4c5266'); PF.px(p, x, y - 1, '#ffffff');
+  }
+  for (const [x, y, r] of [[13, 12.5, 3], [11.4, 8.4, 3.3], [14.2, 4.4, 3], [12, 1.6, 1.6]])   // steam curling up
+    PF.ellipse(p, x, y, r, r * 0.8, ['#a8bccc', '#d0dee8', '#eef6fa', '#ffffff'], { bias: 0.62, rim: false });
+  return PF.outline(p, { color: '#14243a' });
+}
 function mkPine() {
   const p = PF.create(17, 24);
   PF.box(p, 7, 18, 3, 5, R.wood, { r: 0.5 });
@@ -5561,6 +5574,7 @@ const SPRITES = {
   crag:     { n: 2, make: f => mkCrag(f % 2) },
   riftRock: { n: 1, make: mkRiftRock },
   geyserVent: { n: 1, make: mkGeyserVent },
+  hotSpring: { n: 1, make: mkHotSpring },
   thunderGrass: { n: 1, make: mkThunderGrass },
   murkBank: { n: 1, make: mkMurk },
   heelShade: { n: 1, make: () => mkHeelShade() },

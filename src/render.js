@@ -562,8 +562,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     const pal = SLOW_SPECKS[a.slowBy];
     if (!pal) return;
@@ -571,7 +571,7 @@ function createRenderer(canvas) {
       const q = (t * (a.slowBy === 'star' ? 0.9 : 0.7) + i / 4 + a.phase * 0.37) % 1, ox = Math.round((hash(i, Math.floor(a.phase * 97)) - 0.5) * w);
       let x = sx + ox, y;
       if (a.slowBy === 'ice' || a.slowBy === 'dusk') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
-      else if (a.slowBy === 'rune' || a.slowBy === 'mirage') y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
+      else if (a.slowBy === 'rune' || a.slowBy === 'mirage' || a.slowBy === 'steam') y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
       else { y = sy + hgt / 2 - 1 - Math.round(Math.abs(Math.sin(q * Math.PI)) * 3); x += Math.round(Math.sin(q * 6.28 + i) * 2); }   // dust at its feet
       if (a.slowBy === 'star' && (q * 7 + i) % 1 > 0.6) continue;   // a twinkle, not a steady glow
       l.fillStyle = pal[(i + Math.floor(t * 4)) % pal.length];
@@ -1895,6 +1895,65 @@ function createRenderer(canvas) {
       l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
       l.setLineDash([]);
     }
+  }
+  // Горячий источник: the snow melts back round a pool of steaming turquoise water, dark wet stones at its lip, bubbles
+  // coming up and steam drifting off; the hero wading in sends rings out from his feet. Icing over, the water pales, a
+  // white crust creeps in from the rim and the steam thins away
+  function springGround(s, X, Y) {
+    const C = CONFIG.hotspring, v = s.spring, R = C.r * PPU, ry = R * C.squash, cx = X(v.x), cy = Y(v.y);
+    if (cx < -R - 12 || cy < -60 || cx > W + R + 12 || cy > H + ry + 12) return;
+    const open = Math.min(1, v.t / C.open), ice = v.t > C.life - C.fade ? Math.min(1, (v.t - (C.life - C.fade)) / C.fade) : 0;
+    const out = Math.max(0, Math.min(1, (C.life - v.t) / 0.5)), sd = v.seed;
+    l.globalAlpha = 0.5 * open * out; pxEllipse(l, cx, cy + 1, R * 1.3, ry * 1.3, '#5c6378', sd);   // thawed ground through the snow
+    l.globalAlpha = 0.7 * open * out; pxEllipse(l, cx, cy, R * 1.1, ry * 1.1, '#343a4c', sd + 0.4);   // wet dark earth at the lip
+    const wr = R * (0.25 + 0.75 * open), wy = wr * C.squash;
+    l.globalAlpha = out;   // the water: deep teal at the rim, bright and shallow in the middle
+    pxEllipse(l, cx, cy, wr, wy, '#1f6f86', sd + 0.7);
+    pxEllipse(l, cx - 1, cy - 0.5, wr * 0.78, wy * 0.78, '#2f9eac', sd + 0.9);
+    pxEllipse(l, cx - 2, cy - 1, wr * 0.45, wy * 0.45, '#5fd0cc');
+    l.fillStyle = '#c8f6f0';   // glints on the water, slowly moving
+    for (let i = 0; i < 4; i++) {
+      const a = s.t * 0.4 + i * 1.7 + sd * 5, q = 0.35 + 0.4 * hash(i, Math.floor(sd * 97));
+      l.fillRect(Math.round(cx + Math.cos(a) * wr * q), Math.round(cy + Math.sin(a) * wy * q), i % 2 ? 2 : 1, 1);
+    }
+    if (ice > 0) {   // icing over: a pale skin, then a white crust from the rim with cracks
+      l.globalAlpha = out * Math.min(1, ice * 1.3) * 0.75; pxEllipse(l, cx, cy, wr, wy, '#b9d6ea', sd + 0.7);
+      l.globalAlpha = out * ice; pxEllipse(l, cx, cy, wr, wy, '#e8f2fa', sd + 0.7);
+      l.globalAlpha = out * (1 - ice * 0.6); pxEllipse(l, cx, cy, wr * (1 - ice), wy * (1 - ice), '#7fb4cc', sd);
+      l.fillStyle = '#9ab8d0';
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + sd * 4; for (let d = 0; d < Math.round(ice * wr * 0.8); d++) l.fillRect(Math.round(cx + Math.cos(a + Math.sin(d * 0.9) * 0.2) * (wr - d)), Math.round(cy + Math.sin(a + Math.sin(d * 0.9) * 0.2) * (wy - d * C.squash)), 1, 1); }
+    }
+    l.globalAlpha = out * open;
+    for (let i = 0; i < 9; i++) {   // stones round the lip, each with a cap of snow
+      const a = i / 9 * Math.PI * 2 + sd * 6 + hash(i, 31) * 0.4, px = Math.round(cx + Math.cos(a) * R * 1.04), py = Math.round(cy + Math.sin(a) * ry * 1.06);
+      const w = 2 + Math.round(hash(i, 37) * 2);
+      l.fillStyle = '#262a36'; l.fillRect(px - 1, py - 1, w + 1, 3);
+      l.fillStyle = '#4c5266'; l.fillRect(px - 1, py - 1, w, 2);
+      l.fillStyle = '#e6eefa'; l.fillRect(px - 1, py - 2, w - 1, 1);
+    }
+    const warm = (1 - ice) * open * (0.35 + 0.65 * Math.min(1, (v.left ?? C.pool) / C.pool));   // the steam thins as it gives its warmth
+    if (warm > 0) {
+      l.fillStyle = '#e8fffc';   // bubbles coming up and popping
+      for (let i = 0; i < 6; i++) {
+        const q = (s.t * (0.8 + hash(i, 41) * 0.8) + hash(i, 43)) % 1, a = hash(i, 47) * Math.PI * 2, d = hash(i, 53) * 0.7;
+        l.globalAlpha = out * warm * (q < 0.85 ? 0.8 : (1 - q) * 5);
+        l.fillRect(Math.round(cx + Math.cos(a) * wr * d), Math.round(cy + Math.sin(a) * wy * d), q > 0.8 ? 2 : 1, 1);
+      }
+      for (let i = 0; i < 5; i++) {   // steam rising off the water and drifting
+        const q = (s.t * 0.35 + i / 5 + sd) % 1, ox = Math.sin(i * 2.1 + sd * 9) * wr * 0.6 + Math.sin(s.t * 0.8 + i) * 3 * q;
+        l.globalAlpha = out * warm * 0.5 * Math.sin(Math.PI * q);
+        pxEllipse(l, cx + ox, cy - 2 - q * 28, 3 + q * 6, 2 + q * 3.5, '#f4f8fc');
+      }
+      if (v.in) {   // the hero wading: rings go out from his feet
+        const h = s.hero, hx = X(h.x), hy = Y(h.y + CONFIG.bog.foot);
+        for (let i = 0; i < 2; i++) {
+          const q = (s.t * 1.2 + i / 2) % 1;
+          l.globalAlpha = out * 0.7 * (1 - q); l.strokeStyle = '#bff2ee'; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(hx, hy, 3 + q * 9, (3 + q * 9) * C.squash, 0, 0, Math.PI * 2); l.stroke();
+        }
+      }
+    }
+    l.globalAlpha = 1;
   }
   // Снежные ловчие: the rope hangs between the pair's hands, sagging the more the closer they are; taut it glints, a glint
   // running along it; past the most it holds it hangs slack and dim (it catches no one); the moment it catches, it flashes
@@ -3257,6 +3316,7 @@ function createRenderer(canvas) {
 
     if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
     if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
+    if (s.spring) springGround(s, X, Y);   // Горячий источник: the steaming pool in the snow
     if (s.ropePairs) trapperRopes(s, X, Y);   // Снежные ловчие: the ropes of ice between the pairs, at hand height
 
     // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
@@ -4736,6 +4796,7 @@ function createRenderer(canvas) {
         }
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
         if (s.heel) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
         if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
         for (let i = 0; i < glowSpots.length; i += 3) light(glowSpots[i] - 1, glowSpots[i + 1], glowSpots[i + 2] ? 26 : 18, glowSpots[i + 2] ? 0.75 : 0.4);
@@ -5105,6 +5166,35 @@ function createRenderer(canvas) {
           if (y > cy + 6) continue;
           l.globalAlpha = 1 - k; l.fillRect(Math.round(x), Math.round(y), 1, 1);
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'springopen') {   // Горячий источник breaks out: the snow heaves and bursts in white clods, steam puffs out
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + f.seed * 5, q = Math.min(1, k * 1.5), d = 4 + q * (10 + hash(i, 61) * 8);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#f2f6fc' : '#b8c4d8';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62 - Math.sin(Math.PI * q) * 8), 2, 2);
+        }
+        for (let i = 0; i < 4; i++) { const q = Math.min(1, k * 1.2 + i * 0.08); l.globalAlpha = 0.55 * (1 - q); pxEllipse(l, cx + (i - 1.5) * 4, cy - 2 - q * 16, 3 + q * 5, 2 + q * 3, '#eef4f8'); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'springfreeze') {   // the spring ices shut: a white flash on the crust, a few ice glints, the last breath of steam
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = CONFIG.hotspring.r * PPU;
+        l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#ffffff'; l.lineWidth = 1;   // the crust's rim flashes white
+        l.beginPath(); l.ellipse(cx, cy, R * (1 + k * 0.15), R * CONFIG.hotspring.squash * (1 + k * 0.15), 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = '#ffffff';
+        for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + f.seed * 3, d = R * 0.5; l.globalAlpha = (1 - k) * (Math.floor(f.t * 20 + i) % 2 ? 1 : 0.4); l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62), 1, 1); }
+        l.globalAlpha = 0.4 * (1 - k); pxEllipse(l, cx, cy - 4 - k * 14, 3 + k * 5, 2 + k * 3, '#eef4f8');
+        l.globalAlpha = 1;
+      } else if (f.type === 'springsplash') {   // stepping in: drops jump up round the feet
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.fillStyle = '#c8f6f0';
+        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, d = 3 + k * 9; l.globalAlpha = 1 - k; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(Math.PI * k) * 6), 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'springheal') {   // warming up: a small green cross and a wisp of steam rise off the hero
+        const k = f.t / f.life, cx = Math.round(X(f.x) + Math.sin(f.x * 3 + f.y) * 4), cy = Math.round(Y(f.y) - 10 - k * 12);
+        l.globalAlpha = 1 - k * k;
+        l.fillStyle = '#1e5a2a'; l.fillRect(cx - 2, cy - 1, 5, 3); l.fillRect(cx - 1, cy - 2, 3, 5);
+        l.fillStyle = '#7cf08a'; l.fillRect(cx - 1, cy, 3, 1); l.fillRect(cx, cy - 1, 1, 3);
+        l.globalAlpha = 0.3 * (1 - k); pxEllipse(l, cx + 4, cy + 4, 2 + k * 3, 1.5 + k * 2, '#eef4f8');
         l.globalAlpha = 1;
       } else if (f.type === 'geyseropen') {   // the ground cracks open in a star and puffs of ash and steam break out
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);

@@ -47,6 +47,7 @@ function createGame(seed, opts = {}) {
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
     ropeT: 0, ropeHits: 0, ropeTime: 0, ropePairs: 0, ropeDrops: 0,   // Снежные ловчие: the hero's feet tangled (s left), times caught, pairs met, ropes dropped
+    springT: 1e9, spring: null, springN: 0, springHeal: 0, springTime: 0, springThaw: 0, springMelt: 0, springKills: 0, springSlowed: 0,   // Горячий источник
     geyserT: 1e9, geysers: [], geyserN: 0, geyserBlows: 0, geyserFlights: 0, geyserScalds: 0, geyserKills: 0, geyserLandHits: 0,   // Гейзеры
     eggsLaid: 0, eggsHatched: 0,   // Пепельная наседка
     blasts: 0, blastHits: 0, blastsFelled: 0, blastKills: 0,   // Жаробрюх: burst by its own fuse, of them on the hero; felled first; foes the fire killed
@@ -123,6 +124,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].geyser) s.geyserT = CONFIG.geyser.first;
+  if (MAPS[s.mapId].hotspring) s.springT = CONFIG.hotspring.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
   if (MAPS[s.mapId].fairy) s.fairyT = CONFIG.fairy.first;
   if (MAPS[s.mapId].wisps) s.wispT = CONFIG.wisps.first;
@@ -446,6 +448,7 @@ function stepGame(s, dt, input) {
   caveSystem(s, dt);
   if (s.gas.length || s.t >= s.gasT) gasSystem(s, dt);
   if (s.geysers.length || s.t >= s.geyserT || s.hero.fly) geyserSystem(s, dt);
+  if (s.spring || s.t >= s.springT) springSystem(s, dt);
   funnelSystem(s, dt);
   if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
   fairySystem(s, dt);
@@ -1957,6 +1960,63 @@ function gasBoom(s, c) {
     addFx(s, { type: 'spark', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, c: i % 3 ? '#ffb040' : '#fff0a0', t: 0, life: 0.45 + ((i * 3) % 5) * 0.06 });
   }
   s.events.push(Math.hypot(h.x - c.x, h.y + CONFIG.bog.foot - c.y) < C.near ? 'gasboom' : 'gasboomfar');
+}
+
+// Горячий источник (maps with `hotspring`): a hot spring breaks out of the snow near the hero, steams a while and ices
+// over. The hero standing in it heals and his frozen hands thaw; ice-born foes that wade in melt. Placed by a hash of the
+// run's seed, not s.rng
+function springIn(v, x, y) { const C = CONFIG.hotspring; return Math.hypot(x - v.x, (y - v.y) / C.squash) < C.r; }
+function springWarm(v) { const C = CONFIG.hotspring; return v.t < C.open ? 0 : v.t > C.life - C.fade ? Math.max(0, (C.life - v.t) / C.fade) : 1; }
+function springSystem(s, dt) {
+  const C = CONFIG.hotspring, h = s.hero, foot = CONFIG.bog.foot;
+  if (s.t >= s.springT) {
+    s.springT = s.t + C.every;
+    if (!(s.finale && !s.endless) && !s.spring) {
+      const n = ++s.springN, u = j => bogHash(s.bogSeed, 2700 + n, j), a = u(0) * Math.PI * 2, d = C.dist[0] + u(1) * (C.dist[1] - C.dist[0]);
+      s.spring = { n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * C.squash, t: 0, seed: u(2), meltAt: 0, in: false, healAt: 0, left: C.pool };
+      addFx(s, { type: 'springopen', x: s.spring.x, y: s.spring.y, seed: s.spring.seed, t: 0, life: C.open });
+      s.events.push('springup');
+    }
+  }
+  const v = s.spring;
+  if (!v) return;
+  v.t += dt;
+  if (v.t >= C.life) {   // iced over: gone
+    addFx(s, { type: 'springfreeze', x: v.x, y: v.y, seed: v.seed, t: 0, life: 0.9 });
+    s.spring = null; s.events.push('springgone');
+    return;
+  }
+  const warm = springWarm(v);
+  if (warm <= 0) return;
+  const inside = h.hp > 0 && !s.over && !h.fly && springIn(v, h.x, h.y + foot);
+  if (inside && !v.in) { s.events.push('springin'); addFx(s, { type: 'springsplash', x: h.x, y: h.y + foot, t: 0, life: 0.5 }); }
+  v.in = inside;
+  if (inside) {
+    const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + Math.min(v.left, C.heal * warm * dt));
+    v.left -= h.hp - hp0; s.springHeal += h.hp - hp0; s.springTime += dt;
+    if (v.left <= 1e-6 && v.t < C.life - C.fade) { v.left = 0; v.t = C.life - C.fade; s.events.push('springspent'); }   // all its warmth given: it ices over
+    if (h.hp > hp0 && s.t >= v.healAt) { v.healAt = s.t + 0.45; addFx(s, { type: 'springheal', x: h.x, y: h.y, t: 0, life: 0.8 }); }
+    if (s.numbT > 0) {   // Ледяная ворожея's frost leaves the hands
+      const k = Math.min(s.numbT, C.thaw * warm * dt);
+      s.numbT -= k; s.springThaw += k;
+      if (s.numbT <= 1e-9) { s.numbT = 0; s.events.push('numbend'); }
+    }
+  }
+  if (s.t >= v.meltAt) {   // the foes that wade in are slowed; the ice-born melt
+    v.meltAt = s.t + C.tick;
+    const src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    forEnemiesNear(s, v.x, v.y, C.r + 10, e => {
+      if (e.dead || e.boss || e.prop || e.sleep || e.under || e.illusion) return;
+      const D = ENEMIES[e.type], frost = C.frost.includes(e.type);
+      if (!springIn(v, e.x, e.y + e.r * 0.5) || !frost && (D.float || D.dive || D.ghost)) return;   // fliers and spirits stay dry; an ice wisp melts in the steam
+      if (!frost) { e.slowT = Math.max(e.slowT || 0, C.slow); e.slowBy = 'steam'; s.springSlowed++; return; }
+      damageEnemy(s, e, C.melt * warm, 0, 0, 0);
+      s.springMelt++;
+      if (e.dead) s.springKills++;
+      addFx(s, { type: 'puff', x: e.x, y: e.y - 2, r: 3, t: 0, life: 0.5 });
+    });
+    s.dmgSrc = src;
+  }
 }
 
 // Гейзеры (maps with `geyser`): vents crack open round the hero and blow in turn. The steam scalds and flings the foes on a
@@ -6684,6 +6744,7 @@ function loadRun(json) {
   s.rainT = s.rainT ?? (MAPS[s.mapId].meteors ? s.t + 30 : 1e9); s.raining = !!s.raining; s.rainEnd = s.rainEnd || 0; s.rainAcc = s.rainAcc || 0;
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.ropeT = s.ropeT || 0; s.ropeHits = s.ropeHits || 0; s.ropeTime = s.ropeTime || 0; s.ropePairs = s.ropePairs || 0; s.ropeDrops = s.ropeDrops || 0;
+  s.springT = s.springT ?? (MAPS[s.mapId].hotspring ? s.t + 30 : 1e9); s.spring = s.spring || null; s.springN = s.springN || 0; s.springHeal = s.springHeal || 0; s.springTime = s.springTime || 0; s.springThaw = s.springThaw || 0; s.springMelt = s.springMelt || 0; s.springKills = s.springKills || 0; s.springSlowed = s.springSlowed || 0;
   s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; s.hero.fly = null;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;

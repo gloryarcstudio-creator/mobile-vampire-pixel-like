@@ -701,6 +701,9 @@ const MAP_EVENTS = {
   blizzard: { name: 'Метель', map: 'pass', sprite: 'drift', ev: 'blizzard',
               text: 'С перевала налетает ветер и гонит снег через всё поле. По ветру бежишь быстрее, против ветра вязнешь, а кристаллы опыта ветер уносит за собой.',
               tip: 'Иди по ветру и лови кристаллы, которые он несёт' },
+  hotspring: { name: 'Горячий источник', map: 'pass', sprite: 'hotSpring', ev: 'springup',
+              text: 'Рядом с тобой из-под снега бьёт горячий источник: проталина, камни и бирюзовая вода, над ней пар. Войди в воду, и раны быстро затягиваются, пока источник не отдаст всё тепло (45 здоровья), а замёрзшие руки отогреваются вчетверо быстрее. Враги в воде вязнут, ледяные комки и огоньки тают. Остыв, источник затягивается льдом.',
+              tip: 'Ранен? Пробеги через источник, а толпа завязнет в воде за тобой' },
   rain:     { name: 'Огненный дождь', map: 'ash', sprite: 'meteor', ev: 'rain', hurt: 'meteor',
               text: 'С неба падают раскалённые камни. За миг до удара на земле темнеет круг, после остаётся тлеющее пятно. Врагам от камней достаётся не меньше, чем тебе.' },
   rift:     { name: 'Разлом', map: 'ash', sprite: 'riftRock', ev: 'riftcrack', hurt: 'rift',
@@ -2122,6 +2125,7 @@ function updateHud() {
     : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold]
     : g.mill ? ['mill', 'Жернов', g.t - g.mill.t + CONFIG.mill.life, CONFIG.mill.life]   // Жернов: how long before it cracks
     : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
+    : g.spring ? ['hotspring', 'Источник', g.t - g.spring.t + CONFIG.hotspring.life, CONFIG.hotspring.life]   // Горячий источник: how long it steams yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
     : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
@@ -2281,6 +2285,8 @@ const BANNERS = {
   sailup: ['Ветер пригнал песчаную ладью: встань на неё', 'good'],
   millup: ['С мельницы сорвался жернов: толкни его в толпу', 'good'],
   geyserup: ['Из трещин встали гейзеры: встань на бурлящий', 'good'],
+  springup: ['Из-под снега забил горячий источник: войди в воду, она лечит', 'good'],
+  springgone: ['Источник затянуло льдом', ''],
   sailgone: ['Ветер унёс ладью', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
   watchout: ['Мертвецы затоптали костёр', ''],
@@ -2426,6 +2432,7 @@ function handleEvents() {
     else if (ev === 'caveup') wantTip('cavein', 0.1);
     else if (ev === 'gasup') wantTip('gas', 0.6);
     else if (ev === 'geyserup') wantTip('geyser', 0.6);
+    else if (ev === 'springup') wantTip('hotspring', 0.6);
     else if (ev === 'funnelup') wantTip('funnel', 0.1);
     else if (ev === 'fairyup') wantTip('fairy', 0.4);
     else if (ev === 'thunderup') wantTip('thunder', 0.4);

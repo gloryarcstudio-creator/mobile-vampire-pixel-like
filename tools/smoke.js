@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 31' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 32' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 18,Дары элиты · 1 из 13' && evCodex.cards === 18 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 19,Дары элиты · 1 из 13' && evCodex.cards === 19 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -3424,6 +3424,38 @@ const META = {
       && murkT.stand.found >= 1 && murkT.stand.ev >= 1
       && murkT.end.murk === null && murkT.end.murks === 1 && murkT.end.thin === 1 && murkT.end.out === 1 && !murkT.end.anyLost && murkT.end.next > 120 && murkT.end.best >= 2
       && murkT.forest[0] === 1e9 && murkT.forest[1] === null && murkT.finale[0] === null && murkT.finale[1] && murkT.spr > 10, JSON.stringify(murkT));
+  // Горячий источник (pass): at 3:10 a hot spring breaks out 45–85 from the hero; open 1.4 s, then the hero in it heals
+  // 8 a second (none outside, none while it opens) until it has given 45, then it ices over and is gone 4 s later; frozen
+  // hands thaw four times as fast; a frostling in it melts, a skeleton wades slowed; the next comes 150 s on. Not on the forest
+  const springT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.hotspring, foot = S.CONFIG.bog.foot, ev = {};
+    const mk = map => { const g = createGame(4, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'springT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.stats.regen = 0; g.stats.crit = -1; return g; };
+    const step = (g, sec, f) => { for (let i = 0; i < Math.round(sec * 60); i++) { g.events.length = 0; g.hero.iframes = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (f) f(); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; } };
+    const g = mk('pass'), h = g.hero, r = { first: g.springT };
+    g.springT = g.t + 0.05; step(g, 0.1);
+    const v = g.spring; r.up = ev.springup || 0; r.d = Math.round(Math.hypot(v.x - h.x, v.y - h.y - foot));
+    const put = () => { h.x = v.x; h.y = v.y - foot; };
+    put(); h.hp = 40; step(g, 1, put); r.opening = +(h.hp - 40).toFixed(2);   // still opening: no warmth yet
+    h.hp = h.maxHp; step(g, 0.5, put); h.hp = 40; step(g, 2, put); r.heal = +(h.hp - 40).toFixed(2); r.left = Math.round(v.left); r.in = ev.springin || 0;
+    const aside = () => { h.x = v.x + C.r + 8; h.y = v.y - foot; }; aside(); h.hp = 40; step(g, 1, aside); r.out = +(h.hp - 40).toFixed(2);
+    put(); h.hp = h.maxHp; g.numbT = 4; step(g, 0.5, put); r.numb = +g.numbT.toFixed(2);
+    const fr = S.spawnEnemy(g, 'frostling', v.x, v.y - 3), sk = S.spawnEnemy(g, 'skeleton', v.x + 4, v.y - 3);
+    for (const e of [fr, sk]) { e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 200; }
+    step(g, 2, () => { put(); h.hp = h.maxHp; fr.x = v.x; fr.y = v.y - 3; sk.x = v.x + 4; sk.y = v.y - 3; });
+    r.fr = Math.round(200 - fr.hp); r.sk = Math.round(200 - sk.hp); r.skSlow = sk.slowT > 0 && sk.slowBy === 'steam';
+    h.hp = 10; const t0 = g.t; step(g, 6, put); r.drained = Math.round(h.hp - 10); r.spent = ev.springspent || 0;
+    h.hp = 40; step(g, 1, put); r.after = +(h.hp - 40).toFixed(2);
+    step(g, 4, put); r.gone = g.spring === null; r.goneEv = ev.springgone || 0; r.next = Math.round(g.springT - g.t); r.n = g.springN; r.healed = Math.round(g.springHeal);
+    const g2 = mk('forest'); r.forest = g2.springT; step(g2, 0.5); r.forestSpring = g2.spring;
+    r.spr = S.renderer.sprite('hotSpring', 0).width;
+    return r;
+  });
+  check('Горячий источник: на перевале в 3:10 бьёт рядом с героем; открывается 1,4 с, потом лечит стоящего в нём по 8 в секунду, всего 45, и затягивается льдом; вчетверо быстрее отогревает руки; ледяной комок в нём тает, скелет вязнет; в лесу его нет',
+    springT.first === 190 && springT.up === 1 && springT.d >= 44 && springT.d <= 86 && springT.opening === 0 && springT.heal >= 15.8 && springT.heal <= 16.2 && springT.left === 29 && springT.in === 1
+      && springT.out === 0 && springT.numb >= 1.9 && springT.numb <= 2.1 && springT.fr >= 24 && springT.sk === 0 && springT.skSlow
+      && springT.drained === 29 && springT.spent === 1 && springT.after === 0 && springT.gone && springT.goneEv === 1 && springT.next > 100 && springT.n === 1 && springT.healed === 45
+      && springT.forest === 1e9 && springT.forestSpring === null && springT.spr > 10, JSON.stringify(springT));
 
   // Знак ловчего: the toughest foe on the screen is marked and struck 30% harder; struck down it heals and leaves twice the
   // crystals, and the next mark comes 1.2 s later; a mark that slips off the screen is dropped (own states)
@@ -5515,7 +5547,7 @@ const META = {
     await rp.click('#startBtn'); await rp.waitForTimeout(250);
     const go = await rp.$('.pick'); if (go) { await go.click(); await rp.waitForTimeout(500); }
     const line = () => rp.evaluate(() => { const c = document.getElementById('chase'); return c.hidden ? '' : c.textContent; });
-    const base = await rp.evaluate(() => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = []; g.god = true; g.xpNext = 1e9; g.spawnAcc = -1e9; g.nextBoss = 1e9; g.t = 130;
+    const base = await rp.evaluate(() => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = []; g.god = true; g.xpNext = 1e9; g.spawnAcc = -1e9; g.nextBoss = 1e9; g.springT = 1e9; g.t = 130;
       return { ...g.chase, forest: chaseBase({ mapId: 'forest' }).t }; });
     await rp.waitForTimeout(300); const early = await line();
     await rp.evaluate(() => { window.__sr.game.t = 150.2; }); await rp.waitForTimeout(300); const near = await line();
