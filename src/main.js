@@ -2127,6 +2127,7 @@ function updateHud() {
     : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
     : g.spring ? ['hotspring', 'Источник', g.t - g.spring.t + CONFIG.hotspring.life, CONFIG.hotspring.life]   // Горячий источник: how long it steams yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
+    : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
     : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
@@ -2256,6 +2257,7 @@ const BANNERS = {
   cachelost: ['Тайник ушёл в землю', ''],
   charmbreak: ['Камень разбит: заговор с элиты снят', 'good'],
   mirage: ['Морок: враги идут к двойнику', 'good'],
+  chalk: ['Обережный мел: враги не переступят черту', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
   guardrage: ['Страж в ярости: бьёт чаще', 'boss'],
@@ -2439,6 +2441,7 @@ function handleEvents() {
     else if (ev === 'wispup') wantTip('wisps', 0.4);
     else if (ev === 'murkup') wantTip('murk', 1.5);
     else if (ev === 'mirage') wantTip('mirage', 1.2);
+    else if (ev === 'chalk') wantTip('chalk', 1.2);
     else if (ev === 'gulp') wantTip('gemeater', 0.4);
     else if (ev === 'charmglance') wantTip('charm', 0.6);
     else if (ev === 'gyrechip' || ev === 'gyrehit') wantTip('gyre', 0.6);

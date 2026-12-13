@@ -5304,6 +5304,20 @@ function mkKey() {
   PF.px(p, 1, 6, R.red[2]); PF.px(p, 0, 7, R.red[1]); PF.px(p, 1, 8, R.red[2]);   // the cord
   return PF.outline(p);
 }
+// Обережный мел: a thick stick of white chalk lying aslant, its writing end worn round, tied about the middle with a red
+// thread whose ends hang loose; a ward sign scratched near its end, crumbs of chalk dust by it
+const CHALK = ['#6d6656', '#b4ab94', '#e4dece', '#f7f4ea', '#ffffff'];
+function mkChalk() {
+  const p = PF.create(14, 11);
+  PF.poly(p, [[1, 6.2], [9.6, 1], [12.8, 4.6], [3.8, 10]], CHALK, { bias: 0.6, contrast: 0.5, sideShade: 0.5 });
+  PF.px(p, 1, 6, CHALK[3]); PF.px(p, 2, 8, CHALK[2]);   // the worn end
+  PF.line(p, 5.6, 4, 7.4, 7.6, R.red[2]); PF.line(p, 6.4, 3.4, 8.2, 7, R.red[1]);   // the thread round its middle
+  PF.px(p, 8, 8, R.red[3]); PF.px(p, 8, 9, R.red[2]); PF.px(p, 9, 9, R.red[1]);   // its loose ends
+  for (const [x, y] of [[10, 3], [11, 4], [10, 5]]) PF.px(p, x, y, CHALK[1]);   // a ward sign scratched in
+  PF.px(p, 4, 4, CHALK[4]); PF.px(p, 8, 2, CHALK[4]);   // bright along the top
+  PF.px(p, 0, 9, CHALK[2]); PF.px(p, 12, 8, CHALK[2]); PF.px(p, 13, 7, CHALK[1]);   // crumbs
+  return PF.outline(p);
+}
 // Тайник: a fresh mound of dark earth, the iron-banded corner of a buried chest poking out of it, a few clods round it
 const CACHE_SOIL = ['#1e130c', '#3a2616', '#5a3c22', '#7c5634'];
 function mkCache() {
@@ -5580,6 +5594,7 @@ const SPRITES = {
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
+  chalk:    { n: 1, make: () => mkChalk() },
   cache:    { n: 1, make: () => mkCache() },
   charmStone: { n: 4, make: f => mkCharmStone(f) },
   gyreStone: { n: 6, make: f => mkGyreStone(f) },

@@ -704,6 +704,12 @@ function createAudio() {
     // Морок: the seal pops and a wavering glassy chord swims up as the double stands; when it bursts, a soft pop and the
     // chord slides down, smeared
     mirage:   [400, () => { tone(820, 420, 0.06, 'square', 0.012); [622, 740, 932, 1245].forEach((f, i) => { tone(f, f * 1.02, 0.4, 'sine', 0.014, 0.05 + i * 0.07); tone(f * 1.007, f * 0.99, 0.4, 'triangle', 0.007, 0.06 + i * 0.07); }); }],
+    // Обережный мел: a dry scratch running round as the circle is drawn, then a low hum and a soft bell; a shot crumbling on
+    // the line (a dull tick and a sift of grit); the circle wearing out (the line flares up with a bright note and a low thump,
+    // dust sifts down, the hum sinks away)
+    chalk:    [450, () => { [0, 0.05, 0.1, 0.15, 0.2, 0.25].forEach((d, i) => tone(3200 - i * 160, 2400, 0.04, 'sawtooth', 0.004, d)); tone(147, 147, 0.7, 'sine', 0.03, 0.3); tone(294, 294, 0.6, 'triangle', 0.01, 0.3); tone(1175, 1175, 0.5, 'sine', 0.014, 0.32); }],
+    chalkshot:[150, () => { tone(520, 220, 0.04, 'square', 0.014); puff(0.12, 0.012); }],
+    chalkend: [500, () => { tone(1568, 2093, 0.12, 'triangle', 0.016); tone(147, 98, 0.35, 'sine', 0.04); puff(0.3, 0.02); tone(294, 147, 0.5, 'sine', 0.012, 0.08); }],
     mirageburst:[300, () => { tone(1500, 300, 0.12, 'square', 0.012); [1245, 932, 740].forEach((f, i) => tone(f, f * 0.7, 0.3, 'sine', 0.013, 0.04 + i * 0.05)); }],
     fliesend:[500, () => { tone(2093, 1568, 0.25, 'sine', 0.012); tone(1568, 1175, 0.3, 'sine', 0.009, 0.12); }],
     latch:   [250, () => { tone(320, 180, 0.08, 'square', 0.02); tone(90, 70, 0.12, 'sine', 0.03, 0.03); }],   // a tick takes hold: a wet little click
@@ -954,11 +960,11 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
-    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
+    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;

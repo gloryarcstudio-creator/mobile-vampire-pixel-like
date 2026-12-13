@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff', key: '#d0844a' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -562,8 +562,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     const pal = SLOW_SPECKS[a.slowBy];
     if (!pal) return;
@@ -1955,6 +1955,73 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Обережный мел: the circle on the ground. A dark under-line so it reads on snow too, the chalk line over it, drawn round
+  // in its first moments; an inner thin ring with six signs between the two, four short candles on the line, a faint warm
+  // light inside. Its last seconds it flickers and the line wears away in gaps
+  function chalkGround(s, X, Y) {
+    const C = CONFIG.props.chalk, c = s.chalk, R = C.r * PPU, ry = R * C.squash, cx = X(c.x), cy = Y(c.y);
+    if (cx < -R - 8 || cy < -ry - 30 || cx > W + R + 8 || cy > H + ry + 8) return;
+    const drawn = Math.min(1, c.age / 0.35), late = c.t < C.warn ? 1 - c.t / C.warn : 0;
+    const blink = late ? 0.6 + 0.4 * Math.cos(c.t * (8 + late * 16)) : 1, out = Math.min(1, c.t / 0.3);
+    const a0 = -Math.PI / 2, n = Math.max(24, Math.round(Math.PI * 2 * R / 1.6));
+    l.globalAlpha = 0.11 * blink * out * drawn; pxEllipse(l, cx, cy, R, ry, '#fff4d8');   // the warm hush inside
+    for (let pass = 0; pass < 2; pass++) {   // the dark under-line, then the chalk itself
+      l.fillStyle = pass ? '#f6f2e4' : 'rgba(30,24,40,0.5)';
+      for (let j = 0; j < n * drawn; j++) {
+        if (late && hash(j, c.n * 7 + 3) < late * 0.7) continue;   // worn away
+        const a = a0 + j / n * Math.PI * 2, px = Math.round(cx + Math.cos(a) * R), py = Math.round(cy + Math.sin(a) * ry);
+        const grain = hash(j, c.n + 11);
+        l.globalAlpha = (pass ? 0.65 + 0.35 * grain : 0.8) * blink * out;
+        if (pass) l.fillRect(px, py, 2, grain > 0.3 ? 2 : 1); else l.fillRect(px - 1, py - 1, 4, 4);
+      }
+    }
+    if (drawn >= 1) {
+      l.fillStyle = '#efe9d6';   // the thin inner ring, dotted
+      for (let j = 0; j < n; j += 2) {
+        if (late && hash(j, c.n * 5 + 1) < late) continue;
+        const a = a0 + j / n * Math.PI * 2;
+        l.globalAlpha = 0.6 * blink * out; l.fillRect(Math.round(cx + Math.cos(a) * R * 0.72), Math.round(cy + Math.sin(a) * ry * 0.72), 1, 1);
+      }
+      const SIGNS = [[0, 1, 2, 4, 7], [1, 3, 4, 5, 7], [0, 2, 4, 6, 8], [1, 4, 6, 7, 8], [0, 3, 4, 5, 8], [2, 4, 5, 6, 7]];   // 3×3 marks
+      for (let i = 0; i < 6; i++) {   // six signs between the rings
+        const a = a0 + (i + 0.5) / 6 * Math.PI * 2, gx = Math.round(cx + Math.cos(a) * R * 0.86) - 1, gy = Math.round(cy + Math.sin(a) * ry * 0.86) - 1;
+        l.globalAlpha = 0.85 * blink * out;
+        for (const b of SIGNS[(i + c.n) % 6]) { l.fillStyle = 'rgba(30,24,40,0.45)'; l.fillRect(gx + b % 3, gy + Math.floor(b / 3) + 1, 1, 1); }
+        l.fillStyle = '#fbf8ee';
+        for (const b of SIGNS[(i + c.n) % 6]) l.fillRect(gx + b % 3, gy + Math.floor(b / 3), 1, 1);
+      }
+      for (let i = 0; i < 4; i++) {   // four short candles on the line, their flames trembling
+        const a = Math.PI / 4 + i * Math.PI / 2, px = Math.round(cx + Math.cos(a) * R), py = Math.round(cy + Math.sin(a) * ry);
+        l.globalAlpha = out;
+        l.fillStyle = 'rgba(20,16,28,0.45)'; l.fillRect(px - 2, py, 5, 1);
+        l.fillStyle = '#e9dfc4'; l.fillRect(px - 1, py - 4, 3, 4);
+        l.fillStyle = '#c4b594'; l.fillRect(px + 1, py - 4, 1, 4);
+        const fl = Math.sin(s.t * 13 + i * 2.1) > 0 ? 1 : 0;
+        l.globalAlpha = out * blink;
+        l.fillStyle = '#ffb347'; l.fillRect(px, py - 6 - fl, 1, 2 + fl);
+        l.fillStyle = '#fff3c2'; l.fillRect(px, py - 5, 1, 1);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // over the actors: a faint ward light along the line and motes rising off it, so the circle still reads through a crowd
+  // standing on it (a thin lighter stroke, not a fill: a fill would wash out the hero and the foes)
+  function chalkVeil(s, X, Y) {
+    const C = CONFIG.props.chalk, c = s.chalk, R = C.r * PPU, ry = R * C.squash, cx = X(c.x), cy = Y(c.y);
+    if (cx < -R - 8 || cy < -ry - 30 || cx > W + R + 8 || cy > H + ry + 8) return;
+    const late = c.t < C.warn ? 1 - c.t / C.warn : 0, blink = late ? 0.6 + 0.4 * Math.cos(c.t * (8 + late * 16)) : 1;
+    const k = blink * Math.min(1, c.t / 0.3) * Math.min(1, c.age / 0.35);
+    l.globalCompositeOperation = 'lighter';
+    l.globalAlpha = 0.2 * k; l.strokeStyle = '#fff2c8'; l.lineWidth = 1;
+    l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+    l.fillStyle = '#fff6d8';
+    for (let i = 0; i < 16; i++) {   // motes rising off the line
+      const q = (s.t * 0.6 + hash(i, c.n + 5)) % 1, a = i / 16 * Math.PI * 2 + c.n;
+      l.globalAlpha = k * 0.75 * Math.sin(Math.PI * q);
+      l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * ry - q * 16), 1, q < 0.5 ? 2 : 1);
+    }
+    l.globalCompositeOperation = 'source-over'; l.globalAlpha = 1;
+  }
   // Снежные ловчие: the rope hangs between the pair's hands, sagging the more the closer they are; taut it glints, a glint
   // running along it; past the most it holds it hangs slack and dim (it catches no one); the moment it catches, it flashes
   function trapperRopes(s, X, Y) {
@@ -2682,6 +2749,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'chalk') glow(px, py, 18, 'rgba(255,246,220,A)', 0.3 + Math.sin(s.t * 3.5) * 0.12);
       if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
         const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
         l.globalCompositeOperation = 'lighter';
@@ -3317,6 +3385,7 @@ function createRenderer(canvas) {
     if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
     if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
     if (s.spring) springGround(s, X, Y);   // Горячий источник: the steaming pool in the snow
+    if (s.chalk) chalkGround(s, X, Y);   // Обережный мел: the circle no foe steps over
     if (s.ropePairs) trapperRopes(s, X, Y);   // Снежные ловчие: the ropes of ice between the pairs, at hand height
 
     // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
@@ -4796,6 +4865,7 @@ function createRenderer(canvas) {
         }
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
         if (s.heel) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
         if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
@@ -5021,6 +5091,7 @@ function createRenderer(canvas) {
     }
 
     // effects
+    if (s.chalk) chalkVeil(s, X, Y);   // Обережный мел: the line glows through the crowd on it
     drawBits(X, Y);
     for (const f of s.fx) {
       if (f.type === 'die' && !f.how) {   // the chunks take over; the foe only flashes white for a moment
@@ -5183,6 +5254,55 @@ function createRenderer(canvas) {
         l.fillStyle = '#ffffff';
         for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + f.seed * 3, d = R * 0.5; l.globalAlpha = (1 - k) * (Math.floor(f.t * 20 + i) % 2 ? 1 : 0.4); l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62), 1, 1); }
         l.globalAlpha = 0.4 * (1 - k); pxEllipse(l, cx, cy - 4 - k * 14, 3 + k * 5, 2 + k * 3, '#eef4f8');
+        l.globalAlpha = 1;
+      } else if (f.type === 'chalkdraw') {   // Обережный мел: the circle is drawn: a white ring runs out to the line, chalk dust kicked up on it
+        const k = f.t / f.life, C = CONFIG.props.chalk, cx = X(f.x), cy = Y(f.y), R = C.r * PPU * (0.55 + 0.5 * Math.min(1, k * 2));
+        l.globalAlpha = 0.85 * (1 - k); l.strokeStyle = '#fffbea'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, R, R * C.squash, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = '#f4efe0';
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2 + 0.2, d = C.r * PPU;
+          l.globalAlpha = 0.7 * (1 - k); l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * C.squash - k * 8 - (i % 3)), i % 2 ? 2 : 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'chalkspark') {   // a foe pressing on the line: white-gold sparks thrown back out, a bright stroke on the line
+        const k = f.t / f.life, q = CONFIG.props.chalk.squash, cx = X(f.x), cy = Y(f.y), ux = Math.cos(f.a), uy = Math.sin(f.a) * q;
+        l.globalAlpha = 1 - k; l.fillStyle = '#ffffff';
+        for (let d = -3; d <= 3; d++) l.fillRect(Math.round(cx - uy * d * 1.2), Math.round(cy + ux * d * 0.8), 1, 1);
+        l.fillStyle = '#ffe9a8';
+        for (let i = 0; i < 3; i++) {
+          const sp = (i - 1) * 0.6, d = 2 + k * 7;
+          l.fillRect(Math.round(cx + (ux - uy * sp) * d), Math.round(cy + (uy + ux * sp * q) * d - Math.sin(Math.PI * k) * 2), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'chalkshot') {   // a shot crumbles on the line: a white star where it struck, a puff of chalk dust, chips falling
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
+        if (k < 0.4) {
+          const q = 1 - k / 0.4, a = Math.round(2 + q * 4);
+          l.globalAlpha = q; l.fillStyle = '#ffffff';
+          l.fillRect(cx - a, cy, a * 2 + 1, 1); l.fillRect(cx, cy - a, 1, a * 2 + 1); l.fillRect(cx - 1, cy - 1, 3, 3);
+        }
+        l.globalAlpha = 0.7 * (1 - k); pxEllipse(l, cx, cy - k * 4, 2.5 + k * 6, 2 + k * 4, '#f6f2e4');
+        l.fillStyle = '#fffbe8';
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.5, d = 3 + k * 8; l.globalAlpha = 1 - k; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 + k * k * 8), 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'chalkgone') {   // the circle wears out: the line flares and a bright ring runs out over the crowd it throws back, then chalk dust drifts up
+        const k = f.t / f.life, C = CONFIG.props.chalk, cx = X(f.x), cy = Y(f.y), R = C.r * PPU;
+        if (k < 0.5) {
+          const q = k / 0.5, rr = R + C.flare * PPU * q;
+          l.globalCompositeOperation = 'lighter';
+          l.globalAlpha = 0.9 * (1 - q); l.strokeStyle = '#fff6d0'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, rr, rr * C.squash, 0, 0, Math.PI * 2); l.stroke();
+          l.globalAlpha = 0.6 * (1 - q); l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy - 2, rr * 0.92, rr * 0.92 * C.squash, 0, 0, Math.PI * 2); l.stroke();
+          l.globalCompositeOperation = 'source-over';
+        }
+        l.globalAlpha = 0.5 * (1 - k); l.strokeStyle = '#f6f2e4'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R, R * C.squash, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + 0.3;
+          l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, cx + Math.cos(a) * R, cy + Math.sin(a) * R * C.squash - k * 10, 1.5 + k * 3, 1 + k * 2, '#efeadb');
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'springsplash') {   // stepping in: drops jump up round the feet
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);

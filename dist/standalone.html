@@ -159,7 +159,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -894,7 +894,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 12], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 11], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['key', 5], ['drum', 8], ['flies', 6]],
+           drops: [['coin', 12], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 8], ['chalk', 6], ['magnet', 9], ['scroll', 9], ['freeze', 9], ['key', 5], ['drum', 8], ['flies', 6]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -912,6 +912,16 @@ const CONFIG = {
            // `t` s (within `r` + the hero's own) and it bursts open: a chest at that spot and `coins` coins round it. In time it
            // sinks back (nothing lost). A fresh key while one waits only winds its time back to full
            key: { dist: [180, 260], t: 30, r: 10, coins: [4, 7], coin: [2, 4] },
+           // Обережный мел: the hero draws a chalk circle `r` round his feet (a flattened ring, `squash`) that stands `t` s where
+           // he drew it. No foe but a guardian or the Lord steps over the line: a foe inside is thrown out (`kb`), one that
+           // presses in stays at the rim (sparks every `fxGap` s at most); a foe's shot that flies into the ring crumbles on
+           // the line, so do pine cones and clumps of mire thrown into it; a guardian's boulder, snowballs and map events
+           // come over it as before. The last `warn` s the line flickers.
+           // A fresh piece of chalk draws a new circle where he stands. A foe on the line is seared `sear` every `tick` s (might
+           // and crits count). As the circle wears out the line flares: foes within `flare` past it are thrown back
+           // (`flareKb`) and wade `slow` s, so he is not left in a ring of them. A first draft without the searing and the
+           // flare was a trap: a bot that stood in every circle won 15 of 48 forest runs, 20 with circles that did nothing
+           chalk: { t: 8, r: 26, squash: 0.66, kb: 140, warn: 2, fxGap: 0.12, sear: 6, tick: 0.5, flare: 26, flareKb: 220, slow: 2 },
            mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
@@ -2279,6 +2289,7 @@ const TIPS = {
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег пробей, взрывная рассыплет огни, вожак зовёт своих, целящая лечит, стужевая замедляет' },
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
+  chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
   mirage: { run: true, text: 'Морок: пока двойник стоит, враги рядом идут к нему, а не к тебе. Лопнув, он их замедлит' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
   shot:   { run: true, text: 'Этот враг бьёт издали: огонёк у него в руке значит, что сейчас бросок. Выстрел летит туда, где ты стоишь, так что шагни в сторону, и он пролетит мимо' },
@@ -7948,6 +7959,20 @@ function mkKey() {
   PF.px(p, 1, 6, R.red[2]); PF.px(p, 0, 7, R.red[1]); PF.px(p, 1, 8, R.red[2]);   // the cord
   return PF.outline(p);
 }
+// Обережный мел: a thick stick of white chalk lying aslant, its writing end worn round, tied about the middle with a red
+// thread whose ends hang loose; a ward sign scratched near its end, crumbs of chalk dust by it
+const CHALK = ['#6d6656', '#b4ab94', '#e4dece', '#f7f4ea', '#ffffff'];
+function mkChalk() {
+  const p = PF.create(14, 11);
+  PF.poly(p, [[1, 6.2], [9.6, 1], [12.8, 4.6], [3.8, 10]], CHALK, { bias: 0.6, contrast: 0.5, sideShade: 0.5 });
+  PF.px(p, 1, 6, CHALK[3]); PF.px(p, 2, 8, CHALK[2]);   // the worn end
+  PF.line(p, 5.6, 4, 7.4, 7.6, R.red[2]); PF.line(p, 6.4, 3.4, 8.2, 7, R.red[1]);   // the thread round its middle
+  PF.px(p, 8, 8, R.red[3]); PF.px(p, 8, 9, R.red[2]); PF.px(p, 9, 9, R.red[1]);   // its loose ends
+  for (const [x, y] of [[10, 3], [11, 4], [10, 5]]) PF.px(p, x, y, CHALK[1]);   // a ward sign scratched in
+  PF.px(p, 4, 4, CHALK[4]); PF.px(p, 8, 2, CHALK[4]);   // bright along the top
+  PF.px(p, 0, 9, CHALK[2]); PF.px(p, 12, 8, CHALK[2]); PF.px(p, 13, 7, CHALK[1]);   // crumbs
+  return PF.outline(p);
+}
 // Тайник: a fresh mound of dark earth, the iron-banded corner of a buried chest poking out of it, a few clods round it
 const CACHE_SOIL = ['#1e130c', '#3a2616', '#5a3c22', '#7c5634'];
 function mkCache() {
@@ -8224,6 +8249,7 @@ const SPRITES = {
   heelShade: { n: 1, make: () => mkHeelShade() },
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
+  chalk:    { n: 1, make: () => mkChalk() },
   cache:    { n: 1, make: () => mkCache() },
   charmStone: { n: 4, make: f => mkCharmStone(f) },
   gyreStone: { n: 6, make: f => mkGyreStone(f) },
@@ -8514,7 +8540,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
-    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, closeX: 0, closeY: 0, closeR: 0, closeStep: null, closeOut: false, closeOutT: 0, closeOutRun: 0, closeBurnAt: -1e9, closeBurns: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, cache: null, keys: 0, cachesOpened: 0, cachesLost: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, closeX: 0, closeY: 0, closeR: 0, closeStep: null, closeOut: false, closeOutT: 0, closeOutRun: 0, closeBurnAt: -1e9, closeBurns: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, cache: null, keys: 0, cachesOpened: 0, cachesLost: 0, chalk: null, chalks: 0, chalkFoes: 0, chalkShots: 0, chalkSear: 0, chalkKills: 0, chalkFlung: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
@@ -8938,6 +8964,7 @@ function stepGame(s, dt, input) {
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   if (s.stats.dread > 0) dreadSystem(s);
   enemySystem(s, dt);
+  if (s.chalk) chalkSystem(s, dt);
   if (s.mill || s.t >= s.millT) millSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
@@ -9832,6 +9859,7 @@ function enemySystem(s, dt) {
       }
     }
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
+    if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
 
     // contact damage
     if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
@@ -14258,6 +14286,20 @@ function pickupSystem(s, dt) {
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 46, c: '#ffd54a', t: 0, life: 0.5 });
         s.events.push('key');
       }
+      if (p.kind === 'chalk') {   // Обережный мел: a circle round his feet; a fresh piece draws a new one where he stands
+        const C = CONFIG.props.chalk;
+        if (s.chalk) addFx(s, { type: 'chalkgone', x: s.chalk.x, y: s.chalk.y, t: 0, life: 0.7 });
+        const c = s.chalk = { x: h.x, y: h.y + CONFIG.bog.foot, t: C.t, age: 0, n: ++s.chalks, fxAt: 0, thrown: 0 };
+        forEnemiesNear(s, c.x, c.y, C.r * 1.6, e => {   // whoever stood inside is thrown out over the line
+          if (e.boss || e.prop || e.sleep || e.under || ENEMIES[e.type].thief) return;
+          const dx = e.x - c.x, dy = (e.y + e.r * 0.6 - c.y) / C.squash, d = Math.hypot(dx, dy);
+          if (d >= C.r + e.r * 0.6) return;
+          const ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0;
+          e.kbx += ux * C.kb; e.kby += uy * C.kb * C.squash; c.thrown++;
+        });
+        addFx(s, { type: 'chalkdraw', x: c.x, y: c.y, t: 0, life: 0.5 });
+        s.events.push('chalk');
+      }
       if (p.kind === 'flies') {   // Банка светлячков: a fresh jar starts the count again
         s.fliesT = CONFIG.props.flies.t; s.fliesCd = new Array(CONFIG.props.flies.n).fill(0);
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 50, c: '#dcff8a', t: 0, life: 0.5 });
@@ -14270,6 +14312,63 @@ function pickupSystem(s, dt) {
         s.events.push('magnet');
       }
     }
+  }
+}
+
+// ---------- Обережный мел: the chalk circle ----------
+// A foe whose feet came over the line (a flattened ring, `squash`) is set back on the rim, the way it came; the first time
+// in each circle it counts. Sparks fly where the crowd presses on the line (at most one every `fxGap` s)
+function chalkPush(s, e) {
+  const C = CONFIG.props.chalk, c = s.chalk, foot = e.r * 0.6, R = C.r + foot;
+  const dx = e.x - c.x, dy = (e.y + foot - c.y) / C.squash, d2 = dx * dx + dy * dy;
+  if (d2 >= R * R) return false;
+  const d = Math.sqrt(d2), ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0;
+  e.x = c.x + ux * R; e.y = c.y - foot + uy * R * C.squash;
+  if (e.kbx * ux + e.kby * uy < 0) { e.kbx = 0; e.kby = 0; }   // a blow that would knock it in spends itself on the line
+  if (e.chalkN !== c.n) { e.chalkN = c.n; e.chalkAt = s.t + C.tick; s.chalkFoes++; }
+  else if (C.sear > 0 && s.t >= e.chalkAt) {   // the line sears what leans on it (not a weapon: out of the damage list)
+    e.chalkAt = s.t + C.tick;
+    const src = s.dmgSrc; s.dmgSrc = null; s.softHit = true;
+    damageEnemy(s, e, C.sear, ux, uy * C.squash, 0); s.chalkSear++;
+    if (e.dead) s.chalkKills++;
+    s.dmgSrc = src; s.softHit = false;
+  }
+  if (s.t >= c.fxAt) { c.fxAt = s.t + C.fxGap; addFx(s, { type: 'chalkspark', x: c.x + ux * C.r, y: c.y + uy * C.r * C.squash, a: Math.atan2(uy, ux), t: 0, life: 0.35 }); }
+  return true;
+}
+// the circle's time; a foe's shot that flies into the ring crumbles on the line, and so does a pine cone or a clump of mire
+// thrown to come down inside it, as it comes over the line (a guardian's boulder comes over: he steps over it himself)
+function chalkSystem(s, dt) {
+  const C = CONFIG.props.chalk, c = s.chalk, foot = CONFIG.bog.foot, inside = (x, y) => Math.hypot(x - c.x, (y - c.y) / C.squash) < C.r;
+  c.age += dt;
+  for (const z of s.hazards) {
+    let x = z.x, y = z.y;
+    if (flyingShot(z)) { if (!inside(z.x, z.y + foot)) continue; }
+    else if ((z.kind === 'cone' || z.kind === 'muckball') && !z.dead && inside(z.x, z.y)) {   // where it is now on its way down
+      const q = Math.min(1, z.t / z.life);
+      x = z.x0 + (z.x - z.x0) * q; y = z.y0 + (z.y - z.y0) * q;
+      if (!inside(x, y)) continue;
+      y -= 6;
+    } else continue;
+    z.dead = true; s.chalkShots++;
+    addFx(s, { type: 'chalkshot', x, y, t: 0, life: 0.4 });
+    s.events.push('chalkshot');
+  }
+  if ((c.t -= dt) <= 0) {   // worn out, the line flares: the crowd about it is thrown back and wades a moment
+    s.chalk = null;
+    let n = 0;
+    forEnemiesNear(s, c.x, c.y, (C.r + C.flare) * 1.2, e => {
+      if (e.boss || e.prop || e.sleep || e.under || ENEMIES[e.type].thief) return;
+      const dx = e.x - c.x, dy = (e.y + e.r * 0.6 - c.y) / C.squash, d = Math.hypot(dx, dy);
+      if (d >= C.r + C.flare + e.r * 0.6) return;
+      const ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0;
+      e.kbx += ux * C.flareKb; e.kby += uy * C.flareKb * C.squash;
+      if (C.slow > 0) { e.slowT = Math.max(e.slowT || 0, C.slow); e.slowBy = 'chalk'; }
+      n++;
+    });
+    s.chalkFlung += n;
+    addFx(s, { type: 'chalkgone', x: c.x, y: c.y, n, t: 0, life: 0.7 });
+    s.events.push('chalkend');
   }
 }
 
@@ -15209,7 +15308,7 @@ function loadRun(json) {
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
-  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.closeX = s.closeX || 0; s.closeY = s.closeY || 0; s.closeR = s.closeR || 0; s.closeStep = s.closeStep ?? null; s.closeOut = !!s.closeOut; s.closeOutT = s.closeOutT || 0; s.closeOutRun = s.closeOutRun || 0; s.closeBurnAt = s.closeBurnAt ?? -1e9; s.closeBurns = s.closeBurns || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.cache = s.cache || null; s.keys = s.keys || 0; s.cachesOpened = s.cachesOpened || 0; s.cachesLost = s.cachesLost || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.closeX = s.closeX || 0; s.closeY = s.closeY || 0; s.closeR = s.closeR || 0; s.closeStep = s.closeStep ?? null; s.closeOut = !!s.closeOut; s.closeOutT = s.closeOutT || 0; s.closeOutRun = s.closeOutRun || 0; s.closeBurnAt = s.closeBurnAt ?? -1e9; s.closeBurns = s.closeBurns || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.cache = s.cache || null; s.keys = s.keys || 0; s.cachesOpened = s.cachesOpened || 0; s.chalk = s.chalk || null; s.chalks = s.chalks || 0; s.chalkFoes = s.chalkFoes || 0; s.chalkShots = s.chalkShots || 0; s.chalkSear = s.chalkSear || 0; s.chalkKills = s.chalkKills || 0; s.chalkFlung = s.chalkFlung || 0; s.cachesLost = s.cachesLost || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
@@ -15526,7 +15625,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff', key: '#d0844a' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -16074,8 +16173,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     const pal = SLOW_SPECKS[a.slowBy];
     if (!pal) return;
@@ -17467,6 +17566,73 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Обережный мел: the circle on the ground. A dark under-line so it reads on snow too, the chalk line over it, drawn round
+  // in its first moments; an inner thin ring with six signs between the two, four short candles on the line, a faint warm
+  // light inside. Its last seconds it flickers and the line wears away in gaps
+  function chalkGround(s, X, Y) {
+    const C = CONFIG.props.chalk, c = s.chalk, R = C.r * PPU, ry = R * C.squash, cx = X(c.x), cy = Y(c.y);
+    if (cx < -R - 8 || cy < -ry - 30 || cx > W + R + 8 || cy > H + ry + 8) return;
+    const drawn = Math.min(1, c.age / 0.35), late = c.t < C.warn ? 1 - c.t / C.warn : 0;
+    const blink = late ? 0.6 + 0.4 * Math.cos(c.t * (8 + late * 16)) : 1, out = Math.min(1, c.t / 0.3);
+    const a0 = -Math.PI / 2, n = Math.max(24, Math.round(Math.PI * 2 * R / 1.6));
+    l.globalAlpha = 0.11 * blink * out * drawn; pxEllipse(l, cx, cy, R, ry, '#fff4d8');   // the warm hush inside
+    for (let pass = 0; pass < 2; pass++) {   // the dark under-line, then the chalk itself
+      l.fillStyle = pass ? '#f6f2e4' : 'rgba(30,24,40,0.5)';
+      for (let j = 0; j < n * drawn; j++) {
+        if (late && hash(j, c.n * 7 + 3) < late * 0.7) continue;   // worn away
+        const a = a0 + j / n * Math.PI * 2, px = Math.round(cx + Math.cos(a) * R), py = Math.round(cy + Math.sin(a) * ry);
+        const grain = hash(j, c.n + 11);
+        l.globalAlpha = (pass ? 0.65 + 0.35 * grain : 0.8) * blink * out;
+        if (pass) l.fillRect(px, py, 2, grain > 0.3 ? 2 : 1); else l.fillRect(px - 1, py - 1, 4, 4);
+      }
+    }
+    if (drawn >= 1) {
+      l.fillStyle = '#efe9d6';   // the thin inner ring, dotted
+      for (let j = 0; j < n; j += 2) {
+        if (late && hash(j, c.n * 5 + 1) < late) continue;
+        const a = a0 + j / n * Math.PI * 2;
+        l.globalAlpha = 0.6 * blink * out; l.fillRect(Math.round(cx + Math.cos(a) * R * 0.72), Math.round(cy + Math.sin(a) * ry * 0.72), 1, 1);
+      }
+      const SIGNS = [[0, 1, 2, 4, 7], [1, 3, 4, 5, 7], [0, 2, 4, 6, 8], [1, 4, 6, 7, 8], [0, 3, 4, 5, 8], [2, 4, 5, 6, 7]];   // 3×3 marks
+      for (let i = 0; i < 6; i++) {   // six signs between the rings
+        const a = a0 + (i + 0.5) / 6 * Math.PI * 2, gx = Math.round(cx + Math.cos(a) * R * 0.86) - 1, gy = Math.round(cy + Math.sin(a) * ry * 0.86) - 1;
+        l.globalAlpha = 0.85 * blink * out;
+        for (const b of SIGNS[(i + c.n) % 6]) { l.fillStyle = 'rgba(30,24,40,0.45)'; l.fillRect(gx + b % 3, gy + Math.floor(b / 3) + 1, 1, 1); }
+        l.fillStyle = '#fbf8ee';
+        for (const b of SIGNS[(i + c.n) % 6]) l.fillRect(gx + b % 3, gy + Math.floor(b / 3), 1, 1);
+      }
+      for (let i = 0; i < 4; i++) {   // four short candles on the line, their flames trembling
+        const a = Math.PI / 4 + i * Math.PI / 2, px = Math.round(cx + Math.cos(a) * R), py = Math.round(cy + Math.sin(a) * ry);
+        l.globalAlpha = out;
+        l.fillStyle = 'rgba(20,16,28,0.45)'; l.fillRect(px - 2, py, 5, 1);
+        l.fillStyle = '#e9dfc4'; l.fillRect(px - 1, py - 4, 3, 4);
+        l.fillStyle = '#c4b594'; l.fillRect(px + 1, py - 4, 1, 4);
+        const fl = Math.sin(s.t * 13 + i * 2.1) > 0 ? 1 : 0;
+        l.globalAlpha = out * blink;
+        l.fillStyle = '#ffb347'; l.fillRect(px, py - 6 - fl, 1, 2 + fl);
+        l.fillStyle = '#fff3c2'; l.fillRect(px, py - 5, 1, 1);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // over the actors: a faint ward light along the line and motes rising off it, so the circle still reads through a crowd
+  // standing on it (a thin lighter stroke, not a fill: a fill would wash out the hero and the foes)
+  function chalkVeil(s, X, Y) {
+    const C = CONFIG.props.chalk, c = s.chalk, R = C.r * PPU, ry = R * C.squash, cx = X(c.x), cy = Y(c.y);
+    if (cx < -R - 8 || cy < -ry - 30 || cx > W + R + 8 || cy > H + ry + 8) return;
+    const late = c.t < C.warn ? 1 - c.t / C.warn : 0, blink = late ? 0.6 + 0.4 * Math.cos(c.t * (8 + late * 16)) : 1;
+    const k = blink * Math.min(1, c.t / 0.3) * Math.min(1, c.age / 0.35);
+    l.globalCompositeOperation = 'lighter';
+    l.globalAlpha = 0.2 * k; l.strokeStyle = '#fff2c8'; l.lineWidth = 1;
+    l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+    l.fillStyle = '#fff6d8';
+    for (let i = 0; i < 16; i++) {   // motes rising off the line
+      const q = (s.t * 0.6 + hash(i, c.n + 5)) % 1, a = i / 16 * Math.PI * 2 + c.n;
+      l.globalAlpha = k * 0.75 * Math.sin(Math.PI * q);
+      l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * ry - q * 16), 1, q < 0.5 ? 2 : 1);
+    }
+    l.globalCompositeOperation = 'source-over'; l.globalAlpha = 1;
+  }
   // Снежные ловчие: the rope hangs between the pair's hands, sagging the more the closer they are; taut it glints, a glint
   // running along it; past the most it holds it hangs slack and dim (it catches no one); the moment it catches, it flashes
   function trapperRopes(s, X, Y) {
@@ -18194,6 +18360,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'chalk') glow(px, py, 18, 'rgba(255,246,220,A)', 0.3 + Math.sin(s.t * 3.5) * 0.12);
       if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
         const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
         l.globalCompositeOperation = 'lighter';
@@ -18829,6 +18996,7 @@ function createRenderer(canvas) {
     if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
     if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
     if (s.spring) springGround(s, X, Y);   // Горячий источник: the steaming pool in the snow
+    if (s.chalk) chalkGround(s, X, Y);   // Обережный мел: the circle no foe steps over
     if (s.ropePairs) trapperRopes(s, X, Y);   // Снежные ловчие: the ropes of ice between the pairs, at hand height
 
     // Воронка: while the sand sings, grains start to circle and a shallow dip shows; once open, the sand runs down in
@@ -20308,6 +20476,7 @@ function createRenderer(canvas) {
         }
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
         if (s.heel) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
         if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
@@ -20533,6 +20702,7 @@ function createRenderer(canvas) {
     }
 
     // effects
+    if (s.chalk) chalkVeil(s, X, Y);   // Обережный мел: the line glows through the crowd on it
     drawBits(X, Y);
     for (const f of s.fx) {
       if (f.type === 'die' && !f.how) {   // the chunks take over; the foe only flashes white for a moment
@@ -20695,6 +20865,55 @@ function createRenderer(canvas) {
         l.fillStyle = '#ffffff';
         for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + f.seed * 3, d = R * 0.5; l.globalAlpha = (1 - k) * (Math.floor(f.t * 20 + i) % 2 ? 1 : 0.4); l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.62), 1, 1); }
         l.globalAlpha = 0.4 * (1 - k); pxEllipse(l, cx, cy - 4 - k * 14, 3 + k * 5, 2 + k * 3, '#eef4f8');
+        l.globalAlpha = 1;
+      } else if (f.type === 'chalkdraw') {   // Обережный мел: the circle is drawn: a white ring runs out to the line, chalk dust kicked up on it
+        const k = f.t / f.life, C = CONFIG.props.chalk, cx = X(f.x), cy = Y(f.y), R = C.r * PPU * (0.55 + 0.5 * Math.min(1, k * 2));
+        l.globalAlpha = 0.85 * (1 - k); l.strokeStyle = '#fffbea'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, R, R * C.squash, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = '#f4efe0';
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2 + 0.2, d = C.r * PPU;
+          l.globalAlpha = 0.7 * (1 - k); l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * C.squash - k * 8 - (i % 3)), i % 2 ? 2 : 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'chalkspark') {   // a foe pressing on the line: white-gold sparks thrown back out, a bright stroke on the line
+        const k = f.t / f.life, q = CONFIG.props.chalk.squash, cx = X(f.x), cy = Y(f.y), ux = Math.cos(f.a), uy = Math.sin(f.a) * q;
+        l.globalAlpha = 1 - k; l.fillStyle = '#ffffff';
+        for (let d = -3; d <= 3; d++) l.fillRect(Math.round(cx - uy * d * 1.2), Math.round(cy + ux * d * 0.8), 1, 1);
+        l.fillStyle = '#ffe9a8';
+        for (let i = 0; i < 3; i++) {
+          const sp = (i - 1) * 0.6, d = 2 + k * 7;
+          l.fillRect(Math.round(cx + (ux - uy * sp) * d), Math.round(cy + (uy + ux * sp * q) * d - Math.sin(Math.PI * k) * 2), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'chalkshot') {   // a shot crumbles on the line: a white star where it struck, a puff of chalk dust, chips falling
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
+        if (k < 0.4) {
+          const q = 1 - k / 0.4, a = Math.round(2 + q * 4);
+          l.globalAlpha = q; l.fillStyle = '#ffffff';
+          l.fillRect(cx - a, cy, a * 2 + 1, 1); l.fillRect(cx, cy - a, 1, a * 2 + 1); l.fillRect(cx - 1, cy - 1, 3, 3);
+        }
+        l.globalAlpha = 0.7 * (1 - k); pxEllipse(l, cx, cy - k * 4, 2.5 + k * 6, 2 + k * 4, '#f6f2e4');
+        l.fillStyle = '#fffbe8';
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.5, d = 3 + k * 8; l.globalAlpha = 1 - k; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 + k * k * 8), 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'chalkgone') {   // the circle wears out: the line flares and a bright ring runs out over the crowd it throws back, then chalk dust drifts up
+        const k = f.t / f.life, C = CONFIG.props.chalk, cx = X(f.x), cy = Y(f.y), R = C.r * PPU;
+        if (k < 0.5) {
+          const q = k / 0.5, rr = R + C.flare * PPU * q;
+          l.globalCompositeOperation = 'lighter';
+          l.globalAlpha = 0.9 * (1 - q); l.strokeStyle = '#fff6d0'; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, rr, rr * C.squash, 0, 0, Math.PI * 2); l.stroke();
+          l.globalAlpha = 0.6 * (1 - q); l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy - 2, rr * 0.92, rr * 0.92 * C.squash, 0, 0, Math.PI * 2); l.stroke();
+          l.globalCompositeOperation = 'source-over';
+        }
+        l.globalAlpha = 0.5 * (1 - k); l.strokeStyle = '#f6f2e4'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R, R * C.squash, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + 0.3;
+          l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, cx + Math.cos(a) * R, cy + Math.sin(a) * R * C.squash - k * 10, 1.5 + k * 3, 1 + k * 2, '#efeadb');
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'springsplash') {   // stepping in: drops jump up round the feet
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
@@ -22998,6 +23217,12 @@ function createAudio() {
     // Морок: the seal pops and a wavering glassy chord swims up as the double stands; when it bursts, a soft pop and the
     // chord slides down, smeared
     mirage:   [400, () => { tone(820, 420, 0.06, 'square', 0.012); [622, 740, 932, 1245].forEach((f, i) => { tone(f, f * 1.02, 0.4, 'sine', 0.014, 0.05 + i * 0.07); tone(f * 1.007, f * 0.99, 0.4, 'triangle', 0.007, 0.06 + i * 0.07); }); }],
+    // Обережный мел: a dry scratch running round as the circle is drawn, then a low hum and a soft bell; a shot crumbling on
+    // the line (a dull tick and a sift of grit); the circle wearing out (the line flares up with a bright note and a low thump,
+    // dust sifts down, the hum sinks away)
+    chalk:    [450, () => { [0, 0.05, 0.1, 0.15, 0.2, 0.25].forEach((d, i) => tone(3200 - i * 160, 2400, 0.04, 'sawtooth', 0.004, d)); tone(147, 147, 0.7, 'sine', 0.03, 0.3); tone(294, 294, 0.6, 'triangle', 0.01, 0.3); tone(1175, 1175, 0.5, 'sine', 0.014, 0.32); }],
+    chalkshot:[150, () => { tone(520, 220, 0.04, 'square', 0.014); puff(0.12, 0.012); }],
+    chalkend: [500, () => { tone(1568, 2093, 0.12, 'triangle', 0.016); tone(147, 98, 0.35, 'sine', 0.04); puff(0.3, 0.02); tone(294, 147, 0.5, 'sine', 0.012, 0.08); }],
     mirageburst:[300, () => { tone(1500, 300, 0.12, 'square', 0.012); [1245, 932, 740].forEach((f, i) => tone(f, f * 0.7, 0.3, 'sine', 0.013, 0.04 + i * 0.05)); }],
     fliesend:[500, () => { tone(2093, 1568, 0.25, 'sine', 0.012); tone(1568, 1175, 0.3, 'sine', 0.009, 0.12); }],
     latch:   [250, () => { tone(320, 180, 0.08, 'square', 0.02); tone(90, 70, 0.12, 'sine', 0.03, 0.03); }],   // a tick takes hold: a wet little click
@@ -23248,11 +23473,11 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
-    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
+    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
@@ -25747,6 +25972,7 @@ function updateHud() {
     : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
     : g.spring ? ['hotspring', 'Источник', g.t - g.spring.t + CONFIG.hotspring.life, CONFIG.hotspring.life]   // Горячий источник: how long it steams yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
+    : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
     : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
@@ -25876,6 +26102,7 @@ const BANNERS = {
   cachelost: ['Тайник ушёл в землю', ''],
   charmbreak: ['Камень разбит: заговор с элиты снят', 'good'],
   mirage: ['Морок: враги идут к двойнику', 'good'],
+  chalk: ['Обережный мел: враги не переступят черту', 'good'],
   elitedown: ['Элита повержена! Забери сундук', 'good'],
   evolve: ['Оружие переродилось!', 'good'],
   guardrage: ['Страж в ярости: бьёт чаще', 'boss'],
@@ -26059,6 +26286,7 @@ function handleEvents() {
     else if (ev === 'wispup') wantTip('wisps', 0.4);
     else if (ev === 'murkup') wantTip('murk', 1.5);
     else if (ev === 'mirage') wantTip('mirage', 1.2);
+    else if (ev === 'chalk') wantTip('chalk', 1.2);
     else if (ev === 'gulp') wantTip('gemeater', 0.4);
     else if (ev === 'charmglance') wantTip('charm', 0.6);
     else if (ev === 'gyrechip' || ev === 'gyrehit') wantTip('gyre', 0.6);

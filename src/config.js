@@ -165,7 +165,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 12], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 11], ['magnet', 12], ['scroll', 9], ['freeze', 9], ['key', 5], ['drum', 8], ['flies', 6]],
+           drops: [['coin', 12], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 8], ['chalk', 6], ['magnet', 9], ['scroll', 9], ['freeze', 9], ['key', 5], ['drum', 8], ['flies', 6]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -183,6 +183,16 @@ const CONFIG = {
            // `t` s (within `r` + the hero's own) and it bursts open: a chest at that spot and `coins` coins round it. In time it
            // sinks back (nothing lost). A fresh key while one waits only winds its time back to full
            key: { dist: [180, 260], t: 30, r: 10, coins: [4, 7], coin: [2, 4] },
+           // Обережный мел: the hero draws a chalk circle `r` round his feet (a flattened ring, `squash`) that stands `t` s where
+           // he drew it. No foe but a guardian or the Lord steps over the line: a foe inside is thrown out (`kb`), one that
+           // presses in stays at the rim (sparks every `fxGap` s at most); a foe's shot that flies into the ring crumbles on
+           // the line, so do pine cones and clumps of mire thrown into it; a guardian's boulder, snowballs and map events
+           // come over it as before. The last `warn` s the line flickers.
+           // A fresh piece of chalk draws a new circle where he stands. A foe on the line is seared `sear` every `tick` s (might
+           // and crits count). As the circle wears out the line flares: foes within `flare` past it are thrown back
+           // (`flareKb`) and wade `slow` s, so he is not left in a ring of them. A first draft without the searing and the
+           // flare was a trap: a bot that stood in every circle won 15 of 48 forest runs, 20 with circles that did nothing
+           chalk: { t: 8, r: 26, squash: 0.66, kb: 140, warn: 2, fxGap: 0.12, sear: 6, tick: 0.5, flare: 26, flareKb: 220, slow: 2 },
            mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
@@ -1550,6 +1560,7 @@ const TIPS = {
   gifts:  { run: true, text: 'Знак у короны элиты — её дар: стремительная догонит, оберег пробей, взрывная рассыплет огни, вожак зовёт своих, целящая лечит, стужевая замедляет' },
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
+  chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
   mirage: { run: true, text: 'Морок: пока двойник стоит, враги рядом идут к нему, а не к тебе. Лопнув, он их замедлит' },
   bog:    { run: true, text: 'В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её' },
   shot:   { run: true, text: 'Этот враг бьёт издали: огонёк у него в руке значит, что сейчас бросок. Выстрел летит туда, где ты стоишь, так что шагни в сторону, и он пролетит мимо' },

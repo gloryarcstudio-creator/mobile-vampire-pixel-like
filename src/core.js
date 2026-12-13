@@ -32,7 +32,7 @@ function createGame(seed, opts = {}) {
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
-    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, closeX: 0, closeY: 0, closeR: 0, closeStep: null, closeOut: false, closeOutT: 0, closeOutRun: 0, closeBurnAt: -1e9, closeBurns: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, cache: null, keys: 0, cachesOpened: 0, cachesLost: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
+    props: [], propT: CONFIG.props.first, propsBroken: 0, freezeT: 0, drumT: 0, closeX: 0, closeY: 0, closeR: 0, closeStep: null, closeOut: false, closeOutT: 0, closeOutRun: 0, closeBurnAt: -1e9, closeBurns: 0, numbT: 0, numbRate: 1, numbs: 0, numbTime: 0, fliesT: 0, fliesA: 0, fliesCd: [], flyStings: 0, wardT: 0, wardN: 0, wardsPicked: 0, wardBlocks: 0, cache: null, keys: 0, cachesOpened: 0, cachesLost: 0, chalk: null, chalks: 0, chalkFoes: 0, chalkShots: 0, chalkSear: 0, chalkKills: 0, chalkFlung: 0, mirage: null, mirages: 0, mirageMost: 0, mirageSlowed: 0,   // breakable lanterns, Ледяная печать, Боевой барабан, Банка светлячков
     trader: null, shop: null, traderT: CONFIG.trader.first, traderN: 0, traderBuys: 0, whets: 0,   // Странствующий торговец
     markId: null, markT: 0, huntMarks: 0, huntDown: 0, huntHeal: 0,
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
@@ -456,6 +456,7 @@ function stepGame(s, dt, input) {
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   if (s.stats.dread > 0) dreadSystem(s);
   enemySystem(s, dt);
+  if (s.chalk) chalkSystem(s, dt);
   if (s.mill || s.t >= s.millT) millSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
@@ -1350,6 +1351,7 @@ function enemySystem(s, dt) {
       }
     }
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
+    if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
 
     // contact damage
     if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
@@ -5776,6 +5778,20 @@ function pickupSystem(s, dt) {
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 46, c: '#ffd54a', t: 0, life: 0.5 });
         s.events.push('key');
       }
+      if (p.kind === 'chalk') {   // Обережный мел: a circle round his feet; a fresh piece draws a new one where he stands
+        const C = CONFIG.props.chalk;
+        if (s.chalk) addFx(s, { type: 'chalkgone', x: s.chalk.x, y: s.chalk.y, t: 0, life: 0.7 });
+        const c = s.chalk = { x: h.x, y: h.y + CONFIG.bog.foot, t: C.t, age: 0, n: ++s.chalks, fxAt: 0, thrown: 0 };
+        forEnemiesNear(s, c.x, c.y, C.r * 1.6, e => {   // whoever stood inside is thrown out over the line
+          if (e.boss || e.prop || e.sleep || e.under || ENEMIES[e.type].thief) return;
+          const dx = e.x - c.x, dy = (e.y + e.r * 0.6 - c.y) / C.squash, d = Math.hypot(dx, dy);
+          if (d >= C.r + e.r * 0.6) return;
+          const ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0;
+          e.kbx += ux * C.kb; e.kby += uy * C.kb * C.squash; c.thrown++;
+        });
+        addFx(s, { type: 'chalkdraw', x: c.x, y: c.y, t: 0, life: 0.5 });
+        s.events.push('chalk');
+      }
       if (p.kind === 'flies') {   // Банка светлячков: a fresh jar starts the count again
         s.fliesT = CONFIG.props.flies.t; s.fliesCd = new Array(CONFIG.props.flies.n).fill(0);
         addFx(s, { type: 'ring', x: h.x, y: h.y, r: 50, c: '#dcff8a', t: 0, life: 0.5 });
@@ -5788,6 +5804,63 @@ function pickupSystem(s, dt) {
         s.events.push('magnet');
       }
     }
+  }
+}
+
+// ---------- Обережный мел: the chalk circle ----------
+// A foe whose feet came over the line (a flattened ring, `squash`) is set back on the rim, the way it came; the first time
+// in each circle it counts. Sparks fly where the crowd presses on the line (at most one every `fxGap` s)
+function chalkPush(s, e) {
+  const C = CONFIG.props.chalk, c = s.chalk, foot = e.r * 0.6, R = C.r + foot;
+  const dx = e.x - c.x, dy = (e.y + foot - c.y) / C.squash, d2 = dx * dx + dy * dy;
+  if (d2 >= R * R) return false;
+  const d = Math.sqrt(d2), ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0;
+  e.x = c.x + ux * R; e.y = c.y - foot + uy * R * C.squash;
+  if (e.kbx * ux + e.kby * uy < 0) { e.kbx = 0; e.kby = 0; }   // a blow that would knock it in spends itself on the line
+  if (e.chalkN !== c.n) { e.chalkN = c.n; e.chalkAt = s.t + C.tick; s.chalkFoes++; }
+  else if (C.sear > 0 && s.t >= e.chalkAt) {   // the line sears what leans on it (not a weapon: out of the damage list)
+    e.chalkAt = s.t + C.tick;
+    const src = s.dmgSrc; s.dmgSrc = null; s.softHit = true;
+    damageEnemy(s, e, C.sear, ux, uy * C.squash, 0); s.chalkSear++;
+    if (e.dead) s.chalkKills++;
+    s.dmgSrc = src; s.softHit = false;
+  }
+  if (s.t >= c.fxAt) { c.fxAt = s.t + C.fxGap; addFx(s, { type: 'chalkspark', x: c.x + ux * C.r, y: c.y + uy * C.r * C.squash, a: Math.atan2(uy, ux), t: 0, life: 0.35 }); }
+  return true;
+}
+// the circle's time; a foe's shot that flies into the ring crumbles on the line, and so does a pine cone or a clump of mire
+// thrown to come down inside it, as it comes over the line (a guardian's boulder comes over: he steps over it himself)
+function chalkSystem(s, dt) {
+  const C = CONFIG.props.chalk, c = s.chalk, foot = CONFIG.bog.foot, inside = (x, y) => Math.hypot(x - c.x, (y - c.y) / C.squash) < C.r;
+  c.age += dt;
+  for (const z of s.hazards) {
+    let x = z.x, y = z.y;
+    if (flyingShot(z)) { if (!inside(z.x, z.y + foot)) continue; }
+    else if ((z.kind === 'cone' || z.kind === 'muckball') && !z.dead && inside(z.x, z.y)) {   // where it is now on its way down
+      const q = Math.min(1, z.t / z.life);
+      x = z.x0 + (z.x - z.x0) * q; y = z.y0 + (z.y - z.y0) * q;
+      if (!inside(x, y)) continue;
+      y -= 6;
+    } else continue;
+    z.dead = true; s.chalkShots++;
+    addFx(s, { type: 'chalkshot', x, y, t: 0, life: 0.4 });
+    s.events.push('chalkshot');
+  }
+  if ((c.t -= dt) <= 0) {   // worn out, the line flares: the crowd about it is thrown back and wades a moment
+    s.chalk = null;
+    let n = 0;
+    forEnemiesNear(s, c.x, c.y, (C.r + C.flare) * 1.2, e => {
+      if (e.boss || e.prop || e.sleep || e.under || ENEMIES[e.type].thief) return;
+      const dx = e.x - c.x, dy = (e.y + e.r * 0.6 - c.y) / C.squash, d = Math.hypot(dx, dy);
+      if (d >= C.r + C.flare + e.r * 0.6) return;
+      const ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0;
+      e.kbx += ux * C.flareKb; e.kby += uy * C.flareKb * C.squash;
+      if (C.slow > 0) { e.slowT = Math.max(e.slowT || 0, C.slow); e.slowBy = 'chalk'; }
+      n++;
+    });
+    s.chalkFlung += n;
+    addFx(s, { type: 'chalkgone', x: c.x, y: c.y, n, t: 0, life: 0.7 });
+    s.events.push('chalkend');
   }
 }
 
@@ -6727,7 +6800,7 @@ function loadRun(json) {
   s.props = (s.props || []).filter(p => !p.dead);
   s.risers = (s.risers || []).filter(r => ENEMIES[r.e.type]); s.bogSeed = s.bogSeed ?? 1;
   s.thiefT = s.thiefT ?? s.t + CONFIG.thief.every; s.thievesCaught = s.thievesCaught || 0;
-  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.closeX = s.closeX || 0; s.closeY = s.closeY || 0; s.closeR = s.closeR || 0; s.closeStep = s.closeStep ?? null; s.closeOut = !!s.closeOut; s.closeOutT = s.closeOutT || 0; s.closeOutRun = s.closeOutRun || 0; s.closeBurnAt = s.closeBurnAt ?? -1e9; s.closeBurns = s.closeBurns || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.cache = s.cache || null; s.keys = s.keys || 0; s.cachesOpened = s.cachesOpened || 0; s.cachesLost = s.cachesLost || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
+  s.propT = s.propT ?? CONFIG.props.first; s.propsBroken = s.propsBroken || 0; s.freezeT = s.freezeT || 0; s.drumT = s.drumT || 0; s.closeX = s.closeX || 0; s.closeY = s.closeY || 0; s.closeR = s.closeR || 0; s.closeStep = s.closeStep ?? null; s.closeOut = !!s.closeOut; s.closeOutT = s.closeOutT || 0; s.closeOutRun = s.closeOutRun || 0; s.closeBurnAt = s.closeBurnAt ?? -1e9; s.closeBurns = s.closeBurns || 0; s.numbT = s.numbT || 0; s.numbRate = s.numbRate || 1; s.numbs = s.numbs || 0; s.numbTime = s.numbTime || 0; s.fliesT = s.fliesT || 0; s.wardT = s.wardT || 0; s.wardN = s.wardN || 0; s.wardsPicked = s.wardsPicked || 0; s.wardBlocks = s.wardBlocks || 0; s.cache = s.cache || null; s.keys = s.keys || 0; s.cachesOpened = s.cachesOpened || 0; s.chalk = s.chalk || null; s.chalks = s.chalks || 0; s.chalkFoes = s.chalkFoes || 0; s.chalkShots = s.chalkShots || 0; s.chalkSear = s.chalkSear || 0; s.chalkKills = s.chalkKills || 0; s.chalkFlung = s.chalkFlung || 0; s.cachesLost = s.cachesLost || 0; s.mirage = s.mirage || null; s.mirages = s.mirages || 0; s.mirageMost = s.mirageMost || 0; s.mirageSlowed = s.mirageSlowed || 0; s.fliesA = s.fliesA || 0; s.fliesCd = s.fliesCd || []; s.flyStings = s.flyStings || 0;
   s.latchN = s.latchN || 0; s.latchSlow = s.latchSlow || 0;
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;

@@ -3611,6 +3611,54 @@ const META = {
     ward.got === 1 && ward.n === 3 && JSON.stringify(ward.blows.map(b => b.slice(0, 3))) === JSON.stringify([[0, 2, 'wardblock'], [0, 1, 'wardblock'], [0, 0, 'wardgone'], [10, 0, 'hurt']])
       && ward.blows[0][3] >= 0.5 && ward.pops === 3 && ward.turned === 3 && ward.hurtBy === 10 && ward.end >= 44.9 && ward.end <= 45.2 && ward.after === 0 && ward.late === 10
       && ward.lantern === 'ward' && ward.sprite > 10, JSON.stringify(ward));
+  // Обережный мел, a find in the lanterns: a chalk circle round the hero's feet for 8 s. A skeleton inside is thrown out,
+  // the ones walking up stop on the line and none bites him; the line sears them (a plain skeleton dies of it); a foe's
+  // shot and a pine cone thrown into it crumble on it; a guardian walks in over it; worn out at 8 s, it flares and throws them back, slowed, and then
+  // they come in; a fresh piece draws a new circle where he stands; the row under the HUD counts its seconds (own state;
+  // the live game only lends the HUD a circle for a moment)
+  const chalkT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.props.chalk, g = createGame(4, { god: true }), h = g.hero;
+    g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0;
+    const step = n => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+    const mk = (type, dx, dy) => { const e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e6; return e; };
+    const inner = mk('skeleton', 8, 0), foes = [mk('skeleton', -60, 0), mk('skeleton', 0, -60), mk('skeleton', 4, 55), mk('skeleton', 50, 30)];
+    const weak = S.spawnEnemy(g, 'skeleton', h.x - 45, h.y + 30); weak.dmg = 0;
+    step(1);
+    g.pickups.push({ kind: 'chalk', x: h.x, y: h.y }); g.events.length = 0; step(1);
+    const c = g.chalk, t0 = g.t, fresh = c.t, got = g.events.filter(v => v === 'chalk').length, bit0 = g.hurtBy.skeleton || 0;
+    const ell = e => +Math.hypot(e.x - c.x, (e.y + e.r * 0.6 - c.y) / C.squash).toFixed(1);
+    step(60 * 4);
+    const r = { got, at: [Math.round(c.x - h.x), Math.round(c.y - h.y), fresh > 7.9], inner: ell(inner), held: foes.map(ell), bites: Math.round((g.hurtBy.skeleton || 0) - bit0), foes: g.chalkFoes,
+      sear: [foes.concat(inner).every(e => e.hp < 1e6), g.chalkSear >= 25, weak.dead, g.chalkKills] };
+    g.hazards.push({ x: h.x - 80, y: h.y, vx: 130, vy: 0, r: 2, dmg: 8, t: 0, life: 3, by: 'skeleton' });
+    g.hazards.push({ kind: 'cone', x: h.x, y: h.y + 5, x0: h.x + 70, y0: h.y + 4, h0: 9, ux: -1, uy: 0, vx: 0, vy: 0, r: 4, dmg: 7, t: 0, life: 1.1, hop: 0, by: 'squirrel', seed: 0.3 });
+    const gd = mk('golem', 45, 0); gd.dmg = 0;
+    let shotEv = 0, err = '';
+    for (let i = 0; i < 150; i++) { step(1); if (g.events.includes('chalkshot')) shotEv++; g.events.length = 0; }
+    r.shots = [g.chalkShots, shotEv, g.hazards.filter(z => !z.kind || z.kind === 'cone').length, g.coneHits || 0]; r.guard = ell(gd) < C.r;
+    try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { err += x.message; }
+    gd.dead = true;
+    let end = 0;
+    for (let i = 0; i < 60 * 3 && !end; i++) { step(1); if (g.events.includes('chalkend')) end = +g.t.toFixed(2); g.events.length = 0; }
+    r.end = +(end - t0).toFixed(2); r.left = !!g.chalk; r.flung = g.chalkFlung; r.slow = foes.every(e => e.slowBy === 'chalk' && e.slowT > 1.8);
+    try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { err += x.message; }
+    step(24); r.flare = +Math.min(...foes.map(ell)).toFixed(1);
+    step(60 * 4); r.after = Math.min(...foes.map(e => Math.round(Math.hypot(e.x - h.x, e.y - h.y)))); r.bitAfter = (g.hurtBy.skeleton || 0) - bit0 > 0;
+    g.pickups.push({ kind: 'chalk', x: h.x, y: h.y }); step(1);
+    h.x += 40; g.pickups.push({ kind: 'chalk', x: h.x, y: h.y }); g.events.length = 0; step(1);
+    r.again = [g.chalks, Math.round(g.chalk.x - h.x), +g.chalk.t.toFixed(2), g.fx.some(f => f.type === 'chalkgone'), g.events.filter(v => v === 'chalk').length];
+    const lg = S.game, keep = lg.chalk; lg.chalk = { x: lg.hero.x, y: lg.hero.y + 5, t: 5.3, age: 2, n: 1, fxAt: 0 }; updateHud();
+    r.hud = document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent; lg.chalk = keep; updateHud();
+    const pg = createGame(3, {}); pg.rng = () => 0.5; propFind(pg, pg.hero.x + 90, pg.hero.y);
+    r.lantern = pg.pickups.map(p => p.kind).join(); r.sprite = S.renderer.sprite('chalk', 0).width; r.err = err;
+    return r;
+  });
+  check('Обережный мел из фонаря: 8 секунд враги не заходят в круг и не кусают, черта их жжёт, выстрел и шишка рассыпаются о черту, страж проходит; в конце черта вспыхивает и отбрасывает толпу',
+    chalkT.got === 1 && chalkT.at[0] === 0 && chalkT.at[1] === 5 && chalkT.at[2] && chalkT.inner >= 26 && chalkT.held.every(d => d >= 26 && d < 32) && chalkT.bites === 0 && chalkT.foes === 6
+      && JSON.stringify(chalkT.sear) === '[true,true,true,1]' && chalkT.flung === 5 && chalkT.slow
+      && JSON.stringify(chalkT.shots) === '[2,2,0,0]' && chalkT.guard && chalkT.end >= 7.95 && chalkT.end <= 8.05 && !chalkT.left && chalkT.flare > 40
+      && chalkT.after < 15 && chalkT.bitAfter && JSON.stringify(chalkT.again) === '[3,0,8,true,1]' && chalkT.hud === 'Меловой круг · 6 с'
+      && chalkT.lantern === 'chalk' && chalkT.sprite === 14 && !chalkT.err, JSON.stringify(chalkT));
 
   // Зарница, the ninth omen: each new level strikes every foe round the hero, bolts run to the nearest, and the hero heals 5
   const gl = await game(() => {
