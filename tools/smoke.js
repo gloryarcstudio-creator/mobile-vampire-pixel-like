@@ -3377,6 +3377,75 @@ const META = {
       && sapT.foe >= 23 && sapT.foe <= 29 && sapT.away > 30 && sapT.cnt === '1,1,1,1' && sapT.ahead >= 25 && sapT.walk === '1,1'
       && sapT.dash && sapT.nodash && sapT.self >= 1.48 && sapT.self <= 1.53 && sapT.selfTrips === 0
       && sapT.gas && sapT.cap === 2 && sapT.where === 'mines' && sapT.spr === '24,24,24', JSON.stringify(sapT));
+  // Самострельщик (ruins): ready and near, he sets the crossbow on its stand (0.6 s) and aims 1.3 s, the line following
+  // the hero no faster than 2.2 rad/s and still for the last 0.45 s; the quarrel flies through everyone on its line: the
+  // hero standing on it takes its blow, a foe between them 30. Two shots from one stand, then he packs up. A hero who
+  // keeps walking across the line is not hit; a dash goes through; no more than two about; on no other map (own states)
+  const arbT = await game(() => {
+    const S = window.__sr;
+    const mk = () => {
+      const g = createGame(8, { map: 'ruins' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    const P = S.ENEMIES.arbalist.siege, r = {};
+    { // a hero standing on the line: both quarrels strike him, and the skeleton between them
+      const g = mk(), h = g.hero, hx = h.x, hy = h.y;
+      const e = S.spawnEnemy(g, 'arbalist', hx + 70, hy), foe = S.spawnEnemy(g, 'skeleton', hx + 35, hy + 1);
+      e.siegeCd = 0; foe.speed = 0; foe.dmg = 0; foe.hp = foe.maxHp = 500;
+      const seen = []; let last = null, lockAt = -1, shotAt = -1, hp0 = h.hp, a0 = null;
+      for (let i = 0; i < 8 * 60; i++) {
+        g.events.length = 0; h.iframes = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = hx; h.y = hy; foe.x = hx + 35; foe.y = hy + 1; e.x = hx + 70; e.y = hy;
+        if ((e.state || '-') !== last) { last = e.state || '-'; seen.push(last + '@' + g.t.toFixed(2)); }
+        if (g.events.includes('siegelock') && lockAt < 0) { lockAt = g.t; a0 = e.aimA; }
+        if (g.events.includes('quarrel') && shotAt < 0) { shotAt = g.t; r.loose = g.fx.some(f => f.type === 'quarrelloose'); }
+        if (shotAt > 0 && r.lost === undefined && g.quarrelHits) { r.lost = Math.round(hp0 - h.hp); r.foe = Math.round(500 - foe.hp); r.hitFx = g.fx.some(f => f.type === 'quarrelhit'); }
+      }
+      r.states = seen.slice(0, 7).map(x => x.split('@')[0]).join(' ');
+      const t = seen.map(x => +x.split('@')[1]); r.set = +(t[1] - t[0]).toFixed(2); r.aim = +(t[2] - t[1]).toFixed(2); r.lock = +(shotAt - lockAt).toFixed(2);
+      r.dmg = +e.shotDmg.toFixed(1); r.cnt = [g.quarrelShots, g.quarrelHits, g.quarrelFoes].join(); r.stuck = g.fx.some(f => f.type === 'quarrelstuck') || g.quarrelShots === 2;
+    }
+    { // the line swings after a hero who leapt round to the far side no faster than the bow turns, and holds still for
+      // the last 0.45 s whatever he does
+      const g = mk(), h = g.hero, hx = h.x, hy = h.y; const e = S.spawnEnemy(g, 'arbalist', hx + 80, hy); e.siegeCd = 0; e.speed = 0;
+      let maxTurn = 0, prev = null, held = true, locked = false;
+      for (let i = 0; i < 3 * 60 && !g.quarrelShots; i++) {
+        g.events.length = 0; h.iframes = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); e.x = hx + 80; e.y = hy;
+        if (e.state === 'sight') { h.x = hx + 80; h.y = hy + (e.aimLock ? -80 : 80); }   // round to below him, then (aim held) above
+        else { h.x = hx; h.y = hy; }
+        if (e.state === 'sight' && prev !== null) { const da = Math.abs(Math.atan2(Math.sin(e.aimA - prev), Math.cos(e.aimA - prev))); if (!e.aimLock) maxTurn = Math.max(maxTurn, da); else if (locked && da > 1e-9) held = false; }
+        if (e.aimLock) locked = true;
+        prev = e.state === 'sight' ? e.aimA : null;
+      }
+      r.turn = +(maxTurn * 60).toFixed(2); r.held = held && locked;
+    }
+    { // a hero who keeps walking round him is never struck
+      const g = mk(), h = g.hero; const e = S.spawnEnemy(g, 'arbalist', h.x + 80, h.y); e.siegeCd = 0; e.speed = 0;
+      for (let i = 0; i < 8 * 60; i++) { h.iframes = 0; const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1; S.stepGame(g, 1 / 60, { x: -dy / d, y: dx / d }); }
+      r.walk = [g.quarrelShots, g.quarrelHits].join();
+    }
+    { // a dash through a quarrel's line: no blow; the same step without a dash: struck
+      const g = mk(), h = g.hero;
+      const q = (y) => ({ kind: 'quarrel', x: h.x - 30, y, ox: h.x - 40, oy: y, vx: 500, vy: 0, r: P.w, dmg: 10, foeDmg: P.foe, kb: P.kb, by: 'arbalist', from: -1, hit: [], t: 0, life: 0.6, dead: false });
+      h.dashT = 0.3; h.dashX = 0; h.dashY = 1; g.hazards.push(q(h.y));
+      for (let i = 0; i < 10; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      r.dash = g.quarrelHits; h.dashT = 0; h.iframes = 0; g.hazards.push(q(h.y));
+      for (let i = 0; i < 10; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      r.nodash = g.quarrelHits; }
+    { // no more than two about at once
+      const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.arbalist; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = g3.enemies.filter(o => !o.dead && o.type === 'arbalist').length; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('arbalist')).map(([id]) => id).join();
+    r.spr = ['arbalist', 'arbalistSet', 'arbalistSpan'].map(n => S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Самострельщик: ставит самострел на рогатину (0,6 с), целится 1,3 с, линия идёт за героем не быстрее 2,2 рад/с и за 0,45 с до выстрела замирает; болт бьёт стоящего на линии и пробивает скелета между ними; два выстрела, потом уходит; идущего вбок не задевает, рывок сквозь; не больше двух, только на заставе',
+    arbT.states === 'brace sight span sight stow -' && arbT.set >= 0.58 && arbT.set <= 0.63 && arbT.aim >= 1.28 && arbT.aim <= 1.33 && arbT.lock >= 0.43 && arbT.lock <= 0.47
+      && arbT.loose && arbT.lost === Math.round(arbT.dmg) && arbT.foe >= 27 && arbT.foe <= 33 && arbT.hitFx && arbT.cnt === '2,2,2' && arbT.stuck
+      && arbT.turn >= 2.15 && arbT.turn <= 2.25 && arbT.held && arbT.walk === '2,0' && arbT.dash === 0 && arbT.nodash === 1
+      && arbT.cap === 2 && arbT.where === 'ruins' && arbT.spr === '29,29,29', JSON.stringify(arbT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {

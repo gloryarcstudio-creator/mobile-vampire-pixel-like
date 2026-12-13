@@ -3440,6 +3440,77 @@ function mkSentry(f, horn) {
   }
   return PF.outline(p);
 }
+// Самострельщик: a skeleton of the garrison in a padded wine-red jack and an iron sallet, a heavy crossbow on his shoulder
+// and its forked stand slung on his back, a bolt case at his hip. `set` (arbalistSet): the crossbow on its stand
+// pointing ahead, a quarrel laid in, he crouches behind it with a hand on the long trigger (frame 1: the trigger drawn
+// up, he leans in); `span` (arbalistSpan): no quarrel, the string slack, he winds the crank at the butt round
+const JACK = ['#1c1014', '#38202a', '#5a3238', '#7e4c48', '#a2705e'];
+function arbalistBow(p, x0, y0, x1, y1, len, loaded) {   // the prod across the front end of the stock (x1, y1), its string back to the nut
+  const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux;
+  const ax = x1 - ux * 1 + nx * len, ay = y1 - uy * 1 + ny * len, bx = x1 - ux * 1 - nx * len, by = y1 - uy * 1 - ny * len;
+  const kx = loaded ? x1 - ux * 5.5 : x1 - ux * 2, ky = loaded ? y1 - uy * 5.5 : y1 - uy * 2;   // drawn back to the nut, or slack
+  PF.line(p, ax, ay, kx, ky, '#d8d0bc'); PF.line(p, bx, by, kx, ky, '#d8d0bc');
+  PF.line(p, ax - ux, ay - uy, x1, y1, R.steel[1]); PF.line(p, bx - ux, by - uy, x1, y1, R.steel[1]);
+  PF.line(p, ax, ay, x1 + ux * 0.4, y1 + uy * 0.4, R.steel[2]); PF.line(p, bx, by, x1 + ux * 0.4, y1 + uy * 0.4, R.steel[2]);
+  PF.px(p, ax, ay, R.steel[3]); PF.px(p, bx, by, R.steel[3]);
+}
+function mkArbalist(f, pose) {
+  const p = PF.create(30, 29), set = pose === 'set' || pose === 'span';
+  const ph = f / 4 * Math.PI * 2, sw = set ? 0 : Math.sin(ph) * 1.5, b = set ? (pose === 'set' && f ? 0.6 : 0) : f % 2 ? -1 : 0;
+  const bx = set ? -3.4 : 0;   // set, he stands back behind the bow
+  for (const [hx, s2, tone] of [[11.6 + bx, -1, R.bone.slice(0, 4)], [14.2 + bx, 1, R.bone]]) {   // legs (set: wide apart, braced)
+    const kx = hx + s2 * (set ? 0.8 : sw * 0.5), fx = hx + s2 * (set ? 1.6 : sw);
+    PF.capsule(p, hx, 20 + b, kx, 23.5, 0.8, 0.8, tone);
+    PF.capsule(p, kx, 23.5, fx, 26.5, 0.7, 0.7, tone);
+    PF.ellipse(p, fx + 0.8, 27.3, 1.7, 1, R.leather);
+  }
+  if (!set) {   // the stand slung on his back: a forked pole
+    PF.line(p, 8.2, 7 + b, 10.6, 20 + b, R.wood[1]); PF.line(p, 8.2, 7 + b, 7, 5 + b, R.wood[2]); PF.line(p, 8.2, 7 + b, 9.4, 4.8 + b, R.wood[2]);
+  }
+  // the padded jack, quilted, its skirt ragged; a belt with the bolt case at the back hip
+  PF.poly(p, [[9.8 + bx, 10 + b], [16.8 + bx, 10 + b], [17.4 + bx, 21.4 + b], [15.8 + bx, 20.2 + b], [14.2 + bx, 21.8 + b], [12.4 + bx, 20.2 + b], [10.6 + bx, 21.6 + b], [9.4 + bx, 20.4 + b]], JACK, { vShade: 0.4, bias: 0.4 });
+  for (let y = 11.5; y < 20; y += 2.2) PF.line(p, 10.2 + bx, y + b, 16.6 + bx, y + b, JACK[1]);   // the quilting
+  for (const x of [12, 14.4]) PF.line(p, x + bx, 10.8 + b, x + bx, 19.6 + b, JACK[1]);
+  PF.line(p, 9.8 + bx, 16 + b, 17 + bx, 16 + b, R.leather[1]); PF.px(p, 13.4 + bx, 16 + b, R.gold[2]);
+  PF.box(p, 8 + bx, 15 + b, 2.4, 4.6, R.leather, { r: 0.5 });
+  for (const x of [8.4, 9.4, 10.2]) { PF.px(p, x + bx, 14.4 + b, '#d8483a'); PF.px(p, x + bx, 13.8 + b, '#f0e6d0'); }   // fletchings peeping out
+  // the skull under an iron sallet with a short tail at the back
+  const hb = set ? 0.8 : 0, hx = set ? 1 : 0;   // set, his head is bowed to the sights
+  PF.ellipse(p, 14.4 + bx + hx, 7.4 + b + hb, 3.4, 3.2, R.bone.slice(0, 4));
+  PF.box(p, 13.2 + bx + hx, 9.2 + b + hb, 4.4, 2, R.bone.slice(0, 4), { r: 0.8 });
+  PF.px(p, 14.8 + bx + hx, 7 + b + hb, R.void[0]); PF.px(p, 16.8 + bx + hx, 7 + b + hb, R.void[0]); PF.px(p, 16.8 + bx + hx, 7 + b + hb, '#ff5a40');
+  PF.ellipse(p, 14 + bx + hx, 4.8 + b + hb, 3.6, 2.4, IRON, { bias: 0.4, clip: (x, y) => y < 5.4 + b + hb });
+  PF.line(p, 9.8 + bx + hx, 5.6 + b + hb, 11.4 + bx + hx, 5.2 + b + hb, IRON[1]); PF.line(p, 11 + bx + hx, 3.6 + b + hb, 17 + bx + hx, 4 + b + hb, IRON[3]);
+  if (!set) {   // walking: the crossbow carried low before him in both hands, its nose ahead
+    PF.capsule(p, 9.6, 15 + b, 24, 13.6 + b, 1.1, 0.8, R.wood);
+    PF.line(p, 10.2, 15.8 + b, 23.4, 14.4 + b, R.wood[1]);
+    arbalistBow(p, 9.6, 15 + b, 24.4, 13.6 + b, 4.4, false);
+    PF.capsule(p, 15.4, 11.6 + b, 17.6, 14 + b, 0.8, 0.7, R.bone); PF.ellipse(p, 17.8, 14.2 + b, 1.1, 1, R.bone);
+    PF.capsule(p, 11, 11.8 + b, 12.4, 15 + b, 0.7, 0.6, R.bone.slice(0, 4)); PF.ellipse(p, 12.6, 15.2 + b, 1, 0.9, R.bone);
+    return PF.outline(p);
+  }
+  // set: the forked stand, two legs splayed, and the crossbow lying in its fork pointing ahead
+  PF.line(p, 20, 16.4, 17.4, 27.2, R.wood[2]); PF.line(p, 20.6, 16.4, 23.6, 27.2, R.wood[1]); PF.line(p, 18.6, 22, 22.4, 22, R.wood[1]);
+  PF.line(p, 19.2, 15.2, 20.2, 16.6, R.wood[3]); PF.line(p, 21.4, 15.2, 20.4, 16.6, R.wood[3]);
+  PF.capsule(p, 11.4, 15.4, 26, 14.8, 1.2, 0.9, R.wood);
+  PF.line(p, 12, 16.2, 25.4, 15.6, R.wood[1]);
+  PF.px(p, 22, 14.2, R.steel[2]); PF.px(p, 22, 15.6, R.steel[1]);   // the nut
+  if (pose === 'set') {
+    arbalistBow(p, 11.4, 15.2, 26.4, 14.8, 4.6, true);
+    PF.line(p, 17, 13.6, 28, 13.6, '#3a2414'); PF.px(p, 28.6, 13.6, R.steel[3]); PF.px(p, 29, 13.6, '#ffffff');   // the quarrel laid in
+    PF.px(p, 17, 12.8, '#d8483a'); PF.px(p, 17.8, 12.8, '#f0e6d0');
+    PF.line(p, 13.4, 16.4, 12.6 + (f ? 1.2 : 0), 19.6 - (f ? 1.4 : 0), R.steel[1]);   // the long trigger, drawn up to fire
+    PF.capsule(p, 12.4 + bx, 11.6, 14.2, 15.2, 0.8, 0.7, R.bone); PF.ellipse(p, 14.4, 15.4, 1, 0.9, R.bone);   // his arm along the stock
+    PF.capsule(p, 9.6 + bx + 3.4, 12, 12.6 + (f ? 1.2 : 0), 18.8 - (f ? 1.4 : 0), 0.7, 0.6, R.bone.slice(0, 4));
+    return PF.outline(p);
+  }
+  // span: the string slack, the crank at the butt going round
+  arbalistBow(p, 11.4, 15.2, 26.4, 14.8, 4.6, false);
+  const ca = f / 2 * Math.PI * 2 + 0.6, cx = 10.4, cy = 15.6, hx2 = cx + Math.cos(ca) * 2.2, hy2 = cy + Math.sin(ca) * 2.2;
+  PF.ellipse(p, cx, cy, 1.4, 1.4, IRON); PF.line(p, cx, cy, hx2, hy2, R.steel[2]); PF.px(p, hx2, hy2, R.wood[3]);
+  PF.capsule(p, 12.6 + bx + 3.4 - 3.4, 11.8, hx2 + 0.6, hy2, 0.8, 0.7, R.bone); PF.ellipse(p, hx2 + 0.4, hy2, 1, 0.9, R.bone);
+  return PF.outline(p);
+}
 // Каторжник: a big dead convict in a torn striped shirt, an iron collar round his neck and a shackle on his wrist; the
 // chain and ball are drawn by the renderer from his hand. `spin`: both hands up over his head, the chain wound round them;
 // `dizzy`: slumped, his skull lolling to one side
@@ -5571,6 +5642,9 @@ const SPRITES = {
   sentry:   { n: 4, make: f => mkSentry(f) },
   bannerman: { n: 4, make: mkBannerman },
   convict: { n: 4, make: f => mkConvict(f) },
+  arbalist: { n: 4, make: f => mkArbalist(f) },
+  arbalistSet: { n: 2, make: f => mkArbalist(f, 'set') },
+  arbalistSpan: { n: 2, make: f => mkArbalist(f, 'span') },
   convictSpin: { n: 2, make: f => mkConvict(f, 'spin') },
   convictDizzy: { n: 1, make: () => mkConvict(0, 'dizzy') },
   ironBall: { n: 1, make: mkIronBall },

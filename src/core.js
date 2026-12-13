@@ -66,7 +66,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -574,6 +574,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].banner && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].banner.max) continue;   // so many banners up at once
     if (ENEMIES[type].lob && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].lob.max) continue;   // so many squirrels about at once
     if (ENEMIES[type].sap && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].sap.max) continue;   // so many sappers about at once
+    if (ENEMIES[type].siege && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].siege.max) continue;   // so many crossbows on the walls at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -996,7 +997,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap;
+  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap || d.siege;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
@@ -1174,6 +1175,7 @@ function enemySystem(s, dt) {
       vx += -dy / d * w; vy += dx / d * w;
     }
     if (e.actCd > 0) e.actCd -= dt;
+    if ((e.fearT > 0 || e.lost) && def.siege && e.state) { e.state = null; e.spr = null; e.siegeCd = def.siege.every; }   // a crossbowman scared off (or lost) leaves his stand
     if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
@@ -1231,6 +1233,8 @@ function enemySystem(s, dt) {
       if (e.dead) continue;
     } else if (def.chainBall) {
       [vx, vy] = convictAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.siege) {
+      [vx, vy] = arbalistAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -3445,6 +3449,91 @@ function blowerAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Самострельщик: walks keeping his distance; near the hero (on screen, his `every` s past) he sets the crossbow on its
+// stand ('brace'), takes aim ('sight': e.aimA follows the hero at `turn` rad/s, still for the last `lock` s), looses a
+// quarrel down the line (no sooner than `gap` s after anyone's last), cranks the string back ('span') for the next of
+// his `shots`, and at last packs up ('stow') and walks on. While set he stands, turned the way he aims
+function arbalistAct(s, e, dt, dx, dy, d, spd) {
+  const P = ENEMIES[e.type].siege, h = s.hero;
+  if (e.siegeCd === undefined) e.siegeCd = P.first;
+  if (e.spr && !['brace', 'sight', 'span', 'stow'].includes(e.state)) e.spr = null;   // knocked out of his business by something else
+  const face = () => { e.cdx = Math.cos(e.aimA) < 0 ? -1 : 1; e.cdy = 0; };
+  if (e.state === 'brace') {
+    e.aimA = Math.atan2(dy, dx); face();
+    if ((e.stateT -= dt) <= 0) { e.state = 'sight'; e.stateT = P.aim; e.aimLock = false; s.events.push('siegeaim'); }
+    return [0, 0];
+  }
+  if (e.state === 'sight') {
+    e.stateT -= dt;
+    if (e.stateT > P.lock) {   // the line follows the hero, but no faster than the heavy bow turns on its stand
+      const want = Math.atan2(dy, dx), da = Math.atan2(Math.sin(want - e.aimA), Math.cos(want - e.aimA)), m = P.turn * dt;
+      e.aimA += Math.max(-m, Math.min(m, da)); face();
+    } else if (!e.aimLock) { e.aimLock = true; s.events.push('siegelock'); }
+    if (e.stateT <= 0 && s.t - s.lastQuarrel >= P.gap) {
+      const ca = Math.cos(e.aimA), sa = Math.sin(e.aimA), ox = e.x + ca * P.nose, oy = e.y + sa * P.nose;
+      s.hazards.push({ kind: 'quarrel', x: ox, y: oy, ox, oy, vx: ca * P.speed, vy: sa * P.speed, r: P.w, dmg: e.shotDmg, foeDmg: P.foe, kb: P.kb,
+        by: e.type, from: e.id, hit: [], t: 0, life: P.len / P.speed, dead: false });
+      s.quarrelShots++; s.lastQuarrel = s.t; e.siegeShots = (e.siegeShots || 0) + 1;
+      e.kbx -= ca * 40; e.kby -= sa * 40;   // the kick of the bow
+      addFx(s, { type: 'quarrelloose', x: ox, y: oy, a: e.aimA, t: 0, life: 0.3 });
+      s.events.push('quarrel');
+      if (e.siegeShots < P.shots && d < P.near * 1.3) { e.state = 'span'; e.stateT = P.reload; e.spr = 'arbalistSpan'; }
+      else { e.state = 'stow'; e.stateT = P.pack; e.spr = 'arbalistSpan'; }
+    }
+    return [0, 0];
+  }
+  if (e.state === 'span') {
+    if ((e.stateT -= dt) <= 0) {
+      if (d < P.near * 1.3) { e.state = 'sight'; e.stateT = P.aim; e.aimLock = false; e.spr = 'arbalistSet'; s.events.push('siegeaim'); }
+      else { e.state = 'stow'; e.stateT = P.pack; }
+    }
+    return [0, 0];
+  }
+  if (e.state === 'stow') {
+    if ((e.stateT -= dt) <= 0) { e.state = null; e.spr = null; e.siegeShots = 0; e.siegeCd = P.every * (0.85 + (e.id % 4) * 0.1); }
+    return [0, 0];
+  }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if (!seen) {}   // off screen he comes on
+  else if (d < P.keep * 0.7) { vx = -vx; vy = -vy; }
+  else if (d < P.keep * 1.1) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  if ((e.siegeCd -= dt) <= 0 && d < P.near && seen) {
+    e.state = 'brace'; e.stateT = P.set; e.spr = 'arbalistSet'; e.siegeShots = 0; e.aimA = Math.atan2(dy, dx); face();
+    s.events.push('siegeset');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// a quarrel in flight: swept along its step (it outruns a radius check), it strikes the hero it crosses (not in a dash)
+// and flies on; every foe it crosses takes a blow (not the shooter, not a boss), once
+function quarrelStep(s, z, dt) {
+  const h = s.hero, ax = z.x - z.vx * dt, ay = z.y - z.vy * dt, v = Math.hypot(z.vx, z.vy) || 1, nx = z.vx / v, ny = z.vy / v;
+  if (!z.struck) {
+    const q = segDist(h.x, h.y, ax, ay, z.x, z.y);
+    if (q < z.r + h.r && h.iframes <= 0 && !(h.dashT > 0)) {
+      z.struck = true;
+      if (hurtHero(s, z.dmg, z.by, z.ox, z.oy) !== false) { s.quarrelHits++; s.events.push('quarrelhit'); }
+      addFx(s, { type: 'quarrelhit', x: h.x, y: h.y, a: Math.atan2(ny, nx), t: 0, life: 0.35 });
+    } else if (q < z.r + h.r + CONFIG.graze) z.close = true;
+    else if (z.close && !z.grazed && (h.x - z.x) * nx + (h.y - z.y) * ny < 0) {   // it flew past within a step of him
+      z.grazed = true; s.dodges++; s.quarrelGrazes++; s.events.push('graze');
+      addFx(s, { type: 'graze', x: z.x, y: z.y, vx: z.vx, vy: z.vy, arrow: true, t: 0, life: 0.3 });
+    }
+  }
+  const mx = (ax + z.x) / 2, my = (ay + z.y) / 2, half = v * dt / 2, src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, mx, my, half + z.r, e => {
+    if (e.id === z.from || e.boss || e.prop || e.sleep || z.hit.includes(e.id)) return;
+    if (segDist(e.x, e.y, ax, ay, z.x, z.y) >= z.r + e.r) return;
+    z.hit.push(e.id); s.quarrelFoes++;
+    damageEnemy(s, e, z.foeDmg, nx, ny, z.kb);
+    addFx(s, { type: 'quarrelhit', x: e.x, y: e.y, a: Math.atan2(ny, nx), foe: true, t: 0, life: 0.3 });
+    s.events.push('quarrelfoe');
+  });
+  s.dmgSrc = src; s.quarrelKills += s.kills - k0;
+  if (z.t >= z.life) { z.dead = true; addFx(s, { type: 'quarrelstuck', x: z.x, y: z.y, a: Math.atan2(ny, nx), t: 0, life: 1.4 }); }
+}
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
@@ -3794,6 +3883,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
     if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
+    if (z.kind === 'quarrel') { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.sap && !z.lit) sapWait(s, z); else if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
@@ -5184,7 +5274,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -6882,7 +6972,7 @@ function loadRun(json) {
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
-  s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;

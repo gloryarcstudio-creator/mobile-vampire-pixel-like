@@ -113,6 +113,28 @@ function createRenderer(canvas) {
       if (i >= 8) { l.fillStyle = '#d8cfbe'; l.fillRect(Math.round(x - dx * i + dy * 1.4), Math.round(y - dy * i - dx * 1.4), 1, 1); l.fillRect(Math.round(x - dx * i - dy * 1.4), Math.round(y - dy * i + dx * 1.4), 1, 1); }
     }
   }
+  // Самострельщик's quarrel: a pale rush of air behind, a thick dark shaft, red fletching, an iron head with a bright tip
+  function drawQuarrel(s, z, X, Y) {
+    const x = X(z.x), y = Y(z.y), v = Math.hypot(z.vx, z.vy) || 1, dx = z.vx / v, dy = z.vy / v, back = Math.min(30, Math.hypot(z.x - z.ox, z.y - z.oy) * PPU);
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
+    for (let i = 18; i < back + 12; i++) {   // the air it tore through
+      const a = 0.5 * (1 - (i - 18) / 24);
+      if (a <= 0) break;
+      l.fillStyle = `rgba(255,244,220,${a.toFixed(3)})`;
+      l.fillRect(Math.round(x - dx * i), Math.round(y - dy * i), 1, 1); l.fillRect(Math.round(x - dx * i - dy), Math.round(y - dy * i + dx), 1, 1);
+    }
+    for (let i = 0; i <= 18; i++) {
+      const px = Math.round(x - dx * i), py = Math.round(y - dy * i);
+      if (i < 4) {   // the iron head, broad at its back
+        l.fillStyle = i === 0 ? '#ffffff' : '#d6deef'; l.fillRect(px, py, 1, 1); l.fillStyle = '#8c98b8'; l.fillRect(Math.round(px - dy), Math.round(py + dx), 1, 1);
+        if (i === 3) { l.fillStyle = '#5e6a8c'; l.fillRect(Math.round(px + dy), Math.round(py - dx), 1, 1); l.fillRect(Math.round(px - dy * 2), Math.round(py + dx * 2), 1, 1); }
+        continue;
+      }
+      l.fillStyle = i < 14 ? '#2e1c10' : '#c83a2e'; l.fillRect(px, py, 1, 1);
+      l.fillStyle = i < 14 ? '#8a5a30' : '#ff7a5a'; l.fillRect(Math.round(px - dy), Math.round(py + dx), 1, 1);   // two pixels thick
+      if (i >= 14) { l.fillStyle = '#f0e6d0'; l.fillRect(Math.round(px + dy * 1.6), Math.round(py - dx * 1.6), 1, 1); l.fillRect(Math.round(px - dy * 2.6), Math.round(py + dx * 2.6), 1, 1); }
+    }
+  }
   function drawQuill(x, y, vx, vy) {   // a hedgehog's quill: a bright point and a dark shaft two pixels thick, a faint streak behind
     const v = Math.hypot(vx, vy) || 1, dx = vx / v, dy = vy / v;
     for (let i = 0; i <= 8; i++) {
@@ -4209,11 +4231,11 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
+        : ice ? fr : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       if (d.sap && (a.state === 'light' || a.state === 'run') && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
@@ -4456,6 +4478,10 @@ function createRenderer(canvas) {
       } else if (e.state === 'lure' && d.hook) {
         const k = 1 - e.stateT / d.hook.windup, [lx, ly] = lureAt(e, d.hook), ex = X(lx), ey = Y(ly), len = d.hook.len * PPU;
         if (onScreen(ex, ey, len)) edges(ex, ey, e.cdx, e.cdy, 6, len, 0, '255,70,90', 0.3 + 0.5 * k, [2, 3], 0);
+      } else if (e.state === 'sight' && d.siege) {   // Самострельщик: the line his quarrel will fly, red and creeping while he aims, still and blinking once he holds
+        const P = d.siege, lock = e.stateT <= P.lock, k = Math.min(1, Math.max(0, 1 - (e.stateT - P.lock) / (P.aim - P.lock))), len = P.len * PPU, ex = X(e.x), ey = Y(e.y);
+        if (onScreen(ex, ey, len)) edges(ex, ey, Math.cos(e.aimA), Math.sin(e.aimA), P.nose * PPU, len, 0, lock ? (Math.floor(s.t * 16) % 2 ? '255,236,190' : '255,56,40') : '255,70,90',
+          lock ? 0.95 : 0.25 + 0.45 * k, lock ? [] : [5, 3], lock ? 0 : -s.t * 46);
       } else if (e.state === 'aim' && (d.lord || d.dive)) {
         const k = 1 - e.stateT / (d.lord ? d.lord.rush.windup : d.dive.aim), len = (d.lord ? d.lord.rush.len : e.diveLen) * PPU, ex = X(e.x), ey = Y(e.y) + 6;
         const a = Math.atan2(e.cdy, e.cdx);
@@ -5095,6 +5121,7 @@ function createRenderer(canvas) {
       }
     }
     l.globalCompositeOperation = 'source-over';
+    for (const z of s.hazards) if (!z.dead && z.kind === 'quarrel') drawQuarrel(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
       else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
@@ -5160,6 +5187,11 @@ function createRenderer(canvas) {
 
     // effects
     if (s.chalk) chalkVeil(s, X, Y);   // Обережный мел: the line glows through the crowd on it
+    for (const e of s.enemies) if (!e.dead && e.state === 'sight' && e.aimLock && ENEMIES[e.type].siege) {   // a held aim shows through the crowd on its line
+      const P = ENEMIES[e.type].siege, ux = Math.cos(e.aimA), uy = Math.sin(e.aimA), ex = X(e.x), ey = Y(e.y), n = P.nose * PPU, len = P.len * PPU;
+      l.strokeStyle = `rgba(255,${Math.floor(s.t * 16) % 2 ? 220 : 90},${Math.floor(s.t * 16) % 2 ? 180 : 70},0.5)`; l.lineWidth = 1;
+      l.beginPath(); l.moveTo(ex + ux * n, ey + uy * n); l.lineTo(ex + ux * len, ey + uy * len); l.stroke();
+    }
     drawBits(X, Y);
     for (const f of s.fx) {
       if (f.type === 'die' && !f.how) {   // the chunks take over; the foe only flashes white for a moment
@@ -6510,6 +6542,28 @@ function createRenderer(canvas) {
           l.fillStyle = col[3];
           for (let i = 0; i < 4; i++) { const a = i * 1.57 + f.t * 9; l.fillRect(Math.round(x1 + Math.cos(a) * (2 + k * 8)), Math.round(y1 + Math.sin(a) * (2 + k * 8) * 0.7), 1, 1); }
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'quarrelloose') {   // the crossbow looses: dust kicked up at the nose, the string's snap in two short lines
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y), ux = Math.cos(f.a), uy = Math.sin(f.a);
+        l.globalAlpha = 1 - k;
+        for (let i = 0; i < 5; i++) { const a = f.a + Math.PI + (i - 2) * 0.5, r = 3 + k * 9; l.fillStyle = i % 2 ? '#d8c8a8' : '#f4ecd8'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.7), 2, 1); }
+        l.fillStyle = '#ffffff';
+        for (const sd of [-3, 3]) for (let i = 2; i < 7; i++) l.fillRect(Math.round(x + ux * i - uy * sd), Math.round(y + uy * i + ux * sd), 1, 1);
+        l.globalAlpha = 1;
+      } else if (f.type === 'quarrelhit') {   // it went through: splinters and a spark flung on along its flight
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y);
+        l.globalAlpha = 1 - k;
+        for (let i = 0; i < 6; i++) {
+          const a = f.a + (i - 2.5) * 0.32, r = 2 + k * (10 + i * 2);
+          l.fillStyle = i % 3 === 0 ? '#fff2c8' : f.foe ? '#e0d6c0' : '#ff7a6a';
+          l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), i % 3 === 0 ? 2 : 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'quarrelstuck') {   // spent, it sticks in the ground at the end of its flight, quivering, then fades
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)) + 4, dx = Math.cos(f.a) >= 0 ? 1 : -1, wob = f.t < 0.4 ? Math.round(Math.sin(f.t * 60) * (1 - f.t / 0.4)) : 0;
+        l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+        l.fillStyle = 'rgba(30,20,14,0.35)'; l.fillRect(x - 2, y, 5, 1);
+        for (let i = 0; i < 8; i++) { const px = x - dx * Math.round(i * 0.7) + (i > 4 ? wob : 0), py = y - i; l.fillStyle = i < 6 ? '#3a2414' : '#d8483a'; l.fillRect(px, py, 1, 1); l.fillStyle = i < 6 ? '#8a5a30' : '#f0e6d0'; l.fillRect(px + dx, py, 1, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'graze') {   // a foe's shot just missed the hero: pale wind streaks trail it as it flies on
         const k = f.t / f.life, vl = Math.hypot(f.vx, f.vy) || 1, ux = f.vx / vl, uy = f.vy / vl;
