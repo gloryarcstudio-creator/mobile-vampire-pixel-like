@@ -3223,6 +3223,75 @@ const META = {
       && sqT.aside.lost === 0 && sqT.aside.hits === 0 && sqT.aside.hops === 1 && sqT.aside.bounce && sqT.aside.rest >= 0.38 && sqT.aside.rest <= 0.42
       && sqT.back.lost === 7 && sqT.back.hits === 1 && sqT.back.hopHits === 1 && sqT.back.bounce
       && sqT.gap >= 0.89 && sqT.away > 40 && sqT.where === 'forest' && sqT.spr === '22,22,9', JSON.stringify(sqT));
+  // Гоблин-подрывник (mines): ready, he lights a fuse (0.45 s), runs in to where the hero is going, crouches 0.35 s and
+  // sets a charge. It smoulders: from 0.6 s on, the hero within 15 makes it flare, and it bursts 0.45 s later: the hero
+  // in its ring takes the charge's blow, every foe in it 26, a cloud of gas it touches catches. A dash does not set it off;
+  // left alone 10 s it catches by itself and burns 1.5 s. No more than two about at once; on no other map
+  const sapT = await game(() => {
+    const S = window.__sr;
+    const mk = () => {
+      const g = createGame(8, { map: 'mines' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    const P = S.ENEMIES.sapper.sap, r = {};
+    { // a hero standing: the charge lands at his feet and flares once it is armed
+      const g = mk(), h = g.hero, hx = h.x, hy = h.y;
+      const e = S.spawnEnemy(g, 'sapper', hx + 80, hy), foe = S.spawnEnemy(g, 'skeleton', hx + 14, hy + 12);
+      foe.speed = 0; foe.dmg = 0; foe.hp = foe.maxHp = 500;
+      const seen = []; let last = null, plantAt = -1, tripAt = -1, burstAt = -1, hp0 = 0;
+      for (let i = 0; i < 9 * 60; i++) {
+        g.events.length = 0; h.iframes = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = hx; h.y = hy; foe.x = hx + 14; foe.y = hy + 12;
+        if ((e.state || '-') !== last) { last = e.state || '-'; seen.push(last + '@' + g.t.toFixed(2)); }
+        if (g.events.includes('sapplant')) { plantAt = g.t; const z = g.hazards.find(z => z.sap); r.near = Math.round(Math.hypot(z.x - hx, z.y - hy)); r.dormant = !z.lit; r.fx = g.fx.some(f => f.type === 'sapplant'); }
+        if (g.events.includes('saptrip') && tripAt < 0) { tripAt = g.t; hp0 = h.hp; r.flare = g.fx.some(f => f.type === 'sapflare'); }
+        if (g.events.includes('powder') && burstAt < 0) { burstAt = g.t; r.lost = Math.round(hp0 - h.hp); r.foe = Math.round(500 - foe.hp); r.away = Math.round(Math.hypot(e.x - hx, e.y - hy)); r.hitEv = g.events.includes('saphit'); }
+      }
+      r.states = seen.slice(0, 6).map(x => x.split('@')[0]).join(' ');
+      const t = seen.map(x => +x.split('@')[1]); r.light = +(t[2] - t[1]).toFixed(2); r.plant = +(t[4] - t[3]).toFixed(2);
+      r.arm = +(tripAt - plantAt).toFixed(2); r.fuse = +(burstAt - tripAt).toFixed(2); r.dmg = +e.shotDmg.toFixed(1); r.cnt = [g.sapPlanted, g.sapTrips, g.sapBursts, g.sapHits].join();
+    }
+    { // a hero walking at him: he runs to where the hero is going and sets it on the way; walking on, the hero sets it off
+      const g = mk(), h = g.hero; const e = S.spawnEnemy(g, 'sapper', h.x + 120, h.y + 6); e.sapCd = 0;
+      for (let i = 0; i < 4 * 60; i++) {
+        g.events.length = 0; h.iframes = 0; S.stepGame(g, 1 / 60, { x: 1, y: 0 });
+        if (g.events.includes('sapplant')) { const z = g.hazards.find(z => z.sap); r.ahead = Math.round(z.x - h.x); }
+      }
+      r.walk = [g.sapTrips, g.sapHits].join();
+    }
+    { // a dash over an armed charge does not set it off
+      const g = mk(), h = g.hero;
+      const z = { kind: 'powder', sap: true, lit: false, x: h.x + 4, y: h.y, vx: 0, vy: 0, r: P.r, trip: P.trip, dmg: 10, foeDmg: P.foeDmg, by: 'sapper', t: 1, life: P.wait };
+      g.hazards.push(z); h.dashT = 0.1; h.dashX = 1; h.dashY = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.dash = !z.lit && g.sapTrips === 0;
+      h.dashT = 0; h.x = z.x - 4; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.nodash = z.lit && g.sapTrips === 1;   // the same without a dash does
+    }
+    { // left alone it catches by itself, burns 1.5 s and bursts, the hero far off
+      const g = mk(), h = g.hero;
+      const z = { kind: 'powder', sap: true, lit: false, x: h.x + 90, y: h.y, vx: 0, vy: 0, r: P.r, trip: P.trip, dmg: 10, foeDmg: P.foeDmg, by: 'sapper', t: P.wait - 0.05, life: P.wait };
+      g.hazards.push(z); let litAt = -1, burstAt = -1;
+      for (let i = 0; i < 3 * 60; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (z.lit && litAt < 0) litAt = g.t; if (g.events.includes('powder')) burstAt = g.t; }
+      r.self = +(burstAt - litAt).toFixed(2); r.selfTrips = g.sapTrips;
+    }
+    { // a cloud of gas the charge touches catches
+      const g2 = mk(), h2 = g2.hero, C = S.CONFIG.gas; g2.gas.push({ id: 1, x: h2.x + 200, y: h2.y, r: C.r, t: C.rise, life: 99, vx: 0, vy: 0, lit: false, fuse: 0, sx: 0, sy: 0, seed: 0.3 });
+      g2.hazards.push({ kind: 'powder', sap: true, lit: true, x: h2.x + 200 + C.r * 0.5, y: h2.y, vx: 0, vy: 0, r: 18, trip: 15, dmg: 10, foeDmg: 26, by: 'sapper', t: 0, life: 0.1 });
+      for (let i = 0; i < 12; i++) S.stepGame(g2, 1 / 60, { x: 0, y: 0 });
+      r.gas = g2.sapGas === 1 && (g2.gas.length === 0 || g2.gas[0].lit); }
+    { // no more than two about at once
+      const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.sapper; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = g3.enemies.filter(o => !o.dead && o.type === 'sapper').length; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('sapper')).map(([id]) => id).join();
+    r.spr = ['sapper', 'sapperCarry', 'sapperPlant'].map(n => S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Гоблин-подрывник: поджигает фитиль, ставит заряд у ног героя или у него на пути; заряд тлеет и вспыхивает, если подойти, через 0,45 с бьёт героя и врагов в круге, поджигает газ; рывок мимо; сам по себе горит 1,5 с; не больше двух, только в копях',
+    sapT.states === '- light run plant flee -' && sapT.light >= 0.43 && sapT.light <= 0.48 && sapT.plant >= 0.33 && sapT.plant <= 0.38 && sapT.near <= 15 && sapT.dormant && sapT.fx
+      && sapT.arm >= 0.55 && sapT.arm <= 0.63 && sapT.flare && sapT.fuse >= 0.43 && sapT.fuse <= 0.48 && sapT.lost === Math.round(sapT.dmg) && sapT.hitEv
+      && sapT.foe >= 23 && sapT.foe <= 29 && sapT.away > 30 && sapT.cnt === '1,1,1,1' && sapT.ahead >= 25 && sapT.walk === '1,1'
+      && sapT.dash && sapT.nodash && sapT.self >= 1.48 && sapT.self <= 1.53 && sapT.selfTrips === 0
+      && sapT.gas && sapT.cap === 2 && sapT.where === 'mines' && sapT.spr === '24,24,24', JSON.stringify(sapT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {

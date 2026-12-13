@@ -1181,6 +1181,17 @@ const ENEMIES = {
   // a hero whose foot the band crosses outside an opening (not dashing) is struck for `hurt`, once a ring. Again after `every` s
   ringer:   { name: 'Кварцевый звонарь', sprite: 'ringer', hp: 34, speed: 19, dmg: 7, r: 6, xp: 5, from: 260, weight: 1,
               ring: { keep: 58, range: 105, near: 22, first: 3, every: 9, gap: 3.5, tell: 0.9, speed: 62, reach: 125, band: 5, gaps: 3, gapW: 0.62, hurt: 7, rest: 0.5 } },
+  // Гоблин-подрывник (mines): a goblin with a bag of black-powder charges who keeps `keep` off the hero and strafes like
+  // a caster. Ready (every `every` s, the first after `first`), on screen, within `range` and no other one just went
+  // (`gap`), he lights a fuse (`light` s, a spark over his head) and runs in at `run` times his pace toward where the hero
+  // will be `lead` s on, until he is `near` it (or `dash` s are up), crouches `plant` s and sets the charge at his feet.
+  // Then he runs off for `flee` s. The charge smoulders: from `arm` s on, a hero (not dashing) within `trip` of it makes
+  // it flare, and it goes off `fuse` s later; left alone `wait` s it catches by itself and burns `burn` s. The burst: a
+  // hero within `r` takes `dmg` (grows with the night like a bite); every foe within it takes `foeDmg`, the goblin too,
+  // and a cloud of Гремучий газ it touches catches. No more than `max` about at once
+  sapper:   { name: 'Гоблин-подрывник', sprite: 'sapper', hp: 20, speed: 30, dmg: 5, r: 5, xp: 4, from: 200, weight: 1.6,
+              sap: { keep: 75, first: 2, every: 6, light: 0.45, range: 130, run: 2.1, lead: 1.2, near: 16, dash: 2.2, plant: 0.35, flee: 1.3,
+                     arm: 0.6, trip: 15, fuse: 0.45, wait: 10, burn: 1.5, r: 18, dmg: 12, foeDmg: 26, gap: 1.5, max: 2 } },
   // Singing sands
   sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true, whirl: true },   // `whirl`: wobbles like a bat but stays on the sand, so a funnel takes it
   // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood
@@ -1299,6 +1310,7 @@ const LORE = {
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
   crawler: 'Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух.',
+  sapper: 'Гоблин с мешком пороховых зарядов и очками на лбу. Держится поодаль, а потом поджигает фитиль, забегает наперёд и ставит заряд у тебя на пути. Фитиль тлеет, пока не подойдёшь: тогда вспыхивает, и через миг взрыв. Взрыв рвёт и своих: заманивай толпу на его заряды.',
   ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
   bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
   convict: 'Умер в подвале заставы, прикованный к чугунному ядру, и так и не снял кандалов. Волочит ядро за собой, а подойдя, раскручивает его на цепи вокруг себя: красный круг на земле показывает, где оно пролетит. Ядру всё равно, кого бить, и мертвецы на его пути разлетаются. Раскрутившись, он шатается и пропускает удары.',
@@ -1354,9 +1366,9 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
-  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт.',
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт.',
     cost: 550, unlockAt: 900,
-    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer'], from: { wraith: 160, troll: 250 },
+    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer', 'sapper'], from: { wraith: 160, troll: 250 },
     swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
@@ -1577,6 +1589,7 @@ const TIPS = {
   guardthrow: { run: true, text: 'Страж вырывает из земли глыбу: если держаться от него подальше, он швырнёт её в тебя. Где темнеет круг его цвета, туда она и упадёт: не стой на месте' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
+  sapper: { run: true, text: 'Гоблин-подрывник поставил заряд: обойди его. Подойдёшь близко, фитиль вспыхнет и через миг рванёт. Взрыв бьёт и врагов, а в облаке газа поджигает его' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   gas:    { run: true, text: 'Гремучий газ: ударь врага в жёлтом облаке, и оно вспыхнет, а через миг рванёт. Заманивай толпу в облако, но сам из него выйди' },

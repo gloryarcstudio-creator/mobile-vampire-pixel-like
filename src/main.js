@@ -665,6 +665,7 @@ function showBeast(id, back) {
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
     ...(d.lob ? [['Шишка', `бьёт на ${d.lob.dmg}, отскакивает на ${d.lob.hop} шагов дальше; бросок раз в ${String(d.lob.every).replace('.', ',')} с`]] : []),
+    ...(d.sap ? [['Заряд', `тлеет, пока не подойдёшь; тогда через ${String(d.sap.fuse).replace('.', ',')} с бьёт на ${d.sap.dmg}, врагов в круге на ${d.sap.foeDmg}`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
     ...(d.rope ? [['Верёвка', `ходят парой, верёвка бьёт на ${Math.round(d.dmg * d.rope.mul)} и путает ноги на ${String(d.rope.t).replace('.', ',')} с`]] : []),
     ...(d.dam ? [['Запруда', `${d.dam.n} брёвен поперёк пути, стоит ${d.dam.life} секунд, держит и врагов`]] : []),
@@ -1552,6 +1553,7 @@ const HURT_TIP = {
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
   beaver: 'Бобр поднимает запруду там, куда ты бежишь: сворачивай, пока брёвна проступают тенью, или перескочи их рывком. За запрудой можно и укрыться от толпы',
   kikimora: 'Кикимора швыряет ком туда, куда ты идёшь: сверни, пока он летит, а из лужи выходи сразу, в ней вязнешь',
+  sapper: 'Заряд подрывника тлеет и ждёт: не заходи в его пунктирный круг. Подошёл близко — фитиль вспыхнет, и через полсекунды взрыв, так что сразу уходи или рывок',
   ringer: 'Когда звонарь поднял камертон, от него бегут светлые дорожки: встань на дорожку, и кольцо пройдёт мимо. Или проскочи его рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   trapper: 'Ловчие ходят парой: не становись между ними. Верёвку можно перескочить рывком, а если убить одного, она упадёт',
@@ -2224,7 +2226,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -2462,6 +2464,7 @@ function handleEvents() {
     else if (ev === 'muckup') wantTip('kikimora', 0.2);
     else if (ev === 'damup') wantTip('beaver', 0.1);
     else if (ev === 'ringtell') wantTip('ringer', 0.1);
+    else if (ev === 'sapplant') wantTip('sapper', 0.1);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'blowtell') wantTip('blower', 0.1);
     else if (ev === 'whirlup') wantTip('convict', 0.1);

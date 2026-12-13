@@ -4728,6 +4728,59 @@ function mkHedgehogCurl(f) {
 // her haunches, tail raised behind, both forepaws over her head holding a pine cone. A cone alone (cone, 4 turns)
 const SQUIR = ['#2e140a', '#5e2a12', '#94461c', '#c86a2a', '#eb9c4e'], SQBELLY = ['#a07850', '#d8b888', '#f4e2bc'];
 const CONE = ['#26140a', '#4e2c14', '#7c4e24', '#a8783e', '#cfa262'];
+// Гоблин-подрывник: a goblin in a leather cap with brass goggles pushed up on it, a jerkin crossed by a bandolier of
+// black charges, a satchel on his back. Frames 0-3 walk (one charge in his fist at the hip); `carry` (sapperCarry) runs
+// hugging a big charge to his chest, its fuse lit (frame by frame the spark flickers); `plant` (sapperPlant) crouches
+// and sets it on the ground. All on one canvas so the feet stay put
+const SAPBOMB = ['#120c18', '#2a2230', '#4a4258', '#8a82a0'];
+function sapperBomb(p, x, y, r, f) {
+  PF.ellipse(p, x, y, r, r, SAPBOMB, { bias: 0.35 });
+  PF.px(p, Math.round(x - r * 0.4), Math.round(y - r * 0.45), SAPBOMB[3]);   // its shine
+  PF.line(p, x + r * 0.3, y - r, x + r * 0.7, y - r - 2, '#8a6a4a');   // the fuse
+  PF.px(p, Math.round(x + r * 0.7 + (f % 2)), Math.round(y - r - 2.5 - (f % 2)), f % 2 ? '#ffffff' : '#ffd36a');   // its spark
+}
+function mkSapper(f, pose) {
+  const p = PF.create(22, 24);
+  const run = pose === 'carry', low = pose === 'plant';
+  const ph = f / 4 * Math.PI * 2, sw = low ? 0 : Math.sin(ph) * (run ? 2.2 : 1.5), b = (low ? 3 : 0) + (f % 2 && !low ? 1 : 0);
+  // feet and short legs (bent under him when he crouches)
+  PF.ellipse(p, 8 - sw, 22.3, 1.9, 1.1, R.leather);
+  PF.ellipse(p, 12.8 + sw, 22.3, 2, 1.1, R.leather);
+  if (low) { PF.capsule(p, 8.5, 19, 7, 21.5, 1.4, 1.2, R.leather); PF.capsule(p, 12, 19, 13.5, 21.5, 1.4, 1.2, R.leather); }
+  else { PF.capsule(p, 9, 18, 8 - sw, 21.5, 1.3, 1.1, R.leather); PF.capsule(p, 12, 18, 12.8 + sw, 21.5, 1.3, 1.1, R.leather); }
+  // the satchel on his back and the back arm
+  PF.ellipse(p, 5.6, 15.5 + b, 2.3, 2.7, R.rag);
+  PF.line(p, 5, 13.5 + b, 6.5, 13 + b, R.leather[3]);
+  if (!run && !low) { PF.capsule(p, 7, 13 + b, 5, 17 + b, 1.2, 1, R.goblin.slice(0, 4)); PF.ellipse(p, 4.8, 17.6 + b, 1.1, 1.1, R.goblin.slice(0, 4)); }
+  // the jerkin with a bandolier of small black charges
+  PF.poly(p, [[6.6, 12 + b], [14.2, 12 + b], [15, 19.2], [6, 19.2]], R.leather, { vShade: -0.4 });
+  PF.line(p, 7, 12.5 + b, 14, 18.5, R.leather[0]);
+  for (const [x, y] of [[8.5, 14 + b], [10.6, 15.6 + b * 0.6], [12.6, 17.2 + b * 0.3]]) { PF.px(p, Math.round(x), Math.round(y), SAPBOMB[1]); PF.px(p, Math.round(x), Math.round(y) - 1, SAPBOMB[3]); }
+  PF.line(p, 6.5, 18.6, 14.8, 18.6, R.leather[0]); PF.px(p, 10, 18.6, R.gold[2]);   // belt and buckle
+  // head: big ears, long nose, yellow eyes; a leather cap with brass goggles pushed up on it
+  PF.poly(p, [[8, 6.5 + b], [1.5, 4.5 + b], [3, 6 + b], [8.5, 9.5 + b]], R.goblin);
+  PF.ellipse(p, 11, 8 + b, 4.3, 3.9, R.goblin);
+  PF.ellipse(p, 15.4, 9 + b, 1.8, 1.2, R.goblin);
+  PF.px(p, 13, 8 + b, '#fff2a0'); PF.px(p, 14, 8 + b, R.gold[2]);
+  PF.line(p, 12, 10.9 + b, 14.5, 10.9 + b, R.goblin[0]); PF.px(p, 13, 11.6 + b, R.bone[4]);
+  PF.poly(p, [[6.8, 6.4 + b], [8, 3.6 + b], [11, 2.6 + b], [14, 3.4 + b], [15.2, 5.6 + b], [7, 6.8 + b]], R.leather, { bias: 0.4 });   // the cap
+  for (const x of [10.6, 13.4]) { PF.ellipse(p, x, 5 + b, 1.3, 1.2, R.gold.slice(0, 3), { rim: false }); PF.px(p, Math.round(x), Math.round(5 + b), '#9ad0ff'); }   // goggles
+  PF.line(p, 9.3, 5 + b, 7.4, 5.6 + b, R.leather[0]);   // their strap
+  // the charge he carries
+  if (run) {   // hugged to his chest, both arms round it, the fuse lit
+    PF.capsule(p, 8, 13 + b, 13, 15.4 + b, 1.2, 1, R.goblin.slice(0, 4));
+    sapperBomb(p, 16, 14.2 + b, 3.3, f);
+    PF.ellipse(p, 13.2, 15.2 + b, 1.2, 1.2, R.goblin.slice(0, 4)); PF.ellipse(p, 18.6, 15.6 + b, 1.2, 1.2, R.goblin);   // his hands on its sides
+  } else if (low) {   // set down before him, his hands still on it
+    sapperBomb(p, 16.4, 20.4, 2.6, f);
+    PF.capsule(p, 12.5, 13 + b, 15.6, 18.2, 1.2, 1, R.goblin);
+  } else {   // one in his fist at the hip
+    PF.capsule(p, 12.5, 13 + b, 15.4, 16.2 + b, 1.3, 1, R.goblin);
+    PF.ellipse(p, 16.6, 17 + b, 1.7, 1.7, SAPBOMB, { bias: 0.35 }); PF.px(p, 16, 16 + b, SAPBOMB[3]);
+    PF.ellipse(p, 15.6, 16.4 + b, 1.2, 1.1, R.goblin);
+  }
+  return PF.outline(p);
+}
 // the cone drawn upright (tip up) by hand, scales in light and dark rows; turned by `a` with nearest-pixel sampling
 const CONE_MAP = ['...2...', '..343..', '.31413.', '.34343.', '3141413', '3434343', '.41414.', '.23432.', '..222..'];
 function coneAt(p, cx, cy, a) {
@@ -5431,6 +5484,9 @@ const SPRITES = {
   hedgehogCurl: { n: 2, make: mkHedgehogCurl },
   squirrel: { n: 4, make: f => mkSquirrel(f) },
   squirrelAim: { n: 1, make: () => mkSquirrel(0, true) },
+  sapper: { n: 4, make: f => mkSapper(f) },
+  sapperCarry: { n: 4, make: f => mkSapper(f, 'carry') },
+  sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },
   cone: { n: 4, make: mkCone },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },

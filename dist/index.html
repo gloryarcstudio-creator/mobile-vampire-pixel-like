@@ -1909,6 +1909,17 @@ const ENEMIES = {
   // a hero whose foot the band crosses outside an opening (not dashing) is struck for `hurt`, once a ring. Again after `every` s
   ringer:   { name: 'Кварцевый звонарь', sprite: 'ringer', hp: 34, speed: 19, dmg: 7, r: 6, xp: 5, from: 260, weight: 1,
               ring: { keep: 58, range: 105, near: 22, first: 3, every: 9, gap: 3.5, tell: 0.9, speed: 62, reach: 125, band: 5, gaps: 3, gapW: 0.62, hurt: 7, rest: 0.5 } },
+  // Гоблин-подрывник (mines): a goblin with a bag of black-powder charges who keeps `keep` off the hero and strafes like
+  // a caster. Ready (every `every` s, the first after `first`), on screen, within `range` and no other one just went
+  // (`gap`), he lights a fuse (`light` s, a spark over his head) and runs in at `run` times his pace toward where the hero
+  // will be `lead` s on, until he is `near` it (or `dash` s are up), crouches `plant` s and sets the charge at his feet.
+  // Then he runs off for `flee` s. The charge smoulders: from `arm` s on, a hero (not dashing) within `trip` of it makes
+  // it flare, and it goes off `fuse` s later; left alone `wait` s it catches by itself and burns `burn` s. The burst: a
+  // hero within `r` takes `dmg` (grows with the night like a bite); every foe within it takes `foeDmg`, the goblin too,
+  // and a cloud of Гремучий газ it touches catches. No more than `max` about at once
+  sapper:   { name: 'Гоблин-подрывник', sprite: 'sapper', hp: 20, speed: 30, dmg: 5, r: 5, xp: 4, from: 200, weight: 1.6,
+              sap: { keep: 75, first: 2, every: 6, light: 0.45, range: 130, run: 2.1, lead: 1.2, near: 16, dash: 2.2, plant: 0.35, flee: 1.3,
+                     arm: 0.6, trip: 15, fuse: 0.45, wait: 10, burn: 1.5, r: 18, dmg: 12, foeDmg: 26, gap: 1.5, max: 2 } },
   // Singing sands
   sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true, whirl: true },   // `whirl`: wobbles like a bat but stays on the sand, so a funnel takes it
   // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood
@@ -2027,6 +2038,7 @@ const LORE = {
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
   crawler: 'Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух.',
+  sapper: 'Гоблин с мешком пороховых зарядов и очками на лбу. Держится поодаль, а потом поджигает фитиль, забегает наперёд и ставит заряд у тебя на пути. Фитиль тлеет, пока не подойдёшь: тогда вспыхивает, и через миг взрыв. Взрыв рвёт и своих: заманивай толпу на его заряды.',
   ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
   bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
   convict: 'Умер в подвале заставы, прикованный к чугунному ядру, и так и не снял кандалов. Волочит ядро за собой, а подойдя, раскручивает его на цепи вокруг себя: красный круг на земле показывает, где оно пролетит. Ядру всё равно, кого бить, и мертвецы на его пути разлетаются. Раскрутившись, он шатается и пропускает удары.',
@@ -2082,9 +2094,9 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
-  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт.',
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт.',
     cost: 550, unlockAt: 900,
-    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer'], from: { wraith: 160, troll: 250 },
+    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer', 'sapper'], from: { wraith: 160, troll: 250 },
     swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
@@ -2305,6 +2317,7 @@ const TIPS = {
   guardthrow: { run: true, text: 'Страж вырывает из земли глыбу: если держаться от него подальше, он швырнёт её в тебя. Где темнеет круг его цвета, туда она и упадёт: не стой на месте' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
+  sapper: { run: true, text: 'Гоблин-подрывник поставил заряд: обойди его. Подойдёшь близко, фитиль вспыхнет и через миг рванёт. Взрыв бьёт и врагов, а в облаке газа поджигает его' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   gas:    { run: true, text: 'Гремучий газ: ударь врага в жёлтом облаке, и оно вспыхнет, а через миг рванёт. Заманивай толпу в облако, но сам из него выйди' },
@@ -7349,6 +7362,59 @@ function mkHedgehogCurl(f) {
 // her haunches, tail raised behind, both forepaws over her head holding a pine cone. A cone alone (cone, 4 turns)
 const SQUIR = ['#2e140a', '#5e2a12', '#94461c', '#c86a2a', '#eb9c4e'], SQBELLY = ['#a07850', '#d8b888', '#f4e2bc'];
 const CONE = ['#26140a', '#4e2c14', '#7c4e24', '#a8783e', '#cfa262'];
+// Гоблин-подрывник: a goblin in a leather cap with brass goggles pushed up on it, a jerkin crossed by a bandolier of
+// black charges, a satchel on his back. Frames 0-3 walk (one charge in his fist at the hip); `carry` (sapperCarry) runs
+// hugging a big charge to his chest, its fuse lit (frame by frame the spark flickers); `plant` (sapperPlant) crouches
+// and sets it on the ground. All on one canvas so the feet stay put
+const SAPBOMB = ['#120c18', '#2a2230', '#4a4258', '#8a82a0'];
+function sapperBomb(p, x, y, r, f) {
+  PF.ellipse(p, x, y, r, r, SAPBOMB, { bias: 0.35 });
+  PF.px(p, Math.round(x - r * 0.4), Math.round(y - r * 0.45), SAPBOMB[3]);   // its shine
+  PF.line(p, x + r * 0.3, y - r, x + r * 0.7, y - r - 2, '#8a6a4a');   // the fuse
+  PF.px(p, Math.round(x + r * 0.7 + (f % 2)), Math.round(y - r - 2.5 - (f % 2)), f % 2 ? '#ffffff' : '#ffd36a');   // its spark
+}
+function mkSapper(f, pose) {
+  const p = PF.create(22, 24);
+  const run = pose === 'carry', low = pose === 'plant';
+  const ph = f / 4 * Math.PI * 2, sw = low ? 0 : Math.sin(ph) * (run ? 2.2 : 1.5), b = (low ? 3 : 0) + (f % 2 && !low ? 1 : 0);
+  // feet and short legs (bent under him when he crouches)
+  PF.ellipse(p, 8 - sw, 22.3, 1.9, 1.1, R.leather);
+  PF.ellipse(p, 12.8 + sw, 22.3, 2, 1.1, R.leather);
+  if (low) { PF.capsule(p, 8.5, 19, 7, 21.5, 1.4, 1.2, R.leather); PF.capsule(p, 12, 19, 13.5, 21.5, 1.4, 1.2, R.leather); }
+  else { PF.capsule(p, 9, 18, 8 - sw, 21.5, 1.3, 1.1, R.leather); PF.capsule(p, 12, 18, 12.8 + sw, 21.5, 1.3, 1.1, R.leather); }
+  // the satchel on his back and the back arm
+  PF.ellipse(p, 5.6, 15.5 + b, 2.3, 2.7, R.rag);
+  PF.line(p, 5, 13.5 + b, 6.5, 13 + b, R.leather[3]);
+  if (!run && !low) { PF.capsule(p, 7, 13 + b, 5, 17 + b, 1.2, 1, R.goblin.slice(0, 4)); PF.ellipse(p, 4.8, 17.6 + b, 1.1, 1.1, R.goblin.slice(0, 4)); }
+  // the jerkin with a bandolier of small black charges
+  PF.poly(p, [[6.6, 12 + b], [14.2, 12 + b], [15, 19.2], [6, 19.2]], R.leather, { vShade: -0.4 });
+  PF.line(p, 7, 12.5 + b, 14, 18.5, R.leather[0]);
+  for (const [x, y] of [[8.5, 14 + b], [10.6, 15.6 + b * 0.6], [12.6, 17.2 + b * 0.3]]) { PF.px(p, Math.round(x), Math.round(y), SAPBOMB[1]); PF.px(p, Math.round(x), Math.round(y) - 1, SAPBOMB[3]); }
+  PF.line(p, 6.5, 18.6, 14.8, 18.6, R.leather[0]); PF.px(p, 10, 18.6, R.gold[2]);   // belt and buckle
+  // head: big ears, long nose, yellow eyes; a leather cap with brass goggles pushed up on it
+  PF.poly(p, [[8, 6.5 + b], [1.5, 4.5 + b], [3, 6 + b], [8.5, 9.5 + b]], R.goblin);
+  PF.ellipse(p, 11, 8 + b, 4.3, 3.9, R.goblin);
+  PF.ellipse(p, 15.4, 9 + b, 1.8, 1.2, R.goblin);
+  PF.px(p, 13, 8 + b, '#fff2a0'); PF.px(p, 14, 8 + b, R.gold[2]);
+  PF.line(p, 12, 10.9 + b, 14.5, 10.9 + b, R.goblin[0]); PF.px(p, 13, 11.6 + b, R.bone[4]);
+  PF.poly(p, [[6.8, 6.4 + b], [8, 3.6 + b], [11, 2.6 + b], [14, 3.4 + b], [15.2, 5.6 + b], [7, 6.8 + b]], R.leather, { bias: 0.4 });   // the cap
+  for (const x of [10.6, 13.4]) { PF.ellipse(p, x, 5 + b, 1.3, 1.2, R.gold.slice(0, 3), { rim: false }); PF.px(p, Math.round(x), Math.round(5 + b), '#9ad0ff'); }   // goggles
+  PF.line(p, 9.3, 5 + b, 7.4, 5.6 + b, R.leather[0]);   // their strap
+  // the charge he carries
+  if (run) {   // hugged to his chest, both arms round it, the fuse lit
+    PF.capsule(p, 8, 13 + b, 13, 15.4 + b, 1.2, 1, R.goblin.slice(0, 4));
+    sapperBomb(p, 16, 14.2 + b, 3.3, f);
+    PF.ellipse(p, 13.2, 15.2 + b, 1.2, 1.2, R.goblin.slice(0, 4)); PF.ellipse(p, 18.6, 15.6 + b, 1.2, 1.2, R.goblin);   // his hands on its sides
+  } else if (low) {   // set down before him, his hands still on it
+    sapperBomb(p, 16.4, 20.4, 2.6, f);
+    PF.capsule(p, 12.5, 13 + b, 15.6, 18.2, 1.2, 1, R.goblin);
+  } else {   // one in his fist at the hip
+    PF.capsule(p, 12.5, 13 + b, 15.4, 16.2 + b, 1.3, 1, R.goblin);
+    PF.ellipse(p, 16.6, 17 + b, 1.7, 1.7, SAPBOMB, { bias: 0.35 }); PF.px(p, 16, 16 + b, SAPBOMB[3]);
+    PF.ellipse(p, 15.6, 16.4 + b, 1.2, 1.1, R.goblin);
+  }
+  return PF.outline(p);
+}
 // the cone drawn upright (tip up) by hand, scales in light and dark rows; turned by `a` with nearest-pixel sampling
 const CONE_MAP = ['...2...', '..343..', '.31413.', '.34343.', '3141413', '3434343', '.41414.', '.23432.', '..222..'];
 function coneAt(p, cx, cy, a) {
@@ -8052,6 +8118,9 @@ const SPRITES = {
   hedgehogCurl: { n: 2, make: mkHedgehogCurl },
   squirrel: { n: 4, make: f => mkSquirrel(f) },
   squirrelAim: { n: 1, make: () => mkSquirrel(0, true) },
+  sapper: { n: 4, make: f => mkSapper(f) },
+  sapperCarry: { n: 4, make: f => mkSapper(f, 'carry') },
+  sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },
   cone: { n: 4, make: mkCone },
   tick:     { n: 4, make: mkTick },
   vulture:  { n: 4, make: mkVulture },
@@ -8453,7 +8522,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -8957,6 +9026,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].watch && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].watch.max) continue;   // so many on the rounds at once
     if (ENEMIES[type].banner && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].banner.max) continue;   // so many banners up at once
     if (ENEMIES[type].lob && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].lob.max) continue;   // so many squirrels about at once
+    if (ENEMIES[type].sap && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].sap.max) continue;   // so many sappers about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -9379,7 +9449,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord || d.quills || d.lob;
+  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
@@ -9597,6 +9667,8 @@ function enemySystem(s, dt) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lob) {
       [vx, vy] = squirrelAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.sap) {
+      [vx, vy] = sapperAct(s, e, dt, dx, dy, d, spd);
     } else if (def.dam) {
       [vx, vy] = beaverAct(s, e, dt, dx, dy, d, vx, vy);
     } else if (def.rope) {
@@ -11478,6 +11550,58 @@ function squirrelAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Гоблин-подрывник: keeps off like a caster; ready, he lights a fuse (a spark over his head), runs in to where the hero
+// is going, crouches and sets a charge at his feet ('powder' hazard, sap: his own numbers; it smoulders, see sapWait),
+// then runs off. No rng
+function sapperAct(s, e, dt, dx, dy, d, spd) {
+  const P = ENEMIES[e.type].sap, h = s.hero;
+  if (e.sapCd === undefined) e.sapCd = P.first;
+  if (e.spr && e.state !== 'run' && e.state !== 'plant' && e.state !== 'light') e.spr = null;   // knocked out of his business by something else
+  if (e.state === 'light') { e.cdx = dx < 0 ? -1 : 1; if ((e.stateT -= dt) <= 0) { e.state = 'run'; e.stateT = P.dash; e.spr = 'sapperCarry'; } return [0, 0]; }
+  if (e.state === 'run') {
+    e.stateT -= dt;
+    const go = h.moving && !(h.dashT > 0) ? CONFIG.hero.speed * s.stats.speed * P.lead : 0;   // where the hero will be
+    const tx = dx + (go ? h.dirX * go : 0), ty = dy + (go ? h.dirY * go : 0), td = Math.hypot(tx, ty) || 1;
+    if (td > P.near && e.stateT > 0) { e.cdx = tx / td; e.cdy = ty / td; return [tx / td * spd * P.run, ty / td * spd * P.run]; }
+    e.state = 'plant'; e.stateT = P.plant; e.spr = 'sapperPlant'; e.cdx = dx < 0 ? -1 : 1;
+    return [0, 0];
+  }
+  if (e.state === 'plant') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    const x = e.x + (e.cdx < 0 ? -3 : 3), y = e.y + 3;
+    s.hazards.push({ kind: 'powder', sap: true, lit: false, x, y, vx: 0, vy: 0, r: P.r, trip: P.trip, dmg: e.shotDmg, foeDmg: P.foeDmg, by: e.type, t: 0, life: P.wait });
+    s.sapPlanted++;
+    addFx(s, { type: 'sapplant', x, y, t: 0, life: 0.35 });
+    s.events.push('sapplant');
+    e.spr = null; e.state = 'flee'; e.stateT = P.flee;
+    return [0, 0];
+  }
+  if (e.state === 'flee') {
+    if ((e.stateT -= dt) <= 0) { e.state = null; e.sapCd = P.every * (0.85 + (e.id % 4) * 0.1); return [0, 0]; }
+    e.cdx = -dx / d; e.cdy = -dy / d;
+    return [-dx / d * spd * P.run, -dy / d * spd * P.run];
+  }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < P.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < P.keep * 1.15) { const sd = e.id % 2 ? 0.55 : -0.55; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.sapCd -= dt) <= 0 && d < P.range && seen && !(s.t - s.lastSap < P.gap)) {
+    e.state = 'light'; e.stateT = P.light; e.spr = 'sapperCarry'; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastSap = s.t;
+    s.events.push('saplit');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// a Гоблин-подрывник's charge smoulders where he set it: from `arm` s on, the hero stepping within `trip` (not in a
+// dash, not flung by a geyser) makes it flare, and it goes off `fuse` s later; left alone `wait` s, it catches by itself
+// and burns `burn` s, its ring reddening, before it goes off
+function sapWait(s, z) {
+  const P = ENEMIES[z.by].sap, h = s.hero;
+  const near = z.t >= P.arm && !(h.dashT > 0) && !h.fly && Math.hypot(h.x - z.x, h.y - z.y) < z.trip;
+  if (!near && z.t < z.life) return;
+  z.lit = true; z.t = 0; z.life = near ? P.fuse : P.burn;
+  if (near) { s.sapTrips++; s.events.push('saptrip'); addFx(s, { type: 'sapflare', x: z.x, y: z.y, t: 0, life: 0.3 }); }
+}
 // the cone comes down: a hero within its ring (not dashing, not just hurt) is struck and it stops there; else on the
 // first landing it bounces on `hop` along its flight and comes down once more, `bounce` s later, in a smaller ring
 function coneLand(s, z) {
@@ -12067,7 +12191,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
-    if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
+    if (z.kind === 'powder') { if (z.sap && !z.lit) sapWait(s, z); else if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.kind === 'blast') { if (z.t >= z.life) { z.dead = true; blastAt(s, z); } continue; }   // Жаробрюх bursting
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
     if (z.kind === 'boulder') { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
@@ -12102,17 +12226,26 @@ function hazardSystem(s, dt) {
 
 // Пороховая ночь: a charge left by a fallen foe goes off. The hero in the ring is hurt, and every foe in it takes a
 // blow (crits and might as any weapon's), so a burst in a crowd can fell the next ones and set off their charges
+// A Гоблин-подрывник's charge (z.sap) goes off the same way with its own numbers, and lights any cloud of gas it touches
 function powderBurst(s, z) {
   const h = s.hero, P = CONFIG.powder;
-  if (h.iframes <= 0 && Math.hypot(h.x - z.x, h.y - z.y) < z.r + h.r) hurtHero(s, P.dmg, 'powder', z.x, z.y);
-  const src = s.dmgSrc; s.dmgSrc = null;
+  if (h.iframes <= 0 && !(z.sap && h.dashT > 0) && Math.hypot(h.x - z.x, h.y - z.y) < z.r + h.r) {
+    if (hurtHero(s, z.sap ? z.dmg : P.dmg, z.sap ? z.by : 'powder', z.x, z.y) !== false && z.sap) { s.sapHits++; s.events.push('saphit'); }
+  }
+  const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = null;
   for (const e of s.enemies.slice()) {
     if (e.dead || e.under || e.sleep) continue;
     const dx = e.x - z.x, dy = e.y - z.y, d = Math.hypot(dx, dy);
-    if (d < z.r + e.r) damageEnemy(s, e, P.foeDmg, dx / (d || 1), dy / (d || 1), 60);
+    if (d < z.r + e.r) { if (z.sap) s.sapFoes++; damageEnemy(s, e, z.sap ? z.foeDmg : P.foeDmg, dx / (d || 1), dy / (d || 1), 60); }
   }
   s.dmgSrc = src;
-  addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.2, c: '#ffb04a', t: 0, life: 0.4 });
+  if (z.sap) {
+    s.sapBursts++; s.sapKills += s.kills - k0;
+    const C = CONFIG.gas;
+    for (const c of s.gas) if (!c.lit && c.t >= C.rise * 0.5 && gasInside(c, z.x, z.y, z.r * 0.5)) { c.lit = true; c.fuse = c.fuse0 = C.chain; c.sx = z.x; c.sy = z.y; s.sapGas++; s.events.push('gaslit'); }
+  }
+  if (z.sap) addFx(s, { type: 'blast', x: z.x, y: z.y, r: z.r, t: 0, life: 0.5 });   // a goblin's charge: a fireball, flames round its ring
+  else addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.2, c: '#ffb04a', t: 0, life: 0.4 });
   addFx(s, { type: 'puff', x: z.x, y: z.y, r: z.r * 0.7, t: 0, life: 0.45 });
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * Math.PI * 2;
@@ -13376,7 +13509,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -14997,7 +15130,7 @@ function loadRun(json) {
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
-  s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
@@ -18056,6 +18189,17 @@ function createRenderer(canvas) {
       if (z.dead || z.kind !== 'powder') continue;
       const cx = X(z.x), cy = Y(z.y), R = z.r * PPU, k = Math.min(1, z.t / z.life);
       if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      if (z.sap && !z.lit) {   // a goblin's charge, set and smouldering: no ring of fire yet, only an ember on its fuse
+        const em = Math.floor(s.t * 1.6 + z.x * 0.1) % 2 === 0;
+        glow(cx, cy - 2, 9, 'rgba(255,120,50,A)', em ? 0.22 : 0.12);   // a warm halo so the black charge shows on dark rock
+        pxEllipse(l, cx, cy + 2, 4, 1.5, 'rgba(10,4,14,0.45)');
+        l.fillStyle = '#2a2230'; l.fillRect(cx - 3, cy - 4, 6, 5); l.fillRect(cx - 2, cy - 5, 4, 7);
+        l.fillStyle = '#6a5a74'; l.fillRect(cx - 2, cy - 3, 1, 2); l.fillRect(cx - 1, cy - 5, 2, 1);   // a dull shine on its top
+        l.fillStyle = '#8a6a4a'; l.fillRect(cx + 1, cy - 7, 1, 2);
+        l.fillStyle = em ? '#ffb060' : '#c0482a'; l.fillRect(cx + 1, cy - 8, 1, 1);
+        glow(cx + 1, cy - 8, 4, 'rgba(255,110,40,A)', em ? 0.45 : 0.25);
+        continue;
+      }
       l.fillStyle = `rgba(255,${Math.round(150 - 90 * k)},50,${(0.1 + 0.22 * k).toFixed(3)})`;
       l.beginPath(); l.ellipse(cx, cy, R * (0.4 + 0.6 * k), R * 0.62 * (0.4 + 0.6 * k), 0, 0, Math.PI * 2); l.fill();
       const lit = Math.floor(s.t * (8 + 22 * k)) % 2 === 0;
@@ -19296,13 +19440,22 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
+        : ice ? fr : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
+      if (d.sap && (a.state === 'light' || a.state === 'run') && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
+        const fx0 = sx + (flip ? -6 : 6), fy0 = sy + bob - 4;
+        l.globalCompositeOperation = 'lighter'; glow(fx0, fy0, 8, 'rgba(255,190,80,A)', 0.5 + Math.sin(s.t * 40) * 0.2); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 3; i++) {
+          const q = (s.t * 3 + i / 3 + a.phase) % 1;
+          l.fillStyle = q < 0.4 ? '#fff0b0' : '#ff8a3a';
+          l.fillRect(Math.round(fx0 + (hash(i, Math.floor(s.t * 12)) - 0.5) * 6 * q), Math.round(fy0 - q * 6), 1, 1);
+        }
+      }
       if (d.egg && !ice) {   // Жаркое яйцо: the heat throbs round it, quicker and brighter as it nears hatching
         const k = Math.max(0, 1 - a.hatchT / d.egg.hatch);
         l.globalCompositeOperation = 'lighter';
@@ -19594,6 +19747,9 @@ function createRenderer(canvas) {
       } else if (z.kind === 'boulder') {   // Глыба стража: where the boulder will come down, in its guardian's colour, closing in
         const k = Math.min(1, z.t / z.life), R = z.r * PPU * (1.35 - 0.35 * k), cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, ringRGB(z.by), 0.45 + 0.5 * k, [4, 3], s.t * 22);
+      } else if (z.kind === 'powder' && z.sap && !z.lit) {   // a goblin's charge smouldering: how near is too near, a slow pulse
+        const R = z.trip * PPU, cx = X(z.x), cy = Y(z.y), q = 0.5 + 0.5 * Math.sin(s.t * 4 + z.x);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, '255,120,60', 0.42 + 0.25 * q, [2, 3], s.t * 8);
       } else if (z.kind === 'powder') {   // Пороховая ночь: where the charge will burst
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
@@ -20585,6 +20741,20 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k; l.fillStyle = C[2];
         for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6, d = 2 + k * 6; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d - k * 3), 1, 1); }
         l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'sapplant') {   // Гоблин-подрывник sets the charge down: a puff of dust round it and a few grit specks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2;
+        l.fillStyle = `rgba(180,160,130,${(0.6 * (1 - k)).toFixed(2)})`;
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(a) * (3 + k * 8)), Math.round(cy + Math.sin(a) * (1 + k * 3)), 2, 1); }
+      } else if (f.type === 'sapflare') {   // the hero stepped too near a goblin's charge: its fuse flares up white with a spray of sparks
+        const k = f.t / f.life, cx = X(f.x) + 1, cy = Y(f.y) - 8;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 6 + k * 8, 'rgba(255,200,90,A)', 0.9 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2 + 0.3, v = 3 + k * 9;
+          l.fillStyle = i % 2 ? '#ffffff' : '#ffb040';
+          l.fillRect(Math.round(cx + Math.cos(a) * v), Math.round(cy + Math.sin(a) * v * 0.7 - k * 2), 1, 1);
+        }
       } else if (f.type === 'restlessmark') {   // «Неупокоенные»: the fallen one's soul lifts off, hangs a moment, then dives back into the
         const k = f.t / f.life, cx = X(f.x), gy = Y(f.y) + 4;   // ground, and a cold crack opens where it went in
         const up = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55, sy = gy - 4 - up * 14 + (k > 0.45 ? (k - 0.45) / 0.55 * 4 : 0);
@@ -22516,6 +22686,10 @@ function createAudio() {
     // Белка-шишкомёт: she sits up with a cone and chatters (quick high chirps); the throw whips; the cone knocks down on
     // the ground like wood, a lighter tock on the bounce; on the hero a thump with a crack
     umbrahit: [150, () => { tone(240, 120, 0.09, 'sine', 0.022); tone(900, 420, 0.05, 'triangle', 0.006, 0.01); puff(0.07, 0.012); }],   // Тень-спутница: a dull, breathy swipe
+    // Гоблин-подрывник: a match struck and a fuse catching (a scratch, a hiss), then the thump of the charge set down
+    saplit:   [400, () => { scrape(0.06, 0.01); puff(0.35, 0.006); tone(5200, 4800, 0.3, 'sine', 0.0015, 0.05); }],
+    sapplant: [250, () => { tone(160, 90, 0.08, 'triangle', 0.02); tone(2600, 2400, 0.04, 'square', 0.003, 0.05); }],
+    saptrip:  [200, () => { puff(0.4, 0.012); tone(1800, 3600, 0.2, 'sawtooth', 0.004); tone(5400, 6200, 0.25, 'sine', 0.003, 0.03); }],
     coneup:   [450, () => { for (let i = 0; i < 4; i++) tone(2400 + (i % 2) * 500, 1900, 0.035, 'square', 0.008, i * 0.055); }],
     conethrow:[200, () => { tone(900, 300, 0.12, 'triangle', 0.016); puff(0.1, 0.02); }],
     conebounce:[120, () => { tone(520, 260, 0.06, 'square', 0.02); tone(300, 160, 0.08, 'triangle', 0.025, 0.01); }],
@@ -22896,7 +23070,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -23933,6 +24107,7 @@ function showBeast(id, back) {
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
     ...(d.lob ? [['Шишка', `бьёт на ${d.lob.dmg}, отскакивает на ${d.lob.hop} шагов дальше; бросок раз в ${String(d.lob.every).replace('.', ',')} с`]] : []),
+    ...(d.sap ? [['Заряд', `тлеет, пока не подойдёшь; тогда через ${String(d.sap.fuse).replace('.', ',')} с бьёт на ${d.sap.dmg}, врагов в круге на ${d.sap.foeDmg}`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
     ...(d.rope ? [['Верёвка', `ходят парой, верёвка бьёт на ${Math.round(d.dmg * d.rope.mul)} и путает ноги на ${String(d.rope.t).replace('.', ',')} с`]] : []),
     ...(d.dam ? [['Запруда', `${d.dam.n} брёвен поперёк пути, стоит ${d.dam.life} секунд, держит и врагов`]] : []),
@@ -24820,6 +24995,7 @@ const HURT_TIP = {
   angler: 'Удильщик закидывает крючок по красной линии: сойди с неё, а зацепил, рвись рывком',
   beaver: 'Бобр поднимает запруду там, куда ты бежишь: сворачивай, пока брёвна проступают тенью, или перескочи их рывком. За запрудой можно и укрыться от толпы',
   kikimora: 'Кикимора швыряет ком туда, куда ты идёшь: сверни, пока он летит, а из лужи выходи сразу, в ней вязнешь',
+  sapper: 'Заряд подрывника тлеет и ждёт: не заходи в его пунктирный круг. Подошёл близко — фитиль вспыхнет, и через полсекунды взрыв, так что сразу уходи или рывок',
   ringer: 'Когда звонарь поднял камертон, от него бегут светлые дорожки: встань на дорожку, и кольцо пройдёт мимо. Или проскочи его рывком',
   yeti: 'Йети катит ком по красной дорожке: отойди с неё в сторону',
   trapper: 'Ловчие ходят парой: не становись между ними. Верёвку можно перескочить рывком, а если убить одного, она упадёт',
@@ -25492,7 +25668,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -25730,6 +25906,7 @@ function handleEvents() {
     else if (ev === 'muckup') wantTip('kikimora', 0.2);
     else if (ev === 'damup') wantTip('beaver', 0.1);
     else if (ev === 'ringtell') wantTip('ringer', 0.1);
+    else if (ev === 'sapplant') wantTip('sapper', 0.1);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'blowtell') wantTip('blower', 0.1);
     else if (ev === 'whirlup') wantTip('convict', 0.1);

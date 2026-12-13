@@ -64,7 +64,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -568,6 +568,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].watch && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].watch.max) continue;   // so many on the rounds at once
     if (ENEMIES[type].banner && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].banner.max) continue;   // so many banners up at once
     if (ENEMIES[type].lob && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].lob.max) continue;   // so many squirrels about at once
+    if (ENEMIES[type].sap && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].sap.max) continue;   // so many sappers about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -990,7 +991,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord || d.quills || d.lob;
+  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
@@ -1208,6 +1209,8 @@ function enemySystem(s, dt) {
       [vx, vy] = kikimoraAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lob) {
       [vx, vy] = squirrelAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.sap) {
+      [vx, vy] = sapperAct(s, e, dt, dx, dy, d, spd);
     } else if (def.dam) {
       [vx, vy] = beaverAct(s, e, dt, dx, dy, d, vx, vy);
     } else if (def.rope) {
@@ -3089,6 +3092,58 @@ function squirrelAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Гоблин-подрывник: keeps off like a caster; ready, he lights a fuse (a spark over his head), runs in to where the hero
+// is going, crouches and sets a charge at his feet ('powder' hazard, sap: his own numbers; it smoulders, see sapWait),
+// then runs off. No rng
+function sapperAct(s, e, dt, dx, dy, d, spd) {
+  const P = ENEMIES[e.type].sap, h = s.hero;
+  if (e.sapCd === undefined) e.sapCd = P.first;
+  if (e.spr && e.state !== 'run' && e.state !== 'plant' && e.state !== 'light') e.spr = null;   // knocked out of his business by something else
+  if (e.state === 'light') { e.cdx = dx < 0 ? -1 : 1; if ((e.stateT -= dt) <= 0) { e.state = 'run'; e.stateT = P.dash; e.spr = 'sapperCarry'; } return [0, 0]; }
+  if (e.state === 'run') {
+    e.stateT -= dt;
+    const go = h.moving && !(h.dashT > 0) ? CONFIG.hero.speed * s.stats.speed * P.lead : 0;   // where the hero will be
+    const tx = dx + (go ? h.dirX * go : 0), ty = dy + (go ? h.dirY * go : 0), td = Math.hypot(tx, ty) || 1;
+    if (td > P.near && e.stateT > 0) { e.cdx = tx / td; e.cdy = ty / td; return [tx / td * spd * P.run, ty / td * spd * P.run]; }
+    e.state = 'plant'; e.stateT = P.plant; e.spr = 'sapperPlant'; e.cdx = dx < 0 ? -1 : 1;
+    return [0, 0];
+  }
+  if (e.state === 'plant') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    const x = e.x + (e.cdx < 0 ? -3 : 3), y = e.y + 3;
+    s.hazards.push({ kind: 'powder', sap: true, lit: false, x, y, vx: 0, vy: 0, r: P.r, trip: P.trip, dmg: e.shotDmg, foeDmg: P.foeDmg, by: e.type, t: 0, life: P.wait });
+    s.sapPlanted++;
+    addFx(s, { type: 'sapplant', x, y, t: 0, life: 0.35 });
+    s.events.push('sapplant');
+    e.spr = null; e.state = 'flee'; e.stateT = P.flee;
+    return [0, 0];
+  }
+  if (e.state === 'flee') {
+    if ((e.stateT -= dt) <= 0) { e.state = null; e.sapCd = P.every * (0.85 + (e.id % 4) * 0.1); return [0, 0]; }
+    e.cdx = -dx / d; e.cdy = -dy / d;
+    return [-dx / d * spd * P.run, -dy / d * spd * P.run];
+  }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  if (d < P.keep * 0.75) { vx = -vx; vy = -vy; }
+  else if (d < P.keep * 1.15) { const sd = e.id % 2 ? 0.55 : -0.55; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.sapCd -= dt) <= 0 && d < P.range && seen && !(s.t - s.lastSap < P.gap)) {
+    e.state = 'light'; e.stateT = P.light; e.spr = 'sapperCarry'; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastSap = s.t;
+    s.events.push('saplit');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// a Гоблин-подрывник's charge smoulders where he set it: from `arm` s on, the hero stepping within `trip` (not in a
+// dash, not flung by a geyser) makes it flare, and it goes off `fuse` s later; left alone `wait` s, it catches by itself
+// and burns `burn` s, its ring reddening, before it goes off
+function sapWait(s, z) {
+  const P = ENEMIES[z.by].sap, h = s.hero;
+  const near = z.t >= P.arm && !(h.dashT > 0) && !h.fly && Math.hypot(h.x - z.x, h.y - z.y) < z.trip;
+  if (!near && z.t < z.life) return;
+  z.lit = true; z.t = 0; z.life = near ? P.fuse : P.burn;
+  if (near) { s.sapTrips++; s.events.push('saptrip'); addFx(s, { type: 'sapflare', x: z.x, y: z.y, t: 0, life: 0.3 }); }
+}
 // the cone comes down: a hero within its ring (not dashing, not just hurt) is struck and it stops there; else on the
 // first landing it bounces on `hop` along its flight and comes down once more, `bounce` s later, in a smaller ring
 function coneLand(s, z) {
@@ -3678,7 +3733,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
-    if (z.kind === 'powder') { if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
+    if (z.kind === 'powder') { if (z.sap && !z.lit) sapWait(s, z); else if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.kind === 'blast') { if (z.t >= z.life) { z.dead = true; blastAt(s, z); } continue; }   // Жаробрюх bursting
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
     if (z.kind === 'boulder') { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
@@ -3713,17 +3768,26 @@ function hazardSystem(s, dt) {
 
 // Пороховая ночь: a charge left by a fallen foe goes off. The hero in the ring is hurt, and every foe in it takes a
 // blow (crits and might as any weapon's), so a burst in a crowd can fell the next ones and set off their charges
+// A Гоблин-подрывник's charge (z.sap) goes off the same way with its own numbers, and lights any cloud of gas it touches
 function powderBurst(s, z) {
   const h = s.hero, P = CONFIG.powder;
-  if (h.iframes <= 0 && Math.hypot(h.x - z.x, h.y - z.y) < z.r + h.r) hurtHero(s, P.dmg, 'powder', z.x, z.y);
-  const src = s.dmgSrc; s.dmgSrc = null;
+  if (h.iframes <= 0 && !(z.sap && h.dashT > 0) && Math.hypot(h.x - z.x, h.y - z.y) < z.r + h.r) {
+    if (hurtHero(s, z.sap ? z.dmg : P.dmg, z.sap ? z.by : 'powder', z.x, z.y) !== false && z.sap) { s.sapHits++; s.events.push('saphit'); }
+  }
+  const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = null;
   for (const e of s.enemies.slice()) {
     if (e.dead || e.under || e.sleep) continue;
     const dx = e.x - z.x, dy = e.y - z.y, d = Math.hypot(dx, dy);
-    if (d < z.r + e.r) damageEnemy(s, e, P.foeDmg, dx / (d || 1), dy / (d || 1), 60);
+    if (d < z.r + e.r) { if (z.sap) s.sapFoes++; damageEnemy(s, e, z.sap ? z.foeDmg : P.foeDmg, dx / (d || 1), dy / (d || 1), 60); }
   }
   s.dmgSrc = src;
-  addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.2, c: '#ffb04a', t: 0, life: 0.4 });
+  if (z.sap) {
+    s.sapBursts++; s.sapKills += s.kills - k0;
+    const C = CONFIG.gas;
+    for (const c of s.gas) if (!c.lit && c.t >= C.rise * 0.5 && gasInside(c, z.x, z.y, z.r * 0.5)) { c.lit = true; c.fuse = c.fuse0 = C.chain; c.sx = z.x; c.sy = z.y; s.sapGas++; s.events.push('gaslit'); }
+  }
+  if (z.sap) addFx(s, { type: 'blast', x: z.x, y: z.y, r: z.r, t: 0, life: 0.5 });   // a goblin's charge: a fireball, flames round its ring
+  else addFx(s, { type: 'ring', x: z.x, y: z.y, r: z.r * 1.2, c: '#ffb04a', t: 0, life: 0.4 });
   addFx(s, { type: 'puff', x: z.x, y: z.y, r: z.r * 0.7, t: 0, life: 0.45 });
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * Math.PI * 2;
@@ -4987,7 +5051,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -6608,7 +6672,7 @@ function loadRun(json) {
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
-  s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;

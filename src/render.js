@@ -2762,6 +2762,17 @@ function createRenderer(canvas) {
       if (z.dead || z.kind !== 'powder') continue;
       const cx = X(z.x), cy = Y(z.y), R = z.r * PPU, k = Math.min(1, z.t / z.life);
       if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      if (z.sap && !z.lit) {   // a goblin's charge, set and smouldering: no ring of fire yet, only an ember on its fuse
+        const em = Math.floor(s.t * 1.6 + z.x * 0.1) % 2 === 0;
+        glow(cx, cy - 2, 9, 'rgba(255,120,50,A)', em ? 0.22 : 0.12);   // a warm halo so the black charge shows on dark rock
+        pxEllipse(l, cx, cy + 2, 4, 1.5, 'rgba(10,4,14,0.45)');
+        l.fillStyle = '#2a2230'; l.fillRect(cx - 3, cy - 4, 6, 5); l.fillRect(cx - 2, cy - 5, 4, 7);
+        l.fillStyle = '#6a5a74'; l.fillRect(cx - 2, cy - 3, 1, 2); l.fillRect(cx - 1, cy - 5, 2, 1);   // a dull shine on its top
+        l.fillStyle = '#8a6a4a'; l.fillRect(cx + 1, cy - 7, 1, 2);
+        l.fillStyle = em ? '#ffb060' : '#c0482a'; l.fillRect(cx + 1, cy - 8, 1, 1);
+        glow(cx + 1, cy - 8, 4, 'rgba(255,110,40,A)', em ? 0.45 : 0.25);
+        continue;
+      }
       l.fillStyle = `rgba(255,${Math.round(150 - 90 * k)},50,${(0.1 + 0.22 * k).toFixed(3)})`;
       l.beginPath(); l.ellipse(cx, cy, R * (0.4 + 0.6 * k), R * 0.62 * (0.4 + 0.6 * k), 0, 0, Math.PI * 2); l.fill();
       const lit = Math.floor(s.t * (8 + 22 * k)) % 2 === 0;
@@ -4002,13 +4013,22 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
+        : ice ? fr : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
+      if (d.sap && (a.state === 'light' || a.state === 'run') && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
+        const fx0 = sx + (flip ? -6 : 6), fy0 = sy + bob - 4;
+        l.globalCompositeOperation = 'lighter'; glow(fx0, fy0, 8, 'rgba(255,190,80,A)', 0.5 + Math.sin(s.t * 40) * 0.2); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 3; i++) {
+          const q = (s.t * 3 + i / 3 + a.phase) % 1;
+          l.fillStyle = q < 0.4 ? '#fff0b0' : '#ff8a3a';
+          l.fillRect(Math.round(fx0 + (hash(i, Math.floor(s.t * 12)) - 0.5) * 6 * q), Math.round(fy0 - q * 6), 1, 1);
+        }
+      }
       if (d.egg && !ice) {   // Жаркое яйцо: the heat throbs round it, quicker and brighter as it nears hatching
         const k = Math.max(0, 1 - a.hatchT / d.egg.hatch);
         l.globalCompositeOperation = 'lighter';
@@ -4300,6 +4320,9 @@ function createRenderer(canvas) {
       } else if (z.kind === 'boulder') {   // Глыба стража: where the boulder will come down, in its guardian's colour, closing in
         const k = Math.min(1, z.t / z.life), R = z.r * PPU * (1.35 - 0.35 * k), cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, ringRGB(z.by), 0.45 + 0.5 * k, [4, 3], s.t * 22);
+      } else if (z.kind === 'powder' && z.sap && !z.lit) {   // a goblin's charge smouldering: how near is too near, a slow pulse
+        const R = z.trip * PPU, cx = X(z.x), cy = Y(z.y), q = 0.5 + 0.5 * Math.sin(s.t * 4 + z.x);
+        if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, '255,120,60', 0.42 + 0.25 * q, [2, 3], s.t * 8);
       } else if (z.kind === 'powder') {   // Пороховая ночь: where the charge will burst
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(170 - 100 * k)},50`, 0.3 + 0.6 * k, [3, 3], s.t * 30);
@@ -5291,6 +5314,20 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k; l.fillStyle = C[2];
         for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6, d = 2 + k * 6; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d - k * 3), 1, 1); }
         l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'sapplant') {   // Гоблин-подрывник sets the charge down: a puff of dust round it and a few grit specks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2;
+        l.fillStyle = `rgba(180,160,130,${(0.6 * (1 - k)).toFixed(2)})`;
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(a) * (3 + k * 8)), Math.round(cy + Math.sin(a) * (1 + k * 3)), 2, 1); }
+      } else if (f.type === 'sapflare') {   // the hero stepped too near a goblin's charge: its fuse flares up white with a spray of sparks
+        const k = f.t / f.life, cx = X(f.x) + 1, cy = Y(f.y) - 8;
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 6 + k * 8, 'rgba(255,200,90,A)', 0.9 * (1 - k));
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2 + 0.3, v = 3 + k * 9;
+          l.fillStyle = i % 2 ? '#ffffff' : '#ffb040';
+          l.fillRect(Math.round(cx + Math.cos(a) * v), Math.round(cy + Math.sin(a) * v * 0.7 - k * 2), 1, 1);
+        }
       } else if (f.type === 'restlessmark') {   // «Неупокоенные»: the fallen one's soul lifts off, hangs a moment, then dives back into the
         const k = f.t / f.life, cx = X(f.x), gy = Y(f.y) + 4;   // ground, and a cold crack opens where it went in
         const up = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55, sy = gy - 4 - up * 14 + (k > 0.45 ? (k - 0.45) / 0.55 * 4 : 0);
