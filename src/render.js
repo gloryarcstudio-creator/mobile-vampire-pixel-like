@@ -2007,6 +2007,22 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
   }
+  // Самоцветная жила: cracks run out from where it broke the floor, a violet seam glowing in them; crystal grit lies about.
+  // The cracks close up as it sinks
+  function veinGround(s, X, Y) {
+    const C = CONFIG.vein, v = s.vein, cx = X(v.x), cy = Y(v.y);
+    if (cx < -60 || cy < -40 || cx > W + 60 || cy > H + 40) return;
+    const up = v.end ? Math.max(0, 1 - v.endT / C.sink) : Math.min(1, v.t / C.rise), full = v.left / C.n;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7 + v.seed) * Math.PI * 2, L = (14 + ((i * 37 + Math.floor(v.seed * 100)) % 9)) * up, wob = ((i * 13) % 5) - 2;
+      const x0 = cx + Math.cos(a) * 11, y0 = cy + Math.sin(a) * 11 * C.squash, x1 = cx + Math.cos(a) * (11 + L), y1 = cy + Math.sin(a) * (11 + L) * C.squash;
+      const mx = (x0 + x1) / 2 + wob, my = (y0 + y1) / 2 - wob * 0.5;
+      l.strokeStyle = '#0a0812'; l.lineWidth = 2; l.beginPath(); l.moveTo(x0, y0); l.lineTo(mx, my); l.lineTo(x1, y1); l.stroke();
+      l.strokeStyle = `rgba(170,140,255,${(0.25 + 0.45 * full * up).toFixed(2)})`; l.lineWidth = 1; l.beginPath(); l.moveTo(x0, y0); l.lineTo(mx, my); l.stroke();
+    }
+    l.fillStyle = '#9a72e8';
+    for (let i = 0; i < 9; i++) { const a = i * 2.39 + v.seed * 6, d = 13 + (i * 7) % 12; if (up > 0.3) l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * C.squash), 1, 1); }
+  }
   // Горячий источник: the snow melts back round a pool of steaming turquoise water, dark wet stones at its lip, bubbles
   // coming up and steam drifting off; the hero wading in sends rings out from his feet. Icing over, the water pales, a
   // white crust creeps in from the rim and the steam thins away
@@ -3516,6 +3532,7 @@ function createRenderer(canvas) {
     if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
     if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
     if (s.spring) springGround(s, X, Y);   // Горячий источник: the steaming pool in the snow
+    if (s.vein) veinGround(s, X, Y);   // Самоцветная жила: the floor cracked round it, a violet seam glowing in the cracks
     if (s.chalk) chalkGround(s, X, Y);   // Обережный мел: the circle no foe steps over
     if (s.ropePairs) trapperRopes(s, X, Y);   // Снежные ловчие: the ropes of ice between the pairs, at hand height
 
@@ -3745,6 +3762,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
+    if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
@@ -3976,6 +3994,31 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.heel) { drawHeel(s, a.heel, X, Y); continue; }
+      if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
+        const v = a.veinS, C = CONFIG.vein, sx = X(v.x), sy = Y(v.y);
+        if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
+        const up = v.end ? Math.max(0, 1 - v.endT / C.sink) : Math.min(1, v.t / C.rise), f = v.end === 'done' ? 5 : Math.min(4, Math.floor((1 - v.left / C.n) * 5));
+        const late = !v.end && v.t > C.life - 4, sh = s.t - v.restAt < 0.12 || (v.digging && v.digT > C.dig * 0.7) || (late && Math.floor(s.t * 8) % 4 === 0) || (v.end === 'done' && v.endT < 0.3) ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0;
+        pxEllipse(l, sx, sy, 14, 4, 'rgba(12,8,30,0.45)');
+        if (f < 5) {
+          l.globalCompositeOperation = 'lighter';
+          glow(sx, sy - 10, 22, 'rgba(150,120,255,A)', (0.16 + Math.sin(s.t * 3 + v.seed * 9) * 0.05) * up * (0.4 + 0.6 * v.left / C.n));
+          l.globalCompositeOperation = 'source-over';
+        }
+        if (up < 1) { l.save(); l.beginPath(); l.rect(sx - 16, sy - 40, 32, 42); l.clip(); }
+        spr('vein', f, sx + sh, sy - 9 + Math.round((1 - up) * 22));
+        if (up < 1) l.restore();
+        if (f < 5 && up >= 1) {   // a twinkle on a crystal
+          const q = (s.t * 1.3 + v.seed) % 1, pts = [[-9, -14], [8, -15], [-5, -19], [4, -21], [0, -23]], k = Math.floor(s.t * 1.3 + v.seed * 7) % (5 - f) + f;
+          if (q < 0.35) { const [px, py] = pts[Math.min(4, k)]; l.globalAlpha = 1 - q / 0.35; l.fillStyle = '#ffffff'; l.fillRect(sx + px, sy + py - 1, 1, 3); l.fillRect(sx + px - 1, sy + py, 3, 1); l.globalAlpha = 1; }
+        }
+        if (v.digging) {   // the hero at it: sparks fly where he digs
+          const hx = X(s.hero.x), hy = Y(s.hero.y) + 2, ux = sx - hx, uy = sy - 8 - hy, ul = Math.hypot(ux, uy) || 1, bx = Math.round(hx + ux / ul * 6), by = Math.round(hy + uy / ul * 6);
+          const k = v.digT / C.dig;
+          if (k > 0.75) for (let i = 0; i < 4; i++) { const an = i * 1.7 + s.t * 20; l.fillStyle = i % 2 ? '#ffd27a' : '#ffffff'; l.fillRect(bx + Math.round(Math.cos(an) * (2 + (k - 0.75) * 16)), by + Math.round(Math.sin(an) * (2 + (k - 0.75) * 10)), 1, 1); }
+        }
+        continue;
+      }
       if (a.charmS) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
         const c = a.charmS, sx = X(c.x), sy = Y(c.y);
         if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 20) continue;
@@ -4644,7 +4687,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -5018,6 +5061,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
+        if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
         if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
         if (s.heel) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
         if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
@@ -5592,6 +5636,36 @@ function createRenderer(canvas) {
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 7, R = 2 + Math.round(k * 5);
         l.globalAlpha = 1 - k; l.fillStyle = '#e8e0d0';
         for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(an) * R), Math.round(cy + Math.sin(an) * R * 0.7), i % 2 ? 1 : 2, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'veinrise' || f.type === 'veinsink') {   // Самоцветная жила breaks the floor: a ring of dust, rock clods thrown out; sinking, dust settles round it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), rise = f.type === 'veinrise', R = Math.round((rise ? 10 + k * 12 : 18 - k * 6));
+        l.globalAlpha = (1 - k) * 0.8; l.strokeStyle = '#8a8098'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R, R * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 10; i++) {
+          const an = i / 10 * Math.PI * 2 + (f.seed || 0) * 3, d = R + 2 + (rise ? k * 8 : 0), hop = rise ? Math.sin(Math.min(1, k * 1.6) * Math.PI) * (5 + (i % 3) * 3) : 0;
+          l.fillStyle = i % 3 ? '#4c475e' : '#6a6480'; l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.55 - hop), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'veinchip') {   // a crystal knocked out of the vein flies in a low arc to where it lands, a sparkle where it broke off
+        const k = Math.min(1, f.t / (f.life * 0.8)), x0 = X(f.x), y0 = Y(f.y) - 12, x1 = X(f.tx), y1 = Y(f.ty), x = Math.round(x0 + (x1 - x0) * k), y = Math.round(y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 10);
+        if (f.t < f.life * 0.8) {
+          l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, f.heart ? 5 : 4, f.heart ? 5 : 4);
+          l.fillStyle = f.heart ? '#d4c0ff' : f.dig ? '#c4f2ff' : '#9a72e8'; l.fillRect(x, y, f.heart ? 3 : 2, f.heart ? 3 : 2); l.fillStyle = '#ffffff'; l.fillRect(x, y, 1, 1);
+          l.globalAlpha = 0.5; l.fillStyle = '#b89cff'; l.fillRect(Math.round(x0 + (x1 - x0) * k * 0.8), Math.round(y0 + (y1 - y0) * k * 0.8 - Math.sin(k * 0.8 * Math.PI) * 10), 1, 1); l.globalAlpha = 1;
+        }
+        const q = f.t / f.life;
+        if (q < 0.35) {   // where it broke off: a star of light and grit
+          l.globalAlpha = 1 - q / 0.35; l.fillStyle = '#ffffff'; const R = f.heart ? 6 : 3;
+          l.fillRect(x0 - R, y0, R * 2 + 1, 1); l.fillRect(x0, y0 - R, 1, R * 2 + 1);
+          l.fillStyle = '#d4c0ff'; for (let i = 0; i < 5; i++) { const an = i * 1.26 + f.tx; l.fillRect(Math.round(x0 + Math.cos(an) * (3 + q * 14)), Math.round(y0 + Math.sin(an) * (2 + q * 9) + q * q * 10), 1, 1); }
+          l.globalAlpha = 1;
+        }
+      } else if (f.type === 'veinheart') {   // its heart out, the vein bursts with light and its rock falls apart
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 10;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 30, 'rgba(180,150,255,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        if (k < 0.5) { l.globalAlpha = 1 - k * 2; l.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, r0 = 6 + k * 20, r1 = r0 + 6; l.fillRect(Math.round(cx + Math.cos(an) * r1), Math.round(cy + Math.sin(an) * r1 * 0.7), 1, 1); l.fillRect(Math.round(cx + Math.cos(an) * r0), Math.round(cy + Math.sin(an) * r0 * 0.7), 1, 1); } }
+        l.globalAlpha = 1 - k;
+        for (let i = 0; i < 8; i++) { const an = i * 0.8 + (f.seed || 0) * 5, d = 6 + k * 16, x = Math.round(cx + Math.cos(an) * d), y = Math.round(cy + 6 + Math.sin(an) * d * 0.5 - Math.sin(Math.min(1, k * 2) * Math.PI) * 6 + k * k * 8);
+          l.fillStyle = '#14121c'; l.fillRect(x - 1, y - 1, 4, 3); l.fillStyle = i % 2 ? '#4c475e' : '#6a6480'; l.fillRect(x, y - 1, 2, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'charmrise') {   // Заговорённая элита: the stone breaks the ground: a jade flash, clods thrown aside
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
@@ -6902,6 +6976,7 @@ function createRenderer(canvas) {
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
+    if (s.vein && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, '#b89cff', 30, 'vein');   // Самоцветная жила off screen
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike

@@ -5521,6 +5521,30 @@ function mkCharmStone(f) {
   if (f >= 3) { PF.line(p, 4, 13, 3, 17, crack); PF.line(p, 9, 12, 7, 13, crack); for (const [x, y] of [[8, 1], [9, 1], [9, 2], [10, 3], [10, 4]]) p.px[y * p.w + x] = null; }   // a chip off its head
   return PF.outline(p);
 }
+// Самоцветная жила: a knuckle of dark rock pushed up out of the floor, crystals growing out of it: four thin ones round a
+// big violet heart. Frames by crystals knocked out: 0 all five, 1–4 the outer ones going one by one (the heart last), 5 bare
+const VEIN_ICE = ['#123a5e', '#2a78b0', '#5fc4f0', '#c4f2ff', '#ffffff'];
+function mkVein(f) {
+  const p = PF.create(26, 22);
+  const spikes = [   // [points, ramp]: knocked out in this order, the heart last
+    [[[1.6, 17], [2.4, 11.6], [5.2, 8.2], [6.2, 15]], VEIN_ICE],
+    [[[19.4, 15], [20.6, 7.4], [23.6, 10.6], [23.4, 17]], CRYST],
+    [[[5.4, 14], [6.4, 6.2], [8.4, 2.8], [10, 13]], CRYST],
+    [[[15.4, 13], [16.6, 4.2], [18.8, 2.4], [19.6, 13]], VEIN_ICE],
+    [[[9.2, 13], [11, 3], [13, 0.4], [15, 3.2], [16.6, 13]], CRYST],   // the heart
+  ];
+  spikes.forEach(([pts, ramp], i) => {
+    if (i < f) return;
+    PF.poly(p, pts, ramp.slice(0, 4), { bias: 0.3, sideShade: 0.6 });
+  });
+  PF.poly(p, [[0.6, 21.4], [1.4, 16.6], [4.4, 13.4], [9, 12.2], [14, 11.6], [19, 12.4], [23, 14.4], [25.2, 18], [25, 21.4]], CAVE.slice(1), { bias: 0.4, sideShade: 0.5 });   // the rock it grows from
+  for (const [x, y] of [[6, 15], [13, 14], [20, 16], [9, 18], [17, 19]]) PF.px(p, x, y, CAVE[0]);   // pits in the rock
+  for (const [x, y] of [[8, 14], [15, 13], [22, 16]]) PF.px(p, x, y, CAVE[4]);
+  const shine = [[3, 12], [21, 10], [7, 6], [17, 5], [12, 3]];   // a glint on each crystal still there
+  shine.forEach(([x, y], i) => { if (i >= f) { PF.px(p, x, y, '#ffffff'); PF.px(p, x, y + 1, i % 2 ? CRYST[3] : VEIN_ICE[3]); } });
+  if (f >= 5) for (const [x, y] of [[12, 11], [13, 10], [11, 12], [16, 12], [7, 13]]) PF.px(p, x, y, CRYST[1]);   // stumps where they broke off
+  return PF.outline(p, { color: '#08060c' });
+}
 // Элита в каменном вихре: a rough fist-sized stone torn up out of the ground, a clod of earth and a tuft of grass still on
 // its underside; frames by blows taken (0 whole, 1 cracked, 2 split), each in two turns (even/odd), so it tumbles as it whirls
 const GYRE_EARTH = ['#2a1a10', '#4a3020', '#6e4a30'];
@@ -5777,6 +5801,7 @@ const SPRITES = {
   chalk:    { n: 1, make: () => mkChalk() },
   cache:    { n: 1, make: () => mkCache() },
   charmStone: { n: 4, make: f => mkCharmStone(f) },
+  vein:      { n: 6, make: f => mkVein(f) },
   gyreStone: { n: 6, make: f => mkGyreStone(f) },
   mirage:   { n: 2, make: mkMirage },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },

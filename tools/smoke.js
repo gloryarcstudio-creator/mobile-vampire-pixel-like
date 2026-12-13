@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 33' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 34' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 19,Дары элиты · 1 из 14' && evCodex.cards === 19 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 20,Дары элиты · 1 из 14' && evCodex.cards === 20 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -3127,6 +3127,44 @@ const META = {
       && gasT.boom.t >= 0.58 && gasT.boom.t <= 0.64 && gasT.boom.hitA >= 60 && gasT.boom.hitA <= 80 && gasT.boom.pushed > 3 && gasT.boom.out === 1000 && gasT.boom.hurt === 14 && gasT.boom.bLit
       && gasT.chain.b && gasT.chain.hitB >= 60 && gasT.chain.d && gasT.chain.booms === 2 && gasT.chain.hits === 1 && gasT.after.left === 0 && gasT.after.booms === 2
       && gasT.safe.gone && gasT.safe.hurt === 0 && gasT.ev === '2,2,1/4' && gasT.spr > 10, JSON.stringify(gasT));
+  // Самоцветная жила: from 2:30 on the mines a crystal vein rises 42–72 from the hero. It is solid: the hero walking into it
+  // stops at its edge, a skeleton goes round it. Standing against it he digs a crystal out every 0.4 s; a weapon's blow knocks
+  // one out (no sooner than 0.12 s after the last); a crystal is worth 3.5% of the level's need, the last, its heart, four
+  // times that, and then it crumbles. One left alone sinks after 32 s with all 18 in it (own states)
+  const veinT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.vein, F = S.CONFIG.bog.foot, ev = {};
+    const mk = () => { const g = createGame(6, { map: 'mines', god: true });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && k !== 'veinT' && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; return g; };
+    const step = (g, n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+    const g = mk(), h = g.hero, first = g.veinT; g.veinT = g.t; g.level = 10; step(g, 1);
+    const v = g.vein, d = Math.round(Math.hypot(v.x - h.x, (v.y - h.y - F) / C.squash)), up = !!v && v.left === 18;
+    step(g, 60);
+    const to = () => { const dx = v.x - h.x, dy = v.y - (h.y + F), dl = Math.hypot(dx, dy) || 1; return { x: dx / dl, y: dy / dl }; };
+    for (let i = 0; i < 240 && !v.digging; i++) step(g, 1, to());
+    let n = 0; for (; n < 60 && v.chips === 0; n++) step(g, 1, to());
+    const dig = { steps: n, xp: g.veinXp, dug: g.veinDug };
+    step(g, 10, to()); const edge = +Math.hypot(h.x - v.x, (h.y + F - v.y) / C.squash).toFixed(1);
+    step(g, 30, { x: -to().x, y: -to().y }); step(g, 2);   // off it: no more digging
+    const c1 = v.chips, still = (step(g, 60), v.chips === c1 && !v.digging);
+    const hits = []; S.damageEnemy(g, v, 5, 0, 0, 0); hits.push(v.chips - c1); step(g, 3); S.damageEnemy(g, v, 5, 0, 0, 0); hits.push(v.chips - c1); step(g, 6); S.damageEnemy(g, v, 5, 0, 0, 0); hits.push(v.chips - c1);
+    const xp0 = g.veinXp; v.left = 1; step(g, 8); S.damageEnemy(g, v, 5, 0, 0, 0);
+    const heart = { xp: g.veinXp - xp0, done: g.veinDone, end: v.end, solid: (() => { const x = h.x, y = h.y; h.x = v.x; h.y = v.y - F; step(g, 1); const moved = h.x !== v.x || h.y !== v.y - F; h.x = x; h.y = y; return moved; })() };
+    step(g, 90); const gone1 = g.vein === null;
+    // a skeleton walking at the hero on the far side goes round it
+    const G = mk(), H = G.hero; G.veinT = G.t; step(G, 61); const w = G.vein; H.x = w.x - 60; H.y = w.y - F;
+    const sk = S.spawnEnemy(G, 'skeleton', w.x + 40, w.y - 7); sk.dmg = 0;
+    let inside = 1e9; for (let i = 0; i < 180; i++) { step(G, 1); H.x = w.x - 60; H.y = w.y - F; inside = Math.min(inside, Math.hypot(sk.x - w.x, (sk.y + sk.r * 0.6 - w.y) / C.squash) - (C.r + sk.r * 0.6)); }
+    const passed = sk.x < w.x - 5;
+    // one left alone sinks with all its crystals
+    const L = mk(); L.veinT = L.t; step(L, 1); const lv = L.vein; step(L, 60 * 32); const sank = { lost: L.veinLost, end: lv.end, ev: ev.veingone }; step(L, 80); sank.gone = L.vein === null;
+    return { first, d, up, dig, edge, still, hits: hits.join(), heart, gone1, inside: +inside.toFixed(1), passed, sank,
+      ev: ['veinup', 'veinchip', 'veinheart', 'veingone'].map(k => ev[k] || 0).join(), spr: S.renderer.sprite('vein', 0).width };
+  });
+  check('Самоцветная жила в копях: встаёт в 42–72 от героя; сквозь неё не пройти, скелет обходит; вплотную герой выкапывает кристалл раз в 0,4 с, удар оружия выбивает кристалл (не чаще раза в 0,12 с); последний, сердце, стоит четырёх; брошенная через 32 с уходит со всеми 18',
+    veinT.first === 150 && veinT.d >= 42 && veinT.d <= 72 && veinT.up && veinT.dig.steps >= 23 && veinT.dig.steps <= 26 && veinT.dig.xp === 2 && veinT.dig.dug === 1 && veinT.edge >= 13.5 && veinT.edge <= 14.5
+      && veinT.still && veinT.hits === '1,1,2' && veinT.heart.xp === 8 && veinT.heart.done === 1 && veinT.heart.end === 'done' && veinT.gone1 && veinT.inside >= -0.6 && veinT.passed
+      && veinT.sank.lost === 18 && veinT.sank.end === 'sink' && veinT.sank.gone && veinT.spr >= 24, JSON.stringify(veinT));
   // Гейзеры: from 2:45 on the ash three vents crack open round the hero and blow in turn, each every 6 s (it bubbles 1.2 s,
   // then steams 0.6 s); a foe on a blowing vent is scalded (60) and flung up and out; a foe off it is left; the hero on one
   // is thrown 100 the way he walks, untouchable on the way, and landing knocks the foes round him back (20); after 26 s
@@ -4760,7 +4798,7 @@ const META = {
 
   // Обвал: the roof cracks over the hero; a foe left under it is crushed, the hero who ran out is not hurt; the heap
   // it leaves pushes the hero and walkers out of its oval while a bat flies over it
-  const cv0 = await game(() => { const g = window.__sr.game; g.caveT = g.t; return g.caveHits; });
+  const cv0 = await game(() => { const g = window.__sr.game; g.caveT = g.t; g.veinT = 1e9; g.vein = null; return g.caveHits; });   // a crystal vein near the heap would push the walker back in
   let crack = null;
   for (let i = 0; i < 20 && !crack; i++) {
     await wait(50);

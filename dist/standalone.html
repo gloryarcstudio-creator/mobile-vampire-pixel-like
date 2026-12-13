@@ -159,7 +159,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1022,6 +1022,14 @@ const CONFIG = {
   // a burst felling `banner` or more says so
   gas: { first: 200, every: 95, n: 3, dist: [48, 92], gap: 46, r: 24, squash: 0.7, rise: 1.5, life: 30, fade: 2.5, drift: 3,
          fuse: 0.6, chain: 0.18, reach: 1.15, foe: 70, kb: 90, hurt: 14, near: 80, banner: 5 },
+  // Самоцветная жила (maps with `vein`): from `first`, every `every` s, a crystal vein pushes up out of the floor `dist` from
+  // the hero (placed by a hash of the run's seed, clear of fallen rock): a solid outcrop `r` across (`squash` deep) that rises
+  // over `rise` s, stands `life` s and sinks back over `sink`. It holds `n` crystals: every blow of a weapon on it (it lies in
+  // the grid beside the lanterns, one blow every `rest` s) or every `dig` s of the hero standing against it (within `reach` of
+  // its edge, not dashing) knocks one out: a crystal of `xp` of the level's need lands `fling` from it. The last one is its
+  // heart, worth `heart` crystals. What is left when it sinks is lost
+  vein: { first: 150, every: 100, dist: [42, 72], r: 9, squash: 0.7, rise: 0.8, life: 32, sink: 1.2, n: 18, rest: 0.12, dig: 0.4, reach: 4,
+          xp: 0.035, heart: 4, fling: [9, 18] },
   // Горячий источник (maps with `hotspring`): every `every` s (from `first`) a hot spring breaks out of the snow `dist` from
   // the hero's feet (placed by a hash of the run's seed). It opens over `open` s and steams for `life` s, the last `fade`
   // of them icing over. The hero standing in it (within `r`, the ellipse squashed by `squash`) warms up fast: `heal`
@@ -2118,7 +2126,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'funnel', 'sail'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'vein', 'funnel', 'sail'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
@@ -2158,10 +2166,10 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
-  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт.',
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт. Из пола встают самоцветные жилы: бей их или копай.',
     cost: 550, unlockAt: 900,
     roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer', 'sapper'], from: { wraith: 160, troll: 250 },
-    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true,
+    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true, vein: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -2382,6 +2390,7 @@ const TIPS = {
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
+  vein: { run: true, text: 'Самоцветная жила! Бей её оружием или встань вплотную и копай: каждый удар выбивает кристалл опыта, последний — её сердце. Через полминуты она уйдёт под землю' },
   hotspring: { run: true, text: 'Горячий источник! Пробеги через него: вода быстро лечит, пока не остынет, и отогревает замёрзшие руки. Враги в воде вязнут, а ледяные твари тают' },
   geyser: { run: true, text: 'Гейзеры! Встань на бурлящий гейзер, и пар подбросит тебя высоко над толпой. Врагов на нём он ошпарит и раскидает' },
   face:   { run: true, text: 'Поющий лик проснулся: сейчас его песня пойдёт по кругу, он отмечен на песке. Уйди за круг или туда, где песня уже прошла. Молчащий лик можно разбить' },
@@ -2480,6 +2489,7 @@ const ACHIEVEMENTS = {
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
   caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
   gasBlast:  { name: 'Гремучая смесь',   text: 'Пусть один взрыв газа унесёт 12 врагов',  stat: 'gasBest',    goal: 12,   gold: 120 },
+  veinHeart: { name: 'Старатель',        text: 'Выработай до сердца три самоцветные жилы за один забег', stat: 'veinDone', goal: 3, gold: 120 },
   fairyRings: { name: 'Хоровод',       text: 'Разбуди три ведьминых круга за один забег', stat: 'fairies', goal: 3, gold: 150 },
   wildfire:  { name: 'Лесной пал',       text: 'Пусть одна сухая гроза сожжёт 70 врагов', stat: 'thunderBest', goal: 70, gold: 120 },
   watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150 },
@@ -8229,6 +8239,30 @@ function mkCharmStone(f) {
   if (f >= 3) { PF.line(p, 4, 13, 3, 17, crack); PF.line(p, 9, 12, 7, 13, crack); for (const [x, y] of [[8, 1], [9, 1], [9, 2], [10, 3], [10, 4]]) p.px[y * p.w + x] = null; }   // a chip off its head
   return PF.outline(p);
 }
+// Самоцветная жила: a knuckle of dark rock pushed up out of the floor, crystals growing out of it: four thin ones round a
+// big violet heart. Frames by crystals knocked out: 0 all five, 1–4 the outer ones going one by one (the heart last), 5 bare
+const VEIN_ICE = ['#123a5e', '#2a78b0', '#5fc4f0', '#c4f2ff', '#ffffff'];
+function mkVein(f) {
+  const p = PF.create(26, 22);
+  const spikes = [   // [points, ramp]: knocked out in this order, the heart last
+    [[[1.6, 17], [2.4, 11.6], [5.2, 8.2], [6.2, 15]], VEIN_ICE],
+    [[[19.4, 15], [20.6, 7.4], [23.6, 10.6], [23.4, 17]], CRYST],
+    [[[5.4, 14], [6.4, 6.2], [8.4, 2.8], [10, 13]], CRYST],
+    [[[15.4, 13], [16.6, 4.2], [18.8, 2.4], [19.6, 13]], VEIN_ICE],
+    [[[9.2, 13], [11, 3], [13, 0.4], [15, 3.2], [16.6, 13]], CRYST],   // the heart
+  ];
+  spikes.forEach(([pts, ramp], i) => {
+    if (i < f) return;
+    PF.poly(p, pts, ramp.slice(0, 4), { bias: 0.3, sideShade: 0.6 });
+  });
+  PF.poly(p, [[0.6, 21.4], [1.4, 16.6], [4.4, 13.4], [9, 12.2], [14, 11.6], [19, 12.4], [23, 14.4], [25.2, 18], [25, 21.4]], CAVE.slice(1), { bias: 0.4, sideShade: 0.5 });   // the rock it grows from
+  for (const [x, y] of [[6, 15], [13, 14], [20, 16], [9, 18], [17, 19]]) PF.px(p, x, y, CAVE[0]);   // pits in the rock
+  for (const [x, y] of [[8, 14], [15, 13], [22, 16]]) PF.px(p, x, y, CAVE[4]);
+  const shine = [[3, 12], [21, 10], [7, 6], [17, 5], [12, 3]];   // a glint on each crystal still there
+  shine.forEach(([x, y], i) => { if (i >= f) { PF.px(p, x, y, '#ffffff'); PF.px(p, x, y + 1, i % 2 ? CRYST[3] : VEIN_ICE[3]); } });
+  if (f >= 5) for (const [x, y] of [[12, 11], [13, 10], [11, 12], [16, 12], [7, 13]]) PF.px(p, x, y, CRYST[1]);   // stumps where they broke off
+  return PF.outline(p, { color: '#08060c' });
+}
 // Элита в каменном вихре: a rough fist-sized stone torn up out of the ground, a clod of earth and a tuft of grass still on
 // its underside; frames by blows taken (0 whole, 1 cracked, 2 split), each in two turns (even/odd), so it tumbles as it whirls
 const GYRE_EARTH = ['#2a1a10', '#4a3020', '#6e4a30'];
@@ -8485,6 +8519,7 @@ const SPRITES = {
   chalk:    { n: 1, make: () => mkChalk() },
   cache:    { n: 1, make: () => mkCache() },
   charmStone: { n: 4, make: f => mkCharmStone(f) },
+  vein:      { n: 6, make: f => mkVein(f) },
   gyreStone: { n: 6, make: f => mkGyreStone(f) },
   mirage:   { n: 2, make: mkMirage },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },
@@ -8794,6 +8829,7 @@ function createGame(seed, opts = {}) {
     eliteKinds: [],                    // elite gifts beaten this run
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
+    veinT: 1e9, vein: null, veinN: 0, veinChips: 0, veinDug: 0, veinXp: 0, veinDone: 0, veinLost: 0, veinBest: 0,   // Самоцветная жила
     gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
     ropeT: 0, ropeHits: 0, ropeTime: 0, ropePairs: 0, ropeDrops: 0,   // Снежные ловчие: the hero's feet tangled (s left), times caught, pairs met, ropes dropped
     springT: 1e9, spring: null, springN: 0, springHeal: 0, springTime: 0, springThaw: 0, springMelt: 0, springKills: 0, springSlowed: 0,   // Горячий источник
@@ -8873,6 +8909,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
+  if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
   if (MAPS[s.mapId].geyser) s.geyserT = CONFIG.geyser.first;
   if (MAPS[s.mapId].hotspring) s.springT = CONFIG.hotspring.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
@@ -9151,6 +9188,7 @@ function stepGame(s, dt, input) {
     h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
   } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
   if (s.mounds.length && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
+  if (s.vein) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
   h.moving = il > 0.05 || riding;
   s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
   const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
@@ -9197,6 +9235,7 @@ function stepGame(s, dt, input) {
   herdSystem(s, dt);
   caveSystem(s, dt);
   if (s.gas.length || s.t >= s.gasT) gasSystem(s, dt);
+  if (s.vein || s.t >= s.veinT) veinSystem(s, dt);
   if (s.geysers.length || s.t >= s.geyserT || s.hero.fly) geyserSystem(s, dt);
   if (s.spring || s.t >= s.springT) springSystem(s, dt);
   funnelSystem(s, dt);
@@ -9855,7 +9894,7 @@ function buildGrid(s) {
     a.push(e);
   }
   // lanterns share the grid, so every weapon that hits enemies can break them too (and chip a charm stone)
-  for (const p of s.charms.length || s.gyres.length ? s.props.concat(s.charms, s.gyres) : s.props) {
+  for (const p of s.charms.length || s.gyres.length || s.vein ? s.props.concat(s.charms, s.gyres, s.vein ? [s.vein] : []) : s.props) {
     if (p.dead || p.hid) continue;
     const k = gkey(Math.floor(p.x / GRID_CELL), Math.floor(p.y / GRID_CELL));
     let a = g.get(k);
@@ -10157,6 +10196,7 @@ function enemySystem(s, dt) {
       }
     }
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
+    if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
     if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
 
     // contact damage
@@ -10770,6 +10810,68 @@ function gasBoom(s, c) {
   s.events.push(Math.hypot(h.x - c.x, h.y + CONFIG.bog.foot - c.y) < C.near ? 'gasboom' : 'gasboomfar');
 }
 
+// Самоцветная жила (maps with `vein`): a crystal vein pushes up out of the floor near the hero. It is solid; it lies in the
+// grid beside the lanterns, so a weapon's blow knocks a crystal out of it (one every `rest` s), and so does the hero
+// standing against it, one every `dig` s. The last crystal is its heart. After `life` s it sinks with what is left
+function veinIn(v, x, y, pad) { const C = CONFIG.vein; return Math.hypot(x - v.x, (y - v.y) / C.squash) < C.r + pad; }
+function veinPush(s, o, foot, pad) {
+  const v = s.vein, C = CONFIG.vein;
+  if (!v || v.dead || v.t < C.rise * 0.5) return false;
+  const R = C.r + pad, dx = o.x - v.x, dy = (o.y + foot - v.y) / C.squash, d2 = dx * dx + dy * dy;
+  if (d2 >= R * R) return false;
+  if (d2 < 1e-6) { o.x = v.x + R; return true; }
+  const k = R / Math.sqrt(d2);
+  o.x = v.x + dx * k; o.y = v.y - foot + dy * k * C.squash;
+  return true;
+}
+function veinChip(s, v, how) {   // `how`: 'hit' (a weapon's blow) or 'dig' (the hero against it)
+  const C = CONFIG.vein;
+  if (v.dead || v.left <= 0 || v.t < C.rise) return;
+  if (how === 'hit') { if (s.t - v.restAt < C.rest) return; v.restAt = s.t; }
+  v.left--; v.chips++; s.veinChips++;
+  if (how === 'dig') s.veinDug++;
+  const heart = v.left === 0, base = Math.max(1, Math.round(CONFIG.xpForLevel(s.level) * C.xp)), val = heart ? base * C.heart : base;
+  const u = k => bogHash(s.bogSeed, 3100 + v.n * 61 + v.chips, k), a = u(0) * Math.PI * 2, d = C.r + C.fling[0] + u(1) * (C.fling[1] - C.fling[0]);
+  const gx = v.x + Math.cos(a) * d, gy = v.y + Math.sin(a) * d * C.squash;
+  dropGem(s, gx, gy, val); s.veinXp += val;
+  addFx(s, { type: 'veinchip', x: v.x, y: v.y, tx: gx, ty: gy, heart, dig: how === 'dig', t: 0, life: heart ? 0.6 : 0.35 });
+  if (heart) {   // its heart out: the vein crumbles
+    v.dead = true; v.end = 'done'; s.veinDone++; s.veinBest = Math.max(s.veinBest, v.chips);
+    addFx(s, { type: 'veinheart', x: v.x, y: v.y, seed: v.seed, t: 0, life: C.sink });
+    s.events.push('veinheart');
+  } else s.events.push('veinchip');
+}
+function veinSystem(s, dt) {
+  const C = CONFIG.vein, h = s.hero, foot = CONFIG.bog.foot;
+  if (s.t >= s.veinT) {
+    s.veinT = s.t + C.every;
+    if (!(s.finale && !s.endless) && !s.vein) {
+      const n = ++s.veinN;
+      let x = h.x, y = h.y + foot;
+      for (let j = 0; j < 6; j++) {   // a spot clear of fallen rock
+        const u = k => bogHash(s.bogSeed, 3000 + n * 7 + j, k), a = u(0) * Math.PI * 2, d = C.dist[0] + u(1) * (C.dist[1] - C.dist[0]);
+        x = h.x + Math.cos(a) * d; y = h.y + foot + Math.sin(a) * d * C.squash;
+        if (!s.mounds.some(m => Math.hypot(x - m.x, (y - m.y) / C.squash) < m.r + C.r + 8)) break;
+      }
+      s.vein = { id: s.nextId++, prop: true, vein: true, n, x, y, r: C.r, t: 0, left: C.n, chips: 0, restAt: -1e9, digT: 0, digging: false, end: null, endT: 0, dead: false, hid: true, seed: bogHash(s.bogSeed, 3000 + n * 7, 5) };
+      addFx(s, { type: 'veinrise', x, y, seed: s.vein.seed, t: 0, life: C.rise + 0.5 });
+      s.events.push('veinup');
+    }
+  }
+  const v = s.vein;
+  if (!v) return;
+  v.t += dt; v.hid = v.t < C.rise * 0.5;   // not in the grid till it is half out of the floor
+  if (v.end) { if ((v.endT += dt) >= C.sink) s.vein = null; return; }
+  if (v.t >= C.life) {   // it sinks back with what is left in it
+    v.dead = true; v.end = 'sink'; s.veinLost += v.left; s.veinBest = Math.max(s.veinBest, v.chips);
+    addFx(s, { type: 'veinsink', x: v.x, y: v.y, t: 0, life: C.sink });
+    s.events.push('veingone');
+    return;
+  }
+  v.digging = v.t >= C.rise && h.hp > 0 && !s.over && !(h.dashT > 0) && !h.fly && veinIn(v, h.x, h.y + foot, h.r + C.reach);
+  if (v.digging) { if ((v.digT += dt) >= C.dig) { v.digT -= C.dig; veinChip(s, v, 'dig'); } }
+  else v.digT = 0;
+}
 // Горячий источник (maps with `hotspring`): a hot spring breaks out of the snow near the hero, steams a while and ices
 // over. The hero standing in it heals and his frozen hands thaw; ice-born foes that wade in melt. Placed by a hash of the
 // run's seed, not s.rng
@@ -11845,7 +11947,7 @@ function rollSnowball(s, z) {
   if (Math.floor(z.t / 0.14) !== Math.floor((z.t - 1 / 60) / 0.14)) addFx(s, { type: 'puff', x: z.x - z.vx * 0.12, y: z.y + z.r * 0.8, r: 1.5 + z.r * 0.15, t: 0, life: 0.35 });   // snow kicked up behind
   const vl = Math.hypot(z.vx, z.vy) || 1;
   forEnemiesNear(s, z.x, z.y, z.r, o => {
-    if (o.prop) { if (o.charmOf) charmChip(s, o); else if (o.gyreOf) gyreChip(s, o); else breakProp(s, o); return; }
+    if (o.prop) { if (o.vein) veinChip(s, o, 'hit'); else if (o.charmOf) charmChip(s, o); else if (o.gyreOf) gyreChip(s, o); else breakProp(s, o); return; }
     if (o.id === z.from || z.hit.includes(o.id)) return;
     z.hit.push(o.id);
     if (o.sleep) wakeMimic(s, o);
@@ -12761,7 +12863,7 @@ function clearHazards(s, x, y, r) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
-  if (e.prop) { if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
+  if (e.prop) { if (e.vein) veinChip(s, e, 'hit'); else if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const crit = s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
@@ -15787,6 +15889,7 @@ function loadRun(json) {
   s.ropeT = s.ropeT || 0; s.ropeHits = s.ropeHits || 0; s.ropeTime = s.ropeTime || 0; s.ropePairs = s.ropePairs || 0; s.ropeDrops = s.ropeDrops || 0;
   s.springT = s.springT ?? (MAPS[s.mapId].hotspring ? s.t + 30 : 1e9); s.spring = s.spring || null; s.springN = s.springN || 0; s.springHeal = s.springHeal || 0; s.springTime = s.springTime || 0; s.springThaw = s.springThaw || 0; s.springMelt = s.springMelt || 0; s.springKills = s.springKills || 0; s.springSlowed = s.springSlowed || 0;
   s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; s.hero.fly = null;
+  s.veinT = s.veinT ?? (MAPS[s.mapId].vein ? s.t + 30 : 1e9); s.vein = s.vein || null; for (const k of ['veinN', 'veinChips', 'veinDug', 'veinXp', 'veinDone', 'veinLost', 'veinBest']) s[k] = s[k] || 0;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.blasts = s.blasts || 0; s.blastHits = s.blastHits || 0; s.blastsFelled = s.blastsFelled || 0; s.blastKills = s.blastKills || 0;
@@ -15834,7 +15937,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -18078,6 +18181,22 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
   }
+  // Самоцветная жила: cracks run out from where it broke the floor, a violet seam glowing in them; crystal grit lies about.
+  // The cracks close up as it sinks
+  function veinGround(s, X, Y) {
+    const C = CONFIG.vein, v = s.vein, cx = X(v.x), cy = Y(v.y);
+    if (cx < -60 || cy < -40 || cx > W + 60 || cy > H + 40) return;
+    const up = v.end ? Math.max(0, 1 - v.endT / C.sink) : Math.min(1, v.t / C.rise), full = v.left / C.n;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7 + v.seed) * Math.PI * 2, L = (14 + ((i * 37 + Math.floor(v.seed * 100)) % 9)) * up, wob = ((i * 13) % 5) - 2;
+      const x0 = cx + Math.cos(a) * 11, y0 = cy + Math.sin(a) * 11 * C.squash, x1 = cx + Math.cos(a) * (11 + L), y1 = cy + Math.sin(a) * (11 + L) * C.squash;
+      const mx = (x0 + x1) / 2 + wob, my = (y0 + y1) / 2 - wob * 0.5;
+      l.strokeStyle = '#0a0812'; l.lineWidth = 2; l.beginPath(); l.moveTo(x0, y0); l.lineTo(mx, my); l.lineTo(x1, y1); l.stroke();
+      l.strokeStyle = `rgba(170,140,255,${(0.25 + 0.45 * full * up).toFixed(2)})`; l.lineWidth = 1; l.beginPath(); l.moveTo(x0, y0); l.lineTo(mx, my); l.stroke();
+    }
+    l.fillStyle = '#9a72e8';
+    for (let i = 0; i < 9; i++) { const a = i * 2.39 + v.seed * 6, d = 13 + (i * 7) % 12; if (up > 0.3) l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * C.squash), 1, 1); }
+  }
   // Горячий источник: the snow melts back round a pool of steaming turquoise water, dark wet stones at its lip, bubbles
   // coming up and steam drifting off; the hero wading in sends rings out from his feet. Icing over, the water pales, a
   // white crust creeps in from the rim and the steam thins away
@@ -19587,6 +19706,7 @@ function createRenderer(canvas) {
     if (s.gas.length) gasGround(s, X, Y);   // Гремучий газ: the clouds' haze on the floor
     if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
     if (s.spring) springGround(s, X, Y);   // Горячий источник: the steaming pool in the snow
+    if (s.vein) veinGround(s, X, Y);   // Самоцветная жила: the floor cracked round it, a violet seam glowing in the cracks
     if (s.chalk) chalkGround(s, X, Y);   // Обережный мел: the circle no foe steps over
     if (s.ropePairs) trapperRopes(s, X, Y);   // Снежные ловчие: the ropes of ice between the pairs, at hand height
 
@@ -19816,6 +19936,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.slice();
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
+    if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
@@ -20047,6 +20168,31 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.heel) { drawHeel(s, a.heel, X, Y); continue; }
+      if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
+        const v = a.veinS, C = CONFIG.vein, sx = X(v.x), sy = Y(v.y);
+        if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
+        const up = v.end ? Math.max(0, 1 - v.endT / C.sink) : Math.min(1, v.t / C.rise), f = v.end === 'done' ? 5 : Math.min(4, Math.floor((1 - v.left / C.n) * 5));
+        const late = !v.end && v.t > C.life - 4, sh = s.t - v.restAt < 0.12 || (v.digging && v.digT > C.dig * 0.7) || (late && Math.floor(s.t * 8) % 4 === 0) || (v.end === 'done' && v.endT < 0.3) ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0;
+        pxEllipse(l, sx, sy, 14, 4, 'rgba(12,8,30,0.45)');
+        if (f < 5) {
+          l.globalCompositeOperation = 'lighter';
+          glow(sx, sy - 10, 22, 'rgba(150,120,255,A)', (0.16 + Math.sin(s.t * 3 + v.seed * 9) * 0.05) * up * (0.4 + 0.6 * v.left / C.n));
+          l.globalCompositeOperation = 'source-over';
+        }
+        if (up < 1) { l.save(); l.beginPath(); l.rect(sx - 16, sy - 40, 32, 42); l.clip(); }
+        spr('vein', f, sx + sh, sy - 9 + Math.round((1 - up) * 22));
+        if (up < 1) l.restore();
+        if (f < 5 && up >= 1) {   // a twinkle on a crystal
+          const q = (s.t * 1.3 + v.seed) % 1, pts = [[-9, -14], [8, -15], [-5, -19], [4, -21], [0, -23]], k = Math.floor(s.t * 1.3 + v.seed * 7) % (5 - f) + f;
+          if (q < 0.35) { const [px, py] = pts[Math.min(4, k)]; l.globalAlpha = 1 - q / 0.35; l.fillStyle = '#ffffff'; l.fillRect(sx + px, sy + py - 1, 1, 3); l.fillRect(sx + px - 1, sy + py, 3, 1); l.globalAlpha = 1; }
+        }
+        if (v.digging) {   // the hero at it: sparks fly where he digs
+          const hx = X(s.hero.x), hy = Y(s.hero.y) + 2, ux = sx - hx, uy = sy - 8 - hy, ul = Math.hypot(ux, uy) || 1, bx = Math.round(hx + ux / ul * 6), by = Math.round(hy + uy / ul * 6);
+          const k = v.digT / C.dig;
+          if (k > 0.75) for (let i = 0; i < 4; i++) { const an = i * 1.7 + s.t * 20; l.fillStyle = i % 2 ? '#ffd27a' : '#ffffff'; l.fillRect(bx + Math.round(Math.cos(an) * (2 + (k - 0.75) * 16)), by + Math.round(Math.sin(an) * (2 + (k - 0.75) * 10)), 1, 1); }
+        }
+        continue;
+      }
       if (a.charmS) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
         const c = a.charmS, sx = X(c.x), sy = Y(c.y);
         if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 20) continue;
@@ -20715,7 +20861,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -21089,6 +21235,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
+        if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
         if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
         if (s.heel) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
         if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
@@ -21663,6 +21810,36 @@ function createRenderer(canvas) {
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 7, R = 2 + Math.round(k * 5);
         l.globalAlpha = 1 - k; l.fillStyle = '#e8e0d0';
         for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(an) * R), Math.round(cy + Math.sin(an) * R * 0.7), i % 2 ? 1 : 2, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'veinrise' || f.type === 'veinsink') {   // Самоцветная жила breaks the floor: a ring of dust, rock clods thrown out; sinking, dust settles round it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), rise = f.type === 'veinrise', R = Math.round((rise ? 10 + k * 12 : 18 - k * 6));
+        l.globalAlpha = (1 - k) * 0.8; l.strokeStyle = '#8a8098'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R, R * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 10; i++) {
+          const an = i / 10 * Math.PI * 2 + (f.seed || 0) * 3, d = R + 2 + (rise ? k * 8 : 0), hop = rise ? Math.sin(Math.min(1, k * 1.6) * Math.PI) * (5 + (i % 3) * 3) : 0;
+          l.fillStyle = i % 3 ? '#4c475e' : '#6a6480'; l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.55 - hop), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'veinchip') {   // a crystal knocked out of the vein flies in a low arc to where it lands, a sparkle where it broke off
+        const k = Math.min(1, f.t / (f.life * 0.8)), x0 = X(f.x), y0 = Y(f.y) - 12, x1 = X(f.tx), y1 = Y(f.ty), x = Math.round(x0 + (x1 - x0) * k), y = Math.round(y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 10);
+        if (f.t < f.life * 0.8) {
+          l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, f.heart ? 5 : 4, f.heart ? 5 : 4);
+          l.fillStyle = f.heart ? '#d4c0ff' : f.dig ? '#c4f2ff' : '#9a72e8'; l.fillRect(x, y, f.heart ? 3 : 2, f.heart ? 3 : 2); l.fillStyle = '#ffffff'; l.fillRect(x, y, 1, 1);
+          l.globalAlpha = 0.5; l.fillStyle = '#b89cff'; l.fillRect(Math.round(x0 + (x1 - x0) * k * 0.8), Math.round(y0 + (y1 - y0) * k * 0.8 - Math.sin(k * 0.8 * Math.PI) * 10), 1, 1); l.globalAlpha = 1;
+        }
+        const q = f.t / f.life;
+        if (q < 0.35) {   // where it broke off: a star of light and grit
+          l.globalAlpha = 1 - q / 0.35; l.fillStyle = '#ffffff'; const R = f.heart ? 6 : 3;
+          l.fillRect(x0 - R, y0, R * 2 + 1, 1); l.fillRect(x0, y0 - R, 1, R * 2 + 1);
+          l.fillStyle = '#d4c0ff'; for (let i = 0; i < 5; i++) { const an = i * 1.26 + f.tx; l.fillRect(Math.round(x0 + Math.cos(an) * (3 + q * 14)), Math.round(y0 + Math.sin(an) * (2 + q * 9) + q * q * 10), 1, 1); }
+          l.globalAlpha = 1;
+        }
+      } else if (f.type === 'veinheart') {   // its heart out, the vein bursts with light and its rock falls apart
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 10;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 30, 'rgba(180,150,255,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        if (k < 0.5) { l.globalAlpha = 1 - k * 2; l.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, r0 = 6 + k * 20, r1 = r0 + 6; l.fillRect(Math.round(cx + Math.cos(an) * r1), Math.round(cy + Math.sin(an) * r1 * 0.7), 1, 1); l.fillRect(Math.round(cx + Math.cos(an) * r0), Math.round(cy + Math.sin(an) * r0 * 0.7), 1, 1); } }
+        l.globalAlpha = 1 - k;
+        for (let i = 0; i < 8; i++) { const an = i * 0.8 + (f.seed || 0) * 5, d = 6 + k * 16, x = Math.round(cx + Math.cos(an) * d), y = Math.round(cy + 6 + Math.sin(an) * d * 0.5 - Math.sin(Math.min(1, k * 2) * Math.PI) * 6 + k * k * 8);
+          l.fillStyle = '#14121c'; l.fillRect(x - 1, y - 1, 4, 3); l.fillStyle = i % 2 ? '#4c475e' : '#6a6480'; l.fillRect(x, y - 1, 2, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'charmrise') {   // Заговорённая элита: the stone breaks the ground: a jade flash, clods thrown aside
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
@@ -22973,6 +23150,7 @@ function createRenderer(canvas) {
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
+    if (s.vein && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, '#b89cff', 30, 'vein');   // Самоцветная жила off screen
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
@@ -23971,6 +24149,10 @@ function createAudio() {
     blast:   [120, () => { tone(120, 38, 0.38, 'sine', 0.065); tone(300, 60, 0.24, 'square', 0.028); puff(0.4, 0.045); tone(1600, 300, 0.12, 'sawtooth', 0.008, 0.03); }],   // a deep whump, a crack and a rush of flame
     gasup:   [900, () => { roar(1.6, 0.028, 0.7); for (let i = 0; i < 5; i++) tone(260 + i * 40, 420 + i * 50, 0.05, 'sine', 0.012, 0.25 + i * 0.27); }],   // firedamp seeps up: a low breath, bubbles popping
     gaslit:  [150, () => { scrape(0.6, 0.03); tone(1300, 2600, 0.5, 'sawtooth', 0.004); tone(220, 330, 0.5, 'triangle', 0.012); }],   // a spark catches: a fizz that climbs
+    veinup:  [900, () => { tone(70, 50, 0.7, 'sawtooth', 0.03); puff(0.4, 0.02); [1320, 1580, 1980, 2350].forEach((f, i) => tone(f, f, 0.12, 'triangle', 0.006, 0.35 + i * 0.09)); }],   // Самоцветная жила: rock grinding up, then crystals chiming
+    veinchip: [90, () => { const f = 1700 + Math.random() * 900; tone(f, f * 1.05, 0.05, 'triangle', 0.012); tone(f * 1.5, f * 1.5, 0.03, 'sine', 0.005, 0.02); tone(240, 160, 0.03, 'square', 0.006); }],   // a crystal knocked out: a bright tink and a knock
+    veinheart: [300, () => { [1050, 1320, 1580, 2100, 2640].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.012, i * 0.06)); tone(110, 50, 0.4, 'square', 0.03, 0.05); puff(0.3, 0.025); }],   // its heart: a run of chimes, the rock falling apart
+    veingone: [500, () => { tone(90, 45, 0.8, 'sawtooth', 0.022); puff(0.5, 0.015); }],   // it sinks back into the floor
     gasboom: [200, () => { roar(0.7, 0.1, 0.06); tone(95, 28, 0.7, 'sine', 0.09); tone(170, 45, 0.35, 'square', 0.04); tone(600, 180, 0.12, 'sawtooth', 0.015, 0.02); }],   // the cloud bursts: a deep whoomp
     gasboomfar: [200, () => { roar(0.5, 0.045, 0.1); tone(85, 30, 0.5, 'sine', 0.04); }],
     gashit:  [300, () => { tone(320, 110, 0.22, 'square', 0.035); roar(0.25, 0.04, 0.1); }],
@@ -24178,7 +24360,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -25049,7 +25231,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'murkGhost', 'windGems', 'avalDry']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'murkGhost', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'daily3']],
 ];
@@ -25057,7 +25239,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
-  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -25282,6 +25464,9 @@ const MAP_EVENTS = {
               tip: 'Встань так, чтобы толпа была за жерновом, и толкай его прямо в неё' },
   cavein:   { name: 'Обвал', map: 'mines', sprite: 'caveheap', ev: 'caveup', hurt: 'cavein',
               text: 'Свод копей трескается там, куда ты идёшь, и в тёмный круг рушатся камни. Они ранят тебя и давят врагов, а завал потом придётся обходить.' },
+  vein:     { name: 'Самоцветная жила', map: 'mines', sprite: 'vein', ev: 'veinup',
+              text: 'Неподалёку от тебя из пола выпирает скала, а из неё растут кристаллы: самоцветная жила. Каждый удар оружия по ней выбивает кристалл опыта, а встав вплотную, ты копаешь сам: кристалл каждые 0,4 секунды. В жиле восемнадцать кристаллов, последний — её сердце, он стоит четырёх. Через полминуты жила уходит под землю со всем, что в ней осталось. Рудоеды охотно подбирают выбитые кристаллы.',
+              tip: 'Встань к жиле вплотную, когда вокруг тихо, а оружием по площади выбьешь её ещё быстрее' },
   gas:      { name: 'Гремучий газ', map: 'mines', sprite: 'gasPuff', ev: 'gasup', hurt: 'gas',
               text: 'Из трещин в полу сочится жёлтый газ, и вокруг тебя повисают три облака. Ударь врага, стоящего в облаке, и пламя побежит по нему, а через миг облако рванёт: врагов внутри ранит и раскидает, а соседнее облако загорится следом. Если ты сам в облаке, взрыв ранит и тебя.',
               tip: 'Заманивай толпу в облако и бей, а сам держись снаружи. Вспыхнуло рядом: шаг или рывок из оранжевого круга' },
@@ -26684,6 +26869,7 @@ function updateHud() {
     : g.mill ? ['mill', 'Жернов', g.t - g.mill.t + CONFIG.mill.life, CONFIG.mill.life]   // Жернов: how long before it cracks
     : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
     : g.spring ? ['hotspring', 'Источник', g.t - g.spring.t + CONFIG.hotspring.life, CONFIG.hotspring.life]   // Горячий источник: how long it steams yet
+    : g.vein && !g.vein.end ? ['vein', `Жила ${g.vein.left}/${CONFIG.vein.n}`, g.t - g.vein.t + CONFIG.vein.life, CONFIG.vein.life]   // Самоцветная жила: crystals left, how long before it sinks
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
@@ -26846,6 +27032,8 @@ const BANNERS = {
   millup: ['С мельницы сорвался жернов: толкни его в толпу', 'good'],
   geyserup: ['Из трещин встали гейзеры: встань на бурлящий', 'good'],
   springup: ['Из-под снега забил горячий источник: войди в воду, она лечит', 'good'],
+  veinup: ['Из пола встала самоцветная жила: бей её или копай', 'good'],
+  veingone: ['Жила ушла под землю', ''],
   springgone: ['Источник затянуло льдом', ''],
   sailgone: ['Ветер унёс ладью', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
@@ -26993,6 +27181,8 @@ function handleEvents() {
     else if (ev === 'gasup') wantTip('gas', 0.6);
     else if (ev === 'geyserup') wantTip('geyser', 0.6);
     else if (ev === 'springup') wantTip('hotspring', 0.6);
+    else if (ev === 'veinup') wantTip('vein', 0.6);
+    else if (ev === 'veinheart') showBanner('Жила выработана до сердца', 'good');
     else if (ev === 'funnelup') wantTip('funnel', 0.1);
     else if (ev === 'fairyup') wantTip('fairy', 0.4);
     else if (ev === 'thunderup') wantTip('thunder', 0.4);
