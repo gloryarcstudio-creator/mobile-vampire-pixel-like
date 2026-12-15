@@ -7,13 +7,31 @@
 1. Поставить Unity Hub и редактор Unity 6.7 LTS с модулями Android Build Support и iOS Build Support.
 2. В Unity Hub: Add → Add project from disk → выбрать папку `unity/` этого репозитория.
 3. Первое открытие соберёт папку `Library/` (несколько минут), её в git нет.
+4. Нажать Play. Сцена не нужна: игра сама встаёт в любую открытую сцену (`Assets/Scripts/App/Boot.cs`).
+   Если клавиши не работают: Edit → Project Settings → Player → Other Settings → Active Input Handling → «Both»
+   (или «Input Manager (Old)»). Палец и мышь работают при любой настройке.
+5. Вид телефона: окно Game → вкладка Simulator, выбрать телефон.
+
+## Что уже работает (шаг 3а)
+
+Меню-заглушка (выбор карты и героя кнопками), забег целиком: поле, все враги и события, джойстик (палец или мышь,
+тянуть в любом месте поля), WASD/стрелки, рывок (пробел), пауза (Esc), карточки уровня и сундука, переброс и
+изгнание, знамения, торговец, конец забега. Пока нет: настоящего меню (герои, карты, алтарь, бестиарий, летопись),
+HUD (полоса опыта, таймер, полосы событий), подсказок, сохранений, звука, сцены открытия сундука.
 
 ## Устройство
 
 - `Assets/Scripts/Core/` — ядро игры: чистый C# без ссылок на UnityEngine (сборка `Twilight.Core`, `noEngineReferences`). Это перенос `src/config.js` и `src/core.js` один к одному: те же числа, тот же генератор случайных чисел, тот же шаг 1/60 с.
 - `Core/Data/` — таблицы игры (оружие, враги, карты, герои, знамения…). Файлы `*.g.cs` делает `Tools/datagen.js` из `src/config.js`, руками их не править: поменять `config.js` и запустить генератор заново. Имена полей те же, что в JS (`CONFIG.hero.spill.r`, `ENEMIES["bat"].speed`), чтобы перенесённый код читался как оригинал. Чего у записи нет, то в C# `NaN` (число), `false` или `null`.
 - `Core/Js/` — то, чем JS отличается от C#. `JsMath.cs` — математика ровно как в движке V8 (браузер Chrome, node): sin, cos, atan2, exp, pow, asin, hypot, round, imul; стандартная `System.Math` расходится с V8 в последних битах в 3–40% случаев, а забег с тем же зерном должен совпадать шаг в шаг. `JsMap.cs` — словарь, помнящий порядок ключей, как объект JS. `JsNum.cs` — число в строку так, как пишет JS.
+- `Assets/Scripts/App/` — то, что связывает ядро с Unity (сборка `Twilight.App`), перенос `main.js` и `input.js`:
+  цикл с шагом 1/60 с, поле (`FieldView`: холст `Render.Screen` → текстура, по пикселю без сглаживания), джойстик и
+  клавиши (`AppInput`), панели на UI Toolkit (`App.Cards.cs`, вид — `Assets/Resources/UI/App.uss`).
+- `Assets/Resources/Fonts/` — шрифты Press Start 2P и Rubik (лицензия SIL OFL, файлы рядом). Rubik — три начертания,
+  вырезанные из переменного шрифта (`fonttools varLib.instancer`).
 - `Tests/` — лежит вне `Assets/`, Unity её не видит.
+  - `Tests/UnityCheck/` — собирает `App` с ядром против сборок UnityEngine (старой версии, с nuget.org), чтобы ловить
+    ошибки в коде под Unity без редактора; как скачать сборки — в начале `UnityCheck.csproj`.
   - `Tests/Parity/` — консольная программа на .NET 8, сверяет C#-ядро с JS-версией.
   - `Tests/Parity/js/` — скрипты для node, которые пишут эталонные данные из JS.
   - `Tests/Standard/` — собирает ядро так, как его соберёт Unity (.NET Standard 2.1, C# 9): `dotnet build unity/Tests/Standard`.

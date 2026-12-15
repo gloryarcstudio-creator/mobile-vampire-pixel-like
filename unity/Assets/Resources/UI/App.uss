@@ -1,0 +1,114 @@
+/* The look of the HTML version's index.template.html, in USS. USS lacks a few things CSS has: box-shadow (the pixel
+   frames are nested borders here), grid (flex rows), ::before (real elements), @keyframes (code). Colours and sizes
+   are the same; px are CSS pixels (the panel's scale is the device pixel ratio). */
+:root {
+    --night: #170f2a; --stone: #231840; --stone2: #2e2152; --edge: #0c0718; --gold: #ffd54a; --gold2: #c9902a;
+    --ink: #f6f0e1; --mute: #b9addb; --red: #e0433f; --violet: #8a4fd6; --teal: #62c4ec;
+}
+.app {
+    flex-grow: 1;
+    -unity-font: resource("Fonts/Rubik-Regular");
+    font-size: 16px;
+    color: var(--ink);
+}
+#screen { position: absolute; left: 0; top: 0; }
+
+/* the virtual joystick */
+.joy {
+    position: absolute; width: 92px; height: 92px; margin-left: -49px; margin-top: -49px;
+    border-width: 3px; border-color: rgba(255, 245, 220, 0.5); border-radius: 50%;
+    background-color: rgba(20, 10, 40, 0.25);
+}
+.joy-knob {
+    position: absolute; left: 50%; top: 50%; width: 39px; height: 39px; margin-left: -22.5px; margin-top: -22.5px;
+    border-width: 3px; border-color: rgba(27, 18, 38, 0.8); border-radius: 50%;
+    background-color: rgba(255, 213, 74, 0.85);
+}
+
+/* #overlay: the veil and the panel in the middle, scrolling when tall */
+#overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(12, 7, 24, 0.55); }
+#overlayScroll { flex-grow: 1; }
+#overlayScroll .unity-scroll-view__content-viewport { flex-grow: 1; }
+#overlayScroll .unity-scroll-view__content-container {
+    flex-grow: 1; min-height: 100%; justify-content: center; align-items: center;
+    padding: 16px;
+}
+.panel {
+    width: 100%; max-width: 420px;
+    border-width: 3px; border-color: var(--edge); background-color: var(--stone);
+}
+.panelgold { border-width: 3px; border-color: var(--gold2); }
+#panel { border-width: 3px; border-color: var(--edge); padding: 20px 14px 16px 14px; align-items: stretch; }
+.panel.menu { background-color: rgba(35, 24, 64, 0.92); }
+.panel.omen .panelgold { border-color: #6a32c8; }
+.panel.omen .h2 { color: #c99cff; }
+
+.title {
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 18px; color: var(--gold);
+    text-shadow: 3px 3px 0 var(--edge); -unity-text-align: middle-center; white-space: normal; margin-bottom: 10px;
+}
+.h2 {
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 16px; color: var(--gold);
+    text-shadow: 2px 2px 0 var(--edge); -unity-text-align: middle-center; white-space: normal; margin: 0 0 8px 0;
+}
+.h2.dead { color: var(--red); }
+.sub { color: var(--mute); -unity-text-align: middle-center; white-space: normal; margin: 0 0 16px 0; }
+
+/* .btn: a gold block with a darker lip at the bottom; .ghost: the quiet stone one */
+.btn {
+    min-height: 52px; margin-top: 10px; flex-direction: row; justify-content: center; align-items: center;
+    border-width: 3px 3px 5px 3px; border-color: var(--edge) var(--edge) var(--gold2) var(--edge);
+    background-color: var(--gold); color: #2a1606;
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 13px;
+}
+.btn Label { -unity-text-align: middle-center; white-space: normal; }
+.btn:active { translate: 0 2px; border-bottom-width: 3px; }
+.btn:focus { border-color: var(--teal); }
+.btn.ghost { background-color: var(--stone2); color: var(--ink); border-bottom-color: var(--edge); font-size: 10px; }
+.btn.ghost.warn { color: #ff9a8a; }
+.btn.ghost.on { border-color: var(--gold); }
+.btn:disabled { opacity: 0.45; }
+.bicon { width: 20px; height: 20px; margin-right: 6px; }
+
+/* the cards */
+.cards { align-items: stretch; }
+.card {
+    flex-direction: row; align-items: center; margin-bottom: 10px; padding: 12px;
+    border-width: 3px; border-color: var(--edge); background-color: var(--stone2); color: var(--ink);
+}
+.card:hover, .card:active { background-color: #3a2a66; border-color: var(--gold); }
+.card:disabled { opacity: 0.7; }
+.cards.four .card { margin-bottom: 8px; padding: 9px 12px; }
+.cnum {
+    position: absolute; left: 2px; top: 2px; min-width: 14px; padding: 3px 2px 2px 2px;
+    background-color: var(--edge); color: var(--mute);
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; -unity-text-align: middle-center;
+}
+.cicon { width: 48px; height: 48px; padding: 6px; background-color: var(--edge); flex-shrink: 0; margin-right: 12px; }
+.cards.four .cicon { width: 40px; height: 40px; padding: 4px; }
+.cbody { flex-grow: 1; flex-shrink: 1; }
+.chead { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+.cname { -unity-font: resource("Fonts/Rubik-Bold"); font-size: 17px; color: var(--gold); flex-shrink: 1; white-space: normal; }
+.cards.four .cname { font-size: 16px; }
+.ctext { white-space: normal; font-size: 15px; }
+.cards.four .ctext { font-size: 14px; }
+.chint { white-space: normal; font-size: 13px; color: var(--teal); margin-top: 3px; }
+.card.chosen { opacity: 1; background-color: #4a3478; border-color: var(--gold); scale: 1.03 1.03; }
+.card.passed { opacity: 0.35; }
+.card.fate { opacity: 0.72; }
+
+.badge {
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; padding: 4px 5px;
+    background-color: var(--edge); color: var(--mute); white-space: nowrap; flex-shrink: 0; margin-left: 6px;
+}
+.badge.new { background-color: var(--teal); color: var(--edge); }
+.badge.evo { background-color: var(--gold); color: #2a1606; }
+.badge.boon { background-color: #5b3fa0; color: #ffe9a8; }
+.badge.omen { background-color: #1f1648; color: #c99cff; border-width: 1px; border-color: #6a32c8; }
+.badge.price { flex-direction: row; align-items: center; color: var(--gold); font-size: 10px; }
+.badge.price Label { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 10px; color: var(--gold); }
+.badge.price.short Label { color: #ff8a7a; }
+.bcoin { width: 12px; height: 12px; margin-right: 5px; }
+
+.tweak { flex-direction: row; margin-top: 2px; }
+.tweak .btn { flex-grow: 1; flex-basis: 0; margin: 0 5px 0 5px; padding: 12px 6px; font-size: 10px; white-space: nowrap; }

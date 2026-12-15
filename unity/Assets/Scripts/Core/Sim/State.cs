@@ -538,6 +538,7 @@ namespace Twilight.Core
         public double nightMin = double.NaN;
         public Foe boss;
         public bool over;
+        public bool ended;   // set by the front end: the player ended the run from the pause (Завершить забег), not a fall
         public List<string> events;
         public double nextId = double.NaN;
         public double buildVersion = double.NaN;

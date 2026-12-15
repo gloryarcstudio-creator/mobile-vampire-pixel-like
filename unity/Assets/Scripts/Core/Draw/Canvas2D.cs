@@ -336,9 +336,11 @@ namespace Twilight.Core
         {
             if (rx < 0 || ry < 0) return;
             const double TAU = Math.PI * 2;
+            // the sweep as Blink works it out (AdjustEndAngle): a whole turn either way is the whole ellipse, and so is
+            // arc(x, y, r, 0, 2π, true), which pages use to cut a round hole (Тесный круг) though the spec leaves it open
             double sweep;
-            if (!ccw) { sweep = a1 - a0; if (sweep >= TAU) sweep = TAU; else { sweep %= TAU; if (sweep < 0) sweep += TAU; } }
-            else { sweep = a1 - a0; if (sweep <= -TAU) sweep = -TAU; else { sweep %= TAU; if (sweep > 0) sweep -= TAU; } }
+            if (!ccw) sweep = a1 - a0 >= TAU ? TAU : a0 > a1 ? TAU - (a0 - a1) % TAU : a1 - a0;
+            else sweep = a0 - a1 >= TAU ? -TAU : a0 < a1 ? -(TAU - (a1 - a0) % TAU) : a1 - a0;
             double R = Math.Max(rx, ry) * DevScale;
             int n = (int)Math.Ceiling(Math.Abs(sweep) * Math.Max(1, R) / 1.2);
             n = Math.Max(Math.Abs(sweep) > 0 ? 4 : 1, Math.Min(720, n));

@@ -483,13 +483,13 @@ namespace Twilight.Core
           for (int k = 0; k < all.Count; k++) if (k == 0 || pick.Contains(all[k])) @out.Add(all[k]);
           return @out;
         }
-        internal static double warePrice(Game s, string id)
+        public static double warePrice(Game s, string id)
         {
           var w = CONFIG.trader.wares[id];
           return Round(w.@base + w.perMin * s.t / 60);
         }
         // buys one ware with this run's gold; false when there is no shop, it is sold out or the purse is short
-        internal static bool buyWare(Game s, string id)
+        public static bool buyWare(Game s, string id)
         {
           var sh = s.shop; var w = CONFIG.trader.wares[id]; var h = s.hero;
           if (!T(sh) || !T(w) || sh.sold.Contains(id)) return false;

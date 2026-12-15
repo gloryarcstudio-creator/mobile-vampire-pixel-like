@@ -13,11 +13,11 @@ namespace Twilight.Core
     {
         // The visible canvas IS the low-res buffer; CSS upscales it by an exact integer with
         // image-rendering: pixelated, so there is no full-screen blit at device resolution.
-        static void shake(double amp)
+        public static void shake(double amp)
         {
           if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; };
         }
-        static void thump()
+        public static void thump()
         {   // a guardian's footfall off screen: its edge arrow jumps
           thumpAt = Now();
         }
@@ -46,7 +46,7 @@ namespace Twilight.Core
           l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * ang);
           l.drawImage(h.facing < 0 ? hs.f : hs.n, -Floor((double)hs.w / 2), -hs.h + 4); l.restore();
         }
-        static void beat()
+        public static void beat()
         {   // low health: main beats the heart, the dark red at the edges throbs with it
           beatAt = Now();
         }

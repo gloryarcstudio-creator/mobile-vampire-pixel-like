@@ -220,7 +220,7 @@ namespace Twilight.Core
             s.fx.Add(f);
         }
 
-        internal static void fxSystem(Game s, double dt)
+        public static void fxSystem(Game s, double dt)
         {
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f];
                 f.t += dt;
