@@ -32,6 +32,8 @@ namespace Twilight.Core
         public static double At(List<double> a, double i) => i >= 0 && i < a.Count ? a[(int)i] : double.NaN;
 
         // list.splice(i, 1)[0]
+        // list[0] of a list that may be empty: undefined (null) then
+        public static T First<T>(List<T> list) where T : class => list.Count > 0 ? list[0] : null;
         public static T TakeAt<T>(List<T> list, double i) { var x = list[(int)i]; list.RemoveAt((int)i); return x; }
 
         // a === b for numbers where null and undefined are NaN here (NaN itself never turns up in those fields)

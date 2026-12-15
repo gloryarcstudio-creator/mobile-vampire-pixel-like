@@ -10,8 +10,9 @@ namespace Twilight.Parity
         {
             if (args.Length >= 2 && args[0] == "math") return MathCheck(args[1]);
             if (args.Length >= 2 && args[0] == "data") return DataCheck(args[1]);
+            if (args.Length >= 3 && args[0] == "canvas") return Pixels.CanvasCheck(args[1], args[2], args.Length >= 4 ? args[3] : null);
             if (args.Length >= 2 && args[0] == "run") return Run.Replay(args[1], args.Length >= 3 ? int.Parse(args[2]) : -1);
-            Console.WriteLine("usage: math <file> | data <file> | run <trace.json> [dumpStep]");
+            Console.WriteLine("usage: math <file> | data <file> | run <trace.json> [dumpStep] | canvas <scene.json> <ref.json> [out.png]");
             return 2;
         }
 

@@ -165,7 +165,7 @@ namespace Twilight.Core
                 if (w.cd > 0) break;
                 w.cd = ws.cd * st.cd;
                 // thrown at the nearest foe (or ahead), fanned out when there are several
-                var t = nearestEnemies(s, 1)[0];
+                var t = First(nearestEnemies(s, 1));
                 var @base = T(t) ? Atan2(t.y - h.y, t.x - h.x) : Atan2(h.dirY, h.dirX); var R = ws.range * st.area;
                 for (int i = 0; i < ws.count; i++) {
                   var a = @base + (i - (ws.count - 1) / 2) * 0.55;
@@ -177,7 +177,7 @@ namespace Twilight.Core
               case "disc": {   // Зеркальный диск: flung at the nearest foe (or ahead), fanned out when there are several
                 w.cd -= dt;
                 if (w.cd > 0) break;
-                var t = nearestEnemies(s, 1)[0];
+                var t = First(nearestEnemies(s, 1));
                 if (!T(t)) { w.cd = 0.1; break; }
                 w.cd = ws.cd * st.cd;
                 double @base = Atan2(t.y - h.y, t.x - h.x); var life = (ws.life + st.discLife) * st.dur;   // Скоморох's fly longer
@@ -198,7 +198,7 @@ namespace Twilight.Core
                   break;
                 }
                 if (w.cd > 0) break;
-                var t = nearestEnemies(s, 1)[0];
+                var t = First(nearestEnemies(s, 1));
                 if (!T(t) || Hypot(t.x - h.x, t.y - h.y) > (ws.reach + ws.radius * HAMMER.shock.r) * st.area) { w.cd = 0.1; break; }   // within the wave's reach
                 w.cd = ws.cd * st.cd;
                 w.hswing = new HammerSwing { t = 0, a = Atan2(t.y - h.y, t.x - h.x), hit = false };

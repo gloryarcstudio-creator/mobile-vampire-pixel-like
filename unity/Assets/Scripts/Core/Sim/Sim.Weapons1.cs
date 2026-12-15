@@ -322,7 +322,7 @@ namespace Twilight.Core
               var ex = e.x - h.x; var ey = e.y - h.y; var ed = Or(Hypot(ex, ey), 1); var px = kx + ex / ed * 0.6; var py = ky + ey / ed * 0.6; var pd = Or(Hypot(px, py), 1);
               damageEnemy(s, e, ws.dmg * f * (rage ? W.dmg : 1), px / pd, py / pd, ws.kb * f);
               hits++;
-              if (f >= 1.2 && !(b.fxT > s.t)) { b.fxT = s.t + 0.12; addFx(s, new Fx { type = "flailhit", x = b.x, y = b.y, vx = kx, vy = ky, big = T(f), rage = rage, t = 0, life = 0.3 }); }
+              if (f >= 1.2 && !(b.fxT > s.t)) { b.fxT = s.t + 0.12; addFx(s, new Fx { type = "flailhit", x = b.x, y = b.y, vx = kx, vy = ky, bigN = f, rage = rage, t = 0, life = 0.3 }); }
             });
           }
           if (T(hits)) { s.flailHits += hits; s.events.Add(rage ? "flailhitr" : "flailhit"); }
