@@ -560,7 +560,7 @@ namespace Twilight.Core
           foreach (var (a, b) in threadLinks(w, w.st, s.stats.area)) {
             var ax = X(a.x); var ay = Y(a.y); var bx = X(b.x); var by = Y(b.y);
             if (Max(ax, bx) < -4 || Min(ax, bx) > W + 4 || Max(ay, by) < -4 || Min(ay, by) > H + 12) continue;
-            double fade = Min(1, a.life / 0.4, b.life / 0.4); var rang = (Nz(w.tw[JsNum.ToString(a.n) + ":" + JsNum.ToString(b.n)], -1e9)) > s.t;
+            double fade = Min(1, a.life / 0.4, b.life / 0.4); var rang = (w.tw.TryGetValue(JsNum.ToString(a.n) + ":" + JsNum.ToString(b.n), out var twAt) ? Nz(twAt, -1e9) : -1e9) > s.t;
             l.strokeStyle = ("rgba(20,16,32," + ((0.24 * fade).toFixed(2)) + ")");
             l.beginPath(); l.moveTo(ax + 0.5, ay + 2.5); l.lineTo(bx + 0.5, by + 2.5); l.stroke();   // its shadow on the ground
             var on = (rang ? 0.45 : 0.8 + 0.15 * Sin(s.t * 3 + a.n)) * fade;

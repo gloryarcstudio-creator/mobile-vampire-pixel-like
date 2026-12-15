@@ -17,6 +17,14 @@ namespace Twilight.Parity
             var sc = JsonDocument.Parse(File.ReadAllText(sceneFile)).RootElement;
             int w = sc.GetProperty("w").GetInt32(), h = sc.GetProperty("h").GetInt32();
             var cv = new HtmlCanvas(w, h); var g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+            HtmlCanvas img = null;   // the scene's source image (img: w, h, straight RGBA) for drawImage calls
+            if (sc.TryGetProperty("img", out var si))
+            {
+                int iw = si.GetProperty("w").GetInt32(), ih = si.GetProperty("h").GetInt32();
+                var id = g.createImageData(iw, ih); int n = 0;
+                foreach (var x in si.GetProperty("px").EnumerateArray()) id.data[n++] = (byte)x.GetInt32();
+                img = new HtmlCanvas(iw, ih); img.getContext("2d").putImageData(id, 0, 0);
+            }
             foreach (var call in sc.GetProperty("calls").EnumerateArray())
             {
                 string m = call[0].GetString();
@@ -39,6 +47,11 @@ namespace Twilight.Parity
                         }
                         break;
                     case "fillRect": g.fillRect(A(1), A(2), A(3), A(4)); break;
+                    case "drawImage":
+                        if (call.GetArrayLength() == 3) g.drawImage(img, A(1), A(2));
+                        else if (call.GetArrayLength() == 5) g.drawImage(img, A(1), A(2), A(3), A(4));
+                        else g.drawImage(img, A(1), A(2), A(3), A(4), A(5), A(6), A(7), A(8));
+                        break;
                     case "beginPath": g.beginPath(); break;
                     case "moveTo": g.moveTo(A(1), A(2)); break;
                     case "lineTo": g.lineTo(A(1), A(2)); break;

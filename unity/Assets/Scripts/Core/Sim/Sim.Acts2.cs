@@ -243,14 +243,14 @@ namespace Twilight.Core
         internal static (double, double) trapperAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, double vx, double vy)
         {
           var K = ENEMIES[e.type].rope; var h = s.hero;
-          if (double.IsNaN(e.mate)) {   // the second steps out of the snow beside it, across its way
+          if (double.IsNaN(e.mate) && !e.mateLost) {   // the second steps out of the snow beside it, across its way
             var qx = -dy / d; var qy = dx / d; var nm = spawnEnemy(s, e.type, e.x + qx * K.span * 0.8, e.y + qy * K.span * 0.8);
             e.mate = nm.id; nm.mate = e.id; e.side = 1; nm.side = -1; s.ropePairs++;
             addFx(s, new Fx { type = "puff", x = nm.x, y = nm.y + 4, r = 6, t = 0, life = 0.5 });
           }
           var m = trapperMate(s, e);
           if (!T(m)) {   // alone: the rope lies in the snow, it walks like anyone
-            if (!double.IsNaN(e.mate)) { e.mate = double.NaN; s.ropeDrops++; addFx(s, new Fx { type = "ropedrop", x = e.x, y = e.y, t = 0, life = 0.6 }); s.events.Add("ropedrop"); }
+            if (!double.IsNaN(e.mate)) { e.mate = double.NaN; e.mateLost = true; s.ropeDrops++; addFx(s, new Fx { type = "ropedrop", x = e.x, y = e.y, t = 0, life = 0.6 }); s.events.Add("ropedrop"); }
             return (vx, vy);
           }
           // the pair's way: from between them to the hero; the flanks lie across it

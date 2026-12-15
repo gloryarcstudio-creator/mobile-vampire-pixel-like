@@ -837,11 +837,11 @@ namespace Twilight.Core
           if (f.type == "runeburst") {   // a rune goes off: a flash at the glyph, a flat ring rolling out, shards of light flying up
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var R = f.r * PPU; var c = f.gold ? new double[] { 255, 205, 100 } : new double[] { 185, 130, 255 };
             l.globalCompositeOperation = "lighter";
-            if (k < 0.35) glow(cx, cy - 2, R * (0.5 + k), ("rgba(" + (c) + ",A)"), 0.7 * (1 - k / 0.35));
+            if (k < 0.35) glow(cx, cy - 2, R * (0.5 + k), ("rgba(" + JsNum.Join((c)) + ",A)"), 0.7 * (1 - k / 0.35));
             l.globalCompositeOperation = "source-over";
             var r = R * (0.3 + 0.7 * Sqrt(k));
             l.globalAlpha = 1 - k;
-            l.strokeStyle = ("rgb(" + (c) + ")"); l.lineWidth = 2;
+            l.strokeStyle = ("rgb(" + JsNum.Join((c)) + ")"); l.lineWidth = 2;
             l.beginPath(); l.ellipse(cx, cy, r, r * 0.6, 0, 0, PI * 2); l.stroke();
             l.strokeStyle = "rgba(255,255,255,0.8)"; l.lineWidth = 1;
             l.beginPath(); l.ellipse(cx, cy, r * 0.7, r * 0.42, 0, 0, PI * 2); l.stroke();
@@ -854,11 +854,11 @@ namespace Twilight.Core
           } else if (f.type == "wellburst") {   // a pool of dusk closes: a flash in its middle, a ring thrown out past its rim, shards of dusk
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 3; var R = f.r * PPU; var c = f.deep ? new double[] { 236, 120, 255 } : new double[] { 190, 140, 255 };
             l.globalCompositeOperation = "lighter";
-            if (k < 0.4) glow(cx, cy - 2, R * (0.5 + k), ("rgba(" + (c) + ",A)"), 0.8 * (1 - k / 0.4));
+            if (k < 0.4) glow(cx, cy - 2, R * (0.5 + k), ("rgba(" + JsNum.Join((c)) + ",A)"), 0.8 * (1 - k / 0.4));
             l.globalCompositeOperation = "source-over";
             var r = R * (0.35 + 0.8 * Sqrt(k));
             l.globalAlpha = 1 - k;
-            l.strokeStyle = ("rgb(" + (c) + ")"); l.lineWidth = 2;
+            l.strokeStyle = ("rgb(" + JsNum.Join((c)) + ")"); l.lineWidth = 2;
             l.beginPath(); l.ellipse(cx, cy, r, r * 0.62, 0, 0, PI * 2); l.stroke();
             l.strokeStyle = "rgba(255,255,255,0.75)"; l.lineWidth = 1;
             l.beginPath(); l.ellipse(cx, cy, r * 0.75, r * 0.46, 0, 0, PI * 2); l.stroke();

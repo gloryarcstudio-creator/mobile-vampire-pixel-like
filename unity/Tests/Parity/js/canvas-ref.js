@@ -11,8 +11,14 @@ const { chromium } = require('playwright');
   const px = await page.evaluate(sc => {
     const c = document.createElement('canvas'); c.width = sc.w; c.height = sc.h;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    let img = null;   // the scene's source image (sc.img: w, h, straight RGBA) for drawImage calls
+    if (sc.img) {
+      img = document.createElement('canvas'); img.width = sc.img.w; img.height = sc.img.h;
+      const ig = img.getContext('2d'), d = ig.createImageData(sc.img.w, sc.img.h); d.data.set(sc.img.px); ig.putImageData(d, 0, 0);
+    }
     for (const [m, ...a] of sc.calls) {
       if (m === 'set') g[a[0]] = a[1];
+      else if (m === 'drawImage') g.drawImage(img, ...a);
       else if (m === 'radial') { const r = g.createRadialGradient(a[0], a[1], a[2], a[3], a[4], a[5]); for (const [t, col] of a[6]) r.addColorStop(t, col); g.fillStyle = r; }
       else g[m](...a);
     }

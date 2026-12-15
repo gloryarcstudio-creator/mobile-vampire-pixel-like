@@ -113,6 +113,13 @@ sealed class Fixer : CSharpSyntaxWalker
     static bool IsNum(ITypeSymbol t) => t != null && (t.SpecialType == SpecialType.System_Double || t.SpecialType == SpecialType.System_Int32 || t.SpecialType == SpecialType.System_Single || t.SpecialType == SpecialType.System_UInt32 || t.SpecialType == SpecialType.System_Int64);
     static bool IsInt(ITypeSymbol t) => t != null && (t.SpecialType == SpecialType.System_Int32 || t.SpecialType == SpecialType.System_UInt32 || t.SpecialType == SpecialType.System_Int64);
     static bool IsDouble(ITypeSymbol t) => t?.SpecialType == SpecialType.System_Double;
+    // double[] / string[] / List<double> / List<string>: what JsNum.Join takes
+    static bool IsSeq(ITypeSymbol t)
+    {
+        ITypeSymbol el = t is IArrayTypeSymbol a ? a.ElementType
+            : t is INamedTypeSymbol n && n.IsGenericType && n.Name == "List" && n.TypeArguments.Length == 1 ? n.TypeArguments[0] : null;
+        return el != null && (el.SpecialType == SpecialType.System_Double || el.SpecialType == SpecialType.System_String);
+    }
     static bool IsNullLit(ExpressionSyntax e) => e is LiteralExpressionSyntax l && l.IsKind(SyntaxKind.NullLiteralExpression) || e is IdentifierNameSyntax id && id.Identifier.Text == "UNDEF";
     static string Name(ITypeSymbol t) => t.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
 
@@ -433,6 +440,11 @@ sealed class Fixer : CSharpSyntaxWalker
                 bool ls = l?.SpecialType == SpecialType.System_String, rs = r?.SpecialType == SpecialType.System_String;
                 if (ls && IsDouble(r)) { Change(b.Right, $"JsNum.ToString({b.Right})"); return; }
                 if (rs && IsDouble(l)) { Change(b.Left, $"JsNum.ToString({b.Left})"); return; }
+                // an array or a list in a string: JavaScript joins its items with commas; a bool is "true"/"false"
+                if (ls && IsSeq(r)) { Change(b.Right, $"JsNum.Join({b.Right})"); return; }
+                if (rs && IsSeq(l)) { Change(b.Left, $"JsNum.Join({b.Left})"); return; }
+                if (ls && IsBool(r)) { Change(b.Right, $"JsNum.ToString({b.Right})"); return; }
+                if (rs && IsBool(l)) { Change(b.Left, $"JsNum.ToString({b.Left})"); return; }
                 break;
             }
             case BinaryExpressionSyntax b when b.IsKind(SyntaxKind.CoalesceExpression) && IsDouble(TypeOf(b.Left)):

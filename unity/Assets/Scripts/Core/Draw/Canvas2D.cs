@@ -108,6 +108,35 @@ namespace Twilight.Core
         }
     }
 
+    // the source pixel of a drawImage under a point of user space (see Canvas2D.drawImage for the rule)
+    sealed class ImageSample : CanvasPaint
+    {
+        readonly HtmlCanvas img;
+        readonly double sx, sy, kx, ky, dx, dy;
+        readonly int i0, i1, j0, j1;
+        internal ImageSample(HtmlCanvas img, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)
+        {
+            this.img = img; this.sx = sx; this.sy = sy; this.dx = dx; this.dy = dy; kx = sw / dw; ky = sh / dh;
+            i0 = (int)Math.Max(0, Math.Floor(Math.Min(sx, sx + sw))); i1 = (int)Math.Min(img.Width, Math.Ceiling(Math.Max(sx, sx + sw))) - 1;
+            j0 = (int)Math.Max(0, Math.Floor(Math.Min(sy, sy + sh))); j1 = (int)Math.Min(img.Height, Math.Ceiling(Math.Max(sy, sy + sh))) - 1;
+        }
+        // premultiplied, packed like HtmlCanvas.px
+        internal uint Px(double x, double y)
+        {
+            if (i1 < i0 || j1 < j0) return 0;
+            double u = sx + (x - dx) * kx, v = sy + (y - dy) * ky;
+            int i = (int)Math.Max(i0, Math.Min(i1, Math.Ceiling(u) - 1)), j = (int)Math.Max(j0, Math.Min(j1, Math.Ceiling(v) - 1));
+            return img.px[j * img.Width + i];
+        }
+        internal override Rgba At(double x, double y)
+        {
+            uint p = Px(x, y);
+            float a = (p >> 24) / 255f;
+            if (a <= 0) return default;
+            return new Rgba((p & 255) / 255f / a, (p >> 8 & 255) / 255f / a, (p >> 16 & 255) / 255f / a, a);
+        }
+    }
+
     // pixels to put straight onto a canvas (createImageData / putImageData): straight RGBA bytes
     public sealed class ImageData
     {
@@ -726,48 +755,53 @@ namespace Twilight.Core
             if (img == null || img.width == 0 || img.height == 0 || sw == 0 || sh == 0 || dw == 0 || dh == 0) return;
             var src = img.px; int iw = img.Width, ih = img.Height;
             float ga = (float)st.alpha;
-            // the common case: a sprite at whole pixels, its own size, no turn
-            if (Plain && sw == dw && sh == dh && sw > 0 && sh > 0)
+            // How Chromium (Skia) draws an image with imageSmoothingEnabled = false, measured on drawn pixels:
+            //  * no turn (translate, scale, flip): no antialiasing; a device pixel is in when its centre lies in
+            //    (left, right] × (top, bottom], so edges at .5 round up (an unscaled sprite at x 10.5 starts at pixel 11);
+            //  * turned: the quad's edges are antialiased by exact area, like a fill;
+            //  * a covered pixel takes the source pixel under its centre; a centre on a source pixel border takes the one
+            //    before it (ceil(u) − 1), clamped to the source rectangle.
+            if (st.b == 0 && st.c == 0)
             {
-                double X = dx + st.e, Y = dy + st.f;
-                if (X == Math.Floor(X) && Y == Math.Floor(Y) && sx == Math.Floor(sx) && sy == Math.Floor(sy))
+                // an unscaled sprite: whole source pixels, so the source pixel is the device pixel less one offset
+                if (st.a == 1 && st.d == 1 && sw == dw && sh == dh && sw > 0 && sh > 0 && sx == Math.Floor(sx) && sy == Math.Floor(sy))
                 {
-                    int ox = (int)X, oy = (int)Y, isx = (int)sx, isy = (int)sy, w = (int)sw, h = (int)sh;
+                    int ox = (int)Math.Floor(dx + st.e + 0.5), oy = (int)Math.Floor(dy + st.f + 0.5), isx = (int)sx, isy = (int)sy, w = (int)sw, h = (int)sh;
                     int x0 = Math.Max(0, Math.Max(ox, ox - isx)), y0 = Math.Max(0, Math.Max(oy, oy - isy));
                     int x1 = Math.Min(W, Math.Min(ox + w, ox - isx + iw)), y1 = Math.Min(H, Math.Min(oy + h, oy - isy + ih));
+                    bool keepClear = st.op == "copy" || st.op == "source-in" || st.op == "destination-in";
+                    float k = ga / 255f;
                     for (int y = y0; y < y1; y++)
                     {
                         int srow = (y - oy + isy) * iw - ox + isx;
                         for (int x = x0; x < x1; x++)
                         {
                             uint p = src[srow + x];
-                            if (p >> 24 == 0 && st.op != "copy" && st.op != "source-in" && st.op != "destination-in") continue;
-                            float k = ga / 255f;
+                            if (p >> 24 == 0 && !keepClear) continue;
                             Blend(x, y, (p & 255) * k, (p >> 8 & 255) * k, (p >> 16 & 255) * k, (p >> 24) * k);
                         }
                     }
                     return;
                 }
+                double ax0 = st.a * dx + st.e, ax1 = st.a * (dx + dw) + st.e, ay0 = st.d * dy + st.f, ay1 = st.d * (dy + dh) + st.f;
+                int bx = (int)Math.Max(0, Math.Floor(Math.Min(ax0, ax1) + 0.5)), ex = (int)Math.Min(W, Math.Floor(Math.Max(ax0, ax1) + 0.5));
+                int by = (int)Math.Max(0, Math.Floor(Math.Min(ay0, ay1) + 0.5)), ey = (int)Math.Min(H, Math.Floor(Math.Max(ay0, ay1) + 0.5));
+                var smp = new ImageSample(img, sx, sy, sw, sh, dx, dy, dw, dh);
+                float kk = ga / 255f;
+                for (int y = by; y < ey; y++)
+                    for (int x = bx; x < ex; x++)
+                    {
+                        Inverse(x + 0.5, y + 0.5, out var ux, out var uy);
+                        uint p = smp.Px(ux, uy);
+                        if (p >> 24 == 0) continue;
+                        Blend(x, y, (p & 255) * kk, (p >> 8 & 255) * kk, (p >> 16 & 255) * kk, (p >> 24) * kk);
+                    }
+                return;
             }
-            // otherwise: every device pixel whose centre falls in the drawn rectangle takes the source pixel under it
-            double qx0 = Tx(dx, dy), qy0 = Ty(dx, dy), qx1 = Tx(dx + dw, dy), qy1 = Ty(dx + dw, dy), qx2 = Tx(dx + dw, dy + dh), qy2 = Ty(dx + dw, dy + dh), qx3 = Tx(dx, dy + dh), qy3 = Ty(dx, dy + dh);
-            int bx = (int)Math.Max(0, Math.Floor(Math.Min(Math.Min(qx0, qx1), Math.Min(qx2, qx3))));
-            int ex = (int)Math.Min(W - 1, Math.Ceiling(Math.Max(Math.Max(qx0, qx1), Math.Max(qx2, qx3))));
-            int by = (int)Math.Max(0, Math.Floor(Math.Min(Math.Min(qy0, qy1), Math.Min(qy2, qy3))));
-            int ey = (int)Math.Min(H - 1, Math.Ceiling(Math.Max(Math.Max(qy0, qy1), Math.Max(qy2, qy3))));
-            for (int y = by; y <= ey; y++)
-                for (int x = bx; x <= ex; x++)
-                {
-                    Inverse(x + 0.5, y + 0.5, out var ux, out var uy);
-                    double u = (ux - dx) / dw, v = (uy - dy) / dh;
-                    if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
-                    int si = (int)Math.Floor(sx + u * sw), sj = (int)Math.Floor(sy + v * sh);
-                    if (si < 0 || sj < 0 || si >= iw || sj >= ih) continue;
-                    uint p = src[sj * iw + si];
-                    if (p >> 24 == 0) continue;
-                    float k = ga / 255f;
-                    Blend(x, y, (p & 255) * k, (p >> 8 & 255) * k, (p >> 16 & 255) * k, (p >> 24) * k);
-                }
+            // turned: the quad filled with the image as its paint
+            BoxReset();
+            Quad(Tx(dx, dy), Ty(dx, dy), Tx(dx + dw, dy), Ty(dx + dw, dy), Tx(dx + dw, dy + dh), Ty(dx + dw, dy + dh), Tx(dx, dy + dh), Ty(dx, dy + dh));
+            Resolve(new ImageSample(img, sx, sy, sw, sh, dx, dy, dw, dh));
         }
 
         public CanvasGradient createLinearGradient(double x0, double y0, double x1, double y1) => new CanvasGradient(x0, y0, x1, y1);

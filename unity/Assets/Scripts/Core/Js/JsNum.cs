@@ -8,6 +8,17 @@ namespace Twilight.Core
 {
     public static class JsNum
     {
+        // a JavaScript array in a string ("rgba(" + [255, 205, 100] + ")"): its items joined with commas
+        public static string Join(System.Collections.Generic.IEnumerable<double> a)
+        {
+            var sb = new StringBuilder(); bool first = true;
+            foreach (var x in a) { if (!first) sb.Append(','); sb.Append(ToString(x)); first = false; }
+            return sb.ToString();
+        }
+        public static string Join(System.Collections.Generic.IEnumerable<string> a) => string.Join(",", a);
+        // true / false as JavaScript writes them
+        public static string ToString(bool b) => b ? "true" : "false";
+
         public static string ToString(double x)
         {
             if (double.IsNaN(x)) return "NaN";
