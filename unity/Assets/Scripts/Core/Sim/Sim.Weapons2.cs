@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static void weaponSystem(Game s, double dt)
+        internal static void weaponSystem(Game s, double dt)
         {
           var h = s.hero; var st = s.stats;
           for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];

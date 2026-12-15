@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static Gem dropGem(Game s, double x, double y, double v)
+        internal static Gem dropGem(Game s, double x, double y, double v)
         {
           if (s.moonUp) { s.moonXp += v * (CONFIG.moon.xp - 1); v *= CONFIG.moon.xp; }   // «Кровавая луна»: the crystals that fall under it are worth more
           if (s.gems.Count >= CONFIG.maxGems) {
@@ -28,7 +28,7 @@ namespace Twilight.Core
           return g;
         }
 
-        static void pickupSystem(Game s, double dt)
+        internal static void pickupSystem(Game s, double dt)
         {
           var h = s.hero;
           var magR = CONFIG.hero.magnet * s.stats.magnet;
@@ -162,7 +162,7 @@ namespace Twilight.Core
         // ---------- Обережный мел: the chalk circle ----------
         // A foe whose feet came over the line (a flattened ring, `squash`) is set back on the rim, the way it came; the first time
         // in each circle it counts. Sparks fly where the crowd presses on the line (at most one every `fxGap` s)
-        static bool chalkPush(Game s, Foe e)
+        internal static bool chalkPush(Game s, Foe e)
         {
           var C = CONFIG.props.chalk; var c = s.chalk; var foot = e.r * 0.6; var R = C.r + foot;
           var dx = e.x - c.x; var dy = (e.y + foot - c.y) / C.squash; var d2 = dx * dx + dy * dy;
@@ -183,7 +183,7 @@ namespace Twilight.Core
         }
         // the circle's time; a foe's shot that flies into the ring crumbles on the line, and so does a pine cone or a clump of mire
         // thrown to come down inside it, as it comes over the line (a guardian's boulder comes over: he steps over it himself)
-        static void chalkSystem(Game s, double dt)
+        internal static void chalkSystem(Game s, double dt)
         {
           var C = CONFIG.props.chalk; var c = s.chalk; var foot = CONFIG.bog.foot; Func<double, double, bool> inside = (x, y) => Hypot(x - c.x, (y - c.y) / C.squash) < C.r;
           c.age += dt;
@@ -221,7 +221,7 @@ namespace Twilight.Core
         // ---------- Ржавый ключ: the buried cache ----------
         // The hero reaching it (feet within `r` + his own radius) breaks it open: a chest at the spot, coins round it. Its time
         // out, it sinks back into the ground
-        static void cacheSystem(Game s, double dt)
+        internal static void cacheSystem(Game s, double dt)
         {
           var c = s.cache; var h = s.hero; var K = CONFIG.props.key;
           if (Hypot(h.x - c.x, h.y + CONFIG.bog.foot - c.y) < K.r + h.r) {
@@ -244,7 +244,7 @@ namespace Twilight.Core
         // ---------- Падающая звезда ----------
         // Where it falls is hashed from the run seed (as the trader's spot), so the rng stream is untouched until it strikes.
         // s.star: the star in the sky, landing at (x, y) at time `at`; then a 'starshard' pickup with `life` left
-        static void starfallSystem(Game s, double dt)
+        internal static void starfallSystem(Game s, double dt)
         {
           var F = CONFIG.starfall; var h = s.hero;
           for (int i = s.pickups.Count - 1; i >= 0; i--) {   // an unclaimed shard burns out
@@ -285,7 +285,7 @@ namespace Twilight.Core
         // ---------- Алтарь обета ----------
         // An altar rises just past the edge of the view (where is hashed from the run seed, so the rng stream
         // is untouched until someone swears on it). Standing on it swears a vow: kill `need` in `time` seconds.
-        static void altarSystem(Game s, double dt)
+        internal static void altarSystem(Game s, double dt)
         {
           var A = CONFIG.altar; var h = s.hero;
           s.kps += ((s.kills - s.killsSeen) / dt - s.kps) * Min(1, dt / 20);   // kills per second, smoothed over ~20 s
@@ -325,7 +325,7 @@ namespace Twilight.Core
         }
 
         // Странствующий торговец: placed like the altar (from the run's bog hash, no rng, so bot runs stay the same)
-        static void traderSystem(Game s, double dt)
+        internal static void traderSystem(Game s, double dt)
         {
           var Tr = CONFIG.trader; var h = s.hero; var tr = s.trader;
           if (T(s.shop)) return;   // the browser pauses the run while the wares are open
@@ -354,14 +354,14 @@ namespace Twilight.Core
         }
         // Знак ловчего (CONFIG.hero.mark): the toughest foe on the screen wears the mark until it falls or slips off the screen;
         // the next one is picked gap s later. Picked by health left, no rng
-        static double markMight(Game s) => CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * s.stats.mark;
-        static bool markOk(Game s, Foe e, double m)
+        internal static double markMight(Game s) => CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * s.stats.mark;
+        internal static bool markOk(Game s, Foe e, double m)
         {
           var h = s.hero;
           return !e.dead && !e.prop && !e.sleep && !e.under && !T(e.blink) && !T(e.illusion) && !ENEMIES[e.type].final   // the hunter's eye sees through a double
             && Abs(e.x - h.x) < s.view.w / 2 + m && Abs(e.y - h.y) < s.view.h / 2 + m;
         }
-        static void markSystem(Game s)
+        internal static void markSystem(Game s)
         {
           var M = CONFIG.hero.mark;
           if (!double.IsNaN(s.markId)) {
@@ -382,7 +382,7 @@ namespace Twilight.Core
           best.marked = true; best.markAt = s.t; s.markId = best.id; s.huntMarks++;
           s.events.Add("markon");
         }
-        static void markFell(Game s, Foe e)
+        internal static void markFell(Game s, Foe e)
         {
           var M = CONFIG.hero.mark; var h = s.hero; var heal = M.heal + M.healPer * s.stats.mark; var was = h.hp;
           if (h.hp > 0) h.hp = Min(h.maxHp, h.hp + heal);
@@ -396,7 +396,7 @@ namespace Twilight.Core
         // Пленный стрелок (CONFIG.captive): tied to a stake at the edge of the screen ahead (spots by the run's bog hash, like the
         // merchant's: a run that never frees him stays the same); cut free he walks at the hero's back and shoots (his arrows
         // count for no weapon), then bows, leaves a purse and goes
-        static void captiveSystem(Game s, double dt)
+        internal static void captiveSystem(Game s, double dt)
         {
           var C = CONFIG.captive; var h = s.hero; var c = s.captive; var st = s.stats;
           if (T(c)) {
@@ -459,20 +459,20 @@ namespace Twilight.Core
           }
           s.captiveT = s.t + 5;   // all spots were wet: try again a little later
         }
-        static void traderLeaves(Game s)
+        internal static void traderLeaves(Game s)
         {
           var tr = s.trader;
           if (T(tr)) addFx(s, new Fx { type = "puff", x = tr.x, y = tr.y, r = 12, t = 0, life = 0.5 });
           s.trader = null; s.shop = null; s.traderT = s.t + CONFIG.trader.every;
         }
-        static void openShop(Game s)
+        internal static void openShop(Game s)
         {
           s.shop = new Shop { wares = traderWares(s.bogSeed, T(s.trader) ? s.trader.n : s.traderN), sold = new List<string>() };
           s.events.Add("shop");
         }
         // what he brings this visit: the potion, and `offer` − 1 of the other wares, picked by the run's bog hash and the
         // visit's number (no rng, so bot runs stay the same), shown in the order of the list
-        static List<string> traderWares(double seed, double n)
+        internal static List<string> traderWares(double seed, double n)
         {
           var all = CONFIG.trader.wares.Keys; var keyed = new List<(double u, string id)>();
           for (int k = 1; k < all.Count; k++) keyed.Add((bogHash(seed, 600 + n, k - 1), all[k]));
@@ -483,13 +483,13 @@ namespace Twilight.Core
           for (int k = 0; k < all.Count; k++) if (k == 0 || pick.Contains(all[k])) @out.Add(all[k]);
           return @out;
         }
-        static double warePrice(Game s, string id)
+        internal static double warePrice(Game s, string id)
         {
           var w = CONFIG.trader.wares[id];
           return Round(w.@base + w.perMin * s.t / 60);
         }
         // buys one ware with this run's gold; false when there is no shop, it is sold out or the purse is short
-        static bool buyWare(Game s, string id)
+        internal static bool buyWare(Game s, string id)
         {
           var sh = s.shop; var w = CONFIG.trader.wares[id]; var h = s.hero;
           if (!T(sh) || !T(w) || sh.sold.Contains(id)) return false;
@@ -513,7 +513,7 @@ namespace Twilight.Core
           if (T(s.shop)) { traderLeaves(s); s.events.Add("traderbye"); };
         }
 
-        static void swearVow(Game s)
+        internal static void swearVow(Game s)
         {
           var A = CONFIG.altar; var a = s.altar;
           double need = Max(A.minNeed, Round(s.kps * A.time * A.need / 5) * 5);
@@ -523,7 +523,7 @@ namespace Twilight.Core
           s.events.Add("vow");
         }
 
-        static void keepVow(Game s)
+        internal static void keepVow(Game s)
         {
           var A = CONFIG.altar; var a = s.altar; var h = s.hero;
           s.vow = null; s.altar = null; s.altarT = A.every; s.vowsKept++;
@@ -537,7 +537,7 @@ namespace Twilight.Core
           s.events.Add("vowkept");
         }
 
-        static void breakVow(Game s)
+        internal static void breakVow(Game s)
         {
           var a = s.altar;
           s.vow = null; s.altar = null; s.altarT = CONFIG.altar.every;
@@ -548,7 +548,7 @@ namespace Twilight.Core
 
         // ---------- lanterns ----------
 
-        static void propSystem(Game s, double dt)
+        internal static void propSystem(Game s, double dt)
         {
           var P = CONFIG.props; var h = s.hero; double far = Hypot(s.view.w, s.view.h) * 0.9;
           for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p];
@@ -576,16 +576,16 @@ namespace Twilight.Core
           if (lamps) s.events.Add("lampup");   // Свет фонарей: a lantern lit somewhere near
         }
 
-        static string mimicSprite(Game s) => "mimic_" + Or((MAPS[s.mapId] ?? MAPS["forest"]).look.prop, "lantern");   // dressed as this map's lantern
+        internal static string mimicSprite(Game s) => "mimic_" + Or((MAPS[s.mapId] ?? MAPS["forest"]).look.prop, "lantern");   // dressed as this map's lantern
 
         // a sleeping Фонарь-обманка: wakes when the hero comes close (or a weapon touches it, see damageEnemy); left far behind, gone
-        static void mimicSleep(Game s, Foe e)
+        internal static void mimicSleep(Game s, Foe e)
         {
           var M = ENEMIES[e.type].mimic; var h = s.hero; double d = Hypot(e.x - h.x, e.y - h.y);
           if (d > Hypot(s.view.w, s.view.h) * 0.9) { e.dead = true; return; }
           if (d < M.wake + h.r) wakeMimic(s, e);
         }
-        static void wakeMimic(Game s, Foe e)
+        internal static void wakeMimic(Game s, Foe e)
         {
           var M = ENEMIES[e.type].mimic; var h = s.hero; var dx = h.x - e.x; var dy = h.y - e.y; var d = Or(Hypot(dx, dy), 1);
           e.sleep = false; e.state = "wake"; e.stateT = M.rise; e.cdx = dx / d; e.cdy = dy / d;
@@ -595,7 +595,7 @@ namespace Twilight.Core
         }
 
         // what a lantern holds: one roll on CONFIG.props.drops (a beaten Фонарь-обманка gives it too)
-        static void propFind(Game s, double x, double y)
+        internal static void propFind(Game s, double x, double y)
         {
           var P = CONFIG.props;
           var lamps = hasOmen(s, "lamps"); var drops = lamps ? Array.FindAll(P.drops, d => d._0 != "coin" && d._0 != "gem") : P.drops;   // Свет фонарей: finds only
@@ -609,7 +609,7 @@ namespace Twilight.Core
           else s.pickups.Add(new Pickup { kind = kind, x = x, y = y });
         }
 
-        static void breakProp(Game s, Foe p)
+        internal static void breakProp(Game s, Foe p)
         {
           if (p.dead) return;
           p.dead = true; s.propsBroken++;
@@ -625,14 +625,14 @@ namespace Twilight.Core
         }
 
         // Рябиновый оберег: where berry `i` is now, circling the hero's waist (a flattened ring), evenly spaced
-        static (double, double, double) wardPos(Game s, double i)
+        internal static (double, double, double) wardPos(Game s, double i)
         {
           var W = CONFIG.props.ward; var h = s.hero; var a = s.t * W.spin + i / W.n * PI * 2;
           return (h.x + Cos(a) * W.r, h.y - 2 + Sin(a) * W.r * 0.55, Sin(a));
         }
         // Банка светлячков: where firefly `i` is now. They circle the hero, odd and even ones at different speeds so the swarm
         // crosses itself, each swinging in and out between the two radii (the ring flattened like the ground)
-        static (double, double) flyPos(Game s, double i)
+        internal static (double, double) flyPos(Game s, double i)
         {
           var F = CONFIG.props.flies; var h = s.hero; var a = s.fliesA * (T(i % 2) ? 1 : 1.3) + i / F.n * PI * 2;
           var rr = F.r[0] + (F.r[1] - F.r[0]) * (0.5 + 0.5 * Sin(s.fliesA * 1.7 + i * 1.3));
@@ -640,7 +640,7 @@ namespace Twilight.Core
         }
         // each rested firefly stings the first foe within its reach (not a lantern, not a sleeping Фонарь-обманка); out of the
         // weapons' damage report, like the omens
-        static void fliesSystem(Game s, double dt)
+        internal static void fliesSystem(Game s, double dt)
         {
           var F = CONFIG.props.flies; var src = s.dmgSrc;
           s.fliesA += dt * F.spin;
@@ -661,7 +661,7 @@ namespace Twilight.Core
         }
 
         // Морок: the double counts the most foes it held at once; when its time is out, or the hero is a screen away, it bursts
-        static void mirageSystem(Game s, double dt)
+        internal static void mirageSystem(Game s, double dt)
         {
           var m = s.mirage; var h = s.hero;
           m.most = Max(m.most, Or(m.lured, 0));
@@ -670,7 +670,7 @@ namespace Twilight.Core
           if ((m.t -= dt) <= 0) mirageBurst(s);
         }
         // the haze tears apart: walkers about it wade, slowed (not the guardians nor the Lord, nor a lantern)
-        static void mirageBurst(Game s)
+        internal static void mirageBurst(Game s)
         {
           var m = s.mirage; var M = CONFIG.props.mirage;
           s.mirage = null;
@@ -685,7 +685,7 @@ namespace Twilight.Core
         }
 
         // Громовой свиток: lightning on every non-boss enemy on screen
-        static void thunderScroll(Game s)
+        internal static void thunderScroll(Game s)
         {
           var h = s.hero; var hw = s.view.w / 2 + 8; var hh = s.view.h / 2 + 8; var src = s.dmgSrc;
           s.dmgSrc = null;                              // not a weapon: stays out of the damage report
@@ -701,14 +701,14 @@ namespace Twilight.Core
           s.events.Add("scroll");
         }
 
-        static void addGold(Game s, double v)
+        internal static void addGold(Game s, double v)
         {
           double g = Max(1, Round(v * s.stats.greed));
           s.gold += g;
           addFx(s, new Fx { type = "num", x = s.hero.x, y = s.hero.y - 14, v = g, gold = true, t = 0, life = 0.7 });
         }
 
-        static void gainXp(Game s, double v)
+        internal static void gainXp(Game s, double v)
         {
           s.xp += v;
           while (s.xp >= s.xpNext) {
@@ -724,7 +724,7 @@ namespace Twilight.Core
 
         // Зарница: each new level lights the sky round the hero: every foe in reach is struck (the wave has already pushed them;
         // they are hit where they stood), bolts run out to the nearest few, and the hero heals a little
-        static void gleam(Game s)
+        internal static void gleam(Game s)
         {
           var G = CONFIG.omen.gleam; var h = s.hero; var r = G.r * s.stats.area; var src = s.dmgSrc; var hit = new List<(double d, double x, double y)>();
           s.dmgSrc = null;   // not a weapon: stays out of the damage report
@@ -743,7 +743,7 @@ namespace Twilight.Core
         }
 
         // a burst that shoves nearby enemies away, so a level-up is a breather, not a trap
-        static void levelUpWave(Game s)
+        internal static void levelUpWave(Game s)
         {
           var h = s.hero; var R = CONFIG.levelUpWave.radius;
           if (T(s.latchN)) shakeTicks(s, false);   // Лесной клещ: the burst throws them off too

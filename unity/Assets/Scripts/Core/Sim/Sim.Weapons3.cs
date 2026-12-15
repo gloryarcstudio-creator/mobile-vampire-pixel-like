@@ -10,27 +10,27 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        sealed class PrismForkK { public readonly double at = 0.45; public readonly double a = 0.4; }
-        sealed class PrismK { public readonly double r = 9; public readonly double lift = 12; public readonly double spin = 1.7; public readonly double fade = 0.14; public readonly double min = 0.3; public readonly double kb = 25; public readonly PrismForkK fork = new PrismForkK(); }
-        static readonly PrismK PRISM = new PrismK();
+        internal sealed class PrismForkK { public readonly double at = 0.45; public readonly double a = 0.4; }
+        internal sealed class PrismK { public readonly double r = 9; public readonly double lift = 12; public readonly double spin = 1.7; public readonly double fade = 0.14; public readonly double min = 0.3; public readonly double kb = 25; public readonly PrismForkK fork = new PrismForkK(); }
+        internal static readonly PrismK PRISM = new PrismK();
         // distance from (px, py) to the segment (ax, ay)–(bx, by)
-        static double segDist(double px, double py, double ax, double ay, double bx, double by)
+        internal static double segDist(double px, double py, double ax, double ay, double bx, double by)
         {
           var vx = bx - ax; var vy = by - ay; var q = Max(0, Min(1, ((px - ax) * vx + (py - ay) * vy) / (Or(vx * vx + vy * vy, 1))));
           return Hypot(px - ax - vx * q, py - ay - vy * q);
         }
         // where a split beam breaks and the ends of its two side rays: [x, y, [[endX, endY], [endX, endY]]]
-        static (double sx, double sy, double[][] ends) prismFork(Weapon w, double a)
+        internal static (double sx, double sy, double[][] ends) prismFork(Weapon w, double a)
         {
           var F = PRISM.fork; var sx = w.px + Cos(a) * w.L * F.at; var sy = w.py + Sin(a) * w.L * F.at; var fl = w.L * (1 - F.at);
           var ends = new double[2][];
           for (int k = 0; k < 2; k++) { double sg = k == 0 ? -1 : 1; ends[k] = new double[] { sx + Cos(a + sg * F.a) * fl, sy + Sin(a + sg * F.a) * fl }; }
           return (sx, sy, ends);
         }
-        static double angWrap(double a) => Atan2(Sin(a), Cos(a));
+        internal static double angWrap(double a) => Atan2(Sin(a), Cos(a));
         // the best arcs for `n` beams from (o.x, o.y): the window `W` wide with the most foes, then the next best among the rest;
         // with `ring` they start evenly round the circle from the best one
-        static List<double> prismArcs(Game s, Body o, double L, double W, double n, double ring)
+        internal static List<double> prismArcs(Game s, Body o, double L, double W, double n, double ring)
         {
           var ang = new List<double>(); var h = s.hero; var vw = s.view.w / 2; var vh = s.view.h / 2;   // it aims at foes on screen only (the beam hurts any it crosses)
           forEnemiesNear(s, o.x, o.y, L, e => { if (!e.sleep && !e.prop && Abs(e.x - h.x) < vw && Abs(e.y - h.y) < vh) ang.Add(Atan2(e.y - o.y, e.x - o.x)); });
@@ -57,7 +57,7 @@ namespace Twilight.Core
           }
           return @out;
         }
-        static void prismAct(Game s, Weapon w, WNums ws, double dt)
+        internal static void prismAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats; var a0 = s.t * PRISM.spin;
           w.px = h.x + Cos(a0) * PRISM.r; w.py = h.y - PRISM.lift + Sin(a0) * PRISM.r * 0.35;
@@ -111,19 +111,19 @@ namespace Twilight.Core
 
         // Рунные клинки: `swing` — every other blade flies out to (1 + reach) times their ring over `out` s and back over `back` s,
         // every `every` s (Песочные часы shorten the wait)
-        sealed class OrbitSwingK { public readonly double first = 1.5; public readonly double every = 2.4; public readonly double @out = 0.3; public readonly double back = 0.45; public readonly double reach = 1.0; }
-        sealed class OrbitK { public readonly OrbitSwingK swing = new OrbitSwingK(); }
-        static readonly OrbitK ORBIT = new OrbitK();
+        internal sealed class OrbitSwingK { public readonly double first = 1.5; public readonly double every = 2.4; public readonly double @out = 0.3; public readonly double back = 0.45; public readonly double reach = 1.0; }
+        internal sealed class OrbitK { public readonly OrbitSwingK swing = new OrbitSwingK(); }
+        internal static readonly OrbitK ORBIT = new OrbitK();
 
         // runes lie a little below the hero's middle (at the feet); `trigger`: how close a foe must step; `fuse`: the rune
         // flares this long before it goes off, so the ones on the first foe's heels are caught too; `gap`: no two closer.
         // `lure`: an armed rune beckons — walkers within `r` (× area) turn off their way towards it, `pull` of their step
-        sealed class RuneLureK { public readonly double r = 50; public readonly double pull = 0.8; }
-        sealed class RuneK { public readonly double dy = 4; public readonly double trigger = 8; public readonly double fuse = 0.3; public readonly double gap = 12; public readonly double kb = 40; public readonly RuneLureK lure = new RuneLureK(); }
-        static readonly RuneK RUNE = new RuneK();
+        internal sealed class RuneLureK { public readonly double r = 50; public readonly double pull = 0.8; }
+        internal sealed class RuneK { public readonly double dy = 4; public readonly double trigger = 8; public readonly double fuse = 0.3; public readonly double gap = 12; public readonly double kb = 40; public readonly RuneLureK lure = new RuneLureK(); }
+        internal static readonly RuneK RUNE = new RuneK();
         // the armed runes on the ground (and Ваятель's risen idols), for enemySystem: whoever walks near one is drawn to it.
         // `lureR`: how far each one beckons from
-        static List<LureSpot> runeLures(Game s)
+        internal static List<LureSpot> runeLures(Game s)
         {
           List<LureSpot> @out = null;
           var st = s.stats; var runeR = RUNE.lure.r * st.area * (1 + (Or(st.runeLure, 0))); var idolR = IDOL.lure * st.area;   // Рунописец: his runes beckon from further off
@@ -143,7 +143,7 @@ namespace Twilight.Core
         // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
         // Болотный морок (maps with `murk`): a white murk thickens, lies and thins; while it lies a foe past the sight loses the
         // hero, walks to where it last saw him, sniffs about, guesses again, and finds him once he is within sight
-        static void murkSystem(Game s, double dt)
+        internal static void murkSystem(Game s, double dt)
         {
           var C = CONFIG.murk;
           if (!T(s.murk)) {
@@ -167,11 +167,11 @@ namespace Twilight.Core
             s.events.Add("murkout");
           }
         }
-        static bool murkBlind(Foe e, EnemyDef def)
+        internal static bool murkBlind(Foe e, EnemyDef def)
         {   // who can lose the hero in the murk
           return !e.boss && !e.elite && !e.prop && !T(def.lord) && !def.thief && !T(def.song) && !T(def.chain) && !T(def.dive) && !T(def.egg) && !T(def.watch);
         }
-        static void murkSees(Game s, Foe e, EnemyDef def, double d)
+        internal static void murkSees(Game s, Foe e, EnemyDef def, double d)
         {
           var M = s.murk; var h = s.hero;
           if (!murkBlind(e, def)) return;
@@ -185,7 +185,7 @@ namespace Twilight.Core
           if (T(e.lost) || T(e.state) || e.fearT > 0) return;
           e.lost = new FoeLost { x = h.x, y = h.y, wait = 0 }; e.lostAt = s.t; s.murkLost++; M.lost++;
         }
-        static (double, double) murkWander(Game s, Foe e, double dt, double spd)
+        internal static (double, double) murkWander(Game s, Foe e, double dt, double spd)
         {
           var C = CONFIG.murk; var L = e.lost; var lx = L.x - e.x; var ly = L.y - e.y; double ld = Hypot(lx, ly);
           if (ld > 4) { e.cdx = lx / ld; e.cdy = ly / ld; return (lx / ld * spd * C.wander, ly / ld * spd * C.wander); }
@@ -200,16 +200,16 @@ namespace Twilight.Core
         // Чёрный ворон: ravens circle over the hero; each, as soon as it is ready (`cd`, counting all the time), dives on the most
         // wounded foe in reach of the hero, pecks it and finishes a plain foe left weak enough, then goes straight on to the next
         // prey or back over the hero. The crystal a raven knocks out flies to the hero (Вещие вороны: worth twice)
-        sealed class RavenK { public readonly double[] orbit = new double[] { 18, 8 }; public readonly double up = 30; }
-        static readonly RavenK RAVEN = new RavenK();
-        static double ravenGlide(WeaponRaven r, double gx, double gy, double spd, double dt)
+        internal sealed class RavenK { public readonly double[] orbit = new double[] { 18, 8 }; public readonly double up = 30; }
+        internal static readonly RavenK RAVEN = new RavenK();
+        internal static double ravenGlide(WeaponRaven r, double gx, double gy, double spd, double dt)
         {
           var dx = gx - r.x; var dy = gy - r.y; double d = Hypot(dx, dy);
           if (d > 1e-6) { var m = Min(d, spd * dt); r.x += dx / d * m; r.y += dy / d * m; r.ux = dx / d; r.uy = dy / d; }
           if (Abs(dx) > 0.5) r.face = dx > 0 ? 1 : -1;
           return d;
         }
-        static Foe ravenPrey(Game s, double range, /*?*/ HashSet<double> taken)
+        internal static Foe ravenPrey(Game s, double range, /*?*/ HashSet<double> taken)
         {
           var h = s.hero; Foe best = null; var bs = Infinity;
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
@@ -221,7 +221,7 @@ namespace Twilight.Core
           }
           return best;
         }
-        static bool ravenStrike(Game s, WNums ws, Foe t, double ux, double uy)
+        internal static bool ravenStrike(Game s, WNums ws, Foe t, double ux, double uy)
         {
           var n0 = s.gems.Count;
           bool fin = false;
@@ -242,7 +242,7 @@ namespace Twilight.Core
           }
           return fin;
         }
-        static void ravenAct(Game s, Weapon w, WNums ws, double dt)
+        internal static void ravenAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var n = ws.count;
           w.ravens = (w.ravens ?? new List<WeaponRaven>());
@@ -277,7 +277,7 @@ namespace Twilight.Core
             }
           }
         }
-        static LureSpot lureOf(Game s, Foe e, EnemyDef def, List<LureSpot> lures)
+        internal static LureSpot lureOf(Game s, Foe e, EnemyDef def, List<LureSpot> lures)
         {
           if (!T(lures) || e.boss || T(e.state) || T(def.ranged) || T(def.lob) || T(def.sap) || T(def.siege) || T(def.burrow) || T(def.raise) || T(def.roll) || T(def.hook) || T(def.muck) || T(def.ring) || T(def.blow) || T(def.lord) || def.thief) return null;
           LureSpot best = null; double bd = Infinity;
@@ -288,7 +288,7 @@ namespace Twilight.Core
           return best;
         }
         // a rune on the ground: arms, flares under the first foe to step on it, bursts (Рунная печать: again after `rearm`)
-        static void runeStep(Game s, Shot p, double dt)
+        internal static void runeStep(Game s, Shot p, double dt)
         {
           var h = s.hero;
           p.life -= dt;
@@ -318,7 +318,7 @@ namespace Twilight.Core
         // hops on to the nearest foe within `hop` it has not struck yet, a little harder each time (`ramp`), until its hops run out
         // Ледяной щитоносец holds his slab towards the hero: a shot flying into his face (its flight within the shield's arc
         // of straight against his way to the hero) shatters on it and does nothing. Returns true when the shot was stopped
-        static bool shieldBlocks(Game s, Foe e, double vx, double vy)
+        internal static bool shieldBlocks(Game s, Foe e, double vx, double vy)
         {
           if (!(e.shield > 0) || e.dead) return false;
           var S = ENEMIES[e.type].shield; var h = s.hero;
@@ -337,7 +337,7 @@ namespace Twilight.Core
           return true;
         }
 
-        static void stoneStep(Game s, Shot p, double dt)
+        internal static void stoneStep(Game s, Shot p, double dt)
         {
           var h = s.hero; var t = p.target;
           p.life -= dt;
@@ -363,9 +363,9 @@ namespace Twilight.Core
         // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
         // takes the puff and a layer of poison (poisonSystem eats `tox` a layer a second). Грибница (`arc` past half a turn)
         // puffs all round, and its poison leaves a foe `frail` a layer weaker against every blow (damageEnemy)
-        sealed class PoisonK { public readonly double every = 0.5; public readonly double near = 10; }
-        static readonly PoisonK POISON = new PoisonK();
-        static void sporesAct(Game s, Weapon w, WNums ws, double dt)
+        internal sealed class PoisonK { public readonly double every = 0.5; public readonly double near = 10; }
+        internal static readonly PoisonK POISON = new PoisonK();
+        internal static void sporesAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats;
           if ((w.cd -= dt) > 0) return;
@@ -403,7 +403,7 @@ namespace Twilight.Core
           }
           s.events.Add("spore");
         }
-        static void poisonSystem(Game s, double dt)
+        internal static void poisonSystem(Game s, double dt)
         {
           bool any = false;
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
@@ -425,16 +425,16 @@ namespace Twilight.Core
         // Фонарь душ: the lantern hangs over the hero's back shoulder (eased across when he turns, so it swings over rather than
         // jumps). A foe that falls within `reach` gives it a soul (soulCatch, from killEnemy, whatever felled it); every `cd` s,
         // once a foe is within `range`, it lets out `count` flames and all its souls, fanned out round the aim and homing in
-        sealed class SoulsK { public readonly double side = 8; public readonly double up = 6; public readonly double ease = 9; public readonly double fan = 0.42; public readonly double life = 2.4; public readonly double seek = 0.22; public readonly double fxStep = 3; }
-        static readonly SoulsK SOULS = new SoulsK();
-        static void soulSpot(Game s, Weapon w, double dt)
+        internal sealed class SoulsK { public readonly double side = 8; public readonly double up = 6; public readonly double ease = 9; public readonly double fan = 0.42; public readonly double life = 2.4; public readonly double seek = 0.22; public readonly double fxStep = 3; }
+        internal static readonly SoulsK SOULS = new SoulsK();
+        internal static void soulSpot(Game s, Weapon w, double dt)
         {
           var h = s.hero; var tx = h.x - h.facing * SOULS.side; var ty = h.y - SOULS.up;
           if (double.IsNaN(w.lx)) { w.lx = tx; w.ly = ty; }
           double k = Min(1, dt * SOULS.ease);
           w.lx += (tx - w.lx) * k; w.ly += (ty - w.ly) * k;
         }
-        static void soulCatch(Game s, Weapon w, Foe e)
+        internal static void soulCatch(Game s, Weapon w, Foe e)
         {
           var h = s.hero; var ws = w.st;
           if ((Or(w.souls, 0)) >= ws.cap + (Or(s.stats.soulCap, 0)) || Hypot(e.x - h.x, e.y - h.y) > ws.reach * s.stats.area) return;
@@ -445,7 +445,7 @@ namespace Twilight.Core
             s.events.Add("soulin");
           }
         }
-        static void soulsAct(Game s, Weapon w, WNums ws, double dt)
+        internal static void soulsAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats;
           soulSpot(s, w, dt);
@@ -468,11 +468,11 @@ namespace Twilight.Core
         // Серебряная нить: pegs thrown out round the hero, tied by threads (THREAD.ring from him, `fan` rad off the nearest foe's
         // bearing, to one side and then the other, so the threads cross the way the crowd comes). A peg flies `rise` s before it
         // stands and holds its threads. A thread is `w` thick; touched by a foe, it rings: all the foes on it are struck at once
-        sealed class ThreadK { public readonly double[] ring = new double[] { 34, 62 }; public readonly double[] fan = new double[] { 0.55, 1.05 }; public readonly double rise = 0.25; public readonly double w = 5; }
-        static readonly ThreadK THREAD = new ThreadK();
+        internal sealed class ThreadK { public readonly double[] ring = new double[] { 34, 62 }; public readonly double[] fan = new double[] { 0.55, 1.05 }; public readonly double rise = 0.25; public readonly double w = 5; }
+        internal static readonly ThreadK THREAD = new ThreadK();
         // the threads standing now, as pairs of pegs: the next one in order (and the last to the first, three standing), or for
         // the Поющая сеть every pair; none longer than `span` × area
-        static List<(WeaponPeg a, WeaponPeg b)> threadLinks(Weapon w, WNums ws, double area)
+        internal static List<(WeaponPeg a, WeaponPeg b)> threadLinks(Weapon w, WNums ws, double area)
         {
           var P = ((w.pegs ?? new List<WeaponPeg>())).FindAll(p => p.age >= THREAD.rise); var @out = new List<(WeaponPeg a, WeaponPeg b)>(); var max = ws.span * area;
           void tie(WeaponPeg a, WeaponPeg b)
@@ -483,7 +483,7 @@ namespace Twilight.Core
           else { for (int i = 0; i + 1 < P.Count; i++) tie(P[i], P[i + 1]); if (P.Count >= 3) tie(P[P.Count - 1], P[0]); }
           return @out;
         }
-        static void threadAct(Game s, Weapon w, WNums ws, double dt)
+        internal static void threadAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats;
           if (!T(w.pegs)) { w.pegs = new List<WeaponPeg>(); w.tw = new Dictionary<string, double> { }; w.n = 0; }
@@ -537,9 +537,9 @@ namespace Twilight.Core
 
         // Святое пламя sets foes alight: they smoulder on after leaving the circle, BURN.k of its damage every BURN.every s.
         // One that dies burning sets up to `spread` foes within `reach` alight for `spreadT` s, so fire runs through a pack
-        sealed class BurnK { public readonly double every = 0.5; public readonly double k = 0.6; public readonly double reach = 16; public readonly double spread = 3; public readonly double spreadT = 1.6; }
-        static readonly BurnK BURN = new BurnK();
-        static void spreadFire(Game s, Foe e)
+        internal sealed class BurnK { public readonly double every = 0.5; public readonly double k = 0.6; public readonly double reach = 16; public readonly double spread = 3; public readonly double spreadT = 1.6; }
+        internal static readonly BurnK BURN = new BurnK();
+        internal static void spreadFire(Game s, Foe e)
         {
           double n = 0;
           forEnemiesNear(s, e.x, e.y, BURN.reach, o => {
@@ -549,7 +549,7 @@ namespace Twilight.Core
             if (++n >= BURN.spread) return false;
           return true; });
         }
-        static void burnSystem(Game s, double dt)
+        internal static void burnSystem(Game s, double dt)
         {
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
             if (!(e.burnT > 0) || e.dead) continue;
@@ -564,9 +564,9 @@ namespace Twilight.Core
 
         // Языки пламени: every `every` s (Песочные часы shorten it) the holy flame lashes `flares` tongues at the foes nearest
         // to it just outside the circle, out to `reach` times its radius: `dmg` of a tick, and they catch fire
-        sealed class FlareK { public readonly double first = 0.6; public readonly double every = 1.0; public readonly double reach = 1.9; public readonly double dmg = 1.5; public readonly double kb = 45; }
-        static readonly FlareK FLARE = new FlareK();
-        static void flareLash(Game s, Weapon w, WNums ws)
+        internal sealed class FlareK { public readonly double first = 0.6; public readonly double every = 1.0; public readonly double reach = 1.9; public readonly double dmg = 1.5; public readonly double kb = 45; }
+        internal static readonly FlareK FLARE = new FlareK();
+        internal static void flareLash(Game s, Weapon w, WNums ws)
         {
           var h = s.hero; var st = s.stats; var R0 = w.radius; var R1 = R0 * FLARE.reach; var list = new List<(double d, Foe e)>();
           w.flareT = FLARE.every * st.cd;
@@ -587,11 +587,11 @@ namespace Twilight.Core
         }
 
         // `shock`: the blow's wave rolls on to `r` times the circle and hits whoever it reaches outside it for `dmg` of the blow
-        sealed class HammerCrackK { public readonly double speed = 150; public readonly double life = 0.42; public readonly double dmg = 0.5; public readonly double spread = 0.55; }
-        sealed class HammerShockK { public readonly double r = 1.9; public readonly double dmg = 0.45; public readonly double kb = 55; }
-        sealed class HammerK { public readonly double windup = 0.22; public readonly double hold = 0.2; public readonly HammerCrackK crack = new HammerCrackK(); public readonly HammerShockK shock = new HammerShockK(); }
-        static readonly HammerK HAMMER = new HammerK();
-        static void hammerStrike(Game s, Weapon w, WNums ws)
+        internal sealed class HammerCrackK { public readonly double speed = 150; public readonly double life = 0.42; public readonly double dmg = 0.5; public readonly double spread = 0.55; }
+        internal sealed class HammerShockK { public readonly double r = 1.9; public readonly double dmg = 0.45; public readonly double kb = 55; }
+        internal sealed class HammerK { public readonly double windup = 0.22; public readonly double hold = 0.2; public readonly HammerCrackK crack = new HammerCrackK(); public readonly HammerShockK shock = new HammerShockK(); }
+        internal static readonly HammerK HAMMER = new HammerK();
+        internal static void hammerStrike(Game s, Weapon w, WNums ws)
         {
           var h = s.hero; var st = s.stats; var R = ws.radius * st.area; var D = ws.reach * st.area; var C = HAMMER.crack; var Sh = HAMMER.shock;
           for (int i = 0; i < ws.count; i++) {
@@ -619,9 +619,9 @@ namespace Twilight.Core
 
         // Звёздная поступь: a star goes down every `gap` of the hero's way (Скиталица's burn `trailLife` longer) (several in one step if he dashed), at his feet;
         // a jump of more than `jump` (a pull, a reload) starts the trail afresh instead of strewing stars along the gap
-        sealed class TrailK { public readonly double jump = 60; public readonly double dy = 4; public readonly double side = 1.5; }
-        static readonly TrailK TRAIL = new TrailK();
-        static void trailAct(Game s, Weapon w, WNums ws)
+        internal sealed class TrailK { public readonly double jump = 60; public readonly double dy = 4; public readonly double side = 1.5; }
+        internal static readonly TrailK TRAIL = new TrailK();
+        internal static void trailAct(Game s, Weapon w, WNums ws)
         {
           var h = s.hero; var st = s.stats;
           if (double.IsNaN(w.lx)) { w.lx = h.x; w.ly = h.y; w.n = 0; }
@@ -640,7 +640,7 @@ namespace Twilight.Core
           }
         }
         // a star stings whoever stands on it; `stepCd` on the foe keeps a crowd of stars from stinging him more than once a tick
-        static void starStep(Game s, Shot p, double dt)
+        internal static void starStep(Game s, Shot p, double dt)
         {
           var h = s.hero;
           p.life -= dt;
@@ -657,9 +657,9 @@ namespace Twilight.Core
         // a little apart so they do not stand on each other; one alone goes down behind the hero, where the chase comes from
         // Ваятель (`idolLure`): his idols beckon walkers within `lure` (× area) like a rune does; every foe pressing on one
         // wears `chip` s off its time each second, so a crowded idol crumbles sooner
-        sealed class IdolK { public readonly double gap = 16; public readonly double ring = 22; public readonly double rise = 0.35; public readonly double head = 4; public readonly double spread = 0.2; public readonly double dartLife = 1.1; public readonly double lure = 45; public readonly double chip = 0.35; public readonly double chipR = 9; }
-        static readonly IdolK IDOL = new IdolK();
-        static void idolPlant(Game s, Weapon w, WNums ws, double dt)
+        internal sealed class IdolK { public readonly double gap = 16; public readonly double ring = 22; public readonly double rise = 0.35; public readonly double head = 4; public readonly double spread = 0.2; public readonly double dartLife = 1.1; public readonly double lure = 45; public readonly double chip = 0.35; public readonly double chipR = 9; }
+        internal static readonly IdolK IDOL = new IdolK();
+        internal static void idolPlant(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats;
           w.cd -= dt;
@@ -680,7 +680,7 @@ namespace Twilight.Core
         }
         // an idol rises out of the ground, then throws a dart (a fan of them, evolved) at the nearest foe whenever it is ready;
         // at the end of its time it cracks and crumbles
-        static void idolStep(Game s, Shot p, double dt)
+        internal static void idolStep(Game s, Shot p, double dt)
         {
           var h = s.hero;
           p.life -= dt; p.age += dt;
@@ -710,9 +710,9 @@ namespace Twilight.Core
         // Зеркальный диск: `r` its reach at size 1; it glances off a frame `edge` inside the view (`top` under the bar at the top
         // of the screen), each glance speeding it up by `ramp` of its first speed (up to `rampMax` times); several are fanned
         // `fan` apart; the last `fade` s it dims away (the look only). «Перламутровое зерцало» catches shots within r + `catch`
-        sealed class DiscK { public readonly double r = 6; public readonly double edge = 8; public readonly double top = 22; public readonly double ramp = 0.12; public readonly double rampMax = 1.6; public readonly double fan = 0.5; public readonly double fade = 0.3; public readonly double @catch = 3; }
-        static readonly DiscK DISC = new DiscK();
-        static void discStep(Game s, Shot p, double dt)
+        internal sealed class DiscK { public readonly double r = 6; public readonly double edge = 8; public readonly double top = 22; public readonly double ramp = 0.12; public readonly double rampMax = 1.6; public readonly double fan = 0.5; public readonly double fade = 0.3; public readonly double @catch = 3; }
+        internal static readonly DiscK DISC = new DiscK();
+        internal static void discStep(Game s, Shot p, double dt)
         {
           var h = s.hero; var hw = s.view.w / 2 - DISC.edge; var top = s.view.h / 2 - DISC.top; var bot = s.view.h / 2 - DISC.edge;
           p.x += p.vx * dt; p.y += p.vy * dt;
@@ -738,7 +738,7 @@ namespace Twilight.Core
         }
 
         // Вязкая элита: a shot inside its circle crawls (moves and ages at `slow`); one loosed inside the circle is free of it
-        static double lagK(Game s, Shot p, List<Foe> lags, TraitDef V)
+        internal static double lagK(Game s, Shot p, List<Foe> lags, TraitDef V)
         {
           Foe inn = null;
           for (var (l_e, i_e) = (lags, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; double dx = p.x - e.x, dy = p.y - e.y; if (dx * dx + dy * dy < V.r * V.r) { inn = e; break; } }
@@ -753,7 +753,7 @@ namespace Twilight.Core
           return V.slow;
         }
 
-        static void projectileSystem(Game s, double dt)
+        internal static void projectileSystem(Game s, double dt)
         {
           var h = s.hero; var V = CONFIG.elite.traits["viscous"]; var lags = new List<Foe>();
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "viscous" && !e.dead && !e.under) lags.Add(e); }
@@ -841,7 +841,7 @@ namespace Twilight.Core
         }
 
         // Калёный наконечник: the shot that would have stopped in `e` goes on through it, a step hotter (CONFIG.hero.temper)
-        static void temperShot(Game s, Shot p, Foe e)
+        internal static void temperShot(Game s, Shot p, Foe e)
         {
           var Tr = CONFIG.hero.temper;
           if (!T(p.tempered)) p.dmg0 = p.dmg;

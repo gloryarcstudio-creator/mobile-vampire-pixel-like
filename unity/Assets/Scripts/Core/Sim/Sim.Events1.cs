@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static void alarmSystem(Game s, double dt)
+        internal static void alarmSystem(Game s, double dt)
         {
           var A = CONFIG.alarm;
           if (!s.alarmOn && s.t >= s.alarmT) {
@@ -31,7 +31,7 @@ namespace Twilight.Core
         // Сумеречное стадо (maps with `herd`): every CONFIG.herd.every seconds a herd of twilight stags crosses the field
         // in a few passes. Each pass marks a horizontal lane through the hero first (s.herd.go), then the stags gallop
         // along it from off screen: foes in the way are trampled, the hero is hurt once if caught. Not during the finale.
-        static void herdSystem(Game s, double dt)
+        internal static void herdSystem(Game s, double dt)
         {
           var H = CONFIG.herd; var h = s.hero;
           if (!T(s.herdLeft) && !T(s.herd) && s.t >= s.herdT) {
@@ -75,7 +75,7 @@ namespace Twilight.Core
 
         // Прилив (maps with `tide`): every CONFIG.tide.every seconds the mire swells for a while (s.tide 0..1 scales the pools
         // in bogAt), and drowned climb out of the pools nearest the hero. Not during the Dusk Lord's finale.
-        static void tideSystem(Game s, double dt)
+        internal static void tideSystem(Game s, double dt)
         {
           var Tr = CONFIG.tide; var h = s.hero;
           if (!s.tideOn && s.t >= s.tideT) {
@@ -109,7 +109,7 @@ namespace Twilight.Core
         // Метель (maps with `blizzard`): every CONFIG.blizzard.every seconds the wind rises for a while, left or right.
         // s.wind is its strength with sign; the hero's step adds it, loose crystals and floating enemies are carried along.
         // Not during the Dusk Lord's finale.
-        static void blizzardSystem(Game s, double dt)
+        internal static void blizzardSystem(Game s, double dt)
         {
           var B = CONFIG.blizzard;
           if (!s.windOn && s.t >= s.windT) {
@@ -134,7 +134,7 @@ namespace Twilight.Core
         // moment later a wall of snow rolls down the whole screen; in the lee below each crag it parts. s.aval: the crags, the
         // wall's sides (x0, x1), where it starts and ends (y0, y1) and its leading edge (wy, null while it gathers).
         // Not during the Dusk Lord's finale.
-        static void avalancheSystem(Game s, double dt)
+        internal static void avalancheSystem(Game s, double dt)
         {
           var A = CONFIG.avalanche; var h = s.hero;
           if (!T(s.aval) && s.t >= s.avalT) {
@@ -181,7 +181,7 @@ namespace Twilight.Core
 
         // Разлом (maps with `rift`): a jagged crack across the screen near the hero; it glows and runs along its course, then
         // lava wells up in it. Placed by the run's bog hash (no rng), so where it opens does not reshuffle the run
-        static double riftDist(List<double[]> pts, double x, double y)
+        internal static double riftDist(List<double[]> pts, double x, double y)
         {   // how far a point is from the crack's line
           double best = 1e9;
           for (int i = 1; i < pts.Count; i++) {
@@ -191,7 +191,7 @@ namespace Twilight.Core
           }
           return best;
         }
-        static void riftSystem(Game s, double dt)
+        internal static void riftSystem(Game s, double dt)
         {
           var C = CONFIG.rift; var h = s.hero;
           if (!T(s.rift)) {
@@ -251,7 +251,7 @@ namespace Twilight.Core
         // bolts fall and how the fire runs come from the run's bog hash, not the rng (the blows on the foes still draw it, as all blows do).
         // A cell is { i, j, at, b, sp }: it burns from `at` (it may be set to catch later, and an earlier offer wins while it
         // waits) for `burn` s, then lies as ash; `b` is the bolt whose fire it is, `sp` whether it has passed the fire on
-        static int thunderCellAt(Game s, double x, double y)
+        internal static int thunderCellAt(Game s, double x, double y)
         {   // what lies on the ground at a point: 0 nothing (or not yet), 1 flames, 2 ash
           var st = s.thunder;
           if (!T(st)) return 0;
@@ -259,7 +259,7 @@ namespace Twilight.Core
           if (!T(c) || st.t < c.at) return 0;
           return st.t - c.at < C.burn ? 1 : 2;
         }
-        static void thunderOffer(Game s, Thunder st, double b, double i, double j, double at, bool force)
+        internal static void thunderOffer(Game s, Thunder st, double b, double i, double j, double at, bool force)
         {   // the fire reaches a cell: it catches at `at` unless it may not burn
           var C = CONFIG.thunder; var k = JsNum.ToString(i) + "," + JsNum.ToString(j); var c = st.cells[k];
           if (T(c)) { if (st.t < c.at && at < c.at) c.at = at; return; }
@@ -272,7 +272,7 @@ namespace Twilight.Core
           st.cells[k] = new ThunderCell { i = i, j = j, at = at, b = b, sp = 0 };
           st.front.Add(k);
         }
-        static void thunderSystem(Game s, double dt)
+        internal static void thunderSystem(Game s, double dt)
         {
           var C = CONFIG.thunder; var h = s.hero; var foot = CONFIG.bog.foot;
           if (!T(s.thunder)) {
@@ -368,14 +368,14 @@ namespace Twilight.Core
         // Испытание «Голодный край»: fullness melts a second a second; fallen foes feed it (feedHero), less as the run goes on. Empty, hunger
         // bites the hero every `tick` s: straight off his health (no wound flash, no iframes: a ward or a dash can't turn it
         // aside), counted in «Раны» as 'hunger'
-        static bool hungerOn(Game s) => chMod(s, "hunger", 0, MaxOf) > 0;
-        static void feedHero(Game s, double v)
+        internal static bool hungerOn(Game s) => chMod(s, "hunger", 0, MaxOf) > 0;
+        internal static void feedHero(Game s, double v)
         {
           var C = CONFIG.hunger; var was = s.full;
           s.full = Min(C.max, s.full + v); s.fed += s.full - was;
           if (was <= 0 && s.full > 0) s.events.Add("sated");
         }
-        static void hungerSystem(Game s, double dt)
+        internal static void hungerSystem(Game s, double dt)
         {
           if (!hungerOn(s) || s.over) return;
           var C = CONFIG.hunger; var h = s.hero;
@@ -393,7 +393,7 @@ namespace Twilight.Core
           addFx(s, new Fx { type = "num", x = h.x, y = h.y - 14, v = d, starve = true, t = 0, life = 0.6 });
           s.events.Add("starve");
         }
-        static void heelSystem(Game s, double dt)
+        internal static void heelSystem(Game s, double dt)
         {
           var lag = heelLag(s);
           if (!T(lag)) return;
@@ -421,7 +421,7 @@ namespace Twilight.Core
         // Испытание «Тесный круг»: the dusk closes round the spot where the run began. The next ring shows `warn` s ahead
         // ('closewarn'), then the dusk closes to it ('closeshrink' … 'closed'). Outside the ring the hero burns, a blow every
         // `tick` s once he has stayed out `grace` s (a graze of the rim while dodging costs nothing)
-        static void closingSystem(Game s, double dt)
+        internal static void closingSystem(Game s, double dt)
         {
           if (!closingOn(s)) return;
           var C = CONFIG.closing; var h = s.hero; var R = closeRing(s.t); double st = R.next != null ? R.next.i * 2 + (R.next.warn ? 1 : 2) : double.NaN;

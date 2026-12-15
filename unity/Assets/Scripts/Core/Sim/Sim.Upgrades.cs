@@ -12,7 +12,7 @@ namespace Twilight.Core
     {
         // Иней: frost runs out from the hero's feet; every foe within `r` that walks the ground or flies low is slowed (a guardian
         // or the Lord only for a moment); a foe hidden in the grass, a vulture up in the sky and a lantern asleep are let be
-        static void rimeBurst(Game s)
+        internal static void rimeBurst(Game s)
         {
           var R = CONFIG.omen.rime; var h = s.hero;
           s.rimeT = 0; s.rimes++;
@@ -25,7 +25,7 @@ namespace Twilight.Core
           addFx(s, new Fx { type = "rime", x = h.x, y = h.y, t = 0, life = 0.9, seed = s.rimes });
           s.events.Add("rime");
         }
-        static void omenSystem(Game s, double dt)
+        internal static void omenSystem(Game s, double dt)
         {
           var O = CONFIG.omen;
           var at = new List<double>();   // Звездочёт reads the first sign at 1:30
@@ -97,7 +97,7 @@ namespace Twilight.Core
         }
         // Тень-спутница: where the hero was `lag` s ago (his way kept as [t, x, y, facing left, moving] since the omen came),
         // between the two marks around that moment; at first, before he has been anywhere that long, where the way begins
-        static UmbraPt umbraAt(Game s)
+        internal static UmbraPt umbraAt(Game s)
         {
           var P = s.umbraPath; var t = s.t - CONFIG.omen.umbra.lag;
           if (P.Count == 0) return null;
@@ -107,7 +107,7 @@ namespace Twilight.Core
           return new UmbraPt { x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, flip = a.flip, moving = a.moving };
         }
         // the shadow walks on: a foe it touches is struck (not a weapon's blow: it stays out of the damage report)
-        static void umbraStep(Game s)
+        internal static void umbraStep(Game s)
         {
           var U = CONFIG.omen.umbra; var h = s.hero; var P = s.umbraPath;
           P.Add(new UmbraPt { t = s.t, x = h.x, y = h.y, flip = h.facing < 0, moving = h.moving });
@@ -127,13 +127,13 @@ namespace Twilight.Core
         }
         // a wound: the steps fall away (they scatter off the ring at his feet) and the count starts again from nothing
         // Разбег: the hero stood still too long: the steps are gone (a gust of dust at his feet when it was worth noticing)
-        static void rushDrop(Game s)
+        internal static void rushDrop(Game s)
         {
           var h = s.hero; var n = s.rush;
           s.rush = 0; s.rushDrops++; recalcStats(s);
           if (n >= CONFIG.omen.rush.cue) { addFx(s, new Fx { type = "rushdrop", x = h.x, y = h.y, n = n, t = 0, life = 0.5 }); s.events.Add("rushdrop"); }
         }
-        static void poiseBreak(Game s)
+        internal static void poiseBreak(Game s)
         {
           var n = s.poise; var h = s.hero;
           s.poiseT = 0;
@@ -142,7 +142,7 @@ namespace Twilight.Core
           addFx(s, new Fx { type = "poisebreak", x = h.x, y = h.y, n = n, t = 0, life = 0.55, seed = Floor(s.t * 977) % 1000 });
           s.events.Add("poisebreak");
         }
-        static void omenKill(Game s, Foe e)
+        internal static void omenKill(Game s, Foe e)
         {
           var O = CONFIG.omen;
           if (hasOmen(s, "wrath") && s.kills % O.wrath.per == 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
@@ -161,7 +161,7 @@ namespace Twilight.Core
         }
         // Охотничий азарт: a felled elite is a trophy; the first `cap` of them each add `step` damage to the end of the run.
         // The trophy flies from where the elite fell to the hero
-        static void huntTrophy(Game s, Foe e)
+        internal static void huntTrophy(Game s, Foe e)
         {
           var H = CONFIG.omen.hunt;
           s.trophies++;
@@ -233,7 +233,7 @@ namespace Twilight.Core
           return @out;
         }
 
-        static List<Choice> boonPool(Game s)
+        internal static List<Choice> boonPool(Game s)
         {
           var @out = new List<Choice>(); var banned = new HashSet<string>(s.banned ?? new List<string>());
           foreach (var id in BOONS.Keys) {
@@ -258,13 +258,13 @@ namespace Twilight.Core
         }
 
         // A chest evolves a weapon when it can, otherwise it offers normal upgrades
-        static List<Choice> getChestChoices(Game s, double n = 3)
+        internal static List<Choice> getChestChoices(Game s, double n = 3)
         {
           var ev = getEvolutions(s);
           return ev.Count > 0 ? ev : getUpgradeChoices(s, n);
         }
         // Четырёхлистник: how many cards this choice deals (the rng is only asked when the hero has the clover)
-        static double offerSize(Game s) => s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3;
+        internal static double offerSize(Game s) => s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3;
 
         // ---------- the cards on screen: Переброс and Изгнание ----------
         // The cards of a level-up or chest stay in s.offer until one is taken, so a reload shows the same ones.
@@ -288,7 +288,7 @@ namespace Twilight.Core
         // «Жребий»: which of the cards the run gets, drawn as they are dealt (so a reload shows the same): an evolution if one
         // is there, else any of them alike
         public static bool fateOn(Game s) => chMod(s, "fate", 0, Max) > 0;
-        static double fateDraw(Game s, List<Choice> offer)
+        internal static double fateDraw(Game s, List<Choice> offer)
         {
           var ev = offer.FindIndex(c => c.kind == "evolve");
           return ev >= 0 ? ev : Min(offer.Count - 1, Floor(s.rng() * offer.Count));

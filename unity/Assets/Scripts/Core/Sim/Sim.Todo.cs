@@ -10,6 +10,6 @@ namespace Twilight.Core
 
     public static partial class Sim
     {
-        static Exception Todo(string f) => new NotImplementedException("core.js " + f + " is not ported yet");
+        internal static Exception Todo(string f) => new NotImplementedException("core.js " + f + " is not ported yet");
     }
 }

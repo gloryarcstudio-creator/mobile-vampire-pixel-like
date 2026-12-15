@@ -17,13 +17,13 @@ namespace Twilight.Core
 
         // Pools of mire are fixed for the run: at most one per cell of CONFIG.bog.cell, kept inside its cell,
         // none near the starting point. The hero wades through them slowly; the locals do not care.
-        static double bogHash(double a, double b, double c)
+        internal static double bogHash(double a, double b, double c)
         {
             double h0 = (double)Imul(a, 374761393) + Imul(b, 668265263) + Imul(c, 1442695041);
             int h = Imul(ToInt32(h0) ^ (int)(ToUint32(h0) >> 13), 1274126177);
             return unchecked((uint)(h ^ (int)((uint)h >> 16))) / 4294967296.0;
         }
-        static BogPool bogPool(Game s, double cx, double cy)
+        internal static BogPool bogPool(Game s, double cx, double cy)
         {
             var B = CONFIG.bog; double k = ToInt32(s.bogSeed);
             if (bogHash(cx, cy, k) >= B.chance) return null;
@@ -50,16 +50,16 @@ namespace Twilight.Core
 
         // ---------- spatial grid ----------
 
-        static double gkey(double cx, double cy) => (cx + 32768) * 65536 + (cy + 32768);
+        internal static double gkey(double cx, double cy) => (cx + 32768) * 65536 + (cy + 32768);
 
-        static void gridAdd(Dictionary<double, List<Foe>> g, Foe e)
+        internal static void gridAdd(Dictionary<double, List<Foe>> g, Foe e)
         {
             double k = gkey(Floor(e.x / GRID_CELL), Floor(e.y / GRID_CELL));
             if (!g.TryGetValue(k, out var a)) { a = new List<Foe>(); g[k] = a; }
             a.Add(e);
         }
 
-        static void buildGrid(Game s)
+        internal static void buildGrid(Game s)
         {
             var g = s.grid;
             g.Clear();
@@ -102,7 +102,7 @@ namespace Twilight.Core
 
         // Павший знаменосец: every foe within his banner's reach (not a guardian, a false lantern or another bannerman) is
         // rallied for a moment, and marches `speed` times as fast while it lasts (enemySystem); s.rallied counts the moments
-        static void rally(Game s, Foe b)
+        internal static void rally(Game s, Foe b)
         {
             var B = ENEMIES[b.type].banner;
             forEnemiesNear(s, b.x, b.y, B.r, o =>
@@ -116,9 +116,9 @@ namespace Twilight.Core
         }
         // Страшная личина: a plain foe that has come right up to the hero may take fright (one try every `every` s while it is that
         // near; rng only when the item is held): it runs from him for `t` s (enemySystem) and cannot be scared again for `rest` s
-        static bool dreadable(Foe e, EnemyDef d) => !e.dead && !e.boss && !e.elite && !e.prop && !e.sleep && !T(e.illusion) && !T(e.under) && !T(e.blink) && !(e.riseT > 0)
+        internal static bool dreadable(Foe e, EnemyDef d) => !e.dead && !e.boss && !e.elite && !e.prop && !e.sleep && !T(e.illusion) && !T(e.under) && !T(e.blink) && !(e.riseT > 0)
             && !T(e.state) && Undef(e.chain) && !T(d.thief) && !T(d.song) && !T(d.egg) && !T(d.chain) && !T(d.final) && !T(d.watch);
-        static void dreadSystem(Game s)
+        internal static void dreadSystem(Game s)
         {
             var D = CONFIG.hero.dread; var h = s.hero; double p = s.stats.dread;
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];

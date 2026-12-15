@@ -42,7 +42,7 @@ namespace Twilight.Core
         // Заговорённая элита: its charm stone rises behind the hero (as the elite sees him), and while it stands the elite's
         // wounds mostly glance off (damageEnemy). The stone shares the grid with the lanterns: a weapon's blow chips it, the
         // hero's touch breaks it at once; with its elite gone it crumbles
-        static void charmRise(Game s, Foe e)
+        internal static void charmRise(Game s, Foe e)
         {
             var Tr = CONFIG.elite.traits["charm"]; var h = s.hero; double away = Atan2(h.y - e.y, h.x - e.x);
             double x = h.x, y = h.y;
@@ -58,7 +58,7 @@ namespace Twilight.Core
             addFx(s, new Fx { type = "charmrise", x = c.x, y = c.y, t = 0, life = 0.6 });
             s.events.Add("charmup");
         }
-        static void charmFall(Game s, Foe c, Foe e, string how)
+        internal static void charmFall(Game s, Foe c, Foe e, string how)
         {   // the stone is broken (`touch`, `chip`) or crumbles with its elite gone (`fade`)
             c.dead = true;
             if (e != null) { e.charm = 0; addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = e.r * 2.4, c = "#7ff0c8", t = 0, life = 0.45 }); }
@@ -66,7 +66,7 @@ namespace Twilight.Core
             addFx(s, new Fx { type = how == "fade" ? "charmfade" : "charmbreak", x = c.x, y = c.y, ex = e != null ? e.x : c.x, ey = e != null ? e.y : c.y, t = 0, life = 0.7 });
             s.events.Add(how == "fade" ? "charmfade" : "charmbreak");
         }
-        static void charmChip(Game s, Foe c)
+        internal static void charmChip(Game s, Foe c)
         {   // a weapon's blow chips the stone, one blow every `rest` s; the last breaks it
             var Tr = CONFIG.elite.traits["charm"];
             if (c.dead || s.t - c.restAt < Tr.rest) return;
@@ -76,12 +76,12 @@ namespace Twilight.Core
         }
         // Элита в каменном вихре: its stones whirl round it in the grid beside the lanterns, so a shot that meets one is spent on
         // it and every weapon's blow chips it; broken, a stone grows back; one that sweeps into the hero strikes him
-        static void gyrePlace(Game s, Foe e, Foe c)
+        internal static void gyrePlace(Game s, Foe e, Foe c)
         {
             var Tr = CONFIG.elite.traits["gyre"]; double a = s.t * Tr.spin + c.i / Tr.n * PI * 2, R = e.r + Tr.R;
             c.x = e.x + Cos(a) * R; c.y = e.y + Sin(a) * R * Tr.flat; c.a = a;
         }
-        static void gyreRise(Game s, Foe e)
+        internal static void gyreRise(Game s, Foe e)
         {
             var Tr = CONFIG.elite.traits["gyre"];
             e.gyre = true;
@@ -94,7 +94,7 @@ namespace Twilight.Core
             addFx(s, new Fx { type = "gyrerise", x = e.x, y = e.y, r = e.r + Tr.R, t = 0, life = 0.5 });
             s.events.Add("gyreup");
         }
-        static void gyreChip(Game s, Foe c)
+        internal static void gyreChip(Game s, Foe c)
         {   // a weapon's blow (or a shot it caught) chips the stone, one blow every `rest` s; the last breaks it
             var Tr = CONFIG.elite.traits["gyre"];
             if (c.dead || c.hid || s.t - c.restAt < Tr.rest) return;
@@ -104,7 +104,7 @@ namespace Twilight.Core
             addFx(s, new Fx { type = "gyrebreak", x = c.x, y = c.y, a = c.a, t = 0, life = 0.55 });
             s.events.Add("gyrebreak");
         }
-        static void gyreSystem(Game s, double dt)
+        internal static void gyreSystem(Game s, double dt)
         {
             var Tr = CONFIG.elite.traits["gyre"]; var h = s.hero; var by = new Dictionary<double, Foe>();
             for (var (l_c, i_c) = (s.gyres, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c];
@@ -129,7 +129,7 @@ namespace Twilight.Core
             }
             if (s.gyres.Exists(c => c.gone)) s.gyres = s.gyres.FindAll(c => !c.gone);
         }
-        static void charmSystem(Game s, double dt)
+        internal static void charmSystem(Game s, double dt)
         {
             var h = s.hero;
             for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c];
@@ -144,7 +144,7 @@ namespace Twilight.Core
 
         // Кандальная элита: on screen and near, it swings its chain (`windup`), then claps the shackle on the hero if he is still
         // near and not in a dash; one chain on him at a time
-        static void shackleStep(Game s, Foe e, TraitDef Tr, double dt)
+        internal static void shackleStep(Game s, Foe e, TraitDef Tr, double dt)
         {
             var h = s.hero;
             if (s.shackle != null && s.shackle.by == e.id) return;   // it holds him: shackleHold does the rest
@@ -170,7 +170,7 @@ namespace Twilight.Core
         // the hero on the chain, both of them moved: past its length he gives back what the elite does not follow (keeping
         // `drag` of his way and dragging the elite as far). A dash or a geyser's throw snaps it, the elite's fall drops it,
         // and after `hold` s the shackle springs open
-        static void shackleHold(Game s, double dt)
+        internal static void shackleHold(Game s, double dt)
         {
             var c = s.shackle; var h = s.hero; var Tr = CONFIG.elite.traits["shackle"]; var e = s.enemies.Find(o => o.id == c.by);
             void free(string how)
@@ -197,7 +197,7 @@ namespace Twilight.Core
             }
             if (c.taut) { c.tautT += dt; s.shackTaut += dt; if (!was) s.events.Add("shacktaut"); }
         }
-        static void eliteTrait(Game s, Foe e, double dt)
+        internal static void eliteTrait(Game s, Foe e, double dt)
         {
             var Tr = CONFIG.elite.traits[e.trait];
             if (e.trait == "ward")
@@ -263,7 +263,7 @@ namespace Twilight.Core
 
         // Ненасытная элита: every `every` s it swallows the nearest edible foe that touches it (within `reach` of its edge); with
         // none near it looks again a quarter second later. A meal is no kill: the foe is gone, its experience kept in the glutton
-        static void gluttonStep(Game s, Foe e, TraitDef Tr, double dt)
+        internal static void gluttonStep(Game s, Foe e, TraitDef Tr, double dt)
         {
             if (e.meals >= Tr.max || (e.gulpCd -= dt) > 0) return;
             Foe best = null; double bd = Tr.reach;
@@ -283,7 +283,7 @@ namespace Twilight.Core
             s.events.Add("gulpfoe");
         }
         // …and falling it spills crystals for all it swallowed, in a ring round where it fell
-        static void gluttonSpill(Game s, Foe e)
+        internal static void gluttonSpill(Game s, Foe e)
         {
             var Tr = CONFIG.elite.traits["glutton"]; double n = Min(12, 3 + e.meals), v = e.mealXp * Tr.spill / n;
             for (int i = 0; i < n; i++) { double a = i / n * PI * 2, r = e.r + 6 + (i % 3) * 5; dropGem(s, e.x + Cos(a) * r, e.y + Sin(a) * r * 0.8, v); }
@@ -295,7 +295,7 @@ namespace Twilight.Core
         // Двоящаяся элита: e.twins holds its doubles' ids by slot (0: none yet, or burst; e.twinRe counts down to the next),
         // e.twinSlot is its own place in the line of n + 1 across its way to the hero. The doubles copy its look (frame, hurt
         // flash, health bar) and are put in their places here every step; every `every` s it takes another place (a shimmer)
-        static void twinsStep(Game s, Foe e, TraitDef Tr, double dt)
+        internal static void twinsStep(Game s, Foe e, TraitDef Tr, double dt)
         {
             var h = s.hero; double dx = h.x - e.x, dy = h.y - e.y, d = Or(Hypot(dx, dy), 1), px = -dy / d, py = dx / d;
             double off(double k) => (k - Tr.n / 2) * Tr.gap * e.r;
@@ -325,14 +325,14 @@ namespace Twilight.Core
             }
         }
         // a double of the elite: its kind and size, harmless and worth nothing; it stands where the elite puts it
-        static Foe makeTwin(Game s, Foe e)
+        internal static Foe makeTwin(Game s, Foe e)
         {
             var m = spawnEnemy(s, e.type, e.x, e.y);
             m.illusion = e.id; m.elite = true; m.trait = "twins"; m.r = e.r; m.hp = e.hp; m.maxHp = e.maxHp; m.dmg = 0; m.shotDmg = 0; m.xp = 0; m.speed = e.speed; m.phase = e.phase; m.state = null;
             addFx(s, new Fx { type = "twinswap", x = m.x, y = m.y, r = e.r, t = 0, life = 0.4 });
             return m;
         }
-        static void twinHold(Game s, Foe m, double dt)
+        internal static void twinHold(Game s, Foe m, double dt)
         {
             var e = s.enemies.Find(o => o.id == m.illusion);
             if (e == null || e.dead || T(e.blink)) { m.dead = true; addFx(s, new Fx { type = "twinpop", x = m.x, y = m.y, r = m.r, sprite = Or(m.spr, ENEMIES[m.type].sprite), flip = s.hero.x < m.x, t = 0, life = 0.45 }); return; }   // its elite is gone: so is the haze
@@ -341,7 +341,7 @@ namespace Twilight.Core
             if (m.stepCd > 0) m.stepCd -= dt;
         }
         // a blow on a double: it bursts into lilac haze (not a kill: no crystal, no count)
-        static void popTwin(Game s, Foe m)
+        internal static void popTwin(Game s, Foe m)
         {
             m.dead = true; s.twinPops++;
             addFx(s, new Fx { type = "twinpop", x = m.x, y = m.y, r = m.r, sprite = Or(m.spr, ENEMIES[m.type].sprite), flip = s.hero.x < m.x, t = 0, life = 0.45 });
@@ -351,8 +351,8 @@ namespace Twilight.Core
         // Связующая элита: e.links [{id, t}] are its chains (t: when thrown). A chain snaps when the foe at its end falls,
         // goes under, rises from the mire anew or strays past `snap`; with a chain short, the nearest free foe within `r`
         // gets the next one. A chained foe is m.boundBy = the elite's id (no foe is held by two)
-        static bool bindOk(Foe m) => !m.dead && !m.elite && !m.boss && !m.prop && !m.sleep && !T(m.under) && !T(m.blink) && !(m.riseT > 0) && !T(ENEMIES[m.type].thief);
-        static void bindStep(Game s, Foe e, TraitDef Tr, double dt)
+        internal static bool bindOk(Foe m) => !m.dead && !m.elite && !m.boss && !m.prop && !m.sleep && !T(m.under) && !T(m.blink) && !(m.riseT > 0) && !T(ENEMIES[m.type].thief);
+        internal static void bindStep(Game s, Foe e, TraitDef Tr, double dt)
         {
             var L = e.links;
             for (int i = L.Count - 1; i >= 0; i--)
@@ -378,14 +378,14 @@ namespace Twilight.Core
             e.bindCd = Tr.gap; s.bindLinks++;
             s.events.Add("bindlink");
         }
-        static void bindFree(Game s, Foe e)
+        internal static void bindFree(Game s, Foe e)
         {
             for (var (l_k, i_k) = (e.links, 0); i_k < l_k.Count; i_k++) { var k = l_k[i_k]; var m = s.enemies.Find(o => o.id == k.id); if (m != null && m.boundBy == e.id) { m.boundBy = 0; addFx(s, new Fx { type = "bindsnap", x = m.x, y = m.y, t = 0, life = 0.55 }); } }
             if (e.links.Count > 0) s.events.Add("bindsnap");
             e.links = new List<FoeLink>();
         }
         // a blow on a chained Связующая элита: each chain takes `per` of it to the foe at its end. Returns what is left for it
-        static double bindPass(Game s, Foe e, double dmg)
+        internal static double bindPass(Game s, Foe e, double dmg)
         {
             var Tr = CONFIG.elite.traits["bind"]; var ends = new List<Foe>();
             for (var (l_k, i_k) = (e.links, 0); i_k < l_k.Count; i_k++) { var k = l_k[i_k]; var m = s.enemies.Find(o => o.id == k.id); if (m != null && !m.dead && m.boundBy == e.id) ends.Add(m); }
@@ -402,7 +402,7 @@ namespace Twilight.Core
 
         // Теневая элита: sink (out of reach, going down) → hide (moved to the spot before the hero, a mark on the ground there)
         // → rise (back in reach, coming up; no steps, no bites till it is up). enemySystem skips its walking while e.blink is set
-        static void shadeStep(Game s, Foe e, TraitDef Tr, double dt)
+        internal static void shadeStep(Game s, Foe e, TraitDef Tr, double dt)
         {
             var h = s.hero; var B = e.blink;
             if (B != null)

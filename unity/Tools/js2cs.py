@@ -7,7 +7,7 @@ What it cannot know (a value's type, truthiness of numbers, `undefined`) shows u
 
 The output is a fragment of `public static partial class Sim` bodies; review every line of it.
 """
-import re, json
+import re, os, json
 import sys
 
 MATH = {'hypot': 'Hypot', 'max': 'Max', 'min': 'Min', 'abs': 'Abs', 'floor': 'Floor', 'round': 'Round', 'sin': 'Sin',
@@ -29,6 +29,16 @@ PARAM = {'s': 'Game', 'dt': 'double', 'e': 'Foe', 'd': 'double', 'dx': 'double',
          'kb': 'double', 'over': 'double', 'hit': 'bool', 'crit': 'bool', 'g': 'Gem', 'ex': 'double', 'ey': 'double',
          'fx': 'double', 'fy': 'double', 'jump': 'bool', 'lord': 'Foe', 'b': 'Foe', 'weaponId': 'string', 'pts': 'List<double[]>'}
 
+RENDER = os.environ.get('JS2CS_MODE') == 'render'
+if RENDER:   # render.js: the drawing helpers' usual parameter names
+    PARAM.update({'sx': 'double', 'sy': 'double', 'px': 'double', 'py': 'double', 'rx': 'double', 'ry': 'double',
+                  'alpha': 'double', 'col': 'string', 'color': 'string', 'X': 'Func<double, double>', 'Y': 'Func<double, double>',
+                  'name': 'string', 'fr': 'double', 'flip': 'bool', 'img': 'HtmlCanvas', 'kind': 'string', 'f': 'Fx',
+                  'camX': 'double', 'camY': 'double', 'gy': 'double', 'gx': 'double',
+                  'ax': 'double', 'ay': 'double', 'bx': 'double', 'by': 'double', 'tr': 'string', 'phase': 'double',
+                  'wob': 'double', 'size': 'double', 'scale': 'double', 'len': 'double', 'ang': 'double', 'q': 'double',
+                  'c': '/*?*/ object', 'p': '/*?*/ object', 'o': '/*?*/ object', 'm': '/*?*/ object', 'b': '/*?*/ object', 'g': '/*?*/ object'})
+
 def strings(line):
     """'abc' → "abc" (outside existing double-quoted strings and comments)"""
     out, i, n = [], 0, len(line)
@@ -47,13 +57,20 @@ def strings(line):
                 if line[j] == '\\': buf += line[j:j + 2]; j += 2; continue
                 buf += '\\"' if line[j] == '"' else line[j]; j += 1
             out.append('"' + buf + '"'); i = j + 1; continue
-        if ch == '`':
-            j = i + 1; buf = ''
+        if ch == '`':   # a template string → a concatenation ("" first, so it stays a string)
+            j = i + 1; buf = ''; parts = []
             while j < n and line[j] != '`':
                 if line.startswith('${', j):
-                    k = line.index('}', j); buf += '{' + line[j + 2:k] + '}'; j = k + 1; continue
+                    depth, k = 1, j + 2
+                    while k < n and depth > 0:
+                        depth += 1 if line[k] == '{' else -1 if line[k] == '}' else 0
+                        k += 1
+                    if buf: parts.append('"' + buf + '"'); buf = ''
+                    parts.append('(' + strings(line[j + 2:k - 1]) + ')'); j = k; continue
                 buf += '\\"' if line[j] == '"' else line[j]; j += 1
-            out.append('$"' + buf + '"'); i = j + 1; continue
+            if buf or not parts: parts.append('"' + buf + '"')
+            if not parts[0].startswith('"'): parts.insert(0, '""')
+            out.append('(' + ' + '.join(parts) + ')'); i = j + 1; continue
         out.append(ch); i += 1
     return ''.join(out)
 
@@ -162,6 +179,9 @@ def line_rules(l):
     for t in TABLES:
         c = re.sub(re.escape(t) + r'\.([A-Za-z_]\w*)\b(?!\s*\()', lambda m: t + '["' + m.group(1) + '"]', c)
     c = re.sub(r'\.push\(', '.Add(', c)
+    if RENDER:
+        c = c.replace('performance.now()', 'Now()').replace('Math.random()', 'Rand()')
+        c = c.replace('document.createElement("canvas")', 'new HtmlCanvas()')
     c = re.sub(r'\.length\b', '.Count', c)
     c = re.sub(r'\.filter\(', '.FindAll(', c)
     c = re.sub(r'\.find\(', '.Find(', c)
@@ -174,6 +194,17 @@ def line_rules(l):
     c = re.sub(r'\.splice\((\w+), 1\)', r'.RemoveAt(\1)', c)
     c = re.sub(r'\s*\|\|\s*null\b', '', c)
     c = re.sub(r'\bfor \((?:const|let) (\w+) of ', r'foreach (var \1 in ', c)
+    def destr_for(m):   # for (const [a, b] of [[1, 2], [3, 4]]) → foreach (var (a, b) in new (double, double)[] { (1, 2), (3, 4) })
+        names, expr = m.group(1), m.group(2)
+        lit = re.match(r'^\[(\[.*\])\]$', expr.strip())
+        if lit:
+            rows = [r.strip()[1:-1] for r in split_top(lit.group(1))]
+            first = split_top(rows[0])
+            types = ', '.join('string' if x.strip().startswith('"') else 'double' for x in first)
+            items = ', '.join('(' + r + ')' for r in rows)
+            expr = f'new ({types})[] {{ {items} }}'
+        return f'foreach (var ({names}) in {expr})'
+    c = re.sub(r'\bfor \((?:const|let) \[([\w, ]+)\] of (.*)\)(?=\s*(\{|$|[a-zA-Z]))', lambda m: destr_for(re.match(r'(.*?)\x00(.*)', m.group(1) + '\x00' + m.group(2))), c)
     c = re.sub(r'\bfor \(let (\w+) = ', r'for (int \1 = ', c)
     c = re.sub(r'\bundefined\b', 'UNDEF', c)
     c = re.sub(r'(?<=[{;] )(const|let) (\w+) = ', r'var \2 = ', c)   # a declaration inside a one-line block
@@ -225,10 +256,34 @@ def const_class(name, obj):
     out.append(f'sealed class {cls} {{ {" ".join(fields)} }}')
     return '\n'.join(out), cls
 
+def cs_str(v):
+    return '"' + v.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+def render_table(name, val, tail):
+    """render.js tables keyed by kind: strings, numbers or lists of them → JsMap / arrays"""
+    try: obj = json.loads(re.sub(r'([{,]\s*)(\w+):', r'\1"\2":', val.replace("'", '"')))
+    except Exception: return None
+    if isinstance(obj, list):
+        if all(isinstance(x, str) for x in obj): return f'static readonly string[] {name} = {{ {", ".join(cs_str(x) for x in obj)} }};{tail}'
+        if all(isinstance(x, (int, float)) for x in obj): return f'static readonly double[] {name} = {{ {", ".join(cs_num(x) for x in obj)} }};{tail}'
+        return None
+    if not isinstance(obj, dict) or not obj: return None
+    vs = list(obj.values())
+    if all(isinstance(x, str) for x in vs): t, f = 'string', cs_str
+    elif all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in vs): t, f = 'double', cs_num
+    elif all(isinstance(x, list) and all(isinstance(y, str) for y in x) for x in vs): t, f = 'string[]', lambda x: 'new[] { ' + ', '.join(cs_str(y) for y in x) + ' }'
+    elif all(isinstance(x, list) and all(isinstance(y, (int, float)) for y in x) for x in vs): t, f = 'double[]', lambda x: 'new double[] { ' + ', '.join(cs_num(y) for y in x) + ' }'
+    else: return None
+    items = ', '.join('[' + cs_str(k) + '] = ' + f(v) for k, v in obj.items())
+    return f'static readonly JsMap<{t}> {name} = new JsMap<{t}> {{ {items} }};{tail}'
+
 def top_const(l):
     m = re.match(r'^const ([A-Z][A-Z0-9_]*) = (.*?);(\s*//.*)?$', l)
     if not m: return None
     name, val, tail = m.group(1), m.group(2), m.group(3) or ''
+    if RENDER and (val.startswith('{') or val.startswith('[')):
+        r = render_table(name, val, tail)
+        if r: return r
     if re.match(r'^-?[\d.]+(e-?\d+)?$', val): return f'const double {name} = {val};{tail}'
     if val.startswith('{'):
         try: obj = json.loads(re.sub(r'([{,]\s*)(\w+):', r'\1"\2":', val))
@@ -260,6 +315,8 @@ def main():
             out.append(line_rules(fh)); continue
         l2 = line_rules(l)
         l2 = decl(l2)
+        if RENDER and re.match(r'^(var|double|bool|const double) ', l2):
+            l2 = re.sub(r'(^|; )(var|double|bool|const double) ', lambda m: m.group(1) + ('static ' if m.group(2) != 'const double' else '') + m.group(2) + ' ', l2)
         out.append(l2)
     joined = '\n'.join(out)
     joined = convert_objects(joined)

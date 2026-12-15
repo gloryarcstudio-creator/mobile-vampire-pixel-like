@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static Gem gemTarget(Game s, Foe e, /*?*/ EnemyDefEat E, double dt)
+        internal static Gem gemTarget(Game s, Foe e, /*?*/ EnemyDefEat E, double dt)
         {
           if (T(e.gem) && (e.gem.mag || e.gem.gone || e.gem.spat)) e.gem = null;
           if ((e.eatT = (Or(e.eatT, 0)) - dt) > 0 && T(e.gem)) return e.gem;
@@ -25,7 +25,7 @@ namespace Twilight.Core
         }
 
         // he swallows it: tougher with every point inside, and bigger past each stage
-        static void swallowGem(Game s, Foe e, Gem g, /*?*/ EnemyDefEat E)
+        internal static void swallowGem(Game s, Foe e, Gem g, /*?*/ EnemyDefEat E)
         {
           var i = s.gems.IndexOf(g);
           e.gem = null; e.eatT = 0;
@@ -47,7 +47,7 @@ namespace Twilight.Core
 
         // keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands.
         // `jump`: a dashing hero goes over a beaver's logs. Says whether a log pushed it (for the counts)
-        static bool moundPush(Game s, Body o, double foot, double pad, bool jump = false)
+        internal static bool moundPush(Game s, Body o, double foot, double pad, bool jump = false)
         {
           var q = CONFIG.cavein.squash;
           bool log = false;
@@ -65,7 +65,7 @@ namespace Twilight.Core
 
         // Глыба стража: the boulder leaves the guardian's hands over its head and flies at the hero's feet, `lead` of the way
         // he will go while it flies (no further than `reach`); the 'boulder' hazard comes down in boulderLand
-        static void guardianHurl(Game s, Foe e, /*?*/ CfgGuardThrow G)
+        internal static void guardianHurl(Game s, Foe e, /*?*/ CfgGuardThrow G)
         {
           var h = s.hero; var go = h.moving ? CONFIG.hero.speed * s.stats.speed * G.fly * G.lead : 0;
           var mx = h.x + h.dirX * go - e.x; var my = h.y + CONFIG.bog.foot + h.dirY * go - e.y;
@@ -76,7 +76,7 @@ namespace Twilight.Core
           s.boulders++; s.events.Add("hurl");
         }
         // the boulder comes down: the hero within its ring (not dashing) is struck; it bursts into stones and dust
-        static void boulderLand(Game s, Hazard z)
+        internal static void boulderLand(Game s, Hazard z)
         {
           var h = s.hero;
           if (h.iframes <= 0 && !(h.dashT > 0) && Hypot(h.x - z.x, h.y + CONFIG.bog.foot - z.y) < z.r + h.r) {
@@ -86,7 +86,7 @@ namespace Twilight.Core
           s.events.Add("boulderland");
         }
         // A guardian's slam: hurts the hero inside the ring, then leaves ice, embers or risen drowned around it.
-        static void guardianSlam(Game s, Foe e, /*?*/ EnemyDefSlam S)
+        internal static void guardianSlam(Game s, Foe e, /*?*/ EnemyDefSlam S)
         {
           var h = s.hero;
           if (Hypot(h.x - e.x, h.y - e.y) < S.r + h.r && h.iframes <= 0) hurtHero(s, e.dmg * S.mul, e.type);
@@ -121,7 +121,7 @@ namespace Twilight.Core
 
         // Костяной жрец keeps his distance, strafing like the casters. Every `every` s near the hero he stops and lays runes
         // between himself and the hero; after `windup` s the dead climb out of them (no more than `max` of his at once).
-        static (double, double) necroAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) necroAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var R = ENEMIES[e.type].raise;
           var vx = dx / d * spd; var vy = dy / d * spd;
@@ -155,7 +155,7 @@ namespace Twilight.Core
 
         // Лесной клещ: runs up and, touching the hero, takes hold at a spot of its own round him (by its id), then rides there;
         // s.latchN / s.latchSlow: how many cling on and how much they slow him (read by the hero's step, next frame)
-        static (double, double) tickAct(Game s, Foe e, double dt, double dx, double dy, double d, double vx, double vy, /*?*/ EnemyDefLatch L)
+        internal static (double, double) tickAct(Game s, Foe e, double dt, double dx, double dy, double d, double vx, double vy, /*?*/ EnemyDefLatch L)
         {
           var h = s.hero;
           if (e.state == "hide") {   // in the grass nothing sees or reaches it; when the hero comes near it springs out at him
@@ -194,14 +194,14 @@ namespace Twilight.Core
         // Пустынный гриф: 'sky' circling out of reach → 'aim' hanging still over its lane → 'dive' along it (low: it bites and
         // can be hit) → 'rise' back up → 'sky'. Returns its velocity
         // the signed difference of two angles, in −π…π
-        static double angDiff(double a, double b)
+        internal static double angDiff(double a, double b)
         {
           var d = (a - b) % (PI * 2);
           if (d > PI) d -= PI * 2; else if (d < -PI) d += PI * 2;
           return d;
         }
         // Поющий лик: a statue head put down ahead of the hero (or anywhere round him if he stands), sunk in the sand like the others
-        static Foe faceSpawn(Game s, string type)
+        internal static Foe faceSpawn(Game s, string type)
         {
           var h = s.hero; var F = ENEMIES[type].song;
           var a = h.moving ? Atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * F.cone : s.rng() * PI * 2; var r = F.ahead * (0.85 + s.rng() * 0.3);
@@ -211,7 +211,7 @@ namespace Twilight.Core
         }
         // Silent, it waits; the hero near, it wakes (`wake` s: the sweep it will make shows on the sand), then its song turns through
         // `sweep` rad centred on where the hero stood; in the ray the hero is cut every `tick` s. Left far behind, it sinks away
-        static (double, double) faceAct(Game s, Foe e, double dt, double dx, double dy, double d, /*?*/ EnemyDefSong F)
+        internal static (double, double) faceAct(Game s, Foe e, double dt, double dx, double dy, double d, /*?*/ EnemyDefSong F)
         {
           var h = s.hero;
           e.x = Nz(e.hx, e.x); e.y = Nz(e.hy, e.y); e.kbx = e.kby = 0;   // stone does not budge
@@ -246,7 +246,7 @@ namespace Twilight.Core
 
         // Жильный многоног: a head and its parts in a line behind it, away from the hero; each part knows the one ahead (`lead`)
         // by id, and all of them the chain they came in (`chain`, the first head's id)
-        static Foe crawlerSpawn(Game s, string type)
+        internal static Foe crawlerSpawn(Game s, string type)
         {
           var C = ENEMIES[type].chain; var h = s.hero; var head = spawnEnemy(s, type);
           var ox = head.x - h.x; var oy = head.y - h.y; var ol = Or(Hypot(ox, oy), 1);
@@ -261,7 +261,7 @@ namespace Twilight.Core
           }
           return head;
         }
-        static Dictionary<double, Foe> chainParts(Game s)
+        internal static Dictionary<double, Foe> chainParts(Game s)
         {   // (a Map in core.js: ids in the order they were set, as a Dictionary keeps them while nothing is removed)
           var m = new Dictionary<double, Foe>();
           for (var (l_o, i_o) = (s.enemies, 0); i_o < l_o.Count; i_o++) { var o = l_o[i_o]; if (T(o.chain) && !o.dead) m[o.id] = o; }
@@ -269,7 +269,7 @@ namespace Twilight.Core
         }
         // The head weaves towards the hero; a part keeps `gap` behind the one ahead. A part whose front has fallen grows a head:
         // cut in the middle, the rear half hunts on its own
-        static (double, double) crawlerAct(Game s, Foe e, double dt, double dx, double dy, double spd, /*?*/ EnemyDefChain C, /*?*/ Dictionary<double, Foe> parts)
+        internal static (double, double) crawlerAct(Game s, Foe e, double dt, double dx, double dy, double spd, /*?*/ EnemyDefChain C, /*?*/ Dictionary<double, Foe> parts)
         {
           var L = !double.IsNaN(e.lead) && parts.TryGetValue(e.lead, out var pl) ? pl : null;
           if (!T(L) || L.dead) {
@@ -301,7 +301,7 @@ namespace Twilight.Core
         // at each end; his lantern lights a cone ahead (e.cdx/e.cdy). The hero held in that light while he is on screen fills
         // his eye (e.eye); full, he stops, turns to the hero and blows his horn; done, the garrison climbs out round him and his
         // lantern is shuttered a while. dx/dy: from him to the hero
-        static (double, double) sentryAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, /*?*/ EnemyDefWatch W)
+        internal static (double, double) sentryAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, /*?*/ EnemyDefWatch W)
         {
           var h = s.hero;
           if (e.restT > 0) e.restT -= dt;
@@ -347,13 +347,13 @@ namespace Twilight.Core
         }
 
         // the next leg of a sentry's rounds: from where he stands to `off` (at most) beside the hero, and `past` on beyond him
-        static void sentryLeg(Game s, Foe e, double dx, double dy, double d, /*?*/ EnemyDefWatch W)
+        internal static void sentryLeg(Game s, Foe e, double dx, double dy, double d, /*?*/ EnemyDefWatch W)
         {
           var ux = dx / d; var uy = dy / d; var o = (s.rng() * 2 - 1) * W.off;
           var tx = dx - uy * o; var ty = dy + ux * o; var tl = Or(Hypot(tx, ty), 1);
           e.wx = tx / tl; e.wy = ty / tl; e.legLeft = tl + W.past;
         }
-        static (double, double) vultureAct(Game s, Foe e, double dt, double dx, double dy, double spd, /*?*/ EnemyDefDive V)
+        internal static (double, double) vultureAct(Game s, Foe e, double dt, double dx, double dy, double spd, /*?*/ EnemyDefDive V)
         {
           var h = s.hero;
           if (e.state == "sky") {
@@ -397,7 +397,7 @@ namespace Twilight.Core
 
         // Лесной клещ: `nest` ticks hide in a clump of grass where the hero is heading, `ahead` off (anywhere round him when he
         // stands); no more than `nests` clutches lie in wait at once
-        static void tickNest(Game s, string type)
+        internal static void tickNest(Game s, string type)
         {
           var h = s.hero; var L = ENEMIES[type].latch;
           if (s.enemies.FindAll(e => !e.dead && e.state == "hide").Count >= L.nests * L.nest) return;   // the wood holds only so many
@@ -409,7 +409,7 @@ namespace Twilight.Core
           }
           s.events.Add("ticknest");
         }
-        static void shakeTicks(Game s, bool byDash)
+        internal static void shakeTicks(Game s, bool byDash)
         {
           var h = s.hero;
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
@@ -426,7 +426,7 @@ namespace Twilight.Core
 
         // Корнехват: walks up; near, on screen and with no root ring in the last `gap` s, it stands and drives its roots in
         // (state 'root'); at the end of that a ring of root tips marks where the hero stands (hazard 'roots'). Returns its velocity.
-        static (double, double) rootAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) rootAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var N = ENEMIES[e.type].snare; var h = s.hero;
           if (double.IsNaN(e.rootCd)) e.rootCd = N.first;
@@ -447,7 +447,7 @@ namespace Twilight.Core
         }
         // Колючий ёж: walks up like a biter; curled (a blow set e.state 'curl', see damageEnemy) it stands still for `tell` s,
         // then fires `n` quills evenly all round, the first one at its own angle (e.phase: no rng)
-        static (double, double) hedgehogAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) hedgehogAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var Q = ENEMIES[e.type].quills;
           if (e.quillCd > 0) e.quillCd -= dt;
@@ -462,7 +462,7 @@ namespace Twilight.Core
           return (0, 0);
         }
         // a ring of root tips: after `warn` s the roots shoot up and hold a hero still standing in it (a dashing one slips by)
-        static void rootsStep(Game s, Hazard z)
+        internal static void rootsStep(Game s, Hazard z)
         {
           var h = s.hero;
           if (z.sprung || z.t < z.warn) return;
@@ -478,7 +478,7 @@ namespace Twilight.Core
 
         // a Каменный страж's crack: its front runs out at `speed`; `warn` s behind it the roots burst and stand `up` s. The hero's
         // feet on the burst stretch (within `r` across it): hurt and held, once a crack. A dash slips through, as with the ring
-        static void rootlineStep(Game s, Hazard z)
+        internal static void rootlineStep(Game s, Hazard z)
         {
           var h = s.hero;
           if (z.hitB || z.t < z.warn) return;
@@ -495,7 +495,7 @@ namespace Twilight.Core
 
         // Огненная саламандра: near the hero it swings round him in an arc (a point running ahead along a flattened ring is
         // what it chases), dropping a small flame every `every` s behind it; then it runs in to bite. Returns its velocity
-        static (double, double) salamanderAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) salamanderAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var Tr = ENEMIES[e.type].trail; var h = s.hero;
           if (e.state != "arc") {
@@ -518,7 +518,7 @@ namespace Twilight.Core
 
         // Пепельный червь: under the ash it creeps toward the hero; near, it marks where the hero stands (the mound slides
         // there), bursts out after `warn` s, stays up to be beaten, sinks and burrows again. Returns its velocity.
-        static (double, double) wormAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) wormAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var B = ENEMIES[e.type].burrow; var h = s.hero;
           e.stateT -= dt;

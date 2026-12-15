@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static void enemySystem(Game s, double dt)
+        internal static void enemySystem(Game s, double dt)
         {
             var h = s.hero;
             double farX = s.view.w * 0.85, farY = s.view.h * 0.85;

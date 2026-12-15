@@ -71,4 +71,21 @@ namespace Twilight.Core
         public readonly string Name;
         public JsNameAttribute(string name) { Name = name; }
     }
+
+    // Number.prototype methods the renderer calls on doubles
+    public static class JsNumberExt
+    {
+        // x.toFixed(d): d decimals, rounded half away from zero (the exact binary value, as JavaScript does)
+        public static string toFixed(this double v, double digits)
+        {
+            int d = (int)digits;
+            if (double.IsNaN(v)) return "NaN";
+            decimal m;
+            try { m = Math.Round((decimal)v, d, MidpointRounding.AwayFromZero); }
+            catch (OverflowException) { return JsNum.ToString(v); }
+            var s = m.ToString("F" + d, System.Globalization.CultureInfo.InvariantCulture);
+            if (s.StartsWith("-") && m == 0) s = s.Substring(1);   // (-0.0001).toFixed(2) is "-0.00" in JS, but nothing here reads the sign
+            return s;
+        }
+    }
 }

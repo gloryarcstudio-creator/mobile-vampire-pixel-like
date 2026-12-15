@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static void fairySystem(Game s, double dt)
+        internal static void fairySystem(Game s, double dt)
         {
           var C = CONFIG.fairy; var h = s.hero;
           if (!T(s.fairy) && s.t >= s.fairyT) {
@@ -51,7 +51,7 @@ namespace Twilight.Core
         // (a lure like a rune's, see runeLures). Each foe at the fire tramples it; the hero by it is warmed. Kept burning `hold` s
         // it flares up: the foes round it are burnt and thrown back and a chest is left; trampled out it is gone. Placed by a hash
         // of the run's seed, not s.rng, so the dice of the rest of the run do not shift
-        static void watchSystem(Game s, double dt)
+        internal static void watchSystem(Game s, double dt)
         {
           var C = CONFIG.watch; var h = s.hero;
           if (!T(s.watch) && s.t >= s.watchT) {
@@ -105,7 +105,7 @@ namespace Twilight.Core
         // Жернов (maps with `mill`): an old millstone comes to rest on its edge near the hero. m.x, m.y is where it stands on the
         // ground (level with the hero's feet). The hero walking (or dashing) into it pushes it off; it rolls, slowing, and crushes
         // the walkers it runs into while it is fast. Placed by a hash of the run's seed (no s.rng)
-        static void millSystem(Game s, double dt)
+        internal static void millSystem(Game s, double dt)
         {
           var C = CONFIG.mill; var h = s.hero; var foot = CONFIG.bog.foot;
           if (!T(s.mill) && s.t >= s.millT) {
@@ -175,7 +175,7 @@ namespace Twilight.Core
         // Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
         // its own course, turning toward the stick, and its bow rams the foes in its way. Then the sail tears. Placed by a hash of
         // the run's seed (no s.rng), so a run that never boards one plays out exactly as before
-        static void sailSystem(Game s, double dt)
+        internal static void sailSystem(Game s, double dt)
         {
           var C = CONFIG.sail; var h = s.hero; var foot = CONFIG.bog.foot;
           if (!T(s.sail) && s.t >= s.sailT) {
@@ -214,7 +214,7 @@ namespace Twilight.Core
           }
         }
         // aboard: the course turns toward the stick (no stick: straight on) and she runs at full sail once it fills
-        static void sailMove(Game s, Hero h, double ix, double iy, double dt)
+        internal static void sailMove(Game s, Hero h, double ix, double iy, double dt)
         {
           var C = CONFIG.sail; var b = s.sail; double il = Hypot(ix, iy);
           if (il > 0.2) {
@@ -225,7 +225,7 @@ namespace Twilight.Core
           h.x += Cos(b.a) * v * dt; h.y += Sin(b.a) * v * dt;
         }
         // the bow: every foe close ahead is struck and thrown off to the side it stood on, a little forward
-        static void sailRam(Game s, Sail b)
+        internal static void sailRam(Game s, Sail b)
         {
           var C = CONFIG.sail; var h = s.hero; double ca = Cos(b.a); double sa = Sin(b.a); var fx = h.x + ca * C.front; var fy = h.y + sa * C.front;
           var hit = new List<Foe>();
@@ -252,7 +252,7 @@ namespace Twilight.Core
         // most often into the mire. The n-th light sets the whole path alight: the flame starts at the hero and runs back over
         // the way he came, burning whatever followed him along it. Placed by a hash of the run's seed, not s.rng, so a run that never
         // catches one plays out exactly as before
-        static WispsPt wispSpot(Game s, Wisps w, double k)
+        internal static WispsPt wispSpot(Game s, Wisps w, double k)
         {   // where light k kindles: `dist` on from the last one, along its course; the mire first
           var C = CONFIG.wisps; var h = s.hero; Func<double, double> u = j => bogHash(s.bogSeed, 1300 + w.n * 16 + k, j);
           var from = T(k) ? w.pts[(int)k - 1] : new WispsPt { x = h.x, y = h.y + CONFIG.bog.foot };
@@ -267,7 +267,7 @@ namespace Twilight.Core
           }
           return spot;
         }
-        static void wispSystem(Game s, double dt)
+        internal static void wispSystem(Game s, double dt)
         {
           var C = CONFIG.wisps; var h = s.hero;
           if (!T(s.wisps) && s.t >= s.wispT) {
@@ -328,13 +328,13 @@ namespace Twilight.Core
           }
           if (w.t >= C.wait) { w.end = "gone"; s.wispOut++; s.events.Add("wispgone"); }
         }
-        static double wispLen(List<WispsPt> pts)
+        internal static double wispLen(List<WispsPt> pts)
         {
           double L = 0;
           for (int i = 1; i < pts.Count; i++) L += Hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
           return L;
         }
-        static WispsPt wispAlong(List<WispsPt> pts, double d)
+        internal static WispsPt wispAlong(List<WispsPt> pts, double d)
         {   // the point `d` along the path through pts
           for (int i = 1; i < pts.Count; i++) {
             double L = Hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
@@ -346,7 +346,7 @@ namespace Twilight.Core
 
         // Воронка (maps with `funnel`): the sand sings, then a funnel opens near the hero and drags walkers to its middle,
         // where common foes go under whole, elites are bitten and the hero burns. Not during the Dusk Lord's finale.
-        static void funnelSystem(Game s, double dt)
+        internal static void funnelSystem(Game s, double dt)
         {
           var C = CONFIG.funnel; var h = s.hero;
           if (!T(s.funnel) && s.t >= s.funnelT) {

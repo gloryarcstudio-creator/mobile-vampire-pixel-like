@@ -25,7 +25,7 @@ namespace Twilight.Core
 
         // The Dusk Lord's arrival scatters the small fry: ordinary foes melt into the dark (no gems, no kills).
         // Elites, guardians and the magpie stay. A wave of violet rolls out over the field.
-        static void lordArrival(Game s)
+        internal static void lordArrival(Game s)
         {
             var h = s.hero; double vw = s.view.w * 0.6, vh = s.view.h * 0.6;
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
@@ -41,9 +41,9 @@ namespace Twilight.Core
             s.events.Add("lordwave");
         }
 
-        static int countAlive(Game s, string type) { int n = 0; for (var (l_o, i_o) = (s.enemies, 0); i_o < l_o.Count; i_o++) { var o = l_o[i_o]; if (!o.dead && o.type == type) n++; } return n; }
+        internal static int countAlive(Game s, string type) { int n = 0; for (var (l_o, i_o) = (s.enemies, 0); i_o < l_o.Count; i_o++) { var o = l_o[i_o]; if (!o.dead && o.type == type) n++; } return n; }
 
-        static void spawnSystem(Game s, double dt)
+        internal static void spawnSystem(Game s, double dt)
         {
             double minutes = s.t / 60;
             double cap = Min(CONFIG.late.spawnMax, CONFIG.spawn.max + CONFIG.late.spawnPerMin * lateMinutes(s));
@@ -175,14 +175,14 @@ namespace Twilight.Core
 
         // an elite: bigger, tougher, carries a chest, and has one gift from CONFIG.elite.traits
         // `force`: this gift (tests). Теневая элита is not given to kinds that already go under or up on their own
-        static bool shadeable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.latch) || T(d.song) || T(d.chain));
-        static bool bindable(EnemyDef d) => !(T(d.burrow) || T(d.thief));   // Связующая элита: not one that spends its life under the ash
-        static bool twinnable(EnemyDef d) => shadeable(d) && !T(d.thief) && !T(d.rise);   // Двоящаяся элита: not one that sinks and gets up again
-        static bool gluttonable(EnemyDef d) => !T(d.burrow) && !T(d.thief);   // Ненасытная элита: not one under the ash, not a magpie
-        static bool shackleable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.thief) || T(d.latch) || T(d.song) || T(d.chain) || T(d.egg));   // Кандальная элита: one that walks the ground and can be dragged
+        internal static bool shadeable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.latch) || T(d.song) || T(d.chain));
+        internal static bool bindable(EnemyDef d) => !(T(d.burrow) || T(d.thief));   // Связующая элита: not one that spends its life under the ash
+        internal static bool twinnable(EnemyDef d) => shadeable(d) && !T(d.thief) && !T(d.rise);   // Двоящаяся элита: not one that sinks and gets up again
+        internal static bool gluttonable(EnemyDef d) => !T(d.burrow) && !T(d.thief);   // Ненасытная элита: not one under the ash, not a magpie
+        internal static bool shackleable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.thief) || T(d.latch) || T(d.song) || T(d.chain) || T(d.egg));   // Кандальная элита: one that walks the ground and can be dragged
         // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
         // or coming up out of it, one sunk in its shadow, a magpie or an egg)
-        static bool edible(Foe o) => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && !(o.riseT > 0) && !T(o.blink)
+        internal static bool edible(Foe o) => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && !(o.riseT > 0) && !T(o.blink)
             && !T(ENEMIES[o.type].thief) && !T(ENEMIES[o.type].egg) && !T(ENEMIES[o.type].final);
     }
 }

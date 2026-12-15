@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static void meteorSystem(Game s, double dt)
+        internal static void meteorSystem(Game s, double dt)
         {
           var M = CONFIG.meteor; var h = s.hero;
           if (!s.raining && s.t >= s.rainT) {
@@ -43,7 +43,7 @@ namespace Twilight.Core
         }
 
         // a stone lands: hurts whoever stands inside the marked oval, then smoulders
-        static void meteorLand(Game s, Hazard z)
+        internal static void meteorLand(Game s, Hazard z)
         {
           var M = CONFIG.meteor; var h = s.hero;
           var dx = (h.x - z.x) / (z.r + h.r * 0.5); var dy = (h.y + CONFIG.bog.foot - z.y) / ((z.r + h.r * 0.5) * 0.62);
@@ -66,7 +66,7 @@ namespace Twilight.Core
 
         // Обвал (maps with `cavein`): the roof cracks over where the hero is heading, then comes down on whoever is still there
         // and leaves a heap of rock to go round. Not during the Dusk Lord's finale.
-        static void caveSystem(Game s, double dt)
+        internal static void caveSystem(Game s, double dt)
         {
           var C = CONFIG.cavein; var h = s.hero;
           if (T(s.mounds.Count)) {
@@ -87,7 +87,7 @@ namespace Twilight.Core
         }
 
         // the roof comes down: hurts the hero and crushes the foes inside the oval, then the heap settles there
-        static void caveLand(Game s, /*?*/ Cave c)
+        internal static void caveLand(Game s, /*?*/ Cave c)
         {
           var C = CONFIG.cavein; var h = s.hero;
           bool inside(double x, double y, double pad)
@@ -120,12 +120,12 @@ namespace Twilight.Core
 
         // Гремучий газ (maps with `gas`): clouds of firedamp seep up round the hero and drift. A blow on a foe standing in
         // one lights it (gasSpark, from damageEnemy); the flame runs through it and it bursts (gasBoom). Not during the finale.
-        static bool gasInside(/*?*/ GasCloud c, double x, double y, double pad)
+        internal static bool gasInside(/*?*/ GasCloud c, double x, double y, double pad)
         {
           var C = CONFIG.gas; var R = c.r * C.reach + pad; var dx = (x - c.x) / R; var dy = (y - c.y) / (R * C.squash);
           return dx * dx + dy * dy < 1;
         }
-        static void gasSystem(Game s, double dt)
+        internal static void gasSystem(Game s, double dt)
         {
           var C = CONFIG.gas; var h = s.hero;
           if (s.t >= s.gasT) {
@@ -155,7 +155,7 @@ namespace Twilight.Core
           if (s.gas.Exists(c => c.t >= c.life && !c.lit)) s.gas = s.gas.FindAll(c => c.t < c.life || c.lit);
         }
         // a blow lands on a foe: a cloud it stands in catches (once grown in, not while thinning away)
-        static void gasSpark(Game s, Foe e)
+        internal static void gasSpark(Game s, Foe e)
         {
           var C = CONFIG.gas;
           for (var (l_c, i_c) = (s.gas, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c];
@@ -165,7 +165,7 @@ namespace Twilight.Core
           }
         }
         // the burst: hurts the hero if he is still inside, throws out and wounds every foe in it, lights the clouds it touches
-        static void gasBoom(Game s, /*?*/ GasCloud c)
+        internal static void gasBoom(Game s, /*?*/ GasCloud c)
         {
           var C = CONFIG.gas; var h = s.hero;
           s.gas = s.gas.FindAll(o => o != c);
@@ -198,12 +198,12 @@ namespace Twilight.Core
         // Самоцветная жила (maps with `vein`): a crystal vein pushes up out of the floor near the hero. It is solid; it lies in the
         // grid beside the lanterns, so a weapon's blow knocks a crystal out of it (one every `rest` s), and so does the hero
         // standing against it, one every `dig` s. The last crystal is its heart. After `life` s it sinks with what is left
-        static bool veinIn(Foe v, double x, double y, double pad)
+        internal static bool veinIn(Foe v, double x, double y, double pad)
         {
           var C = CONFIG.vein;
           return Hypot(x - v.x, (y - v.y) / C.squash) < C.r + pad;
         }
-        static bool veinPush(Game s, Body o, double foot, double pad)
+        internal static bool veinPush(Game s, Body o, double foot, double pad)
         {
           var v = s.vein; var C = CONFIG.vein;
           if (!T(v) || v.dead || v.t < C.rise * 0.5) return false;
@@ -214,7 +214,7 @@ namespace Twilight.Core
           o.x = v.x + dx * k; o.y = v.y - foot + dy * k * C.squash;
           return true;
         }
-        static void veinChip(Game s, Foe v, string how)
+        internal static void veinChip(Game s, Foe v, string how)
         {   // `how`: 'hit' (a weapon's blow) or 'dig' (the hero against it)
           var C = CONFIG.vein;
           if (v.dead || v.left <= 0 || v.t < C.rise) return;
@@ -232,7 +232,7 @@ namespace Twilight.Core
             s.events.Add("veinheart");
           } else s.events.Add("veinchip");
         }
-        static void veinSystem(Game s, double dt)
+        internal static void veinSystem(Game s, double dt)
         {
           var C = CONFIG.vein; var h = s.hero; var foot = CONFIG.bog.foot;
           if (s.t >= s.veinT) {
@@ -267,17 +267,17 @@ namespace Twilight.Core
         // Горячий источник (maps with `hotspring`): a hot spring breaks out of the snow near the hero, steams a while and ices
         // over. The hero standing in it heals and his frozen hands thaw; ice-born foes that wade in melt. Placed by a hash of the
         // run's seed, not s.rng
-        static bool springIn(Spring v, double x, double y)
+        internal static bool springIn(Spring v, double x, double y)
         {
           var C = CONFIG.hotspring;
           return Hypot(x - v.x, (y - v.y) / C.squash) < C.r;
         }
-        static double springWarm(Spring v)
+        internal static double springWarm(Spring v)
         {
           var C = CONFIG.hotspring;
           return v.t < C.open ? 0 : v.t > C.life - C.fade ? Max(0, (C.life - v.t) / C.fade) : 1;
         }
-        static void springSystem(Game s, double dt)
+        internal static void springSystem(Game s, double dt)
         {
           var C = CONFIG.hotspring; var h = s.hero; var foot = CONFIG.bog.foot;
           if (s.t >= s.springT) {
@@ -333,7 +333,7 @@ namespace Twilight.Core
         // Гейзеры (maps with `geyser`): vents crack open round the hero and blow in turn. The steam scalds and flings the foes on a
         // vent; the hero on one is thrown over the crowd (the dash's flight at the geyser's speed, untouchable) and lands with a
         // thud that knocks the foes round him back. Placed by a hash of the run's seed, not s.rng
-        static GeyserPhase geyserPhase(Geyser v)
+        internal static GeyserPhase geyserPhase(Geyser v)
         {   // where a vent is in its round: k (which blow), q (s into it); tell, then blow, then rest
           var C = CONFIG.geyser; var local = v.t - v.start;
           if (local < 0) return null;
@@ -341,7 +341,7 @@ namespace Twilight.Core
           if (v.start + k * C.cycle + C.tell + C.blow > C.life) return null;   // no blow that would outlast the vent
           return new GeyserPhase { k = k, q = q, tell = q < C.tell, blow = q >= C.tell && q < C.tell + C.blow };
         }
-        static void geyserSystem(Game s, double dt)
+        internal static void geyserSystem(Game s, double dt)
         {
           var C = CONFIG.geyser; var h = s.hero; var foot = CONFIG.bog.foot;
           if (T(h.fly) && !(h.dashT > 0)) geyserLand(s);
@@ -409,7 +409,7 @@ namespace Twilight.Core
           }
         }
         // he comes down: a ring of ash and a thud that throws the foes round him back
-        static void geyserLand(Game s)
+        internal static void geyserLand(Game s)
         {
           var C = CONFIG.geyser; var h = s.hero; var foot = CONFIG.bog.foot; var src = s.dmgSrc;
           h.fly = null;

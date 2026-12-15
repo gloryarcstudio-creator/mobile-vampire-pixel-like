@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static bool hurtHero(Game s, double dmg, string by, double fx = double.NaN, double fy = double.NaN)
+        internal static bool hurtHero(Game s, double dmg, string by, double fx = double.NaN, double fy = double.NaN)
         {
           if (s.moonUp && T(ENEMIES[by])) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
           if (s.stats.evade > 0 && T(ENEMIES[by]) && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
@@ -41,7 +41,7 @@ namespace Twilight.Core
         }
         // Лисий хвост: the blow misses: the hero whisks aside (away from where it came from, or back from where he faces), is out
         // of reach a moment and runs faster a moment
-        static void foxDodge(Game s, double fx)
+        internal static void foxDodge(Game s, double fx)
         {
           var h = s.hero; var F = CONFIG.hero.fox; var side = !double.IsNaN(fx) && fx != h.x ? Sign(h.x - fx) : -h.facing;
           h.iframes = Max(h.iframes, F.iframes); s.foxT = F.t; s.foxAt = s.t; s.foxSide = side; s.foxDodges++;
@@ -50,7 +50,7 @@ namespace Twilight.Core
         }
         // Ледяная ворожея: a hex of frost has touched the hero: his hands are numb, every weapon runs slow for a while
         // (a second hex starts the time again)
-        static void numbHero(Game s, /*?*/ EnemyDefNumb N)
+        internal static void numbHero(Game s, /*?*/ EnemyDefNumb N)
         {
           var h = s.hero;
           s.numbT = Max(s.numbT, N.t); s.numbRate = N.rate; s.numbs++;
@@ -59,7 +59,7 @@ namespace Twilight.Core
         }
         // Медальон возмездия: the wound strikes back, a ring round the hero hurts and throws back every foe in it. Not a weapon:
         // it stays out of the damage report and is counted on its own (s.revengeDmg, s.revenges)
-        static void revengeBurst(Game s)
+        internal static void revengeBurst(Game s)
         {
           var h = s.hero; var V = CONFIG.hero.revenge; var L = s.stats.revenge; var R = (V.r + V.rPer * L) * s.stats.area; var src = s.dmgSrc;
           s.dmgSrc = null;
@@ -78,7 +78,7 @@ namespace Twilight.Core
 
         // ---------- enemy projectiles ----------
 
-        static void hazardSystem(Game s, double dt)
+        internal static void hazardSystem(Game s, double dt)
         {
           var h = s.hero;
           for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
@@ -126,7 +126,7 @@ namespace Twilight.Core
         // Пороховая ночь: a charge left by a fallen foe goes off. The hero in the ring is hurt, and every foe in it takes a
         // blow (crits and might as any weapon's), so a burst in a crowd can fell the next ones and set off their charges
         // A Гоблин-подрывник's charge (z.sap) goes off the same way with its own numbers, and lights any cloud of gas it touches
-        static void powderBurst(Game s, Hazard z)
+        internal static void powderBurst(Game s, Hazard z)
         {
           var h = s.hero; var P = CONFIG.powder;
           if (h.iframes <= 0 && !(z.sap && h.dashT > 0) && Hypot(h.x - z.x, h.y - z.y) < z.r + h.r) {
@@ -154,7 +154,7 @@ namespace Twilight.Core
           s.events.Add("powder");
         }
 
-        static void clearHazards(Game s, double x, double y, double r)
+        internal static void clearHazards(Game s, double x, double y, double r)
         {
           for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
             if (z.dead || z.kind == "meteor" || z.kind == "blast" || Hypot(z.x - x, z.y - y) > r) continue;   // a falling stone (or a bursting belly) cannot be stopped
@@ -164,7 +164,7 @@ namespace Twilight.Core
           }
         }
 
-        static void damageEnemy(Game s, Foe e, double dmg, double nx, double ny, double kb)
+        internal static void damageEnemy(Game s, Foe e, double dmg, double nx, double ny, double kb)
         {
           if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
           if (e.prop) { if (e.vein) veinChip(s, e, "hit"); else if (T(e.charmOf)) charmChip(s, e); else if (T(e.gyreOf)) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
@@ -222,7 +222,7 @@ namespace Twilight.Core
 
         // Искра в склянке: a felling blow with `over` to spare throws a share of it at the nearest other foe in reach that no
         // spark is flying at yet; a spark that fells its foe throws one on, up to CONFIG.hero.spill.hops in a chain
-        static void spillSpark(Game s, Foe e, double over)
+        internal static void spillSpark(Game s, Foe e, double over)
         {
           var P = CONFIG.hero.spill; var hop = s.joltHop + 1; var dmg = over * s.stats.spill;
           if (hop > P.hops || dmg < P.min) return;
@@ -238,7 +238,7 @@ namespace Twilight.Core
           s.events.Add("jolt");
         }
         // the sparks fly; one whose foe fell (or slipped out of reach under the ash) before it came fizzles out
-        static void joltSystem(Game s, double dt)
+        internal static void joltSystem(Game s, double dt)
         {
           var P = CONFIG.hero.spill;
           for (int i = 0; i < s.jolts.Count; i++) {
@@ -274,7 +274,7 @@ namespace Twilight.Core
         // Огниво: the blow sets the foe alight for CONFIG.hero.flint.t s at `k` of the blow a tick (for the weapon that struck,
         // so the burn shows in its damage row). A stronger fire it already has, with half its time or more to run, is kept; a
         // weaker one is fanned up. Dying alight it sets its neighbours alight (spreadFire in killEnemy)
-        static void flintCatch(Game s, Foe e, double hit)
+        internal static void flintCatch(Game s, Foe e, double hit)
         {
           var F = CONFIG.hero.flint; var b = hit * F.k; var lit = e.burnT > 0;
           if (lit && e.burnDmg >= b && e.burnT >= F.t * 0.5) return;
@@ -287,7 +287,7 @@ namespace Twilight.Core
         // Медвежья лапа: a foe sent flying crashes into the first one ahead of it that it touches and knocks it over: a blow of its
         // own (for the weapon that threw the flyer, so it shows in the damage list there), and the struck one flies on along the
         // same line at `pass` of the speed, so a pack goes over like skittles. The flyer is checked into a stop (`keep`)
-        static void pawBowl(Game s, Foe e)
+        internal static void pawBowl(Game s, Foe e)
         {
           var P = CONFIG.hero.paw; double sp = Hypot(e.kbx, e.kby); var nx = e.kbx / sp; var ny = e.kby / sp; var src = s.dmgSrc; var soft = s.softHit;
           forEnemiesNear(s, e.x, e.y, e.r, o => {
@@ -313,7 +313,7 @@ namespace Twilight.Core
         // The holy flame and burns tick every foe in the ring twice a second; a fresh number for each tick piled a cloud of
         // small digits round the hero (and, capped, crowded out the numbers of real blows). A tick adds to the number still
         // floating over that foe instead: it climbs back to the head and keeps counting while the foe keeps burning
-        static bool tickNum(Game s, Foe e, double v, bool crit)
+        internal static bool tickNum(Game s, Foe e, double v, bool crit)
         {
           for (int i = s.fx.Count - 1, n = 0; i >= 0 && n < 300; i--, n++) {
             var f = s.fx[i];
@@ -327,7 +327,7 @@ namespace Twilight.Core
 
         // Серия: foes beaten less than CONFIG.streak.gap s apart run on as one streak, until a pause or a wound ends it; each
         // mark it reaches flares once. Only counted (no rng, no change to the fight)
-        static void streakKill(Game s)
+        internal static void streakKill(Game s)
         {
           var K = CONFIG.streak;
           if (s.t - s.streakAt > K.gap) streakEnd(s);
@@ -339,13 +339,13 @@ namespace Twilight.Core
             s.events.Add("streakmark");
           }
         }
-        static void streakEnd(Game s, bool hurt = false)
+        internal static void streakEnd(Game s, bool hurt = false)
         {
           if (s.streak >= CONFIG.streak.show) { s.streaks++; s.streakCut = T(hurt) ? "hurt" : "gap"; s.events.Add(T(hurt) ? "streakcut" : "streakend"); }
           s.streak = 0; s.streakMark = 0;
         }
 
-        static void killEnemy(Game s, Foe e)
+        internal static void killEnemy(Game s, Foe e)
         {
           if (T(e.illusion)) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
           var rise = ENEMIES[e.type].rise;
@@ -470,7 +470,7 @@ namespace Twilight.Core
         }
 
         // Beating the Dusk Lord: dawn breaks, every remaining foe fades, bonus gold.
-        static void winRun(Game s, Foe lord)
+        internal static void winRun(Game s, Foe lord)
         {
           var again = s.won;   // in Вечная ночь the Lord comes back; beating him again clears the field but the night goes on
           s.won = true;
@@ -494,7 +494,7 @@ namespace Twilight.Core
         }
 
         // the colour of a foe's sparks as it falls
-        static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> {
+        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> {
             ["convict"] = "#c9bfa6", ["brooder"] = "#ff7a24", ["bloater"] = "#ff8a3a", ["emberEgg"] = "#ff9a40", ["ringer"] = "#9a72e8",
             ["blower"] = "#d8b06a", ["kikimora"] = "#6f7a3e", ["beaver"] = "#8a5a34", ["bannerman"] = "#f6f0e1", ["shieldman"] = "#bfe8ff",
             ["slime"] = "#7be37f", ["bat"] = "#b07cff", ["skeleton"] = "#f6f0e1", ["wraith"] = "#9fe8ff", ["troll"] = "#9aa85a",
@@ -506,7 +506,7 @@ namespace Twilight.Core
             ["crystalgolem"] = "#c8a8ff", ["rat"] = "#8a6a5a", ["archer"] = "#f6f0e1", ["armored"] = "#c8b8a0", ["irongolem"] = "#c8d0e4",
             ["necro"] = "#9dff6a", ["worm"] = "#ff7a24", ["yeti"] = "#dde7f6", ["angler"] = "#4a7462", ["mimic"] = "#ffd27a"
         };
-        const double Infinity = double.PositiveInfinity;
+        internal const double Infinity = double.PositiveInfinity;
 
         // Вечная ночь: after the win the player may stay. The night turns crimson, swarms, elites and guardians
         // come back, everything keeps growing on the same curves, and the Lord returns every CONFIG.endless.lordEvery.

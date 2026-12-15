@@ -17,10 +17,10 @@ namespace Twilight.Core
         // runs it down and bites every `cd` seconds; the evolved pack's bites also tear at whoever stands close.
         // Прыжок: a wolf whose prey is `min`..`max` away springs onto it over `t` s (it homes on the prey in the air) and
         // the landing hits everyone within `r` for `dmg` × a bite; then it waits `cd` s (Песочные часы shorten it)
-        sealed class WolfLeapK { public readonly double min = 18; public readonly double max = 60; public readonly double t = 0.26; public readonly double cd = 2.2; public readonly double r = 13; public readonly double dmg = 1.5; public readonly double kb = 70; }
-        sealed class WolfK { public readonly WolfLeapK leap = new WolfLeapK(); }
-        static readonly WolfK WOLF = new WolfK();
-        static void familiarAct(Game s, Weapon w, WNums ws, double dt)
+        internal sealed class WolfLeapK { public readonly double min = 18; public readonly double max = 60; public readonly double t = 0.26; public readonly double cd = 2.2; public readonly double r = 13; public readonly double dmg = 1.5; public readonly double kb = 70; }
+        internal sealed class WolfK { public readonly WolfLeapK leap = new WolfLeapK(); }
+        internal static readonly WolfK WOLF = new WolfK();
+        internal static void familiarAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats; var n = ws.count; var leash = ws.range;
           w.pets = (w.pets ?? new List<WeaponPet>());
@@ -85,14 +85,14 @@ namespace Twilight.Core
         // at the foe nearest to it within `range` of the hero (two never on one), stings it and flies back to the ring; the
         // evolved hive's sting leaps on to `hop` more foes within `hopR` first. A bee left far behind is back at once.
         // No rng: the wobble and the order come from the bee's index and the clock
-        sealed class BeesK { public readonly double follow = 9; public readonly double reach = 2.5; public readonly double kb = 18; public readonly double lost = 3; public readonly double rise = 6; }
-        static readonly BeesK BEES = new BeesK();
-        static (double, double) beePos(Game s, WNums ws, double i, double n)
+        internal sealed class BeesK { public readonly double follow = 9; public readonly double reach = 2.5; public readonly double kb = 18; public readonly double lost = 3; public readonly double rise = 6; }
+        internal static readonly BeesK BEES = new BeesK();
+        internal static (double, double) beePos(Game s, WNums ws, double i, double n)
         {   // where bee i hangs on the ring now
           var h = s.hero; var a = (i / n) * PI * 2 + s.t * 1.3; var R = ws.ring * (1 + 0.22 * Sin(s.t * 2.3 + i * 1.7));
           return (h.x + Cos(a) * R, h.y - BEES.rise + Sin(a) * R * 0.6 + Sin(s.t * 3.1 + i * 2.3) * 2);
         }
-        static void beesAct(Game s, Weapon w, WNums ws, double dt)
+        internal static void beesAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats; var n = ws.count; var range = ws.range * st.area;
           w.motes = (w.motes ?? new List<WeaponMote>());
@@ -152,7 +152,7 @@ namespace Twilight.Core
         }
 
         // a wolf in mid-leap: it flies on an arc towards its prey (following it if it moves) and lands with a blow
-        static void leapStep(Game s, WeaponPet p, WNums ws, double dt)
+        internal static void leapStep(Game s, WeaponPet p, WNums ws, double dt)
         {
           var L = WOLF.leap; var J = p.leap; var st = s.stats;
           var t = s.enemies.Find(e => e.id == J.id && !e.dead);
@@ -179,12 +179,12 @@ namespace Twilight.Core
         // Aimed weapons pick from the foes the player can see (the view, and a sliver past its edge where a foe is half in).
         // They aimed at the whole circle round the view: on a narrow phone screen that reaches far past its sides, so a bolt
         // flew off at nothing to be seen while a foe came on in plain sight, and the crowd was shot down before it showed up
-        const double AIM_EDGE = 8;
-        static bool inSight(Game s, Foe e)
+        internal const double AIM_EDGE = 8;
+        internal static bool inSight(Game s, Foe e)
         {
           return Abs(e.x - s.hero.x) <= s.view.w / 2 + AIM_EDGE && Abs(e.y - s.hero.y) <= s.view.h / 2 + AIM_EDGE;
         }
-        static List<Foe> nearestEnemies(Game s, double n)
+        internal static List<Foe> nearestEnemies(Game s, double n)
         {
           var h = s.hero; var list = new List<(double d, Foe e)>();
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
@@ -199,7 +199,7 @@ namespace Twilight.Core
 
         // Перламутровая раковина: the shot that would wound the hero glances off (with the shell's chance) and flies straight
         // back at whoever shot it (the foe nearest to where it was shot from), or back the way it came; no wound. Returns whether it did
-        static bool shellTurn(Game s, Hazard z)
+        internal static bool shellTurn(Game s, Hazard z)
         {
           var S = CONFIG.hero.shell; var lv = s.stats.shell;
           if (s.rng() >= S.chance + S.chancePer * lv) return false;
@@ -209,7 +209,7 @@ namespace Twilight.Core
         }
         // a foe's shot turned back as a pearl: straight at the nearest foe to where it came from (no homing: it went to the
         // nearest foe to the hero, a slime, rather than the shooter), else back the way it came. `src`: the weapon credited
-        static void pearlBack(Game s, Hazard z, double dmg, string src = null)
+        internal static void pearlBack(Game s, Hazard z, double dmg, string src = null)
         {
           var S = CONFIG.hero.shell;
           z.dead = true;
@@ -219,10 +219,10 @@ namespace Twilight.Core
           s.events.Add("glance");
         }
         // Ветряной оберег: a foe's shot in flight (a plain one: arrows, fire, quills, orbs; not a ground patch or a rolling snowball)
-        static bool flyingShot(Hazard z) => !z.dead && !T(z.kind) && (T(z.vx) || T(z.vy));
-        const double GUST_FADE = 0.12;   // s the ring lingers at its full size after it has run out (no new blows then)
+        internal static bool flyingShot(Hazard z) => !z.dead && !T(z.kind) && (T(z.vx) || T(z.vy));
+        internal const double GUST_FADE = 0.12;   // s the ring lingers at its full size after it has run out (no new blows then)
 
-        static void gustAct(Game s, Weapon w, WNums ws, double dt)
+        internal static void gustAct(Game s, Weapon w, WNums ws, double dt)
         {   // a ring of wind runs out from the hero: blows the foes' shots away, strikes and pushes each foe once
           var h = s.hero; var g = w.gust;
           w.cd -= dt;
@@ -272,10 +272,10 @@ namespace Twilight.Core
         // `rehit` s. Balls after the first are drawn (`share`) toward their even part of the circle. `lift`: how high it flies
         // over the ground (for the look). `wrath`: Цепь возмездия's rage after a wound, for `t` s. Кочевница (st.flailRun):
         // what speed adds to the blow counts (1 + flailRun) times, and the cap rises by `run` a step of it
-        sealed class FlailWrathK { public readonly double t = 3; public readonly double spin = 1.5; public readonly double len = 1.25; public readonly double dmg = 1.5; }
-        sealed class FlailK { public readonly double drive = 6; public readonly double give = 0.2; public readonly double lo = 0.6; public readonly double hi = 1.6; public readonly double run = 0.6; public readonly double rehit = 0.45; public readonly double share = 0.8; public readonly double lift = 3; public readonly FlailWrathK wrath = new FlailWrathK(); }
-        static readonly FlailK FLAIL = new FlailK();
-        static void flailAct(Game s, Weapon w, WNums ws, double dt)
+        internal sealed class FlailWrathK { public readonly double t = 3; public readonly double spin = 1.5; public readonly double len = 1.25; public readonly double dmg = 1.5; }
+        internal sealed class FlailK { public readonly double drive = 6; public readonly double give = 0.2; public readonly double lo = 0.6; public readonly double hi = 1.6; public readonly double run = 0.6; public readonly double rehit = 0.45; public readonly double share = 0.8; public readonly double lift = 3; public readonly FlailWrathK wrath = new FlailWrathK(); }
+        internal static readonly FlailK FLAIL = new FlailK();
+        internal static void flailAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats; var W = FLAIL.wrath; double n = Max(1, ws.count);
           if (T(ws.wrath)) {   // Цепь возмездия: a fresh wound sets the balls raging
@@ -341,9 +341,9 @@ namespace Twilight.Core
         // way out, past the hand and the hero's own feet, to the kite) or within `r` of the kite is cut: `dmg`, pushed `kb`
         // straight away from the hero, and not cut again by that weapon for `rehit` s (× the cooldown stat). `fear` (Драконий
         // змей): the cut foe takes fright for that long, as from Страшная личина (dreadable, then rests `CONFIG.hero.dread.rest`)
-        sealed class KiteK { public readonly double follow = 3; public readonly double turn = 3; public readonly double still = 0.9; public readonly double sway = 0.9; public readonly double swayF = 2; public readonly double fan = 0.75; public readonly double reach = 1.35; public readonly double over = 12; public readonly double near = 0.45; public readonly double trail = 0.8; public readonly double r = 7; public readonly double line = 3.5; public readonly double from = 0.15; public readonly double lift = 6; public readonly double fxGap = 0.08; }
-        static readonly KiteK KITE = new KiteK();
-        static void kiteAct(Game s, Weapon w, WNums ws, double dt)
+        internal sealed class KiteK { public readonly double follow = 3; public readonly double turn = 3; public readonly double still = 0.9; public readonly double sway = 0.9; public readonly double swayF = 2; public readonly double fan = 0.75; public readonly double reach = 1.35; public readonly double over = 12; public readonly double near = 0.45; public readonly double trail = 0.8; public readonly double r = 7; public readonly double line = 3.5; public readonly double from = 0.15; public readonly double lift = 6; public readonly double fxGap = 0.08; }
+        internal static readonly KiteK KITE = new KiteK();
+        internal static void kiteAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats; double n = Max(1, ws.count); var L = ws.len * st.area * (1 + (Or(st.kiteLen, 0)));   // Летунья: longer strings
           if (!T(w.hit)) w.hit = new Dictionary<double, double>();
@@ -406,11 +406,11 @@ namespace Twilight.Core
 
         // Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
         // the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
-        sealed class WellK { public readonly double open = 0.25; public readonly double edge = 0.45; public readonly double elite = 0.5; public readonly double kb = 50; public readonly double picks = 24; public readonly double healMax = 3; }
-        static readonly WellK WELL = new WellK();   // `healMax`: the most Перевозчица mends a burst
+        internal sealed class WellK { public readonly double open = 0.25; public readonly double edge = 0.45; public readonly double elite = 0.5; public readonly double kb = 50; public readonly double picks = 24; public readonly double healMax = 3; }
+        internal static readonly WellK WELL = new WellK();   // `healMax`: the most Перевозчица mends a burst
         // where a pool opens: on a foe on screen within `range` of the hero with the most others within reach of it (the nearer
         // of two alike), not on a pool already open (`avoid`)
-        static Foe wellSpot(Game s, double R, double range, List<WeaponWell> avoid)
+        internal static Foe wellSpot(Game s, double R, double range, List<WeaponWell> avoid)
         {
           var h = s.hero; var cand = new List<Foe>();
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
@@ -429,7 +429,7 @@ namespace Twilight.Core
           }
           return best;
         }
-        static void wellAct(Game s, Weapon w, WNums ws, double dt)
+        internal static void wellAct(Game s, Weapon w, WNums ws, double dt)
         {
           var st = s.stats;
           if (!T(w.wells)) w.wells = new List<WeaponWell>();
@@ -486,13 +486,13 @@ namespace Twilight.Core
         // Жадная лоза: each shoot {id, k, tick, sips, rest, fall, x, y} holds one foe by its id. `k` grows 0 → 1 as it reaches
         // out, then it drinks every tick; let go, it withers back (`fall`) and grows again after `rest`. The hero heals from a
         // cup that refills at `cap` a second, so many shoots drink harder but heal no faster than that
-        sealed class VineK { public readonly double hold = 0.3; public readonly double fall = 0.3; public readonly double num = 2; public readonly double first = 0.1; public readonly double[] hand = new double[] { 3, -2 }; }
-        static readonly VineK VINE = new VineK();
-        static bool vineOk(Foe e)
+        internal sealed class VineK { public readonly double hold = 0.3; public readonly double fall = 0.3; public readonly double num = 2; public readonly double first = 0.1; public readonly double[] hand = new double[] { 3, -2 }; }
+        internal static readonly VineK VINE = new VineK();
+        internal static bool vineOk(Foe e)
         {
           return !e.dead && !e.prop && !e.sleep && !e.under && !T(e.blink) && !(e.riseT > 0);
         }
-        static Foe vinePick(Game s, double x, double y, double R, HashSet<double> held)
+        internal static Foe vinePick(Game s, double x, double y, double R, HashSet<double> held)
         {
           Foe best = null; var bd = Infinity;
           foreach (var free in new[] { true, false }) {   // a free foe first; a big one may take a second shoot when nobody else is near
@@ -505,7 +505,7 @@ namespace Twilight.Core
           }
           return null;
         }
-        static void vineAct(Game s, Weapon w, WNums ws, double dt)
+        internal static void vineAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero; var st = s.stats; var R = ws.range * st.area; var snap = ws.snap * st.area;
           var hx = h.x + h.facing * VINE.hand[0]; var hy = h.y + VINE.hand[1];
@@ -556,7 +556,7 @@ namespace Twilight.Core
           }
         }
 
-        static Foe nearestTo(Game s, double x, double y, double r, HashSet<double> skip = null, bool seen = false)
+        internal static Foe nearestTo(Game s, double x, double y, double r, HashSet<double> skip = null, bool seen = false)
         {
           Foe best = null; var bd = r;
           forEnemiesNear(s, x, y, r, e => {

@@ -11,7 +11,7 @@ namespace Twilight.Core
     public static partial class Sim
     {
         // Перо буревестника: a dash cuts each foe it passes once, and throws it aside, away from its line
-        static void dashCut(Game s, Hero h)
+        internal static void dashCut(Game s, Hero h)
         {
             var F = CONFIG.dash.feather; var cut = h.cut ??= new List<double>(); string src = s.dmgSrc;
             s.dmgSrc = null;   // not a weapon: stays out of the damage report
@@ -234,7 +234,7 @@ namespace Twilight.Core
 
         // Ход забега, for the chart in the results: the lowest share of health in each stretch of CONFIG.trace.every
         // seconds (a long night halves the detail), and how many times the hero fell below the brink and got back
-        static void traceRun(Game s)
+        internal static void traceRun(Game s)
         {
             var h = s.hero; var Tr = CONFIG.trace; double pct = Max(0, h.hp) / h.maxHp;
             if (pct < s.traceLow) s.traceLow = pct;

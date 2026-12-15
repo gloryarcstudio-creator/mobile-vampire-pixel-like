@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static (double, double) yetiAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) yetiAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var R = ENEMIES[e.type].roll;
           if (double.IsNaN(e.rollCd)) e.rollCd = R.first;
@@ -35,7 +35,7 @@ namespace Twilight.Core
         }
 
         // a snowball rolling down its lane: it grows, flattens foes (each once) and lanterns, and bursts on the hero
-        static void rollSnowball(Game s, Hazard z)
+        internal static void rollSnowball(Game s, Hazard z)
         {
           var R = ENEMIES["yeti"].roll; var h = s.hero;
           z.r = R.r[0] + (R.r[1] - R.r[0]) * Min(1, z.t / R.grow);
@@ -68,7 +68,7 @@ namespace Twilight.Core
 
         // Болотный удильщик: keeps at a distance like a caster; ready, on screen and no other angler just cast, he locks the line
         // toward the hero while the lure blazes ('lure', the line shows), then casts the hook down it and waits ('reel') while it is out.
-        static (double, double) anglerAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) anglerAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var K = ENEMIES[e.type].hook;
           if (double.IsNaN(e.hookCd)) e.hookCd = K.first;
@@ -98,7 +98,7 @@ namespace Twilight.Core
         // Кикимора: keeps at a distance like a caster; ready, on screen and no other one just threw, she gathers a clump of mire
         // over her head ('gather'), then flings it where the hero will be if he keeps going (no further than `reach` from her).
         // The clump flies as a 'muckball' hazard to its spot; a moment to straighten up ('rest'), and she shuffles on
-        static (double, double) kikimoraAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) kikimoraAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var K = ENEMIES[e.type].muck; var h = s.hero;
           if (double.IsNaN(e.muckCd)) e.muckCd = K.first;
@@ -130,7 +130,7 @@ namespace Twilight.Core
         // squirrel just threw, she sits up ('situp', the squirrelAim pose) with a pine cone over her head, then lobs it at his
         // feet where he will be if he keeps going (no further than `reach`). The cone flies as a 'cone' hazard (coneLand);
         // a moment on her hind legs ('flick'), and she scampers on
-        static (double, double) squirrelAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) squirrelAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var L = ENEMIES[e.type].lob; var h = s.hero;
           if (double.IsNaN(e.coneCd)) e.coneCd = L.first;
@@ -162,7 +162,7 @@ namespace Twilight.Core
         // Гоблин-подрывник: keeps off like a caster; ready, he lights a fuse (a spark over his head), runs in to where the hero
         // is going, crouches and sets a charge at his feet ('powder' hazard, sap: his own numbers; it smoulders, see sapWait),
         // then runs off. No rng
-        static (double, double) sapperAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) sapperAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var P = ENEMIES[e.type].sap; var h = s.hero;
           if (double.IsNaN(e.sapCd)) e.sapCd = P.first;
@@ -205,7 +205,7 @@ namespace Twilight.Core
         // a Гоблин-подрывник's charge smoulders where he set it: from `arm` s on, the hero stepping within `trip` (not in a
         // dash, not flung by a geyser) makes it flare, and it goes off `fuse` s later; left alone `wait` s, it catches by itself
         // and burns `burn` s, its ring reddening, before it goes off
-        static void sapWait(Game s, Hazard z)
+        internal static void sapWait(Game s, Hazard z)
         {
           var P = ENEMIES[z.by].sap; var h = s.hero;
           var near = z.t >= P.arm && !(h.dashT > 0) && !T(h.fly) && Hypot(h.x - z.x, h.y - z.y) < z.trip;
@@ -215,7 +215,7 @@ namespace Twilight.Core
         }
         // the cone comes down: a hero within its ring (not dashing, not just hurt) is struck and it stops there; else on the
         // first landing it bounces on `hop` along its flight and comes down once more, `bounce` s later, in a smaller ring
-        static void coneLand(Game s, Hazard z)
+        internal static void coneLand(Game s, Hazard z)
         {
           var h = s.hero; var L = ENEMIES[z.by].lob;
           bool hit = false;
@@ -234,13 +234,13 @@ namespace Twilight.Core
         // Снежные ловчие (pass): a pair with a rope of ice between them. The first to come calls the second out of the snow at its
         // side; then each makes for its own flank of the hero, across the way the pair comes, so the rope sweeps over him. The
         // first of the two (side 1) judges the rope: a hero within `w` of it is caught. One fallen, the other walks on alone
-        static Foe trapperMate(Game s, Foe e)
+        internal static Foe trapperMate(Game s, Foe e)
         {
           if (double.IsNaN(e.mate)) return null;
           var m = s.enemies.Find(o => o.id == e.mate);
           return T(m) && !m.dead ? m : null;
         }
-        static (double, double) trapperAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, double vx, double vy)
+        internal static (double, double) trapperAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, double vx, double vy)
         {
           var K = ENEMIES[e.type].rope; var h = s.hero;
           if (double.IsNaN(e.mate)) {   // the second steps out of the snow beside it, across its way
@@ -285,7 +285,7 @@ namespace Twilight.Core
           return (vx, vy);
         }
 
-        static (double, double) beaverAct(Game s, Foe e, double dt, double dx, double dy, double d, double vx, double vy)
+        internal static (double, double) beaverAct(Game s, Foe e, double dt, double dx, double dy, double d, double vx, double vy)
         {
           var K = ENEMIES[e.type].dam; var h = s.hero;
           if (double.IsNaN(e.damCd)) e.damCd = K.first;
@@ -309,7 +309,7 @@ namespace Twilight.Core
           return (vx, vy);
         }
         // the logs come up out of the mire where their shadows lay; with `max` dams standing the oldest one sinks now
-        static void raiseDam(Game s, /*?*/ FoeDam D, /*?*/ EnemyDefDam K)
+        internal static void raiseDam(Game s, /*?*/ FoeDam D, /*?*/ EnemyDefDam K)
         {
           var ids = new List<double>();   // the dams standing, oldest first ([...new Set(…)])
           for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; if (T(m.dam) && m.t < m.life - K.sink && !ids.Contains(m.dam)) ids.Add(m.dam); }
@@ -323,7 +323,7 @@ namespace Twilight.Core
         }
         // Кварцевый звонарь: keeps his distance like the kikimora; ready, he raises his fork ('tell': the openings of the ring are
         // picked now, so the lanes show), then strikes it and a 'ringwave' runs out from his feet; a moment ('rest') and on he goes
-        static (double, double) ringerAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) ringerAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var K = ENEMIES[e.type].ring;
           if (double.IsNaN(e.ringCd)) e.ringCd = K.first;
@@ -351,7 +351,7 @@ namespace Twilight.Core
         // a hero in the wedge (not dashing) is pushed away from his mouth, hardest close by, and stung once a blast
         // Жаробрюх: walks at the hero, waddling faster once close; near him it stops and swells, its fuse burning down, then
         // bursts where it stands (a 'blast' left in the hazards, so the fire is dealt in hazardSystem, not mid-march)
-        static (double, double) bloaterAct(Game s, Foe e, double dt, double d, double vx, double vy)
+        internal static (double, double) bloaterAct(Game s, Foe e, double dt, double d, double vx, double vy)
         {
           var B = ENEMIES[e.type].blast;
           if (e.state == "swell") {
@@ -369,7 +369,7 @@ namespace Twilight.Core
           return d < B.far ? (vx * B.rush, vy * B.rush) : (vx, vy);
         }
         // the burst: the hero within `r` is burnt (unless the fuse had not caught: `safe`), and every foe within it
-        static void blastAt(Game s, Hazard z)
+        internal static void blastAt(Game s, Hazard z)
         {
           var B = ENEMIES["bloater"].blast; var h = s.hero;
           if (!z.safe && h.iframes <= 0 && !(h.dashT > 0) && Hypot(h.x - z.x, h.y - z.y) < B.r + h.r) {
@@ -388,7 +388,7 @@ namespace Twilight.Core
         }
         // Пепельная наседка: waddles on; when due and near the hero (and fewer than `max` of her eggs lie about), she squats
         // and lays a Жаркое яйцо behind her, on the side away from him
-        static (double, double) brooderAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) brooderAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var L = ENEMIES[e.type].lay;
           if (double.IsNaN(e.layCd)) e.layCd = L.first;
@@ -411,7 +411,7 @@ namespace Twilight.Core
           return (dx / d * spd, dy / d * spd);
         }
         // Жаркое яйцо: when its time is up it bursts, and `n` cinders worth `xp` each climb out round it
-        static void eggAct(Game s, Foe e, double dt)
+        internal static void eggAct(Game s, Foe e, double dt)
         {
           var E = ENEMIES[e.type].egg;
           if ((e.hatchT -= dt) > 0) return;
@@ -425,7 +425,7 @@ namespace Twilight.Core
           s.events.Add("hatch");
         }
 
-        static (double, double) blowerAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) blowerAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var K = ENEMIES[e.type].blow; var h = s.hero;
           if (double.IsNaN(e.blowCd)) e.blowCd = K.first;
@@ -466,7 +466,7 @@ namespace Twilight.Core
         // stand ('brace'), takes aim ('sight': e.aimA follows the hero at `turn` rad/s, still for the last `lock` s), looses a
         // quarrel down the line (no sooner than `gap` s after anyone's last), cranks the string back ('span') for the next of
         // his `shots`, and at last packs up ('stow') and walks on. While set he stands, turned the way he aims
-        static (double, double) arbalistAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) arbalistAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var P = ENEMIES[e.type].siege; var h = s.hero;
           if (double.IsNaN(e.siegeCd)) e.siegeCd = P.first;
@@ -524,7 +524,7 @@ namespace Twilight.Core
         }
         // a quarrel in flight: swept along its step (it outruns a radius check), it strikes the hero it crosses (not in a dash)
         // and flies on; every foe it crosses takes a blow (not the shooter, not a boss), once
-        static void quarrelStep(Game s, Hazard z, double dt)
+        internal static void quarrelStep(Game s, Hazard z, double dt)
         {
           var h = s.hero; var ax = z.x - z.vx * dt; var ay = z.y - z.vy * dt; var v = Or(Hypot(z.vx, z.vy), 1); var nx = z.vx / v; var ny = z.vy / v;
           if (!z.struck) {
@@ -554,7 +554,7 @@ namespace Twilight.Core
         }
         // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
         // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
-        static (double, double) convictAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        internal static (double, double) convictAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
         {
           var K = ENEMIES[e.type].chainBall; var h = s.hero;
           if (double.IsNaN(e.bx)) { e.bx = e.x - K.chain * 0.8; e.by = e.y + 2; }
@@ -603,14 +603,14 @@ namespace Twilight.Core
           return (vx, vy);
         }
         // is direction `a` (from the ring's centre) inside one of its openings?
-        static bool ringGap(Hazard z, double a)
+        internal static bool ringGap(Hazard z, double a)
         {
           var step = PI * 2 / z.n;
           var u = (a - z.off) % step; if (u < 0) u += step;
           return u < z.gw / 2 || u > step - z.gw / 2;
         }
         // the ring runs out; as its band crosses the hero's foot he is struck, unless he stands in an opening or is dashing
-        static void ringStep(Game s, Hazard z)
+        internal static void ringStep(Game s, Hazard z)
         {
           var h = s.hero;
           z.R = Min(z.t, z.life) * z.speed;
@@ -625,7 +625,7 @@ namespace Twilight.Core
           s.events.Add("ringhit");
         }
         // the clump comes down: a hero within reach of the spot (not dashing) is struck; a puddle of mire spreads where it fell
-        static void muckLand(Game s, Hazard z)
+        internal static void muckLand(Game s, Hazard z)
         {
           var h = s.hero; var K = T(ENEMIES[z.by]) ? ENEMIES[z.by].muck : ENEMIES["kikimora"].muck;
           if (h.iframes <= 0 && !(h.dashT > 0) && Hypot(h.x - z.x, h.y + CONFIG.bog.foot - z.y) < z.r + h.r) {
@@ -636,7 +636,7 @@ namespace Twilight.Core
           s.events.Add("muckland");
         }
         // a puddle of thrown mire under (x, y), once it has spread (the same oval as a pool of the mire: r across, flat)
-        static Hazard muckAt(Game s, double x, double y)
+        internal static Hazard muckAt(Game s, double x, double y)
         {
           for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
             if (z.kind != "muck" || z.dead || z.t < 0.15) continue;
@@ -648,7 +648,7 @@ namespace Twilight.Core
         // Барханный скорпион: close to the hero he stops and rears his tail; the spot it will come down on (where the hero
         // stood, no further than `reach`) is marked on the sand. After the windup the sting falls: a hero still within `r`
         // of the spot takes `mul` times his bite. Then a moment to recover, and he crawls on.
-        static (double, double) stingAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, double vx, double vy)
+        internal static (double, double) stingAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, double vx, double vy)
         {
           var K = ENEMIES[e.type].sting; var h = s.hero;
           if (double.IsNaN(e.stingCd)) e.stingCd = K.first;
@@ -673,10 +673,10 @@ namespace Twilight.Core
           }
           return (vx, vy);
         }
-        static (double, double) lureAt(Foe e, /*?*/ EnemyDefHook K) => (e.x + (e.cdx < 0 ? -K.lure[0] : K.lure[0]), e.y + K.lure[1]);
+        internal static (double, double) lureAt(Foe e, /*?*/ EnemyDefHook K) => (e.x + (e.cdx < 0 ? -K.lure[0] : K.lure[0]), e.y + K.lure[1]);
 
         // the hook in flight: out down its line to `len`, then back; on the hero it holds on while he is dragged in
-        static void hookStep(Game s, Hazard z, double dt)
+        internal static void hookStep(Game s, Hazard z, double dt)
         {
           var h = s.hero; var e = s.enemies.Find(o => o.id == z.from && !o.dead);
           if (!T(e)) { z.dead = true; return; }
@@ -705,7 +705,7 @@ namespace Twilight.Core
         }
 
         // the priest is down: everything he raised falls apart
-        static void crumbleRaised(Game s, Foe e)
+        internal static void crumbleRaised(Game s, Foe e)
         {
           e.runes = null;
           double n = 0;
@@ -723,13 +723,13 @@ namespace Twilight.Core
         // summons. A stage change stops him for a roar. Returns the velocity he moves at, or null to walk as usual.
         // Явление: the Dusk Lord rises out of a pool of shadow ahead of the hero (where he is walking, or where he faces),
         // out of reach till he stands; lordAct lets him go once `arrive.time` is up
-        static void lordEnter(Game s, Foe e)
+        internal static void lordEnter(Game s, Foe e)
         {
           var A = ENEMIES[e.type].lord.arrive; var h = s.hero; var a = h.moving ? Atan2(h.dirY, h.dirX) : (Or(h.facing, 1)) < 0 ? PI : 0;
           e.x = h.x + Cos(a) * A.dist; e.y = h.y + Sin(a) * A.dist * 0.7;
           e.state = "arrive"; e.stateT = A.time; e.under = true; e.actCd = Max(e.actCd, A.time + 0.8);
         }
-        static double[] lordAct(Game s, Foe e, double dt, double ux, double uy, double d)
+        internal static double[] lordAct(Game s, Foe e, double dt, double ux, double uy, double d)
         {
           if (e.state == "arrive") {   // still rising out of the shadow; once he stands, the fight begins
             if ((e.stateT -= dt) <= 0) {

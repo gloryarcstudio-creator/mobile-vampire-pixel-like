@@ -13,7 +13,7 @@ namespace Twilight.Core
     {
         // Походный мешок (Sanctuary): past the map's title the hero opens his pack: a card choice of items he has not got (no
         // weapons, no boons), taken like a level's cards, as many times as the levels bought. Never on top of other cards
-        static void kitSystem(Game s)
+        internal static void kitSystem(Game s)
         {
             if (s.t < CONFIG.kit.at || s.kitTurn || T(s.pendingLevels) || T(s.pendingChests) || s.offer != null) return;
             s.kitLeft--; s.kitTurn = true; s.pendingLevels++; s.kitsOpened = Or(s.kitsOpened, 0) + 1;
@@ -22,7 +22,7 @@ namespace Twilight.Core
         }
 
         // Кузня (Sanctuary): the hero's own weapon starts the run a level or two up, and sparks fly off the anvil as the run opens
-        static void forgeStart(Game s)
+        internal static void forgeStart(Game s)
         {
             var w = s.weapons[0];
             double up = Min(Or(s.stats.forge, 0), Or(WEAPONS[w.id].max, 1) - w.level);
@@ -42,8 +42,8 @@ namespace Twilight.Core
                 for (var (l_id, i_id) = (s.challenges, 0); i_id < l_id.Count; i_id++) { var id = l_id[i_id]; var m = CHALLENGES[id].mods; double x = m[key]; if (!Undef(x)) v = fold(v, x); }
             return v;
         }
-        static readonly Func<double, double, double> MinSet = (a, v) => T(a) ? Min(a, v) : v;
-        static readonly Func<double, double, double> MaxOf = (a, v) => Max(a, v);
+        internal static readonly Func<double, double, double> MinSet = (a, v) => T(a) ? Min(a, v) : v;
+        internal static readonly Func<double, double, double> MaxOf = (a, v) => Max(a, v);
         // «Тающие кристаллы»: seconds a crystal lies on the ground before it melts (0: never)
         public static double gemMelt(Game s) => chMod(s, "gemLife", 0, MinSet);
         // «Гололёд»: how fast the hero's speed eases toward the stick (0 = at once, the usual footing)
@@ -60,7 +60,7 @@ namespace Twilight.Core
             bool up = t >= start && t < start + M.dur;
             return new MoonPhase { n = n, start = start, up = up, left = up ? start + M.dur - t : start - t };
         }
-        static void moonSystem(Game s)
+        internal static void moonSystem(Game s)
         {
             if (!moonTrial(s)) return;
             var M = CONFIG.moon; var P = moonPhase(s.t);
@@ -75,13 +75,13 @@ namespace Twilight.Core
         // bite and crystal, all counted off what it came with
         // «Неупокоенные»: some of the fallen get up once more, as pale shades, quicker than before, that leave no crystal (CONFIG.restless)
         public static bool restlessOn(Game s) => chMod(s, "restless", 0, MaxOf) > 0;
-        static bool restlessOk(Foe e)
+        internal static bool restlessOk(Foe e)
         {
             if (e.boss || e.elite || e.prop || e.restless || e.swallowed || !Undef(e.chain)) return false;
             var d = ENEMIES[e.type];
             return !(T(d.egg) || T(d.final) || T(d.chain) || T(d.rise) || T(d.thief) || T(d.song) || T(d.watch) || T(d.lord));
         }
-        static void restlessQueue(Game s, Foe e)
+        internal static void restlessQueue(Game s, Foe e)
         {
             var R = CONFIG.restless; double hp = e.maxHp * R.hp;
             var c = e.Clone();
@@ -92,7 +92,7 @@ namespace Twilight.Core
             addFx(s, new Fx { type = "restlessmark", x = e.x, y = e.y, t = 0, life = R.wait + 0.05, seed = e.id });
         }
         public static bool seasonedOn(Game s) => chMod(s, "seasoned", 0, MaxOf) > 0;
-        static void seasonSystem(Game s, double dt)
+        internal static void seasonSystem(Game s, double dt)
         {
             var V = CONFIG.seasoned; double cap = CONFIG.hero.speed * V.cap;
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
@@ -165,13 +165,13 @@ namespace Twilight.Core
             return st;
         }
         // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-        static double extraCount(Game s, string id)
+        internal static double extraCount(Game s, string id)
         {
             var st = s.stats; string k = Or(WEAPONS[id].kind, id);
             if (st == null) return 0;
             return Or(st.amount, 0) + (k == "orbit" ? Or(st.bladeCount, 0) : 0) + (k == "bees" ? Or(st.beeCount, 0) : 0);   // …and Пасечница's bee
         }
-        static void restat(Game s, Weapon w) { w.st = weaponStats(w.id, Min(w.level, Or(WEAPONS[w.id].max, w.level)), extraCount(s, w.id)); }
+        internal static void restat(Game s, Weapon w) { w.st = weaponStats(w.id, Min(w.level, Or(WEAPONS[w.id].max, w.level)), extraCount(s, w.id)); }
 
         public static void addWeapon(Game s, string id)
         {
@@ -220,7 +220,7 @@ namespace Twilight.Core
             s.fx.Add(f);
         }
 
-        static void fxSystem(Game s, double dt)
+        internal static void fxSystem(Game s, double dt)
         {
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f];
                 f.t += dt;
