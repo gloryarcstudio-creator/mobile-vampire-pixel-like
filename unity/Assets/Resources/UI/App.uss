@@ -595,3 +595,104 @@ VisualElement.ptip { flex-direction: row; align-items: center; }
 #panel .card.navf { background-color: #3a2a66; }
 #panel .btn.navf, #overlayBar .btn.navf, #panel .pick.navf { border-color: #ffffff; }
 #panel .btn.ghost.navf, #overlayBar .btn.ghost.navf { border-color: var(--gold); }
+
+/* ---------- wider screens: a PC (.wide from 760 px, .xwide from 1100 px) and a phone turned sideways (.land) ---------- */
+.mpair > .btn { margin-left: 0; margin-right: 0; }
+.osplit > .o1 > .stats { margin-top: 0; }
+.wide .panel.shrine { max-width: 760px; }
+.wide .panel.over { max-width: 820px; }
+.wide .osplit { flex-direction: row; align-items: flex-start; }
+.wide .osplit > .o1, .wide .osplit > .o2 { flex-grow: 1; flex-basis: 0; }
+.wide .osplit > .o1 { margin-right: 16px; }
+.wide .dmg.hurt { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.wide .dmg.hurt > .li { width: 49.4%; padding: 5px 7px 5px 7px; }
+.wide .dmg.hurt > .li.kill { padding: 3px 5px 3px 5px; }
+.wide .dmg.hurt .n { font-size: 13px; }
+.wide .dmg.hurt .em { display: none; }
+.wide .slist { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: stretch; }
+.wide .slist > * { width: 49.4%; }
+.wide .bgrid > .bcard { width: 18.68%; }
+.wide .crecs { justify-content: flex-start; }
+.wide .crecs > .crec { width: 24%; margin-right: 1%; }
+.wide .crecs.heroes > .crec { width: 19%; }
+.wide .rtops { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.wide .rtops > .rtop { width: 49.4%; }
+.wide .split { flex-direction: row; align-items: flex-start; }
+.wide .split > .sleft { flex-grow: 1.1; flex-basis: 0; margin-right: 14px; }
+.wide .split > .sright { flex-grow: 1; flex-basis: 0; }
+.wide .split .maps { justify-content: flex-start; }
+.wide .split .maps > .mcard { width: 32.3%; margin-right: 1%; }
+.xwide .panel.shrine { max-width: 1040px; }
+.xwide .panel.shrine.hasshrine { max-width: 1240px; }
+.xwide .panel.shrine.hastrials { max-width: 1400px; }
+.xwide .slist > * { width: 32.8%; }
+.xwide .slist.shrinelist > * { width: 24.6%; }
+.xwide .slist.chron > * { width: 49.4%; }
+.xwide .slist.hlist > * { width: 100%; }
+.wide .slist.hlist > * { width: 100%; }
+.xwide .bgrid > .bcard { width: 15.34%; }
+.xwide .crecs > .crec { width: 13.28%; }
+.xwide .crecs.heroes > .crec { width: 11.5%; }
+.xwide .rtops > .rtop { width: 32.8%; }
+.xwide .split .maps > .mcard { width: 24%; }
+.xwide .split .chips { justify-content: flex-start; }
+.xwide .split .chips > .chip { width: 32.3%; margin-right: 1%; }
+/* the trials as one strip under maps and heroes */
+.xwide .split.trials { flex-direction: column; align-items: stretch; }
+.xwide .split.trials > .stop { flex-direction: row; align-items: flex-start; }
+.xwide .split.trials .smap { flex-grow: 1.1; flex-basis: 0; margin-right: 14px; }
+.xwide .split.trials .sright { flex-grow: 1; flex-basis: 0; }
+.xwide .split.trials .chips { flex-wrap: nowrap; }
+.xwide .split.trials .chips > .chip { width: auto; flex-grow: 1; flex-basis: 0; margin-right: 4px; padding: 5px 4px 5px 4px; }
+.xwide .split.trials .chip > .s { font-size: 10px; }
+
+/* a phone turned sideways: the cards in one row; the menu and the pause in two columns */
+.land #panel { padding: 10px 12px 10px 12px; }
+.land .panel.choice, .land .panel.omen { max-width: 880px; }
+.land .panel.choice .h2, .land .panel.omen .h2 { margin-bottom: 2px; }
+.land .panel.choice .sub, .land .panel.omen .sub { margin: 0 0 8px 0; }
+.land .panel.choice .cards, .land .panel.omen .cards { flex-direction: row; align-items: stretch; }
+.land .panel .cards .card { flex-grow: 1; flex-basis: 0; margin: 0 4px 0 4px; padding: 8px; align-items: flex-start; }
+.land .panel .cards .cicon { width: 32px; height: 32px; padding: 3px; margin-right: 8px; }
+.land .panel .cards .chead { flex-wrap: wrap; }
+.land .panel .cards .cname { font-size: 16px; }
+.land .panel .cards .ctext { font-size: 14px; }
+.land .panel .cards .cnum { display: none; }
+.land .panel.choice .tweak { margin-top: 8px; }
+.land .panel.choice .tweak .btn { padding: 9px 6px 9px 6px; }
+.land .panel.menu, .land .panel.pause { max-width: 840px; }
+.land .panel.menu #panel { flex-direction: row; align-items: flex-start; }
+.land .panel.menu .mside { flex-grow: 2; flex-basis: 0; margin-right: 16px; }
+.land .panel.menu .mmain { flex-grow: 3; flex-basis: 0; margin-top: -6px; }
+.land .panel.menu .mpair { flex-direction: row; }
+.land .panel.menu .mpair > .btn { flex-grow: 1; flex-basis: 0; }
+.land .panel.menu .mpair > .shrinebtn { margin-left: 8px; padding: 0 8px 0 8px; font-size: 9px; }
+.land .panel.menu .mpair > .shrinebtn > .dot { position: absolute; top: 6px; right: 6px; margin: 0; }
+.land .panel.menu .titleArt { margin: -4px -6px 8px -6px; }
+.land .panel.menu .lead { font-size: 15px; margin: 0; }
+.land .panel.menu .btn, .land .panel.pause .btn { min-height: 40px; margin-top: 6px; }
+.land .panel.menu .cont { margin: 4px 0 0 0; }
+.land .panel.menu .quad { margin-top: 6px; }
+.land .panel.menu .quad > .btn, .land .panel.menu .quad > .btn.wide { width: 32.5%; min-height: 40px; margin: 0 0 6px 0; padding: 4px 6px 4px 6px; }
+.land .panel.menu .quad > .btn > Image { width: 20px; height: 20px; margin-right: 6px; }
+.land .panel.menu .best { margin: 6px 0 0 0; }
+.land .panel.menu .wins { margin: 2px 0 0 0; }
+.psplit { flex-direction: row; align-items: flex-start; }
+.psplit > .ptabs { flex-grow: 1; flex-basis: 0; margin-right: 16px; }
+.psplit > .pright { flex-grow: 1; flex-basis: 0; }
+.land .panel.pause .h2 { margin: 0 0 4px 0; }
+.land .panel.pause .sub { margin: 0 0 6px 0; }
+.land .panel.pause .seg { margin-top: 0; }
+.land-n .panel.menu .mside { flex-grow: 1; }
+.land-n .panel.menu .mmain { flex-grow: 2; }
+.land-n .panel.menu .titleArt .h1 { font-size: 18px; }
+.land-n .panel.menu .lead { font-size: 14px; }
+.land-n .panel.menu .mmain .btn.ghost { font-size: 9px; }
+.land-n .panel.menu .mpair > .shrinebtn { font-size: 8px; padding: 0 10px 0 10px; }
+.land-n .panel.menu .quad > .btn { padding: 4px; }
+.land-n .panel.menu .quad > .btn > Image { width: 18px; height: 18px; margin-right: 4px; }
+.land-s .panel.menu .titleArt .h1 { font-size: 16px; }
+.land-s .panel.menu .quad > .btn > Image { display: none; }
+.land-s .panel.menu .mpair > .shrinebtn { padding: 0 4px 0 4px; }
+.land-s .panel.pause .segb > Label, .land-s .panel.pause .btn.ghost { font-size: 8px; }
+.land-s .panel.pause .lbl { font-size: 7px; }

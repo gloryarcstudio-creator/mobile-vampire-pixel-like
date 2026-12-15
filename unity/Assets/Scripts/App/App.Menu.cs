@@ -67,27 +67,26 @@ namespace Twilight.App
             openPanel("menu");
             overlay.AddToClassList("low");
             title = title ?? new TitleArt();
+            // the picture and the words (.mside), the buttons (.mmain): one column, or side by side on a phone turned sideways
+            var side = Div("mside"); var main = Div("mmain");
+            panel.Add(side); panel.Add(main);
             var art = Div("titleArt", title.element, Text("h1", "Сумеречный\nрубеж"));
-            panel.Add(art);
+            side.Add(art);
             title.Mount((HEROES[meta.hero] ?? HEROES["wanderer"]).sprite);   // the hero picked last stands on the wall
-            panel.Add(Text("lead", "Оружие бьёт само. Продержись 15 минут и встреть Владыку сумерек."));
-            VisualElement go;
+            side.Add(Text("lead", "Оружие бьёт само. Продержись 15 минут и встреть Владыку сумерек."));
+            VisualElement go, start;
             if (saved != null)
             {
                 go = Btn("btn", "Продолжить · " + fmt(saved.s.t), continueRun);
-                panel.Add(go);
-                panel.Add(Text("cont", (saved.s.daily != null ? "Вызов дня · " : "") + (saved.s.endless ? "Вечная ночь · " : "")
+                main.Add(go);
+                main.Add(Text("cont", (saved.s.daily != null ? "Вызов дня · " : "") + (saved.s.endless ? "Вечная ночь · " : "")
                     + HEROES[saved.s.heroId].name + " · " + MAPS[saved.s.mapId].name + " · уровень " + JsNum.ToString(saved.s.level)));
-                panel.Add(Btn("btn ghost", "Новый забег", showHeroes));
+                start = Btn("btn ghost start", "Новый забег", showHeroes);
             }
-            else
-            {
-                go = Btn("btn", "В бой", showHeroes);
-                panel.Add(go);
-            }
-            var shrine = Btn("btn ghost", () => showShrine(showMenu), Pic(icon("iCoin"), "bicon"), Text(null, "Святилище · " + JsNum.ToString(meta.gold)));
+            else go = start = Btn("btn start", "В бой", showHeroes);
+            var shrine = Btn("btn ghost shrinebtn", () => showShrine(showMenu), Pic(icon("iCoin"), "bicon"), Text(null, "Святилище · " + JsNum.ToString(meta.gold)));
             if (canShop()) shrine.Add(Dot());
-            panel.Add(shrine);
+            main.Add(Div("mpair", start, shrine));   // side by side on a phone turned sideways
             var quad = Div("quad");
             VisualElement Tile(string pic, string head, string small, Action onClick, bool dot = false, bool wide = false)
             {
@@ -106,10 +105,10 @@ namespace Twilight.App
             Tile("iSkull", "Бестиарий", beastsKnown(meta, null).Count + "/" + ENEMIES.Count, () => showBestiary(showMenu));
             Tile("iAxe", "Оружейная", evolutionsKnown(meta, null).Count + "/" + WEAPONS_EVOLVED.Count, () => showArmory(showMenu));
             Tile("iChron", "Летопись", T(meta.recs.n) ? fmtNum(meta.recs.n) + " " + runsWord(meta.recs.n) : "пусто", () => showChronicle(showMenu));
-            panel.Add(quad);
-            panel.Add(Div("row2", Btn("btn ghost", "Как играть", () => showHelp(showMenu)), Btn("btn ghost", "Настройки", () => showSettings(showMenu))));
-            if (best > 0) panel.Add(Text("best", "Рекорд: " + fmt(best) + (meta.nightBest > 0 && meta.nightBest >= best ? " в Вечной ночи" : "")));
-            if (meta.wins > 0) panel.Add(Text("wins", "Побед: " + JsNum.ToString(meta.wins)));
+            main.Add(quad);
+            main.Add(Div("row2", Btn("btn ghost", "Как играть", () => showHelp(showMenu)), Btn("btn ghost", "Настройки", () => showSettings(showMenu))));
+            if (best > 0) main.Add(Text("best", "Рекорд: " + fmt(best) + (meta.nightBest > 0 && meta.nightBest >= best ? " в Вечной ночи" : "")));
+            if (meta.wins > 0) main.Add(Text("wins", "Побед: " + JsNum.ToString(meta.wins)));
             panelKeys[KeyCode.Return] = go;
         }
 
@@ -186,7 +185,7 @@ namespace Twilight.App
         void showShrine(Action back)
         {
             mode = mode == "over" ? "over" : "menu";
-            openPanel("shrine");
+            openPanel("shrine hasshrine");
             panel.Add(Text("h2", "Святилище"));
             panel.Add(Text("sub", "Постоянные улучшения для всех будущих забегов"));
             var purseN = Text("n", JsNum.ToString(meta.gold));
@@ -249,11 +248,17 @@ namespace Twilight.App
             if (!mapUnlocked(meta, meta.map)) meta.map = "forest";
             if (!HEROES.Has(meta.hero) || !heroUnlocked(meta, meta.hero)) meta.hero = "wanderer";
             var MR = meta.recs?.maps; var mr = MR?[meta.map];
-            openPanel("shrine");
+            bool trials = challengesOpen();
+            openPanel("shrine" + (trials ? " hastrials" : ""));
+            onRelayout = () => redraw(showHeroes);
             panel.Add(Text("h2", "В бой"));
             panel.Add(Div("purse", Pic(icon("iCoin")), Text("n", JsNum.ToString(meta.gold)), Text(null, " золота")));
-            // the maps
-            panel.Add(Text("lbl", "Карта"));
+            // the maps (.smap), the trials (.strial) and the heroes (.sright): one column; maps and heroes side by side on a
+            // wide screen; there with the trials as one strip under both once the screen is wider still
+            var smap = Div("smap"); var strial = trials ? Div("strial") : null; var sright = Div("sright");
+            bool strip = trials && xwide;
+            panel.Add(strip ? Div("split trials", Div("stop", smap, sright), strial) : Div("split" + (trials ? " trials" : ""), Div("sleft", smap, strial), sright));
+            smap.Add(Text("lbl", "Карта"));
             var maps = Div("maps");
             foreach (var kv in MAPS)
             {
@@ -272,15 +277,15 @@ namespace Twilight.App
                 if (!open) card.Add(Div("mlock", Pic(icon("iCoin")), Text(null, JsNum.ToString(m.cost)), Text("i", "или " + JsNum.ToString(JsMath.Round(m.unlockAt / 60)) + " мин в забеге")));
                 maps.Add(card);
             }
-            panel.Add(maps);
+            smap.Add(maps);
             var M = MAPS[meta.map];
             var diff = Div("diff", Text(null, "Сложность"), skulls(M.difficulty));
             if (mr != null && mr.runs > 0) diff.Add(Text("mrec", "Лучшее <b>" + fmt(mr.best) + "</b> · побед <b>" + JsNum.ToString(mr.wins) + "</b> из " + JsNum.ToString(mr.runs)));
-            panel.Add(Div("mdesc", diff, Text("s", M.desc)));
+            smap.Add(Div("mdesc", diff, Text("s", M.desc)));
             // the trials
-            if (challengesOpen())
+            if (trials)
             {
-                panel.Add(Text("lbl", "Испытания · золото ×" + goldMultiplier(meta.chal).ToString("0.0", CultureInfo.InvariantCulture)));
+                strial.Add(Text("lbl", "Испытания · золото ×" + goldMultiplier(meta.chal).ToString("0.0", CultureInfo.InvariantCulture)));
                 var chips = Div("chips");
                 foreach (var kv in CHALLENGES)
                 {
@@ -291,10 +296,10 @@ namespace Twilight.App
                         saveMeta(); sfx.play("gem"); redraw(showHeroes);
                     }, Text("b", c.name), Text("s", c.text), Text("i", "+" + JsNum.ToString(JsMath.Round(c.gold * 100)) + "% золота")));
                 }
-                panel.Add(chips);
+                strial.Add(chips);
             }
             // the heroes
-            panel.Add(Text("lbl", "Герой"));
+            sright.Add(Text("lbl", "Герой"));
             var list = Div("slist hlist");
             foreach (var kv in HEROES)
             {
@@ -324,7 +329,7 @@ namespace Twilight.App
                 }
                 list.Add(Div("hrow" + (id == meta.hero ? " sel" : "") + (open ? "" : " locked"), Pic(portrait(id, lookOn(id)), "pt"), info, act));
             }
-            panel.Add(list);
+            sright.Add(list);
             // «Играть» with the last hero on the picked map: always in reach at the bottom of a phone
             var no = Btn("btn ghost", "Назад", showMenu);
             var go = Btn("btn", () => startGame(), Pic(portrait(meta.hero, lookOn(meta.hero)), "pt"), TwoLines("Играть", HEROES[meta.hero].name + " · " + MAPS[meta.map].name));

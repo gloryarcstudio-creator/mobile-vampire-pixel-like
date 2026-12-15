@@ -114,7 +114,24 @@ namespace Twilight.App
             dpr = PixelRatio();
             panelSettings.scale = (float)dpr;
             Render.Resize(screenW, screenH, dpr);
+            // the CSS media queries as classes on the root, in panel pixels (CSS pixels of the HTML version):
+            // .wide and .xwide a landscape screen of 760 and 1100 px (a PC), .land a phone turned sideways (500 px tall
+            // or less), .land-n and .land-s narrower ones (700 and 600 px wide)
+            double w = screenW / dpr, h = screenH / dpr;
+            bool landscape = w > h;
+            string was = layoutKey;
+            land = landscape && h <= 500; wide = landscape && w >= 760; xwide = landscape && w >= 1100;
+            root.EnableInClassList("land", land);
+            root.EnableInClassList("land-n", land && w <= 700);
+            root.EnableInClassList("land-s", land && w <= 600);
+            root.EnableInClassList("wide", wide);
+            root.EnableInClassList("xwide", xwide);
+            layoutKey = (land ? "l" : "") + (wide ? "w" : "") + (xwide ? "x" : "");
+            if (was != null && was != layoutKey && overlay.style.display != DisplayStyle.None) onRelayout?.Invoke();   // a screen whose parts stand differently: drawn anew
         }
+        bool land, wide, xwide;
+        string layoutKey;
+        Action onRelayout;   // set by a screen that builds its parts by the layout (the pause, the run setup); openPanel clears it
 
         void applyOpts()
         {
@@ -282,6 +299,7 @@ namespace Twilight.App
             panelBox.AddToClassList("panel");
             AddClasses(panelBox, cls);
             panelCls = cls ?? "";
+            onRelayout = null;
             if (nav.el != null) { nav.el.RemoveFromClassList("navf"); nav.el = null; }   // navCheck finds it again on the new panel
             overlay.ClearClassList();
             overlayBar.Clear();
@@ -360,37 +378,42 @@ namespace Twilight.App
                 var d = Div(isRec ? "rec" : null, Text("v", value), Text("l", label));
                 return d;
             }
-            panel.Add(Div("stats",
+            // two columns on a wide screen (.osplit): the numbers, the damage and the wounds left; the course and the rest right
+            var o1 = Div("o1"); var o2 = Div("o2");
+            panel.Add(Div("osplit", o1, o2));
+            var col = o1;
+            col.Add(Div("stats",
                 Stat(!won && (rec || night && nightRec), fmt(game.t), won ? "победа" : night && nightRec ? "рекорд ночи" : rec ? "новый рекорд" : "продержался"),
                 Stat(recNew.Contains("lv"), JsNum.ToString(game.level), recNew.Contains("lv") ? "рекорд уровня" : "уровень"),
                 Stat(recNew.Contains("k"), JsNum.ToString(game.kills), recNew.Contains("k") ? "рекорд врагов" : "побеждено")));
             double mul = runGoldMul(game);
-            panel.Add(Div("purse", Pic(icon("iCoin")), Text(null, "+<b>" + JsNum.ToString(earned) + "</b> золота"
+            col.Add(Div("purse", Pic(icon("iCoin")), Text(null, "+<b>" + JsNum.ToString(earned) + "</b> золота"
                 + (mul != 1 ? " (×" + mul.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ")" : "") + " · всего " + JsNum.ToString(meta.gold))));
             if (game.streakBest >= CONFIG.streak.show)
-                panel.Add(Div("dline", Pic(icon("iStreak")), Text(null, "Лучшая серия: " + fmtNum(game.streakBest) + " " + foeWord(game.streakBest) + " подряд")));
+                col.Add(Div("dline", Pic(icon("iStreak")), Text(null, "Лучшая серия: " + fmtNum(game.streakBest) + " " + foeWord(game.streakBest) + " подряд")));
             if (game.daily != null)
-                panel.Add(Div("dline", Pic(icon("iDaily")), Text(null, "Вызов дня: " + (dailyRec ? "рекорд дня" : "лучшее сегодня " + fmt(meta.daily.best))
+                col.Add(Div("dline", Pic(icon("iDaily")), Text(null, "Вызов дня: " + (dailyRec ? "рекорд дня" : "лучшее сегодня " + fmt(meta.daily.best))
                     + " · серия " + JsNum.ToString(meta.daily.streak) + " " + dayWord(meta.daily.streak))));
-            if (won) panel.Add(Text("wins", "Побед: " + JsNum.ToString(meta.wins)));
+            if (won) col.Add(Text("wins", "Побед: " + JsNum.ToString(meta.wins)));
             if (newLook)
-                panel.Add(Div("newlook", Pic(icon(HEROES[game.heroId].sprite + "Alt", 3, 4)),
+                col.Add(Div("newlook", Pic(icon(HEROES[game.heroId].sprite + "Alt", 3, 4)),
                     Text(null, "<b>Облик победителя</b>\n" + HEROES[game.heroId].name + " может выйти в бой в новых цветах: выбери облик в списке героев")));
-            var dmg = damageList(); panel.Add(dmg); GrowBars(dmg.Q(className: "dmg"));
+            var dmg = damageList(); col.Add(dmg); GrowBars(dmg.Q(className: "dmg"));
             var hurt = hurtList(!won && !game.ended);
-            if (hurt != null) { panel.Add(hurt); GrowBars(hurt.Q(className: "dmg")); }
+            if (hurt != null) { col.Add(hurt); GrowBars(hurt.Q(className: "dmg")); }
+            col = o2;
             var course = courseChart(game, true);
-            if (course != null) panel.Add(course);
+            if (course != null) col.Add(course);
             var ml = newMapsLine(newMaps);
-            if (ml != null) panel.Add(Text("ptip new", ml));
+            if (ml != null) col.Add(Text("ptip new", ml));
             if (recNew.Count > 0)
-                panel.Add(Div("ptip new recs", Pic(icon("iTrophy")), Text(null, (recNew.Count > 1 ? "Новые рекорды" : "Новый рекорд") + ": "
+                col.Add(Div("ptip new recs", Pic(icon("iTrophy")), Text(null, (recNew.Count > 1 ? "Новые рекорды" : "Новый рекорд") + ": "
                     + string.Join(", ", recNew.ConvertAll(k => REC_SHORT[k])) + ". Все рекорды в Летописи")));
             if (questRun.Count > 0)
             {
                 int n = questRun.FindAll(q => q != null).Count; double g = 0;
                 foreach (var q in questRun) g += q != null ? CONFIG.quests.gold[(int)q.tier] : CONFIG.quests.bonus;
-                panel.Add(Text("ptip new", (n == 1 ? "Выполнено поручение дня" : "Выполнено поручений дня: " + n) + " · +" + JsNum.ToString(g) + " золота"
+                col.Add(Text("ptip new", (n == 1 ? "Выполнено поручение дня" : "Выполнено поручений дня: " + n) + " · +" + JsNum.ToString(g) + " золота"
                     + (questRun.Contains(null) ? ", все три выполнены" : "")));
             }
             if (mastNew.Count > 0)
@@ -400,25 +423,25 @@ namespace Twilight.App
                 double top = 0, g = 0; var parts = new List<string>();
                 foreach (var kv in bestR) { top = Math.Max(top, kv.Value); parts.Add("«" + WEAPONS[kv.Key].name + "» — " + mastName(kv.Value)); }
                 foreach (var m in mastNew) g += m.gold;
-                panel.Add(Div("ptip new mast", Pic(icon(MAST_ICON[(int)top])), Text(null, "Мастерство оружия: " + string.Join(", ", parts) + " · +" + JsNum.ToString(g) + " золота")));
+                col.Add(Div("ptip new mast", Pic(icon(MAST_ICON[(int)top])), Text(null, "Мастерство оружия: " + string.Join(", ", parts) + " · +" + JsNum.ToString(g) + " золота")));
             }
             if (achRun.Count > 0)
             {
                 double g = 0; foreach (var id in achRun) g += ACHIEVEMENTS[id].gold;
-                panel.Add(Text("ptip new", "Достижения: " + string.Join(", ", achRun.ConvertAll(id => ACHIEVEMENTS[id].name)) + " · +" + JsNum.ToString(g) + " золота"));
+                col.Add(Text("ptip new", "Достижения: " + string.Join(", ", achRun.ConvertAll(id => ACHIEVEMENTS[id].name)) + " · +" + JsNum.ToString(g) + " золота"));
             }
-            if (meta.gold > 0) { var st = panelTip("shrine"); if (st != null) panel.Add(st); }
+            if (meta.gold > 0) { var st = panelTip("shrine"); if (st != null) col.Add(st); }
             if (won)
             {
-                panel.Add(Btn("btn night", stayForNight, Pic(icon("iEclipse")), Text(null, "Остаться в ночи")));
-                panel.Add(Text("ntip", "Враги не кончатся и крепнут с каждой минутой, Владыка будет возвращаться. Золото за победу уже в кошельке"
+                col.Add(Btn("btn night", stayForNight, Pic(icon("iEclipse")), Text(null, "Остаться в ночи")));
+                col.Add(Text("ntip", "Враги не кончатся и крепнут с каждой минутой, Владыка будет возвращаться. Золото за победу уже в кошельке"
                     + (meta.nightBest > 0 ? ". Рекорд ночи " + fmt(meta.nightBest) : "")));
             }
             var again = Btn("btn", "Ещё раз", () => { if (game.daily != null) startDaily(); else startGame(); });
-            panel.Add(again);
+            o2.Add(again);
             var shrine2 = Btn("btn ghost", () => showShrine(showGameOver), Text(null, "Святилище"));
             if (canShop()) shrine2.Add(Dot());
-            panel.Add(Div("row2", shrine2, Btn("btn ghost", "В меню", () => { demo = makeDemo(); showMenu(); })));
+            o2.Add(Div("row2", shrine2, Btn("btn ghost", "В меню", () => { demo = makeDemo(); showMenu(); })));
             panelKeys[KeyCode.Return] = again;
         }
     }
