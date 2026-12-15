@@ -70,7 +70,7 @@ namespace Twilight.Core
         static readonly JsMap<string> DEATH_KIND = new JsMap<string> { ["skeleton"] = "bones", ["slime"] = "splat", ["ooze"] = "splat", ["mudling"] = "splat", ["toad"] = "splat", ["kikimora"] = "splat", ["wraith"] = "spirit", ["wisp"] = "spirit", ["dusklord"] = "spirit", ["cinder"] = "scorch", ["beetle"] = "scorch", ["brooder"] = "scorch", ["emberEgg"] = "scorch", ["bloater"] = "scorch", ["imp"] = "scorch", ["ashgolem"] = "scorch", ["frostling"] = "frost", ["icegolem"] = "frost", ["archer"] = "bones", ["bannerman"] = "bones", ["convict"] = "bones", ["armored"] = "rust", ["irongolem"] = "rust", ["necro"] = "bones", ["worm"] = "scorch", ["yeti"] = "frost", ["miner"] = "bones", ["shardling"] = "frost", ["gemeater"] = "frost", ["gemeater2"] = "frost", ["gemeater3"] = "frost", ["crystalgolem"] = "frost", ["ringer"] = "frost", ["shieldman"] = "frost", ["frostwitch"] = "frost", ["shieldmanCracked"] = "frost", ["shieldmanBare"] = "frost", ["sandling"] = "sand", ["blower"] = "sand", ["sandgolem"] = "sand" };
         static Chunks chunksOf(string name)
         {   // the sprite cut into small blocks that have something in them
-          if (T(chunkCache[name])) return chunkCache[name];
+          if (chunkCache.TryGetValue(name, out var cached)) return cached;
           var p = SP[name][0]; int B = p.w > 32 ? 4 : 3; var list = new List<double[]>();
           for (int by = 0; by < p.h; by += B) for (int bx = 0; bx < p.w; bx += B) {
             double n = 0;

@@ -1,0 +1,110 @@
+// Runs one scenario of the JavaScript game in headless Chromium with the real renderer drawing every step (or every
+// --draw-every n), and writes what `Parity frames` needs to do the same in C#: the scenario, the bot's input at every
+// step, the hash of the canonical state after every step (after the draw: the renderer writes s.view) and the pixels
+// of the low-res frame at the steps asked for. The clock (performance.now) moves 1000/60 ms a step; Math.random is 0.5.
+//   node js/frames.js OUT.json --seed 1 --map forest --hero wanderer --steps 1800 --frames 300,600,…
+//                    [--every 300] [--size 390x844] [--dpr 3] [--draw-every 1] [--chal a,b] [--give bolt:1] [--god] [--dump K]
+'use strict';
+const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const { botInput, settle, ROOT } = require('./sim');
+const { canon, hash } = require('./canon');
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const OUT = process.argv[2];
+const steps = +arg('steps', 600), every = +arg('every', 0), size = arg('size', '390x844').split('x').map(Number);
+const frames = arg('frames', '') ? arg('frames').split(',').map(Number) : [];
+if (every) for (let k = every; k <= steps; k += every) if (!frames.includes(k)) frames.push(k);
+frames.sort((a, b) => a - b);
+const sc = {
+  seed: +arg('seed', 1), map: arg('map', 'forest'), hero: arg('hero', 'wanderer'), steps,
+  challenges: arg('chal', '') ? arg('chal').split(',') : [], give: arg('give', '') ? arg('give').split(',') : [],
+  god: process.argv.includes('--god'), view: [260, 460], size, dpr: +arg('dpr', 3), drawEvery: +arg('draw-every', 1), dump: +arg('dump', -1),
+};
+
+(async () => {
+  const src = ['config', 'pixelforge', 'sprites', 'core', 'render'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
+  const expose = 'window.__S = { createGame, stepGame, applyUpgrade, getUpgradeChoices, getEvolutions, takeOmen, closeShop, enterEndless, WEAPONS, createRenderer };';
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: sc.dpr });
+  const errors = []; page.on('pageerror', e => errors.push(String(e)));
+  await page.addInitScript(() => { window.__now = 0; performance.now = () => window.__now; Math.random = () => 0.5; });
+  await page.setContent(`<!doctype html><html><body style="margin:0"><div id="box" style="width:${size[0]}px;height:${size[1]}px"><canvas id="c"></canvas></div></body></html>`);
+  // Chromium's Math.sin, exp, pow… differ from Node's in the last bit for 1–20% of inputs; the C# port (JsMath) follows
+  // Node's V8, which computes them with fdlibm (src/base/ieee754.cc). That file built to WebAssembly (ieee754.wasm, see
+  // ieee754-wasm.sh) takes their place here before the game's scripts run, so the page's sprites and simulation are Node's
+  await page.evaluate(async b64 => {
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const m = (await WebAssembly.instantiate(bytes)).instance.exports;
+    for (const f of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'log', 'pow', 'log2', 'log10', 'log1p', 'expm1', 'cbrt', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh'])
+      Math[f] = m['m_' + f];
+  }, fs.readFileSync(path.join(__dirname, 'ieee754.wasm')).toString('base64'));
+  await page.addScriptTag({ content: '{\n' + src + '\n' + expose + '\n}' });
+  // the driver and the canonical dump, as the node trace uses them; the hash leaves out what render.js writes on the
+  // state for itself (an effect's seen/lines, a spark's hx/hy: C# keeps those internal, out of its dump)
+  await page.addScriptTag({ content: [botInput, settle, canon, hash].map(f => f.toString()).join('\n') + `
+    const SKIP = new Set(['grid']);
+    const gone = v => v === undefined || v === null || v === false || typeof v === 'function' || (typeof v === 'number' && Number.isNaN(v));
+    window.__canonText = s => {
+      const kept = [];
+      for (const f of s.fx) for (const k of ['seen', 'lines']) if (k in f) { kept.push([f, k, f[k]]); delete f[k]; }
+      for (const j of s.jolts || []) for (const k of ['hx', 'hy']) if (k in j) { kept.push([j, k, j[k]]); delete j[k]; }
+      const t = canon(s);
+      for (const [o, k, v] of kept) o[k] = v;
+      return t;
+    };
+    window.__canonHash = s => {
+      const kept = [];
+      for (const f of s.fx) for (const k of ['seen', 'lines']) if (k in f) { kept.push([f, k, f[k]]); delete f[k]; }
+      for (const j of s.jolts || []) for (const k of ['hx', 'hy']) if (k in j) { kept.push([j, k, j[k]]); delete j[k]; }
+      const h = hash(canon(s));
+      for (const [o, k, v] of kept) o[k] = v;
+      return h;
+    };
+    window.__botInput = botInput; window.__settle = settle;` });
+  if (errors.length) throw new Error(errors.join('\n'));
+  await page.evaluate(sc => {
+    const S = window.__S;
+    const s = S.createGame(sc.seed, { map: sc.map, hero: sc.hero, challenges: sc.challenges, god: sc.god });
+    s.view = { w: sc.view[0], h: sc.view[1] };
+    for (const g of sc.give) {
+      const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
+      for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
+    }
+    window.__s = s; window.__k = 0; window.__inputs = []; window.__hashes = [window.__canonHash(s)];
+    window.__r = S.createRenderer(document.getElementById('c'));
+  }, sc);
+  const out = { scenario: sc, inputs: [], hashes: [], frames: [] };
+  let at = 0;
+  for (const K of [...frames, steps]) {
+    if (K <= at) continue;
+    const res = await page.evaluate(({ K, sc }) => {
+      const S = window.__S, s = window.__s;
+      while (window.__k < K && !s.over) {
+        const k = ++window.__k;
+        const inp = window.__botInput(s);
+        window.__inputs.push([inp.x, inp.y]);
+        S.stepGame(s, 1 / 60, inp);
+        window.__settle(S, s, []);
+        if (s.won && !s.endless) S.enterEndless(s);
+        window.__now += 1000 / 60;
+        if (k % sc.drawEvery === 0) window.__r.draw(s, null, 0.5, 0);
+        window.__hashes.push(window.__canonHash(s));
+        if (k === sc.dump) window.__dumpText = window.__canonText(s);
+        s.events.length = 0;
+      }
+      const c = document.getElementById('c'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let bin = ''; for (let i = 0; i < d.length; i += 8192) bin += String.fromCharCode.apply(null, d.subarray(i, i + 8192));
+      return { k: window.__k, w: c.width, h: c.height, rgba: btoa(bin), over: s.over };
+    }, { K, sc });
+    at = res.k;
+    if (frames.includes(K) && res.k === K) out.frames.push({ k: res.k, w: res.w, h: res.h, rgba: res.rgba });
+    if (res.over) break;
+  }
+  if (sc.dump >= 0) fs.writeFileSync(OUT.replace(/\.json$/, '') + `.state${sc.dump}.json`, await page.evaluate(() => window.__dumpText));
+  out.inputs = await page.evaluate(() => window.__inputs);
+  out.hashes = await page.evaluate(() => window.__hashes);
+  if (errors.length) throw new Error(errors.join('\n'));
+  await browser.close();
+  fs.writeFileSync(OUT, JSON.stringify(out));
+  console.log(`steps ${out.inputs.length}, frames ${out.frames.map(f => f.k).join(',')} (${out.frames[0] ? out.frames[0].w + '×' + out.frames[0].h : '-'})`);
+})().catch(e => { console.error(e); process.exit(1); });

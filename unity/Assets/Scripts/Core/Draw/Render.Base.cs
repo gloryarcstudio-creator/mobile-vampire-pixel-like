@@ -77,8 +77,10 @@ namespace Twilight.Core
         // the clock render.js reads as performance.now(), in ms; the front end sets it (it only times flashes and throbs)
         public static Func<double> clock;
         static double Now() => clock != null ? clock() : 0;
+        // Math.random: only the screen's shake reads it; a check can pin it (`random`) to compare frames
+        public static Func<double> random;
         static readonly Random rnd = new Random();
-        static double Rand() => rnd.NextDouble();   // Math.random: only the screen's shake
+        static double Rand() => random != null ? random() : rnd.NextDouble();
 
         public static void Init()
         {
@@ -87,9 +89,11 @@ namespace Twilight.Core
             l = canvas.getContext("2d");
         }
 
-        // the screen is dw × dh device pixels: the field is drawn that size / scale and scaled up by a whole number
-        public static void Resize(double dw, double dh)
+        // the screen is dw × dh device pixels (devicePixelRatio `ratio`, at most 3): the field is drawn that size / scale and
+        // scaled up by a whole number
+        public static void Resize(double dw, double dh, double ratio = double.NaN)
         {
+            if (!double.IsNaN(ratio)) dpr = Min(ratio, 3);
             // a tall phone: its width is the short side (or the height, on a squat screen); a wide one: most of its height.
             // Масштаб поля in Настройки draws a step bigger or smaller than that
             double @short = dw > dh ? dh * CONFIG.wideView : Min(dw, dh * 0.62);
