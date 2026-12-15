@@ -17,3 +17,5 @@
 # the parity tool's build output
 /Tests/Parity/bin/
 /Tests/Parity/obj/
+/Tests/Standard/bin/
+/Tests/Standard/obj/

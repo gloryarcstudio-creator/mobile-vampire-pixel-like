@@ -9,8 +9,48 @@ namespace Twilight.Parity
         static int Main(string[] args)
         {
             if (args.Length >= 2 && args[0] == "math") return MathCheck(args[1]);
-            Console.WriteLine("usage: math <file>");
+            if (args.Length >= 2 && args[0] == "data") return DataCheck(args[1]);
+            Console.WriteLine("usage: math <file> | data <file>");
             return 2;
+        }
+
+        // the C# tables against js/datadump.js's dump of config.js, plus the two hand-ported functions
+        static int DataCheck(string file)
+        {
+            string want = File.ReadAllText(file);
+            var rows = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, object>>();
+            var sb = new System.Text.StringBuilder("{");
+            var fields = typeof(Config).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            System.Array.Sort(fields, (a, b) => string.CompareOrdinal(a.Name, b.Name));
+            bool firstField = true;
+            foreach (var f in fields)
+            {
+                if (!firstField) sb.Append(',');
+                firstField = false;
+                Dump.Str(sb, f.Name); sb.Append(':'); Dump.Write(sb, f.GetValue(null));
+            }
+            sb.Append('}');
+            string got = sb.ToString();
+            int bad = 0;
+            if (got != want)
+            {
+                int i = 0; while (i < got.Length && i < want.Length && got[i] == want[i]) i++;
+                int a = Math.Max(0, i - 120);
+                Console.WriteLine($"tables differ at {i} of {want.Length}:\n C#: …{got.Substring(a, Math.Min(240, got.Length - a))}\n JS: …{want.Substring(a, Math.Min(240, want.Length - a))}");
+                bad++;
+            }
+            else Console.WriteLine($"tables ok ({want.Length} chars of JSON)");
+            // xpForLevel and shrineCost at every level the game can reach
+            var xp = new System.Text.StringBuilder();
+            for (int l = 1; l <= 400; l++) xp.Append(JsNum.ToString(Config.CONFIG.xpForLevel(l))).Append(',');
+            foreach (var id in Config.SHRINE.Keys) for (int l = 1; l <= 12; l++) xp.Append(JsNum.ToString(Config.shrineCost(id, l))).Append(',');
+            string fnFile = Path.ChangeExtension(file, ".fn");
+            if (File.Exists(fnFile))
+            {
+                if (xp.ToString() != File.ReadAllText(fnFile)) { Console.WriteLine("xpForLevel / shrineCost differ"); bad++; }
+                else Console.WriteLine("xpForLevel / shrineCost ok");
+            }
+            return bad == 0 ? 0 : 1;
         }
 
         static int MathCheck(string file)

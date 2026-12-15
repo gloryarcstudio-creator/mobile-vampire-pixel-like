@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Writes the .meta file Unity expects beside every file and folder under Assets/ that has none yet.
 # GUIDs come from the path (md5 of "twilight:" + path), so running it again, on any machine, gives the same ones.
-# Usage: python3 Tests/metas.py   (from the unity/ folder)
+# Usage: python3 Tools/metas.py   (from the unity/ folder)
 import hashlib, os, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
