@@ -17,10 +17,11 @@ namespace Twilight.Core
         // the keys in the order they were first set (Object.keys)
         public IReadOnlyList<string> Keys => keys;
 
-        // a missing key reads as the type's default (null for objects and strings), as `undefined` does in JavaScript
+        // a missing key reads as undefined does in JavaScript: null for objects and strings, NaN for a number
+        static readonly T Missing = typeof(T) == typeof(double) ? (T)(object)double.NaN : default;
         public T this[string key]
         {
-            get => key != null && map.TryGetValue(key, out var v) ? v : default;
+            get => key != null && map.TryGetValue(key, out var v) ? v : Missing;
             set { if (!map.ContainsKey(key)) keys.Add(key); map[key] = value; }
         }
 

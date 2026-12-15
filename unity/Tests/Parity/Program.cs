@@ -10,7 +10,8 @@ namespace Twilight.Parity
         {
             if (args.Length >= 2 && args[0] == "math") return MathCheck(args[1]);
             if (args.Length >= 2 && args[0] == "data") return DataCheck(args[1]);
-            Console.WriteLine("usage: math <file> | data <file>");
+            if (args.Length >= 2 && args[0] == "run") return Run.Replay(args[1], args.Length >= 3 ? int.Parse(args[2]) : -1);
+            Console.WriteLine("usage: math <file> | data <file> | run <trace.json> [dumpStep]");
             return 2;
         }
 

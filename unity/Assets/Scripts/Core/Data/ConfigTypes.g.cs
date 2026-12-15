@@ -2566,6 +2566,69 @@ namespace Twilight.Core
         public double moon = double.NaN;
         public double seasoned = double.NaN;
         public double restless = double.NaN;
+
+        // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless" };
+
+        // obj[key]: an unknown key reads NaN (undefined) and cannot be written
+        public double this[string key]
+        {
+            get
+            {
+                switch (key)
+                {
+                    case "spawnMul": return spawnMul;
+                    case "enemySpeed": return enemySpeed;
+                    case "hpMul": return hpMul;
+                    case "might": return might;
+                    case "potions": return potions;
+                    case "dark": return dark;
+                    case "weapons": return weapons;
+                    case "passives": return passives;
+                    case "powder": return powder;
+                    case "gemLife": return gemLife;
+                    case "grip": return grip;
+                    case "gripGo": return gripGo;
+                    case "heels": return heels;
+                    case "hunger": return hunger;
+                    case "fate": return fate;
+                    case "closing": return closing;
+                    case "moon": return moon;
+                    case "seasoned": return seasoned;
+                    case "restless": return restless;
+                    default: return double.NaN;
+                }
+            }
+            set
+            {
+                switch (key)
+                {
+                    case "spawnMul": spawnMul = value; return;
+                    case "enemySpeed": enemySpeed = value; return;
+                    case "hpMul": hpMul = value; return;
+                    case "might": might = value; return;
+                    case "potions": potions = value; return;
+                    case "dark": dark = value; return;
+                    case "weapons": weapons = value; return;
+                    case "passives": passives = value; return;
+                    case "powder": powder = value; return;
+                    case "gemLife": gemLife = value; return;
+                    case "grip": grip = value; return;
+                    case "gripGo": gripGo = value; return;
+                    case "heels": heels = value; return;
+                    case "hunger": hunger = value; return;
+                    case "fate": fate = value; return;
+                    case "closing": closing = value; return;
+                    case "moon": moon = value; return;
+                    case "seasoned": seasoned = value; return;
+                    case "restless": restless = value; return;
+                    default: throw new System.ArgumentException("ChalDefMods has no field " + key);
+                }
+            }
+        }
+
+        // { ...obj }
+        public ChalDefMods Clone() => (ChalDefMods)MemberwiseClone();
     }
 
     public sealed partial class WeaponDefLevel

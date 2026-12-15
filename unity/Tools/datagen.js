@@ -36,7 +36,7 @@ const CLASS = {
   'WeaponDef.base': 'WNums', 'WeaponDefLevel.mod': 'WNums', 'HeroDef.mods': 'Stats', 'OmenDef.mods': 'Stats',
 };
 // classes that get a string indexer and a Keys list, for `st[p.stat] += …` and `for (const k in mod)`
-const INDEXED = new Set(['Stats', 'WNums']);
+const INDEXED = new Set(['Stats', 'WNums', 'ChalDefMods']);
 // a field that is one string or an array of them ([].concat(x) everywhere it is read): always an array here
 const STRING_OR_LIST = new Set(['PassiveDef.with']);
 // function fields, ported by hand

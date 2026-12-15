@@ -1,0 +1,40 @@
+// Runs one scenario of the JavaScript simulation and writes what `Parity run` needs to replay it in C#:
+// the scenario, the bot's input at every step and the hash of the canonical state after every step (after the
+// driver's choices). With --dump K it also writes the full canonical state after step K (0: just made).
+//   node js/trace.js OUT.json --seed 1 --map forest --hero wanderer --steps 3600 [--chal a,b] [--give bolt:1,might:2]
+//                    [--dump K] [--god]
+'use strict';
+const fs = require('fs');
+const { loadSim, botInput, settle } = require('./sim');
+const { canon, hash } = require('./canon');
+const S = loadSim();
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const OUT = process.argv[2];
+const sc = {
+  seed: +arg('seed', 1), map: arg('map', 'forest'), hero: arg('hero', 'wanderer'), steps: +arg('steps', 600),
+  challenges: arg('chal', '') ? arg('chal').split(',') : [], give: arg('give', '') ? arg('give').split(',') : [],
+  god: process.argv.includes('--god'), view: [260, 460],
+};
+const dumpAt = arg('dump', null) === null ? -1 : +arg('dump');
+
+const s = S.createGame(sc.seed, { map: sc.map, hero: sc.hero, challenges: sc.challenges, god: sc.god });
+s.view = { w: sc.view[0], h: sc.view[1] };
+for (const g of sc.give) {   // as balance.js --give: a weapon at a level, or an item's levels one by one
+  const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
+  for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
+}
+const inputs = [], hashes = [];
+const dump = k => { if (k === dumpAt) fs.writeFileSync(OUT.replace(/\.json$/, '') + `.state${k}.json`, canon(s)); };
+hashes.push(hash(canon(s))); dump(0);
+for (let k = 1; k <= sc.steps && !s.over; k++) {
+  const inp = botInput(s);
+  inputs.push([inp.x, inp.y]);
+  S.stepGame(s, 1 / 60, inp);
+  settle(S, s, []);
+  if (s.won && !s.endless) S.enterEndless(s);
+  hashes.push(hash(canon(s)));
+  dump(k);
+  s.events.length = 0;
+}
+fs.writeFileSync(OUT, JSON.stringify({ scenario: sc, inputs, hashes }));
+console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}`);

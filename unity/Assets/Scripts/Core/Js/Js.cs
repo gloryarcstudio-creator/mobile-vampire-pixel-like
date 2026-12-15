@@ -1,0 +1,51 @@
+// Js: the few JavaScript rules the ported simulation leans on that C# spells differently.
+//
+// A number the JavaScript code never set is `undefined` there; here it is double.NaN, which behaves the same in
+// arithmetic (NaN) and in every comparison (false). What differs is truthiness and `??`, so those go through here:
+//   if (e.slowT)          → if (T(e.slowT))
+//   e.hitN || 0           → Or(e.hitN, 0)
+//   d.weight ?? 1         → Nz(d.weight, 1)
+// A field the JavaScript code sets to null where it otherwise holds a number is NaN as well.
+using System;
+using System.Collections.Generic;
+
+namespace Twilight.Core
+{
+    public static class Js
+    {
+        // truthiness
+        public static bool T(double x) => x != 0 && !double.IsNaN(x);
+        public static bool T(string x) => !string.IsNullOrEmpty(x);
+        public static bool T(bool x) => x;
+        public static bool T(object x) => x != null;
+
+        // a || b
+        public static double Or(double a, double b) => T(a) ? a : b;
+        public static string Or(string a, string b) => T(a) ? a : b;
+        // a ?? b, for a number that may be undefined (NaN)
+        public static double Nz(double a, double b) => double.IsNaN(a) ? b : a;
+        // +bool
+        public static double Num(bool b) => b ? 1 : 0;
+
+        // `x === undefined` for a number
+        public static bool Undef(double x) => double.IsNaN(x);
+
+        // arr.includes(x) for numbers (NaN never equals NaN here, as with ===; includes would find it, but the game
+        // never looks for NaN)
+        public static bool Has(List<double> list, double x) { for (int i = 0; i < list.Count; i++) if (list[i] == x) return true; return false; }
+        public static bool Has(List<string> list, string x) { for (int i = 0; i < list.Count; i++) if (list[i] == x) return true; return false; }
+        public static bool Has(string[] arr, string x) { if (arr == null) return false; for (int i = 0; i < arr.Length; i++) if (arr[i] == x) return true; return false; }
+
+        // a stable sort, as Array.prototype.sort is (List.Sort is not)
+        public static void StableSort<T>(List<T> list, Comparison<T> cmp)
+        {
+            var idx = new List<KeyValuePair<int, T>>(list.Count);
+            for (int i = 0; i < list.Count; i++) idx.Add(new KeyValuePair<int, T>(i, list[i]));
+            idx.Sort((a, b) => { int c = cmp(a.Value, b.Value); return c != 0 ? c : a.Key.CompareTo(b.Key); });
+            for (int i = 0; i < list.Count; i++) list[i] = idx[i].Value;
+        }
+
+        // the comparator result JavaScript takes from a number: its sign, NaN as 0
+        public static int Cmp(double d) => d > 0 ? 1 : d < 0 ? -1 : 0;
+    }
+}
