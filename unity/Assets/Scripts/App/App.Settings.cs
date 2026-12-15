@@ -1,6 +1,7 @@
-// main.js: Настройки (control and screen options, kept apart from the progress in sr_opts). The sound rows come with
-// the sounds (step 4 of the port).
+// main.js: Настройки (control and screen options, kept apart from the progress in sr_opts; the sound's switches and
+// levels in sr_sound, see Sfx.cs), and the sound buttons the pause shares with it.
 using System;
+using System.Collections.Generic;
 using Twilight.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -29,6 +30,53 @@ namespace Twilight.App
         void saveOpts() { Store.Set(OPTS_KEY, JsJson.Stringify(opts)); applyOpts(); }
 
         static string onOff(bool v) => v ? "вкл" : "выкл";
+        string soundLabel() => "Звук: " + onOff(sfx.on);
+        string musicLabel() => "Музыка: " + onOff(sfx.musicOn);
+        string vibeLabel() => "Вибрация: " + onOff(sfx.vibeOn);
+
+        // Звук and Музыка, switched on and off (the settings and the pause)
+        Label soundL, musicL;
+        readonly List<Action> volPainters = new List<Action>();
+        VisualElement SoundToggles()
+        {
+            volPainters.Clear();
+            soundL = Text(null, soundLabel()); musicL = Text(null, musicLabel());
+            return Div("row2",
+                Btn("btn ghost", () => { sfx.unlock(); sfx.toggle(); soundPaint(); }, soundL),
+                Btn("btn ghost", () => { sfx.unlock(); sfx.toggleMusic(); soundPaint(); }, musicL));
+        }
+        void soundPaint()
+        {
+            if (soundL != null) soundL.text = soundLabel();
+            if (musicL != null) musicL.text = musicLabel();
+            foreach (var p in volPainters) p();
+        }
+        // Громкость in the settings: − and + round five pips; while its sound is switched off the pips are grey
+        VisualElement VolBox(string ch)
+        {
+            var pips = Div("vp");
+            for (int i = 0; i < Sfx.VOL_STEPS; i++) pips.Add(Div(null));
+            void step(int d)
+            {
+                int now = ch == "music" ? sfx.musLvl : sfx.sfxLvl;
+                sfx.unlock(); sfx.setVolume(ch, now + d);
+                soundPaint();
+                if (ch == "sfx") sfx.play("pick");   // a sample at the new loudness; the music is heard as it plays
+            }
+            var minus = Btn("vb", "-", () => step(-1));
+            var plus = Btn("vb", "+", () => step(1));
+            var box = Div("vol", Text("vl", ch == "music" ? "Громкость музыки" : "Громкость звуков"), Div("vrow", minus, pips, plus));
+            volPainters.Add(() =>
+            {
+                int n = ch == "music" ? sfx.musLvl : sfx.sfxLvl;
+                bool live = ch == "music" ? sfx.musicOn : sfx.on;
+                box.EnableInClassList("mute", !live);
+                for (int i = 0; i < pips.childCount; i++) pips[i].EnableInClassList("on", i < n);
+                minus.SetEnabled(n > 1);
+                plus.SetEnabled(!(n >= Sfx.VOL_STEPS && live));
+            });
+            return box;
+        }
         // a two-line settings button: what it is, and its value
         VisualElement OptBtn(string label, string value, Action onClick) => Btn("btn ghost opt", onClick, Text("s", label), Text("v", value));
 
@@ -38,6 +86,15 @@ namespace Twilight.App
             void flip(Action change) { change(); saveOpts(); sfx.play("gem"); again(); }
             openPanel("pause");
             panel.Add(Text("h2", "Настройки"));
+            panel.Add(Text("bsec", "Звук"));
+            panel.Add(SoundToggles());
+            panel.Add(Div("row2", VolBox("sfx"), VolBox("music")));
+            if (Sfx.canVibe)
+            {
+                var vl = Text(null, vibeLabel());
+                panel.Add(Btn("btn ghost", () => { sfx.toggleVibe(); vl.text = vibeLabel(); }, vl));
+            }
+            soundPaint();
             panel.Add(Text("bsec", "Управление"));
             if (Application.isMobilePlatform || UnityEngine.Input.touchSupported)
                 panel.Add(Div("row2",

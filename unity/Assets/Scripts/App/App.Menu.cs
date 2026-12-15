@@ -60,6 +60,7 @@ namespace Twilight.App
             mode = "menu";
             game = null;
             ensureQuests();
+            sfx.music("menu"); sfx.pauseMusic(false);
             toasts.Clear(); toastAt = -1; Show(toastEl, false);   // pop-ups left over from the run are on the results screen anyway
             showHud(false);
             hideIntro(); resetTips();
@@ -247,6 +248,7 @@ namespace Twilight.App
             var HR = heroRecs(meta);
             if (!mapUnlocked(meta, meta.map)) meta.map = "forest";
             if (!HEROES.Has(meta.hero) || !heroUnlocked(meta, meta.hero)) meta.hero = "wanderer";
+            sfx.music(Sfx.MapMusic(meta.map, "run"));   // the picked map's theme plays while choosing
             var MR = meta.recs?.maps; var mr = MR?[meta.map];
             bool trials = challengesOpen();
             openPanel("shrine" + (trials ? " hastrials" : ""));

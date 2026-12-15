@@ -79,7 +79,7 @@ namespace Twilight.App
                 end.schedule.Execute(() => { if (Now() - sure >= 2900) { endLabel.text = endText; end.RemoveFromClassList("warn"); } }).StartingIn(3000);
             }, endLabel);
             var quit = Btn("btn ghost", "Заново", () => { if (game.daily != null) startDaily(); else startGame(); });   // the same hero, map and challenges (or the same daily)
-            var btns = Div("pbtns", back, Div("row2", end, quit));
+            var btns = Div("pbtns", back, SoundToggles(), Div("row2", end, quit));
             if (land) panel.Add(Div("psplit", ptabs, Div("pright", head, btns)));
             else { panel.Add(head); panel.Add(ptabs); panel.Add(btns); }
             panelKeys[KeyCode.Return] = back;

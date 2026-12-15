@@ -52,6 +52,8 @@ namespace Twilight.App
             input.onPause = () => { if (mode == "play") showPause(); else if (mode == "pause") resume(); };
             loadOpts();
             applyOpts();
+            sfx.Load();
+            sfx.unlock();
             Fit();
             loadMeta();
             demo = makeDemo();
@@ -235,16 +237,23 @@ namespace Twilight.App
             Render.draw(shown, mode == "menu" ? 0.3 : 0.5, mode == "over" ? (game.won && !game.endless ? 0.4 : 1) : dim);
             field.Show(dpr);
             field.ShowJoy(mode == "play" ? input.joy : null);
+            syncAmb();
         }
 
         // the app goes to the background (a call, the home button): the run waits on the pause panel, as the HTML
         // version does on visibilitychange; a lost focus lets go of the keys and the stick
         void OnApplicationPause(bool paused)
         {
-            if (!paused) return;
-            if (mode == "play") showPause(); else persistRun();
-            saveMeta();
+            hidden = paused;
+            if (paused)
+            {
+                if (mode == "play") showPause(); else persistRun();
+                saveMeta();
+            }
+            sfx.pauseMusic(paused || mode == "pause");
+            syncAmb();
         }
+        bool hidden;
         void OnApplicationQuit() { persistRun(); }
         void OnApplicationFocus(bool focus) { if (!focus) input.reset(); }
 
@@ -278,6 +287,7 @@ namespace Twilight.App
             o.look = lookOn(o.hero) ? "alt" : null;
             game = createGame(seed, o);
             achRun = new List<string>(); questRun = new List<Quest>(); seenBeasts = new HashSet<string>();
+            sfx.music(Sfx.MapMusic(game.mapId, "run")); sfx.pauseMusic(false);
             achT = 0; saveT = 15;
             input.reset();
             acc = 0; burstT = -1; fallT = -1; guardE = null;
@@ -357,6 +367,7 @@ namespace Twilight.App
         void showGameOver()
         {
             mode = "over";
+            sfx.music(game.won && game.hero.hp > 0 ? "dawn" : "fallen");   // Рассвет after a win or a night ended by choice, Павший after a fall
             bool night = game.endless, won = game.won && !night;   // a fresh victory, or a fall in Вечная ночь
             bool rec = game.t > best;
             bankRun();

@@ -171,12 +171,29 @@ namespace Twilight.App
             ["herd"] = ("herd", 0.3),
         };
 
+        static bool guardUp(Game g) => g.enemies.Exists(e => e.boss && !e.dead && e.hp > 0 && !ENEMIES[e.type].final);
+        static bool lordUp(Game g) => g.enemies.Exists(e => !e.dead && e.hp > 0 && ENEMIES[e.type].final);
+        static string fieldMusic(Game g) => g.endless ? (lordUp(g) ? "finale" : "night") : g.finale ? "finale" : guardUp(g) ? "guard" : Sfx.MapMusic(g.mapId, g.dusk ? "dusk" : "run");
+
+        // Звуки карты: the map's own air under the fight, from the first step of a run to its results (not in the menu),
+        // quiet while the game is paused or away, and off with «Погода и живность» like the weather and the critters
+        static readonly HashSet<string> AMB_ON = new HashSet<string> { "play", "choice", "shop", "pause", "dying" };
+        void syncAmb()
+        {
+            bool live = game != null && opts.life && AMB_ON.Contains(mode);
+            sfx.ambience(live ? game.mapId ?? "forest" : null, live && (game.dusk || game.challenges.Exists(id => CHALLENGES.Has(id) && T(CHALLENGES[id].mods?.dark ?? double.NaN))));
+            sfx.pauseAmb(hidden || mode == "pause");
+        }
+
         void handleEvents()
         {
             foreach (var ev in game.events)
             {
                 sfx.play(ev);
                 metEvent(ev);
+                if (ev == "dusk" || ((ev == "boss" || ev == "bossdown") && !game.over && !game.won)) sfx.music(fieldMusic(game));   // a guardian up keeps its theme past dusk
+                else if (ev == "finale") sfx.music("finale");
+                else if (game.endless && (ev == "endless" || ev == "lordback" || ev == "lorddown")) sfx.music(fieldMusic(game));
                 if (ev == "gameover" || ev == "victory") sfx.music(null);
                 if (ev == "bossdown") { fallT = 0; fallP = FALL; }
                 else if (ev == "elitedown" && (fallT < 0 || fallP == FALL_ELITE)) { fallT = 0; fallP = FALL_ELITE; }   // never cuts a guardian's fall short

@@ -181,6 +181,7 @@ namespace Twilight.App
             resetTips(); hideIntro();
             showHud(true);
             updateHud();
+            sfx.music(fieldMusic(game));
             mode = "play";
             showPause();   // a moment to get ready before the swarm moves again
         }
