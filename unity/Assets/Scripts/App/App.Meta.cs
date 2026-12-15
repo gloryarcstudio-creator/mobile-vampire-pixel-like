@@ -91,7 +91,7 @@ namespace Twilight.App
                     m.runs = (m.runs ?? new List<ChronEntry>()).FindAll(e => e != null);
                     m.recs = m.recs ?? new Recs();
                     m.daily = m.daily ?? new DailyRec();
-                    if (m.quests != null && (m.quests.list == null || !m.quests.list.TrueForAll(q => q != null && q.k != null && (QUESTS.Has(q.k) || q.k == "map" || q.k == "hero")))) m.quests = null;
+                    if (m.quests != null && (m.quests.list == null || !m.quests.list.TrueForAll(q => q != null && QUESTS.Has(q.k)))) m.quests = null;
                     m.looks = m.looks ?? new JsMap<bool>();
                     meta = m;
                 }
@@ -121,7 +121,7 @@ namespace Twilight.App
 
         bool lookOpen(string id) => !double.IsNaN(HEROES[id].alt) && (heroRecs(meta)[id]?.wins ?? 0) > 0;
         bool lookOn(string id) => lookOpen(id) && meta.looks != null && meta.looks[id];
-        bool challengesOpen() => meta.wins > 0;
+        bool challengesOpen() => meta.wins > 0 || best >= CHALLENGE_UNLOCK;
 
         // ---------- the run left open ----------
         void persistRun()
@@ -178,6 +178,7 @@ namespace Twilight.App
             acc = 0; burstT = -1; fallT = -1; guardE = null;
             shownBuild = -1; slotSeen = null; streakShown = 0; hudTop = -1; hudBand = "";
             Show(streakEl, false); Show(banner, false); covers = new List<Box>(); pushRenderOpts();
+            resetTips(); hideIntro();
             showHud(true);
             updateHud();
             mode = "play";

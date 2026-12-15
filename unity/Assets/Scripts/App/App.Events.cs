@@ -176,6 +176,7 @@ namespace Twilight.App
             foreach (var ev in game.events)
             {
                 sfx.play(ev);
+                metEvent(ev);
                 if (ev == "gameover" || ev == "victory") sfx.music(null);
                 if (ev == "bossdown") { fallT = 0; fallP = FALL; }
                 else if (ev == "elitedown" && (fallT < 0 || fallP == FALL_ELITE)) { fallT = 0; fallP = FALL_ELITE; }   // never cuts a guardian's fall short
@@ -183,7 +184,7 @@ namespace Twilight.App
                 else if (ev == "gameover" || ev == "revive") sfx.buzz(180);
                 if (opts.shake && SHAKE.TryGetValue(ev, out var k)) Render.shake(k);
                 if (BANNERS.TryGetValue(ev, out var b)) showBanner(b[0], b[1]);
-                else if (ev == "elite") showBanner(eliteName() + " несёт сундук", "");
+                else if (ev == "elite") { showBanner(eliteName() + " несёт сундук", ""); metGift(newestGift()); }
                 else if (ev == "boss") showBanner("Пробудился " + ENEMIES[game.boss != null ? game.boss.type : MAPS[game.mapId].boss].name, "boss");   // each map's own guardian
                 else if (ev == "herdend") showBanner(T(game.herdEv) ? "Стадо умчалось. Растоптано врагов: " + JsNum.ToString(game.herdEv) : "Стадо умчалось", T(game.herdEv) ? "good" : "");
                 else if ((ev == "cavein" || ev == "caveinfar") && T(game.caveEv)) showBanner("Под завалом врагов: " + JsNum.ToString(game.caveEv), "good");
@@ -212,9 +213,6 @@ namespace Twilight.App
         }
         string eliteName() { var tr = newestGift(); return tr != null ? CONFIG.elite.traits[tr].name : "Элитный враг"; }
 
-        // the first-run tips: not yet (see the top of this file)
-        void wantTip(string id, double delay) { }
-        bool tipSeen(string id) => false;
 
         // Страж повержен: the world holds still for a blink, then runs slow and catches up. Level and chest cards wait for
         // it, so the fall is seen before the chest opens (only the pace of real time changes: the simulation steps as ever)

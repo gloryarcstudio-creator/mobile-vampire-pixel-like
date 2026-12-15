@@ -25,14 +25,16 @@ namespace Twilight.App
         bool dashReq;
 
         // Настройки that matter so far (sr_opts in the HTML version)
-        sealed class Opts { public string joy = "follow"; public int joySize = 1; public bool shake = true, flash = true, nums = true, life = true; public double zoom = 0; }
-        readonly Opts opts = new Opts();
+        public sealed class Opts { public string joy = "follow"; public double joySize = 1; public bool shake = true, flash = true, nums = true, life = true, dashLeft; public double zoom = 0; }
+        Opts opts = new Opts();
         static readonly double[] JOY_R = { 36, 46, 58 };
 
         readonly AppInput input = new AppInput();
         FieldView field;
         PanelSettings panelSettings;
         VisualElement root, overlay, panelBox, panel;   // panelBox carries the panel's classes (.panel.menu, .panel.omen…)
+        ScrollView overlayScroll;
+        VisualElement overlayBar;   // a screen's bottom bar that stays in sight while the panel scrolls (.gobar)
         double dpr = 1;
         int screenW, screenH;
         // keys a panel answers (1–4 take a card, R rerolls, Esc leaves…), set when it opens
@@ -48,6 +50,7 @@ namespace Twilight.App
             BuildUi();
             input.Attach(field.element);
             input.onPause = () => { if (mode == "play") showPause(); else if (mode == "pause") resume(); };
+            loadOpts();
             applyOpts();
             Fit();
             loadMeta();
@@ -72,9 +75,11 @@ namespace Twilight.App
             field = new FieldView(root);
             BuildHud();
             BuildToast();
+            BuildTip();
+            BuildIntro();
             // #overlay: the dark veil over the field with the panel in the middle; a tall panel scrolls
             overlay = new VisualElement { name = "overlay" };
-            var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "overlayScroll" };
+            var scroll = overlayScroll = new ScrollView(ScrollViewMode.Vertical) { name = "overlayScroll" };
             scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             // the pixel frame of .panel (box-shadow insets in the HTML version) as nested borders: dark, gold, dark
@@ -86,6 +91,8 @@ namespace Twilight.App
             panelBox.Add(gold);
             scroll.Add(panelBox);
             overlay.Add(scroll);
+            overlayBar = new VisualElement { name = "overlayBar" };
+            overlay.Add(overlayBar);
             root.Add(overlay);
             overlay.style.display = DisplayStyle.None;
         }
@@ -110,8 +117,9 @@ namespace Twilight.App
 
         void applyOpts()
         {
-            input.setMode(opts.joy, JOY_R[opts.joySize]);
+            input.setMode(opts.joy, JOY_R[(int)opts.joySize]);
             pushRenderOpts();
+            dash.element.EnableInClassList("left", opts.dashLeft);
         }
 
         // the run behind the menu: the hero wanders about with three weapons, no guardians, no swarms
@@ -145,6 +153,7 @@ namespace Twilight.App
             if (mode == "play")
             {
                 acc += dt * fallScale(dt);
+                { input.get(out var mx, out var my); updateTips(dt, mx, my); }
                 if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); checkMastery(); }
                 if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
                 if (input.takeDash()) dashReq = true;
@@ -199,6 +208,9 @@ namespace Twilight.App
                 game.rushHoldTo = game.t + CONFIG.omen.rush.hold;   // Разбег: a card or the pause is no stop
             bannerTick();
             toastTick();
+            tipTick();
+            introTick();
+            if (mode == "menu" && title != null) title.Tick();
             var shown = mode == "menu" ? demo : game;
             Render.draw(shown, mode == "menu" ? 0.3 : 0.5, mode == "over" ? (game.won && !game.endless ? 0.4 : 1) : dim);
             field.Show(dpr);
@@ -251,6 +263,9 @@ namespace Twilight.App
             acc = 0; burstT = -1; fallT = -1; guardE = null;
             shownBuild = -1; slotSeen = null; streakShown = 0; hudTop = -1; hudBand = "";
             Show(streakEl, false); Show(banner, false); covers = new List<Box>(); pushRenderOpts();
+            resetTips();
+            wantTip("move", 0.5);
+            showIntro(game);
             closePanel();
             showHud(true);
             mode = "play";
@@ -263,8 +278,21 @@ namespace Twilight.App
             panelBox.ClearClassList();
             panelBox.AddToClassList("panel");
             AddClasses(panelBox, cls);
+            overlay.ClearClassList();
+            overlayBar.Clear();
+            overlayBar.style.display = DisplayStyle.None;
             panelKeys.Clear();
             overlay.style.display = DisplayStyle.Flex;
+            overlayScroll.scrollOffset = Vector2.zero;   // a new screen starts at its top
+        }
+        // the bottom bar of a screen (В бой: «Назад» and «Играть»), outside the scrolling panel
+        void ShowBar(params VisualElement[] kids)
+        {
+            overlayBar.Clear();
+            foreach (var k in kids) overlayBar.Add(k);
+            if (kids.Length > 0) kids[kids.Length - 1].AddToClassList("last");   // USS has no :last-child
+            overlayBar.style.display = DisplayStyle.Flex;
+            overlay.AddToClassList("barred");
         }
         void closePanel()
         {
@@ -282,48 +310,6 @@ namespace Twilight.App
                 if (kv.Value.enabledInHierarchy) Press(kv.Value);
                 return;
             }
-        }
-
-        void showMenu()
-        {
-            mode = "menu";
-            game = null;
-            ensureQuests();
-            showHud(false);
-            openPanel("menu");
-            panel.Add(Text("title", "Сумеречный рубеж"));
-            panel.Add(Text("sub", "Перенос на Unity: проверочная сборка · золото <color=#ffd54a>" + JsNum.ToString(meta.gold) + "</color>"));
-            var saved = savedRun();
-            VisualElement go;
-            if (saved != null)
-            {
-                panel.Add(Text("sub", HEROES[saved.s.heroId].name + " · " + MAPS[saved.s.mapId].name + " · уровень " + JsNum.ToString(saved.s.level)));
-                go = Btn("btn", "Продолжить", continueRun);
-                panel.Add(go);
-                panel.Add(Btn("btn ghost", "Новый забег", startGame));
-            }
-            else
-            {
-                go = Btn("btn", "В бой", startGame);
-                panel.Add(go);
-            }
-            // until the real lists of maps and heroes come: the open ones in turn
-            panel.Add(Btn("btn ghost", "Карта: " + MAPS[meta.map].name, () => { meta.map = NextKey(OpenKeys(MAPS.Keys, id => mapUnlocked(meta, id)), meta.map); saveMeta(); showMenu(); }));
-            panel.Add(Btn("btn ghost", "Герой: " + HEROES[meta.hero].name, () => { meta.hero = NextKey(OpenKeys(HEROES.Keys, id => heroUnlocked(meta, id)), meta.hero); saveMeta(); showMenu(); }));
-            if (dailyOpen()) panel.Add(Btn("btn ghost", "Вызов дня" + (meta.daily.last != dayKey() ? " · не сыгран" : ""), startDaily));
-            panelKeys[KeyCode.Return] = go;
-        }
-        static List<string> OpenKeys(IEnumerable<string> keys, Func<string, bool> open)
-        {
-            var list = new List<string>();
-            foreach (var k in keys) if (open(k)) list.Add(k);
-            return list;
-        }
-        static string NextKey(IEnumerable<string> keys, string cur)
-        {
-            var list = new List<string>(keys);
-            int i = list.IndexOf(cur);
-            return list[(i + 1) % list.Count];
         }
 
         void showPause()
