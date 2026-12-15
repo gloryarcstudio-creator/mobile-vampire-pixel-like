@@ -1,0 +1,431 @@
+// main.js: the HUD over a run (#hud in index.template.html) and updateHud — the experience bar and level, the weapon and
+// item slots, the clock with the night's strength and the record chase under it, the foes and gold counts, the pause
+// button, the guardian's, the vow's and the map event's bars, the kill streak, the banner, and the dash button.
+// Not yet: the coins flying into the purse, the pop and flash animations (CSS keyframes).
+using System;
+using System.Collections.Generic;
+using Twilight.Core;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Twilight.Core.Config;
+using static Twilight.Core.Js;
+using static Twilight.Core.Sim;
+using static Twilight.App.Ui;
+using Box = Twilight.Core.Box;
+
+namespace Twilight.App
+{
+    public sealed partial class App
+    {
+        VisualElement hud, xpFill, xpTip, slots, bossbar, bossFill, bossCutA, bossCutB, vowbar, vowFill, vowTime, evbar, evWrap, evFill, streakEl, streakFill, banner;
+        Label lvl, timer, nightk, chase, kills, gold, bossName, vowText, evText, streakN, streakL, bannerText;
+        DashView dash;
+
+        void BuildHud()
+        {
+            hud = Div(null);
+            hud.name = "hud";
+            hud.pickingMode = PickingMode.Ignore;
+            // the experience bar: a gold rim (box-shadow in CSS), the dark bar, the blue fill with its bright tip, the level
+            xpFill = Div(null); xpFill.name = "xpfill";
+            xpTip = Div(null); xpTip.name = "xptip";
+            xpFill.Add(xpTip);
+            lvl = Text(null, "Ур. 1"); lvl.name = "lvl";
+            var xp = Div("xp", xpFill, lvl); xp.name = "xpbox";
+            hud.Add(Div("xprim", xp));
+            // the bar: slots on the left, the clock in the middle, the counts and the pause on the right
+            slots = Div(null); slots.name = "slots";
+            timer = Text(null, "00:00"); timer.name = "timer";
+            nightk = Text(null, ""); nightk.name = "nightk";
+            chase = Text(null, ""); chase.name = "chase";
+            kills = Text(null, "0"); kills.name = "kills";
+            gold = Text(null, "0"); gold.name = "gold";
+            var pauseBtn = Btn(null, () => { if (mode == "play") showPause(); }, Text(null, "II"));
+            pauseBtn.name = "pauseBtn";
+            var counts = Div("counts", Div("kills", Pic(icon("iSkull")), kills), Div("kills", Pic(icon("iCoin")), gold));
+            hud.Add(Div("bar", slots, Div("mid", timer, nightk, chase), Div("right", counts, pauseBtn)));
+            // the guardian's bar (cut where its rage begins, or where the Lord's stages change)
+            bossName = Text(null, ""); bossFill = Div("fill");
+            bossCutA = Div("cut"); bossCutB = Div("cut");
+            bossbar = Div(null, bossName, Div("rim", Div("in", bossFill, bossCutA, bossCutB))); bossbar.name = "bossbar";
+            hud.Add(bossbar);
+            // Алтарь обета: kills so far / needed, and a thin gold line of the time left
+            vowText = Text(null, "Обет"); vowFill = Div("fill"); vowTime = Div("time");
+            vowbar = Div(null, vowText, Div("rim", Div("in", vowFill, vowTime))); vowbar.name = "vowbar";
+            hud.Add(vowbar);
+            // a map event that runs for a while: its name, the seconds left, a line draining to its end
+            evText = Text(null, ""); evFill = Div("fill");
+            evWrap = Div("rim", Div("in", evFill));
+            evbar = Div(null, evText, evWrap); evbar.name = "evbar";
+            hud.Add(evbar);
+            // Серия: the count of foes in a row at the right edge, a line draining to the pause that would end it
+            streakN = Text("n", "0"); streakL = Text("l", "серия"); streakFill = Div("fill");
+            streakEl = Div(null, streakN, streakL, Div("line", streakFill)); streakEl.name = "streak";
+            hud.Add(streakEl);
+            bannerText = Text(null, "");
+            banner = Div(null, bannerText); banner.name = "banner";
+            hud.Add(banner);
+            foreach (var e in new[] { bossbar, vowbar, evbar, streakEl, banner }) e.style.display = DisplayStyle.None;
+            SetIgnore(hud);
+            pauseBtn.pickingMode = PickingMode.Position;
+            root.Add(hud);
+            dash = new DashView(root, icon("iHaste"), () => { if (mode == "play") input.pressDash(); });
+            hud.style.display = DisplayStyle.None;
+            dash.element.style.display = DisplayStyle.None;
+        }
+        static void SetIgnore(VisualElement e)
+        {
+            e.pickingMode = PickingMode.Ignore;
+            foreach (var k in e.Children()) SetIgnore(k);
+        }
+        void showHud(bool on)
+        {
+            hud.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            dash.element.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+        static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+        static bool Shown(VisualElement e) => e.style.display != DisplayStyle.None;
+        static string Pct(double k) => (k * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        static void Width(VisualElement e, double k) => e.style.width = Length.Percent((float)Math.Max(0, Math.Min(100, k * 100)));
+
+        double xpGlintAt = -1e9, shownBuild = -1;
+        Dictionary<string, double> slotSeen;   // each slot's level when the row was last drawn (null: draw it plain)
+        string nightShown = "", chaseShown = "", clockMode = "", hudBand = "";
+        double streakShown, streakEndAt;
+        static double Now() => Time.realtimeSinceStartupAsDouble * 1000;   // performance.now()
+
+        void updateHud()
+        {
+            var g = game;
+            double xpk = g.xp / g.xpNext;
+            Width(xpFill, xpk);
+            // a picked crystal lights the bar's leading edge for a moment (three steps, like the pixels)
+            xpTip.style.opacity = (float)(Math.Max(0, Math.Ceiling((1 - (Now() - xpGlintAt) / 260) * 3)) / 3);
+            xpFill.parent.EnableInClassList("near", xpk >= 0.85 && !T(g.pendingLevels));
+            lvl.text = "Ур. " + JsNum.ToString(g.level);
+            timer.text = fmt(g.t);
+            lordClock(g);
+            // Ночь крепнет: how much tougher the foes come than at the win, under the clock
+            string nk = g.nightMin > 0 ? "Ночь ×" + nightMul(g, "hp").ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', '.') : "";
+            if (nk != nightShown) { nightShown = nk; nightk.text = nk; Show(nightk, nk != ""); }
+            chaseTick(g);
+            kills.text = g.kills < 1e5 ? JsNum.ToString(g.kills) : JsNum.ToString(Math.Floor(g.kills / 1000)) + "к";   // a deep night's six digits shrink to «123к»
+            streakHud(g);
+            gold.text = JsNum.ToString(g.gold);
+            if (g.buildVersion != shownBuild) drawSlots(g);
+            dash.Update(g);
+            bossHud(g);
+            vowHud(g);
+            evHud(g);
+            // the edge arrows (boss, finds, a shot from off screen) stop below these rows and keep off the dash button
+            string band = Shown(bossbar) + "|" + Shown(vowbar) + "|" + Shown(evbar) + "|" + nightShown + "|" + chaseShown + "|" + shownBuild + "|" + screenW + "x" + screenH;
+            if (band != hudBand || hudTop < 0)
+            {
+                var bar = hud.Q(className: "bar");
+                if (bar != null && !float.IsNaN(bar.worldBound.yMax) && bar.worldBound.height > 0)
+                {
+                    hudBand = band;
+                    double top = bar.worldBound.yMax;
+                    foreach (var e in new[] { bossbar, vowbar, evbar }) if (Shown(e)) top = Math.Max(top, e.worldBound.yMax);
+                    streakEl.style.top = (float)(top - hud.worldBound.yMin + 8);
+                    hudTop = Math.Ceiling(top);
+                    var d = dash.element.worldBound;
+                    dashBox = new Box { left = d.xMin, right = d.xMax, top = d.yMin, bottom = d.yMax };
+                    pushRenderOpts();
+                }
+            }
+        }
+
+        // the slots answer a pick: a levelled one or a new one; top level is a gold chip, an evolved weapon a violet one,
+        // and a weapon a chest would evolve now glows violet
+        void drawSlots(Game g)
+        {
+            shownBuild = g.buildVersion;
+            var was = slotSeen;
+            var seen = slotSeen = new Dictionary<string, double>();
+            var ready = new HashSet<string>();
+            foreach (var e in getEvolutions(g)) ready.Add(e.from);
+            slots.Clear();
+            void slot(string key, string ic, double lv, double max, string cls)
+            {
+                seen[key] = lv;
+                string k = cls + (lv >= max ? " max" : "") + (was != null && !was.ContainsKey(key) ? " new" : was != null && was[key] < lv ? " up" : "");
+                var el = Div("slot" + k, Div("slotin", Pic(icon(ic))), Text("lv", JsNum.ToString(lv)));
+                SetIgnore(el);
+                slots.Add(el);
+            }
+            foreach (var w in g.weapons)
+            {
+                var W = WEAPONS[w.id];
+                slot("w:" + w.id, W.icon, w.level, T(W.max) ? W.max : 99, W.evolved ? " evo" : ready.Contains(w.id) ? " ready" : "");
+            }
+            foreach (var id in g.passives.Keys)
+                slot("p:" + id, PASSIVES[id].icon, g.passives[id], T(PASSIVES[id].max) ? PASSIVES[id].max : 99, " p");
+        }
+
+        void bossHud(Game g)
+        {
+            var b = g.boss;
+            bool lord = b != null && ENEMIES[b.type].final;
+            Show(bossbar, b != null);
+            if (b == null) return;
+            if (lord)
+            {   // the Dusk Lord's bar is cut where his stages change
+                var P = ENEMIES[b.type].lord.phases;
+                bossCutA.style.left = Length.Percent((float)(P[0] * 100)); bossCutB.style.left = Length.Percent((float)(P[1] * 100));
+                Show(bossCutB, true);
+            }
+            else
+            {   // a guardian's bar is cut where its rage begins
+                bossCutA.style.left = Length.Percent((float)(CONFIG.guardRage.at * 100));
+                Show(bossCutB, false);
+            }
+            bossbar.EnableInClassList("lord", lord);
+            bossbar.EnableInClassList("s3", lord && b.stage == 3);
+            bossbar.EnableInClassList("guard", !lord);
+            bossbar.EnableInClassList("rage", !lord && b.rage);
+            bossName.text = ENEMIES[b.type].name + (b.rage && !lord ? " в ярости" : "");
+            Width(bossFill, Math.Max(0, b.hp / b.maxHp));
+        }
+
+        void vowHud(Game g)
+        {
+            var v = g.vow;   // Алтарь обета
+            Show(vowbar, v != null);
+            if (v == null) return;
+            vowText.text = "Обет " + JsNum.ToString(Math.Min(v.got, v.need)) + "/" + JsNum.ToString(v.need) + " · " + JsNum.ToString(Math.Ceiling(v.t)) + " с";
+            Width(vowFill, Math.Min(1, v.got / v.need));
+            Width(vowTime, Math.Max(0, v.t / v.time));
+            vowbar.EnableInClassList("late", v.t < 6);
+        }
+
+        // the colours of the event bars (#evbar.tide … in the CSS: --ev)
+        static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
+        {
+            ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a",
+            ["mill"] = "#d8ccb4", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["closing"] = "#c88cff",
+            ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
+        };
+        sealed class EvRow { public string id, name; public double end, dur; public EvRow(string i, string n, double e, double d) { id = i; name = n; end = e; dur = d; } }
+        string evShown = "";
+
+        void evHud(Game g)
+        {
+            var C = CONFIG;
+            EvRow ev = g.tideOn ? new EvRow("tide", "Прилив", g.tideEnd, C.tide.dur)
+                : g.windOn ? new EvRow("blizzard", "Метель", g.windEnd, C.blizzard.dur)
+                : g.alarmOn ? new EvRow("alarm", "Набат", g.alarmEnd, C.alarm.dur)
+                : g.raining ? new EvRow("rain", "Огненный дождь", g.rainEnd, C.meteor.dur)
+                : g.watch != null && g.watch.end == null ? new EvRow("watch", "Костёр", g.t - g.watch.t + C.watch.hold, C.watch.hold)
+                : g.mill != null ? new EvRow("mill", "Жернов", g.t - g.mill.t + C.mill.life, C.mill.life)   // Жернов: how long before it cracks
+                : g.geysers != null && g.geysers.Count > 0 ? new EvRow("geyser", "Гейзеры", g.t - g.geysers[0].t + C.geyser.life, C.geyser.life)
+                : g.spring != null ? new EvRow("hotspring", "Источник", g.t - g.spring.t + C.hotspring.life, C.hotspring.life)
+                : g.vein != null && g.vein.end == null ? new EvRow("vein", "Жила " + JsNum.ToString(g.vein.left) + "/" + JsNum.ToString(C.vein.n), g.t - g.vein.t + C.vein.life, C.vein.life)
+                : g.sail != null && g.sail.end == null ? (g.sail.ride ? new EvRow("sail", "Ладья", g.t - g.sail.rt + C.sail.ride, C.sail.ride) : new EvRow("sail", "Ладья ждёт", g.t - g.sail.t + C.sail.wait, C.sail.wait))
+                : g.chalk != null ? new EvRow("chalk", "Меловой круг", g.t + g.chalk.t, C.props.chalk.t)   // Обережный мел: how long the circle holds yet
+                : g.cache != null ? new EvRow("cache", "Тайник", g.t + g.cache.t, C.props.key.t)   // Ржавый ключ: how long the cache waits yet
+                : moonHud(g) ?? closeHud(g);
+            Show(evbar, ev != null);
+            if (ev == null) return;
+            double left = Math.Max(0, ev.end - g.t);
+            evText.text = ev.name + " · " + JsNum.ToString(Math.Ceiling(left)) + " с";
+            if (ev.id != evShown)
+            {
+                evShown = ev.id;
+                var col = Col(EV_COL.TryGetValue(ev.id, out var c) ? c : EV_COL["tide"]);
+                evText.style.color = col;
+                evFill.style.backgroundColor = col; evWrap.style.borderTopColor = col; evWrap.style.borderBottomColor = col; evWrap.style.borderLeftColor = col; evWrap.style.borderRightColor = col;
+            }
+            Width(evFill, Math.Min(1, left / ev.dur));
+        }
+        static Color Col(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white;
+
+        // Испытание «Тесный круг»: how soon the dusk closes in, how long it is closing yet
+        static EvRow closeHud(Game g)
+        {
+            if (!(g.closeR > 0)) return null;
+            var N = closeRing(g.t).next;
+            if (N == null) return null;
+            return N.warn ? new EvRow("closing", "Сумрак сомкнётся", g.t + N.left, CONFIG.closing.warn) : new EvRow("closing", "Сумрак смыкается", g.t + N.left, CONFIG.closing.shrink);
+        }
+        // Испытание «Кровавая луна»: while the moon is up (seconds till it sets) or about to rise
+        static EvRow moonHud(Game g)
+        {
+            if (!moonTrial(g)) return null;
+            var P = moonPhase(g.t); var M = CONFIG.moon;
+            return P.up ? new EvRow("moon", "Кровавая луна", P.start + M.dur, M.dur) : P.left <= M.warn ? new EvRow("moon", "Луна восходит", P.start, M.warn) : null;
+        }
+
+        // the last minute before the Lord: a banner as 14:00 strikes, the clock turns crimson
+        Game clockG; double clockT;
+        void lordClock(Game g)
+        {
+            double at = CONFIG.finale.at, left = at - g.t;
+            if (clockG != g) { clockG = g; clockT = g.t; }
+            if (!g.finale && clockT < at - 60 && g.t >= at - 60 && mode == "play") showBanner("Минута до Владыки сумерек", "boss");
+            clockT = g.t;
+            string m = g.finale || g.over || left > 60 ? "" : left <= 10 ? "last near" : "near";
+            if (m != clockMode) { clockMode = m; timer.EnableInClassList("near", m != ""); timer.EnableInClassList("last", m == "last near"); }
+        }
+
+        // Погоня за рекордом: the record lines come with the saves (the records live in the progress, not yet ported)
+        void chaseTick(Game g)
+        {
+            string txt = "";
+            if (txt != chaseShown) { chaseShown = txt; chase.text = txt; Show(chase, txt != ""); }
+            if (chaseShown == "") Show(chase, false);
+        }
+
+        static int streakTier(double n) => n >= 5000 ? 4 : n >= 1000 ? 3 : n >= 500 ? 2 : n >= 100 ? 1 : 0;
+        void streakHud(Game g)
+        {
+            var K = CONFIG.streak;
+            double n = g.streak >= K.show ? g.streak : 0;
+            if (n > 0)
+            {
+                if (n != streakShown)
+                {
+                    if (!(streakShown > 0)) { streakEl.RemoveFromClassList("end"); streakEl.RemoveFromClassList("cut"); Show(streakEl, true); streakL.text = "серия"; }
+                    streakShown = n;
+                    streakN.text = n < 1e5 ? JsNum.ToString(n) : JsNum.ToString(Math.Floor(n / 1000)) + "к";
+                    int t = streakTier(n);
+                    for (int i = 1; i <= 4; i++) streakEl.EnableInClassList("t" + i, t == i);
+                }
+                Width(streakFill, Math.Max(0, 1 - (g.t - g.streakAt) / K.gap));
+            }
+            else if (streakShown > 0)
+            {
+                streakShown = 0; streakEndAt = Now(); Width(streakFill, 0);
+                streakEl.AddToClassList(g.streakCut == "hurt" ? "cut" : "end");
+                if (g.streakCut == "hurt") streakL.text = "оборвана";
+            }
+            else if (Shown(streakEl) && Now() - streakEndAt > 950) Show(streakEl, false);
+        }
+
+        // ---------- the banner ----------
+        double bannerHideAt = -1, bannerHold, bannerShownAt;
+        int bannerRank;
+        string[] bannerWait;
+        double bannerWaitAt = -1;
+        static readonly Dictionary<string, int> BANNER_RANK = new Dictionary<string, int> { ["boss"] = 2, ["rec"] = 1, ["good"] = 1 };   // an alarm outranks good news, good news a plain word
+
+        // a banner stays up at least 1.5 s before a lesser one takes its place; the lesser one waits (the latest of them)
+        void showBanner(string text, string cls)
+        {
+            double now = Now();
+            int rank = cls != null && BANNER_RANK.TryGetValue(cls, out var r) ? r : 0;
+            if (Shown(banner) && now < bannerHold && rank < bannerRank)
+            {
+                bannerWait = new[] { text, cls }; bannerWaitAt = bannerHold;
+                return;
+            }
+            bannerHold = now + 1500; bannerRank = rank;
+            bannerText.text = text;
+            banner.ClearClassList();
+            AddClasses(banner, cls);
+            Show(banner, true);
+            bannerShownAt = now;
+            bannerHideAt = now + 2600;
+            coverMark();
+        }
+        // once a frame: the banner's fade in and out (bannerIn: 8% in, 85%–100% out over 2.6 s) and its end
+        void bannerTick()
+        {
+            double now = Now();
+            if (bannerWait != null && bannerWaitAt >= 0 && now >= bannerWaitAt)
+            {
+                var w = bannerWait; bannerWait = null; bannerWaitAt = -1;
+                if (mode != "menu" && mode != "dying" && mode != "over") showBanner(w[0], w[1]);
+            }
+            if (!Shown(banner)) return;
+            if (now >= bannerHideAt) { Show(banner, false); coverMark(); return; }
+            double k = (now - bannerShownAt) / 2600;
+            k = Math.Floor(k * 12) / 12;   // steps(12)
+            float op = k < 0.08 ? (float)(k / 0.08) : k > 0.85 ? (float)(1 - (k - 0.85) / 0.15) : 1;
+            banner.style.opacity = op;
+            banner.style.translate = new Translate(0, k < 0.08 ? (float)(-8 * (1 - k / 0.08)) : 0);
+        }
+
+        // ---------- the renderer's options that come from the page ----------
+        double hudTop = -1;
+        Box dashBox;
+        List<Box> covers = new List<Box>();
+        void pushRenderOpts() =>
+            Render.setOptions(new RenderOptions { flash = opts.flash, nums = opts.nums, life = opts.life, zoom = opts.zoom, hudTop = hudTop < 0 ? 0 : hudTop, dashBox = dashBox, covers = covers });
+        // the edge arrows step down from under a banner while it shows (renderer opt.covers)
+        void coverMark()
+        {
+            var list = new List<Box>();
+            if (Shown(hud) && Shown(banner))
+            {
+                var r = banner.worldBound;
+                if (r.height > 0 && !float.IsNaN(r.yMin)) list.Add(new Box { left = r.xMin, right = r.xMax, top = r.yMin, bottom = r.yMax });
+            }
+            covers = list;
+            pushRenderOpts();
+        }
+    }
+
+    // Рывок: the round button at the bottom right. The cooldown is a dark sweep that shrinks as the dash comes back
+    // (a conic gradient in CSS: here a small canvas drawn by the same Canvas2D as the field, made again when it changes);
+    // Ветер в сапогах: a gold bead on its rim is the second dash held in store
+    sealed class DashView
+    {
+        public readonly VisualElement element;
+        readonly VisualElement face, pip;
+        readonly Image pic;
+        HtmlCanvas cv, pcv;
+        Texture2D tex, ptex;
+        string shown = "";
+
+        public DashView(VisualElement parent, Texture2D icon, Action press)
+        {
+            element = new VisualElement { name = "dashBtn" };
+            face = new VisualElement(); face.AddToClassList("face");
+            pic = new Image { image = icon, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+            face.Add(pic);
+            face.pickingMode = PickingMode.Ignore;
+            pip = new VisualElement { name = "dashPip", pickingMode = PickingMode.Ignore };
+            element.Add(face); element.Add(pip);
+            element.RegisterCallback<PointerDownEvent>(e => { e.StopPropagation(); press(); });
+            parent.Add(element);
+        }
+
+        public void Update(Game g)
+        {
+            double dk = Math.Max(0, Nz(g.dashCd)) / (T(g.dashMax) ? g.dashMax : CONFIG.dash.cd);
+            bool two = Nz(g.stats.dashMore) > 0, spare = two && g.dashSpare > 0;
+            double pk = two && !spare ? Math.Max(0, Nz(g.spareCd)) / (T(g.spareMax) ? g.spareMax : CONFIG.dash.cd) : 0;
+            string key = Math.Round(dk * 180) + "|" + (two ? (spare ? "s" : Math.Round(pk * 180).ToString()) : "-");
+            if (key == shown) return;
+            shown = key;
+            element.EnableInClassList("ready", dk == 0 || spare);
+            element.EnableInClassList("two", two);
+            element.EnableInClassList("held", spare);
+            Sweep(ref cv, ref tex, face, 58, dk, "rgba(8,5,18,0.88)", "rgba(84,62,150,0.88)");
+            if (two && !spare) Sweep(ref pcv, ref ptex, pip, 16, pk, "rgba(8,5,18,0.92)", "rgba(120,96,40,0.95)");
+            else if (spare) pip.style.backgroundImage = StyleKeyword.None;
+        }
+        static double Nz(double v) => double.IsNaN(v) ? 0 : v;
+
+        // a disc `size` CSS pixels wide (drawn at 3 pixels each): the dark part from the top clockwise over k of a turn
+        static void Sweep(ref HtmlCanvas cv, ref Texture2D tex, VisualElement on, int size, double k, string dark, string light)
+        {
+            int n = size * 3;
+            if (cv == null) cv = new HtmlCanvas(n, n);
+            var l = cv.getContext("2d");
+            l.clearRect(0, 0, n, n);
+            double c = n / 2.0, r = n / 2.0;
+            l.fillStyle = light; l.beginPath(); l.arc(c, c, r, 0, Math.PI * 2); l.fill();
+            if (k > 0)
+            {
+                l.fillStyle = dark; l.beginPath(); l.moveTo(c, c);
+                l.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.Min(1, k)); l.closePath(); l.fill();
+            }
+            if (tex != null) UnityEngine.Object.Destroy(tex);
+            tex = ToTexture(cv);
+            tex.filterMode = FilterMode.Bilinear;
+            on.style.backgroundImage = new StyleBackground(Background.FromTexture2D(tex));
+        }
+    }
+}

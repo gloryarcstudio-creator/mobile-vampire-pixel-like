@@ -112,3 +112,128 @@
 
 .tweak { flex-direction: row; margin-top: 2px; }
 .tweak .btn { flex-grow: 1; flex-basis: 0; margin: 0 5px 0 5px; padding: 12px 6px; font-size: 10px; white-space: nowrap; }
+
+/* ---------- the HUD over a run ---------- */
+#hud { position: absolute; left: 0; right: 0; top: 0; padding: 6px 10px 0 10px; }
+.xprim { border-width: 2px; border-color: var(--gold2); }
+.xp { height: 16px; background-color: var(--edge); border-width: 2px; border-color: var(--edge); }
+#xpfill { height: 100%; width: 0; background-color: #5e8fe8; }
+.xp.near #xpfill { background-color: #86b2f4; }
+#xptip { position: absolute; right: 0; top: 0; bottom: 0; width: 3px; background-color: #ffffff; opacity: 0; }
+#lvl {
+    position: absolute; right: 6px; top: 0; padding: 0; margin: 0;
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; color: var(--ink); text-shadow: 1px 1px 0 var(--edge);
+}
+.bar { flex-direction: row; align-items: flex-start; margin-top: 8px; }
+#slots { flex-grow: 1; flex-shrink: 1; flex-basis: 0; flex-direction: row; flex-wrap: wrap; }
+.slot { width: 28px; height: 28px; margin: 0 3px 3px 0; background-color: var(--stone); border-width: 2px; border-color: var(--edge); }
+.slotin { flex-grow: 1; border-width: 1px; border-color: var(--gold2); align-items: center; justify-content: center; }
+.slot.p .slotin { border-color: var(--violet); }
+.slot.evo .slotin { border-color: #c9a2ff; }
+.slot.ready .slotin { border-width: 2px; border-color: #e8d2ff; }
+.slot.ready { border-color: #b07cff; }
+.slot Image { width: 20px; height: 20px; }
+.slot .lv {
+    position: absolute; right: -3px; bottom: -4px; padding: 0; margin: 0;
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 7px; color: var(--gold); text-shadow: 1px 1px 0 var(--edge);
+}
+.slot.max .lv { padding: 1px 1px 0 1px; color: var(--edge); background-color: var(--gold); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.slot.evo .lv { padding: 1px 1px 0 1px; color: #ffffff; background-color: var(--violet); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.mid { align-items: center; padding: 0 8px; }
+#timer {
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 16px; color: var(--ink); text-shadow: 2px 2px 0 var(--edge);
+    padding: 4px 0 0 0; margin: 0;
+}
+#timer.near { color: #ff6a5a; text-shadow: 2px 2px 0 #3a0c14; }
+#nightk { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; color: #ff8a9a; text-shadow: 1px 1px 0 var(--edge); margin-top: 5px; white-space: nowrap; }
+#chase { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; color: #ffd36a; text-shadow: 1px 1px 0 var(--edge); margin-top: 5px; white-space: nowrap; }
+.right { flex-grow: 1; flex-shrink: 1; flex-basis: 0; flex-direction: row; justify-content: flex-end; align-items: center; }
+.counts { align-items: flex-end; margin-right: 8px; }
+.kills { flex-direction: row; align-items: center; margin: 3px 0; }
+.kills Image { width: 16px; height: 16px; margin-right: 4px; }
+.kills Label {
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 9px; color: var(--ink); text-shadow: 1px 1px 0 var(--edge);
+    white-space: nowrap; padding: 0; margin: 0;
+}
+#pauseBtn { width: 40px; height: 40px; border-width: 2px; border-color: var(--edge); background-color: var(--stone); }
+#pauseBtn > Label {
+    flex-grow: 1; border-width: 2px; border-color: var(--gold2); margin: 0; padding: 0;
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 12px; color: var(--gold); -unity-text-align: middle-center;
+}
+#pauseBtn:active { translate: 0 1px; }
+
+/* the guardian's bar, the vow's and the map event's: a name over a framed line */
+#bossbar, #vowbar, #evbar { align-self: center; width: 100%; align-items: stretch; }
+#bossbar { margin-top: 10px; max-width: 320px; }
+#vowbar { margin-top: 10px; max-width: 260px; }
+#evbar { margin-top: 8px; max-width: 220px; }
+#bossbar > Label, #vowbar > Label, #evbar > Label {
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; -unity-text-align: middle-center;
+    text-shadow: 1px 1px 0 var(--edge); padding: 0; margin: 0;
+}
+#bossbar > Label { color: var(--gold); }
+#vowbar > Label { color: #d9c4ff; }
+#evbar > Label { color: #8fd0c0; }
+.rim { margin-top: 5px; border-width: 2px; border-color: var(--red); }
+.rim > .in { height: 12px; border-width: 2px; border-color: var(--edge); background-color: var(--edge); }
+#vowbar .rim { border-color: #a979ff; }
+#vowbar .rim > .in { height: 10px; }
+#evbar .rim { align-self: center; width: 100%; max-width: 160px; margin-top: 4px; border-color: #8fd0c0; }
+.rim .fill { height: 100%; width: 0; background-color: var(--red); }
+#vowbar .fill { background-color: #a979ff; }
+#vowbar .time { position: absolute; left: 0; bottom: -4px; height: 2px; width: 0; background-color: var(--gold); }
+#evbar .fill { background-color: #8fd0c0; }
+.rim .cut { position: absolute; top: -2px; bottom: -2px; width: 2px; background-color: var(--gold); }
+#bossbar.s3 .fill { background-color: #b03ad0; }
+#bossbar.rage > Label { color: #ff9a6a; }
+#bossbar.rage .fill { background-color: #ff6a2a; }
+#vowbar.late > Label { color: #ffb0a8; }
+
+/* Серия */
+#streak { position: absolute; right: 10px; top: 78px; align-items: flex-end; }
+#streak > Label { padding: 0; margin: 0 0 3px 0; -unity-font: resource("Fonts/PressStart2P-Regular"); text-shadow: 1px 1px 0 var(--edge); }
+#streak .n { font-size: 14px; color: var(--ink); }
+#streak .l { font-size: 7px; color: var(--mute); }
+#streak .line { width: 46px; height: 5px; border-width: 1px; border-color: var(--edge); background-color: var(--edge); }
+#streak .fill { height: 100%; width: 100%; background-color: var(--ink); }
+#streak.t1 .n { color: #ffd54a; } #streak.t1 .fill { background-color: #ffd54a; }
+#streak.t2 .n { color: #ffa040; } #streak.t2 .fill { background-color: #ffa040; }
+#streak.t3 .n { color: #ff6a5a; } #streak.t3 .fill { background-color: #ff6a5a; }
+#streak.t4 .n { color: #d9a0ff; } #streak.t4 .fill { background-color: #d9a0ff; }
+#streak.end, #streak.cut { opacity: 0.5; }
+#streak.cut .n { color: #9a8ab4; }
+#streak.cut .l { color: #ff8a7a; }
+
+/* the banner under the HUD: a dark plate with a gold (alarm: red, good news: teal) inner line */
+#banner {
+    align-self: center; max-width: 100%; margin-top: 14px; padding: 2px;
+    background-color: rgba(18, 10, 28, 0.85); border-width: 2px; border-color: var(--edge);
+}
+#banner > Label {
+    padding: 6px 12px; border-width: 2px; border-color: var(--gold2); margin: 0;
+    -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 9px; color: var(--ink);
+    -unity-text-align: middle-center; text-shadow: 1px 1px 0 var(--edge); white-space: normal;
+}
+#banner.boss > Label { border-color: var(--red); color: #ffb0a8; }
+#banner.good > Label { border-color: var(--teal); color: #c6f1ff; }
+#banner.rec > Label { border-color: var(--gold); color: #ffe48a; }
+
+/* Рывок */
+#dashBtn {
+    position: absolute; right: 16px; bottom: 22px; width: 68px; height: 68px;
+    border-width: 2px; border-color: var(--gold2); border-radius: 50%;
+}
+#dashBtn.ready { border-color: var(--gold); }
+#dashBtn.left { right: auto; left: 16px; }
+#dashBtn .face {
+    flex-grow: 1; border-width: 3px; border-color: var(--edge); border-radius: 50%;
+    align-items: center; justify-content: center; overflow: hidden;
+}
+#dashBtn .face Image { width: 32px; height: 32px; opacity: 0.55; }
+#dashBtn.ready .face Image { opacity: 1; }
+#dashPip {
+    position: absolute; right: -5px; top: -5px; width: 20px; height: 20px; border-radius: 50%;
+    border-width: 2px; border-color: var(--edge); display: none;
+}
+#dashBtn.two #dashPip { display: flex; }
+#dashBtn.held #dashPip { background-color: var(--gold); border-color: var(--gold); }

@@ -11,6 +11,7 @@ using static Twilight.Core.Config;
 using static Twilight.Core.Js;
 using static Twilight.Core.Sim;
 using static Twilight.App.Ui;
+using Box = Twilight.Core.Box;
 using SimInput = Twilight.Core.Input;
 
 namespace Twilight.App
@@ -69,6 +70,7 @@ namespace Twilight.App
             root.styleSheets.Add(Resources.Load<StyleSheet>("UI/App"));
             root.AddToClassList("app");
             field = new FieldView(root);
+            BuildHud();
             // #overlay: the dark veil over the field with the panel in the middle; a tall panel scrolls
             overlay = new VisualElement { name = "overlay" };
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "overlayScroll" };
@@ -108,7 +110,7 @@ namespace Twilight.App
         void applyOpts()
         {
             input.setMode(opts.joy, JOY_R[opts.joySize]);
-            Render.setOptions(new RenderOptions { flash = opts.flash, nums = opts.nums, life = opts.life, zoom = opts.zoom, covers = null });
+            pushRenderOpts();
         }
 
         // the run behind the menu: the hero wanders about with three weapons, no guardians, no swarms
@@ -141,7 +143,7 @@ namespace Twilight.App
             PanelKeys();
             if (mode == "play")
             {
-                acc += dt;
+                acc += dt * fallScale(dt);
                 if (input.takeDash()) dashReq = true;
                 while (acc >= STEP)
                 {
@@ -152,13 +154,16 @@ namespace Twilight.App
                     if (game.over) { acc = 0; break; }
                 }
                 handleEvents();
+                updateHud();
+                guardSteps(dt);
+                heartbeat(dt);
                 if (game.over) { mode = "dying"; dyingT = 0; input.reset(); }
                 else if (game.shop != null) showShop();
                 else if (T(game.pendingLevels) || T(game.pendingChests))
                 {
                     // let the level-up shockwave play out briefly before the cards appear
                     if (burstT < 0) burstT = game.kitTurn ? 0.75 : 0.35;   // Походный мешок: the pack pops open over his head first
-                    burstT -= dt;
+                    if (fallT < 0) burstT -= dt;
                     if (burstT <= 0)
                     {
                         burstT = -1;
@@ -189,6 +194,7 @@ namespace Twilight.App
             }
             if (game != null && mode != "play" && mode != "menu" && game.omens != null && game.omens.Contains("rush"))
                 game.rushHoldTo = game.t + CONFIG.omen.rush.hold;   // Разбег: a card or the pause is no stop
+            bannerTick();
             var shown = mode == "menu" ? demo : game;
             Render.draw(shown, mode == "menu" ? 0.3 : 0.5, mode == "over" ? (game.won && !game.endless ? 0.4 : 1) : dim);
             field.Show(dpr);
@@ -219,19 +225,15 @@ namespace Twilight.App
             ["bossdown"] = 8, ["gameover"] = 6, ["swarm"] = 2, ["evolve"] = 6, ["elitedown"] = 4
         };
 
-        void handleEvents()
-        {
-            foreach (var ev in game.events)
-                if (opts.shake && SHAKE.TryGetValue(ev, out var k)) Render.shake(k);
-            game.events.Clear();
-        }
-
         void startGame()
         {
             game = createGame(null, new GameOpts { hero = pickHero, map = pickMap, challenges = new List<string>() });
             input.reset();
-            acc = 0; burstT = -1;
+            acc = 0; burstT = -1; fallT = -1; guardE = null;
+            shownBuild = -1; slotSeen = null; streakShown = 0; hudTop = -1; hudBand = "";
+            Show(streakEl, false); Show(banner, false); covers = new List<Box>(); pushRenderOpts();
             closePanel();
+            showHud(true);
             mode = "play";
         }
 
@@ -267,6 +269,7 @@ namespace Twilight.App
         {
             mode = "menu";
             game = null;
+            showHud(false);
             openPanel("menu");
             panel.Add(Text("title", "Сумеречный рубеж"));
             panel.Add(Text("sub", "Перенос на Unity: проверочная сборка"));
