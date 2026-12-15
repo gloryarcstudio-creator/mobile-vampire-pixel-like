@@ -16,9 +16,16 @@ namespace Twilight.Core
     // a card on the level-up (or chest) choice: a weapon or item at a level, a boon, or the heal when nothing is left
     public sealed class Choice
     {
-        public string kind, id;
+        public string kind, id, from;   // from: the weapon an evolution grows out of
         public double level = double.NaN, weight = double.NaN;
     }
+
+    // what a card shows (describeChoice)
+    public sealed class ChoiceView { public string name, icon, badge, text, hint; }
+
+    // the damage table of the pause and the end screen: one row a weapon, the strongest first
+    public sealed class DamageRow { public string id; public double level = double.NaN, dmg = double.NaN, share = double.NaN; }
+    public sealed class DamageReport { public List<DamageRow> rows; public double total, dps; }
 
     // Сухая гроза: one cell of the burning ground, keyed "i,j" in s.thunder.cells
     public sealed class ThunderCell
@@ -65,6 +72,15 @@ namespace Twilight.Core
     public abstract class Body
     {
         public double x = double.NaN, y = double.NaN, r = double.NaN;
+    }
+
+    // a bare point handed to a helper that takes a Body ({ x, y } in core.js)
+    public sealed class Spot : Body { }
+
+    // a crystal or a pickup on the ground: the magnet pulls it once it is near enough
+    public abstract class Loot : Body
+    {
+        public bool mag; public double age = double.NaN;
     }
 
     public abstract class LureSpot : Body

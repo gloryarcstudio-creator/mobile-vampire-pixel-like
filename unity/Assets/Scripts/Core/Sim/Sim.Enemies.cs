@@ -64,7 +64,7 @@ namespace Twilight.Core
                 var lure = lureOf(s, e, def, lures);
                 if (lure != null)
                 {   // turned aside towards the glowing rune
-                    double lx = lure.x - e.x, ly = lure.y - e.y, ld = Or(Hypot(lx, ly), 1), P = Or(lure.pull, RUNE_LURE_PULL);
+                    double lx = lure.x - e.x, ly = lure.y - e.y, ld = Or(Hypot(lx, ly), 1), P = Or(lure.pull, RUNE.lure.pull);
                     double ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Or(Hypot(ux, uy), 1);
                     vx = ux / ul * spd; vy = uy / ul * spd;
                     if (P >= 1 && ld < e.r + 4) { vx = 0; vy = 0; }   // at the double: it claws at the haze

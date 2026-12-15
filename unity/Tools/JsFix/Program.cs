@@ -14,6 +14,7 @@
 //   xs.slice() / arr.Contains(x)  → new List<T>(xs) / Has(arr, x)
 //   xs.splice(i, 1);              → xs.RemoveAt(i);    xs.length = n; → xs.RemoveRange(n, …)
 //   var best = null;              → the type later put in it (a number: double best = double.NaN)
+//   forEnemiesNear(…, e => { return false; … return; }) → every other way out returns true
 //   f(…, double v, …) using v.x   → the type every call passes there
 //   var u = k => …                → Func<double, double> u = …
 //   foreach (var x in list)       → an index loop over the list it started on (as for-of, which sees items added on the way)
@@ -274,6 +275,23 @@ sealed class Fixer : CSharpSyntaxWalker
             return;
         }
         base.VisitForEachStatement(node);
+    }
+
+    // forEnemiesNear(s, x, y, r, e => { …; return false; }): false stops the walk, so every other way out says true
+    public override void VisitInvocationExpression(InvocationExpressionSyntax node)
+    {
+        if (node.Expression is IdentifierNameSyntax id && id.Identifier.Text == "forEnemiesNear" && node.ArgumentList.Arguments.Count == 5
+            && node.ArgumentList.Arguments[4].Expression is LambdaExpressionSyntax lam && lam.Body is BlockSyntax blk)
+        {
+            var rets = blk.DescendantNodes(n => !(n is LambdaExpressionSyntax || n is LocalFunctionStatementSyntax)).OfType<ReturnStatementSyntax>().ToList();
+            if (rets.Any(r => r.Expression != null) && (rets.Any(r => r.Expression == null) || !(blk.Statements.LastOrDefault() is ReturnStatementSyntax)))
+            {
+                foreach (var r in rets.Where(r => r.Expression == null)) Change(r, "return true;");
+                if (!(blk.Statements.LastOrDefault() is ReturnStatementSyntax)) Change(new TextSpan(blk.CloseBraceToken.SpanStart, 0), "return true; ");
+                return;
+            }
+        }
+        base.VisitInvocationExpression(node);
     }
 
     public override void VisitLocalDeclarationStatement(LocalDeclarationStatementSyntax node)

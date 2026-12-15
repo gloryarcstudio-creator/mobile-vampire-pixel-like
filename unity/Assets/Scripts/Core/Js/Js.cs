@@ -31,6 +31,9 @@ namespace Twilight.Core
         public static double At(double[] a, double i) => i >= 0 && i < a.Length ? a[(int)i] : double.NaN;
         public static double At(List<double> a, double i) => i >= 0 && i < a.Count ? a[(int)i] : double.NaN;
 
+        // list.splice(i, 1)[0]
+        public static T TakeAt<T>(List<T> list, double i) { var x = list[(int)i]; list.RemoveAt((int)i); return x; }
+
         // a === b for numbers where null and undefined are NaN here (NaN itself never turns up in those fields)
         public static bool Eq(double a, double b) => a == b || double.IsNaN(a) && double.IsNaN(b);
 

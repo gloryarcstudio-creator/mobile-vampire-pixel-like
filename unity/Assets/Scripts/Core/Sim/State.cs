@@ -544,6 +544,7 @@ namespace Twilight.Core
         public Dictionary<double, List<Foe>> grid;
         public double kitLeft = double.NaN;
         public bool kitTurn;
+        public double rushHoldTo = double.NaN;   // Разбег: set by the front end after a panel, a card or the pause is no stop
         public double kitsOpened = double.NaN;
         public double latchN = double.NaN;
         public double latchSlow = double.NaN;
@@ -618,7 +619,8 @@ namespace Twilight.Core
         public List<WeaponWell> wells;
         public double swingT = double.NaN;
         public double ext = double.NaN;
-        public /*MIXED number/object*/ object swing;
+        public double swing = double.NaN;                  // orbit blades: s into their swing out (null between swings)
+        [JsName("swing")] public HammerSwing hswing;       // the war hammer: the blow being raised
         public List<WeaponPet> pets;
         public double flareT = double.NaN;
         public WeaponGust gust;
@@ -727,6 +729,8 @@ namespace Twilight.Core
         public double shotT = double.NaN;
         public double aim = double.NaN;
         public bool moving;
+        public double lx = double.NaN;   // the way he leaves by
+        public double ly = double.NaN;
     }
 
     // s.star
@@ -1133,6 +1137,13 @@ namespace Twilight.Core
         public double kills = double.NaN;
     }
 
+    // w.swing of the war hammer
+    public sealed class HammerSwing
+    {
+        public double t, a;
+        public bool hit;
+    }
+
     // geyserPhase(v): where a vent is in its round
     public sealed class GeyserPhase
     {
@@ -1197,6 +1208,10 @@ namespace Twilight.Core
     // s.projectiles[]
     public sealed partial class Shot : LureSpot
     {
+        public double a0 = double.NaN;   // a whirling axe's start angle
+        public double chipT = double.NaN;   // a beckoning idol's chip-spark timer
+        public double leechT = double.NaN;  // last time a leeching shot healed
+        public bool ally;                   // an arrow of the Пленный стрелок
         public string kind;
         public double vx = double.NaN;
         public double vy = double.NaN;
@@ -1266,16 +1281,12 @@ namespace Twilight.Core
     }
 
     // s.gems[]
-    public sealed partial class Gem
+    public sealed partial class Gem : Loot
     {
-        public double x = double.NaN;
-        public double y = double.NaN;
         public double v = double.NaN;
         public double vx = double.NaN;
         public double vy = double.NaN;
-        public bool mag;
         public double born = double.NaN;
-        public double age = double.NaN;
         public bool raven;
         public bool spat;
         public bool gone;
@@ -1377,13 +1388,9 @@ namespace Twilight.Core
     }
 
     // s.pickups[]
-    public sealed partial class Pickup
+    public sealed partial class Pickup : Loot
     {
         public string kind;
-        public double x = double.NaN;
-        public double y = double.NaN;
-        public bool mag;
-        public double age = double.NaN;
         public double v = double.NaN;
         public double life = double.NaN;
         public double maxLife = double.NaN;

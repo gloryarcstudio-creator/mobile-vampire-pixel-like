@@ -114,7 +114,8 @@ def convert_objects(text):
         c = text[i]
         if c == '{':
             before = res.rstrip()
-            is_expr = bool(re.search(r'(\(|,|[^=!<>]=|\?|:|\breturn|\|\||&&|\[)$', before)) and not re.search(r'\)\s*$', before)
+            is_expr = bool(re.search(r'(\(|,|[^=!<>]=|\?|:|\breturn|\|\||&&|\[)$', before)) and not re.search(r'\)\s*$', before) \
+                and not re.search(r'(\bcase\b[^:\n]*|\bdefault):$', before)   # case 'x': { … } is a block
             if is_expr:
                 j = find_close(text, i)
                 inner = text[i + 1:j]

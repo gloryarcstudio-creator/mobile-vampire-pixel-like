@@ -47,7 +47,7 @@ namespace Twilight.Core
 
         // keeps a walker (or the hero) out of the oval of every heap of fallen rock; `foot` is how far below its centre it stands.
         // `jump`: a dashing hero goes over a beaver's logs. Says whether a log pushed it (for the counts)
-        static bool moundPush(Game s, Foe o, double foot, double pad, bool jump)
+        static bool moundPush(Game s, Body o, double foot, double pad, bool jump = false)
         {
           var q = CONFIG.cavein.squash;
           bool log = false;

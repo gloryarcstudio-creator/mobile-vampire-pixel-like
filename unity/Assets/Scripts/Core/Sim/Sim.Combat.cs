@@ -16,7 +16,7 @@ namespace Twilight.Core
           if (s.stats.evade > 0 && T(ENEMIES[by]) && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
           var h = s.hero; double d = Max(1, dmg - s.stats.armor);
           if (s.wardN > 0 && s.wardT > 0) {   // Рябиновый оберег: a berry pops and the blow goes aside
-            var (bx, by2) = wardPos(s, --s.wardN);
+            var (bx, by2, _) = wardPos(s, --s.wardN);
             h.iframes = Max(h.iframes, CONFIG.props.ward.iframes); s.wardBlocks++;
             addFx(s, new Fx { type = "wardpop", x = bx, y = by2, t = 0, life = 0.45 });
             if (!T(s.wardN)) s.wardT = 0;
@@ -510,7 +510,7 @@ namespace Twilight.Core
 
         // Вечная ночь: after the win the player may stay. The night turns crimson, swarms, elites and guardians
         // come back, everything keeps growing on the same curves, and the Lord returns every CONFIG.endless.lordEvery.
-        static bool enterEndless(Game s)
+        public static bool enterEndless(Game s)
         {
           if (!s.won || s.endless) return false;
           s.endless = true; s.over = false; s.endlessFrom = s.t;
