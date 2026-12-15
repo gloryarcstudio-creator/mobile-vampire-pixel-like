@@ -27,6 +27,13 @@ namespace Twilight.Core
         // +bool
         public static double Num(bool b) => b ? 1 : 0;
 
+        // arr[i] for numbers: undefined (NaN) past the end, as in JavaScript
+        public static double At(double[] a, double i) => i >= 0 && i < a.Length ? a[(int)i] : double.NaN;
+        public static double At(List<double> a, double i) => i >= 0 && i < a.Count ? a[(int)i] : double.NaN;
+
+        // a === b for numbers where null and undefined are NaN here (NaN itself never turns up in those fields)
+        public static bool Eq(double a, double b) => a == b || double.IsNaN(a) && double.IsNaN(b);
+
         // `x === undefined` for a number
         public static bool Undef(double x) => double.IsNaN(x);
 
@@ -47,5 +54,16 @@ namespace Twilight.Core
 
         // the comparator result JavaScript takes from a number: its sign, NaN as 0
         public static int Cmp(double d) => d > 0 ? 1 : d < 0 ? -1 : 0;
+    }
+}
+
+namespace Twilight.Core
+{
+    // the JavaScript name of a field the C# port had to split (one name held a number in one place and a flag in another)
+    [AttributeUsage(AttributeTargets.Field)]
+    public sealed class JsNameAttribute : Attribute
+    {
+        public readonly string Name;
+        public JsNameAttribute(string name) { Name = name; }
     }
 }

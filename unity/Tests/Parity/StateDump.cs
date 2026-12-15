@@ -82,6 +82,13 @@ namespace Twilight.Parity
                 }
                 Obj(sb, rows, seen); return;
             }
+            if (v is IJsArray ja)
+            {
+                var items = ja.JsItems();
+                sb.Append('[');
+                for (int i = 0; i < items.Length; i++) { if (i > 0) sb.Append(','); if (Gone(items[i])) sb.Append("null"); else Write(sb, items[i], seen, false); }
+                sb.Append(']'); return;
+            }
             if (v is IList list)
             {
                 sb.Append('[');
@@ -101,7 +108,11 @@ namespace Twilight.Parity
             {
                 if (top && SkipTop.Contains(f.Name)) continue;
                 var x = f.GetValue(v);
-                if (!Gone(x)) list2.Add(new KeyValuePair<string, object>(f.Name, x));
+                if (Gone(x)) continue;
+                var jn = f.GetCustomAttribute<JsNameAttribute>();
+                string name = jn != null ? jn.Name : f.Name;
+                if (jn != null && list2.Exists(kv => kv.Key == name)) continue;   // one JavaScript field split in two: the one set
+                list2.Add(new KeyValuePair<string, object>(name, x));
             }
             Obj(sb, list2, seen);
         }

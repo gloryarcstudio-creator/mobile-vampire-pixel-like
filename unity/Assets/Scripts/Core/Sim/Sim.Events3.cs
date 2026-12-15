@@ -1,0 +1,395 @@
+// core.js lines 2246–2611: map events: the fairy ring, the watchtower, the millstone, the sail, the wisps, the funnel
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+
+#pragma warning disable IDE1006   // lower-case names, as in core.js
+namespace Twilight.Core
+{
+    public static partial class Sim
+    {
+        static void fairySystem(Game s, double dt)
+        {
+          var C = CONFIG.fairy; var h = s.hero;
+          if (!T(s.fairy) && s.t >= s.fairyT) {
+            s.fairyT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var n = ++s.fairyGrown; Func<double, double> u = j => bogHash(s.bogSeed, 900 + n, j);
+            var a = h.moving ? Atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * PI * 2; var d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+            s.fairy = new Fairy { x = h.x + Cos(a) * d, y = h.y + CONFIG.bog.foot + Sin(a) * d * 0.8, t = 0, charge = 0, lit = 0, seed = u(3), end = null, endT = 0 };
+            s.events.Add("fairyup");
+          }
+          var f = s.fairy;
+          if (!T(f)) return;
+          f.t += dt;
+          if (T(f.end)) { if ((f.endT += dt) >= C.wither) s.fairy = null; return; }
+          if (f.t >= C.life) { f.end = "gone"; s.events.Add("fairygone"); return; }
+          var qx = (h.x - f.x) / C.r; var qy = (h.y + CONFIG.bog.foot - f.y) / (C.r * C.flat);
+          if (qx * qx + qy * qy >= 1) return;
+          f.charge += dt;
+          double lit = Min(C.n, Floor(f.charge / C.need * C.n));
+          if (lit > f.lit) { f.lit = lit; s.events.Add("fairylit"); }   // one more mushroom lights up
+          if (f.charge < C.need) return;
+          f.end = "done"; s.fairyDone++;
+          s.events.Add("fairydone");
+          addFx(s, new Fx { type = "fairyburst", x = f.x, y = f.y, r = C.burst, seed = f.seed, t = 0, life = 0.9 });
+          var src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          forEnemiesNear(s, f.x, f.y, C.burst, e => {
+            if (e.boss || e.prop || e.sleep || e.dead) return;
+            var dx = e.x - f.x; var dy = e.y - f.y; var d = Or(Hypot(dx, dy), 1);
+            if (d < C.burst) damageEnemy(s, e, C.dmg, dx / d, dy / d, C.kb);
+          });
+          s.dmgSrc = src;
+          var hp0 = h.hp; h.hp = Min(h.maxHp, h.hp + C.heal);
+          if (h.hp - hp0 >= 1) addFx(s, new Fx { type = "num", x = h.x, y = h.y - 14, v = Round(h.hp - hp0), heal = true, t = 0, life = 0.7 });
+          s.pickups.Add(new Pickup { kind = "chest", x = f.x, y = f.y - CONFIG.bog.foot });
+        }
+
+        // Сторожевой костёр (maps with `watch`): the outpost's old watch fire flares up near the hero, and the dead are drawn to it
+        // (a lure like a rune's, see runeLures). Each foe at the fire tramples it; the hero by it is warmed. Kept burning `hold` s
+        // it flares up: the foes round it are burnt and thrown back and a chest is left; trampled out it is gone. Placed by a hash
+        // of the run's seed, not s.rng, so the dice of the rest of the run do not shift
+        static void watchSystem(Game s, double dt)
+        {
+          var C = CONFIG.watch; var h = s.hero;
+          if (!T(s.watch) && s.t >= s.watchT) {
+            s.watchT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var n = ++s.watchN; Func<double, double> u = j => bogHash(s.bogSeed, 1700 + n, j);
+            var a = h.moving ? Atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.2 : u(1) * PI * 2; var d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+            s.watch = new Watch { x = h.x + Cos(a) * d, y = h.y + CONFIG.bog.foot + Sin(a) * d * 0.8, hp = C.hp, t = 0, n = 0, end = null, endT = 0, seed = u(3), hit = 0 };
+            s.events.Add("watchup");
+          }
+          var f = s.watch;
+          if (!T(f)) return;
+          if (T(f.end)) { if ((f.endT += dt) >= C.fade) s.watch = null; return; }
+          f.t += dt;
+          double nAt = 0;   // the dead at the fire, stamping on it
+          forEnemiesNear(s, f.x, f.y, C.r + C.touch + 20, e => {
+            if (e.dead || e.prop || e.sleep || e.under || e.boss) return;
+            if (Hypot(e.x - f.x, e.y + e.r * 0.5 - f.y) < C.r + e.r + C.touch) nAt++;
+          });
+          f.n = nAt;
+          if (T(nAt)) { f.hp -= C.bite * nAt * dt; if ((f.hit -= dt) <= 0) { f.hit = 0.45; s.events.Add("watchbite"); } }
+          if (f.hp <= 0) {   // trampled out
+            f.hp = 0; f.end = "out"; s.watchLost++;
+            addFx(s, new Fx { type = "watchout", x = f.x, y = f.y, seed = f.seed, t = 0, life = 1.2 });
+            s.events.Add("watchout");
+            return;
+          }
+          if (h.hp > 0 && h.hp < h.maxHp && Hypot(h.x - f.x, (h.y + CONFIG.bog.foot - f.y) / 0.8) < C.warm) {   // warmed by it
+            double gain = Min(h.maxHp - h.hp, C.heal * dt);
+            h.hp += gain; s.watchWarm += gain;
+          }
+          if (f.t < C.hold) return;
+          f.end = "held"; s.watchHeld++;   // it held: the signal fire flares up
+          s.events.Add("watchheld");
+          addFx(s, new Fx { type = "watchflare", x = f.x, y = f.y, r = C.burst, seed = f.seed, t = 0, life = 1 });
+          var src = s.dmgSrc; var dmg = C.dmg + C.perMin * s.t / 60;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          var hit = new List<Foe>();
+          forEnemiesNear(s, f.x, f.y, C.burst, e => { if (!e.prop && !e.sleep && !e.dead && !e.under && Hypot(e.x - f.x, e.y - f.y) < C.burst) hit.Add(e); });
+          for (var (l_e, i_e) = (hit, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+            var dx = e.x - f.x; var dy = e.y - f.y; var dd = Or(Hypot(dx, dy), 1);
+            damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), dx / dd, dy / dd, e.boss ? 0 : C.kb);
+            s.watchBurnt++;
+            if (e.dead) { if (!e.boss && !e.elite) s.watchKills++; }
+            else if (!(e.burnT > 0)) { e.burnT = C.burn; e.burnDmg = dmg * 0.3; e.burnSrc = null; e.burnAcc = 0; }
+          }
+          s.dmgSrc = src;
+          s.pickups.Add(new Pickup { kind = "chest", x = f.x + 10, y = f.y - CONFIG.bog.foot + 2 });
+        }
+
+        // Жернов (maps with `mill`): an old millstone comes to rest on its edge near the hero. m.x, m.y is where it stands on the
+        // ground (level with the hero's feet). The hero walking (or dashing) into it pushes it off; it rolls, slowing, and crushes
+        // the walkers it runs into while it is fast. Placed by a hash of the run's seed (no s.rng)
+        static void millSystem(Game s, double dt)
+        {
+          var C = CONFIG.mill; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (!T(s.mill) && s.t >= s.millT) {
+            s.millT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var n = ++s.millN; Func<double, double> u = j => bogHash(s.bogSeed, 2100 + n, j);
+            var a = h.moving ? Atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * PI * 2; var d0 = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+            s.mill = new Mill { x = h.x + Cos(a) * d0, y = h.y + foot + Sin(a) * d0 * 0.8, vx = 0, vy = 0, rot = 0, t = 0, hit = new List<double>(), pushes = 0, kills = 0, run = 0, dust = 0, seed = u(3) };
+            addFx(s, new Fx { type = "millland", x = s.mill.x, y = s.mill.y, t = 0, life = 0.5 });
+            s.events.Add("millup");
+          }
+          var m = s.mill;
+          if (!T(m)) return;
+          m.t += dt;
+          var hx = h.x; var hy = h.y + foot;
+          if (m.t >= C.life || Hypot(m.x - hx, m.y - hy) > C.far) {   // it cracks apart (or is left far behind)
+            if (m.t >= C.life) { addFx(s, new Fx { type = "millbreak", x = m.x, y = m.y, seed = m.seed, t = 0, life = 0.9 }); s.events.Add("millbreak"); }
+            s.millBest = Max(s.millBest, m.kills); s.mill = null;
+            return;
+          }
+          // the hero against it: he stands at its edge; walking into it pushes it off, unless it is already running away from him
+          var R = C.r + h.r; var dx = m.x - hx; var dy = m.y - hy; double d = Hypot(dx, dy);
+          if (d < R && h.hp > 0 && !s.over) {
+            var nx = d > 0.01 ? dx / d : 1; var ny = d > 0.01 ? dy / d : 0;
+            h.x = m.x - nx * R; h.y = m.y - ny * R - foot;
+            if (m.vx * nx + m.vy * ny < C.kick * 0.5) {
+              var k = C.kick * (h.dashT > 0 ? C.dash : 1);
+              m.vx = nx * k; m.vy = ny * k; m.hit = new List<double>(); m.pushes++; s.millPushes++;
+              addFx(s, new Fx { type = "puff", x = m.x - nx * C.r, y = m.y, r = h.dashT > 0 ? 7 : 5, t = 0, life = 0.4 });
+              s.events.Add(h.dashT > 0 ? "millkickbig" : "millkick");
+            }
+          }
+          double v = Hypot(m.vx, m.vy);
+          if (v > 0) {   // it rolls on, slowing; dust kicked up behind it
+            m.x += m.vx * dt; m.y += m.vy * dt; m.run += v * dt;
+            m.rot += v * dt / C.r * (m.vx < 0 ? -1 : 1);
+            var f = Exp(-C.drag * dt); m.vx *= f; m.vy *= f;
+            if ((m.dust += v * dt) > 9) { m.dust = 0; addFx(s, new Fx { type = "puff", x = m.x - m.vx / v * C.r * 0.8, y = m.y + 1, r = 2 + v / 60, t = 0, life = 0.4 }); }
+            v = Hypot(m.vx, m.vy);
+            if (v < C.min) { m.vx = m.vy = 0; v = 0; }
+          }
+          // walkers: crushed while it is fast; else they go round it. Bats and spirits fly over
+          var src = s.dmgSrc;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          forEnemiesNear(s, m.x, m.y, C.r + 6, e => {
+            if (e.dead || e.prop || e.sleep || e.under || T(e.blink) || e.riseT > 0) return;
+            var D = ENEMIES[e.type];
+            if (D.@float || D.wobble || D.ghost || e.state == "sky") return;
+            var ex = e.x - m.x; var ey = e.y + e.r * 0.5 - m.y; var ed = Or(Hypot(ex, ey), 0.01); var rr = C.r + e.r * 0.8;
+            if (ed >= rr) return;
+            if (v >= C.crush && !m.hit.Contains(e.id)) {
+              m.hit.Add(e.id);
+              var side = ex * m.vy - ey * m.vx >= 0 ? 1 : -1; var nx = (-m.vy / v) * side * 0.8 + m.vx / v * 0.6; var ny = (m.vx / v) * side * 0.8 + m.vy / v * 0.6;
+              damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.elite : e.hp * 2 + 50, nx, ny, e.boss ? 0 : C.kb);
+              var k = e.boss ? 0 : e.elite ? C.eslow : C.slow;
+              m.vx *= k; m.vy *= k; v *= k;
+              if (e.boss || e.elite) s.millHits++;
+              if (e.dead && !T(e.illusion)) { m.kills++; s.millKills++; }
+              addFx(s, new Fx { type = "millcrush", x = e.x, y = e.y + e.r * 0.5, t = 0, life = 0.35 });
+              s.events.Add(e.boss || e.elite ? "millthud" : "millcrush");
+              if (v < C.min) { m.vx = m.vy = 0; v = 0; }
+            } else if (!e.dead) { e.x = m.x + ex / ed * rr; e.y = m.y + ey / ed * rr - e.r * 0.5; }   // round it, not through it
+          });
+          s.dmgSrc = src;
+        }
+
+        // Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
+        // its own course, turning toward the stick, and its bow rams the foes in its way. Then the sail tears. Placed by a hash of
+        // the run's seed (no s.rng), so a run that never boards one plays out exactly as before
+        static void sailSystem(Game s, double dt)
+        {
+          var C = CONFIG.sail; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (!T(s.sail) && s.t >= s.sailT) {
+            s.sailT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var n = ++s.sailN; Func<double, double> u = j => bogHash(s.bogSeed, 1900 + n, j);
+            var a = h.moving ? Atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.6 : u(1) * PI * 2; var d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+            s.sail = new Sail { x = h.x + Cos(a) * d, y = h.y + foot + Sin(a) * d * 0.8, a = u(3) < 0.5 ? 0 : PI, t = 0, ride = false, rt = 0, rams = 0, kills = 0, end = null, endT = 0, seed = u(4) };
+            s.events.Add("sailup");
+          }
+          var b = s.sail;
+          if (!T(b)) return;
+          if (T(b.end)) { if ((b.endT += dt) >= C.fade) s.sail = null; return; }
+          b.t += dt;
+          if (!b.ride) {
+            if (h.hp > 0 && !s.over && Hypot(h.x - b.x, (h.y + foot - b.y) / 0.8) < C.board) {   // aboard: she sets off the way he was going
+              b.ride = true; b.rt = 0; s.sailRides++;
+              if (h.moving) b.a = Atan2(h.dirY, h.dirX);
+              h.x = b.x; h.y = b.y - foot; h.dashT = 0; h.snareT = 0; h.vx = h.vy = 0;
+              addFx(s, new Fx { type = "puff", x = b.x, y = b.y, r = 10, sand = true, t = 0, life = 0.5 });
+              s.events.Add("sailboard");
+            } else if (b.t >= C.wait) { b.end = "gone"; s.sailGone++; s.events.Add("sailgone"); }
+            return;
+          }
+          b.x = h.x; b.y = h.y + foot;
+          var was = b.rt;
+          b.rt += dt;
+          if (Floor(b.rt / C.spray) != Floor(was / C.spray))   // sand thrown up behind the runners
+            addFx(s, new Fx { type = "puff", x = h.x - Cos(b.a) * 12, y = h.y + foot + 2 - Sin(b.a) * 8, r = 3 + 2 * Min(1, b.rt / C.hoist), sand = true, t = 0, life = 0.45 });
+          if (b.rt >= C.hoist * 0.4) sailRam(s, b);
+          if (b.rt >= C.ride || h.hp <= 0) {   // the sail tears and she falls to planks; he lands on his feet
+            b.end = "wreck"; b.ride = false;
+            s.sailBest = Max(s.sailBest, b.rams);
+            addFx(s, new Fx { type = "sailwreck", x = h.x, y = h.y + foot, a = b.a, seed = b.seed, t = 0, life = 1.1 });
+            s.events.Add("sailend");
+          }
+        }
+        // aboard: the course turns toward the stick (no stick: straight on) and she runs at full sail once it fills
+        static void sailMove(Game s, Hero h, double ix, double iy, double dt)
+        {
+          var C = CONFIG.sail; var b = s.sail; double il = Hypot(ix, iy);
+          if (il > 0.2) {
+            double d = Atan2(Sin(Atan2(iy, ix) - b.a), Cos(Atan2(iy, ix) - b.a)); var m = C.turn * dt;
+            b.a += Max(-m, Min(m, d));
+          }
+          var v = C.speed * (0.35 + 0.65 * Min(1, b.rt / C.hoist));
+          h.x += Cos(b.a) * v * dt; h.y += Sin(b.a) * v * dt;
+        }
+        // the bow: every foe close ahead is struck and thrown off to the side it stood on, a little forward
+        static void sailRam(Game s, Sail b)
+        {
+          var C = CONFIG.sail; var h = s.hero; double ca = Cos(b.a); double sa = Sin(b.a); var fx = h.x + ca * C.front; var fy = h.y + sa * C.front;
+          var hit = new List<Foe>();
+          forEnemiesNear(s, fx, fy, C.reach + 12, e => {
+            if (e.dead || e.prop || e.sleep || e.under || T(e.blink) || e.ramT > s.t) return;
+            if (Hypot(e.x - fx, e.y - fy) < C.reach + e.r) hit.Add(e);
+          });
+          if (!T(hit.Count)) return;
+          var src = s.dmgSrc; var dmg = C.dmg + C.perMin * s.t / 60;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          for (var (l_e, i_e) = (hit, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+            e.ramT = s.t + C.again;
+            var side = (e.y - h.y) * ca - (e.x - h.x) * sa >= 0 ? 1 : -1; var nx = ca * 0.55 - sa * side * 0.85; var ny = sa * 0.55 + ca * side * 0.85;
+            damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), nx, ny, e.boss ? 0 : C.kb);
+            b.rams++; s.sailRams++;
+            if (e.dead) { b.kills++; s.sailKills++; }
+            addFx(s, new Fx { type = "ram", x = e.x, y = e.y, nx = nx, ny = ny, t = 0, life = 0.35 });
+          }
+          s.dmgSrc = src;
+          s.events.Add(hit.Count > 2 ? "rambig" : "ram");
+        }
+
+        // Болотные огни (maps with `wisps`): a pale light kindles near the hero; reaching it catches it (a coin) and it flits on,
+        // most often into the mire. The n-th light sets the whole path alight: the flame starts at the hero and runs back over
+        // the way he came, burning whatever followed him along it. Placed by a hash of the run's seed, not s.rng, so a run that never
+        // catches one plays out exactly as before
+        static WispsPt wispSpot(Game s, Wisps w, double k)
+        {   // where light k kindles: `dist` on from the last one, along its course; the mire first
+          var C = CONFIG.wisps; var h = s.hero; Func<double, double> u = j => bogHash(s.bogSeed, 1300 + w.n * 16 + k, j);
+          var from = T(k) ? w.pts[(int)k - 1] : new WispsPt { x = h.x, y = h.y + CONFIG.bog.foot };
+          double @base = k > 1 ? Atan2(w.pts[(int)k - 1].y - w.pts[(int)k - 2].y, w.pts[(int)k - 1].x - w.pts[(int)k - 2].x)
+            : k == 1 ? Atan2(w.pts[0].y - (h.y + CONFIG.bog.foot), w.pts[0].x - h.x)
+            : h.moving ? Atan2(h.dirY, h.dirX) : u(0) * PI * 2;
+          WispsPt spot = null;
+          for (int i = 0; i < C.tries; i++) {
+            var a = @base + (u(1 + i * 2) - 0.5) * 2 * C.turn; var d = C.dist[0] + u(2 + i * 2) * (C.dist[1] - C.dist[0]);
+            spot = new WispsPt { x = from.x + Cos(a) * d, y = from.y + Sin(a) * d * 0.8 };
+            if (T(bogAt(s, spot.x, spot.y))) break;
+          }
+          return spot;
+        }
+        static void wispSystem(Game s, double dt)
+        {
+          var C = CONFIG.wisps; var h = s.hero;
+          if (!T(s.wisps) && s.t >= s.wispT) {
+            s.wispT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var nw = new Wisps { n = ++s.wispN, pts = new List<WispsPt>(), k = 0, t = 0, fly = 0, end = null, endT = 0, flare = null, seed = bogHash(s.bogSeed, 1299, s.wispN) };
+            nw.pts.Add(wispSpot(s, nw, 0));
+            s.wisps = nw;
+            s.events.Add("wispup");
+          }
+          var w = s.wisps;
+          if (!T(w)) return;
+          if (T(w.flare)) {   // the gas along the path burns: the flame's front runs from the first light to the last
+            var F = C.flare; var fl = w.flare; var d0 = fl.d;
+            fl.d += F.speed * dt;
+            if (fl.d - fl.len < F.glow * F.speed) {
+              var src = s.dmgSrc; var dmg = F.dmg + F.perMin * s.t / 60;
+              s.dmgSrc = null;   // not a weapon: stays out of the damage report
+              for (double d = d0; d < Min(fl.d, fl.len) + 0.01; d += 4) {
+                var wp = wispAlong(fl.pts, Min(d, fl.len));
+                forEnemiesNear(s, wp.x, wp.y, F.w + 8, e => {
+                  if (e.dead || e.prop || e.sleep || e.under || fl.hit.Contains(e.id)) return;
+                  if (Hypot(e.x - wp.x, e.y + e.r * 0.6 - wp.y) > F.w + e.r * 0.5) return;
+                  fl.hit.Add(e.id); s.wispBurnt++;
+                  s.softHit = true;
+                  damageEnemy(s, e, dmg * (e.boss ? F.boss : e.elite ? F.elite : 1), 0, 0, 0);
+                  s.softHit = false;
+                  if (e.dead) { if (!e.boss && !e.elite) s.wispKills++; }
+                  else if (!(e.burnT > 0)) { e.burnT = F.burn; e.burnDmg = dmg * 0.3; e.burnSrc = null; e.burnAcc = 0; }
+                });
+              }
+              s.dmgSrc = src;
+              return;
+            }
+            s.wisps = null;
+            return;
+          }
+          w.t += dt;
+          if (T(w.end)) { if ((w.endT += dt) >= C.fade) s.wisps = null; return; }
+          if (w.fly > 0) { w.fly = Max(0, w.fly - dt); return; }   // still flitting to its new spot
+          var p = w.pts[(int)w.k];
+          if (Hypot(h.x - p.x, (h.y + CONFIG.bog.foot - p.y) / 0.8) < C.r && h.hp > 0) {   // caught
+            s.wispCaught++;
+            s.pickups.Add(new Pickup { kind = "coin", x = p.x, y = p.y - CONFIG.bog.foot, v = C.gold + C.goldStep * w.k });
+            addFx(s, new Fx { type = "wispcatch", x = p.x, y = p.y - C.hover, seed = w.seed + w.k, t = 0, life = 0.6 });
+            if (w.k + 1 >= C.n) {   // the last one: the path goes up in flame, a chest is left where it burnt out
+              s.wispChains++;
+              s.events.Add("wispdone");
+              var pts = new List<WispsPt>(w.pts); pts.Reverse();   // it catches at the last light, by the hero, and runs back the way he came
+              w.flare = new WispFlare { d = 0, len = wispLen(pts), pts = pts, hit = new HashSet<double>() };
+              s.pickups.Add(new Pickup { kind = "chest", x = p.x, y = p.y - CONFIG.bog.foot });
+              return;
+            }
+            s.events.Add("wispcatch");
+            w.k++; w.t = 0; w.fly = C.fly;
+            w.pts.Add(wispSpot(s, w, w.k));
+            return;
+          }
+          if (w.t >= C.wait) { w.end = "gone"; s.wispOut++; s.events.Add("wispgone"); }
+        }
+        static double wispLen(List<WispsPt> pts)
+        {
+          double L = 0;
+          for (int i = 1; i < pts.Count; i++) L += Hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+          return L;
+        }
+        static WispsPt wispAlong(List<WispsPt> pts, double d)
+        {   // the point `d` along the path through pts
+          for (int i = 1; i < pts.Count; i++) {
+            double L = Hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+            if (d <= L || i == pts.Count - 1) { double q = T(L) ? Min(1, d / L) : 0; return new WispsPt { x = pts[i - 1].x + (pts[i].x - pts[i - 1].x) * q, y = pts[i - 1].y + (pts[i].y - pts[i - 1].y) * q }; }
+            d -= L;
+          }
+          return new WispsPt { x = pts[0].x, y = pts[0].y };
+        }
+
+        // Воронка (maps with `funnel`): the sand sings, then a funnel opens near the hero and drags walkers to its middle,
+        // where common foes go under whole, elites are bitten and the hero burns. Not during the Dusk Lord's finale.
+        static void funnelSystem(Game s, double dt)
+        {
+          var C = CONFIG.funnel; var h = s.hero;
+          if (!T(s.funnel) && s.t >= s.funnelT) {
+            s.funnelT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var a = h.moving ? Atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.2 : s.rng() * PI * 2;
+            var d = C.dist[0] + s.rng() * (C.dist[1] - C.dist[0]);
+            s.funnel = new Funnel { x = h.x + Cos(a) * d, y = h.y + CONFIG.bog.foot + Sin(a) * d, t = 0, seed = s.rng(), ev = 0 };
+            s.events.Add("funnelup");
+          }
+          var f = s.funnel;
+          if (!T(f)) return;
+          var was = f.t; var Tr = (f.t += dt) - C.warn;   // T: how long it has been open
+          if (was < C.warn && Tr >= 0) s.events.Add("funnel");
+          if (Tr >= C.dur) {   // filled in: the sand lies still again
+            s.funnel = null; s.funnels++; s.funnelEv = f.ev; s.funnelKills += f.ev; s.funnelBest = Max(s.funnelBest, f.ev);
+            s.events.Add("funnelshut");
+            return;
+          }
+          if (Tr < 0) return;
+          double k = Min(1, Tr / C.ramp, (C.dur - Tr) / C.fade); Func<double, double, double> drag = (d, v) => v * k * (C.edge + (1 - C.edge) * (1 - d / C.r));
+          if (h.dashT <= 0) {   // a dash skims over it
+            var dx = f.x - h.x; var dy = f.y - h.y - CONFIG.bog.foot; double d = Hypot(dx, dy);
+            if (d < C.r && d > 0.5) { double m = Min(drag(d, C.pull) * dt, d); h.x += dx / d * m; h.y += dy / d * m; }
+            if (d < C.core && k > 0.5 && h.iframes <= 0) { hurtHero(s, C.hurt, "funnel"); s.funnelHits++; s.events.Add("funnelburn"); }
+          }
+          forEnemiesNear(s, f.x, f.y, C.r, e => {
+            var def = ENEMIES[e.type];
+            if (e.boss || e.prop || e.sleep || def.@float || def.ghost || T(def.song) || (def.wobble && !def.whirl)) return;   // (stone heads stay)
+            var dx = f.x - e.x; var dy = f.y - e.y - e.r * 0.6; double d = Hypot(dx, dy);
+            if (d >= C.r) return;
+            if (d > 0.5) { double m = Min(drag(d, C.foe) * dt, d); e.x += dx / d * m; e.y += dy / d * m; }
+            if (d >= C.core || k < 0.5) return;
+            if (!e.elite) { e.swallowed = true; f.ev++; killEnemy(s, e); s.events.Add("swallow"); return; }
+            if ((e.funT = (Or(e.funT, 0)) - dt) > 0) return;
+            e.funT = C.tick;
+            var src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+            damageEnemy(s, e, C.bite, 0, 0, 0);
+            s.dmgSrc = src;
+            if (e.dead) { f.ev++; s.events.Add("swallow"); }
+          });
+        }
+
+        // Рудоед: the nearest gem within reach that the hero is not already pulling in; looked for again every 0.3 s
+    }
+}

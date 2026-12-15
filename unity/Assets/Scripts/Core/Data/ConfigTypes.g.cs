@@ -2464,6 +2464,35 @@ namespace Twilight.Core
     {
         public double wraith = double.NaN;
         public double troll = double.NaN;
+
+        // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
+        public static readonly string[] Keys = { "wraith", "troll" };
+
+        // obj[key]: an unknown key reads NaN (undefined) and cannot be written
+        public double this[string key]
+        {
+            get
+            {
+                switch (key)
+                {
+                    case "wraith": return wraith;
+                    case "troll": return troll;
+                    default: return double.NaN;
+                }
+            }
+            set
+            {
+                switch (key)
+                {
+                    case "wraith": wraith = value; return;
+                    case "troll": troll = value; return;
+                    default: throw new System.ArgumentException("MapDefFrom has no field " + key);
+                }
+            }
+        }
+
+        // { ...obj }
+        public MapDefFrom Clone() => (MapDefFrom)MemberwiseClone();
     }
 
     public sealed partial class HeroDef

@@ -1,0 +1,326 @@
+// core.js lines 1171–1436: enemySystem, every foe's step: how it walks, what it does, how it shoves and bites.
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+
+#pragma warning disable IDE1006   // lower-case names, as in core.js
+namespace Twilight.Core
+{
+    public static partial class Sim
+    {
+        static void enemySystem(Game s, double dt)
+        {
+            var h = s.hero;
+            double farX = s.view.w * 0.85, farY = s.view.h * 0.85;
+            var lures = runeLures(s);   // Руна-ловушка: armed runes draw walkers off their way
+            s.latchN = 0; s.latchSlow = 0;   // Лесной клещ: counted afresh as they cling on
+            Dictionary<double, Foe> parts = null;   // Жильный многоног: its parts by id, gathered once the first one moves
+            var list = s.enemies;
+            for (int i = 0; i < list.Count; i++) { var e = list[i]; if (!e.dead && T(ENEMIES[e.type].banner) && !(s.freezeT > 0)) rally(s, e); }   // Павший знаменосец
+            for (int i = 0; i < list.Count; i++)
+            {
+                var e = list[i];
+                if (e.dead) continue;
+                if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
+                if (T(e.illusion)) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
+                if (s.freezeT > 0 && !e.boss)
+                {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
+                    if (e.state == "latch") e.state = null;   // a frozen tick lets go
+                    e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+                    if (e.flash > 0) e.flash -= dt;
+                    if (e.orbitCd > 0) e.orbitCd -= dt;
+                    if (e.stepCd > 0) e.stepCd -= dt;
+                    continue;
+                }
+                if (e.riseT > 0)
+                {   // climbing out of the mire: no steps, no bite yet
+                    e.riseT -= dt;
+                    if (e.flash > 0) e.flash -= dt;
+                    continue;
+                }
+                if (T(e.trait)) eliteTrait(s, e, dt);
+                if (T(e.blink)) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
+                if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
+                double dx = h.x - e.x, dy = h.y - e.y;
+                // enemies left far behind wrap around to the front
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && (Abs(dx) > farX || Abs(dy) > farY))
+                {   // (a statue head stays put)
+                    e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
+                    dx = h.x - e.x; dy = h.y - e.y;
+                }
+                double d = Or(Hypot(dx, dy), 1);
+                var def = ENEMIES[e.type];
+                if (s.murk != null) murkSees(s, e, def, d); else if (e.lost != null) e.lost = null;   // Болотный морок: past the sight it loses the hero
+                double slow = e.slowT > 0 ? 0.45 : 1;
+                double spd = e.speed * slow * (T(s.alarm) && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
+                    * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
+                    * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
+                    * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1);   // «Кровавая луна»: under the moon they run
+                if (e.slowT > 0) e.slowT -= dt;
+                if (e.rallyT > 0) e.rallyT -= dt;
+                double vx = dx / d * spd, vy = dy / d * spd;
+                var lure = lureOf(s, e, def, lures);
+                if (lure != null)
+                {   // turned aside towards the glowing rune
+                    double lx = lure.x - e.x, ly = lure.y - e.y, ld = Or(Hypot(lx, ly), 1), P = Or(lure.pull, RUNE_LURE_PULL);
+                    double ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Or(Hypot(ux, uy), 1);
+                    vx = ux / ul * spd; vy = uy / ul * spd;
+                    if (P >= 1 && ld < e.r + 4) { vx = 0; vy = 0; }   // at the double: it claws at the haze
+                    lure.lured++;
+                }
+                if (T(def.eat))
+                {   // Рудоед: a gem lying about is worth more to him than the hero
+                    var G = gemTarget(s, e, def.eat, dt);
+                    if (G != null)
+                    {
+                        double gx = G.x - e.x, gy = G.y - e.y, gd = Or(Hypot(gx, gy), 1);
+                        vx = gx / gd * spd * def.eat.rush; vy = gy / gd * spd * def.eat.rush; e.cdx = gx / gd; e.cdy = gy / gd;   // and faces it
+                        if (gd < e.r + 3) swallowGem(s, e, G, def.eat);
+                    }
+                }
+                if (T(def.wobble))
+                {
+                    double w = Sin(s.t * 6 + e.phase) * 18;
+                    vx += -dy / d * w; vy += dx / d * w;
+                }
+                if (e.actCd > 0) e.actCd -= dt;
+                if ((e.fearT > 0 || e.lost != null) && T(def.siege) && T(e.state)) { e.state = null; e.spr = null; e.siegeCd = def.siege.every; }   // a crossbowman scared off (or lost) leaves his stand
+                if (e.fearT > 0)
+                {   // Страшная личина: scared, it runs from the hero and does nothing else
+                    e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
+                }
+                else if (e.lost != null)
+                {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
+                    (vx, vy) = murkWander(s, e, dt, spd);
+                }
+                else if (T(def.ranged))
+                {
+                    // keep at range, strafe, stop to cast an orb aimed where the hero stands
+                    var R = def.ranged;
+                    if (d < R.keep * 0.75) { vx = -vx; vy = -vy; }
+                    else if (d < R.keep * 1.15) { double sd = T(e.id % 2) ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+                    if (e.state == "cast")
+                    {
+                        vx = vy = 0; e.stateT -= dt;
+                        if (e.stateT <= 0)
+                        {
+                            e.state = null; e.actCd = R.every * (0.85 + s.rng() * 0.3);
+                            double ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
+                            double ax = h.x - ox, ay = h.y - oy, al = Or(Hypot(ax, ay), 1);
+                            s.hazards.Add(new Hazard { x = ox, y = oy, vx = ax / al * R.speed, vy = ay / al * R.speed, r = R.r, dmg = e.shotDmg, t = 0, life = R.life, dead = false, arrow = R.arrow, by = e.type,
+                                numb = T(def.numb) ? def.numb : null });   // Ледяная ворожея: a hex of frost that numbs the hero's hands
+                            s.events.Add(R.arrow ? "loose" : R.hex ? "hex" : "cast");   // a bowstring's twang, or a hex flung
+                        }
+                    }
+                    else if (e.actCd <= 0 && d < R.keep * 1.6)
+                    {   // the windup is heard too: a shot is coming, step aside
+                        e.state = "cast"; e.stateT = R.windup; s.events.Add(R.arrow ? "draw" : R.hex ? "hexup" : "castup");
+                    }
+                }
+                else if (T(def.banner))
+                {   // Павший знаменосец: holds back behind the crowd, the banner up
+                    var K = def.banner;
+                    if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+                    else if (d < K.keep * 1.15) { vx *= 0.15; vy *= 0.15; }
+                }
+                else if (T(def.quills)) (vx, vy) = hedgehogAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.burrow)) (vx, vy) = wormAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.trail)) (vx, vy) = salamanderAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.raise)) (vx, vy) = necroAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.roll)) (vx, vy) = yetiAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.muck)) (vx, vy) = kikimoraAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.lob)) (vx, vy) = squirrelAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.sap)) (vx, vy) = sapperAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.dam)) (vx, vy) = beaverAct(s, e, dt, dx, dy, d, vx, vy);
+                else if (T(def.rope)) (vx, vy) = trapperAct(s, e, dt, dx, dy, d, spd, vx, vy);
+                else if (T(def.ring)) (vx, vy) = ringerAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.blow)) (vx, vy) = blowerAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.lay)) (vx, vy) = brooderAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.blast))
+                {
+                    (vx, vy) = bloaterAct(s, e, dt, d, vx, vy);
+                    if (e.dead) continue;
+                }
+                else if (T(def.chainBall)) (vx, vy) = convictAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.siege)) (vx, vy) = arbalistAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.hook)) (vx, vy) = anglerAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.sting)) (vx, vy) = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
+                else if (T(def.snare)) (vx, vy) = rootAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.dive)) (vx, vy) = vultureAct(s, e, dt, dx, dy, spd, def.dive);
+                else if (T(def.watch)) (vx, vy) = sentryAct(s, e, dt, dx, dy, d, spd, def.watch);
+                else if (T(def.song))
+                {
+                    (vx, vy) = faceAct(s, e, dt, dx, dy, d, def.song);
+                    if (e.dead) continue;
+                }
+                else if (T(def.chain))
+                {
+                    parts ??= chainParts(s);
+                    (vx, vy) = crawlerAct(s, e, dt, dx, dy, spd, def.chain, parts);
+                }
+                else if (T(def.latch))
+                {
+                    (vx, vy) = tickAct(s, e, dt, dx, dy, d, vx, vy, def.latch);
+                    if (e.state == "latch")
+                    {   // it rides on the hero: no steps, no jostling
+                        if (e.flash > 0) e.flash -= dt;
+                        if (e.orbitCd > 0) e.orbitCd -= dt;
+                        if (e.stepCd > 0) e.stepCd -= dt;
+                        continue;
+                    }
+                }
+                else if (T(def.mimic) && e.state == "wake")
+                {   // springing up on its legs, then a pounce
+                    vx = vy = 0;
+                    if ((e.stateT -= dt) <= 0) { e.state = null; e.kbx += e.cdx * def.mimic.pounce; e.kby += e.cdy * def.mimic.pounce; }
+                }
+                else if (T(def.lord))
+                {
+                    var mv = lordAct(s, e, dt, dx / d, dy / d, d);
+                    if (mv != null) { vx = mv[0]; vy = mv[1]; }
+                }
+                else if (T(def.thief))
+                {
+                    // flies off in bursts away from the hero, perches to rest; slower once well away so it stays in sight
+                    var Th = CONFIG.thief;
+                    e.life -= dt; e.stateT -= dt;
+                    if (e.state == "perch") { vx = vy = 0; if (e.stateT <= 0) { e.state = "fly"; e.stateT = Th.fly * (0.8 + s.rng() * 0.4); } }
+                    else
+                    {
+                        // once well away it stops gaining distance and circles, so it stays on screen
+                        double away = d > Min(s.view.w, s.view.h) * Th.far ? 0 : 1, w = Sin(s.t * 5 + e.phase) * 14 + (1 - away) * spd * 0.5;
+                        vx = -dx / d * spd * away - dy / d * w; vy = -dy / d * spd * away + dx / d * w;
+                        if (Abs(vx) > 1) e.cdx = Sign(vx);
+                        if (e.stateT <= 0) { e.state = "perch"; e.stateT = Th.perch; }
+                    }
+                    if (e.life <= 0)
+                    {   // gone with the hoard
+                        e.dead = true;
+                        addFx(s, new Fx { type = "puff", x = e.x, y = e.y, r = 8, t = 0, life = 0.5 });
+                        s.events.Add("thiefgone");
+                        continue;
+                    }
+                }
+                else if (T(def.slam))
+                {
+                    // a guardian near the hero raises its fists, then slams the ground
+                    var S = def.slam; var R = CONFIG.guardRage;
+                    if (Undef(e.slamCd)) e.slamCd = S.first;
+                    if (!e.rage && e.hp <= e.maxHp * R.at)
+                    {   // Страж в ярости: wounded deep, it walks faster and slams more often
+                        e.rage = true; e.speed *= R.speed; e.slamCd = Min(e.slamCd, R.soon);
+                        addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = 26, c = "#ff5a3a", t = 0, life = 0.6 });
+                        s.events.Add("guardrage");
+                    }
+                    var G = CONFIG.guardThrow;
+                    if (Undef(e.throwCd)) e.throwCd = G.first;
+                    if (e.state == "slam")
+                    {
+                        vx = vy = 0; e.stateT -= dt;
+                        if (e.stateT <= 0) { e.state = null; e.slamCd = S.every * (e.rage ? R.every : 1); guardianSlam(s, e, S); }
+                    }
+                    else if (e.state == "heft")
+                    {   // Глыба стража: tearing a boulder out of the ground, then away it goes
+                        vx = vy = 0;
+                        if ((e.stateT -= dt) <= 0) guardianHurl(s, e, G);
+                    }
+                    else if (e.state == "hurl")
+                    {
+                        vx = vy = 0;
+                        if ((e.stateT -= dt) <= 0) { e.state = null; e.throwCd = G.every * (e.rage ? R.every : 1); }
+                    }
+                    else if ((e.slamCd -= dt) <= 0 && d < S.r * 1.3)
+                    {
+                        e.state = "slam"; e.stateT = S.windup;
+                        s.events.Add("slamup");
+                    }
+                    else if ((e.throwCd -= dt) <= 0 && d > G.far && d < G.range && Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6)
+                    {
+                        e.state = "heft"; e.stateT = G.heft; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0;
+                        s.events.Add("heft");
+                    }
+                }
+                else if (T(def.charge))
+                {
+                    // telegraphed dash along a lane locked at the start of the wind-up
+                    var C = def.charge;
+                    if (e.state == "windup")
+                    {
+                        vx = vy = 0; e.stateT -= dt;
+                        if (e.stateT <= 0) { e.state = "dash"; e.stateT = C.dash; if (!C.hop) s.events.Add("charge"); }
+                    }
+                    else if (e.state == "dash")
+                    {
+                        vx = e.cdx * C.speed * slow; vy = e.cdy * C.speed * slow; e.stateT -= dt;
+                        if (!C.hop && Floor(e.stateT * 16) != Floor((e.stateT + dt) * 16)) addFx(s, new Fx { type = "puff", x = e.x - e.cdx * 4, y = e.y + e.r * 0.7, r = 3, t = 0, life = 0.35 });
+                        if (e.stateT <= 0)
+                        {
+                            e.state = "rest"; e.stateT = C.rest;
+                            if (C.hop) addFx(s, new Fx { type = "puff", x = e.x, y = e.y + e.r * 0.7, r = 3, t = 0, life = 0.3 });   // a plop on landing
+                        }
+                    }
+                    else if (e.state == "rest")
+                    {
+                        vx *= 0.2; vy *= 0.2; e.stateT -= dt;
+                        if (e.stateT <= 0) { e.state = null; e.actCd = C.cd * (0.85 + s.rng() * 0.3); }
+                    }
+                    else if (e.actCd <= 0 && d < C.range)
+                    {
+                        e.state = "windup"; e.stateT = C.windup; e.cdx = dx / d; e.cdy = dy / d;
+                    }
+                }
+                e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
+                e.kbx *= 0.86; e.kby *= 0.86;
+                if (s.stats.shove > 0 && !e.boss && !e.dead && e.kbx * e.kbx + e.kby * e.kby > CONFIG.hero.paw.min * CONFIG.hero.paw.min)
+                {   // Медвежья лапа
+                    if (Floor(s.t * 24) != Floor((s.t - dt) * 24)) addFx(s, new Fx { type = "puff", x = e.x, y = e.y + e.r * 0.7, r = 2.5, t = 0, life = 0.4 });   // dust kicked up where it flies
+                    pawBowl(s, e);
+                }
+                if (e.flash > 0) e.flash -= dt;
+                if (e.orbitCd > 0) e.orbitCd -= dt;
+                if (e.stepCd > 0) e.stepCd -= dt;
+
+                if (T(e.under)) continue;   // under the ash it neither jostles nor bites
+                // separation from neighbours (cheap, same-cell-ish)
+                double k = gkey(Floor(e.x / GRID_CELL), Floor(e.y / GRID_CELL));
+                if (s.grid.TryGetValue(k, out var a))
+                    for (int j = 0; j < a.Count; j++)
+                    {
+                        var o = a[j];
+                        if (o == e || o.prop || o.sleep || T(o.illusion) || (T(e.chain) && o.chain == e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze
+                        double ox = e.x - o.x, oy = e.y - o.y;
+                        double rr = e.r + o.r - 1;
+                        double dd = ox * ox + oy * oy;
+                        if (dd < rr * rr && dd > 0.0001)
+                        {
+                            double dl = Sqrt(dd), push = (rr - dl) * 0.5;
+                            double wE = o.boss || T(ENEMIES[o.type].song) ? 1 : (e.boss || T(def.song) ? 0 : 0.5);   // a guardian and a statue head stand their ground
+                            e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
+                        }
+                    }
+                if (s.mounds.Count > 0 && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
+                if (s.vein != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost)) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
+                if (s.chalk != null && !e.boss && !T(def.thief) && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
+
+                // contact damage
+                if (T(def.thief))
+                {   // a hand on the magpie: every touch knocks a third of its strength out of it
+                    if (e.swatT > 0) e.swatT -= dt;
+                    else if (Hypot(h.x - e.x, h.y - e.y) < e.r + h.r + 3)
+                    {
+                        e.swatT = 0.4; e.hp -= e.maxHp * CONFIG.thief.swat; e.flash = 0.1;
+                        addFx(s, new Fx { type = "puff", x = e.x, y = e.y, r = 5, t = 0, life = 0.3 });
+                        if (e.hp <= 0) killEnemy(s, e);
+                    }
+                }
+                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)
+                {
+                    hurtHero(s, e.dmg, e.type);
+                    if (e.state == "dive") s.diveHits = Or(s.diveHits, 0) + 1;   // Пустынный гриф: counted for the balance runs and «Песчаный вихрь»
+                }
+            }
+        }
+    }
+}

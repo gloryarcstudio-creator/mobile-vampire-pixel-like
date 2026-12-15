@@ -1,0 +1,848 @@
+// core.js lines 3137–3934: the foes' own moves, part 2
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+
+#pragma warning disable IDE1006   // lower-case names, as in core.js
+namespace Twilight.Core
+{
+    public static partial class Sim
+    {
+        static (double, double) yetiAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var R = ENEMIES[e.type].roll;
+          if (double.IsNaN(e.rollCd)) e.rollCd = R.first;
+          if (e.state == "heave") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            e.state = "toss"; e.stateT = R.rest;
+            var o = e.r + R.r[0];
+            s.hazards.Add(new Hazard { kind = "snowball", by = e.type, x = e.x + e.cdx * o, y = e.y + e.cdy * o, vx = e.cdx * R.speed, vy = e.cdy * R.speed, r = R.r[0], t = 0, life = R.life, dmg = e.dmg * R.hit, crush = R.crush * enemyHpMul(s), from = e.id, hit = new List<double>() });
+            addFx(s, new Fx { type = "puff", x = e.x + e.cdx * o, y = e.y + e.cdy * o + 3, r = 6, t = 0, life = 0.4 });
+            s.events.Add("roll");
+            return (0, 0);
+          }
+          if (e.state == "toss") { if ((e.stateT -= dt) <= 0) e.state = null; return (0, 0); }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;   // only from where the hero can see him
+          if ((e.rollCd -= dt) <= 0 && d < R.range && d > R.near && seen && !(s.t - s.lastHeave < R.gap)) {
+            e.state = "heave"; e.stateT = R.windup; e.cdx = dx / d; e.cdy = dy / d; s.lastHeave = s.t;
+            e.rollCd = R.every * (0.85 + (e.id % 4) * 0.1);
+            s.events.Add("heave");
+            return (0, 0);
+          }
+          return (dx / d * spd, dy / d * spd);
+        }
+
+        // a snowball rolling down its lane: it grows, flattens foes (each once) and lanterns, and bursts on the hero
+        static void rollSnowball(Game s, Hazard z)
+        {
+          var R = ENEMIES["yeti"].roll; var h = s.hero;
+          z.r = R.r[0] + (R.r[1] - R.r[0]) * Min(1, z.t / R.grow);
+          if (Floor(z.t / 0.14) != Floor((z.t - (double)1 / 60) / 0.14)) addFx(s, new Fx { type = "puff", x = z.x - z.vx * 0.12, y = z.y + z.r * 0.8, r = 1.5 + z.r * 0.15, t = 0, life = 0.35 });   // snow kicked up behind
+          var vl = Or(Hypot(z.vx, z.vy), 1);
+          forEnemiesNear(s, z.x, z.y, z.r, o => {
+            if (o.prop) { if (o.vein) veinChip(s, o, "hit"); else if (T(o.charmOf)) charmChip(s, o); else if (T(o.gyreOf)) gyreChip(s, o); else breakProp(s, o); return; }
+            if (o.id == z.from || z.hit.Contains(o.id)) return;
+            z.hit.Add(o.id);
+            if (o.sleep) wakeMimic(s, o);
+            o.hp -= z.crush; o.flash = 0.12;
+            if (!o.boss) { var sg = (o.y - z.y) * z.vx - (o.x - z.x) * z.vy >= 0 ? 1 : -1; o.kbx += -z.vy / vl * sg * 110; o.kby += z.vx / vl * sg * 110; }   // shoved aside, out of the lane
+            addFx(s, new Fx { type = "num", x = o.x, y = o.y - o.r - 3, v = Round(z.crush), snow = true, t = 0, life = 0.6 });
+            s.events.Add("crush");
+            if (o.hp <= 0) killEnemy(s, o);
+          });
+          var dx = z.x - h.x; var dy = z.y - h.y; var rr = z.r + h.r;
+          if (z.t >= z.life || (h.iframes <= 0 && dx * dx + dy * dy < rr * rr)) {
+            var hit = z.t < z.life;
+            if (hit) hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);
+            z.dead = true;
+            addFx(s, new Fx { type = "puff", x = z.x, y = z.y, r = z.r * 1.3, t = 0, life = 0.5 });
+            for (int i = 0; i < 10; i++) {
+              var a = (double)i / 10 * PI * 2; var v = 30 + (i % 3) * 16;
+              addFx(s, new Fx { type = "spark", x = z.x, y = z.y, vx = Cos(a) * v, vy = Sin(a) * v * 0.6 - 30, c = T(i % 2) ? "#ffffff" : "#b9efff", t = 0, life = 0.5 });
+            }
+            s.events.Add(hit ? "snowhit" : "snowburst");
+          }
+        }
+
+        // Болотный удильщик: keeps at a distance like a caster; ready, on screen and no other angler just cast, he locks the line
+        // toward the hero while the lure blazes ('lure', the line shows), then casts the hook down it and waits ('reel') while it is out.
+        static (double, double) anglerAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var K = ENEMIES[e.type].hook;
+          if (double.IsNaN(e.hookCd)) e.hookCd = K.first;
+          if (e.state == "lure") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            var (lx, ly) = lureAt(e, K);
+            s.hazards.Add(new Hazard { kind = "hook", x = lx, y = ly, vx = e.cdx * K.speed, vy = e.cdy * K.speed, r = K.r, t = 0, life = 99, dmg = e.dmg * K.hit, from = e.id, mode = "out", ox = lx, oy = ly });
+            e.state = "reel";
+            s.events.Add("hookcast");
+            return (0, 0);
+          }
+          if (e.state == "reel") {   // the hook is out; it clears the state when it comes back or lets go
+            if (!s.hazards.Exists(z => z.kind == "hook" && z.from == e.id && !z.dead)) { e.state = null; e.hookCd = K.every * (0.85 + (e.id % 4) * 0.1); }
+            return (0, 0);
+          }
+          var vx = dx / d * spd; var vy = dy / d * spd;
+          if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+          else if (d < K.keep * 1.15) { var sd = T(e.id % 2) ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if ((e.hookCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastHook < K.gap)) {
+            e.state = "lure"; e.stateT = K.windup; e.cdx = dx / d; e.cdy = dy / d; s.lastHook = s.t;
+            s.events.Add("hookup");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // Кикимора: keeps at a distance like a caster; ready, on screen and no other one just threw, she gathers a clump of mire
+        // over her head ('gather'), then flings it where the hero will be if he keeps going (no further than `reach` from her).
+        // The clump flies as a 'muckball' hazard to its spot; a moment to straighten up ('rest'), and she shuffles on
+        static (double, double) kikimoraAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var K = ENEMIES[e.type].muck; var h = s.hero;
+          if (double.IsNaN(e.muckCd)) e.muckCd = K.first;
+          if (e.state == "gather") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            var go = h.moving ? CONFIG.hero.speed * s.stats.speed * (K.fly + K.lead) : 0;
+            var mx = h.x + h.dirX * go - e.x; var my = h.y + CONFIG.bog.foot + h.dirY * go - e.y;   // at his feet
+            var ml = Or(Hypot(mx, my), 1);
+            if (ml > K.reach) { mx *= K.reach / ml; my *= K.reach / ml; }
+            var x0 = e.x + (mx < 0 ? -3 : 3); var y0 = e.y - 12;
+            s.hazards.Add(new Hazard { kind = "muckball", x = e.x + mx, y = e.y + my, x0 = x0, y0 = y0, vx = 0, vy = 0, r = K.hit, dmg = K.dmg, t = 0, life = K.fly, by = e.type, seed = (e.id * 0.618) % 1 });
+            e.spr = null; e.state = "rest"; e.stateT = K.rest; e.cdx = mx < 0 ? -1 : 1; e.cdy = 0;
+            s.mucks++; s.events.Add("muckthrow");
+            return (0, 0);
+          }
+          if (e.state == "rest") { if ((e.stateT -= dt) <= 0) { e.state = null; e.muckCd = K.every * (0.85 + (e.id % 4) * 0.1); } return (0, 0); }
+          var vx = dx / d * spd; var vy = dy / d * spd;
+          if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+          else if (d < K.keep * 1.15) { var sd = T(e.id % 2) ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if ((e.muckCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastMuck < K.gap)) {
+            e.state = "gather"; e.spr = "kikimoraHeave"; e.stateT = K.windup; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastMuck = s.t;
+            s.events.Add("muckup");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // Белка-шишкомёт: keeps off the hero like a caster, strafing; ready, on screen, `near`..`range` from him and no other
+        // squirrel just threw, she sits up ('situp', the squirrelAim pose) with a pine cone over her head, then lobs it at his
+        // feet where he will be if he keeps going (no further than `reach`). The cone flies as a 'cone' hazard (coneLand);
+        // a moment on her hind legs ('flick'), and she scampers on
+        static (double, double) squirrelAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var L = ENEMIES[e.type].lob; var h = s.hero;
+          if (double.IsNaN(e.coneCd)) e.coneCd = L.first;
+          if (T(e.spr) && e.state != "situp") e.spr = null;   // knocked out of her pose by something else: down on all fours
+          if (e.state == "situp") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            var go = h.moving ? CONFIG.hero.speed * s.stats.speed * L.fly * L.lead : 0;
+            var mx = h.x + h.dirX * go - e.x; var my = h.y + CONFIG.bog.foot + h.dirY * go - e.y;   // at his feet
+            var ml = Or(Hypot(mx, my), 1);
+            if (ml > L.reach) { mx *= L.reach / ml; my *= L.reach / ml; }
+            var ll = Or(Hypot(mx, my), 1);
+            s.hazards.Add(new Hazard { kind = "cone", x = e.x + mx, y = e.y + my, x0 = e.x + (mx < 0 ? -2 : 2), y0 = e.y + 4, h0 = 9, ux = mx / ll, uy = my / ll, vx = 0, vy = 0, r = L.r, dmg = e.shotDmg, t = 0, life = L.fly, hop = 0, by = e.type, seed = (e.id * 0.618 + s.cones * 0.371) % 1 });
+            e.spr = null; e.state = "flick"; e.stateT = L.rest; e.cdx = mx < 0 ? -1 : 1; e.cdy = 0;
+            s.cones++; s.events.Add("conethrow");
+            return (0, 0);
+          }
+          if (e.state == "flick") { if ((e.stateT -= dt) <= 0) { e.state = null; e.coneCd = L.every * (0.85 + (e.id % 4) * 0.1); } return (0, 0); }
+          var vx = dx / d * spd; var vy = dy / d * spd;
+          if (d < L.keep * 0.75) { vx = -vx; vy = -vy; }
+          else if (d < L.keep * 1.15) { var sd = T(e.id % 2) ? 0.55 : -0.55; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if ((e.coneCd -= dt) <= 0 && d < L.range && d > L.near && seen && !(s.t - s.lastCone < L.gap)) {
+            e.state = "situp"; e.spr = "squirrelAim"; e.stateT = L.windup; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastCone = s.t;
+            s.events.Add("coneup");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // Гоблин-подрывник: keeps off like a caster; ready, he lights a fuse (a spark over his head), runs in to where the hero
+        // is going, crouches and sets a charge at his feet ('powder' hazard, sap: his own numbers; it smoulders, see sapWait),
+        // then runs off. No rng
+        static (double, double) sapperAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var P = ENEMIES[e.type].sap; var h = s.hero;
+          if (double.IsNaN(e.sapCd)) e.sapCd = P.first;
+          if (T(e.spr) && e.state != "run" && e.state != "plant" && e.state != "light") e.spr = null;   // knocked out of his business by something else
+          if (e.state == "light") { e.cdx = dx < 0 ? -1 : 1; if ((e.stateT -= dt) <= 0) { e.state = "run"; e.stateT = P.dash; e.spr = "sapperCarry"; } return (0, 0); }
+          if (e.state == "run") {
+            e.stateT -= dt;
+            var go = h.moving && !(h.dashT > 0) ? CONFIG.hero.speed * s.stats.speed * P.lead : 0;   // where the hero will be
+            var tx = dx + (T(go) ? h.dirX * go : 0); var ty = dy + (T(go) ? h.dirY * go : 0); var td = Or(Hypot(tx, ty), 1);
+            if (td > P.near && e.stateT > 0) { e.cdx = tx / td; e.cdy = ty / td; return (tx / td * spd * P.run, ty / td * spd * P.run); }
+            e.state = "plant"; e.stateT = P.plant; e.spr = "sapperPlant"; e.cdx = dx < 0 ? -1 : 1;
+            return (0, 0);
+          }
+          if (e.state == "plant") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            var x = e.x + (e.cdx < 0 ? -3 : 3); var y = e.y + 3;
+            s.hazards.Add(new Hazard { kind = "powder", sap = true, lit = false, x = x, y = y, vx = 0, vy = 0, r = P.r, trip = P.trip, dmg = e.shotDmg, foeDmg = P.foeDmg, by = e.type, t = 0, life = P.wait });
+            s.sapPlanted++;
+            addFx(s, new Fx { type = "sapplant", x = x, y = y, t = 0, life = 0.35 });
+            s.events.Add("sapplant");
+            e.spr = null; e.state = "flee"; e.stateT = P.flee;
+            return (0, 0);
+          }
+          if (e.state == "flee") {
+            if ((e.stateT -= dt) <= 0) { e.state = null; e.sapCd = P.every * (0.85 + (e.id % 4) * 0.1); return (0, 0); }
+            e.cdx = -dx / d; e.cdy = -dy / d;
+            return (-dx / d * spd * P.run, -dy / d * spd * P.run);
+          }
+          var vx = dx / d * spd; var vy = dy / d * spd;
+          if (d < P.keep * 0.75) { vx = -vx; vy = -vy; }
+          else if (d < P.keep * 1.15) { var sd = T(e.id % 2) ? 0.55 : -0.55; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if ((e.sapCd -= dt) <= 0 && d < P.range && seen && !(s.t - s.lastSap < P.gap)) {
+            e.state = "light"; e.stateT = P.light; e.spr = "sapperCarry"; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastSap = s.t;
+            s.events.Add("saplit");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // a Гоблин-подрывник's charge smoulders where he set it: from `arm` s on, the hero stepping within `trip` (not in a
+        // dash, not flung by a geyser) makes it flare, and it goes off `fuse` s later; left alone `wait` s, it catches by itself
+        // and burns `burn` s, its ring reddening, before it goes off
+        static void sapWait(Game s, Hazard z)
+        {
+          var P = ENEMIES[z.by].sap; var h = s.hero;
+          var near = z.t >= P.arm && !(h.dashT > 0) && !T(h.fly) && Hypot(h.x - z.x, h.y - z.y) < z.trip;
+          if (!near && z.t < z.life) return;
+          z.lit = true; z.t = 0; z.life = near ? P.fuse : P.burn;
+          if (near) { s.sapTrips++; s.events.Add("saptrip"); addFx(s, new Fx { type = "sapflare", x = z.x, y = z.y, t = 0, life = 0.3 }); }
+        }
+        // the cone comes down: a hero within its ring (not dashing, not just hurt) is struck and it stops there; else on the
+        // first landing it bounces on `hop` along its flight and comes down once more, `bounce` s later, in a smaller ring
+        static void coneLand(Game s, Hazard z)
+        {
+          var h = s.hero; var L = ENEMIES[z.by].lob;
+          bool hit = false;
+          if (h.iframes <= 0 && !(h.dashT > 0) && Hypot(h.x - z.x, h.y + CONFIG.bog.foot - z.y) < z.r + h.r) {
+            hit = true;
+            if (hurtHero(s, z.dmg, z.by, z.x0, z.y0) != false) { s.coneHits++; if (T(z.hop)) s.coneHopHits++; s.events.Add("conehit"); }
+          }
+          addFx(s, new Fx { type = "coneland", x = z.x, y = z.y, r = z.r, hop = z.hop, hit = hit, seed = z.seed, t = 0, life = T(z.hop) || hit ? 0.55 : 0.4 });
+          if (hit || T(z.hop)) { z.dead = true; if (!hit) s.events.Add("conerest"); return; }
+          z.x0 = z.x; z.y0 = z.y; z.h0 = 0; z.x += z.ux * L.hop; z.y += z.uy * L.hop; z.t = 0; z.life = L.bounce; z.r = L.r2; z.hop = 1;
+          s.coneHops++; s.events.Add("conebounce");
+        }
+        // Бобр-запрудник: walks in like any walker; ready, on screen, `near`..`range` from the hero and no dam begun just now, he
+        // stops and slaps his tail ('slap'): the dam-to-be (e.dam: middle, the way across, the logs' spots) shows on the ground.
+        // Then the logs rise as heaps (s.mounds with `dam`, the id of the dam) and he gets his breath back ('rest')
+        // Снежные ловчие (pass): a pair with a rope of ice between them. The first to come calls the second out of the snow at its
+        // side; then each makes for its own flank of the hero, across the way the pair comes, so the rope sweeps over him. The
+        // first of the two (side 1) judges the rope: a hero within `w` of it is caught. One fallen, the other walks on alone
+        static Foe trapperMate(Game s, Foe e)
+        {
+          if (double.IsNaN(e.mate)) return null;
+          var m = s.enemies.Find(o => o.id == e.mate);
+          return T(m) && !m.dead ? m : null;
+        }
+        static (double, double) trapperAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, double vx, double vy)
+        {
+          var K = ENEMIES[e.type].rope; var h = s.hero;
+          if (double.IsNaN(e.mate)) {   // the second steps out of the snow beside it, across its way
+            var qx = -dy / d; var qy = dx / d; var nm = spawnEnemy(s, e.type, e.x + qx * K.span * 0.8, e.y + qy * K.span * 0.8);
+            e.mate = nm.id; nm.mate = e.id; e.side = 1; nm.side = -1; s.ropePairs++;
+            addFx(s, new Fx { type = "puff", x = nm.x, y = nm.y + 4, r = 6, t = 0, life = 0.5 });
+          }
+          var m = trapperMate(s, e);
+          if (!T(m)) {   // alone: the rope lies in the snow, it walks like anyone
+            if (!double.IsNaN(e.mate)) { e.mate = double.NaN; s.ropeDrops++; addFx(s, new Fx { type = "ropedrop", x = e.x, y = e.y, t = 0, life = 0.6 }); s.events.Add("ropedrop"); }
+            return (vx, vy);
+          }
+          // the pair's way: from between them to the hero; the flanks lie across it
+          var mx = (e.x + m.x) / 2; var my = (e.y + m.y) / 2; var ax = h.x - mx; var ay = h.y - my; var al = Or(Hypot(ax, ay), 1);
+          var px = -ay / al; var py = ax / al; var side = Or(e.side, 1);
+          if (e.passT > 0) {   // having swept over him, they run on past and wheel round for another go
+            e.passT -= dt;
+            var md0 = Or(Hypot(m.x - e.x, m.y - e.y), 1); var sp = md0 < K.span ? -0.5 : 0;   // and spread out again as they go
+            vx = e.pdx * spd * K.run + (m.x - e.x) / md0 * spd * sp; vy = e.pdy * spd * K.run + (m.y - e.y) / md0 * spd * sp;
+            if (Abs(vx) > 1) e.cdx = Sign(vx);
+            return (vx, vy);
+          }
+          // which flank is ours: keep to the side we stand on, so the two never cross
+          var mine = ((e.x - m.x) * px + (e.y - m.y) * py) >= 0 ? 1 : -1;
+          var tx = h.x + px * mine * K.span * 0.5 + ax / al * 6; var ty = h.y + py * mine * K.span * 0.5 + ay / al * 6;
+          var gx = tx - e.x; var gy = ty - e.y; var gl = Or(Hypot(gx, gy), 1);
+          vx = gx / gl * spd; vy = gy / gl * spd;
+          double md = Hypot(m.x - e.x, m.y - e.y);
+          if (md > K.span * 1.1) { var q = K.pull * spd * Min(1, (md - K.span * 1.1) / K.span); vx += (m.x - e.x) / md * q; vy += (m.y - e.y) / md * q; }   // the rope draws them together
+          if (Abs(vx) > 1) e.cdx = Sign(vx);
+          if (side == 1 && md <= K.max) {   // the rope: one judge a pair
+            var ex = m.x - e.x; var ey = m.y - e.y; var L2 = Or(ex * ex + ey * ey, 1); double u = Max(0, Min(1, ((h.x - e.x) * ex + (h.y - e.y) * ey) / L2));
+            var cx = e.x + ex * u; var cy = e.y + ey * u; double rd = Hypot(h.x - cx, h.y - cy);
+            if (!e.warned && rd < K.near && d < s.view.h) { e.warned = true; s.events.Add("ropenear"); }
+            if (rd < K.w + h.r * 0.5 && u > 0.04 && u < 0.96 && md >= K.span * K.taut && !(h.dashT > 0) && h.iframes <= 0 && h.hp > 0 && !(s.t - (Nz(e.ropeAt, -1e9)) < K.gap)) {
+              e.ropeAt = m.ropeAt = s.t;
+              e.passT = m.passT = K.pass; e.pdx = m.pdx = ax / al; e.pdy = m.pdy = ay / al;
+              if (hurtHero(s, e.dmg * K.mul, e.type, cx, cy)) { s.ropeT = Max(s.ropeT, K.t); s.ropeHits++; s.events.Add("roped"); }
+              addFx(s, new Fx { type = "ropesnap", x = h.x, y = h.y + 6, t = 0, life = 0.4 });
+            }
+          }
+          return (vx, vy);
+        }
+
+        static (double, double) beaverAct(Game s, Foe e, double dt, double dx, double dy, double d, double vx, double vy)
+        {
+          var K = ENEMIES[e.type].dam; var h = s.hero;
+          if (double.IsNaN(e.damCd)) e.damCd = K.first;
+          if (e.state == "slap") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            raiseDam(s, e.dam, K);
+            e.state = "rest"; e.stateT = K.rest; e.spr = null; e.dam = null;
+            return (0, 0);
+          }
+          if (e.state == "rest") { if ((e.stateT -= dt) <= 0) { e.state = null; e.damCd = K.every * (0.85 + (e.id % 4) * 0.1); } return (0, 0); }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if ((e.damCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastDam < K.gap)) {
+            var go = (h.moving ? CONFIG.hero.speed * s.stats.speed * K.windup : 0) + K.ahead; var ux = h.dirX; var uy = h.dirY;
+            var cx = h.x + ux * go; var cy = h.y + CONFIG.bog.foot + uy * go; var logs = new List<FoeDamLog>();   // across his way, at his feet's level
+            for (int i = 0; i < K.n; i++) { var o = (i - (K.n - 1) / 2) * K.step; logs.Add(new FoeDamLog { x = cx - uy * o, y = cy + ux * o }); }
+            e.dam = new FoeDam { x = cx, y = cy, ax = -uy, ay = ux, logs = logs, id = ++s.damId };
+            e.state = "slap"; e.spr = "beaverSlap"; e.stateT = K.windup; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastDam = s.t;
+            s.events.Add("damup");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // the logs come up out of the mire where their shadows lay; with `max` dams standing the oldest one sinks now
+        static void raiseDam(Game s, /*?*/ FoeDam D, /*?*/ EnemyDefDam K)
+        {
+          var ids = new List<double>();   // the dams standing, oldest first ([...new Set(…)])
+          for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; if (T(m.dam) && m.t < m.life - K.sink && !ids.Contains(m.dam)) ids.Add(m.dam); }
+          if (ids.Count >= K.max) for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; if (m.dam == ids[0]) m.t = Max(m.t, m.life - K.sink); }
+          for (int i = 0; i < D.logs.Count; i++) { var g = D.logs[i];
+            s.mounds.Add(new Mound { x = g.x, y = g.y, r = K.log, t = 0, life = K.life, seed = ((D.id * 0.618 + i * 0.37) % 1), dam = D.id, ax = D.ax, ay = D.ay, i = i });
+            addFx(s, new Fx { type = "logsplash", x = g.x, y = g.y, t = 0, life = 0.5, seed = i });
+          }
+          s.dams++; s.damLogs += D.logs.Count;
+          s.events.Add("dam");
+        }
+        // Кварцевый звонарь: keeps his distance like the kikimora; ready, he raises his fork ('tell': the openings of the ring are
+        // picked now, so the lanes show), then strikes it and a 'ringwave' runs out from his feet; a moment ('rest') and on he goes
+        static (double, double) ringerAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var K = ENEMIES[e.type].ring;
+          if (double.IsNaN(e.ringCd)) e.ringCd = K.first;
+          if (e.state == "tell") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            s.hazards.Add(new Hazard { kind = "ringwave", x = e.x, y = e.y + CONFIG.bog.foot, vx = 0, vy = 0, r = 0, R = 0, off = e.ringOff, n = K.gaps, gw = K.gapW, band = K.band, speed = K.speed, dmg = K.hurt, t = 0, life = K.reach / K.speed, by = e.type, hitB = false, slip = false });
+            e.spr = null; e.state = "rest"; e.stateT = K.rest;
+            s.rings++; s.events.Add("ringwave");
+            return (0, 0);
+          }
+          if (e.state == "rest") { if ((e.stateT -= dt) <= 0) { e.state = null; e.ringCd = K.every * (0.85 + (e.id % 4) * 0.1); } return (0, 0); }
+          var vx = dx / d * spd; var vy = dy / d * spd;
+          if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+          else if (d < K.keep * 1.15) { var sd = T(e.id % 2) ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if ((e.ringCd -= dt) <= 0 && d < K.range && d > K.near && seen && !(s.t - s.lastRing < K.gap)) {
+            e.state = "tell"; e.spr = "ringerTell"; e.stateT = K.tell; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastRing = s.t;
+            e.ringOff = s.rng() * PI * 2 / K.gaps;   // where the openings will be
+            s.events.Add("ringtell");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // Ветродуй: keeps his distance; ready, he plants his feet and fills his cheeks (the wedge shows on the sand), then blows:
+        // a hero in the wedge (not dashing) is pushed away from his mouth, hardest close by, and stung once a blast
+        // Жаробрюх: walks at the hero, waddling faster once close; near him it stops and swells, its fuse burning down, then
+        // bursts where it stands (a 'blast' left in the hazards, so the fire is dealt in hazardSystem, not mid-march)
+        static (double, double) bloaterAct(Game s, Foe e, double dt, double d, double vx, double vy)
+        {
+          var B = ENEMIES[e.type].blast;
+          if (e.state == "swell") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            e.dead = true; e.burst = true; s.blasts++;   // its own fire: no gem, no kill
+            s.hazards.Add(new Hazard { kind = "blast", x = e.x, y = e.y, vx = 0, vy = 0, r = B.r, dmg = 0, t = 0, life = 0, safe = false });
+            return (0, 0);
+          }
+          if (e.elite) return (vx, vy);   // an elite fights on; it bursts only when felled
+          if (d < B.near) {
+            e.state = "swell"; e.stateT = B.fuse; e.cdx = s.hero.x > e.x ? 1 : -1;
+            s.events.Add("swellup");
+            return (0, 0);
+          }
+          return d < B.far ? (vx * B.rush, vy * B.rush) : (vx, vy);
+        }
+        // the burst: the hero within `r` is burnt (unless the fuse had not caught: `safe`), and every foe within it
+        static void blastAt(Game s, Hazard z)
+        {
+          var B = ENEMIES["bloater"].blast; var h = s.hero;
+          if (!z.safe && h.iframes <= 0 && !(h.dashT > 0) && Hypot(h.x - z.x, h.y - z.y) < B.r + h.r) {
+            if (hurtHero(s, B.hurt, "bloater", z.x, z.y) != false) { s.blastHits++; s.events.Add("blasthit"); }
+          }
+          var k0 = s.kills; var src = s.dmgSrc;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          for (var (l_o, i_o) = (new List<Foe>(s.enemies), 0); i_o < l_o.Count; i_o++) { var o = l_o[i_o];
+            if (o.dead || o.under || o.sleep || o.prop) continue;
+            var ox = o.x - z.x; var oy = o.y - z.y; double q = Hypot(ox, oy);
+            if (q < B.r + o.r) damageEnemy(s, o, o.boss ? B.foe * B.boss : B.foe, ox / (Or(q, 1)), oy / (Or(q, 1)), B.kb);
+          }
+          s.dmgSrc = src; s.blastKills += s.kills - k0;
+          addFx(s, new Fx { type = "blast", x = z.x, y = z.y, r = B.r, t = 0, life = 0.55, safe = z.safe });
+          s.events.Add("blast");
+        }
+        // Пепельная наседка: waddles on; when due and near the hero (and fewer than `max` of her eggs lie about), she squats
+        // and lays a Жаркое яйцо behind her, on the side away from him
+        static (double, double) brooderAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var L = ENEMIES[e.type].lay;
+          if (double.IsNaN(e.layCd)) e.layCd = L.first;
+          if (e.state == "squat") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            e.state = null; e.spr = null; e.layCd = L.every;
+            var egg = spawnEnemy(s, L.egg, e.x - dx / d * L.back, e.y - dy / d * L.back + 2);
+            egg.mother = e.id;
+            s.eggsLaid++; s.events.Add("lay");
+            return (0, 0);
+          }
+          if ((e.layCd -= dt) <= 0) {
+            if (d < L.near && s.enemies.FindAll(o => o.mother == e.id && !o.dead).Count < L.max) {
+              e.state = "squat"; e.stateT = L.squat; e.spr = "brooderSquat"; e.cdx = dx > 0 ? 1 : -1;
+              s.events.Add("squat");
+              return (0, 0);
+            }
+            e.layCd = 0.5;   // too far, or her clutch is full: she looks again a little later
+          }
+          return (dx / d * spd, dy / d * spd);
+        }
+        // Жаркое яйцо: when its time is up it bursts, and `n` cinders worth `xp` each climb out round it
+        static void eggAct(Game s, Foe e, double dt)
+        {
+          var E = ENEMIES[e.type].egg;
+          if ((e.hatchT -= dt) > 0) return;
+          e.dead = true; s.eggsHatched++;
+          for (int i = 0; i < E.n; i++) {
+            var a = e.phase + i / E.n * PI * 2;
+            var m = spawnEnemy(s, E.into, e.x + Cos(a) * E.ring, e.y + Sin(a) * E.ring * 0.7);
+            m.xp = E.xp; m.riseT = m.riseMax = E.rise; m.hatched = true;
+          }
+          addFx(s, new Fx { type = "egghatch", x = e.x, y = e.y, seed = e.phase, t = 0, life = 0.55 });
+          s.events.Add("hatch");
+        }
+
+        static (double, double) blowerAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var K = ENEMIES[e.type].blow; var h = s.hero;
+          if (double.IsNaN(e.blowCd)) e.blowCd = K.first;
+          if (e.state == "tell") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            e.state = "blow"; e.stateT = K.blow; e.spr = "blowerBlow"; e.blowHit = false;
+            s.blows++; s.events.Add("blow");
+            return (0, 0);
+          }
+          if (e.state == "blow") {
+            var fx = h.x - e.x; var fy = h.y - e.y; var fd = Or(Hypot(fx, fy), 1);
+            var da = Atan2(fy, fx) - e.blowA; da = Atan2(Sin(da), Cos(da));
+            if (fd <= K.len && Abs(da) <= K.arc && !(h.dashT > 0)) {
+              var k = K.push * (1 - 0.5 * fd / K.len) * dt;   // strongest close to his mouth
+              h.x += fx / fd * k; h.y += fy / fd * k; s.blownBy += k; s.blownAt = s.t;
+              if (!e.blowHit && h.iframes <= 0) {
+                e.blowHit = true; s.blowHits++;
+                hurtHero(s, e.dmg * K.sting, e.type, e.x, e.y);
+                s.events.Add("blowhit");
+              }
+            }
+            if ((e.stateT -= dt) <= 0) { e.state = "rest"; e.stateT = K.rest; e.spr = null; }
+            return (0, 0);
+          }
+          if (e.state == "rest") { if ((e.stateT -= dt) <= 0) { e.state = null; e.blowCd = K.every * (0.85 + (e.id % 4) * 0.1); } return (0, 0); }
+          var vx = dx / d * spd; var vy = dy / d * spd;
+          if (d < K.keep * 0.75) { vx = -vx; vy = -vy; }
+          else if (d < K.keep * 1.15) { var sd = T(e.id % 2) ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if ((e.blowCd -= dt) <= 0 && d < K.range && seen && !(s.t - s.lastBlow < K.gap)) {
+            e.state = "tell"; e.spr = "blowerTell"; e.stateT = K.tell; e.blowA = Atan2(dy, dx); e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; s.lastBlow = s.t;
+            s.events.Add("blowtell");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // Самострельщик: walks keeping his distance; near the hero (on screen, his `every` s past) he sets the crossbow on its
+        // stand ('brace'), takes aim ('sight': e.aimA follows the hero at `turn` rad/s, still for the last `lock` s), looses a
+        // quarrel down the line (no sooner than `gap` s after anyone's last), cranks the string back ('span') for the next of
+        // his `shots`, and at last packs up ('stow') and walks on. While set he stands, turned the way he aims
+        static (double, double) arbalistAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var P = ENEMIES[e.type].siege; var h = s.hero;
+          if (double.IsNaN(e.siegeCd)) e.siegeCd = P.first;
+          if (T(e.spr) && !Has(new[] { "brace", "sight", "span", "stow" }, e.state)) e.spr = null;   // knocked out of his business by something else
+          void face()
+          {
+            e.cdx = Cos(e.aimA) < 0 ? -1 : 1;
+            e.cdy = 0;
+          }
+          if (e.state == "brace") {
+            e.aimA = Atan2(dy, dx); face();
+            if ((e.stateT -= dt) <= 0) { e.state = "sight"; e.stateT = P.aim; e.aimLock = false; s.events.Add("siegeaim"); }
+            return (0, 0);
+          }
+          if (e.state == "sight") {
+            e.stateT -= dt;
+            if (e.stateT > P.@lock) {   // the line follows the hero, but no faster than the heavy bow turns on its stand
+              double want = Atan2(dy, dx); double da = Atan2(Sin(want - e.aimA), Cos(want - e.aimA)); var m = P.turn * dt;
+              e.aimA += Max(-m, Min(m, da)); face();
+            } else if (!e.aimLock) { e.aimLock = true; s.events.Add("siegelock"); }
+            if (e.stateT <= 0 && s.t - s.lastQuarrel >= P.gap) {
+              double ca = Cos(e.aimA); double sa = Sin(e.aimA); var ox = e.x + ca * P.nose; var oy = e.y + sa * P.nose;
+              s.hazards.Add(new Hazard { kind = "quarrel", x = ox, y = oy, ox = ox, oy = oy, vx = ca * P.speed, vy = sa * P.speed, r = P.w, dmg = e.shotDmg, foeDmg = P.foe, kb = P.kb, by = e.type, from = e.id, hit = new List<double>(), t = 0, life = P.len / P.speed, dead = false });
+              s.quarrelShots++; s.lastQuarrel = s.t; e.siegeShots = (Or(e.siegeShots, 0)) + 1;
+              e.kbx -= ca * 40; e.kby -= sa * 40;   // the kick of the bow
+              addFx(s, new Fx { type = "quarrelloose", x = ox, y = oy, a = e.aimA, t = 0, life = 0.3 });
+              s.events.Add("quarrel");
+              if (e.siegeShots < P.shots && d < P.near * 1.3) { e.state = "span"; e.stateT = P.reload; e.spr = "arbalistSpan"; }
+              else { e.state = "stow"; e.stateT = P.pack; e.spr = "arbalistSpan"; }
+            }
+            return (0, 0);
+          }
+          if (e.state == "span") {
+            if ((e.stateT -= dt) <= 0) {
+              if (d < P.near * 1.3) { e.state = "sight"; e.stateT = P.aim; e.aimLock = false; e.spr = "arbalistSet"; s.events.Add("siegeaim"); }
+              else { e.state = "stow"; e.stateT = P.pack; }
+            }
+            return (0, 0);
+          }
+          if (e.state == "stow") {
+            if ((e.stateT -= dt) <= 0) { e.state = null; e.spr = null; e.siegeShots = 0; e.siegeCd = P.every * (0.85 + (e.id % 4) * 0.1); }
+            return (0, 0);
+          }
+          var vx = dx / d * spd; var vy = dy / d * spd;
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if (!seen) {}   // off screen he comes on
+          else if (d < P.keep * 0.7) { vx = -vx; vy = -vy; }
+          else if (d < P.keep * 1.1) { var sd = T(e.id % 2) ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+          if ((e.siegeCd -= dt) <= 0 && d < P.near && seen) {
+            e.state = "brace"; e.stateT = P.set; e.spr = "arbalistSet"; e.siegeShots = 0; e.aimA = Atan2(dy, dx); face();
+            s.events.Add("siegeset");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // a quarrel in flight: swept along its step (it outruns a radius check), it strikes the hero it crosses (not in a dash)
+        // and flies on; every foe it crosses takes a blow (not the shooter, not a boss), once
+        static void quarrelStep(Game s, Hazard z, double dt)
+        {
+          var h = s.hero; var ax = z.x - z.vx * dt; var ay = z.y - z.vy * dt; var v = Or(Hypot(z.vx, z.vy), 1); var nx = z.vx / v; var ny = z.vy / v;
+          if (!z.struck) {
+            var q = segDist(h.x, h.y, ax, ay, z.x, z.y);
+            if (q < z.r + h.r && h.iframes <= 0 && !(h.dashT > 0)) {
+              z.struck = true;
+              if (hurtHero(s, z.dmg, z.by, z.ox, z.oy) != false) { s.quarrelHits++; s.events.Add("quarrelhit"); }
+              addFx(s, new Fx { type = "quarrelhit", x = h.x, y = h.y, a = Atan2(ny, nx), t = 0, life = 0.35 });
+            } else if (q < z.r + h.r + CONFIG.graze) z.close = true;
+            else if (z.close && !z.grazed && (h.x - z.x) * nx + (h.y - z.y) * ny < 0) {   // it flew past within a step of him
+              z.grazed = true; s.dodges++; s.quarrelGrazes++; s.events.Add("graze");
+              addFx(s, new Fx { type = "graze", x = z.x, y = z.y, vx = z.vx, vy = z.vy, arrow = true, t = 0, life = 0.3 });
+            }
+          }
+          var mx = (ax + z.x) / 2; var my = (ay + z.y) / 2; var half = v * dt / 2; var src = s.dmgSrc; var k0 = s.kills;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          forEnemiesNear(s, mx, my, half + z.r, e => {
+            if (e.id == z.from || e.boss || e.prop || e.sleep || z.hit.Contains(e.id)) return;
+            if (segDist(e.x, e.y, ax, ay, z.x, z.y) >= z.r + e.r) return;
+            z.hit.Add(e.id); s.quarrelFoes++;
+            damageEnemy(s, e, z.foeDmg, nx, ny, z.kb);
+            addFx(s, new Fx { type = "quarrelhit", x = e.x, y = e.y, a = Atan2(ny, nx), foeHit = true, t = 0, life = 0.3 });
+            s.events.Add("quarrelfoe");
+          });
+          s.dmgSrc = src; s.quarrelKills += s.kills - k0;
+          if (z.t >= z.life) { z.dead = true; addFx(s, new Fx { type = "quarrelstuck", x = z.x, y = z.y, a = Atan2(ny, nx), t = 0, life = 1.4 }); }
+        }
+        // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
+        // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
+        static (double, double) convictAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var K = ENEMIES[e.type].chainBall; var h = s.hero;
+          if (double.IsNaN(e.bx)) { e.bx = e.x - K.chain * 0.8; e.by = e.y + 2; }
+          if (double.IsNaN(e.whirlCd)) e.whirlCd = K.first;
+          if (e.state == "wind" || e.state == "whirl") {
+            var wind = e.state == "wind"; var q = wind ? 1 - e.stateT / K.wind : 1;
+            e.whirlA += K.w * (wind ? 0.25 + 0.75 * q * q : 1) * dt * e.whirlDir;   // spinning up
+            var r = wind ? e.whirlR0 + (K.R - e.whirlR0) * Min(1, q * 1.6) : K.R;
+            e.bx = e.x + Cos(e.whirlA) * r; e.by = e.y + Sin(e.whirlA) * r * K.sq;
+            if (!wind) {
+              if (h.iframes <= 0 && !(h.dashT > 0) && Hypot(h.x - e.bx, h.y - e.by) < K.ball + h.r) {
+                s.whirlHits++; hurtHero(s, e.dmg * K.mul, e.type, e.bx, e.by); s.events.Add("whirlhit");
+              }
+              var src = s.dmgSrc; s.dmgSrc = null;
+              forEnemiesNear(s, e.bx, e.by, K.ball, o => {
+                if (o == e || o.boss || o.prop || o.sleep || e.whirlHit.Contains(o.id)) return;
+                e.whirlHit.Add(o.id); s.whirlFoes++;
+                var ox = o.x - e.x; var oy = o.y - e.y; var ol = Or(Hypot(ox, oy), 1);
+                damageEnemy(s, o, K.foe, ox / ol, oy / ol, K.kb);
+                addFx(s, new Fx { type = "ballhit", x = e.bx, y = e.by, t = 0, life = 0.3 });
+                s.events.Add("whirlfoe");
+              });
+              s.dmgSrc = src;
+              if (Floor(e.whirlA / PI) != Floor((e.whirlA - K.w * dt * e.whirlDir) / PI)) s.events.Add("whirlswish");   // a whoosh each half turn
+            }
+            if ((e.stateT -= dt) <= 0) {
+              if (wind) { e.state = "whirl"; e.stateT = K.spin; e.whirlHit = new List<double>(); s.whirls++; s.events.Add("whirl"); }
+              else { e.state = "dizzy"; e.stateT = K.dizzy; e.spr = "convictDizzy"; s.events.Add("dizzy"); }
+            }
+            return wind ? (0, 0) : (dx / d * spd * K.walk, dy / d * spd * K.walk);
+          }
+          if (e.state == "dizzy") {
+            if ((e.stateT -= dt) <= 0) { e.state = null; e.spr = null; e.whirlCd = K.every * (0.85 + (e.id % 4) * 0.1); }
+            return (0, 0);
+          }
+          var vx = dx / d * spd; var vy = dy / d * spd;
+          var cx = e.bx - e.x; var cy = e.by - e.y; double cl = Hypot(cx, cy);   // the ball drags behind on its chain
+          if (cl > K.chain) { e.bx = e.x + cx / cl * K.chain; e.by = e.y + cy / cl * K.chain; }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if ((e.whirlCd -= dt) <= 0 && d < K.near && seen && !(s.t - s.lastWhirl < K.gap)) {
+            e.state = "wind"; e.stateT = K.wind; e.spr = "convictSpin"; s.lastWhirl = s.t;
+            e.whirlA = Atan2(cy / K.sq, cx); e.whirlR0 = Min(K.R, cl); e.whirlDir = T(e.id % 2) ? 1 : -1;
+            s.events.Add("whirlup");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // is direction `a` (from the ring's centre) inside one of its openings?
+        static bool ringGap(Hazard z, double a)
+        {
+          var step = PI * 2 / z.n;
+          var u = (a - z.off) % step; if (u < 0) u += step;
+          return u < z.gw / 2 || u > step - z.gw / 2;
+        }
+        // the ring runs out; as its band crosses the hero's foot he is struck, unless he stands in an opening or is dashing
+        static void ringStep(Game s, Hazard z)
+        {
+          var h = s.hero;
+          z.R = Min(z.t, z.life) * z.speed;
+          if (z.hitB || z.slip) return;
+          var fx = h.x - z.x; var fy = h.y + CONFIG.bog.foot - z.y; double d = Hypot(fx, fy);
+          if (Abs(d - z.R) > z.band / 2 + 2) return;
+          if (ringGap(z, Atan2(fy, fx))) { z.slip = true; s.ringGaps++; s.events.Add("ringslip"); return; }
+          if (h.iframes > 0 || h.dashT > 0) return;
+          z.hitB = true; s.ringHits++;
+          hurtHero(s, z.dmg, z.by, z.x, z.y);
+          addFx(s, new Fx { type = "ringhit", x = h.x, y = h.y + CONFIG.bog.foot, t = 0, life = 0.4 });
+          s.events.Add("ringhit");
+        }
+        // the clump comes down: a hero within reach of the spot (not dashing) is struck; a puddle of mire spreads where it fell
+        static void muckLand(Game s, Hazard z)
+        {
+          var h = s.hero; var K = T(ENEMIES[z.by]) ? ENEMIES[z.by].muck : ENEMIES["kikimora"].muck;
+          if (h.iframes <= 0 && !(h.dashT > 0) && Hypot(h.x - z.x, h.y + CONFIG.bog.foot - z.y) < z.r + h.r) {
+            hurtHero(s, z.dmg, z.by, z.x0, z.y0); s.muckHits++; s.events.Add("mucked");
+          }
+          s.hazards.Add(new Hazard { kind = "muck", x = z.x, y = z.y, vx = 0, vy = 0, r = K.r, t = 0, life = K.life, seed = z.seed });
+          addFx(s, new Fx { type = "mucksplash", x = z.x, y = z.y, t = 0, life = 0.5 });
+          s.events.Add("muckland");
+        }
+        // a puddle of thrown mire under (x, y), once it has spread (the same oval as a pool of the mire: r across, flat)
+        static Hazard muckAt(Game s, double x, double y)
+        {
+          for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
+            if (z.kind != "muck" || z.dead || z.t < 0.15) continue;
+            var dx = (x - z.x) / z.r; var dy = (y - z.y) / (z.r * CONFIG.bog.flat);
+            if (dx * dx + dy * dy < 1) return z;
+          }
+          return null;
+        }
+        // Барханный скорпион: close to the hero he stops and rears his tail; the spot it will come down on (where the hero
+        // stood, no further than `reach`) is marked on the sand. After the windup the sting falls: a hero still within `r`
+        // of the spot takes `mul` times his bite. Then a moment to recover, and he crawls on.
+        static (double, double) stingAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, double vx, double vy)
+        {
+          var K = ENEMIES[e.type].sting; var h = s.hero;
+          if (double.IsNaN(e.stingCd)) e.stingCd = K.first;
+          if (e.state == "sting") {
+            if ((e.stateT -= dt) > 0) return e.stateT < K.lunge ? (e.cdx * e.lungeV, e.cdy * e.lungeV) : (0, 0);   // the last instant: a lunge to the mark
+            e.state = "recoil"; e.stateT = K.rest; e.stingCd = K.every;
+            if (Hypot(h.x - e.stx, h.y - e.sty) < K.r + h.r && h.iframes <= 0 && h.dashT <= 0) { hurtHero(s, e.dmg * K.mul, e.type); s.events.Add("stung"); }
+            addFx(s, new Fx { type = "puff", x = e.stx, y = e.sty + 2, r = 5, t = 0, life = 0.4 });
+            s.events.Add("sting");
+            return (0, 0);
+          }
+          if (e.state == "recoil") { if ((e.stateT -= dt) <= 0) e.state = null; return (0, 0); }
+          if ((e.stingCd -= dt) <= 0 && d < K.near) {
+            // he aims where the hero will be if he keeps going: one who turns or stops is not there when the sting falls
+            var go = h.moving ? CONFIG.hero.speed * s.stats.speed * K.windup * K.lead : 0;
+            var mx = dx + h.dirX * go; var my = dy + h.dirY * go; var ml = Or(Hypot(mx, my), 1);
+            if (ml > K.reach) { mx *= K.reach / ml; my *= K.reach / ml; ml = K.reach; }
+            e.state = "sting"; e.stateT = K.windup; e.cdx = mx / ml; e.cdy = my / ml;
+            e.stx = e.x + mx; e.sty = e.y + my; e.lungeV = Max(0, ml - K.stop) / K.lunge;
+            s.events.Add("stingup");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        static (double, double) lureAt(Foe e, /*?*/ EnemyDefHook K) => (e.x + (e.cdx < 0 ? -K.lure[0] : K.lure[0]), e.y + K.lure[1]);
+
+        // the hook in flight: out down its line to `len`, then back; on the hero it holds on while he is dragged in
+        static void hookStep(Game s, Hazard z, double dt)
+        {
+          var h = s.hero; var e = s.enemies.Find(o => o.id == z.from && !o.dead);
+          if (!T(e)) { z.dead = true; return; }
+          var K = ENEMIES[e.type].hook; var (lx, ly) = lureAt(e, K);
+          if (z.mode == "out") {
+            var dx = z.x - h.x; var dy = z.y - h.y; var rr = z.r + h.r;
+            if (h.iframes <= 0 && h.dashT <= 0 && dx * dx + dy * dy < rr * rr) {
+              z.mode = "pull"; z.vx = z.vy = 0;
+              hurtHero(s, z.dmg, e.type, e.x, e.y);
+              double far = Hypot(e.x - h.x, e.y - h.y);
+              h.pullT = far / K.pull + 0.3; h.pullBy = e.id;
+              h.iframes = Max(h.iframes, h.pullT + 0.15);   // dragged, not mauled on the way
+              addFx(s, new Fx { type = "ring", x = h.x, y = h.y, r = 12, c = "#eaffa8", t = 0, life = 0.35 });
+              s.events.Add("hooked");
+            } else if (Hypot(z.x - z.ox, z.y - z.oy) >= K.len) { z.mode = "back"; z.vx = z.vy = 0; }
+            return;
+          }
+          if (z.mode == "pull") {
+            z.x = h.x; z.y = h.y - 2;
+            if (!(h.pullT > 0)) { z.mode = "back"; }
+            return;
+          }
+          var bx = lx - z.x; var by = ly - z.y; double bd = Hypot(bx, by);   // reeling in
+          if (bd < K.back * dt + 1) { z.dead = true; return; }
+          z.x += bx / bd * K.back * dt; z.y += by / bd * K.back * dt;
+        }
+
+        // the priest is down: everything he raised falls apart
+        static void crumbleRaised(Game s, Foe e)
+        {
+          e.runes = null;
+          double n = 0;
+          for (var (l_o, i_o) = (s.enemies, 0); i_o < l_o.Count; i_o++) { var o = l_o[i_o];
+            if (o.master != e.id || o.dead) continue;
+            o.dead = true; n++;
+            addFx(s, new Fx { type = "die", x = o.x, y = o.y, sprite = ENEMIES[o.type].sprite, flip = s.hero.x < o.x, t = 0, life = 0.3 });
+          }
+          addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = 40, c = "#9dff6a", t = 0, life = 0.6 });
+          if (T(n)) s.events.Add("crumble");
+        }
+
+        // The Dusk Lord fights in three stages by health (L.phases). Left far behind, he steps through the shadows to the hero. 1: rings of orbs and wraith summons.
+        // 2: adds a rush along a lane he shows first, ending in a burst of orbs. 3 (enraged): double rings, a spinning spiral of orbs, quicker
+        // summons. A stage change stops him for a roar. Returns the velocity he moves at, or null to walk as usual.
+        // Явление: the Dusk Lord rises out of a pool of shadow ahead of the hero (where he is walking, or where he faces),
+        // out of reach till he stands; lordAct lets him go once `arrive.time` is up
+        static void lordEnter(Game s, Foe e)
+        {
+          var A = ENEMIES[e.type].lord.arrive; var h = s.hero; var a = h.moving ? Atan2(h.dirY, h.dirX) : (Or(h.facing, 1)) < 0 ? PI : 0;
+          e.x = h.x + Cos(a) * A.dist; e.y = h.y + Sin(a) * A.dist * 0.7;
+          e.state = "arrive"; e.stateT = A.time; e.under = true; e.actCd = Max(e.actCd, A.time + 0.8);
+        }
+        static double[] lordAct(Game s, Foe e, double dt, double ux, double uy, double d)
+        {
+          if (e.state == "arrive") {   // still rising out of the shadow; once he stands, the fight begins
+            if ((e.stateT -= dt) <= 0) {
+              e.state = null; e.under = false; s.events.Add("lordcome");
+              addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = 70, c = "#c58cff", t = 0, life = 0.9 });
+              addFx(s, new Fx { type = "lordpool", x = e.x, y = e.y, t = 0, life = 0.7 });   // the shadow he came out of closes behind him
+            }
+            return new double[] { 0, 0 };
+          }
+          var L = ENEMIES[e.type].lord; var frac = e.hp / e.maxHp;
+          var stage = frac < L.phases[1] ? 3 : frac < L.phases[0] ? 2 : 1;
+          if (!T(e.stage)) e.stage = 1;
+          if (stage > e.stage) {
+            e.stage = stage; e.enraged = stage == 3;
+            e.state = "roar"; e.stateT = L.roar; e.actCd = Min(e.actCd, 0.4);
+            addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = 60, c = stage == 3 ? "#c58cff" : "#ff5a8a", t = 0, life = 0.8 });
+            s.events.Add(stage == 3 ? "enrage" : "lordrise");
+          }
+          var pace = L.pace[(int)e.stage - 1]; var R = L.rush; var P = L.spin;
+          if (double.IsNaN(e.summonCd)) e.summonCd = L.summonEvery * 0.6;
+          e.summonCd -= dt;
+          if (e.summonCd <= 0 && e.state != "rush") {
+            e.summonCd = L.summonEvery * (e.enraged ? 0.75 : 1);
+            double have = 0; for (var (l_o, i_o) = (s.enemies, 0); i_o < l_o.Count; i_o++) { var o = l_o[i_o]; if (o.type == L.summon && !o.dead) have++; } double n = Min(L.summonN, L.summonMax - have);
+            for (int i = 0; i < n; i++) {
+              var a = (i / L.summonN) * PI * 2;
+              spawnEnemy(s, L.summon, e.x + Cos(a) * 20, e.y + Sin(a) * 20);
+            }
+            addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = 26, c = "#9fe8ff", t = 0, life = 0.6 });
+            s.events.Add("summon");
+          }
+          void orb(double a, double sp)
+          {
+            double c = Cos(a); double sn = Sin(a);
+            s.hazards.Add(new Hazard { x = e.x + c * 12, y = e.y - 6 + sn * 12, vx = c * sp, vy = sn * sp, r = L.r, dmg = e.shotDmg, t = 0, life = L.life, dead = false, by = e.type });
+          };
+          void done()
+          {
+            e.state = null;
+            e.actCd = L.every * pace;
+          }
+          var St = L.step; var h = s.hero;
+          if (!T(e.state)) {   // left far behind for too long: he steps through the shadows to the hero
+            e.farT = d > St.far ? (Or(e.farT, 0)) + dt : 0;
+            if (e.farT > St.wait) {
+              e.state = "fade"; e.stateT = St.fade; e.farT = 0; e.stepA = s.rng() * PI * 2;
+              s.events.Add("lordfade");
+              return new double[] { 0, 0 };
+            }
+          }
+          if (!T(e.state)) {
+            if (e.actCd > 0) return null;
+            var plan = L.plans[(int)e.stage - 1];
+            var act = plan[(int)((e.actN = (Or(e.actN, 0)) + 1) % plan.Length)];
+            if (act == "rush" && d > R.range) act = "ring";
+            if (act == "ring") { e.state = "cast"; e.stateT = L.windup; }
+            else if (act == "rush") { e.state = "aim"; e.stateT = R.windup; e.cdx = ux; e.cdy = uy; s.events.Add("lordaim"); }
+            else { e.state = "spin"; e.stateT = P.lead + P.dur; e.spinA = Atan2(uy, ux); e.spinDir = T(e.actN % 2) ? 1 : -1; e.spinT = 0; s.events.Add("lordspin"); }
+            return new double[] { 0, 0 };
+          }
+          e.stateT -= dt;
+          if (e.state == "roar") { if (e.stateT <= 0) e.state = null; return new double[] { 0, 0 }; }
+          if (e.state == "fade") {   // the spot he will step out at is marked beside the hero (stepA) while he fades
+            if (e.stateT <= 0) {
+              e.x = h.x + Cos(e.stepA) * St.dist; e.y = h.y + Sin(e.stepA) * St.dist;
+              e.state = "emerge"; e.stateT = St.emerge; e.actCd = Max(e.actCd, St.emerge + 0.6);
+              addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = 30, c = "#c58cff", t = 0, life = 0.6 });
+              s.events.Add("lordstep");
+            }
+            return new double[] { 0, 0 };
+          }
+          if (e.state == "emerge") { if (e.stateT <= 0) e.state = null; return new double[] { 0, 0 }; }
+          if (e.state == "cast") {
+            if (e.stateT <= 0) {
+              var off = s.rng() * PI * 2;
+              for (int i = 0; i < L.n; i++) orb(off + (i / L.n) * PI * 2, L.speed);
+              if (e.enraged) for (int i = 0; i < L.n; i++) orb(off + PI / L.n + (i / L.n) * PI * 2, L.speed * 0.7);
+              s.events.Add("volley");
+              done();
+            }
+            return new double[] { 0, 0 };
+          }
+          if (e.state == "aim") {   // the lane is locked when he starts to aim
+            if (e.stateT <= 0) { e.state = "rush"; e.stateT = R.len / R.speed; s.events.Add("lordrush"); }
+            return new double[] { 0, 0 };
+          }
+          if (e.state == "rush") {
+            if (Floor(e.stateT * 14) != Floor((e.stateT + dt) * 14)) addFx(s, new Fx { type = "puff", x = e.x - e.cdx * 8, y = e.y + 8, r = 4, t = 0, life = 0.4 });
+            if (e.stateT <= 0) {
+              e.state = "rest"; e.stateT = R.rest;
+              double off = Atan2(e.cdy, e.cdx) + PI / R.burst;
+              for (int i = 0; i < R.burst; i++) orb(off + (i / R.burst) * PI * 2, L.speed * 0.8);
+              addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = 34, c = "#ff5a8a", t = 0, life = 0.5 });
+              s.events.Add("volley");
+            }
+            return new double[] { e.cdx * R.speed, e.cdy * R.speed };
+          }
+          if (e.state == "rest") { if (e.stateT <= 0) done(); return new double[] { 0, 0 }; }
+          if (e.state == "spin") {   // after a short lead, two arms of orbs sweep round him
+            if (e.stateT < P.dur) {
+              e.spinA += P.turn * e.spinDir * dt;
+              if ((e.spinT -= dt) <= 0) {
+                e.spinT += P.rate;
+                for (int i = 0; i < P.arms; i++) orb(e.spinA + (i / P.arms) * PI * 2, P.speed);
+              }
+            }
+            if (e.stateT <= 0) done();
+            return new double[] { 0, 0 };
+          }
+          return null;
+        }
+
+        // `by`: who or what struck (a foe's type, or herd, meteor, cavein, funnel, ember), kept for the results.
+        // `fx, fy`: where the blow came from (a shooter far off): the field marks that side of the screen for a moment
+    }
+}

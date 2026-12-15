@@ -10,6 +10,8 @@ namespace Twilight.Core
     // s
     public sealed partial class Game
     {
+        public double ticksShook = double.NaN;   // clinging ticks shaken off by a dash (set only then)
+        public double dashMax = double.NaN, dashes = double.NaN;   // Рывок: the cooldown it started with, dashes made
         public double t = double.NaN;
         public Func<double> rng;
         public double bogSeed = double.NaN;
@@ -63,7 +65,7 @@ namespace Twilight.Core
         public double rushDrops = double.NaN;
         public double rushSum = double.NaN;
         public double rushHeld = double.NaN;
-        public List<double[] /*num/boolean*/> umbraPath;
+        public List<UmbraPt> umbraPath;
         public double umbraHits = double.NaN;
         public double umbraKills = double.NaN;
         public double umbraDmg = double.NaN;
@@ -497,7 +499,7 @@ namespace Twilight.Core
         public double discThrows = double.NaN;
         public double discGlances = double.NaN;
         public double discPearls = double.NaN;
-        public List<double[] /*num/int*/> trail;
+        public List<double[]> trail;
         public Heel heel;
         public double heelFrom = double.NaN;
         public double heelHits = double.NaN;
@@ -510,11 +512,11 @@ namespace Twilight.Core
         public double starveDmg = double.NaN;
         public double fed = double.NaN;
         public double melted = double.NaN;
-        public List<double[] /*int*/> trace;
+        public List<double[]> trace;
         public double traceLow = double.NaN;
         public double traceEvery = double.NaN;
         public double traceT = double.NaN;
-        public List<double[] /*int/string*/> marks;
+        public List<Mark> marks;
         public double brinks = double.NaN;
         public bool brink;
         public JsMap<double> dmgBy;
@@ -576,11 +578,8 @@ namespace Twilight.Core
     }
 
     // s.hero
-    public sealed partial class Hero
+    public sealed partial class Hero : Body
     {
-        public double x = double.NaN;
-        public double y = double.NaN;
-        public double r = double.NaN;
         public double hp = double.NaN;
         public double maxHp = double.NaN;
         public double facing = double.NaN;
@@ -602,6 +601,7 @@ namespace Twilight.Core
         public double pullT = double.NaN;
         public double pullBy = double.NaN;
         public HeroFly fly;
+        public List<double> cut;            // Перо буревестника: who this dash has cut already
     }
 
     // s.weapons[]
@@ -697,16 +697,11 @@ namespace Twilight.Core
     }
 
     // s.mirage
-    public sealed partial class Mirage
+    public sealed partial class Mirage : LureSpot
     {
-        public double x = double.NaN;
-        public double y = double.NaN;
         public double t = double.NaN;
         public bool flip;
-        public double lured = double.NaN;
         public double most = double.NaN;
-        public double lureR = double.NaN;
-        public double pull = double.NaN;
     }
 
     // s.trader
@@ -765,15 +760,15 @@ namespace Twilight.Core
     }
 
     // s.enemies[]
-    public sealed partial class Foe
+    public sealed partial class Foe : Body
     {
+        public bool gone;   // a whirl stone whose elite is gone
+        public double swatT = double.NaN;   // a thief swatted off a pile
+        public double ramT = double.NaN;    // when the sand yacht may ram it again
         public double id = double.NaN;
         public bool prop;
         public bool vein;
         public double n = double.NaN;
-        public double x = double.NaN;
-        public double y = double.NaN;
-        public double r = double.NaN;
         public double t = double.NaN;
         public double left = double.NaN;
         public double chips = double.NaN;
@@ -1024,7 +1019,7 @@ namespace Twilight.Core
         public double fly = double.NaN;
         public string end;
         public double endT = double.NaN;
-        public double /*?*/ flare;
+        public WispFlare flare;
         public double seed = double.NaN;
     }
 
@@ -1042,10 +1037,8 @@ namespace Twilight.Core
     }
 
     // s.watch
-    public sealed partial class Watch
+    public sealed partial class Watch : LureSpot
     {
-        public double x = double.NaN;
-        public double y = double.NaN;
         public double hp = double.NaN;
         public double t = double.NaN;
         public double n = double.NaN;
@@ -1053,9 +1046,6 @@ namespace Twilight.Core
         public double endT = double.NaN;
         public double seed = double.NaN;
         public double hit = double.NaN;
-        public double lureR = double.NaN;
-        public double pull = double.NaN;
-        public double lured = double.NaN;
     }
 
     // s.mill
@@ -1143,6 +1133,13 @@ namespace Twilight.Core
         public double kills = double.NaN;
     }
 
+    // geyserPhase(v): where a vent is in its round
+    public sealed class GeyserPhase
+    {
+        public double k, q;
+        public bool tell, blow;
+    }
+
     // s.shackle
     public sealed partial class Shackle
     {
@@ -1198,16 +1195,13 @@ namespace Twilight.Core
     }
 
     // s.projectiles[]
-    public sealed partial class Shot
+    public sealed partial class Shot : LureSpot
     {
         public string kind;
-        public double x = double.NaN;
-        public double y = double.NaN;
         public double vx = double.NaN;
         public double vy = double.NaN;
         public double dmg = double.NaN;
         public double pierce = double.NaN;
-        public double r = double.NaN;
         public double life = double.NaN;
         public HashSet<double> hit;
         public double kb = double.NaN;
@@ -1255,8 +1249,6 @@ namespace Twilight.Core
         public double rearm = double.NaN;
         public bool gold;
         public double born = double.NaN;
-        public double lureR = double.NaN;
-        public double lured = double.NaN;
         public double fuse = double.NaN;
         public double tempered = double.NaN;
         public double burn = double.NaN;
@@ -1293,6 +1285,7 @@ namespace Twilight.Core
     public sealed partial class Fx
     {
         public double lv = double.NaN;
+        public bool starve;
         public string icon;
         public string type;
         public double x = double.NaN;
@@ -1317,12 +1310,14 @@ namespace Twilight.Core
         public double face = double.NaN;
         public double seed = double.NaN;
         public bool deep;
-        public /*MIXED number/boolean*/ object foe;
+        public double foe = double.NaN;     // the foe's id
+        [JsName("foe")] public bool foeHit; // quarrelhit: the bolt struck a foe
         public bool tick;
         public double hot = double.NaN;
         public bool gold;
         public double a = double.NaN;
-        public /*MIXED boolean/number*/ object big;
+        public bool big;
+        [JsName("big")] public double bigN = double.NaN;   // flailhit: how hard
         public double r0 = double.NaN;
         public double n = double.NaN;
         public double tier = double.NaN;
@@ -1432,10 +1427,11 @@ namespace Twilight.Core
         public double foeDmg = double.NaN;
         public double kb = double.NaN;
         public double from = double.NaN;
-        public /*MIXED array/boolean*/ object hit;
+        public List<double> hit;            // ids already struck
+        [JsName("hit")] public bool hitB;   // struck the hero already
         public bool struck;
         public double slow = double.NaN;
-        public HazardNumb numb;
+        public EnemyDefNumb numb;
         public double crush = double.NaN;
         public bool sap;
         public bool lit;
@@ -1516,13 +1512,6 @@ namespace Twilight.Core
     {
         public double x = double.NaN;
         public double y = double.NaN;
-    }
-
-    // s.hazards[].numb
-    public sealed partial class HazardNumb
-    {
-        public double t = double.NaN;
-        public double rate = double.NaN;
     }
 
     // s.aval.crags[]
@@ -1683,6 +1672,14 @@ namespace Twilight.Core
     }
 
     // s.wisps.pts[]
+    // s.wisps.flare: the flame running back along the path
+    public sealed class WispFlare
+    {
+        public double d, len;
+        public List<WispsPt> pts;
+        public HashSet<double> hit;
+    }
+
     public sealed partial class WispsPt
     {
         public double x = double.NaN;

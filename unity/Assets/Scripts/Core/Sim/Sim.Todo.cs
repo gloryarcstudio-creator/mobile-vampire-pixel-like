@@ -11,7 +11,6 @@ namespace Twilight.Core
     public static partial class Sim
     {
         static Exception Todo(string f) => new NotImplementedException("core.js " + f + " is not ported yet");
-        public static void stepGame(Game s, double dt, Input input) => throw Todo("stepGame");
         public static void applyUpgrade(Game s, Choice c) => throw Todo("applyUpgrade");
         public static List<Choice> getUpgradeChoices(Game s, double n = 3, List<string> avoid = null, bool strict = false) => throw Todo("getUpgradeChoices");
         public static List<Choice> getEvolutions(Game s) => throw Todo("getEvolutions");

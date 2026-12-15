@@ -39,7 +39,7 @@ namespace Twilight.Core
         {
             double v = @base;
             if (s.challenges != null)
-                foreach (var id in s.challenges) { var m = CHALLENGES[id].mods; double x = m[key]; if (!Undef(x)) v = fold(v, x); }
+                for (var (l_id, i_id) = (s.challenges, 0); i_id < l_id.Count; i_id++) { var id = l_id[i_id]; var m = CHALLENGES[id].mods; double x = m[key]; if (!Undef(x)) v = fold(v, x); }
             return v;
         }
         static readonly Func<double, double, double> MinSet = (a, v) => T(a) ? Min(a, v) : v;
@@ -95,8 +95,7 @@ namespace Twilight.Core
         static void seasonSystem(Game s, double dt)
         {
             var V = CONFIG.seasoned; double cap = CONFIG.hero.speed * V.cap;
-            foreach (var e in s.enemies)
-            {
+            for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
                 if (e.dead || e.boss || e.elite || e.prop || e.sleep || T(e.illusion) || !Undef(e.chain)) continue;
                 var d = ENEMIES[e.type];
                 if (d.egg != null || d.final || d.chain != null) continue;
@@ -133,7 +132,7 @@ namespace Twilight.Core
         public static double goldMultiplier(List<string> ids)
         {
             double n = 0;
-            if (ids != null) foreach (var id in ids) n = n + (CHALLENGES[id] != null ? CHALLENGES[id].gold : 0);
+            if (ids != null) for (var (l_id, i_id) = (ids, 0); i_id < l_id.Count; i_id++) { var id = l_id[i_id]; n = n + (CHALLENGES[id] != null ? CHALLENGES[id].gold : 0); }
             return 1 + n;
         }
         // gold a run banks per coin picked up: challenges, plus the first daily run of the day
@@ -193,8 +192,7 @@ namespace Twilight.Core
             }
             foreach (var kv in s.boons) if (T(BOONS[kv.Key].stat)) st[BOONS[kv.Key].stat] += BOONS[kv.Key].per * kv.Value;   // Сверх предела
             double omenHp = 1;   // Знамения
-            foreach (var id in s.omens)
-            {
+            for (var (l_id, i_id) = (s.omens, 0); i_id < l_id.Count; i_id++) { var id = l_id[i_id];
                 var o = OMENS[id];
                 if (o.mods != null) foreach (var k in Stats.Keys) { double v = o.mods[k]; if (!Undef(v)) st[k] += v; }
                 omenHp *= Or(o.hpMul, 1);
@@ -224,8 +222,7 @@ namespace Twilight.Core
 
         static void fxSystem(Game s, double dt)
         {
-            foreach (var f in s.fx)
-            {
+            for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f];
                 f.t += dt;
                 if (f.type == "spark") { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 120 * dt; }
                 if (f.type == "num") f.y -= 14 * dt;

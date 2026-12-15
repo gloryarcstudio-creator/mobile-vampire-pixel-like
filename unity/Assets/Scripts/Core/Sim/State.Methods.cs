@@ -34,3 +34,41 @@ namespace Twilight.Core
     // Алтарь обета: the vow sworn at the altar
     public sealed class Vow { public double t = double.NaN, time = double.NaN, need = double.NaN, got = double.NaN, k0 = double.NaN; }
 }
+
+namespace Twilight.Core
+{
+    // an object JavaScript keeps as an array of mixed values ([t, 'boss', 'ogre']): its items as JavaScript has them
+    public interface IJsArray { object[] JsItems(); }
+
+    // Ход забега: a turning point [time, kind, id?]
+    public sealed class Mark : IJsArray
+    {
+        public double t; public string k, id;
+        public object[] JsItems() => id != null ? new object[] { t, k, id } : new object[] { t, k };
+    }
+}
+
+namespace Twilight.Core
+{
+    // Тень-спутница: a point of the hero's path [t, x, y, facing left, moving]
+    public sealed class UmbraPt : IJsArray
+    {
+        public double t, x, y; public bool flip, moving;
+        public object[] JsItems() => new object[] { t, x, y, flip, moving };
+    }
+}
+
+namespace Twilight.Core
+{
+    // what draws walkers off their way (enemySystem's lures): an armed rune or a risen idol, the watch fire, the mirage
+    // what has a place on the field: the hero, a foe, a shot (core.js hands any of them to the same helpers)
+    public abstract class Body
+    {
+        public double x = double.NaN, y = double.NaN, r = double.NaN;
+    }
+
+    public abstract class LureSpot : Body
+    {
+        public double lureR = double.NaN, pull = double.NaN, lured = double.NaN;
+    }
+}
