@@ -1,0 +1,605 @@
+// render.js lines 26–633: renderer state, sprites, deaths, quakes, marks, ground tiles, snow, ice/haze/frost looks, slowed specks, sprite drawing
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+using static Twilight.Core.Sim;
+
+#pragma warning disable IDE1006   // lower-case names, as in render.js
+namespace Twilight.Core
+{
+    public static partial class Render
+    {
+        // The visible canvas IS the low-res buffer; CSS upscales it by an exact integer with
+        // image-rendering: pixelated, so there is no full-screen blit at device resolution.
+        static void shake(double amp)
+        {
+          if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; };
+        }
+        static void thump()
+        {   // a guardian's footfall off screen: its edge arrow jumps
+          thumpAt = Now();
+        }
+        static void heroBar(Hero h, double sx, double sy, Game s)
+        {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
+          double bw = 20; double frac = Max(0, h.hp / h.maxHp); var bx = sx - bw / 2; var by = sy + 16;
+          l.fillStyle = "#120a1c"; l.fillRect(bx - 1, by - 1, bw + 2, 4);
+          l.fillStyle = "#5a1020"; l.fillRect(bx, by, bw, 2);
+          var throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
+          l.fillStyle = throb ? "#ff6a5a" : "#e0433f"; l.fillRect(bx, by, Round(bw * frac), 2);
+          l.fillStyle = throb ? "#ffd0c4" : "#ff8a7a"; l.fillRect(bx, by, Round(bw * frac), 1);
+          if (throb) { l.fillStyle = "rgba(255,90,80,0.45)"; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
+          if (T(s) && hungerOn(s) && !s.over) {   // «Голодный край»: fullness, an amber bar just under the health; low, it flickers red; empty, its trough throbs
+            var C = CONFIG.hunger; double f = Max(0, Min(1, s.full / C.max)); var y2 = by + 3; var blink = Floor(s.t * 8) % 2 == 0;
+            l.fillStyle = "#120a1c"; l.fillRect(bx - 1, y2 - 1, bw + 2, 4);
+            l.fillStyle = f <= 0 && blink ? "#8a1a10" : "#3a2a12"; l.fillRect(bx, y2, bw, 2);
+            var low = s.full < C.warn && blink; var w2 = Max(f > 0 ? 1 : 0, Round(bw * f));
+            l.fillStyle = low ? "#ff5a3a" : "#e8a23a"; l.fillRect(bx, y2, w2, 2);
+            l.fillStyle = low ? "#ffb09a" : "#ffd98a"; l.fillRect(bx, y2, w2, 1);
+          }
+        }
+        // the fallen hero, turned onto his side about his feet; `k` 0..1 how far over he has toppled (it speeds up as he goes)
+        static void fallenHero(Game s, double sx, double sy, double k)
+        {
+          var h = s.hero; var hs = SP[heroSprite(s)][4]; var ang = k * k * PI / 2;
+          l.save(); l.translate(sx, sy + 8); l.rotate(-h.facing * ang);
+          l.drawImage(h.facing < 0 ? hs.f : hs.n, -Floor((double)hs.w / 2), -hs.h + 4); l.restore();
+        }
+        static void beat()
+        {   // low health: main beats the heart, the dark red at the edges throbs with it
+          beatAt = Now();
+        }
+        static double heartPulse()
+        {   // lub-dub: a strong throb, a softer one 0.17 s later
+          var t = (Now() - beatAt) / 1000;
+          return Min(1, Exp(-t / 0.12) + (t > 0.17 ? 0.6 * Exp(-(t - 0.17) / 0.12) : 0));
+        }
+
+        // the hero as he is dressed this run: Облик победителя if it was picked (and there is one)
+        static string heroSprite(Game s)
+        {
+          var b = HEROES[s.heroId].sprite;
+          return s.look == "alt" && T(SP[b + "Alt"]) ? b + "Alt" : b;
+        }
+
+        // ---------- deaths (drawn only, the simulation never sees them) ----------
+        // A beaten foe bursts into chunks of its own sprite: they fly out, bounce and settle, then fade. Each kind leaves
+        // a mark on the ground for a few seconds: bones, a splat, a scorch, frost or a small stain. Spirits rise and thin
+        // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
+        static readonly JsMap<string> DEATH_KIND = new JsMap<string> { ["skeleton"] = "bones", ["slime"] = "splat", ["ooze"] = "splat", ["mudling"] = "splat", ["toad"] = "splat", ["kikimora"] = "splat", ["wraith"] = "spirit", ["wisp"] = "spirit", ["dusklord"] = "spirit", ["cinder"] = "scorch", ["beetle"] = "scorch", ["brooder"] = "scorch", ["emberEgg"] = "scorch", ["bloater"] = "scorch", ["imp"] = "scorch", ["ashgolem"] = "scorch", ["frostling"] = "frost", ["icegolem"] = "frost", ["archer"] = "bones", ["bannerman"] = "bones", ["convict"] = "bones", ["armored"] = "rust", ["irongolem"] = "rust", ["necro"] = "bones", ["worm"] = "scorch", ["yeti"] = "frost", ["miner"] = "bones", ["shardling"] = "frost", ["gemeater"] = "frost", ["gemeater2"] = "frost", ["gemeater3"] = "frost", ["crystalgolem"] = "frost", ["ringer"] = "frost", ["shieldman"] = "frost", ["frostwitch"] = "frost", ["shieldmanCracked"] = "frost", ["shieldmanBare"] = "frost", ["sandling"] = "sand", ["blower"] = "sand", ["sandgolem"] = "sand" };
+        static Chunks chunksOf(string name)
+        {   // the sprite cut into small blocks that have something in them
+          if (T(chunkCache[name])) return chunkCache[name];
+          var p = SP[name][0]; int B = p.w > 32 ? 4 : 3; var list = new List<double[]>();
+          for (int by = 0; by < p.h; by += B) for (int bx = 0; bx < p.w; bx += B) {
+            double n = 0;
+            for (int y = by; y < Min(p.h, by + B); y++) for (int x = bx; x < Min(p.w, bx + B); x++) if (p.Solid(y * p.w + x)) n++;
+            if (n >= B) list.Add(new double[] { bx, by, Min(B, p.w - bx), Min(B, p.h - by) });
+          }
+          return (chunkCache[name] = new Chunks { w = p.w, h = p.h, list = list });
+        }
+        static void drawArrow(double x, double y, double vx, double vy)
+        {   // a dead archer's arrow: iron head, wooden shaft, pale fletching
+          var v = Or(Hypot(vx, vy), 1); var dx = vx / v; var dy = vy / v;
+          for (int i = 0; i <= 9; i++) {
+            l.fillStyle = i < 2 ? "#e8ecf4" : i < 8 ? "#a8784a" : "#efe6d4";
+            l.fillRect(Round(x - dx * i), Round(y - dy * i), 1, 1);
+            if (i == 1) { l.fillStyle = "#9aa2b8"; l.fillRect(Round(x - dx + dy), Round(y - dy - dx), 1, 1); l.fillRect(Round(x - dx - dy), Round(y - dy + dx), 1, 1); }
+            if (i >= 8) { l.fillStyle = "#d8cfbe"; l.fillRect(Round(x - dx * i + dy * 1.4), Round(y - dy * i - dx * 1.4), 1, 1); l.fillRect(Round(x - dx * i - dy * 1.4), Round(y - dy * i + dx * 1.4), 1, 1); }
+          }
+        }
+        // Самострельщик's quarrel: a pale rush of air behind, a thick dark shaft, red fletching, an iron head with a bright tip
+        static void drawQuarrel(Game s, Hazard z, Func<double, double> X, Func<double, double> Y)
+        {
+          var x = X(z.x); var y = Y(z.y); var v = Or(Hypot(z.vx, z.vy), 1); var dx = z.vx / v; var dy = z.vy / v; double back = Min(30, Hypot(z.x - z.ox, z.y - z.oy) * PPU);
+          if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
+          for (int i = 18; i < back + 12; i++) {   // the air it tore through
+            var a = 0.5 * (1 - (double)(i - 18) / 24);
+            if (a <= 0) break;
+            l.fillStyle = ("rgba(255,244,220," + (a.toFixed(3)) + ")");
+            l.fillRect(Round(x - dx * i), Round(y - dy * i), 1, 1); l.fillRect(Round(x - dx * i - dy), Round(y - dy * i + dx), 1, 1);
+          }
+          for (int i = 0; i <= 18; i++) {
+            double px = Round(x - dx * i); double py = Round(y - dy * i);
+            if (i < 4) {   // the iron head, broad at its back
+              l.fillStyle = i == 0 ? "#ffffff" : "#d6deef"; l.fillRect(px, py, 1, 1); l.fillStyle = "#8c98b8"; l.fillRect(Round(px - dy), Round(py + dx), 1, 1);
+              if (i == 3) { l.fillStyle = "#5e6a8c"; l.fillRect(Round(px + dy), Round(py - dx), 1, 1); l.fillRect(Round(px - dy * 2), Round(py + dx * 2), 1, 1); }
+              continue;
+            }
+            l.fillStyle = i < 14 ? "#2e1c10" : "#c83a2e"; l.fillRect(px, py, 1, 1);
+            l.fillStyle = i < 14 ? "#8a5a30" : "#ff7a5a"; l.fillRect(Round(px - dy), Round(py + dx), 1, 1);   // two pixels thick
+            if (i >= 14) { l.fillStyle = "#f0e6d0"; l.fillRect(Round(px + dy * 1.6), Round(py - dx * 1.6), 1, 1); l.fillRect(Round(px - dy * 2.6), Round(py + dx * 2.6), 1, 1); }
+          }
+        }
+        static void drawQuill(double x, double y, double vx, double vy)
+        {   // a hedgehog's quill: a bright point and a dark shaft two pixels thick, a faint streak behind
+          var v = Or(Hypot(vx, vy), 1); var dx = vx / v; var dy = vy / v;
+          for (int i = 0; i <= 8; i++) {
+            var w = i < 6 ? 2 : 1;
+            l.fillStyle = i < 2 ? "#fff4dc" : i < 3 ? "#cdb894" : i < 6 ? "#3e2b1d" : "rgba(255,236,200,0.3)";
+            l.fillRect(Round(x - dx * i) - (w > 1 ? 1 : 0), Round(y - dy * i) - (w > 1 ? 1 : 0), w, w);
+          }
+        }
+        static void onDeath(Fx f)
+        {
+          var kind = Or(f.how, Or(DEATH_KIND[f.sprite], ENEMIES.Has(f.sprite) ? "stain" : "debris"));
+          if (kind == "sink" || kind == "fade") return;   // these keep the old squash
+          var sp = SP[f.sprite][0]; var ek = f.elite ? eliteScale(f.sprite) : 1; var big = sp.w > 32 || ek > 1; var feet = f.y + sp.h * ek / 2 / PPU - 1; double seed = ToInt32(Floor(f.x * 13)) ^ ToInt32(Floor(f.y * 7));
+          if (kind == "spirit") { bits.Add(new DeathBit { ghost = true, name = f.sprite, flip = f.flip, zs = ek, x = f.x, y = f.y, t = 0, life = big ? 1.1 : 0.7 }); return; }
+          if (bits.Count < 460) {
+            var C = chunksOf(f.sprite); var step = bits.Count > 280 ? 2 : 1; var pow = big ? 1.5 : 1;   // a crowded screen gets half the chunks
+            // an elite is drawn bigger (crowned), so it breaks into bigger chunks over its whole size, not a small foe's
+            for (int i = 0; i < C.list.Count; i++) { var c = C.list[i];
+              if (T(i % step)) continue;
+              var r1 = hash(i * 7 + 1, seed); var r2 = hash(i * 11 + 3, seed + 1); var r3 = hash(i + 5, seed + 2);
+              var ox = (c[0] + c[2] / 2 - C.w / 2) * (f.flip ? -1 : 1) * ek; var oy = (c[1] + c[3] / 2 - C.h / 2) * ek;   // art pixels from the centre
+              bits.Add(new DeathBit { name = f.sprite, flip = f.flip, c = c, zs = ek, x = f.x + ox / PPU, y = f.y + oy / PPU, vx = (ox * 1.1 + (r1 - 0.5) * 22) * pow, vy = (oy * 0.7 - 28 - r2 * 34) * pow, z = feet + (r3 - 0.5) * 4, t = 0, life = (big ? 1.6 : 0.85) + r3 * 0.4 });
+            }
+          }
+          if (kind == "debris") return;
+          marks.Add(new DeathMark { kind = kind, x = f.x, y = feet, t = 0, life = kind == "bones" || kind == "rust" ? 4.5 : 3, col = ENEMY_BLOOD.TryGetValue(f.sprite, out var bc) ? bc : "#c8c0b0", seed = hash(seed, 9), big = big });
+          if (marks.Count > 80) marks.RemoveAt(0);
+        }
+        // a spinning blade (axe, sickle) in eighth turns, with two faint ghosts a turn-step behind it: the whirl reads as a blur
+        // of motion rather than a picture jumping between angles. The ghosts trail back along its flight a little too
+        static void whirled(double x, double y, Shot p, HtmlCanvas img, double w, double h)
+        {   // x, y: where it is on screen
+          var st = PI / 4; double a = Round(p.rot / st) * st; var dir = p.spin < 0 ? -1 : 1;
+          for (int k = 2; k >= 1; k--) {
+            l.globalAlpha = k == 1 ? 0.4 : 0.17;
+            l.save(); l.translate(Round(x - p.vx * 0.006 * k * PPU), Round(y - p.vy * 0.006 * k * PPU)); l.rotate(a - dir * st * k);
+            l.drawImage(img, -Floor(w / 2), -Floor(h / 2)); l.restore();
+          }
+          l.globalAlpha = 1;
+          l.save(); l.translate(x, y); l.rotate(a); l.drawImage(img, -Floor(w / 2), -Floor(h / 2)); l.restore();
+        }
+        static void stepDeaths(Game s, double fdt)
+        {
+          if (deathGame != s) { deathGame = s; bits = new List<DeathBit>(); marks = new List<DeathMark>(); deathT = s.t; }
+          for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "die" && !f.seen) { f.seen = true; onDeath(f); } }
+          var dt = s.over ? fdt * 0.5 : Max(0, Min(0.1, s.t - deathT));   // freezes with the game; slow during the last fall
+          deathT = s.t;
+          if (!T(dt)) return;
+          for (var (l_b, i_b) = (bits, 0); i_b < l_b.Count; i_b++) { var b = l_b[i_b];
+            b.t += dt;
+            if (b.ghost || b.rest) continue;
+            b.vy += 230 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+            if (b.y >= b.z && b.vy > 0) {   // hits the ground: bounces lower each time, then lies still
+              b.y = b.z; b.vy *= -0.32; b.vx *= 0.5;
+              if (Abs(b.vy) < 14) b.rest = true;
+            }
+          }
+          bits = bits.FindAll(b => b.t < b.life);
+          for (var (l_m, i_m) = (marks, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; m.t += dt; }
+          marks = marks.FindAll(m => m.t < m.life);
+        }
+        static List<List<double[]>> quakeLines(Fx f)
+        {   // the cracks one hammer blow leaves: five jagged lines out from the middle
+          double seed = ToInt32(Floor(f.x * 7)) ^ ToInt32(Floor(f.y * 13)); var @out = new List<List<double[]>>();
+          for (int i = 0; i < 5; i++) {
+            var a = f.a + ((double)i / 5) * PI * 2 + (hash(i, seed) - 0.5) * 0.8; var len = f.r * PPU * (0.55 + hash(i + 9, seed) * 0.45); var pts = new List<double[]> { new double[] { 0, 0 } };
+            for (int k = 1; k <= 4; k++) { var q = (double)k / 4; var j = (hash(i * 5 + k, seed + 3) - 0.5) * 4; pts.Add(new double[] { Cos(a) * len * q - Sin(a) * j, (Sin(a) * len * q + Cos(a) * j) * 0.7 }); }
+            @out.Add(pts);
+          }
+          return @out;
+        }
+        static void drawQuakes(Func<double, double> X, Func<double, double> Y, Game s)
+        {   // Боевой молот: the ground cracks where it lands, then the cracks fade
+          for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f];
+            if (f.type != "quake") continue;
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 4;
+            if (f.lines == null) f.lines = quakeLines(f);
+            l.globalAlpha = Min(1, (1 - k) * 2);
+            foreach (var (col, wdt) in f.big ? new (string, double)[] { ("#140c0a", 3), (k < 0.6 ? "#ff7a24" : "#6e2a14", 1) } : new (string, double)[] { ("#1a1614", 2) }) {
+              l.strokeStyle = col; l.lineWidth = wdt; l.beginPath();
+              for (var (l_pts, i_pts) = (f.lines, 0); i_pts < l_pts.Count; i_pts++) { var pts = l_pts[i_pts]; for (int i = 0; i < pts.Count; i++) { double x = pts[i][0], y = pts[i][1]; if (i > 0) l.lineTo(Round(cx + x) + 0.5, Round(cy + y) + 0.5); else l.moveTo(cx + 0.5, cy + 0.5); } }
+              l.stroke();
+            }
+            l.globalAlpha = 1;
+          }
+        }
+        static void drawHammer(Func<double, double> X, Func<double, double> Y, Game s, Hero h, double sx, double sy)
+        {   // the hammer raised over the hero's head, then down on the ground
+          for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
+            var sw = w.hswing;
+            if (sw == null || WEAPONS[w.id].kind != "hammer") continue;
+            var sp = SP[w.id == "quake" ? "hammerBig" : "hammer"][0]; var side = Cos(sw.a) >= 0 ? 1 : -1; double wu = 0.22;
+            double strike = Atan2(Sin(sw.a) * 0.8, Cos(sw.a)) + PI / 2;
+            double th = double.NaN; double a = 1;
+            if (sw.t < wu) th = -side * (0.25 + 1.0 * sw.t / wu);   // tipping back over the shoulder
+            else { th = strike; a = Min(1, (0.42 - sw.t) / 0.1); }
+            th = Round(th / (PI / 8)) * (PI / 8);
+            var px = sx + side * 4; var py = sy + 2;
+            if (sw.t >= wu && sw.t < wu + 0.07) {   // the swing's white trail
+              l.globalAlpha = 0.5; l.strokeStyle = "#ffffff"; l.lineWidth = 2; l.beginPath();
+              var r0 = sp.h - 3; var a0 = -PI / 2 - side * 1.25; var a1 = strike - PI / 2;
+              l.arc(px, py, r0, Min(a0, a1), Max(a0, a1)); l.stroke(); l.globalAlpha = 1;
+            }
+            l.globalAlpha = Max(0, a);
+            l.save(); l.translate(px, py); l.rotate(th); l.drawImage(side < 0 ? sp.f : sp.n, -Floor((double)sp.w / 2), -sp.h + 2); l.restore();
+            l.globalAlpha = 1;
+          }
+        }
+        static void drawMarks(Func<double, double> X, Func<double, double> Y, Game s)
+        {   // what the dead leave on the ground
+          for (var (l_m, i_m) = (marks, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m];
+            var sx = X(m.x); var sy = Y(m.y); double a = Min(1, (m.life - m.t) / 1, m.t / 0.12); var sc = m.big ? 2 : 1;
+            if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
+            l.globalAlpha = a;
+            if (m.kind == "bones") spr("bones", 0, sx, sy - 1, m.seed > 0.5);
+            else if (m.kind == "splat") {
+              pxEllipse(l, sx, sy, (6 + m.seed * 3) * sc, 2.4 * sc, m.col, m.seed);
+              l.fillStyle = m.col;
+              for (int i = 0; i < 4; i++) { var q = hash(i, Floor(m.seed * 999)); l.fillRect(Round(sx + (q - 0.5) * 22 * sc), Round(sy + (hash(i, 7) - 0.5) * 8), 1 + (i % 2), 1); }
+            } else if (m.kind == "scorch") {
+              pxEllipse(l, sx, sy, 7 * sc, 2.6 * sc, "rgba(24,14,12,0.55)", m.seed);
+              if (m.t < 1.6) for (int i = 0; i < 3; i++) {
+                l.fillStyle = T((Floor(s.t * 8) + i) % 3) ? "#ff7a24" : "#ffe890";
+                l.fillRect(Round(sx + (hash(i, Floor(m.seed * 999)) - 0.5) * 10 * sc), Round(sy + (hash(i, 3) - 0.5) * 3), 1, 1);
+              }
+            } else if (m.kind == "frost") {
+              pxEllipse(l, sx, sy, 6 * sc, 2.2 * sc, "rgba(190,230,255,0.55)", m.seed);
+              l.fillStyle = "#ffffff";
+              for (int i = 0; i < 3; i++) l.fillRect(Round(sx + (hash(i, Floor(m.seed * 999)) - 0.5) * 12 * sc), Round(sy - 1 + (hash(i, 5) - 0.5) * 3), 1, 2);
+            } else if (m.kind == "sand") {   // a whirl dropping its grit: a low heap of sand and a few grains round it
+              pxEllipse(l, sx, sy, 5 * sc, 1.8 * sc, "rgba(150,110,62,0.6)", m.seed);
+              pxEllipse(l, sx - sc, sy - 1, 3 * sc, 1.2 * sc, "rgba(226,196,138,0.75)", m.seed);
+              l.fillStyle = "#d8b878";
+              for (int i = 0; i < 5; i++) l.fillRect(Round(sx + (hash(i, Floor(m.seed * 999)) - 0.5) * 16 * sc), Round(sy + (hash(i, 13) - 0.5) * 5), 1, 1);
+            } else if (m.kind == "rust") {   // empty plate falls apart: rust flakes and a dented helm
+              pxEllipse(l, sx, sy, 7 * sc, 2.4 * sc, "rgba(60,34,22,0.5)", m.seed);
+              for (int i = 0; i < 6; i++) {
+                var q = hash(i, Floor(m.seed * 999));
+                l.fillStyle = T(i % 3) ? "#6c4029" : "#93613d";
+                l.fillRect(Round(sx + (q - 0.5) * 16 * sc), Round(sy + (hash(i, 11) - 0.5) * 4 * sc), 1 + (i % 2), 1);
+              }
+              if (!m.big) {
+                double hx = Round(sx + (m.seed - 0.5) * 6);
+                pxEllipse(l, hx, sy - 1, 3, 2, "#6c4029"); l.fillStyle = "#93613d"; l.fillRect(hx - 2, sy - 3, 3, 1);
+                l.fillStyle = "#22130e"; l.fillRect(hx - 1, sy - 1, 3, 1);   // the visor slit
+              }
+            } else {   // a small stain in the foe's colour
+              l.globalAlpha = a * 0.55;
+              pxEllipse(l, sx, sy, (3 + m.seed * 2) * sc, 1.4 * sc, m.col, m.seed);
+              l.fillStyle = m.col; l.fillRect(Round(sx + 5 * sc), Round(sy), 1, 1); l.fillRect(Round(sx - 6 * sc), Round(sy + 1), 1, 1);
+            }
+          }
+          l.globalAlpha = 1;
+        }
+        static void drawBits(Func<double, double> X, Func<double, double> Y)
+        {   // flying chunks and rising spirits
+          for (var (l_b, i_b) = (bits, 0); i_b < l_b.Count; i_b++) { var b = l_b[i_b];
+            double a = Min(1, (b.life - b.t) / 0.35);
+            if (b.ghost) {
+              var gp = SP[b.name][0]; var k = b.t / b.life; var z = Or(b.zs, 1); double dw = Max(1, Round(gp.w * z * (1 - k * 0.55))); double dh = Round(gp.h * z * (1 + k * 0.9));
+              var gx = X(b.x); var gy = Y(b.y) - Round(k * 14);
+              l.globalCompositeOperation = "lighter";
+              glow(gx, gy, gp.w * 0.7, "rgba(160,220,255,A)", 0.35 * (1 - k));
+              l.globalCompositeOperation = "source-over";
+              l.globalAlpha = 0.85 * (1 - k);
+              l.drawImage(b.flip ? gp.f : gp.n, gx - Floor(dw / 2), gy + Floor((double)gp.h / 2) - dh, dw, dh);
+              continue;
+            }
+            var sp = SP[b.name][0]; var c = b.c; var sx = X(b.x); var sy = Y(b.y);
+            if (sx < -10 || sy < -10 || sx > W + 10 || sy > H + 10) continue;
+            l.globalAlpha = a;
+            var cw = Round(c[2] * (Or(b.zs, 1))); var ch = Round(c[3] * (Or(b.zs, 1)));   // an elite's chunks are as big as it was drawn
+            l.drawImage(b.flip ? sp.f : sp.n, b.flip ? sp.w - c[0] - c[2] : c[0], c[1], c[2], c[3], sx - (ToInt32(cw) >> 1), sy - (ToInt32(ch) >> 1), cw, ch);
+          }
+          l.globalAlpha = 1;
+        }
+
+        // ground tile per map (MAPS[id].look): a base colour with layered blades/flakes and a few specks
+        static HtmlCanvas groundTile(/*?*/ MapDefLook look)
+        {
+          var tile = new HtmlCanvas(); tile.width = tile.height = 96;
+          var t = tile.getContext("2d"); var rng = makeRng(7);
+          t.fillStyle = look.ground; t.fillRect(0, 0, 96, 96);
+          foreach (var (col, n) in look.blades) {
+            t.fillStyle = col;
+            for (int i = 0; i < n; i++) {
+              double x = Floor(rng() * 96); double y = Floor(rng() * 96); var hgt = 1 + Floor(rng() * 3);
+              if (look.grain == "ripple") {   // sand: short flat strokes, the odd one bent, like ripples the wind combed
+                t.fillRect(x, y, hgt + 1, 1);
+                if (rng() < 0.3) t.fillRect(x + hgt + 1, y - 1, 2, 1);
+                continue;
+              }
+              t.fillRect(x, y, 1, hgt);
+              if (rng() < 0.3) t.fillRect(x + 1, y + 1, 1, hgt);
+            }
+          }
+          t.fillStyle = look.specks;
+          for (int i = 0; i < 8; i++) t.fillRect(Floor(rng() * 96), Floor(rng() * 96), 1, 1);
+          return tile;
+        }
+        static Ground ground(string id)
+        {
+          if (!GROUNDS.TryGetValue(id, out var g)) { var look = MAPS[id].look; var tile = groundTile(look); GROUNDS[id] = g = new Ground { tile = tile, pat = l.createPattern(tile, "repeat"), look = look }; }
+          return g;
+        }
+
+        static double hash(double x, double y)
+        {
+          double h = (double)Imul(x, 374761393) + Imul(y, 668265263);
+          int g = Imul(ToInt32(h) ^ (int)(ToUint32(h) >> 13), 1274126177);
+          return (double)unchecked((uint)(g ^ (int)((uint)g >> 16))) / 4294967296;
+        }
+        // Испытание «Тесный круг»: the dusk outside the ring (a violet murk with a hole where the ring is), its edge (a dark
+        // band, a creeping dashed rim, mist curling off it outward), the next ring while it is shown or closing (a pale pulsing
+        // dashed line), and for a hero outside: violet edges throbbing and chevrons at his feet pointing back in
+        static void closingRing(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var cx = X(s.closeX); var cy = Y(s.closeY); var R = s.closeR * PPU; var t = s.t; var N = closeRing(s.t).next;
+          l.fillStyle = "rgba(26,8,44,0.42)";
+          l.beginPath(); l.rect(0, 0, W, H); l.arc(cx, cy, R, 0, PI * 2, true); l.fill();
+          l.strokeStyle = "rgba(40,10,60,0.45)"; l.lineWidth = 7;
+          l.beginPath(); l.arc(cx, cy, R + 3, 0, PI * 2); l.stroke();
+          l.setLineDash(new double[] { 7, 5 }); l.lineDashOffset = -t * 9; l.lineWidth = 2;
+          l.strokeStyle = ("rgba(200,140,255," + ((0.65 + 0.2 * Sin(t * 3)).toFixed(3)) + ")");
+          l.beginPath(); l.arc(cx, cy, R, 0, PI * 2); l.stroke();
+          l.setLineDash(new double[] {  });
+          double n = Min(240, Ceil(R * PI * 2 / 16));
+          for (int i = 0; i < n; i++) {   // mist curling off the rim, outward, only where it is on screen
+            var a = i / n * PI * 2 + t * 0.03; double ca = Cos(a); double sa = Sin(a);
+            var ex = cx + ca * R; var ey = cy + sa * R;
+            if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
+            var q = (t * 0.45 + hash(i, 77)) % 1; var d = R + 2 + q * 16;
+            l.fillStyle = ("rgba(165,105,225," + ((0.5 * (1 - q)).toFixed(3)) + ")");
+            l.fillRect(Round(cx + ca * d + Sin(t * 2 + i) * 1.5), Round(cy + sa * d), T(i % 3) ? 2 : 3, T(i % 3) ? 1 : 2);
+          }
+          if (T(N) && N.r * PPU < R - 1) {   // where the dusk will stand: shown first, then the rim closes onto it
+            var pa = 0.55 + 0.3 * Sin(t * (N.warn ? 7 : 4));
+            l.setLineDash(new double[] { 4, 5 }); l.lineDashOffset = t * 6;
+            foreach (var (c, lw, k) in new (string, double, double)[] { ("40,10,60", 3, 0.6), ("255,236,255", 1, 1) }) {   // a dark under-stroke, else lost on pale ground
+              l.strokeStyle = ("rgba(" + (c) + "," + ((pa * k).toFixed(3)) + ")"); l.lineWidth = lw;
+              l.beginPath(); l.arc(cx, cy, N.r * PPU, 0, PI * 2); l.stroke();
+            }
+            l.setLineDash(new double[] {  }); l.lineWidth = 1;
+          }
+          if (s.closeOut) {   // outside: the screen's edges throb violet, chevrons at his feet point back into the ring
+            var q = 0.5 + 0.5 * Sin(t * 9);
+            l.fillStyle = ("rgba(170,70,230," + ((0.18 + 0.22 * q).toFixed(3)) + ")");
+            l.fillRect(0, 0, W, 4); l.fillRect(0, H - 4, W, 4); l.fillRect(0, 0, 4, H); l.fillRect(W - 4, 0, 4, H);
+            var hx = X(s.hero.x); var hy = Y(s.hero.y); var dx = cx - hx; var dy = cy - hy; var dl = Or(Hypot(dx, dy), 1); var ux = dx / dl; var uy = dy / dl;
+            l.lineWidth = 2;
+            for (int j = 0; j < 3; j++) {
+              var o = 14 + j * 6 + ((t * 18) % 6); var px = hx + ux * o; var py = hy + 4 + uy * o; var al = 0.9 - j * 0.25;
+              foreach (var (c, lw) in new (string, double)[] { ("30,8,50", 4), ("225,180,255", 2) }) {
+                l.strokeStyle = ("rgba(" + (c) + "," + (al.toFixed(2)) + ")"); l.lineWidth = lw;
+                l.beginPath(); l.moveTo(px - ux * 3 - uy * 4, py - uy * 3 + ux * 4); l.lineTo(px, py); l.lineTo(px - ux * 3 + uy * 4, py - uy * 3 - ux * 4); l.stroke();
+              }
+            }
+            l.lineWidth = 1;
+          }
+        }
+        // Ледяная ворожея's hex: a six-spoked snowflake of radius r turned by a, side ticks once it is big enough
+        static void snowflake(double cx, double cy, double r, double a, double alpha = 1)
+        {
+          foreach (var (c, lw) in new (string, double)[] { ("30,60,110", 3), ("232,251,255", 1) }) { snowSpokes(cx, cy, r, a, ("rgba(" + (c) + "," + ((alpha * (lw > 1 ? 0.55 : 1)).toFixed(3)) + ")"), lw); }
+        }
+        static void snowSpokes(double cx, double cy, double r, double a, string col, double lw)
+        {
+          l.strokeStyle = col; l.lineWidth = lw;
+          l.beginPath();
+          for (int i = 0; i < 6; i++) {
+            double c = Cos(a + i * PI / 3); double sn = Sin(a + i * PI / 3);
+            l.moveTo(cx + 0.5, cy + 0.5); l.lineTo(cx + 0.5 + c * r, cy + 0.5 + sn * r);
+            if (r >= 3.5) {
+              var mx = cx + 0.5 + c * r * 0.6; var my = cy + 0.5 + sn * r * 0.6; var t = r * 0.3;
+              l.moveTo(mx, my); l.lineTo(mx + Cos(a + i * PI / 3 + 0.8) * t, my + Sin(a + i * PI / 3 + 0.8) * t);
+              l.moveTo(mx, my); l.lineTo(mx + Cos(a + i * PI / 3 - 0.8) * t, my + Sin(a + i * PI / 3 - 0.8) * t);
+            }
+          }
+          l.stroke();
+        }
+
+
+        static readonly JsMap<string> PROP_GLOW = new JsMap<string> { ["lantern"] = "255,180,90", ["icelamp"] = "140,210,255", ["brazier"] = "255,130,50", ["bogLamp"] = "170,240,110", ["censer"] = "255,170,70" };   // warm or cold flame of each lantern
+        static readonly double[] CRIMSON = { 64, 4, 26 };   // night colour of Вечная ночь
+
+        // frozen enemies (Ледяная печать) are drawn through an icy tint, made once per frame image
+        static readonly Dictionary<HtmlCanvas, HtmlCanvas> iceCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
+        static HtmlCanvas icy(HtmlCanvas img)
+        {
+          if (!iceCache.TryGetValue(img, out var c)) {
+            c = new HtmlCanvas(); c.width = img.width; c.height = img.height;
+            var g = c.getContext("2d");
+            g.drawImage(img, 0, 0);
+            g.globalCompositeOperation = "source-atop";
+            g.fillStyle = "rgba(150,215,255,0.6)"; g.fillRect(0, 0, c.width, c.height);
+            g.fillStyle = "rgba(255,255,255,0.5)"; g.fillRect(0, 0, c.width, Ceil(c.height * 0.3));
+            iceCache[img] = c;
+          }
+          return c;
+        }
+
+        // Морок: the hero's double, his sprite washed lilac (cached per image)
+        static readonly Dictionary<HtmlCanvas, HtmlCanvas> hazeCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
+        static HtmlCanvas hazy(HtmlCanvas img)
+        {
+          if (!hazeCache.TryGetValue(img, out var c)) {
+            c = new HtmlCanvas(); c.width = img.width; c.height = img.height;
+            var g = c.getContext("2d");
+            g.drawImage(img, 0, 0);
+            g.globalCompositeOperation = "source-atop";
+            g.fillStyle = "rgba(196,140,255,0.55)"; g.fillRect(0, 0, c.width, c.height);
+            g.fillStyle = "rgba(255,230,255,0.35)"; g.fillRect(0, 0, c.width, Ceil(c.height * 0.25));
+            hazeCache[img] = c;
+          }
+          return c;
+        }
+        // drawn two rows at a time, each pair swaying a pixel as air over a fire; `spread` tears the rows apart sideways (it bursts)
+        static void hazeDraw(HtmlCanvas img, double x, double y, double t, double amp, double spread, double alpha)
+        {
+          double x0 = Round(x - (double)img.width / 2); double y0 = Round(y - (double)img.height / 2);
+          l.globalAlpha = alpha;
+          for (int r = 0; r < img.height; r += 2) {
+            var tear = T(spread) ? (T((r >> 1) % 2) ? 1 : -1) * spread * (0.5 + 0.5 * hash(r, 3)) : 0;
+            l.drawImage(img, 0, r, img.width, 2, x0 + Round(Sin(t * 7 + r * 0.6) * amp + tear), y0 + r, img.width, 2);
+          }
+          l.globalAlpha = 1;
+        }
+        // Тень-спутница: the hero's own sprite gone dark violet-black, a shade of him
+        static readonly Dictionary<HtmlCanvas, HtmlCanvas> umbraCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
+        static HtmlCanvas umbral(HtmlCanvas img)
+        {
+          if (!umbraCache.TryGetValue(img, out var c)) {
+            c = new HtmlCanvas(); c.width = img.width; c.height = img.height;
+            var g = c.getContext("2d");
+            g.drawImage(img, 0, 0);
+            g.globalCompositeOperation = "source-atop";
+            g.fillStyle = "#160a28"; g.fillRect(0, 0, c.width, c.height);
+            g.fillStyle = "rgba(120,80,200,0.35)"; g.fillRect(0, 0, c.width, Ceil(c.height * 0.3));   // a dull violet sheen up top
+            umbraCache[img] = c;
+            var r = new HtmlCanvas(); r.width = img.width; r.height = img.height;   // and its rim: the same shape all violet
+            var q = r.getContext("2d"); q.drawImage(img, 0, 0); q.globalCompositeOperation = "source-atop"; q.fillStyle = "#9a6cf0"; q.fillRect(0, 0, r.width, r.height);
+            umbraCache[c] = r;
+          }
+          return c;
+        }
+        // the shade walks the hero's way a second behind him: a dark pool at its feet, the figure itself half see-through, two
+        // pale eyes, and wisps of dusk coming off it
+        static void umbraShade(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var sh = umbraAt(s);
+          if (!T(sh)) return;
+          var sx = X(sh.x); var sy = Y(sh.y); var list = SP[heroSprite(s)];
+          if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) return;
+          var fr = sh.moving ? Floor((s.t - CONFIG.omen.umbra.lag) * 9) % 4 : 4 + Floor(s.t * 1.6) % 2; var sp = list[(int)(fr % list.Count)];
+          pxEllipse(l, sx, sy + Round((double)sp.h / 2) - 1, 7, 2, "rgba(14,6,26,0.4)");
+          l.globalCompositeOperation = "lighter";
+          glow(sx, sy + 4, 13, "rgba(110,60,190,A)", 0.22 + 0.05 * Sin(s.t * 4));
+          l.globalCompositeOperation = "source-over";
+          var img = umbral(sh.flip ? sp.f : sp.n); double x0 = Round(sx - (double)sp.w / 2); double y0 = Round(sy - (double)sp.h / 2);
+          l.globalAlpha = 0.4 + 0.1 * Sin(s.t * 5);   // a violet rim one pixel round it, so it shows on any ground
+          foreach (var (dx, dy) in new (double, double)[] { (-1, 0), (1, 0), (0, -1), (0, 1) }) l.drawImage(umbraCache[img], x0 + dx, y0 + dy);
+          l.globalAlpha = 0.78;
+          l.drawImage(img, x0, y0);
+          l.globalAlpha = 1;
+          for (int i = 0; i < 4; i++) {   // wisps rising off it
+            var q = (s.t * 0.8 + (double)i / 4) % 1; double x = Round(sx - 5 + i * 3.3 + Sin(s.t * 3 + i * 2) * 1.5); double y = Round(sy - (double)sp.h / 2 + 6 - q * 12);
+            l.fillStyle = ("rgba(150,105,235," + ((0.55 * (1 - q)).toFixed(3)) + ")"); l.fillRect(x, y, 1, 2);
+          }
+        }
+        static HtmlCanvas mirageImg(Game s, bool flip, double fr)
+        {
+          var list = SP[heroSprite(s)]; var sp = list[(int)(fr % list.Count)];
+          return hazy(flip ? sp.f : sp.n);
+        }
+        // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
+        static void mirageGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var m = s.mirage; var M = CONFIG.props.mirage; var sx = X(m.x); var sy = Y(m.y) + 12; var age = M.t - m.t; double inK = Min(1, age / 0.35);
+          var R = M.r * PPU;
+          l.strokeStyle = "#d9a6ff"; l.lineWidth = 1;
+          for (int k = 0; k < 2; k++) {
+            var q = (age / M.wave + (double)k / 2) % 1; var r = (R - 10) * (1 - q) + 10;
+            l.globalAlpha = 0.3 * Sin(PI * q) * inK * (m.t < M.warn ? m.t / M.warn : 1);
+            l.beginPath(); l.ellipse(sx, sy, r, r * 0.55, 0, 0, PI * 2); l.stroke();
+          }
+          l.globalAlpha = 1;
+          l.globalCompositeOperation = "lighter";
+          glow(sx, sy - 6, 22, "rgba(160,100,255,A)", 0.32 * inK);
+          l.globalCompositeOperation = "source-over";
+        }
+        // the double itself: the hero standing at rest, lilac and see-through, swaying; it flickers ever faster before it bursts;
+        // motes of haze rise off it
+        static void drawMirage(Game s, Mirage m, Func<double, double> X, Func<double, double> Y)
+        {
+          var M = CONFIG.props.mirage; var sx = X(m.x); var sy = Y(m.y); var age = M.t - m.t; double inK = Min(1, age / 0.35);
+          if (sx < -40 || sy < -50 || sx > W + 40 || sy > H + 50) return;
+          var flick = m.t < M.warn ? 0.5 + 0.5 * Abs(Cos((M.warn - m.t) * (5 + (M.warn - m.t) * 9))) : 1;
+          hazeDraw(mirageImg(s, m.flip, 4 + Floor(s.t * 1.6) % 2), sx, sy, s.t, 1, 0, 0.8 * inK * flick);
+          for (int i = 0; i < 6; i++) {
+            var q = (s.t * 0.55 + (double)i / 6) % 1;
+            l.fillStyle = T(i % 2) ? "#f3d8ff" : "#b98cff"; l.globalAlpha = 0.75 * (1 - q) * inK;
+            l.fillRect(Round(sx + Sin(i * 2.3 + s.t * 1.7) * 7), Round(sy + 10 - q * 30), 1, T(i % 3) ? 1 : 2);
+          }
+          l.globalAlpha = 1;
+        }
+
+        // slowed by ice (Ледяное копьё, Копьё зимы, Ледяной вихрь): a lighter rime than the frozen look, frost on the top rows
+        static readonly Dictionary<HtmlCanvas, HtmlCanvas> frostCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
+        static HtmlCanvas frosty(HtmlCanvas img)
+        {
+          if (!frostCache.TryGetValue(img, out var c)) {
+            c = new HtmlCanvas(); c.width = img.width; c.height = img.height;
+            var g = c.getContext("2d");
+            g.drawImage(img, 0, 0);
+            g.globalCompositeOperation = "source-atop";
+            g.fillStyle = "rgba(165,225,255,0.32)"; g.fillRect(0, 0, c.width, c.height);
+            g.fillStyle = "rgba(235,250,255,0.55)"; g.fillRect(0, 0, c.width, 2);
+            frostCache[img] = c;
+          }
+          return c;
+        }
+        // «Тень по пятам»: the hero's own shadow, his sprite gone near-black with a cold lilac edge along its top rows
+        static readonly Dictionary<HtmlCanvas, HtmlCanvas> shadyCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
+        static HtmlCanvas shady(HtmlCanvas img)
+        {
+          if (!shadyCache.TryGetValue(img, out var c)) {
+            c = new HtmlCanvas(); c.width = img.width; c.height = img.height;
+            var g = c.getContext("2d"); var d = new HtmlCanvas(); d.width = img.width; d.height = img.height;
+            var dg = d.getContext("2d");
+            dg.drawImage(img, 0, 0); dg.globalCompositeOperation = "source-in"; dg.fillStyle = "#0d0918"; dg.fillRect(0, 0, d.width, d.height);
+            g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#9a8ee0"; g.fillRect(0, 0, c.width, c.height);
+            g.globalCompositeOperation = "source-atop"; g.drawImage(d, 0, 1); g.drawImage(d, -1, 1);   // dark all through but the rows lit from above
+            shadyCache[img] = c;
+          }
+          return c;
+        }
+        // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
+        // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
+        static readonly JsMap<string[]> SLOW_SPECKS = new JsMap<string[]> { ["ice"] = new[] { "#eaf8ff", "#a6dcff" }, ["star"] = new[] { "#ffe9a0", "#fff6d8" }, ["prism"] = new[] { "#ff8a8a", "#ffd36a", "#8af06c", "#7fd2ff", "#c69cff" }, ["rune"] = new[] { "#9fb8ff", "#d2b0ff" }, ["dusk"] = new[] { "#b48cff", "#e2ccff" }, ["mirage"] = new[] { "#e0a8ff", "#fbe4ff" }, ["thread"] = new[] { "#eef4ff", "#b8c8e6" }, ["steam"] = new[] { "#f4f8fc", "#bff2ee" }, ["chalk"] = new[] { "#fffbea", "#f2eedf" }, ["kite"] = new[] { "#ffffff", "#fff2cc", "#ffd27a" } };
+        static readonly JsMap<string> SLOW_RING = new JsMap<string> { ["ice"] = "rgba(200,238,255,0.4)", ["star"] = "rgba(255,224,130,0.35)", ["prism"] = "rgba(255,205,240,0.3)", ["rune"] = "rgba(170,150,255,0.38)", ["dusk"] = "rgba(120,70,220,0.42)", ["mirage"] = "rgba(215,150,255,0.34)", ["thread"] = "rgba(225,235,255,0.34)", ["steam"] = "rgba(95,208,204,0.45)", ["chalk"] = "rgba(250,244,220,0.4)", ["kite"] = "rgba(255,236,200,0.4)" };
+        static void slowSpecks(Foe a, double sx, double sy, double w, double hgt, double t)
+        {
+          var pal = SLOW_SPECKS[a.slowBy];
+          if (!T(pal)) return;
+          for (int i = 0; i < 4; i++) {
+            var q = (t * (a.slowBy == "star" ? 0.9 : 0.7) + (double)i / 4 + a.phase * 0.37) % 1; double ox = Round((hash(i, Floor(a.phase * 97)) - 0.5) * w);
+            var x = sx + ox; double y = double.NaN;
+            if (a.slowBy == "ice" || a.slowBy == "dusk") y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
+            else if (a.slowBy == "rune" || a.slowBy == "mirage" || a.slowBy == "steam") y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
+            else if (a.slowBy == "kite") { x = sx + (q - 0.5) * w * 1.5; y = sy - hgt * 0.3 + i * hgt * 0.2; }   // gusts off the kite blow past it
+            else { y = sy + hgt / 2 - 1 - Round(Abs(Sin(q * PI)) * 3); x += Round(Sin(q * 6.28 + i) * 2); }   // dust at its feet
+            if (a.slowBy == "star" && (q * 7 + i) % 1 > 0.6) continue;   // a twinkle, not a steady glow
+            l.fillStyle = pal[(int)((i + Floor(t * 4)) % pal.Length)];
+            x = Round(x); y = Round(y);
+            if (a.slowBy == "star" || a.slowBy == "prism" && T(i % 2)) { l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3); }   // a little cross of light
+            else if (a.slowBy == "kite") l.fillRect(x, y, 3 + (i & 1), 1);
+            else l.fillRect(x, y, 1, a.slowBy == "ice" ? 1 : 2);
+          }
+        }
+
+        static SpriteImg spr(string name, double frame, double x, double y, bool flip, bool white, double alpha = double.NaN) => spr(name, frame, x, y, flip, white ? "white" : null, alpha);
+        // white: null as drawn, "white" the flash of a hit, "ice" frozen, "frost" slowed by ice
+        static SpriteImg spr(string name, double frame, double x, double y, bool flip = false, string white = null, double alpha = double.NaN)
+        {
+          var list = SP[name]; var s = list[(int)(((frame % list.Count) + list.Count) % list.Count)];
+          var img = white == "ice" ? icy(flip ? s.f : s.n) : white == "frost" ? frosty(flip ? s.f : s.n) : T(white) ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+          if (!double.IsNaN(alpha)) l.globalAlpha = alpha;
+          l.drawImage(img, Round(x - (double)s.w / 2), Round(y - (double)s.h / 2));
+          if (!double.IsNaN(alpha)) l.globalAlpha = 1;
+          return s;
+        }
+
+        // the hero's outline, for when a crowd closes over him: a 1-px warm ring round the sprite, nothing inside
+        static readonly Dictionary<HtmlCanvas, HtmlCanvas> lineCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
+        static HtmlCanvas outlined(HtmlCanvas img)
+        {
+          if (!lineCache.TryGetValue(img, out var c)) {
+            c = new HtmlCanvas(); c.width = img.width + 2; c.height = img.height + 2;
+            var g = c.getContext("2d");
+            foreach (var (dx, dy) in new (double, double)[] { (0, 1), (2, 1), (1, 0), (1, 2) }) g.drawImage(img, dx, dy);
+            g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff0b0"; g.fillRect(0, 0, c.width, c.height);
+            g.globalCompositeOperation = "destination-out"; g.drawImage(img, 1, 1);
+            lineCache[img] = c;
+          }
+          return c;
+        }
+
+        // a crisp pixel ellipse, filled row by row
+    }
+}

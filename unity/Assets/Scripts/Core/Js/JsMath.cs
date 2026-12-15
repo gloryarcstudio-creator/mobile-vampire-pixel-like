@@ -37,6 +37,10 @@ namespace Twilight.Core
         public static double Ceil(double x) => Math.Ceiling(x);
         public static double Abs(double x) => Math.Abs(x);
         public static double Sqrt(double x) => Math.Sqrt(x);
+        // only the renderer uses these (nothing the simulation keeps depends on them)
+        public static double Tan(double x) => Math.Tan(x);
+        public static double Log(double x) => Math.Log(x);
+        public static double Trunc(double x) => Math.Truncate(x);
         public static double Sign(double x) => double.IsNaN(x) ? double.NaN : x > 0 ? 1 : x < 0 ? -1 : x;
         // Math.max / Math.min: NaN wins, and +0 is above -0
         public static double Max(double a, double b)

@@ -12,7 +12,7 @@ import sys
 
 MATH = {'hypot': 'Hypot', 'max': 'Max', 'min': 'Min', 'abs': 'Abs', 'floor': 'Floor', 'round': 'Round', 'sin': 'Sin',
         'cos': 'Cos', 'atan2': 'Atan2', 'sqrt': 'Sqrt', 'sign': 'Sign', 'pow': 'Pow', 'exp': 'Exp', 'ceil': 'Ceil',
-        'asin': 'Asin', 'imul': 'Imul', 'atan': 'Atan', 'PI': 'PI'}
+        'asin': 'Asin', 'imul': 'Imul', 'atan': 'Atan', 'PI': 'PI', 'tan': 'Tan', 'log': 'Log', 'trunc': 'Trunc'}
 # object literals pushed onto these lists become these classes
 PUSH_CLASS = {'s.hazards': 'Hazard', 's.projectiles': 'Shot', 's.gems': 'Gem', 's.pickups': 'Pickup', 's.fx': 'Fx',
               's.mounds': 'Mound', 's.gas': 'GasCloud', 's.geysers': 'Geyser', 's.jolts': 'Jolt', 's.risers': 'Riser',
@@ -205,6 +205,11 @@ def line_rules(l):
             expr = f'new ({types})[] {{ {items} }}'
         return f'foreach (var ({names}) in {expr})'
     c = re.sub(r'\bfor \((?:const|let) \[([\w, ]+)\] of (.*)\)(?=\s*(\{|$|[a-zA-Z]))', lambda m: destr_for(re.match(r'(.*?)\x00(.*)', m.group(1) + '\x00' + m.group(2))), c)
+    if RENDER:   # a loop over screen cells starts at Math.floor(…): a double, as JS has it
+        c = re.sub(r'\bfor \(let (\w+) = (?=Math\.floor|Floor|-Floor|-Math\.floor)', r'for (double \1 = ', c)
+        c = re.sub(r'\bSP\.(\w+)', r'SP["\1"]', c)
+        c = re.sub(r'\bfor \(let (\w+) = (?=[^;]*;[^;]*; \1 \+= (?!\d+\)))', r'for (double \1 = ', c)   # steps by a fraction
+        c = re.sub(r'\bin \[(-?[\d.]+(?:, -?[\d.]+)*)\]\)', r'in new double[] { \1 })', c)
     c = re.sub(r'\bfor \(let (\w+) = ', r'for (int \1 = ', c)
     c = re.sub(r'\bundefined\b', 'UNDEF', c)
     c = re.sub(r'(?<=[{;] )(const|let) (\w+) = ', r'var \2 = ', c)   # a declaration inside a one-line block
@@ -264,8 +269,8 @@ def render_table(name, val, tail):
     try: obj = json.loads(re.sub(r'([{,]\s*)(\w+):', r'\1"\2":', val.replace("'", '"')))
     except Exception: return None
     if isinstance(obj, list):
-        if all(isinstance(x, str) for x in obj): return f'static readonly string[] {name} = {{ {", ".join(cs_str(x) for x in obj)} }};{tail}'
-        if all(isinstance(x, (int, float)) for x in obj): return f'static readonly double[] {name} = {{ {", ".join(cs_num(x) for x in obj)} }};{tail}'
+        if all(isinstance(x, str) for x in obj): return f'static readonly string[] {name} = new[] {{ {", ".join(cs_str(x) for x in obj)} }};{tail}'
+        if all(isinstance(x, (int, float)) for x in obj): return f'static readonly double[] {name} = new double[] {{ {", ".join(cs_num(x) for x in obj)} }};{tail}'
         return None
     if not isinstance(obj, dict) or not obj: return None
     vs = list(obj.values())
@@ -278,6 +283,11 @@ def render_table(name, val, tail):
     return f'static readonly JsMap<{t}> {name} = new JsMap<{t}> {{ {items} }};{tail}'
 
 def top_const(l):
+    if RENDER:   # const A = 'x', B = 2; → C# consts
+        m = re.match(r"^const ((?:[A-Z][A-Z0-9_]* = (?:'[^']*'|-?[\d.]+)(?:, )?)+);(\s*//.*)?$", l)
+        if m:
+            parts = re.findall(r"([A-Z][A-Z0-9_]*) = ('[^']*'|-?[\d.]+)", m.group(1))
+            return ' '.join(f'const string {n} = {cs_str(v[1:-1])};' if v.startswith("'") else f'const double {n} = {v};' for n, v in parts) + (m.group(2) or '')
     m = re.match(r'^const ([A-Z][A-Z0-9_]*) = (.*?);(\s*//.*)?$', l)
     if not m: return None
     name, val, tail = m.group(1), m.group(2), m.group(3) or ''

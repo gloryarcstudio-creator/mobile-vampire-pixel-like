@@ -17,16 +17,23 @@ namespace Twilight.Core
         public bool Solid(int i) => rgba[i] >> 24 != 0;
     }
 
+    // a sprite's frames; render.js indexes them with numbers that are whole but typed as doubles
+    public sealed class Frames : List<SpriteImg>
+    {
+        public Frames(int n) : base(n) { }
+        public SpriteImg this[double i] => i >= 0 && i < Count && i == Math.Floor(i) ? base[(int)i] : null;
+    }
+
     public static class SpriteBank
     {
-        static Dictionary<string, List<SpriteImg>> all;
+        static Dictionary<string, Frames> all;
         static List<string> order;
 
         public static bool Loaded => all != null;
         // the names in the order of SPRITES in sprites.js
         public static IReadOnlyList<string> Names => order;
         public static bool Has(string name) => name != null && all.ContainsKey(name);
-        public static List<SpriteImg> Get(string name) => name != null && all.TryGetValue(name, out var l) ? l : null;
+        public static Frames Get(string name) => name != null && all.TryGetValue(name, out var l) ? l : null;
 
         public static void Load(byte[] b)
         {
@@ -38,7 +45,7 @@ namespace Twilight.Core
             int version = U16();
             if (version != 1) throw new Exception("sprites.bytes: version " + version);
             int count = U16();
-            all = new Dictionary<string, List<SpriteImg>>(count);
+            all = new Dictionary<string, Frames>(count);
             order = new List<string>(count);
             var pal = new uint[256];
             for (int s = 0; s < count; s++)
@@ -46,7 +53,7 @@ namespace Twilight.Core
                 int nl = U8();
                 string name = Encoding.UTF8.GetString(b, p, nl); p += nl;
                 int frames = U16();
-                var list = new List<SpriteImg>(frames);
+                var list = new Frames(frames);
                 for (int f = 0; f < frames; f++)
                 {
                     int w = U16(), h = U16(), P = U8();

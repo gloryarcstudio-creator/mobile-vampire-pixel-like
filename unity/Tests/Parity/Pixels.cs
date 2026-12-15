@@ -86,7 +86,7 @@ namespace Twilight.Parity
         // straight RGBA bytes of a canvas, as getImageData gives them
         public static byte[] Straight(HtmlCanvas cv)
         {
-            var b = new byte[cv.width * cv.height * 4];
+            var b = new byte[cv.Width * cv.Height * 4];
             for (int i = 0; i < cv.px.Length; i++)
             {
                 uint p = cv.px[i]; int a = (int)(p >> 24);

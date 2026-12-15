@@ -19,8 +19,11 @@ namespace Twilight.Core
         public uint[] px;
         Ctx2D ctx;
         public HtmlCanvas(int width = 300, int height = 150) { w = Math.Max(0, width); h = Math.Max(0, height); px = new uint[w * h]; }
-        public int width { get => w; set { w = Math.Max(0, value); px = new uint[w * h]; ctx?.Resized(); } }
-        public int height { get => h; set { h = Math.Max(0, value); px = new uint[w * h]; ctx?.Resized(); } }
+        public int Width => w;
+        public int Height => h;
+        // as in JavaScript: numbers, a fraction set is cut off
+        public double width { get => w; set { w = Math.Max(0, (int)value); px = new uint[w * h]; ctx?.Resized(); } }
+        public double height { get => h; set { h = Math.Max(0, (int)value); px = new uint[w * h]; ctx?.Resized(); } }
         public Ctx2D getContext(string kind = "2d") => ctx ??= new Ctx2D(this);
     }
 
@@ -93,7 +96,7 @@ namespace Twilight.Core
         internal CanvasPattern(HtmlCanvas img) { this.img = img; }
         internal override Rgba At(double x, double y)
         {
-            int w = img.width, h = img.height;
+            int w = img.Width, h = img.Height;
             if (w == 0 || h == 0) return default;
             int i = (int)Math.Floor(x) % w, j = (int)Math.Floor(y) % h;
             if (i < 0) i += w;
@@ -205,7 +208,7 @@ namespace Twilight.Core
 
         internal void Resized()
         {
-            W = canvas.width; H = canvas.height;
+            W = canvas.Width; H = canvas.Height;
             acc = new float[(W + 3) * Math.Max(1, H)];
             saved.Clear();
             st = new State { fill = "#000000", stroke = "#000000", alpha = 1, lineWidth = 1, op = "source-over", cap = "butt", join = "miter", dash = Array.Empty<double>(), a = 1, d = 1, smooth = true };
@@ -721,7 +724,7 @@ namespace Twilight.Core
         public void drawImage(HtmlCanvas img, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)
         {
             if (img == null || img.width == 0 || img.height == 0 || sw == 0 || sh == 0 || dw == 0 || dh == 0) return;
-            var src = img.px; int iw = img.width, ih = img.height;
+            var src = img.px; int iw = img.Width, ih = img.Height;
             float ga = (float)st.alpha;
             // the common case: a sprite at whole pixels, its own size, no turn
             if (Plain && sw == dw && sh == dh && sw > 0 && sh > 0)

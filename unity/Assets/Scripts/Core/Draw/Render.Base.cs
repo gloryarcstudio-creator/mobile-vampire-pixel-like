@@ -45,7 +45,7 @@ namespace Twilight.Core
     public sealed class Ground { public HtmlCanvas tile; public CanvasPattern pat; public MapDefLook look; }
 
     // SP[name]: a sprite's frames, or null for a name there is none of
-    public sealed class SpTable { public List<SpriteImg> this[string k] => SpriteBank.Get(k); }
+    public sealed class SpTable { public Frames this[string k] => SpriteBank.Get(k); }
 
     public static partial class Render
     {
