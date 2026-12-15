@@ -23,7 +23,6 @@ namespace Twilight.App
         Game game, demo;
         double acc, burstT = -1, dyingT;
         bool dashReq;
-        string pickMap = "forest", pickHero = "wanderer";
 
         // Настройки that matter so far (sr_opts in the HTML version)
         sealed class Opts { public string joy = "follow"; public int joySize = 1; public bool shake = true, flash = true, nums = true, life = true; public double zoom = 0; }
@@ -51,6 +50,7 @@ namespace Twilight.App
             input.onPause = () => { if (mode == "play") showPause(); else if (mode == "pause") resume(); };
             applyOpts();
             Fit();
+            loadMeta();
             demo = makeDemo();
             showMenu();
         }
@@ -71,6 +71,7 @@ namespace Twilight.App
             root.AddToClassList("app");
             field = new FieldView(root);
             BuildHud();
+            BuildToast();
             // #overlay: the dark veil over the field with the panel in the middle; a tall panel scrolls
             overlay = new VisualElement { name = "overlay" };
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "overlayScroll" };
@@ -144,6 +145,8 @@ namespace Twilight.App
             if (mode == "play")
             {
                 acc += dt * fallScale(dt);
+                if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); checkMastery(); }
+                if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
                 if (input.takeDash()) dashReq = true;
                 while (acc >= STEP)
                 {
@@ -157,7 +160,7 @@ namespace Twilight.App
                 updateHud();
                 guardSteps(dt);
                 heartbeat(dt);
-                if (game.over) { mode = "dying"; dyingT = 0; input.reset(); }
+                if (game.over) { mode = "dying"; dyingT = 0; input.reset(); dropSavedRun(); }
                 else if (game.shop != null) showShop();
                 else if (T(game.pendingLevels) || T(game.pendingChests))
                 {
@@ -195,6 +198,7 @@ namespace Twilight.App
             if (game != null && mode != "play" && mode != "menu" && game.omens != null && game.omens.Contains("rush"))
                 game.rushHoldTo = game.t + CONFIG.omen.rush.hold;   // Разбег: a card or the pause is no stop
             bannerTick();
+            toastTick();
             var shown = mode == "menu" ? demo : game;
             Render.draw(shown, mode == "menu" ? 0.3 : 0.5, mode == "over" ? (game.won && !game.endless ? 0.4 : 1) : dim);
             field.Show(dpr);
@@ -203,7 +207,13 @@ namespace Twilight.App
 
         // the app goes to the background (a call, the home button): the run waits on the pause panel, as the HTML
         // version does on visibilitychange; a lost focus lets go of the keys and the stick
-        void OnApplicationPause(bool paused) { if (paused && mode == "play") showPause(); }
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused) return;
+            if (mode == "play") showPause(); else persistRun();
+            saveMeta();
+        }
+        void OnApplicationQuit() { persistRun(); }
         void OnApplicationFocus(bool focus) { if (!focus) input.reset(); }
 
         // how hard the screen shakes at an event (Настройки: Тряска экрана)
@@ -225,9 +235,18 @@ namespace Twilight.App
             ["bossdown"] = 8, ["gameover"] = 6, ["swarm"] = 2, ["evolve"] = 6, ["elitedown"] = 4
         };
 
-        void startGame()
+        // o and seed: a Вызов дня setup; without them, the menu's choice
+        void startGame() => startGame(null, null);
+        void startGame(GameOpts o, double? seed)
         {
-            game = createGame(null, new GameOpts { hero = pickHero, map = pickMap, challenges = new List<string>() });
+            sfx.unlock();
+            abandonSavedRun();
+            if (o == null) o = new GameOpts { hero = meta.hero, map = meta.map, challenges = challengesOpen() ? new List<string>(meta.chal) : new List<string>() };
+            o.meta = meta.levels;
+            o.look = lookOn(o.hero) ? "alt" : null;
+            game = createGame(seed, o);
+            achRun = new List<string>(); questRun = new List<Quest>(); seenBeasts = new HashSet<string>();
+            achT = 0; saveT = 15;
             input.reset();
             acc = 0; burstT = -1; fallT = -1; guardE = null;
             shownBuild = -1; slotSeen = null; streakShown = 0; hudTop = -1; hudBand = "";
@@ -269,15 +288,36 @@ namespace Twilight.App
         {
             mode = "menu";
             game = null;
+            ensureQuests();
             showHud(false);
             openPanel("menu");
             panel.Add(Text("title", "Сумеречный рубеж"));
-            panel.Add(Text("sub", "Перенос на Unity: проверочная сборка"));
-            var go = Btn("btn", "В бой", startGame);
-            panel.Add(go);
-            panel.Add(Btn("btn ghost", "Карта: " + MAPS[pickMap].name, () => { pickMap = NextKey(MAPS.Keys, pickMap); showMenu(); }));
-            panel.Add(Btn("btn ghost", "Герой: " + HEROES[pickHero].name, () => { pickHero = NextKey(HEROES.Keys, pickHero); showMenu(); }));
+            panel.Add(Text("sub", "Перенос на Unity: проверочная сборка · золото <color=#ffd54a>" + JsNum.ToString(meta.gold) + "</color>"));
+            var saved = savedRun();
+            VisualElement go;
+            if (saved != null)
+            {
+                panel.Add(Text("sub", HEROES[saved.s.heroId].name + " · " + MAPS[saved.s.mapId].name + " · уровень " + JsNum.ToString(saved.s.level)));
+                go = Btn("btn", "Продолжить", continueRun);
+                panel.Add(go);
+                panel.Add(Btn("btn ghost", "Новый забег", startGame));
+            }
+            else
+            {
+                go = Btn("btn", "В бой", startGame);
+                panel.Add(go);
+            }
+            // until the real lists of maps and heroes come: the open ones in turn
+            panel.Add(Btn("btn ghost", "Карта: " + MAPS[meta.map].name, () => { meta.map = NextKey(OpenKeys(MAPS.Keys, id => mapUnlocked(meta, id)), meta.map); saveMeta(); showMenu(); }));
+            panel.Add(Btn("btn ghost", "Герой: " + HEROES[meta.hero].name, () => { meta.hero = NextKey(OpenKeys(HEROES.Keys, id => heroUnlocked(meta, id)), meta.hero); saveMeta(); showMenu(); }));
+            if (dailyOpen()) panel.Add(Btn("btn ghost", "Вызов дня" + (meta.daily.last != dayKey() ? " · не сыгран" : ""), startDaily));
             panelKeys[KeyCode.Return] = go;
+        }
+        static List<string> OpenKeys(IEnumerable<string> keys, Func<string, bool> open)
+        {
+            var list = new List<string>();
+            foreach (var k in keys) if (open(k)) list.Add(k);
+            return list;
         }
         static string NextKey(IEnumerable<string> keys, string cur)
         {
@@ -288,6 +328,7 @@ namespace Twilight.App
 
         void showPause()
         {
+            persistRun();
             mode = "pause";
             input.reset();
             openPanel("pause");
@@ -307,19 +348,100 @@ namespace Twilight.App
             showGameOver();
         }
 
+        // a long first run can open several maps at once: one line for all of them, not a line each
+        static string newMapsLine(List<string> ids)
+        {
+            if (ids == null || ids.Count == 0) return null;
+            var names = ids.ConvertAll(id => MAPS[id].name);
+            string list = names.Count > 1 ? string.Join(", ", names.GetRange(0, names.Count - 1)) + " и " + names[names.Count - 1] : names[0];
+            return (names.Count > 1 ? "Открыты новые карты" : "Открыта новая карта") + ": " + list + "!";
+        }
+        static readonly Dictionary<string, string> REC_SHORT = new Dictionary<string, string>
+        {
+            ["k"] = "враги за забег", ["lv"] = "уровень", ["g"] = "золото за забег", ["td"] = "урон одного оружия", ["n"] = "Вечная ночь", ["st"] = "серия",
+        };
+        static string fmtNum(double n) => JsMath.Round(n).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", "\u00a0");
+        static string foeWord(double n) { double a = n % 10, b = n % 100; return a == 1 && b != 11 ? "враг" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "врага" : "врагов"; }
+        static string dayWord(double n) { double a = n % 10, b = n % 100; return a == 1 && b != 11 ? "день" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "дня" : "дней"; }
+        static string timesWord(double n) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "раза" : "раз";
+
+        // the run's results; banks it the first time (main.js showGameOver). The damage list, the wounds and the course
+        // chart come with the other screens
         void showGameOver()
         {
             mode = "over";
-            bool won = game.won;
+            bool night = game.endless, won = game.won && !night;   // a fresh victory, or a fall in Вечная ночь
+            bool rec = game.t > best;
+            bankRun();
             openPanel("over");
-            var h = Text("h2", won ? (game.endless ? "Вечная ночь" : "Победа!") : "Пал");
-            if (!won) h.AddToClassList("dead");
-            panel.Add(h);
-            panel.Add(Text("sub", "Время " + fmt(game.t) + " · уровень " + JsNum.ToString(game.level) + " · врагов " + JsNum.ToString(game.kills)
-                + " · золото <color=#ffd54a>" + JsNum.ToString(game.gold) + "</color>"));
-            var again = Btn("btn", "Ещё раз", startGame);
+            if (won) { panel.Add(Text("h2", "Рубеж выстоял!")); panel.Add(Text("sub", "Владыка сумерек повержен, " + (MAPS[game.mapId].dawn ?? "светает") + ".")); }
+            else if (night)
+            {
+                var h = Text("h2", game.ended ? "Ночь позади" : "Ночь взяла своё");
+                if (!game.ended) h.AddToClassList("dead");
+                panel.Add(h);
+                panel.Add(Text("sub", "Вечная ночь: " + fmt(game.t - game.endlessFrom) + " после победы"
+                    + (T(game.lordsDown) ? " · Владыка пал ещё " + JsNum.ToString(game.lordsDown) + " " + timesWord(game.lordsDown) : "")));
+            }
+            else if (game.ended) { panel.Add(Text("h2", "Забег окончен")); panel.Add(Text("sub", "Золото и находки забега засчитаны")); }
+            else { var h = Text("h2", "Ты пал"); h.AddToClassList("dead"); panel.Add(h); }
+
+            VisualElement Stat(bool isRec, string value, string label)
+            {
+                var d = Div(isRec ? "rec" : null, Text("v", value), Text("l", label));
+                return d;
+            }
+            panel.Add(Div("stats",
+                Stat(!won && (rec || night && nightRec), fmt(game.t), won ? "победа" : night && nightRec ? "рекорд ночи" : rec ? "новый рекорд" : "продержался"),
+                Stat(recNew.Contains("lv"), JsNum.ToString(game.level), recNew.Contains("lv") ? "рекорд уровня" : "уровень"),
+                Stat(recNew.Contains("k"), JsNum.ToString(game.kills), recNew.Contains("k") ? "рекорд врагов" : "побеждено")));
+            double mul = runGoldMul(game);
+            panel.Add(Div("purse", Pic(icon("iCoin")), Text(null, "+<b>" + JsNum.ToString(earned) + "</b> золота"
+                + (mul != 1 ? " (×" + mul.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ")" : "") + " · всего " + JsNum.ToString(meta.gold))));
+            if (game.streakBest >= CONFIG.streak.show)
+                panel.Add(Div("dline", Pic(icon("iStreak")), Text(null, "Лучшая серия: " + fmtNum(game.streakBest) + " " + foeWord(game.streakBest) + " подряд")));
+            if (game.daily != null)
+                panel.Add(Div("dline", Pic(icon("iDaily")), Text(null, "Вызов дня: " + (dailyRec ? "рекорд дня" : "лучшее сегодня " + fmt(meta.daily.best))
+                    + " · серия " + JsNum.ToString(meta.daily.streak) + " " + dayWord(meta.daily.streak))));
+            if (won) panel.Add(Text("wins", "Побед: " + JsNum.ToString(meta.wins)));
+            if (newLook)
+                panel.Add(Div("newlook", Pic(icon(HEROES[game.heroId].sprite + "Alt", 3, 4)),
+                    Text(null, "<b>Облик победителя</b>\n" + HEROES[game.heroId].name + " может выйти в бой в новых цветах: выбери облик в списке героев")));
+            var ml = newMapsLine(newMaps);
+            if (ml != null) panel.Add(Text("ptip new", ml));
+            if (recNew.Count > 0)
+                panel.Add(Div("ptip new recs", Pic(icon("iTrophy")), Text(null, (recNew.Count > 1 ? "Новые рекорды" : "Новый рекорд") + ": "
+                    + string.Join(", ", recNew.ConvertAll(k => REC_SHORT[k])) + ". Все рекорды в Летописи")));
+            if (questRun.Count > 0)
+            {
+                int n = questRun.FindAll(q => q != null).Count; double g = 0;
+                foreach (var q in questRun) g += q != null ? CONFIG.quests.gold[(int)q.tier] : CONFIG.quests.bonus;
+                panel.Add(Text("ptip new", (n == 1 ? "Выполнено поручение дня" : "Выполнено поручений дня: " + n) + " · +" + JsNum.ToString(g) + " золота"
+                    + (questRun.Contains(null) ? ", все три выполнены" : "")));
+            }
+            if (mastNew.Count > 0)
+            {
+                var bestR = new JsMap<double>();
+                foreach (var m in mastNew) if (!(bestR[m.id] >= m.rank)) bestR[m.id] = m.rank;   // two ranks at once: name the higher
+                double top = 0, g = 0; var parts = new List<string>();
+                foreach (var kv in bestR) { top = Math.Max(top, kv.Value); parts.Add("«" + WEAPONS[kv.Key].name + "» — " + mastName(kv.Value)); }
+                foreach (var m in mastNew) g += m.gold;
+                panel.Add(Div("ptip new mast", Pic(icon(MAST_ICON[(int)top])), Text(null, "Мастерство оружия: " + string.Join(", ", parts) + " · +" + JsNum.ToString(g) + " золота")));
+            }
+            if (achRun.Count > 0)
+            {
+                double g = 0; foreach (var id in achRun) g += ACHIEVEMENTS[id].gold;
+                panel.Add(Text("ptip new", "Достижения: " + string.Join(", ", achRun.ConvertAll(id => ACHIEVEMENTS[id].name)) + " · +" + JsNum.ToString(g) + " золота"));
+            }
+            if (won)
+            {
+                panel.Add(Btn("btn night", stayForNight, Pic(icon("iEclipse")), Text(null, "Остаться в ночи")));
+                panel.Add(Text("ntip", "Враги не кончатся и крепнут с каждой минутой, Владыка будет возвращаться. Золото за победу уже в кошельке"
+                    + (meta.nightBest > 0 ? ". Рекорд ночи " + fmt(meta.nightBest) : "")));
+            }
+            var again = Btn("btn", "Ещё раз", () => { if (game.daily != null) startDaily(); else startGame(); });
             panel.Add(again);
-            panel.Add(Btn("btn ghost", "В меню", showMenu));
+            panel.Add(Btn("btn ghost", "В меню", () => { demo = makeDemo(); showMenu(); }));
             panelKeys[KeyCode.Return] = again;
         }
     }

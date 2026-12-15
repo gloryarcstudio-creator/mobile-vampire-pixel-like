@@ -51,6 +51,7 @@ namespace Twilight.App
             bool fated = fateOn(game);
             mode = "choice";
             input.reset();
+            persistRun();
             openPanel("choice");
             panel.Add(Text("h2", kit ? "Походный мешок" : isEvo ? "Эволюция!" : big || more ? "Сундук стража!" : isChest ? "Сундук!" : "Новый уровень!"));
             var subEl = Text("sub", sub);
@@ -89,7 +90,7 @@ namespace Twilight.App
                         if (fated || picking) return;   // «Жребий»: the run draws the card
                         if (!banishing) { take(at); return; }
                         banishing = false;
-                        banishOffer(game, at);
+                        if (banishOffer(game, at)) persistRun();
                         draw(200);
                     });
                     if (fated) card.AddToClassList("fate");
@@ -103,7 +104,7 @@ namespace Twilight.App
                 bool showTweak = offerTweakable(game) && (T(rl) || T(bl) || T(game.stats.rerolls) || T(game.stats.banishes));
                 tweak.Clear();
                 tweak.style.display = showTweak ? DisplayStyle.Flex : DisplayStyle.None;
-                var reroll = Btn("btn ghost", () => { if (rerollOffer(game)) draw(250); },
+                var reroll = Btn("btn ghost", () => { if (rerollOffer(game)) { persistRun(); draw(250); } },
                     Pic(icon("iDice"), "bicon"), Text(null, "Переброс <b>" + JsNum.ToString(rl) + "</b>"));
                 reroll.SetEnabled(T(rl) && !banishing);
                 var banish = Btn("btn ghost" + (banishing ? " on" : ""), () => { banishing = !banishing; draw(0); },
@@ -124,6 +125,7 @@ namespace Twilight.App
         {
             mode = "choice";
             input.reset();
+            persistRun();
             openPanel("omen");
             panel.Add(Text("h2", "Знамение"));
             panel.Add(Text("sub", (game.omens != null && game.omens.Count > 0 ? "Небо снова подаёт знак" : "Небо подаёт знак")
@@ -140,6 +142,7 @@ namespace Twilight.App
                     handleEvents();
                     closePanel();
                     mode = "play";
+                    persistRun();
                 });
                 cards.Add(card);
                 if (i < 4) panelKeys[KeyCode.Alpha1 + i] = card;
@@ -152,6 +155,7 @@ namespace Twilight.App
         {
             mode = "shop";
             input.reset();
+            persistRun();
             openPanel("choice");
             panel.Add(Text("h2", "Торговец"));
             var sub = Text("sub", "");
@@ -160,7 +164,7 @@ namespace Twilight.App
             var leave = Btn("btn ghost", "Уйти", () =>
             {
                 closeShop(game); handleEvents();
-                closePanel(); mode = "play";
+                closePanel(); mode = "play"; persistRun();
             });
             panel.Add(leave);
             bool locked = false;
@@ -184,7 +188,7 @@ namespace Twilight.App
                     var card = Card("card ware", ++n, icon(w.icon), w.name, badge, w.text, null, () =>
                     {
                         if (locked || !buyWare(game, id)) return;
-                        handleEvents();
+                        handleEvents(); updateHud(); persistRun();
                         draw(150);
                     });
                     card.SetEnabled(!(sold || @short));

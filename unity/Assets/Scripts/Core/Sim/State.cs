@@ -895,7 +895,7 @@ namespace Twilight.Core
         public double spinT = double.NaN;
         public double dreadAt = double.NaN;
         public double mate = double.NaN;
-        internal bool mateLost;   // Снежные ловчие: the mate fell (JS `mate = null`, not `undefined`): no new one is called
+        [JsSave] internal bool mateLost;   // Снежные ловчие: the mate fell (JS `mate = null`, not `undefined`): no new one is called
         public double side = double.NaN;
         public bool warned;
         public double shield = double.NaN;

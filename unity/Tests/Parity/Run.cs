@@ -14,6 +14,21 @@ namespace Twilight.Parity
         public static int Replay(string file, int dumpAt)
         {
             var doc = JsonDocument.Parse(File.ReadAllText(file)).RootElement;
+            var s = Start(doc);
+            var hashes = doc.GetProperty("hashes");
+            var inputs = doc.GetProperty("inputs");
+            string Dump(int k)
+            {
+                string text = StateDump.Canon(s);
+                if (k == dumpAt) File.WriteAllText(Path.ChangeExtension(file, null) + $".cs.state{k}.json", text);
+                return StateDump.Hash(text);
+            }
+            return Steps(s, inputs, hashes, Dump);
+        }
+
+        // the run a trace starts from
+        public static Game Start(JsonElement doc)
+        {
             var sc = doc.GetProperty("scenario");
             var chal = new List<string>();
             foreach (var c in sc.GetProperty("challenges").EnumerateArray()) chal.Add(c.GetString());
@@ -24,14 +39,11 @@ namespace Twilight.Parity
             var view = sc.GetProperty("view");
             s.view = new View { w = view[0].GetDouble(), h = view[1].GetDouble() };
             foreach (var g in sc.GetProperty("give").EnumerateArray()) Driver.Give(s, g.GetString());
-            var hashes = doc.GetProperty("hashes");
-            var inputs = doc.GetProperty("inputs");
-            string Dump(int k)
-            {
-                string text = StateDump.Canon(s);
-                if (k == dumpAt) File.WriteAllText(Path.ChangeExtension(file, null) + $".cs.state{k}.json", text);
-                return StateDump.Hash(text);
-            }
+            return s;
+        }
+
+        static int Steps(Game s, JsonElement inputs, JsonElement hashes, Func<int, string> Dump)
+        {
             int steps = inputs.GetArrayLength();
             for (int k = 0; k <= steps; k++)
             {

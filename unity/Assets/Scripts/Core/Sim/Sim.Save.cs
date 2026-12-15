@@ -1,0 +1,77 @@
+// core.js 7105–7206: save & resume. A run in progress is saved as JSON so a phone that kills the app does not lose it.
+// Shots and effects live a second or two and are dropped; the random numbers start again from a fresh seed.
+//
+// The JavaScript loadRun also fills in, one by one, the fields an older save of the browser version lacked; a save
+// written by this port always has every field, so only the resets that matter for any save are kept here.
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+
+namespace Twilight.Core
+{
+    public static partial class Sim
+    {
+        const double SAVE_VERSION = 1;
+        static readonly HashSet<string> SAVE_SKIP = new HashSet<string> { "rng", "grid", "projectiles", "fx", "events", "boss" };
+
+        public static string saveRun(Game s)
+        {
+            var sb = new System.Text.StringBuilder(1 << 16);
+            sb.Append("{\"v\":").Append(JsNum.ToString(SAVE_VERSION)).Append(",\"s\":");
+            JsJson.Write(sb, s, 0, SAVE_SKIP);
+            sb.Append(",\"boss\":").Append(s.boss != null ? JsNum.ToString(s.boss.id) : "0").Append('}');
+            return sb.ToString();
+        }
+
+        // the run back from saveRun's text, or null when it is not one (or a finished one, or from content that is gone)
+        public static Game loadRun(string json)
+        {
+            JsonObj d;
+            try { d = JsJson.Parse(json) as JsonObj; } catch (FormatException) { return null; }
+            return loadRun(d);
+        }
+
+        // the same from the parsed text (the app keeps the run inside a larger file)
+        public static Game loadRun(JsonObj d)
+        {
+            if (d == null || !(d["v"] is double v) || v != SAVE_VERSION || !(d["s"] is JsonObj so)) return null;
+            Game s;
+            try { s = JsJson.To<Game>(so); } catch (Exception) { return null; }
+            if (s == null || s.over || s.heroId == null || !HEROES.Has(s.heroId) || s.mapId == null || !MAPS.Has(s.mapId) || s.hero == null || s.enemies == null) return null;
+            s.rng = makeRng(((DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond) ^ (long)Math.Floor(s.t * 977)) & 0x7fffffff);
+            s.grid = new Dictionary<double, List<Foe>>(); s.projectiles = new List<Shot>(); s.fx = new List<Fx>(); s.events = new List<string>();
+            // content can change between versions: drop what no longer exists, rebuild weapon stats
+            s.enemies = s.enemies.FindAll(e => e != null && e.type != null && ENEMIES.Has(e.type));
+            // a Рудоед's chosen gem came back as a copy of the one on the ground: let him look again (JavaScript keeps
+            // the copy, so his first bite after a resume misses)
+            foreach (var e in s.enemies) e.gem = null;
+            s.weapons = (s.weapons ?? new List<Weapon>()).FindAll(w => w != null && w.id != null && WEAPONS.Has(w.id));
+            foreach (var w in s.weapons)
+            {
+                restat(s, w);
+                w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.wells = new List<WeaponWell>();
+                w.balls = null; w.hit = null; w.hx = double.NaN; w.vines = null;
+            }
+            s.jolts = new List<Jolt>(); s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
+            if (s.passives != null) foreach (var id in new List<string>(s.passives.Keys)) if (!PASSIVES.Has(id)) s.passives.Remove(id);
+            s.boons = s.boons ?? new JsMap<double>();
+            foreach (var id in new List<string>(s.boons.Keys)) if (!BOONS.Has(id)) s.boons.Remove(id);
+            s.omens = (s.omens ?? new List<string>()).FindAll(id => OMENS.Has(id));
+            s.omenOffer = s.omenOffer != null && s.omenOffer.TrueForAll(id => OMENS.Has(id)) ? s.omenOffer : null;
+            double bossId = d["boss"] is double b ? b : 0;
+            s.boss = s.enemies.Find(e => e.id == bossId);
+            s.props = (s.props ?? new List<Foe>()).FindAll(p => !p.dead);
+            s.risers = (s.risers ?? new List<Riser>()).FindAll(r => r.e != null && ENEMIES.Has(r.e.type));
+            s.hero.fly = null; s.hero.dashT = 0;
+            if (s.wisps != null && s.wisps.flare != null) s.wisps = null;
+            s.murkCue = -1e9;
+            s.killsSeen = s.kills;
+            if (s.trader == null) s.shop = null;
+            if (s.altar == null) s.vow = null;
+            s.challenges = (s.challenges ?? new List<string>()).FindAll(id => CHALLENGES.Has(id));
+            recalcStats(s);
+            s.buildVersion++;
+            return s;
+        }
+    }
+}
