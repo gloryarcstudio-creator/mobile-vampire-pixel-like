@@ -17,8 +17,8 @@ namespace Twilight.Core
 {
     // a point the renderer remembers between frames (footprints, skid marks)
     public sealed class Pt { public double x, y, t, ux, uy, k; }
-    // a box on the screen in CSS pixels (the dash button, a banner over the field)
-    public sealed class Box { public double x, y, w, h; }
+    // a box on the screen in CSS pixels (the dash button, a banner over the field), as getBoundingClientRect gives it
+    public sealed class Box { public double left, right, top, bottom; }
 
     // Настройки that change the picture, and the HUD's rows and boxes the field must keep clear of
     public sealed class RenderOptions
@@ -130,7 +130,7 @@ namespace Twilight.Core
         {
             if (a == null || b == null) return a == b;
             if (a.Count != b.Count) return false;
-            for (int i = 0; i < a.Count; i++) if (a[i].x != b[i].x || a[i].y != b[i].y || a[i].w != b[i].w || a[i].h != b[i].h) return false;
+            for (int i = 0; i < a.Count; i++) if (a[i].left != b[i].left || a[i].right != b[i].right || a[i].top != b[i].top || a[i].bottom != b[i].bottom) return false;
             return true;
         }
     }
