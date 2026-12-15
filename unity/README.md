@@ -7,12 +7,53 @@
 1. Поставить Unity Hub и редактор Unity 6.7 LTS с модулями Android Build Support и iOS Build Support.
 2. В Unity Hub: Add → Add project from disk → выбрать папку `unity/` этого репозитория.
 3. Первое открытие соберёт папку `Library/` (несколько минут), её в git нет.
-4. Нажать Play. Сцена не нужна: игра сама встаёт в любую открытую сцену (`Assets/Scripts/App/Boot.cs`).
-   Если клавиши не работают: Edit → Project Settings → Player → Other Settings → Active Input Handling → «Both»
-   (или «Input Manager (Old)»). Палец и мышь работают при любой настройке.
-5. Вид телефона: окно Game → вкладка Simulator, выбрать телефон.
+4. При первом открытии проект сам себя настроит (`Assets/Editor/ProjectSetup.cs`): создаст пустую сцену
+   `Assets/Scenes/Main.unity` и впишет её в сборку, задаст имя, id, поворот экрана и прочее для телефонов (список ниже).
+   Если в консоли просьба перезапустить редактор (включился старый Input Manager, им читаются клавиши и геймпад), —
+   перезапустить. Повторить настройку: меню Twilight → Set up project.
+5. Нажать Play. Игра сама встаёт в открытую сцену (`Assets/Scripts/App/Boot.cs`), класть в сцену ничего не нужно.
+6. Вид телефона: окно Game → вкладка Simulator, выбрать телефон (там видно и вырез экрана).
 
-## Что уже работает (шаг 4)
+## Как собрать для телефона
+
+Сборки — в меню Twilight, файлы ложатся в `unity/Builds/` (в git её нет).
+
+**Android.** В Unity Hub: Installs → Unity 6.7 → Add modules → Android Build Support вместе с OpenJDK и Android SDK &
+NDK Tools. Потом:
+
+- Twilight → Build Android APK — `Builds/Android/Twilight.apk`. Его можно скинуть на телефон и поставить (телефон
+  спросит разрешение ставить приложения не из магазина). Или включить на телефоне режим разработчика и отладку по USB,
+  подключить кабелем и нажать File → Build And Run.
+- Twilight → Build Android App Bundle — `Builds/Android/Twilight.aab` для Google Play. Для магазина нужен свой ключ
+  подписи: Edit → Project Settings → Player → Android → Publishing Settings → Keystore Manager (без него Unity
+  подписывает отладочным ключом, Google Play такой не примет). Ключ и пароль хранить вне репозитория.
+
+**iOS.** Нужен Mac с Xcode и модуль iOS Build Support. Twilight → Build iOS делает проект Xcode в `Builds/iOS`.
+Открыть в Xcode `Unity-iPhone.xcodeproj`, в Signing & Capabilities выбрать Team (для своего iPhone хватает
+бесплатного Apple ID, такая сборка живёт 7 дней), подключить телефон и нажать Run.
+
+Из командной строки (без окна редактора):
+
+```
+Unity -batchmode -quit -projectPath unity -executeMethod Twilight.EditorTools.ProjectSetup.BuildAndroidApk -logFile -
+```
+
+(`BuildAndroidBundle`, `BuildIos` — так же; при ошибке код выхода 1.)
+
+Что задаёт настройка: компания Gloryarc Studio, имя «Сумеречный рубеж», версия 0.1.0, id
+`com.gloryarcstudio.twilightfrontier` (поменять до первой загрузки в магазин, после — нельзя; константа `APP_ID` в
+`ProjectSetup.cs`), экран стоя и набок (вверх ногами — нет), без строки состояния, поле рисуется и под вырезом экрана,
+а панели, HUD и кнопка рывка отступают от выреза и полоски «домой» (`App.Safe.cs`, как `env(safe-area-inset-*)` в
+HTML-версии), на iOS свайп от верхнего и нижнего края не закрывает игру с первого раза. Android: IL2CPP, ARM64.
+Иконки пока стандартные, Unity.
+
+Скорость: кадр поля рисуется на процессоре (свой холст, `Core/Draw/Canvas2D.cs`), на ПК это 1,3–2 мс на кадр (до 4 мс в
+«Туманной топи» с испытанием «Безлунье»); на телефоне под IL2CPP ждём в несколько раз больше, но в пределах 16 мс на кадр при 60 к/с.
+Быстрые пути холста (заливка целыми пикселями, непрозрачные пиксели картинок, запоминание смешивания пар «источник —
+фон» в больших вызовах) не меняют ни одного пикселя: проверено `drawcmp` и сверкой кадров с Chromium. Проверить на
+своём телефоне: Development Build с Autoconnect Profiler (File → Build Settings) и окно Profiler.
+
+## Что уже работает (шаг 5)
 
 Забег целиком: поле, все враги и события, джойстик (палец или мышь, тянуть в любом месте поля), WASD/стрелки, рывок
 (пробел), пауза (Esc), HUD (опыт, таймер, оружие, полосы стража и событий, серия, баннеры), карточки уровня и сундука,
@@ -56,9 +97,12 @@
   прогресс (класс `Meta` в `Sim.Meta.cs`, поля названы как в `sr_meta` HTML-версии).
 - `Assets/Resources/Fonts/` — шрифты Press Start 2P и Rubik (лицензия SIL OFL, файлы рядом). Rubik — три начертания,
   вырезанные из переменного шрифта (`fonttools varLib.instancer`).
+- `Assets/Editor/` — только для редактора (сборка `Twilight.Editor`): настройка проекта и сборки (`ProjectSetup.cs`).
 - `Tests/` — лежит вне `Assets/`, Unity её не видит.
   - `Tests/UnityCheck/` — собирает `App` с ядром против сборок UnityEngine (старой версии, с nuget.org), чтобы ловить
     ошибки в коде под Unity без редактора; как скачать сборки — в начале `UnityCheck.csproj`.
+  - `Tests/EditorCheck/` — то же для `Assets/Editor` против сборок UnityEditor (nuget-пакет `unity3d.sdk`; как
+    скачать — в начале `EditorCheck.csproj`).
   - `Tests/Parity/` — консольная программа на .NET 8, сверяет C#-ядро с JS-версией.
   - `Tests/Parity/js/` — скрипты для node, которые пишут эталонные данные из JS.
   - `Tests/Standard/` — собирает ядро так, как его соберёт Unity (.NET Standard 2.1, C# 9): `dotnet build unity/Tests/Standard`.
@@ -115,6 +159,25 @@ dotnet run -c Release -- meta /tmp/f.json /tmp/meta.json
 node js/sound.js /tmp/sound.json
 dotnet run -c Release -- sound /tmp/sound.json
 dotnet run -c Release -- soundperf 20
+```
+
+Кадры: `js/frames.js` гоняет забег в Chromium с настоящим `render.js` (рисует каждый шаг, хеш состояния после
+отрисовки, кадр каждые K шагов), `frames` делает то же в C# и сравнивает и состояния, и кадры (норма — меньше 1% точек
+расходятся сильнее чем на 32 из 255; с OUTDIR кладёт PNG: JS | C# | разница ×4):
+
+```
+node js/frames.js /tmp/fr.json --seed 1 --map forest --steps 3600 --every 600
+dotnet run -c Release -- frames /tmp/fr.json /tmp/fr
+```
+
+Скорость отрисовки: `drawperf` — бессмертный герой ходит кругом, кадр рисуется на буфер телефона 390×844 при dpr 3,
+по минутам игры печатается шаг, кадр и худший кадр. С OUT пишет хеш каждого кадра и каждый 600-й кадр целиком, а
+`drawcmp` сравнивает два таких прогона: ускорение холста не должно менять ни одного кадра.
+
+```
+dotnet run -c Release -- drawperf 3600 1 forest /tmp/before
+dotnet run -c Release -- drawperf 3600 1 forest /tmp/after
+dotnet run -c Release -- drawcmp /tmp/before /tmp/after
 ```
 
 ## Правила для кода ядра

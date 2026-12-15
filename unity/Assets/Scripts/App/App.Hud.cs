@@ -118,7 +118,7 @@ namespace Twilight.App
             vowHud(g);
             evHud(g);
             // the edge arrows (boss, finds, a shot from off screen) stop below these rows and keep off the dash button
-            string band = Shown(bossbar) + "|" + Shown(vowbar) + "|" + Shown(evbar) + "|" + nightShown + "|" + chaseShown + "|" + shownBuild + "|" + screenW + "x" + screenH;
+            string band = Shown(bossbar) + "|" + Shown(vowbar) + "|" + Shown(evbar) + "|" + nightShown + "|" + chaseShown + "|" + shownBuild + "|" + screenW + "x" + screenH + "|" + safeRect + "|" + opts.dashLeft;
             if (band != hudBand || hudTop < 0)
             {
                 var bar = hud.Q(className: "bar");

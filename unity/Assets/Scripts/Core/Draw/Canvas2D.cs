@@ -92,7 +92,7 @@ namespace Twilight.Core
 
     public sealed class CanvasPattern : CanvasPaint
     {
-        readonly HtmlCanvas img;
+        internal readonly HtmlCanvas img;
         internal CanvasPattern(HtmlCanvas img) { this.img = img; }
         internal override Rgba At(double x, double y)
         {
@@ -127,6 +127,28 @@ namespace Twilight.Core
             double u = sx + (x - dx) * kx, v = sy + (y - dy) * ky;
             int i = (int)Math.Max(i0, Math.Min(i1, Math.Ceiling(u) - 1)), j = (int)Math.Max(j0, Math.Min(j1, Math.Ceiling(v) - 1));
             return img.px[j * img.Width + i];
+        }
+        // for an unturned draw over device pixels [bx, ex) × [by, ey): the source column of each x, the source row
+        // (times the width) of each y, as Px would pick them from Inverse(x + 0.5, y + 0.5); false if nothing to sample
+        internal bool Cols(int bx, int ex, int by, int ey, Ctx2D ctx, ref int[] cols, ref int[] rows)
+        {
+            if (i1 < i0 || j1 < j0) return false;
+            if (cols.Length < ex - bx) cols = new int[Math.Max(ex - bx, cols.Length * 2)];
+            if (rows.Length < ey - by) rows = new int[Math.Max(ey - by, rows.Length * 2)];
+            double y0 = by + 0.5, x0 = bx + 0.5;
+            for (int x = bx; x < ex; x++)
+            {
+                ctx.InverseAt(x + 0.5, y0, out var ux, out _);
+                double u = sx + (ux - dx) * kx;
+                cols[x - bx] = (int)Math.Max(i0, Math.Min(i1, Math.Ceiling(u) - 1));
+            }
+            for (int y = by; y < ey; y++)
+            {
+                ctx.InverseAt(x0, y + 0.5, out _, out var uy);
+                double v = sy + (uy - dy) * ky;
+                rows[y - by] = (int)Math.Max(j0, Math.Min(j1, Math.Ceiling(v) - 1)) * img.Width;
+            }
+            return true;
         }
         internal override Rgba At(double x, double y)
         {
@@ -221,6 +243,7 @@ namespace Twilight.Core
             public object fill, stroke;
             public double alpha, lineWidth, dashOffset;
             public string op, cap, join;
+            public int opK;   // op as a number (OP_*): Blend runs per pixel, a string switch there was a third of a frame
             public double[] dash;
             public double a, b, c, d, e, f;
             public byte[] clip;
@@ -240,7 +263,7 @@ namespace Twilight.Core
             W = canvas.Width; H = canvas.Height;
             acc = new float[(W + 3) * Math.Max(1, H)];
             saved.Clear();
-            st = new State { fill = "#000000", stroke = "#000000", alpha = 1, lineWidth = 1, op = "source-over", cap = "butt", join = "miter", dash = Array.Empty<double>(), a = 1, d = 1, smooth = true };
+            st = new State { fill = "#000000", stroke = "#000000", alpha = 1, lineWidth = 1, op = "source-over", opK = OP_OVER, cap = "butt", join = "miter", dash = Array.Empty<double>(), a = 1, d = 1, smooth = true };
             fillPaint = strokePaint = (object)new Rgba(0, 0, 0, 1);
             path.Clear(); cur = null;
             BoxReset();
@@ -252,7 +275,17 @@ namespace Twilight.Core
         public object fillStyle { get => st.fill; set { var p = Paint(value); if (p == null) return; st.fill = value; fillPaint = p; } }
         public object strokeStyle { get => st.stroke; set { var p = Paint(value); if (p == null) return; st.stroke = value; strokePaint = p; } }
         public double globalAlpha { get => st.alpha; set { if (value >= 0 && value <= 1) st.alpha = value; } }
-        public string globalCompositeOperation { get => st.op; set { if (value != null) st.op = value; } }
+        public string globalCompositeOperation { get => st.op; set { if (value != null) { st.op = value; st.opK = OpCode(value); } } }
+        const int OP_OVER = 0, OP_LIGHTER = 1, OP_DEST_OUT = 2, OP_ATOP = 3, OP_IN = 4, OP_DEST_IN = 5, OP_COPY = 6, OP_SOFT = 7;
+        static int OpCode(string op) => op switch
+        {
+            "lighter" => OP_LIGHTER, "destination-out" => OP_DEST_OUT, "source-atop" => OP_ATOP, "source-in" => OP_IN,
+            "destination-in" => OP_DEST_IN, "copy" => OP_COPY, "soft-light" => OP_SOFT, _ => OP_OVER,
+        };
+        // the ops that clear where the source is clear, so a transparent source pixel still counts
+        bool KeepClear => st.opK == OP_COPY || st.opK == OP_IN || st.opK == OP_DEST_IN;
+        // plain source-over with nothing in the way: an opaque source pixel simply replaces the one under it
+        bool Opaque1 => st.opK == OP_OVER && st.clip == null && st.alpha == 1;
         public double lineWidth { get => st.lineWidth; set { if (value > 0 && !double.IsInfinity(value)) st.lineWidth = value; } }
         public string lineCap { get => st.cap; set { if (value != null) st.cap = value; } }
         public string lineJoin { get => st.join; set { if (value != null) st.join = value; } }
@@ -484,6 +517,9 @@ namespace Twilight.Core
         {
             if (by1 < by0 || bx1 < bx0) { BoxReset(); return; }
             int stride = W + 3, x0 = Math.Max(0, bx0), x1 = Math.Min(W + 2, bx1), y0 = Math.Max(0, by0), y1 = Math.Min(H - 1, by1);
+            // a solid opaque colour where a pixel is wholly covered: no blending to do
+            uint solidPx = 0; bool solid = false;
+            if (paint is Rgba sc && Opaque1 && sc.a >= 1) { solid = true; solidPx = Pack(sc.r, sc.g, sc.b, 1); }
             for (int y = y0; y <= y1; y++)
             {
                 int row = y * stride;
@@ -496,6 +532,7 @@ namespace Twilight.Core
                     float cov = Math.Abs(sum);
                     if (cov > 1) cov = 1;
                     if (cov < 1f / 512) continue;
+                    if (solid && cov == 1) { canvas.px[y * W + x] = solidPx; continue; }
                     PutPaint(x, y, cov, paint);
                 }
             }
@@ -503,6 +540,26 @@ namespace Twilight.Core
         }
 
         // ---------- compositing ----------
+        // One call's memo of Blend when there is no clip: the same source pixel over the same destination pixel comes
+        // out the same, and a big draw meets few such pairs (the night veil over a ground of a dozen colours, the
+        // vignette's rings). Keyed by the packed source and destination; memoNow starts afresh with every call, since
+        // the globalAlpha and the operation that turn a source pixel into a colour are the call's own.
+        const int MEMO = 4096;
+        readonly ulong[] memoKey = new ulong[MEMO];
+        readonly uint[] memoVal = new uint[MEMO];
+        readonly int[] memoGen = new int[MEMO];
+        int memoNow;
+        const int MEMO_FROM = 2048;   // pixels in a call before the memo pays
+        void BlendMemo(int x, int y, uint src, float sr, float sg, float sb, float sa)
+        {
+            int i = y * W + x;
+            ulong key = (ulong)src << 32 | canvas.px[i];
+            int h = (int)((key * 0x9E3779B97F4A7C15UL) >> 52);
+            if (memoGen[h] == memoNow && memoKey[h] == key) { canvas.px[i] = memoVal[h]; return; }
+            Blend(x, y, sr, sg, sb, sa);
+            memoGen[h] = memoNow; memoKey[h] = key; memoVal[h] = canvas.px[i];
+        }
+
         // src: premultiplied, 0..1
         void Blend(int x, int y, float sr, float sg, float sb, float sa)
         {
@@ -515,23 +572,23 @@ namespace Twilight.Core
                 sr *= m; sg *= m; sb *= m; sa *= m;
             }
             uint d = canvas.px[i];
-            float dr = (d & 255) / 255f, dg = (d >> 8 & 255) / 255f, db = (d >> 16 & 255) / 255f, da = (d >> 24) / 255f;
+            float dr = U8[d & 255], dg = U8[d >> 8 & 255], db = U8[d >> 16 & 255], da = U8[d >> 24];
             float r, g, b, a;
-            switch (st.op)
+            switch (st.opK)
             {
-                case "lighter":
+                case OP_LIGHTER:
                     r = sr + dr; g = sg + dg; b = sb + db; a = sa + da; break;
-                case "destination-out":
+                case OP_DEST_OUT:
                     r = dr * (1 - sa); g = dg * (1 - sa); b = db * (1 - sa); a = da * (1 - sa); break;
-                case "source-atop":
+                case OP_ATOP:
                     r = sr * da + dr * (1 - sa); g = sg * da + dg * (1 - sa); b = sb * da + db * (1 - sa); a = da; break;
-                case "source-in":
+                case OP_IN:
                     r = sr * da; g = sg * da; b = sb * da; a = sa * da; break;
-                case "destination-in":
+                case OP_DEST_IN:
                     r = dr * sa; g = dg * sa; b = db * sa; a = da * sa; break;
-                case "copy":
+                case OP_COPY:
                     r = sr; g = sg; b = sb; a = sa; break;
-                case "soft-light":
+                case OP_SOFT:
                     {
                         // W3C soft-light on straight colours, then composited source-over
                         float ur = sa > 0 ? sr / sa : 0, ug = sa > 0 ? sg / sa : 0, ub = sa > 0 ? sb / sa : 0;
@@ -558,6 +615,9 @@ namespace Twilight.Core
             uint A = Q(a), R = Q(Math.Min(r, a)), G = Q(Math.Min(g, a)), B = Q(Math.Min(b, a));
             return R | G << 8 | B << 16 | A << 24;
         }
+        // byte / 255f, looked up: the same floats without a division per channel
+        static readonly float[] U8 = MakeU8();
+        static float[] MakeU8() { var t = new float[256]; for (int i = 0; i < 256; i++) t[i] = i / 255f; return t; }
         static uint Q(float v) => v <= 0 ? 0u : v >= 1 ? 255u : (uint)(v * 255 + 0.5f);
 
         void PutPaint(int x, int y, float cov, object paint)
@@ -566,7 +626,7 @@ namespace Twilight.Core
             if (paint is Rgba solid) c = solid;
             else { Inverse(x + 0.5, y + 0.5, out var ux, out var uy); c = ((CanvasPaint)paint).At(ux, uy); }
             float a = c.a * cov * (float)st.alpha;
-            if (a <= 0 && st.op != "copy" && st.op != "source-in" && st.op != "destination-in") return;
+            if (a <= 0 && !KeepClear) return;
             Blend(x, y, c.r * a, c.g * a, c.b * a, a);
         }
 
@@ -580,13 +640,45 @@ namespace Twilight.Core
             {
                 double X0 = x + st.e, Y0 = y + st.f, X1 = X0 + w, Y1 = Y0 + h;
                 // whole pixels: no edges to antialias (the common case: the game rounds its rectangles)
-                if (X0 == Math.Floor(X0) && Y0 == Math.Floor(Y0) && X1 == Math.Floor(X1) && Y1 == Math.Floor(Y1) && fillPaint is Rgba c)
+                bool whole = X0 == Math.Floor(X0) && Y0 == Math.Floor(Y0) && X1 == Math.Floor(X1) && Y1 == Math.Floor(Y1);
+                if (whole && fillPaint is Rgba c)
                 {
                     int ix0 = (int)Math.Max(0, X0), iy0 = (int)Math.Max(0, Y0), ix1 = (int)Math.Min(W, X1), iy1 = (int)Math.Min(H, Y1);
                     float a = c.a * (float)st.alpha;
-                    if (a <= 0 && st.op != "copy" && st.op != "source-in" && st.op != "destination-in") return;
+                    if (a <= 0 && !KeepClear) return;
                     float r = c.r * a, g = c.g * a, b = c.b * a;
+                    if (st.clip == null && (st.opK == OP_COPY || st.opK == OP_OVER && st.alpha == 1 && a >= 1))
+                    {
+                        // the colour replaces what is there: copy, or an opaque source-over
+                        uint p = st.opK == OP_COPY ? Pack(r, g, b, a) : Pack(r, g, b, 1);
+                        if (ix1 > ix0) for (int yy = iy0; yy < iy1; yy++) Array.Fill(canvas.px, p, yy * W + ix0, ix1 - ix0);
+                        return;
+                    }
+                    if (st.clip == null && (long)(ix1 - ix0) * (iy1 - iy0) >= MEMO_FROM)
+                    {
+                        memoNow++;
+                        for (int yy = iy0; yy < iy1; yy++) for (int xx = ix0; xx < ix1; xx++) BlendMemo(xx, yy, 0, r, g, b, a);
+                        return;
+                    }
                     for (int yy = iy0; yy < iy1; yy++) for (int xx = ix0; xx < ix1; xx++) Blend(xx, yy, r, g, b, a);
+                    return;
+                }
+                // a pattern over whole pixels (the ground, every frame): the pattern's pixel under each centre
+                if (whole && fillPaint is CanvasPattern pat && pat.img.Width > 0 && pat.img.Height > 0)
+                {
+                    int ix0 = (int)Math.Max(0, X0), iy0 = (int)Math.Max(0, Y0), ix1 = (int)Math.Min(W, X1), iy1 = (int)Math.Min(H, Y1);
+                    var img = pat.img; int pw = img.Width, ph = img.Height; bool direct = Opaque1;
+                    for (int yy = iy0; yy < iy1; yy++)
+                    {
+                        int j = (int)Math.Floor((yy + 0.5) - st.f) % ph; if (j < 0) j += ph;
+                        for (int xx = ix0; xx < ix1; xx++)
+                        {
+                            int i = (int)Math.Floor((xx + 0.5) - st.e) % pw; if (i < 0) i += pw;
+                            uint p = img.px[j * pw + i];
+                            if (direct && p >> 24 == 255) { canvas.px[yy * W + xx] = p; continue; }
+                            PutPaint(xx, yy, 1, pat);
+                        }
+                    }
                     return;
                 }
             }
@@ -597,10 +689,10 @@ namespace Twilight.Core
 
         public void clearRect(double x, double y, double w, double h)
         {
-            var op = st.op; var al = st.alpha; var cl = st.clip; var fp = fillPaint;
-            st.op = "destination-out"; st.alpha = 1; fillPaint = new Rgba(0, 0, 0, 1);
+            var op = st.op; var opK = st.opK; var al = st.alpha; var cl = st.clip; var fp = fillPaint;
+            st.op = "destination-out"; st.opK = OP_DEST_OUT; st.alpha = 1; fillPaint = new Rgba(0, 0, 0, 1);
             fillRect(x, y, w, h);
-            st.op = op; st.alpha = al; st.clip = cl; fillPaint = fp;
+            st.op = op; st.opK = opK; st.alpha = al; st.clip = cl; fillPaint = fp;
         }
 
         public void fill(string rule = "nonzero")
@@ -752,6 +844,8 @@ namespace Twilight.Core
         // ---------- images ----------
         public void drawImage(HtmlCanvas img, double dx, double dy) => drawImage(img, 0, 0, img.width, img.height, dx, dy, img.width, img.height);
         public void drawImage(HtmlCanvas img, double dx, double dy, double dw, double dh) => drawImage(img, 0, 0, img.width, img.height, dx, dy, dw, dh);
+        int[] colBuf = new int[0], rowBuf = new int[0];
+        internal void InverseAt(double X, double Y, out double x, out double y) => Inverse(X, Y, out x, out y);
         public void drawImage(HtmlCanvas img, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)
         {
             if (img == null || img.width == 0 || img.height == 0 || sw == 0 || sh == 0 || dw == 0 || dh == 0) return;
@@ -771,8 +865,10 @@ namespace Twilight.Core
                     int ox = (int)Math.Floor(dx + st.e + 0.5), oy = (int)Math.Floor(dy + st.f + 0.5), isx = (int)sx, isy = (int)sy, w = (int)sw, h = (int)sh;
                     int x0 = Math.Max(0, Math.Max(ox, ox - isx)), y0 = Math.Max(0, Math.Max(oy, oy - isy));
                     int x1 = Math.Min(W, Math.Min(ox + w, ox - isx + iw)), y1 = Math.Min(H, Math.Min(oy + h, oy - isy + ih));
-                    bool keepClear = st.op == "copy" || st.op == "source-in" || st.op == "destination-in";
+                    bool keepClear = KeepClear, direct = Opaque1;
                     float k = ga / 255f;
+                    bool memo = st.clip == null && (long)(x1 - x0) * (y1 - y0) >= MEMO_FROM;
+                    if (memo) memoNow++;
                     for (int y = y0; y < y1; y++)
                     {
                         int srow = (y - oy + isy) * iw - ox + isx;
@@ -780,7 +876,9 @@ namespace Twilight.Core
                         {
                             uint p = src[srow + x];
                             if (p >> 24 == 0 && !keepClear) continue;
-                            Blend(x, y, (p & 255) * k, (p >> 8 & 255) * k, (p >> 16 & 255) * k, (p >> 24) * k);
+                            if (direct && p >> 24 == 255) { canvas.px[y * W + x] = p; continue; }
+                            if (memo) BlendMemo(x, y, p, (p & 255) * k, (p >> 8 & 255) * k, (p >> 16 & 255) * k, (p >> 24) * k);
+                            else Blend(x, y, (p & 255) * k, (p >> 8 & 255) * k, (p >> 16 & 255) * k, (p >> 24) * k);
                         }
                     }
                     return;
@@ -788,16 +886,25 @@ namespace Twilight.Core
                 double ax0 = st.a * dx + st.e, ax1 = st.a * (dx + dw) + st.e, ay0 = st.d * dy + st.f, ay1 = st.d * (dy + dh) + st.f;
                 int bx = (int)Math.Max(0, Math.Floor(Math.Min(ax0, ax1) + 0.5)), ex = (int)Math.Min(W, Math.Floor(Math.Max(ax0, ax1) + 0.5));
                 int by = (int)Math.Max(0, Math.Floor(Math.Min(ay0, ay1) + 0.5)), ey = (int)Math.Min(H, Math.Floor(Math.Max(ay0, ay1) + 0.5));
+                if (ex <= bx || ey <= by) return;
                 var smp = new ImageSample(img, sx, sy, sw, sh, dx, dy, dw, dh);
-                float kk = ga / 255f;
+                // no turn: the source column depends on x alone and the row on y alone, so look each up once
+                if (!smp.Cols(bx, ex, by, ey, this, ref colBuf, ref rowBuf)) return;
+                float kk = ga / 255f; bool over = Opaque1;
+                bool memo2 = st.clip == null && (long)(ex - bx) * (ey - by) >= MEMO_FROM;
+                if (memo2) memoNow++;
                 for (int y = by; y < ey; y++)
+                {
+                    int row = rowBuf[y - by];
                     for (int x = bx; x < ex; x++)
                     {
-                        Inverse(x + 0.5, y + 0.5, out var ux, out var uy);
-                        uint p = smp.Px(ux, uy);
+                        uint p = src[row + colBuf[x - bx]];
                         if (p >> 24 == 0) continue;
-                        Blend(x, y, (p & 255) * kk, (p >> 8 & 255) * kk, (p >> 16 & 255) * kk, (p >> 24) * kk);
+                        if (over && p >> 24 == 255) { canvas.px[y * W + x] = p; continue; }
+                        if (memo2) BlendMemo(x, y, p, (p & 255) * kk, (p >> 8 & 255) * kk, (p >> 16 & 255) * kk, (p >> 24) * kk);
+                        else Blend(x, y, (p & 255) * kk, (p >> 8 & 255) * kk, (p >> 16 & 255) * kk, (p >> 24) * kk);
                     }
+                }
                 return;
             }
             // turned: the quad filled with the image as its paint

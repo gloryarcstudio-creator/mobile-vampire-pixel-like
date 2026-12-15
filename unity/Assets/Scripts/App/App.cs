@@ -111,7 +111,8 @@ namespace Twilight.App
         // the screen changed size (or this is the first frame): the field and the panel follow
         void Fit()
         {
-            if (Screen.width == screenW && Screen.height == screenH) return;
+            // a phone turned from one side to the other keeps its size but moves its notch
+            if (Screen.width == screenW && Screen.height == screenH && Screen.safeArea == safeRect) return;
             screenW = Screen.width; screenH = Screen.height;
             dpr = PixelRatio();
             panelSettings.scale = (float)dpr;
@@ -129,6 +130,7 @@ namespace Twilight.App
             root.EnableInClassList("wide", wide);
             root.EnableInClassList("xwide", xwide);
             layoutKey = (land ? "l" : "") + (wide ? "w" : "") + (xwide ? "x" : "");
+            ApplySafeArea();
             if (was != null && was != layoutKey && overlay.style.display != DisplayStyle.None) onRelayout?.Invoke();   // a screen whose parts stand differently: drawn anew
         }
         bool land, wide, xwide;
@@ -140,6 +142,7 @@ namespace Twilight.App
             input.setMode(opts.joy, JOY_R[(int)opts.joySize]);
             pushRenderOpts();
             dash.element.EnableInClassList("left", opts.dashLeft);
+            if (screenW > 0) ApplySafeArea();   // the dash button's inset is on the side it stands
         }
 
         // the run behind the menu: the hero wanders about with three weapons, no guardians, no swarms
