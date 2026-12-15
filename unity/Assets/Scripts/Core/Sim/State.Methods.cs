@@ -9,6 +9,15 @@ namespace Twilight.Core
         // { ...e }: a shallow copy, as the spread makes one
         public Foe Clone() => (Foe)MemberwiseClone();
     }
+    public sealed partial class Game
+    {
+        // { ...game }: what the pause tab and the item cards count «было → станет» on (recalcStats touches only stats and hero)
+        public Game Clone() => (Game)MemberwiseClone();
+    }
+    public sealed partial class Hero
+    {
+        public Hero Clone() => (Hero)MemberwiseClone();
+    }
 }
 
 namespace Twilight.Core

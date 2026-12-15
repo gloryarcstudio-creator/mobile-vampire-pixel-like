@@ -171,5 +171,35 @@ namespace Twilight.App
             ["raven"] = new Dictionary<string, string> { ["count"] = "Вороны", ["cd"] = "Бросается раз в", ["execute"] = "Добивает раненых до", ["speed"] = "", ["range"] = "" },
             ["kite"] = new Dictionary<string, string> { ["count"] = "Змеи", ["len"] = "Нитка длиной", ["rehit"] = "Режет врага раз в", ["kb"] = "" },
         };
+        // each weapon level's changed numbers, in the order config.js lists them (W_MOD_KEYS[id][level - 2])
+        public static readonly Dictionary<string, string[][]> W_MOD_KEYS = new Dictionary<string, string[][]>
+        {
+            ["bolt"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "cd" }, new[] { "count", "pierce" }, new[] { "dmg" }, new[] { "count" } },
+            ["orbit"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "radius" }, new[] { "count" }, new[] { "count", "dmg" } },
+            ["aura"] = new[] { new[] { "radius" }, new[] { "dmg" }, new[] { "tick" }, new[] { "radius" }, new[] { "dmg", "radius", "flares" } },
+            ["lightning"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "cd" }, new[] { "count" }, new[] { "dmg", "splash" } },
+            ["axe"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "cd" }, new[] { "count" }, new[] { "dmg" } },
+            ["spear"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "cd" }, new[] { "count", "slow" }, new[] { "dmg", "size" } },
+            ["thorns"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "radius" }, new[] { "count", "life" }, new[] { "dmg" } },
+            ["sickle"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "range" }, new[] { "cd" }, new[] { "count", "dmg" } },
+            ["hammer"] = new[] { new[] { "dmg" }, new[] { "radius" }, new[] { "cd" }, new[] { "count" }, new[] { "dmg", "radius" } },
+            ["spirit"] = new[] { new[] { "dmg" }, new[] { "count" }, new[] { "cd" }, new[] { "dmg", "range" }, new[] { "count" } },
+            ["rune"] = new[] { new[] { "dmg" }, new[] { "count" }, new[] { "radius" }, new[] { "cd" }, new[] { "dmg", "radius" } },
+            ["prism"] = new[] { new[] { "dmg" }, new[] { "len", "width" }, new[] { "cd" }, new[] { "count" }, new[] { "dmg", "width", "sweep" } },
+            ["idol"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "rate" }, new[] { "life" }, new[] { "count", "dmg" } },
+            ["stride"] = new[] { new[] { "dmg" }, new[] { "life" }, new[] { "r" }, new[] { "tick" }, new[] { "dmg", "r" } },
+            ["sling"] = new[] { new[] { "bounces" }, new[] { "dmg" }, new[] { "count" }, new[] { "cd" }, new[] { "bounces", "dmg" } },
+            ["gust"] = new[] { new[] { "dmg" }, new[] { "r" }, new[] { "cd" }, new[] { "dmg", "kb" }, new[] { "r" }, new[] { "dmg", "cd" } },
+            ["well"] = new[] { new[] { "burst" }, new[] { "r" }, new[] { "cd" }, new[] { "count" }, new[] { "burst", "dmg" } },
+            ["flail"] = new[] { new[] { "dmg" }, new[] { "len" }, new[] { "count" }, new[] { "spin", "dmg" }, new[] { "count", "dmg" } },
+            ["vine"] = new[] { new[] { "count" }, new[] { "dmg", "sip" }, new[] { "range", "snap" }, new[] { "count" }, new[] { "dmg", "tick" } },
+            ["disc"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "life" }, new[] { "count" }, new[] { "dmg", "size" } },
+            ["bees"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "cd" }, new[] { "count" }, new[] { "dmg", "range" } },
+            ["spores"] = new[] { new[] { "stacks" }, new[] { "tox" }, new[] { "arc", "range" }, new[] { "count" }, new[] { "stacks", "tox" } },
+            ["souls"] = new[] { new[] { "cap" }, new[] { "dmg" }, new[] { "cd" }, new[] { "count" }, new[] { "dmg", "cap" } },
+            ["thread"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "twang" }, new[] { "count", "span" }, new[] { "dmg" } },
+            ["raven"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "cd" }, new[] { "execute" }, new[] { "count", "dmg" } },
+            ["kite"] = new[] { new[] { "dmg" }, new[] { "len" }, new[] { "count" }, new[] { "rehit", "dmg" }, new[] { "count", "dmg" } },
+        };
     }
 }

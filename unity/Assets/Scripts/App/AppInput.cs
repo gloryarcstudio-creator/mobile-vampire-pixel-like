@@ -4,7 +4,8 @@
 //
 // The finger comes as UI Toolkit pointer events on the field element, so it works whichever input backend the
 // project uses. The keyboard is read from Unity's Input Manager (Project Settings → Player → Active Input Handling:
-// "Input Manager (Old)" or "Both"). Gamepads come later.
+// "Input Manager (Old)" or "Both"). Gamepads too: their buttons as KeyCode.JoystickButtonN and the left stick and the
+// D-pad as the axes PadX/PadY and PadDX/PadDY of ProjectSettings/InputManager.asset.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -26,6 +27,59 @@ namespace Twilight.App
         public Action onPause;
 
         readonly HashSet<char> keys = new HashSet<char>();
+        // Геймпад: the left stick or the D-pad walks. poll() runs once a frame and gives the buttons pressed since the
+        // last frame (numbered as a standard web gamepad: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 8 Select, 9 Start), plus a menu
+        // step ('u' 'd' 'l' 'r') when the stick or D-pad is pushed, repeating while held
+        public sealed class PadPoll { public readonly List<int> down = new List<int>(); public char step; }
+        sealed class Pad { public double x, y, hold; public char dir; public bool seen, woke, rested, broken; }
+        readonly Pad pad = new Pad();
+        const double DEAD = 0.22;
+        public bool padSeen => pad.seen;
+        // the Input Manager's joystick buttons as the standard ones: Xbox-like pads on Windows and macOS give Back 6 and
+        // Start 7; Android gives Start 10 and Back 11 (the stick clicks, 8 and 9 on Windows, do nothing here)
+        static readonly (KeyCode k, int b)[] PAD_BUTTONS =
+        {
+            (KeyCode.JoystickButton0, 0), (KeyCode.JoystickButton1, 1), (KeyCode.JoystickButton2, 2), (KeyCode.JoystickButton3, 3),
+            (KeyCode.JoystickButton4, 4), (KeyCode.JoystickButton5, 5), (KeyCode.JoystickButton6, 8), (KeyCode.JoystickButton7, 9),
+            (KeyCode.JoystickButton10, 9), (KeyCode.JoystickButton11, 8),
+        };
+        static double Axis(string name)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            return UnityEngine.Input.GetAxisRaw(name);
+#else
+            return 0;
+#endif
+        }
+        public PadPoll poll(double dt)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (pad.broken) return null;
+            var p = new PadPoll();
+            foreach (var (k, b) in PAD_BUTTONS) if (UnityEngine.Input.GetKeyDown(k) && !p.down.Contains(b)) p.down.Add(b);
+            double x, y, dx, dy;
+            try { x = Axis("PadX"); y = Axis("PadY"); dx = Axis("PadDX"); dy = Axis("PadDY"); }
+            catch (ArgumentException) { pad.broken = true; return null; }   // an InputManager.asset without the pad axes
+            // a pad counts once a button was pressed or its stick came to rest and then moved: some receivers and wheels
+            // pose as gamepads with an axis stuck at the end, and the hero must not walk off on his own
+            double m = Math.Sqrt(x * x + y * y);
+            if (m < DEAD && Math.Abs(dx) < 0.5 && Math.Abs(dy) < 0.5) pad.rested = true;
+            if (p.down.Count > 0 || pad.rested && (m > 0.5 || Math.Abs(dx) > 0.5 || Math.Abs(dy) > 0.5)) pad.woke = true;
+            if (!pad.woke) { pad.x = pad.y = 0; pad.dir = '\0'; return null; }
+            pad.seen = true;
+            if (m < DEAD) x = y = 0; else { double k = Math.Min(1, (m - DEAD) / (1 - DEAD)) / m; x *= k; y *= k; }   // a resting stick drifts a little
+            if (dx < -0.5) x = -1; if (dx > 0.5) x = 1; if (dy < -0.5) y = -1; if (dy > 0.5) y = 1;
+            double len = Math.Sqrt(x * x + y * y);
+            if (len > 1) { x /= len; y /= len; }
+            pad.x = x; pad.y = y;
+            char dir = Math.Max(Math.Abs(x), Math.Abs(y)) < 0.5 ? '\0' : Math.Abs(x) > Math.Abs(y) ? (x < 0 ? 'l' : 'r') : (y < 0 ? 'u' : 'd');
+            if (dir != pad.dir) { pad.dir = dir; pad.hold = 0.4; p.step = dir; }
+            else if (dir != '\0' && (pad.hold -= dt) <= 0) { pad.hold = 0.13; p.step = dir; }
+            return p;
+#else
+            return null;
+#endif
+        }
         bool dashWanted;   // Рывок: the button or Space asked for a dash; the next simulation step takes it
         VisualElement el;
 
@@ -102,13 +156,14 @@ namespace Twilight.App
             if (keys.Contains('r')) x += 1;
             if (keys.Contains('u')) y -= 1;
             if (keys.Contains('d')) y += 1;
+            x += pad.x; y += pad.y;
             double len = Math.Sqrt(x * x + y * y);
             if (len > 1) { x /= len; y /= len; }
         }
 
         public void reset()
         {
-            keys.Clear(); dashWanted = false;
+            keys.Clear(); dashWanted = false; pad.x = pad.y = 0;   // held pad buttons stay held: no fresh press
             if (joy.active && el != null && el.HasPointerCapture(joy.id)) el.ReleasePointer(joy.id);
             joy.active = false; joy.id = -1;
         }

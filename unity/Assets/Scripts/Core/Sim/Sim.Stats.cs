@@ -165,7 +165,7 @@ namespace Twilight.Core
             return st;
         }
         // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-        internal static double extraCount(Game s, string id)
+        public static double extraCount(Game s, string id)
         {
             var st = s.stats; string k = Or(WEAPONS[id].kind, id);
             if (st == null) return 0;

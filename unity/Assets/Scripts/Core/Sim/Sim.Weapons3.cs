@@ -468,8 +468,8 @@ namespace Twilight.Core
         // Серебряная нить: pegs thrown out round the hero, tied by threads (THREAD.ring from him, `fan` rad off the nearest foe's
         // bearing, to one side and then the other, so the threads cross the way the crowd comes). A peg flies `rise` s before it
         // stands and holds its threads. A thread is `w` thick; touched by a foe, it rings: all the foes on it are struck at once
-        internal sealed class ThreadK { public readonly double[] ring = new double[] { 34, 62 }; public readonly double[] fan = new double[] { 0.55, 1.05 }; public readonly double rise = 0.25; public readonly double w = 5; }
-        internal static readonly ThreadK THREAD = new ThreadK();
+        public sealed class ThreadK { public readonly double[] ring = new double[] { 34, 62 }; public readonly double[] fan = new double[] { 0.55, 1.05 }; public readonly double rise = 0.25; public readonly double w = 5; }
+        public static readonly ThreadK THREAD = new ThreadK();
         // the threads standing now, as pairs of pegs: the next one in order (and the last to the first, three standing), or for
         // the Поющая сеть every pair; none longer than `span` × area
         internal static List<(WeaponPeg a, WeaponPeg b)> threadLinks(Weapon w, WNums ws, double area)

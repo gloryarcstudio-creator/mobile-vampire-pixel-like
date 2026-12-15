@@ -521,3 +521,77 @@ VisualElement.ptip { flex-direction: row; align-items: center; }
 #intro > .em { flex-direction: row; align-items: center; margin-top: 6px; }
 #intro > .em > Image { width: 14px; height: 14px; margin-right: 5px; }
 #intro > .em > Label { font-size: 11px; color: #ffb46a; }
+
+/* ---------- the pause tabs, the damage and the wounds, the course of the run (step 3d) ---------- */
+.sub.chal { color: #ff9a8a; font-size: 13px; margin-top: -4px; }
+.sub.chal.omens { color: #c99cff; }
+.seg { flex-direction: row; margin: 10px 0 6px 0; border-width: 2px; border-color: var(--edge); background-color: var(--edge); }
+.segb { flex-grow: 1; flex-basis: 0; min-height: 40px; justify-content: center; align-items: center; background-color: var(--stone2); }
+.segb > Label { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 10px; color: var(--mute); -unity-text-align: middle-center; }
+.segb.on { background-color: #4a3a7a; border-bottom-width: 3px; border-color: var(--gold); }
+.segb.on > Label { color: var(--gold); }
+.ptab { margin-bottom: 6px; }
+.dmg, .evo, .build { margin: 4px 0 8px 0; }
+.dmg > .li, .evo > .li, .build > .li { flex-direction: row; align-items: center; background-color: var(--edge); padding: 5px 8px 5px 8px; margin-bottom: 4px; overflow: hidden; }
+.dmg .bar { position: absolute; left: 0; top: 0; bottom: 0; background-color: rgba(255, 213, 74, 0.14); border-right-width: 2px; border-color: rgba(255, 213, 74, 0.55); }
+.dmg.hurt .bar { background-color: rgba(224, 67, 63, 0.15); border-color: rgba(224, 67, 63, 0.6); }
+.dmg.hurt > .li.kill { border-width: 2px; border-color: var(--red); padding: 3px 6px 3px 6px; }
+.dmg > .li > Image, .evo > .li > Image, .build > .li > Image { width: 20px; height: 20px; margin-right: 8px; flex-shrink: 0; }
+.dmg .n, .build .n { flex-grow: 1; flex-shrink: 1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dmg .n2 { flex-grow: 1; flex-shrink: 1; }
+.dmg .n2 .small { font-size: 10px; color: #ff9a8a; }
+.dmg .v, .build .v { font-size: 14px; margin-left: 8px; }
+.dmg .em { width: 36px; font-size: 13px; color: var(--mute); -unity-text-align: middle-right; margin-left: 8px; }
+.pas { flex-direction: row; flex-wrap: wrap; justify-content: center; margin: 0 0 8px 0; }
+.pas > .pi { width: 30px; height: 30px; margin: 0 3px 7px 4px; justify-content: center; align-items: center; background-color: var(--edge); border-width: 1px; border-color: var(--violet); }
+.pas > .pi.boon { border-color: var(--gold); }
+.pas > .pi.omen { border-color: #a979ff; }
+.pas > .pi > Image { width: 20px; height: 20px; }
+.pas > .pi > .n { position: absolute; right: -4px; bottom: -5px; -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 7px; color: var(--gold); text-shadow: 1px 1px 0 var(--edge); padding: 0; margin: 0; }
+.course { margin: 2px 0 10px 0; padding-top: 21px; }
+.cpics { position: absolute; left: 0; right: 0; top: 0; height: 18px; }
+.cpics > Image { position: absolute; top: 0; width: 18px; height: 18px; margin-left: -9px; }
+.cclip { height: 48px; overflow: hidden; background-color: var(--edge); }
+.cclip > .chart { width: 100%; height: 48px; }
+.cticks { height: 9px; margin-top: 5px; }
+.cticks > Label { position: absolute; top: 0; -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 7px; color: var(--mute); padding: 0; margin: 0; white-space: nowrap; }
+.cticks > .t { translate: -50% 0; }
+.cticks > .t0 { left: 0; }
+.cticks > .end { right: 0; color: var(--ink); }
+.evo > .li.ok { border-width: 1px; border-color: var(--gold); padding: 4px 7px 4px 7px; }
+.evo .ei { flex-grow: 1; flex-shrink: 1; margin-right: 6px; }
+.evo .ei .b { -unity-font: resource("Fonts/Rubik-Medium"); font-size: 14px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evo .ei .i { font-size: 12px; color: var(--mute); white-space: normal; }
+.evo > .li.ok .ei .i { color: var(--gold); }
+.evo > .li > Image.off { opacity: 0.35; }
+.evo > .li > .em { font-size: 12px; color: var(--mute); margin: 0 6px 0 0; }
+.hstats { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin: 4px 0 8px 0; }
+.hstats > .li { width: 49.4%; flex-direction: row; align-items: center; background-color: var(--edge); padding: 6px; margin-bottom: 4px; }
+.hstats > .li > Image { width: 18px; height: 18px; margin-right: 5px; flex-shrink: 0; }
+.hstats .n { flex-grow: 1; flex-shrink: 1; font-size: 12px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hstats .v { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; color: var(--ink); white-space: nowrap; margin-left: 4px; }
+.hstats .v.up { color: #9fe6a8; }
+.hstats .v.down { color: #ff9a8a; }
+.hnote { margin: 0 4px 6px 4px; font-size: 12px; color: var(--mute); white-space: normal; }
+
+/* the cards' «было → станет» lines, the chest scene, «Жребий» */
+.cnow { font-size: 13px; color: var(--mute); white-space: normal; margin-top: 2px; }
+.cards.four .cnow { font-size: 12px; }
+.ctext.cnow { font-size: 15px; color: var(--ink); margin-top: 0; }
+.cards.four .ctext.cnow { font-size: 14px; }
+.chestwrap { align-items: center; margin: 4px 0 6px 0; }
+.chestfx { width: 288px; height: 202px; max-width: 76%; }
+.chestfx > Image { width: 100%; height: 100%; }
+.cgold { position: absolute; left: 50%; top: 8%; flex-direction: row; align-items: center; opacity: 0; }
+.cgold > Image { width: 20px; height: 20px; margin-right: 6px; }
+.cgold > Label { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 14px; color: var(--gold); text-shadow: 2px 2px 0 var(--edge); white-space: nowrap; padding: 0; margin: 0; }
+.card.fate { opacity: 0.72; }
+.card.lit { opacity: 1; border-color: var(--gold); }
+.card.fated { background-color: #4a3478; }
+.card.flare { border-color: #fff6c8; }
+
+/* the frame of the arrows and the gamepad (outline: three gold borders inside the button, a little brighter) */
+#panel .navf, #overlayBar .navf { border-color: var(--gold); border-left-width: 3px; border-right-width: 3px; border-top-width: 3px; border-bottom-width: 3px; }
+#panel .card.navf { background-color: #3a2a66; }
+#panel .btn.navf, #overlayBar .btn.navf, #panel .pick.navf { border-color: #ffffff; }
+#panel .btn.ghost.navf, #overlayBar .btn.ghost.navf { border-color: var(--gold); }

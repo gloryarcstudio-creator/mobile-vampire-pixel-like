@@ -82,6 +82,18 @@ out.push('        public static readonly Dictionary<string, Dictionary<string, s
 out.push('        {');
 for (const [id, m] of Object.entries(W_NUM_BY)) out.push(`            [${S(id)}] = new Dictionary<string, string> { ${Object.entries(m).map(([k, v]) => `[${S(k)}] = ${S(v)}`).join(', ')} },`);
 out.push('        };');
+// the keys each weapon level changes, in config.js order (WNums keeps every key in one fixed order, so the card's
+// «Урон 15 → 20 · Перезарядка 1 → 0,8 с» needs the level's own order from here)
+const vm = require('vm'), cfg = fs.readFileSync(path.join(ROOT, 'src', 'config.js'), 'utf8'), ctx = {};
+vm.createContext(ctx);
+vm.runInContext(cfg + '\n;this.__ = { WEAPONS, WEAPONS_EVOLVED };', ctx);
+const W = Object.assign({}, ctx.__.WEAPONS, ctx.__.WEAPONS_EVOLVED);
+out.push('        // each weapon level\'s changed numbers, in the order config.js lists them (W_MOD_KEYS[id][level - 2])');
+out.push('        public static readonly Dictionary<string, string[][]> W_MOD_KEYS = new Dictionary<string, string[][]>');
+out.push('        {');
+for (const [id, d] of Object.entries(W)) if (d.levels && d.levels.length)
+  out.push(`            [${S(id)}] = new[] { ${d.levels.map(l => `new[] { ${Object.keys(l.mod || {}).map(S).join(', ')} }`).join(', ')} },`);
+out.push('        };');
 out.push('    }');
 out.push('}');
 fs.writeFileSync(path.join(ROOT, 'unity', 'Assets', 'Scripts', 'App', 'UiText.g.cs'), out.join('\n') + '\n');

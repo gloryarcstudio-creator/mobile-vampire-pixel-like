@@ -1,5 +1,5 @@
 // main.js: the cards over the field — a new level or a chest (showChoice), the omens (showOmen), the trader (showShop).
-// Not yet here: the chest's opening scene, the card's stat lines (statLine, weaponLine), the fate spin's running frame.
+// The chest scene and «Жребий» are in App.Chest.cs, the cards' «было → станет» lines in App.Pause.cs.
 using System;
 using System.Collections.Generic;
 using Twilight.Core;
@@ -15,10 +15,13 @@ namespace Twilight.App
     public sealed partial class App
     {
         // a card: its number (keys 1–4), the picture, then the name with its badge, the text and a hint under it
-        static VisualElement Card(string cls, int n, Texture2D pic, string name, VisualElement badge, string text, string hint, Action onClick)
+        static VisualElement Card(string cls, int n, Texture2D pic, string name, VisualElement badge, string text, string hint, Action onClick) =>
+            Card(cls, n, pic, name, badge, new List<VisualElement> { Text("ctext", text) }, hint, onClick);
+        static VisualElement Card(string cls, int n, Texture2D pic, string name, VisualElement badge, List<VisualElement> lines, string hint, Action onClick)
         {
-            var head = Div("chead", Text("cname", name), badge);
-            var body = Div("cbody", head, Text("ctext", text), string.IsNullOrEmpty(hint) ? null : Text("chint", hint));
+            var body = Div("cbody", Div("chead", Text("cname", name), badge));
+            foreach (var l in lines) body.Add(l);
+            if (!string.IsNullOrEmpty(hint)) body.Add(Text("chint", hint));
             return Btn(cls, onClick, n > 0 ? Text("cnum", n.ToString()) : null, Pic(pic, "cicon"), body);
         }
 
@@ -43,29 +46,38 @@ namespace Twilight.App
             bool big = ck == "big", more = ck == "more";   // Сундук стража: two rewards, one scene
             var choices = currentOffer(game);
             bool isEvo = choices.Count > 0 && choices[0].kind == "evolve";
+            persistRun();
+            var tip = panelTip(isEvo ? null : isChest ? "chest" : "choice");
             bool beyond = choices.Exists(c => c.kind == "boon") && !choices.Exists(c => c.kind == "weapon" || c.kind == "passive");   // Сверх предела
             bool kit = game.kitTurn && !isChest;   // Походный мешок: the pack opened at the start of the run
             string sub = kit ? "Выбери, что взять в дорогу" : isEvo ? "Оружие готово переродиться" : beyond ? "Всё оружие и предметы на пределе. Бери дары"
                 : more ? "Вторая награда из сундука стража" : big ? "В сундуке стража две награды. Выбери первую" : isChest ? "Выбери награду"
                 : "Уровень " + JsNum.ToString(game.level) + ". Выбери улучшение";
-            bool fated = fateOn(game);
+            bool opening = isChest && fresh && !more, fated = fateOn(game);
             mode = "choice";
             input.reset();
-            persistRun();
             openPanel("choice");
             panel.Add(Text("h2", kit ? "Походный мешок" : isEvo ? "Эволюция!" : big || more ? "Сундук стража!" : isChest ? "Сундук!" : "Новый уровень!"));
             var subEl = Text("sub", sub);
             var cards = Div("cards");
             var tweak = Div("tweak");
-            panel.Add(subEl); panel.Add(cards); panel.Add(tweak);
+            panel.Add(subEl);
+            VisualElement chest = null;
+            if (opening) { chest = Div("chestwrap"); panel.Add(chest); }
+            panel.Add(cards); panel.Add(tweak);
+            if (tip != null) panel.Add(tip);
             bool banishing = false, picking = false;
+            Action land = null;
 
-            // the picked card lights up and the others drop back for a blink before the field returns
+            // the picked card lights up and the others drop back for a blink before the field returns, with a bright
+            // click (an evolution and a gift have sounds of their own)
             void take(int i)
             {
                 if (picking) return;
+                string kind = game.offer != null && i < game.offer.Count ? game.offer[i].kind : null;
                 if (!takeOffer(game, i)) return;
                 input.takeDash();   // a Space that skipped the chest scene is not a dash
+                if (kind == "weapon" || kind == "passive") sfx.play("pick");
                 picking = true;
                 int j = 0;
                 foreach (var b in cards.Children()) { b.SetEnabled(false); b.AddToClassList(j++ == i ? "chosen" : "passed"); }
@@ -73,7 +85,7 @@ namespace Twilight.App
                 panel.schedule.Execute(() => { closePanel(); mode = "play"; }).StartingIn(170);
             }
 
-            void draw(long guard)
+            void draw(long guard, bool anim)
             {
                 var offer = game.offer;
                 cards.Clear();
@@ -85,13 +97,14 @@ namespace Twilight.App
                     int at = i;
                     var badge = string.IsNullOrEmpty(d.badge) ? null
                         : Text("badge" + (d.badge == "Новое" ? " new" : d.badge == "Эволюция" ? " evo" : c.kind == "boon" ? " boon" : ""), d.badge);
-                    var card = Card("card", i + 1, icon(d.icon), d.name, badge, d.text, d.hint, () =>
+                    var card = Card("card", i + 1, icon(d.icon), d.name, badge, cardLines(c, d.text), d.hint, () =>
                     {
-                        if (fated || picking) return;   // «Жребий»: the run draws the card
+                        if (fated) { land?.Invoke(); return; }   // «Жребий»: a tap only hurries it on
+                        if (picking) return;
                         if (!banishing) { take(at); return; }
                         banishing = false;
-                        if (banishOffer(game, at)) persistRun();
-                        draw(200);
+                        if (banishOffer(game, at)) { sfx.play("banish"); persistRun(); }
+                        draw(200, true);
                     });
                     if (fated) card.AddToClassList("fate");
                     cards.Add(card);
@@ -104,20 +117,36 @@ namespace Twilight.App
                 bool showTweak = offerTweakable(game) && (T(rl) || T(bl) || T(game.stats.rerolls) || T(game.stats.banishes));
                 tweak.Clear();
                 tweak.style.display = showTweak ? DisplayStyle.Flex : DisplayStyle.None;
-                var reroll = Btn("btn ghost", () => { if (rerollOffer(game)) { persistRun(); draw(250); } },
+                var reroll = Btn("btn ghost", () => { if (rerollOffer(game)) { sfx.play("reroll"); persistRun(); draw(250, true); } },
                     Pic(icon("iDice"), "bicon"), Text(null, "Переброс <b>" + JsNum.ToString(rl) + "</b>"));
                 reroll.SetEnabled(T(rl) && !banishing);
-                var banish = Btn("btn ghost" + (banishing ? " on" : ""), () => { banishing = !banishing; draw(0); },
+                var banish = Btn("btn ghost" + (banishing ? " on" : ""), () => { banishing = !banishing; sfx.play("gem"); draw(0, false); },
                     Pic(icon("iSeal"), "bicon"), Text(null, banishing ? "Отмена" : "Изгнать <b>" + JsNum.ToString(bl) + "</b>"));
                 banish.SetEnabled(T(bl) || banishing);
                 tweak.Add(reroll); tweak.Add(banish);
                 if (showTweak) { panelKeys[KeyCode.R] = reroll; panelKeys[KeyCode.B] = banish; }
-                Guard(cards, guard, () => !picking);
+                if (anim) RevealCards(cards);
+                if (!fated) Guard(cards, guard, () => !picking);
             }
 
-            draw(350);
-            // «Жребий»: the card the run drew is taken after a beat (the running frame over the cards comes later)
-            if (fated) panel.schedule.Execute(() => { subEl.text = "Жребий брошен"; take(double.IsNaN(game.fatePick) ? 0 : (int)game.fatePick); }).StartingIn(900);
+            if (!opening)
+            {
+                draw(350, fresh);
+                if (fated) land = fateSpin(cards, subEl, fresh, take);
+                return;
+            }
+            // the chest opens first; the cards come once it has played or been tapped
+            tweak.style.display = DisplayStyle.None;
+            var fx = chestScene(isEvo ? describeChoice(choices[0], game).icon : null, () =>
+            {
+                chest.AddToClassList("done");
+                StepIn(chest, 0, 300, 6, k => { chest.style.opacity = 1 - k; if (k >= 1) chest.style.display = DisplayStyle.None; });
+                draw(300, true);
+                if (fated) land = fateSpin(cards, subEl, true, take);
+            }, big);
+            chest.Add(fx);
+            // a key skips the scene as a tap does
+            panelKeys[KeyCode.Space] = fx; panelKeys[KeyCode.Return] = fx;
         }
 
         // Знамения: of three omens the hero keeps one to the end of the run
@@ -185,7 +214,9 @@ namespace Twilight.App
                     bool sold = sh.sold.Contains(id), @short = !sold && game.gold < price;
                     var badge = sold ? Text("badge price", "Куплено")
                         : Div("badge price" + (@short ? " short" : ""), Pic(icon("iCoin"), "bcoin"), Text(null, JsNum.ToString(price)));
-                    var card = Card("card ware", ++n, icon(w.icon), w.name, badge, w.text, null, () =>
+                    var lines = new List<VisualElement> { Text("ctext", w.text) };
+                    if (id == "whet" && !sold) lines.Add(whetLine());   // Точильный камень: what one more stone makes of the damage
+                    var card = Card("card ware", ++n, icon(w.icon), w.name, badge, lines, null, () =>
                     {
                         if (locked || !buyWare(game, id)) return;
                         handleEvents(); updateHud(); persistRun();

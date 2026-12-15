@@ -25,6 +25,14 @@ namespace Twilight.Core
             set { if (!map.ContainsKey(key)) keys.Add(key); map[key] = value; }
         }
 
+        // { ...obj }: a copy with the same keys in the same order
+        public JsMap<T> Copy()
+        {
+            var c = new JsMap<T>();
+            foreach (var k in keys) c[k] = map[k];
+            return c;
+        }
+
         // `key in obj`
         public bool Has(string key) => key != null && map.ContainsKey(key);
         public bool TryGet(string key, out T value) => map.TryGetValue(key, out value);

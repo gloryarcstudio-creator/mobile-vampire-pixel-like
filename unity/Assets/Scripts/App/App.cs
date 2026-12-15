@@ -72,6 +72,7 @@ namespace Twilight.App
             root = doc.rootVisualElement;
             root.styleSheets.Add(Resources.Load<StyleSheet>("UI/App"));
             root.AddToClassList("app");
+            root.RegisterCallback<PointerDownEvent>(_ => navOff(), TrickleDown.TrickleDown);   // a touch or a click hides the frame
             field = new FieldView(root);
             BuildHud();
             BuildToast();
@@ -149,7 +150,9 @@ namespace Twilight.App
             double dt = Math.Min(0.1, Time.unscaledDeltaTime);
             double dim = 0;
             input.PollKeys();
-            PanelKeys();
+            if (!NavKeys()) PanelKeys();
+            padTick(dt);
+            if (nav.on) navCheck();
             if (mode == "play")
             {
                 acc += dt * fallScale(dt);
@@ -278,6 +281,8 @@ namespace Twilight.App
             panelBox.ClearClassList();
             panelBox.AddToClassList("panel");
             AddClasses(panelBox, cls);
+            panelCls = cls ?? "";
+            if (nav.el != null) { nav.el.RemoveFromClassList("navf"); nav.el = null; }   // navCheck finds it again on the new panel
             overlay.ClearClassList();
             overlayBar.Clear();
             overlayBar.style.display = DisplayStyle.None;
@@ -310,28 +315,6 @@ namespace Twilight.App
                 if (kv.Value.enabledInHierarchy) Press(kv.Value);
                 return;
             }
-        }
-
-        void showPause()
-        {
-            persistRun();
-            mode = "pause";
-            input.reset();
-            openPanel("pause");
-            panel.Add(Text("h2", "Пауза"));
-            panel.Add(Text("sub", fmt(game.t) + " · уровень " + JsNum.ToString(game.level) + " · врагов " + JsNum.ToString(game.kills)));
-            var back = Btn("btn", "Продолжить", resume);
-            panel.Add(back);
-            panel.Add(Btn("btn ghost warn", "Завершить забег", endRunNow));
-            panelKeys[KeyCode.Return] = back;
-        }
-        void resume() { closePanel(); mode = "play"; }
-        void endRunNow()
-        {
-            if (game == null || game.over) return;
-            game.over = true; game.ended = true;
-            input.reset();
-            showGameOver();
         }
 
         // a long first run can open several maps at once: one line for all of them, not a line each
@@ -393,6 +376,11 @@ namespace Twilight.App
             if (newLook)
                 panel.Add(Div("newlook", Pic(icon(HEROES[game.heroId].sprite + "Alt", 3, 4)),
                     Text(null, "<b>Облик победителя</b>\n" + HEROES[game.heroId].name + " может выйти в бой в новых цветах: выбери облик в списке героев")));
+            var dmg = damageList(); panel.Add(dmg); GrowBars(dmg.Q(className: "dmg"));
+            var hurt = hurtList(!won && !game.ended);
+            if (hurt != null) { panel.Add(hurt); GrowBars(hurt.Q(className: "dmg")); }
+            var course = courseChart(game, true);
+            if (course != null) panel.Add(course);
             var ml = newMapsLine(newMaps);
             if (ml != null) panel.Add(Text("ptip new", ml));
             if (recNew.Count > 0)
@@ -419,6 +407,7 @@ namespace Twilight.App
                 double g = 0; foreach (var id in achRun) g += ACHIEVEMENTS[id].gold;
                 panel.Add(Text("ptip new", "Достижения: " + string.Join(", ", achRun.ConvertAll(id => ACHIEVEMENTS[id].name)) + " · +" + JsNum.ToString(g) + " золота"));
             }
+            if (meta.gold > 0) { var st = panelTip("shrine"); if (st != null) panel.Add(st); }
             if (won)
             {
                 panel.Add(Btn("btn night", stayForNight, Pic(icon("iEclipse")), Text(null, "Остаться в ночи")));
@@ -427,7 +416,9 @@ namespace Twilight.App
             }
             var again = Btn("btn", "Ещё раз", () => { if (game.daily != null) startDaily(); else startGame(); });
             panel.Add(again);
-            panel.Add(Btn("btn ghost", "В меню", () => { demo = makeDemo(); showMenu(); }));
+            var shrine2 = Btn("btn ghost", () => showShrine(showGameOver), Text(null, "Святилище"));
+            if (canShop()) shrine2.Add(Dot());
+            panel.Add(Div("row2", shrine2, Btn("btn ghost", "В меню", () => { demo = makeDemo(); showMenu(); })));
             panelKeys[KeyCode.Return] = again;
         }
     }
