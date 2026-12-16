@@ -1,0 +1,91 @@
+// render.js draw(s, joy, focusY, dim), split: what its body declared at the top level and shares between its parts is
+// kept here (static fields), the parts are Render.Draw1/DrawActor/Draw2/DrawFx/Draw3.cs. The virtual joystick is
+// the front end's (Unity UI), not drawn here.
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+
+#pragma warning disable IDE1006   // lower-case names, as in render.js
+namespace Twilight.Core
+{
+    // what render.js lays on the actors it sorts with the foes: the hero, props and the things drawn among them
+    public sealed partial class Foe
+    {
+        internal Foe charmS, veinS, gyreS;
+        internal Mound mound;
+        internal bool altarStone, moon;
+        internal Trader peddler;
+        internal Captive captive;
+        internal Mirage mirageD;
+        internal Watch watchF;
+        internal Sail sailB;
+        internal Mill millS;
+        internal Wisps wispL;
+        internal WeaponPet pet;
+        internal HerdDeer stag;
+        internal AvalCrag crag;
+        internal Heel heel;
+        internal WeaponBall ball;
+        internal Weapon w;
+        internal Shot idol;
+    }
+
+    public static partial class Render
+    {
+        // render.js module level (outside createRenderer)
+        // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
+        const double LEADER_TELL = 1;
+        // edge arrows to finds left off screen: the arrow's colour per pickup kind
+        static readonly JsMap<string> FIND_ARROW = new JsMap<string> { { "starshard", "#ffffff" }, { "chest", "#ffcf5a" },
+            { "magnet", "#7cc4ff" }, { "scroll", "#a9d2ff" }, { "freeze", "#c8f0ff" }, { "drum", "#ffb04a" }, { "flies", "#dcff8a" },
+            { "ward", "#ff7a64" }, { "mirage", "#e0a8ff" }, { "key", "#d0844a" }, { "chalk", "#f2eedf" } };
+        const double DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
+        const double MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
+        // low on health: potions on the field throb rose and the nearest one off screen gets an arrow ahead of every other find
+        const string POTION_ARROW = "#ff6f8e";
+        static bool wantsPotion(Game s) => !s.over && s.hero.hp < s.hero.maxHp * TIP_LOWHP;
+        // sprites.js: Фонарь душ flame colours (Негасимый фонарь burns a deeper blue)
+        static readonly string[] SOUL_FL = { "#2c6fb0", "#5fb4f0", "#a8e6ff", "#ffffff" };
+        static readonly string[] SOUL_FIRE = { "#2a3cc8", "#4f7dff", "#9cc4ff", "#f4f8ff" };
+        // sprites.js: where a mimic's eyes open on each lamp sprite (only the eyes are read here)
+        static readonly JsMap<double[][]> MIMIC_FACE = new JsMap<double[][]> {
+            { "lantern", new[] { new[] { 4.5, 6 }, new[] { 8.5, 6.0 } } },
+            { "icelamp", new[] { new[] { 5, 9.5 }, new[] { 8, 9.5 } } },
+            { "brazier", new[] { new[] { 5, 10.5 }, new[] { 9, 10.5 } } },
+            { "bogLamp", new[] { new[] { 9.5, 9 }, new[] { 12.5, 9.0 } } },
+            { "censer", new[] { new[] { 5.5, 13.5 }, new[] { 9.5, 13.5 } } } };
+        // Пчелиный рой: each bee's last few places on screen
+        static readonly Dictionary<WeaponMote, List<double[]>> moteTrail = new Dictionary<WeaponMote, List<double[]>>();
+
+        sealed class SeenHero { public double fr, sx, sy; public bool blink; }
+
+        static Hero h;
+        static double now, fdt, sx0, sy0, camX, camY, focusY = 0.5, dim;
+        static double X0(double x) => Round(x * PPU) - camX;
+        static double Y0(double y) => Round(y * PPU) - camY;
+        static readonly Func<double, double> X = X0, Y = Y0;
+        static Ground G;
+        static readonly List<double> glowSpots = new List<double>();
+        static Altar al;
+        static double melt;
+        static bool thirsty;
+        static SeenHero seenHero;
+        static readonly List<Foe> actors = new List<Foe>();
+        static readonly Foe heroActor = new Foe();   // the hero's place among the actors
+        static bool frozen, lampsOn;
+        static string propSpr;
+
+        // one frame of the run: the field, everyone on it, the effects, the night and the arrows at the edges.
+        // focusY: where the hero stands on the screen, from the top; dim: the screen darkened under a menu
+        public static void draw(Game s, double focusY = 0.5, double dim = 0)
+        {
+            Render.focusY = focusY; Render.dim = dim;
+            drawFloor(s); drawPrints(s); drawMarks1(s); drawMarks2(s); drawMarks3(s);
+            drawActors(s);
+            drawLanes(s); drawShots(s); drawNight(s); drawOver(s);
+            drawEffects(s);
+            drawSky(s); drawEdges(s);
+        }
+    }
+}

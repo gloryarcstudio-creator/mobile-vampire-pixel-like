@@ -1,0 +1,794 @@
+// render.js draw(): DrawActor
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+using static Twilight.Core.Sim;
+
+#pragma warning disable IDE1006   // lower-case names, as in render.js
+namespace Twilight.Core
+{
+    public static partial class Render
+    {
+        static void drawActors(Game s)
+        {
+        // actors sorted by y
+        seenHero = null;
+        actors.RemoveRange(0, actors.Count - 0); for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; actors.Add(e); }
+        for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (!p.dead) actors.Add(p); }
+        for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) actors.Add(new Foe { charmS = c, x = c.x, y = c.y }); }
+        if (T(s.vein)) actors.Add(new Foe { veinS = s.vein, x = s.vein.x, y = s.vein.y - 3 });   // Самоцветная жила
+        for (var (l_c, i_c) = (s.gyres, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead && !c.hid && !c.gone) actors.Add(new Foe { gyreS = c, x = c.x, y = c.y }); }
+        for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; actors.Add(new Foe { mound = m, x = m.x, y = m.y }); }
+        if (T(al)) actors.Add(new Foe { altarStone = true, x = al.x, y = al.y - 9 / PPU });
+        if (T(s.trader)) actors.Add(new Foe { peddler = s.trader, x = s.trader.x, y = s.trader.y - 2 / PPU });
+        if (T(s.captive)) actors.Add(new Foe { captive = s.captive, x = s.captive.x, y = s.captive.y });
+        if (T(s.mirage)) actors.Add(new Foe { mirageD = s.mirage, x = s.mirage.x, y = s.mirage.y });
+        if (T(s.watch)) actors.Add(new Foe { watchF = s.watch, x = s.watch.x, y = s.watch.y - 2 / PPU });
+        if (T(s.sail) && !s.sail.ride && s.sail.end != "wreck") actors.Add(new Foe { sailB = s.sail, x = s.sail.x, y = s.sail.y - CONFIG.bog.foot });
+        if (T(s.mill)) actors.Add(new Foe { millS = s.mill, x = s.mill.x, y = s.mill.y - CONFIG.bog.foot });
+        if (T(s.wisps) && !T(s.wisps.flare)) { var p = wispPos(s.wisps); actors.Add(new Foe { wispL = s.wisps, x = p.x, y = p.y - CONFIG.bog.foot }); }
+        for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.pets) && WEAPONS[w.id].kind == "familiar") for (var (l_p, i_p) = (w.pets, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; actors.Add(new Foe { pet = p, moon = w.id == "moonpack", x = p.x, y = p.y }); } }
+        if (T(s.herd) && T(s.herd.deer)) for (var (l_d, i_d) = (s.herd.deer, 0); i_d < l_d.Count; i_d++) { var d = l_d[i_d]; actors.Add(new Foe { stag = d, x = d.x, y = d.y }); }
+        if (T(s.aval)) for (int i = 0; i < s.aval.crags.Count; i++) { var c = s.aval.crags[i]; actors.Add(new Foe { crag = c, i = i, x = c.x, y = c.y }); }
+        if (T(s.heel)) actors.Add(new Foe { heel = s.heel, x = s.heel.x, y = s.heel.y - 0.01 });
+        for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.balls) && WEAPONS[w.id].kind == "flail" && !s.over) for (int i = 0; i < w.balls.Count; i++) { var b = w.balls[i]; actors.Add(new Foe { ball = b, w = w, i = i, x = b.x, y = b.y }); } }   // just behind the hero when they stand on one spot
+        for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "idol" && p.life > 0) actors.Add(new Foe { idol = p, x = p.x, y = p.y }); }
+        heroActor.x = h.x; heroActor.y = h.y; actors.Add(heroActor);
+        frozen = s.freezeT > 0; propSpr = Or(G.look.prop, "lantern"); lampsOn = s.omens.Contains("lamps");   // Свет фонарей: lanterns marked
+        StableSort(actors, (a, b) => Cmp(a.y - b.y));
+          for (var (l_a, i_a) = (actors, 0); i_a < l_a.Count; i_a++) { var a = l_a[i_a]; drawActor(s, a); }
+
+        if (T(s.gas.Count)) gasVeil(s, X, Y);   // Гремучий газ: wisps of the clouds over the crowd, and the flame running through a lit one
+
+        }
+        static void drawActor(Game s, Foe a)
+        {
+          if (a == heroActor) {
+            var fly = T(h.fly) ? Sin(PI * Min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
+            var foxK = (s.t - s.foxAt) / 0.24; var hop = foxK >= 0 && foxK < 1 ? Round(Sin(foxK * PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
+            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * 30); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
+            if (T(h.fly)) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
+              shadow(sx, Y(h.y) + 12, Round(12 - fly * 6));
+              for (int i = 0; i < 4; i++) {
+                var q = (s.t * 5 + (double)i / 4) % 1;
+                l.globalAlpha = 0.55 * (1 - q); l.fillStyle = T(i % 2) ? "#dfeef4" : "#ffffff";
+                l.fillRect(Round(sx - h.dashX * q * 14 + (i - 1.5) * 2), Round(sy + 12 - h.dashY * q * 10 + q * 6), 2, 2);
+              }
+              l.globalAlpha = 1;
+            } else if (T(sail)) {   // Песчаная ладья: he stands at the bow of the yacht, the sail full behind him (two frames as it flaps)
+              var fl = h.facing < 0; var bx = sx + (fl ? 9 : -9);
+              shadow(bx, sy + 23, 36);
+              spr("sailBoat", 1 + Floor(s.t * 7) % 2, bx, sy + 4, fl);
+            } else shadow(sx, sy + 12, 12);
+            if (s.over && (!s.won || s.endless)) {   // fallen hero: struck down, he is drawn last, over the foes and the dark (see fallenHero)
+              if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
+              return;
+            }
+            for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
+              spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
+            } }
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
+              double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
+              l.globalCompositeOperation = "lighter";
+              glow(sx, sy + 8, 12, "rgba(255,150,60,A)", 0.3 * k);
+              l.globalCompositeOperation = "source-over";
+              for (int i = 0; i < 6; i++) {
+                var q = (s.t * 3.5 + (double)i / 6) % 1; double x = Round(sx + dx * (4 + q * 14)); double y = Round(sy + 3 + (i % 3) * 3 - q * 3);
+                l.globalAlpha = 0.9 * (1 - q) * k; l.fillStyle = T(i % 2) ? "#ff9a3a" : "#ffd08a";
+                l.fillRect(dx > 0 ? x : x - 3, y, 4, 1); l.fillStyle = "#fff2d8"; l.fillRect(dx > 0 ? x : x + 3, y, 1, 1);
+              }
+              l.globalAlpha = 1;
+            }
+            var fr = h.moving && !T(sail) ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2;   // aboard he stands
+            if (!T(sail)) rushWind(s, sx, sy, h);
+            wardBerries(s, X, Y, true);
+            poiseRing(s, sx, sy, true);
+            if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+            poiseRing(s, sx, sy, false);
+            wardBerries(s, X, Y, false);
+            if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
+              double k = Min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)); var R = 10 + (1 - k) * 5;
+              l.globalAlpha = 0.2 + 0.5 * k; l.strokeStyle = "#ffd27a"; l.lineWidth = 1;
+              l.beginPath(); l.ellipse(sx, sy + 1, R, R * 0.92, 0, 0, PI * 2); l.stroke();
+              l.fillStyle = "#fff3b8"; for (int i = 0; i < 4; i++) { var an = i * PI / 2 + s.t * 3; l.fillRect(Round(sx + Cos(an) * R), Round(sy + 1 + Sin(an) * R * 0.92), 1, 1); }
+              l.globalAlpha = 1;
+            }
+            if (h.snareT > 0) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains
+              var tw = Floor(s.t * 8) % 4 == 0 ? 1 : 0;
+              for (int i = 0; i < 4; i++) {
+                var y0 = sy + 12 - i * 2.5; var w = 7 - i * 0.5;
+                l.fillStyle = T(i % 2) ? "#64402a" : "#40261a";
+                for (int j = 0; j < 9; j++) { var q = (double)j / 8; l.fillRect(Round(sx - w + q * w * 2 + tw), Round(y0 - Sin(q * PI) * 1.5 + (T(i % 2) ? q * 2 : -q * 2)), 2, 1); }
+              }
+              l.fillStyle = "#8c6040"; l.fillRect(sx - 8, sy + 8, 1, 4); l.fillRect(sx + 7, sy + 7, 1, 5); l.fillRect(sx - 2, sy + 5, 1, 2);
+              l.fillStyle = "#3a8a48"; l.fillRect(sx + 7, sy + 6, 2, 1);
+            }
+            if (s.ropeT > 0) {   // Снежные ловчие: loops of the ice rope round his legs, frost glinting; they loosen in the last half second
+              double k = Min(1, s.ropeT / 0.5);
+              l.globalAlpha = k;
+              for (int i = 0; i < 3; i++) {
+                var y0 = sy + 11 - i * 2.5; var w = 7 - i;
+                l.strokeStyle = "rgba(16,30,52,0.8)"; l.lineWidth = 2;
+                l.beginPath(); l.ellipse(sx, y0, w, 1.6, 0.15 * (i - 1), 0, PI * 2); l.stroke();
+                l.strokeStyle = T(i % 2) ? "#bfe6ff" : "#e8f8ff"; l.lineWidth = 1;
+                l.beginPath(); l.ellipse(sx, y0, w, 1.6, 0.15 * (i - 1), 0, PI * 2); l.stroke();
+              }
+              l.fillStyle = "#ffffff"; var g = Floor(s.t * 8) % 4;
+              l.fillRect(Round(sx - 5 + g * 3), Round(sy + 9), 1, 1);
+              l.globalAlpha = 1;
+            }
+            drawHammer(X, Y, s, h, sx, sy);
+            if (h.wade && !blink) {   // knee-deep in the mire: water over the feet, rings when walking
+              pxEllipse(l, sx, sy + 11, 8, 2.5, "#1b382f");
+              l.fillStyle = "#3f6e5e"; l.fillRect(sx - 6, sy + 10, 4, 1); l.fillRect(sx + 2, sy + 12, 3, 1);
+              if (h.moving) {
+                var k = (s.t * 2.5) % 1;
+                l.strokeStyle = ("rgba(150,200,180," + ((0.6 * (1 - k)).toFixed(2)) + ")"); l.lineWidth = 1;
+                l.beginPath(); l.ellipse(sx, sy + 11, 8 + k * 8, (8 + k * 8) * 0.35, 0, 0, PI * 2); l.stroke();
+              }
+            }
+            if (h.chillT > 0) {   // frosted feet while sliding on ice
+              glow(sx, sy + 10, 12, "rgba(150,210,255,A)", 0.5);
+              l.fillStyle = "#e6f6ff";
+              for (int k = 0; k < 3; k++) l.fillRect(Round(sx - 6 + ((s.t * 20 + k * 5) % 12)), Round(sy + 6 + ((k * 7 + Floor(s.t * 8)) % 6)), 1, 1);
+            }
+            if (s.drumT > 0 && !blink) {   // Боевой барабан: a warm beat rings out from the hero's feet, fading in its last second
+              double k = Min(1, s.drumT); var q = (s.t % DRUM_BEAT) / DRUM_BEAT; var rr = 6 + q * 12;
+              glow(sx, sy + 6, 18, "rgba(255,140,60,A)", (0.3 + 0.35 * (1 - q)) * k);
+              l.strokeStyle = ("rgba(255,190,90," + ((0.95 * (1 - q) * k).toFixed(2)) + ")"); l.lineWidth = 1;
+              l.beginPath(); l.ellipse(sx, sy + 11, rr, rr * 0.35, 0, 0, PI * 2); l.stroke();
+            }
+            if (s.lullOn && !blink) {   // Затишье: a still pool of pale light at the hero's feet, a few motes rising slowly
+              glow(sx, sy + 8, 16, "rgba(160,200,255,A)", 0.28);
+              l.strokeStyle = ("rgba(190,220,255," + ((0.55 + 0.25 * Sin(s.t * 3)).toFixed(2)) + ")"); l.lineWidth = 1;
+              l.beginPath(); l.ellipse(sx, sy + 11, 10, 3.5, 0, 0, PI * 2); l.stroke();
+              l.fillStyle = "#e8f2ff";
+              for (int k = 0; k < 3; k++) { var t = (s.t * 0.6 + (double)k / 3) % 1; l.globalAlpha = 1 - t; l.fillRect(Round(sx - 7 + k * 7), Round(sy + 8 - t * 16), 1, 1); }
+              l.globalAlpha = 1;
+            }
+            if (s.beastOn && !blink) {   // Загнанный зверь: a crimson glow at his feet throbs like a racing heart, each beat sends a ring out, red sparks fly up off him
+              var q = s.t % 0.7; var beat = opt.flash ? Min(1, Exp(-q / 0.09) + (q > 0.16 ? 0.6 * Exp(-(q - 0.16) / 0.09) : 0)) : 0.4;
+              l.globalCompositeOperation = "lighter";
+              glow(sx, sy + 4, 22, "rgba(255,40,40,A)", 0.22 + 0.3 * beat);
+              l.globalCompositeOperation = "source-over";
+              l.strokeStyle = ("rgba(255,70,60," + ((0.5 + 0.45 * beat).toFixed(2)) + ")"); l.lineWidth = 1;
+              l.beginPath(); l.ellipse(sx, sy + 11, 10 + 2 * beat, 3.6 + beat * 0.7, 0, 0, PI * 2); l.stroke();
+              if (opt.flash && q < 0.45) {   // the beat's ring runs out over the ground and fades
+                var k = q / 0.45;
+                l.strokeStyle = ("rgba(255,110,90," + ((0.75 * (1 - k)).toFixed(2)) + ")");
+                l.beginPath(); l.ellipse(sx, sy + 11, 11 + k * 14, 3.9 + k * 5, 0, 0, PI * 2); l.stroke();
+              }
+              for (int k = 0; k < 6; k++) {
+                var t = (s.t * 1.4 + (double)k / 6) % 1; var side = T(k % 2) ? 1 : -1;
+                l.globalAlpha = 1 - t * t; l.fillStyle = t < 0.35 ? "#ffd0b0" : "#ff4a3a";
+                l.fillRect(Round(sx + side * (4 + (k % 3) * 2) + side * t * 4), Round(sy - 2 - t * 16), 1, 2);
+              }
+              l.globalAlpha = 1;
+            }
+            if (s.heelWarn && T(s.heel) && !blink) {   // «Тень по пятам»: he has stood too long, his shadow is nearly on him; a cold ring closes in
+              var W2 = CONFIG.heels.warn; double k = Max(0, Min(1, (s.stillT - (heelLag(s) - W2)) / W2)); var R = 22 - 12 * k;
+              pxEllipse(l, sx, sy + 11, R, R * 0.36, ("rgba(20,10,40," + ((0.18 + 0.3 * k).toFixed(2)) + ")"));
+              l.lineWidth = 1;
+              foreach (var (o, c) in new (double, string)[] { (0, "196,180,255"), (1.5, "110,90,220") }) {
+                l.strokeStyle = ("rgba(" + (c) + "," + ((0.55 + 0.45 * k).toFixed(2)) + ")");
+                l.beginPath(); l.ellipse(sx, sy + 11, R + o, (R + o) * 0.36, 0, 0, PI * 2); l.stroke();
+              }
+              l.fillStyle = "#efeaff";
+              for (int i = 0; i < 6; i++) { var an = (double)i / 6 * PI * 2 + s.t * 2; l.fillRect(Round(sx + Cos(an) * R), Round(sy + 11 + Sin(an) * R * 0.36) - 1, 1, 2); }
+            }
+            if (s.numbT > 0 && !blink) {   // Ледяная ворожея: numb hands: a pale ring at his feet runs down with the time left, ice glints round him
+              double k = Min(1, s.numbT / ENEMIES["frostwitch"].numb.t); double fade = Min(1, s.numbT / 0.5);
+              l.strokeStyle = ("rgba(20,40,70," + ((0.45 * fade).toFixed(2)) + ")"); l.lineWidth = 3;
+              l.beginPath(); l.ellipse(sx, sy + 11, 13, 4.7, 0, -PI / 2, -PI / 2 + PI * 2 * k); l.stroke();
+              l.strokeStyle = ("rgba(190,235,255," + ((0.9 * fade).toFixed(2)) + ")"); l.lineWidth = 1;
+              l.beginPath(); l.ellipse(sx, sy + 11, 13, 4.7, 0, -PI / 2, -PI / 2 + PI * 2 * k); l.stroke();
+              for (int i = 0; i < 5; i++) {
+                var an = (double)i / 5 * PI * 2 + s.t * 0.8; var tw = 0.5 + 0.5 * Sin(s.t * 7 + i * 1.7);
+                double gx = Round(sx + Cos(an) * 10); double gy = Round(sy - 1 + Sin(an) * 7);
+                l.fillStyle = ("rgba(220,248,255," + ((fade * (0.35 + 0.65 * tw)).toFixed(2)) + ")");
+                l.fillRect(gx, gy, 1, 1); if (tw > 0.8) { l.fillRect(gx - 1, gy, 3, 1); l.fillRect(gx, gy - 1, 1, 3); }
+              }
+              for (int i = 0; i < 3; i++) {   // flakes falling off his hands
+                var q = (s.t * 0.9 + (double)i / 3) % 1; double fx2 = Round(sx + (i - 1) * 6 + Sin(s.t * 3 + i) * 1.5); double fy2 = Round(sy - 2 + q * 14);
+                l.fillStyle = ("rgba(240,252,255," + ((fade * 0.8 * (1 - q)).toFixed(2)) + ")"); l.fillRect(fx2, fy2, 1, 1);
+              }
+            }
+            heroBar(h, sx, sy, s);
+            seenHero = new SeenHero { fr = fr, sx = sx, sy = sy, blink = blink };
+            return;
+          }
+          if (T(a.mound) && T(a.mound.dam)) {   // Бобр-запрудник: a stake of the dam shoots up out of the mire, stands, and at the end sinks back
+            var m = a.mound; var sp = SP["damLog"][(m.i + m.dam) % 2]; var sx = X(m.x); var foot = Y(m.y) + 3;
+            if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 30) return;
+            double up = Min(1, m.t / 0.14); double sink = Max(0, Min(1, (m.life - m.t) / ENEMIES["beaver"].dam.sink));
+            double hgt = Max(1, Round(sp.h * Min(up, 0.35 + 0.65 * sink)));
+            l.globalAlpha = 0.4 + 0.6 * sink;
+            l.drawImage(sp.n, 0, 0, sp.w, hgt, Round(sx - (double)sp.w / 2), foot - hgt, sp.w, hgt);   // the top comes up first and goes down last
+            l.globalAlpha = 1;
+            return;
+          }
+          if (T(a.mound)) {   // Обвал: the heap drops into place, lies there, and at the end sinks into the dust
+            var m = a.mound; var sp = SP["caveheap"][Floor(m.seed * 2) % 2]; var sx = X(m.x); var sy = Y(m.y);
+            if (sx < -40 || sy < -20 || sx > W + 40 || sy > H + 50) return;
+            double drop = Max(0, 1 - m.t / 0.16); double fade = Max(0, Min(1, (m.life - m.t) / 1.5));
+            l.globalAlpha = fade;
+            l.drawImage(sp.n, Round(sx - (double)sp.w / 2), Round(sy - 30 - drop * 26 + (1 - fade) * 8));
+            l.globalAlpha = 1;
+            return;
+          }
+          if (T(a.idol)) {   // Сторожевой идол: grinds up out of the ground, its eyes flare as it throws, it flickers before it falls
+            var p = a.idol; var sp = SP[p.gold ? "idolGold" : "idol"][p.flash > 0 ? 1 : 0]; var sx = X(p.x); var foot = Y(p.y) + 8;
+            if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 30) return;
+            double up = Min(1, p.age / IDOL.rise); double hgt = Max(1, Round(sp.h * up));
+            shadow(sx, foot, 7);
+            if (p.lured > 0 && up >= 1) {   // Ваятель: rings of ember light drawing in towards a beckoning idol
+              var R = IDOL.lure * s.stats.area * PPU; var q = (s.t * 0.9 + p.seed) % 1; var r = R * (1 - q) * 0.7 + 6;
+              l.strokeStyle = p.gold ? "#ffd27a" : "#ff9a4a"; l.lineWidth = 1; l.globalAlpha = 0.35 * Sin(PI * q);
+              l.beginPath(); l.ellipse(sx, foot - 1, r, r * 0.5, 0, 0, PI * 2); l.stroke(); l.globalAlpha = 1;
+            }
+            l.globalAlpha = p.life < 1 ? 0.6 + 0.4 * Cos(p.life * 22) : 1;
+            l.drawImage(sp.n, 0, 0, sp.w, hgt, Round(sx - (double)sp.w / 2), foot - hgt + 1, sp.w, hgt);   // the top comes up first
+            l.globalAlpha = 1;
+            if (p.flash > 0) { l.globalCompositeOperation = "lighter"; glow(sx, foot - 13, 7, p.gold ? "rgba(255,210,90,A)" : "rgba(255,140,60,A)", 0.5 * p.flash / 0.14); l.globalCompositeOperation = "source-over"; }
+            return;
+          }
+          if (T(a.pet)) {   // Дух-волк: a see-through wolf with a soft glow, lunging when it bites
+            var p = a.pet; var hop = Round((Or(p.hop, 0)) * 1.6); var sx = X(p.x) + (p.bite > 0 ? p.face * 3 : 0); var sy = Y(p.y) - 4 - hop;
+            if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) return;
+            var name = a.moon ? "moonWolf" : "spiritWolf";
+            if (T(p.leap)) {   // Прыжок: a ghostly streak back along the arc, a shadow left on the ground below
+              shadow(X(p.x), Y(p.y) + 7, Max(5, 10 - hop * 0.3));
+              var J = p.leap;
+              for (int k = 1; k <= 3; k++) {
+                double kk = Max(0, J.k - k * 0.12); var q = 1 - (1 - kk) * (1 - kk);
+                spr(name, 1, X(J.x0 + (J.tx - J.x0) * q), Y(J.y0 + (J.ty - J.y0) * q) - 4 - Round(Sin(PI * kk) * 16), p.face < 0, false, 0.26 - k * 0.06);
+              }
+            }
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy, 16, a.moon ? "rgba(170,150,255,A)" : "rgba(110,180,255,A)", T(p.leap) ? 0.45 : 0.28);
+            l.globalCompositeOperation = "source-over";
+            if (T(p.leap)) { spr(name, 1, sx, sy, p.face < 0, false, 0.92); return; }
+            if (p.run) foreach (var (o, al2) in new (double, double)[] { (7, 0.12), (3.5, 0.22) }) spr(name, Floor(s.t * 12), sx - p.face * o, sy, p.face < 0, false, al2);
+            spr(name, p.run ? Floor(s.t * 12) : 0, sx, sy, p.face < 0, p.bite > 0.08, 0.88);
+            return;
+          }
+          if (T(a.heel)) { drawHeel(s, a.heel, X, Y); return; }
+          if (T(a.veinS)) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
+            var v = a.veinS; var C = CONFIG.vein; var sx = X(v.x); var sy = Y(v.y);
+            if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) return;
+            var up = T(v.end) ? Max(0, 1 - v.endT / C.sink) : Min(1, v.t / C.rise); var f = v.end == "done" ? 5 : Min(4, Floor((1 - v.left / C.n) * 5));
+            var late = !T(v.end) && v.t > C.life - 4; var sh = s.t - v.restAt < 0.12 || (v.digging && v.digT > C.dig * 0.7) || (late && Floor(s.t * 8) % 4 == 0) || (v.end == "done" && v.endT < 0.3) ? (T(Floor(s.t * 40) % 2) ? 1 : -1) : 0;
+            pxEllipse(l, sx, sy, 14, 4, "rgba(12,8,30,0.45)");
+            if (f < 5) {
+              l.globalCompositeOperation = "lighter";
+              glow(sx, sy - 10, 22, "rgba(150,120,255,A)", (0.16 + Sin(s.t * 3 + v.seed * 9) * 0.05) * up * (0.4 + 0.6 * v.left / C.n));
+              l.globalCompositeOperation = "source-over";
+            }
+            if (up < 1) { l.save(); l.beginPath(); l.rect(sx - 16, sy - 40, 32, 42); l.clip(); }
+            spr("vein", f, sx + sh, sy - 9 + Round((1 - up) * 22));
+            if (up < 1) l.restore();
+            if (f < 5 && up >= 1) {   // a twinkle on a crystal
+              var q = (s.t * 1.3 + v.seed) % 1; var pts = new double[][] { new double[] { -9, -14 }, new double[] { 8, -15 }, new double[] { -5, -19 }, new double[] { 4, -21 }, new double[] { 0, -23 } }; double k = Floor(s.t * 1.3 + v.seed * 7) % (5 - f) + f;
+              if (q < 0.35) { var pv = pts[(int)Min(4, k)]; var px = pv[0]; var py = pv[1]; l.globalAlpha = 1 - q / 0.35; l.fillStyle = "#ffffff"; l.fillRect(sx + px, sy + py - 1, 1, 3); l.fillRect(sx + px - 1, sy + py, 3, 1); l.globalAlpha = 1; }
+            }
+            if (v.digging) {   // the hero at it: sparks fly where he digs
+              var hx = X(s.hero.x); var hy = Y(s.hero.y) + 2; var ux = sx - hx; var uy = sy - 8 - hy; var ul = Or(Hypot(ux, uy), 1); double bx = Round(hx + ux / ul * 6); double by = Round(hy + uy / ul * 6);
+              var k = v.digT / C.dig;
+              if (k > 0.75) for (int i = 0; i < 4; i++) { var an = i * 1.7 + s.t * 20; l.fillStyle = T(i % 2) ? "#ffd27a" : "#ffffff"; l.fillRect(bx + Round(Cos(an) * (2 + (k - 0.75) * 16)), by + Round(Sin(an) * (2 + (k - 0.75) * 10)), 1, 1); }
+            }
+            return;
+          }
+          if (T(a.charmS)) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
+            var c = a.charmS; var sx = X(c.x); var sy = Y(c.y);
+            if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 20) return;
+            var Tr = CONFIG.elite.traits["charm"]; double f = Min(3, Tr.hits - c.hits); double rise = Min(1, c.t / 0.35); var sh = s.t - c.restAt < 0.18 ? (T(Floor(s.t * 40) % 2) ? 1 : -1) : 0;
+            pxEllipse(l, sx, sy + 2, 9, 3, "rgba(12,8,30,0.4)");
+            double R = Round((c.r + s.hero.r) * PPU * 0.8);   // where to step: a jade ring of runes on the ground round its root
+            l.strokeStyle = "rgba(8,34,26,0.45)"; l.lineWidth = 1; l.beginPath(); l.ellipse(sx, sy + 3, R, R * 0.4, 0, 0, PI * 2); l.stroke();
+            l.strokeStyle = ("rgba(127,240,200," + ((0.85 * rise).toFixed(2)) + ")"); l.lineWidth = 1; l.setLineDash(new double[] { 3, 2 }); l.lineDashOffset = s.t * 8;
+            l.beginPath(); l.ellipse(sx, sy + 2, R, R * 0.4, 0, 0, PI * 2); l.stroke(); l.setLineDash(new double[] {  });
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy - 6, 16, "rgba(90,230,190,A)", (0.16 + Sin(s.t * 4 + c.id) * 0.05) * rise);
+            l.globalCompositeOperation = "source-over";
+            if (rise < 1) { l.save(); l.beginPath(); l.rect(sx - 12, sy - 40, 24, 43); l.clip(); }
+            spr("charmStone", f, sx + sh, sy + 2 - 10 + Round((1 - rise) * 20));
+            if (rise < 1) l.restore();
+            var q = (s.t * 0.7 + c.id * 0.31) % 1;   // a fleck of light rising off the rune
+            l.globalAlpha = 1 - q; l.fillStyle = "#dcfff2"; l.fillRect(Round(sx + Sin(q * 7 + c.id) * 2), Round(sy - 10 - q * 14), 1, 1); l.globalAlpha = 1;
+            return;
+          }
+          if (T(a.gyreS)) {   // Элита в каменном вихре: a stone whirling round its elite, tumbling, a trail of dust behind it; it shudders when chipped
+            var c = a.gyreS; var sx = X(c.x); var sy = Y(c.y);
+            if (sx < -20 || sy < -30 || sx > W + 20 || sy > H + 20) return;
+            var Tr = CONFIG.elite.traits["gyre"]; double lift = 7; double grow = Min(1, c.t / 0.3); var sh = s.t - c.restAt < 0.15 ? (T(Floor(s.t * 40) % 2) ? 1 : -1) : 0;
+            pxEllipse(l, sx, sy + 1, Max(1, Round(4 * grow)), 1.5, "rgba(12,8,30,0.35)");
+            for (int k = 1; k <= 3; k++) {   // dust kicked up along the way it came
+              var an = c.a - k * 0.22;
+              double dx = Round(sx - (Cos(c.a) - Cos(an)) * (Tr.R + 8) * PPU); double dy = Round(sy - lift - (Sin(c.a) - Sin(an)) * (Tr.R + 8) * Tr.flat * PPU);
+              l.globalAlpha = 0.5 - k * 0.13; l.fillStyle = k == 1 ? "#c8b08a" : "#8a7458"; l.fillRect(dx, dy + (k % 2), k == 1 ? 2 : 1, 1);
+            }
+            l.globalAlpha = 1;
+            double f = Min(2, Tr.hits - c.hits) * 2 + (Floor(s.t * 9 + c.i) % 2);
+            if (grow < 1) spr("gyreStone", f, sx + sh, sy - lift, false, false, grow);
+            else spr("gyreStone", f, sx + sh, sy - lift);
+            return;
+          }
+          if (T(a.ball)) { drawFlail(s, a.w, a.ball, a.i, X, Y); return; }
+          if (T(a.crag)) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); return; }   // Лавина: a crag the snow will part round
+          if (T(a.stag)) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
+            var d = a.stag; var dir = s.herd.dir; var sx = X(d.x); var sy = Y(d.y) - 6;
+            if (sx < -40 || sy < -40 || sx > W + 40 || sy > H + 40) return;
+            double fr = Floor(s.t * 13 + d.ph);
+            shadow(sx, sy + 17, 20);
+            l.fillStyle = "rgba(210,200,240,0.55)";
+            for (int i = 0; i < 4; i++) {
+              var q = (s.t * 3 + i * 0.25 + d.ph) % 1;
+              l.fillRect(Round(sx - dir * (8 + q * 16)), Round(sy + 16 - q * 5 - (i % 2) * 2), 2, 1 + (q < 0.5 ? 1 : 0));
+            }
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy, 18, "rgba(160,150,255,A)", 0.3);
+            l.globalCompositeOperation = "source-over";
+            spr("stag", fr - 1, sx - dir * 6, sy, dir < 0, false, 0.18);
+            spr("stag", fr, sx, sy, dir < 0, false, 0.92);
+            return;
+          }
+          if (T(a.captive)) { drawCaptive(s, a.captive, X, Y); return; }
+          if (T(a.wispL)) { drawWisp(s, a.wispL, X, Y); return; }
+          if (T(a.watchF)) { drawWatch(s, a.watchF, X, Y); return; }
+          if (T(a.sailB)) { drawSailBoat(s, a.sailB, X, Y); return; }
+          if (T(a.millS)) { drawMill(s, a.millS, X, Y); return; }
+          if (T(a.mirageD)) { drawMirage(s, a.mirageD, X, Y); return; }
+          if (T(a.peddler)) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
+            var tr = a.peddler; var sx = X(tr.x); var sy = Y(tr.y) - 14;
+            if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) return;
+            double fl = Floor(s.t * 6 + tr.n) % 2; double bob = Round(Sin(s.t * 3) * 1.5); var flip = h.x < tr.x;
+            spr("trader", fl, sx, sy, flip);
+            l.globalCompositeOperation = "lighter";
+            glow(sx + (flip ? -11 : 11), sy - 6, 10, "rgba(255,190,90,A)", 0.35 + fl * 0.1);
+            l.globalCompositeOperation = "source-over";
+            spr("coin", Floor(s.t * 8) % 4, sx, sy - 22 + bob);
+            return;
+          }
+          if (a.altarStone) {   // the standing stone at the back of the dais, a crystal bobbing over it
+            var sx = X(a.x); var sy = Y(al.y) - 21;
+            if (sx < -20 || sy < -50 || sx > W + 20 || sy > H + 30) return;
+            var on = T(s.vow) || al.charge > 0 ? 1 : 0; double bob = Round(Sin(s.t * 2.4) * 1.5);
+            spr("altarStone", on, sx, sy);
+            spr("altarGem", on, sx, sy - 22 + bob);
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy - 22 + bob, 12, "rgba(169,121,255,A)", T(on) ? 0.5 : 0.25 + Sin(s.t * 3) * 0.08);
+            l.globalCompositeOperation = "source-over";
+            return;
+          }
+          if (a.prop) {   // lantern: stands on its base, flame flickers
+            var sx = X(a.x); var sy = Y(a.y);
+            if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 20) return;
+            var ps = SP[propSpr][0];
+            shadow(sx, sy + 2, 14);
+            spr(propSpr, Floor(s.t * 8 + a.seed * 4), sx, sy + 3 - (double)ps.h / 2);
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy - 13, 12, ("rgba(" + (PROP_GLOW[propSpr] ?? PROP_GLOW["lantern"]) + ",A)"), 0.22 + Sin(s.t * 9 + a.seed * 7) * 0.05);
+            l.globalCompositeOperation = "source-over";
+            if (lampsOn) lampMark(s, sx, sy, a.seed);
+            return;
+          }
+          {   // a foe (or a prop): its own scope, so the names above can be used again
+          var d = T(a.spr) ? spreadSprite(a.type, a.spr) : ENEMIES[a.type];   // Рудоед grows into bigger sprites
+          var sx = X(a.x); var sy = Y(a.y);
+          if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) return;
+          if (T(d.mimic)) {   // Фонарь-обманка: asleep, drawn exactly as this map's lantern (only it blinks now and then); awake, up on its legs
+            var pglow = ("rgba(" + (PROP_GLOW[propSpr] ?? PROP_GLOW["lantern"]) + ",A)");
+            if (a.sleep) {
+              var ps = SP[propSpr][0];
+              shadow(sx, sy + 2, 14);
+              spr(propSpr, Floor(s.t * 8 + a.phase * 4), sx, sy + 3 - (double)ps.h / 2);
+              l.globalCompositeOperation = "lighter";
+              glow(sx, sy - 13, 12, pglow, 0.22 + Sin(s.t * 9 + a.phase * 7) * 0.05);
+              l.globalCompositeOperation = "source-over";
+              if (lampsOn) lampMark(s, sx, sy, a.phase);
+              if ((s.t + a.phase * 3) % 4.2 < 0.24) {   // the tell: two eyes open for a blink
+                var F = MIMIC_FACE[propSpr] ?? MIMIC_FACE["lantern"]; double x0 = Round(sx - (double)ps.w / 2); double y0 = Round(sy + 3 - ps.h);
+                foreach (var eye in F) { double ex = eye[0], ey = eye[1];
+                  var x = x0 + Round(ex); var y = y0 + Round(ey);
+                  l.fillStyle = "#1a0608"; l.fillRect(x - 1, y, 3, 1);
+                  l.fillStyle = "#fff6d0"; l.fillRect(x, y, 1, 1);
+                }
+              }
+              return;
+            }
+            var mice = frozen; var name = mimicSprite(s); var ms = SP[name][0]; var gy = sy + 3;
+            var k = a.state == "wake" ? Min(1, 1 - a.stateT / d.mimic.rise) : 1;
+            shadow(sx, sy + 2, 18);
+            var mjit = a.state == "wake" && !mice ? (T(Floor(s.t * 30) % 2) ? 1 : -1) : 0;
+            l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();   // the legs unfold out of the ground
+            spr(name, mice ? 0 : Floor(s.t * 12 + a.phase), sx + mjit, gy - (double)ms.h / 2 + Round((1 - k) * 6), h.x < a.x, a.flash > 0 ? "white" : mice ? "ice" : null);
+            l.restore();
+            l.globalCompositeOperation = "lighter";
+            glow(sx, gy - ms.h + 9, 12, pglow, 0.3 + Sin(s.t * 13 + a.phase) * 0.08);
+            l.globalCompositeOperation = "source-over";
+            return;
+          }
+          var body = T(d.chain) && !a.head ? d.chain.part : d.sprite;   // Жильный многоног: its parts behind the head
+          var sz = SP[body][0];
+          var ice = frozen && !a.boss;
+          if (T(d.lord) && a.state == "arrive") { lordRise(s, a, d, sx, sy, sz); return; }   // Явление: still rising out of the shadow
+          if (T(a.blink)) { shadeBlink(s, a, d, sx, sy); return; }   // Теневая элита: going into its shadow, gone, or coming up
+          if (T(a.illusion)) { /* Двоящаяся элита: a double is haze and casts no shadow — the one tell of the real one */ }
+          else if (a.state == "latch" || a.state == "hide") { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
+          else if (T(d.dive)) { var up = flyLift(a, d.dive); shadow(sx, sy + (double)sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
+          else if (!d.ghost && !d.@float) shadow(sx, sy + (double)sz.h / 2 - 1, Max(8, sz.w * 0.7));
+          else shadow(sx, sy + (double)sz.h / 2 + 3, d.@float ? Max(8, sz.w * 0.55) : 8);
+          if (a.rallyT > 0 && !ice && !T(a.state)) {   // rallied by a banner: crimson streaks flying off behind it as it marches
+            var bx = a.x > h.x ? 1 : -1; var fy = sy + Round((double)sz.h / 2); double x0 = Round(sx + bx * ((double)sz.w / 2 - 1)); var k = (s.t * 6 + a.phase) % 1;
+            l.fillStyle = "rgba(255,90,70,0.75)";
+            foreach (var (oy, len) in new (double, double)[] { (-6, 4), (-2, 6), (2, 3) }) l.fillRect(bx > 0 ? x0 + Round(k * 3) : x0 - len - Round(k * 3), fy + oy - Round(sz.h * 0.25), len, 1);
+          }
+          var slowed = a.slowT > 0 && !ice && !a.boss; var aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
+          var fr = ice ? Floor(a.phase) : Floor(aT * (d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
+          double bob = ice ? 0 : d.ghost || d.@float ? Round(Sin(s.t * 3 + a.phase) * 2)
+            : a.leapT > 0 ? -Round(Sin(PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
+          if (T(d.latch) && a.state == "hide") {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
+            var tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35; var j = tw ? (T(Floor(s.t * 26) % 2) ? 1 : -1) : 0;
+            pxEllipse(l, sx, sy + 3, 4, 1.5, "#24432e");   // the grass grows thicker where they sit
+            spr("tuft", 2, sx + j, sy);
+            if (tw) {   // a glimpse of its back and legs
+              l.fillStyle = "#6a2a22"; l.fillRect(Round(sx - 1 + j), Round(sy + 2), 3, 1);
+              l.fillStyle = "#3a1612"; l.fillRect(Round(sx - 3 + j), Round(sy + 3), 1, 1); l.fillRect(Round(sx + 3 + j), Round(sy + 3), 1, 1);
+            }
+            return;
+          }
+          if (T(d.burrow) && a.under) {   // under the ash: a mound of cinders creeping along, sparks rising off it
+            var gy = sy + Round((double)sz.h / 2) - 2;
+            l.globalCompositeOperation = "lighter"; glow(sx, gy - 1, 9, "rgba(255,110,30,A)", 0.14 + Sin(s.t * 7 + a.phase) * 0.05); l.globalCompositeOperation = "source-over";
+            pxEllipse(l, sx, gy, 6, 2.5, "#3a2a24");
+            pxEllipse(l, sx, gy - 1, 4, 1.6, "#4e3a30");
+            l.fillStyle = "#ff7a24";
+            for (int i = 0; i < 3; i++) l.fillRect(Round(sx - 4 + i * 3 + Sin(s.t * 9 + i + a.phase)), gy - (i % 2), 1, 1);
+            l.fillStyle = "#ffc54a";
+            for (int i = 0; i < 2; i++) { var q = (s.t * 1.4 + (double)i / 2 + a.phase) % 1; l.fillRect(Round(sx - 2 + i * 4 + Sin(q * 9) * 1.5), Round(gy - 2 - q * 9), 1, 1); }
+            return;
+          }
+          if (T(d.burrow) && !ice && (a.state == "dive" || (a.state == "up" && a.stateT > d.burrow.up - 0.25))) {   // bursting out, or sinking back
+            var k = a.state == "dive" ? a.stateT / d.burrow.dive : (d.burrow.up - a.stateT) / 0.25; var gy = sy + Round((double)sz.h / 2);
+            l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
+            spr(d.sprite, fr, sx, sy + Round((1 - k) * sz.h * 0.85), h.x < a.x, a.flash > 0);
+            l.restore();
+            pxEllipse(l, sx, gy, 8, 2.5, "#2a1e1c");
+            return;
+          }
+          if (T(a.master) && !ice) glow(sx, sy - 3, 13, "rgba(120,255,110,A)", 0.22 + Sin(s.t * 5 + a.phase) * 0.06);   // raised by a priest
+          if (a.boss) glow(sx, sy, d.final ? 48 : 36, d.final ? "rgba(170,110,255,A)" : "rgba(255,120,40,A)", d.final ? 0.2 : 0.12);
+          if (T(d.lord) && a.state == "rush") {   // afterimages streaming behind a rush
+            foreach (var (o, al) in new (double, double)[] { (18, 0.16), (11, 0.26), (5, 0.4) }) spr(d.sprite, 0, sx - a.cdx * o * PPU, sy + bob - a.cdy * o * PPU, a.cdx < 0, false, al);
+          }
+          if (T(d.lord) && a.state == "spin" && !ice) {   // a slow violet halo while the spiral turns
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy - 4, 40, "rgba(197,140,255,A)", 0.18 + Sin(s.t * 14) * 0.06);
+            l.globalCompositeOperation = "source-over";
+          }
+          if (T(d.lord) && a.state == "cast") {   // gathering ring before a volley
+            var k = 1 - a.stateT / d.lord.windup; double rr = Round((1 - k) * 46 + 12);
+            l.globalAlpha = 0.3 + k * 0.6; l.strokeStyle = "#ff5a8a"; l.lineWidth = 2;
+            l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, PI * 2); l.stroke(); l.globalAlpha = 1;
+          }
+          var hop = d.charge != null && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
+          var hfr = hop ? (ice ? 0 : a.state == "windup" ? 1 : a.state == "dash" ? 2 : a.state == "rest" ? 3 : 0) : fr;
+          double lift = (T(d.dive) ? flyLift(a, d.dive) : hop && a.state == "dash" && !ice ? Round(Sin(PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
+            + (!double.IsNaN(a.tossAt) && s.t - a.tossAt < a.tossDur ? Round(Sin(PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0);   // Гейзеры: flung up by the steam
+          if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
+            var k = 1 - a.riseT / (Or(a.riseMax, CONFIG.bog.riseT)); var gy = sy + Round((double)sz.h / 2);
+            l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
+            spr(d.sprite, 0, sx, sy + Round((1 - k) * sz.h * 0.8), h.x < a.x, a.flash > 0, a.restless ? 0.75 : double.NaN);
+            if (a.restless) spr(d.sprite, 0, sx, sy + Round((1 - k) * sz.h * 0.8), h.x < a.x, true, 0.45 * (1 - k) + 0.25);   // «Неупокоенные»: a pale shade, palest as it breaks the ground
+            l.restore();
+            pxEllipse(l, sx, gy, 8, 2.5, MAPS[Or(s.mapId, "forest")].bog ? "#1b382f" : "#26221e");   // mire, or a hole under the flagstones
+            return;
+          }
+          if (a.elite) {
+            var eheave = T(d.roll) && a.state == "heave" && !ice;
+            var k = (sz.w > 24 ? 1.5 : 2) * (Or(a.grow, 1)); var list = SP[eheave ? "yetiHeave" : d.sprite]; var im = list[((hfr % list.Count) + list.Count) % list.Count];   // Ненасытная элита grows on its meals
+            var eflip = T(a.state) && a.state != "cast" ? a.cdx < 0 : h.x < a.x;
+            var img = a.flash > 0 ? (eflip ? im.wf : im.wn) : ice ? icy(eflip ? im.f : im.n) : (eflip ? im.f : im.n);
+            var tr = a.trait; var tc = Or(ELITE_GLOW[tr], "255,210,80");
+            glow(sx, sy, Round(26 * (Or(a.grow, 1))), ("rgba(" + (tc) + ",A)"), (tr == "volatile" ? 0.4 + Sin(s.t * 11) * 0.18 : 0.35 + Sin(s.t * 6) * 0.1));
+            var gq = tr == "glutton" ? Max(0, 1 - (s.t - a.gulpAt) / 0.35) : 0;   // Ненасытная элита: it swells as a meal goes down
+            double dw = Round(im.w * k * (1 + 0.2 * gq)); double dh = Round(im.h * k * (1 - 0.08 * gq)); double top = Round(sy + bob - lift - dh / 2 - (k - 1) * 4);
+            if (tr == "swift" && !ice) {   // afterimages trailing away from the hero
+              var ax = sx - X(h.x); var ay = sy - Y(h.y); var al = Or(Hypot(ax, ay), 1);
+              foreach (var (o, al2) in new (double, double)[] { (10, 0.18), (5, 0.32) }) {
+                l.globalAlpha = al2; l.drawImage(eflip ? im.wf : im.wn, Round(sx - dw / 2 + ax / al * o), Round(top + ay / al * o), dw, dh);
+              }
+              l.globalAlpha = 1;
+            }
+            if (tr == "shade" && !ice) {   // its shadow pools darker under it and smokes
+              pxEllipse(l, sx, top + dh - 1, Round(dw * 0.36), Max(2, Round(dw * 0.12)), "#1a0e2a");
+              l.fillStyle = "#3a2258";
+              for (int i = 0; i < 4; i++) { var w = (s.t * 0.9 + (double)i / 4 + a.phase) % 1; l.globalAlpha = 0.8 * (1 - w); l.fillRect(Round(sx - dw * 0.3 + ((i * 11) % Max(1, Round(dw * 0.6)))), Round(top + dh - 3 - w * dh * 0.7), 2, 2); }
+              l.globalAlpha = 1;
+            }
+            if (tr == "twins" && !T(a.illusion)) pxEllipse(l, sx, top + dh - 1, Round(dw * 0.36), Max(2, Round(dw * 0.12)), "rgba(12,8,30,0.5)");   // Двоящаяся элита: the real one's shadow at its feet, the tell
+            if (d.ghost) l.globalAlpha = 0.85;
+            if (T(d.chainBall)) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, eflip, false, k);
+            l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
+            l.globalAlpha = 1;
+            if (T(a.illusion) && !ice) {   // Двоящаяся элита: now and then a pale band runs down a double, as through haze
+              var q = (s.t * 0.8 + a.id * 0.37) % 1;
+              if (q < 0.3) { var row = Floor(q / 0.3 * (im.h - 1)); l.globalAlpha = 0.5; l.drawImage(eflip ? im.wf : im.wn, 0, row, im.w, 2, Round(sx - dw / 2), top + Round(row * k), dw, Round(2 * k)); l.globalAlpha = 1; }
+            }
+            if (T(d.chainBall)) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, eflip, true, k);
+            if (eheave) heldSnowball(a, d, sx, top, k);
+            if (T(d.hook) && a.state != "reel") lureBulb(sx + (eflip ? -1 : 1) * Round(d.hook.lure[0] * PPU * k), top + dh / 2 + Round(d.hook.lure[1] * PPU * k), a.state == "lure" ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
+            if (tr == "ward" && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
+              var f = a.ward / a.wardMax; var rx = dw / 2 + 4; var ry = dh / 2 + 3; var cy = top + dh / 2;
+              l.globalCompositeOperation = "lighter";
+              glow(sx, cy, Max(rx, ry) + 4, "rgba(120,170,255,A)", 0.12 + f * 0.18);
+              l.globalCompositeOperation = "source-over";
+              l.strokeStyle = ("rgba(170,205,255," + ((0.35 + f * 0.5).toFixed(2)) + ")"); l.lineWidth = f > 0.5 ? 2 : 1;
+              l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, 0, PI * 2); l.stroke();
+              var sh = (s.t * 1.6 + a.phase) % (PI * 2);   // a glint running round the rim
+              l.strokeStyle = "rgba(235,245,255,0.85)"; l.lineWidth = 1;
+              l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, sh, sh + 0.7); l.stroke();
+            } else if (tr == "mend" && a.mendT > 0 && !ice) {   // gathering light: pink motes drawn in, the glow swelling
+              var Tr = CONFIG.elite.traits["mend"]; var kk = 1 - a.mendT / Tr.windup; var cy = top + dh / 2;
+              l.globalCompositeOperation = "lighter"; glow(sx, cy, 18 + kk * 14, "rgba(255,140,200,A)", 0.25 + kk * 0.35); l.globalCompositeOperation = "source-over";
+              for (int i = 0; i < 8; i++) {
+                var an = (double)i / 8 * PI * 2 + a.phase; var dd = (1 - kk) * (Tr.r * PPU * 0.55) + 3;
+                l.fillStyle = T(i % 2) ? "#ffffff" : "#ff9ad0";
+                l.fillRect(Round(sx + Cos(an) * dd), Round(cy + Sin(an) * dd * 0.6), 2, 2);
+              }
+            } else if (tr == "shackle" && a.shackT > 0 && !ice) {   // Кандальная элита winding up: an iron chain whirled in a loop over its head, faster and faster, the cuff at its end
+              var kk = 1 - a.shackT / CONFIG.elite.traits["shackle"].windup; var cy = top - 11; var sp = s.t * (8 + kk * 14) + a.phase; double rx = Round(dw * 0.3) + 3; double ry = 3; double n = 12;
+              l.strokeStyle = ("rgba(200,210,235," + ((0.25 + kk * 0.4).toFixed(2)) + ")"); l.lineWidth = 1; l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, 0, PI * 2); l.stroke();   // the blur of the loop
+              var pts = new List<(double x, double y)>(); for (int i = 0; i < n; i++) { var an = sp - i * 0.45; pts.Add((sx + Cos(an) * rx, cy + Sin(an) * ry)); }
+              pts.Add((sx + (eflip ? -1 : 1) * 3, cy + 6));   // down to its fist
+              ironLinks(pts.GetRange(1, pts.Count - 1), false);
+              var (cx, cyy) = pts[0]; var hot = kk > 0.6 && T(Floor(s.t * 16) % 2);   // the cuff
+              l.strokeStyle = CHAIN_IRON[0]; l.lineWidth = 3; l.beginPath(); l.ellipse(Round(cx), Round(cyy), 3.5, 2.5, 0, 0, PI * 2); l.stroke();
+              l.strokeStyle = hot ? "#ff6a4a" : CHAIN_IRON[2]; l.lineWidth = 1; l.beginPath(); l.ellipse(Round(cx), Round(cyy), 3.5, 2.5, 0, 0, PI * 2); l.stroke();
+            } else if (tr == "leader" && a.callCd > 0 && a.callCd < LEADER_TELL && !ice) {   // about to call its kin: green rings drawn in, the glow swelling
+              var kk = 1 - a.callCd / LEADER_TELL; var cy = top + dh / 2;
+              l.globalCompositeOperation = "lighter"; glow(sx, cy, 18 + kk * 12, "rgba(154,240,108,A)", 0.2 + kk * 0.4); l.globalCompositeOperation = "source-over";
+              for (int j = 0; j < 2; j++) {   // two rings closing in on it, one after the other, brighter as they near
+                var q = (kk * 2 + j * 0.5) % 1; var R = dw * 1.7 * (1 - q) + dw * 0.5;
+                l.strokeStyle = ("rgba(20,40,10," + ((0.35 * q + 0.1).toFixed(2)) + ")"); l.lineWidth = 3;
+                l.beginPath(); l.ellipse(sx, cy, R, R * 0.6, 0, 0, PI * 2); l.stroke();
+                l.strokeStyle = ("rgba(170,250,120," + ((0.3 + 0.6 * q).toFixed(2)) + ")"); l.lineWidth = 1;
+                l.beginPath(); l.ellipse(sx, cy, R, R * 0.6, 0, 0, PI * 2); l.stroke();
+              }
+            } else if (tr == "volatile" && !ice) {   // sparks rising off it
+              l.fillStyle = "#ffb24a";
+              for (int i = 0; i < 3; i++) {
+                var q = (s.t * 1.3 + (double)i / 3 + a.phase) % 1;
+                l.fillRect(Round(sx - dw / 3 + ((i * 7 + Floor(a.phase * 5)) % Max(1, Round(dw * 0.66)))), Round(top + dh * 0.7 - q * (dh * 0.9)), 1, q < 0.5 ? 2 : 1);
+              }
+            }
+            if (tr == "gyre" && !ice) {   // Элита в каменном вихре: the path its stones sweep, a faint dotted ring of churned earth round its feet
+              var Tr = CONFIG.elite.traits["gyre"]; var fy = Y(a.y); double rx = Round((a.r + Tr.R) * PPU); double ry = Max(3, Round(rx * Tr.flat));
+              l.strokeStyle = "rgba(40,26,14,0.35)"; l.lineWidth = 2; l.beginPath(); l.ellipse(sx, fy + 1, rx, ry, 0, 0, PI * 2); l.stroke();
+              l.strokeStyle = "rgba(214,190,150,0.45)"; l.lineWidth = 1; l.setLineDash(new double[] { 1, 3 }); l.lineDashOffset = -s.t * Tr.spin * rx * 0.5;
+              l.beginPath(); l.ellipse(sx, fy, rx, ry, 0, 0, PI * 2); l.stroke(); l.setLineDash(new double[] {  });
+            }
+            if (tr == "charm" && a.charm > 0 && !ice) {   // Заговорённая элита: a ring of jade runes turning at its feet, a faint shell over it
+              var fy = top + dh - 1; double rx = Round(dw * 0.55) + 3; double ry = Max(3, Round(rx * 0.32)); var cy = top + dh / 2;
+              l.globalCompositeOperation = "lighter"; glow(sx, cy, Max(dw, dh) / 2 + 6, "rgba(90,230,190,A)", 0.1 + Sin(s.t * 5 + a.phase) * 0.04); l.globalCompositeOperation = "source-over";
+              l.strokeStyle = "rgba(10,40,32,0.55)"; l.lineWidth = 2; l.beginPath(); l.ellipse(sx, fy + 1, rx, ry, 0, 0, PI * 2); l.stroke();
+              l.strokeStyle = "rgba(127,240,200,0.75)"; l.lineWidth = 1; l.setLineDash(new double[] { 3, 2 }); l.lineDashOffset = -s.t * 10;
+              l.beginPath(); l.ellipse(sx, fy, rx, ry, 0, 0, PI * 2); l.stroke(); l.setLineDash(new double[] {  });
+              for (int i = 0; i < 3; i++) {   // three rune marks riding the ring
+                var an = s.t * 1.4 + i * PI * 2 / 3 + a.phase; double x = Round(sx + Cos(an) * rx); double y = Round(fy + Sin(an) * ry);
+                l.fillStyle = "#0f3a30"; l.fillRect(x - 1, y - 2, 3, 4);
+                l.fillStyle = Sin(an) > 0 ? "#dcfff2" : "#7ff0c8"; l.fillRect(x, y - 2, 1, 4); l.fillRect(x - 1, y - 1 + (i % 2) * 2, 1, 1); l.fillRect(x + 1, y - 1 + ((i + 1) % 2) * 2, 1, 1);
+              }
+            }
+            // crown marker, and the gift's sign beside it
+            l.fillStyle = "#ffd54a"; var cy0 = top - 5;
+            l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
+            if (T(tr)) eliteSign(tr, sx + 7, cy0 - 2);
+            return;
+          }
+          var charging = a.state == "windup" || a.state == "dash" || a.state == "rest" || a.state == "aim" || a.state == "rush";
+          var flip = charging || d.thief || T(d.watch) || T(d.chain) || (T(d.dive) && a.state != "sky") || (T(d.hook) && T(a.state)) || (T(d.sting) && T(a.state)) || (T(d.blast) && T(a.state)) || (T(d.blow) && T(a.state)) || (T(d.eat) && T(a.gem)) || (T(d.sap) && T(a.state)) || (T(d.siege) && T(a.state)) || a.fearT > 0 || T(a.lost) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+          var jit = (a.fearT > 0 && !ice && Floor(s.t * 20 + a.id) % 3 == 0) || (a.state == "windup" && !ice && !hop) || (T(d.blast) && a.state == "swell" && !ice && a.stateT < d.blast.fuse * 0.65) || (T(d.song) && a.state == "wake" && !ice) || (T(d.egg) && a.hatchT < d.egg.crack && !ice && Floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 == 0) || a.state == "slam" || a.state == "aim" || a.state == "roar" || a.state == "root" || (a.state == "heft" && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (T(Floor(s.t * 30) % 2) ? 1 : -1) : 0;
+          var raise = a.state == "slam" ? Round((1 - a.stateT / d.slam.windup) * 5) : a.state == "heft" ? Round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
+          double afr = T(d.egg) ? Min(2, Floor(Max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : T(d.song) ? (a.state == "sing" ? 1 + Floor(s.t * 8) % 2 : a.state == "wake" ? 1 : 0) : hop ? hfr : d.thief ? (a.state == "perch" || ice ? 0 : 1 + Floor(s.t * 12 + a.phase) % 3)
+            : ice ? fr : T(d.siege) ? (a.state == "span" ? Floor(s.t * 5 + a.phase) : a.state == "sight" && a.aimLock ? 1 : T(a.state) ? 0 : fr) : T(d.sap) ? (a.state == "run" || a.state == "flee" ? Floor(s.t * 14 + a.phase) : a.state == "plant" ? Floor(s.t * 12) : T(a.state) ? 0 : fr) : a.state == "dash" || a.state == "rush" ? Floor(s.t * 16) : T(d.dive) ? Floor(s.t * 4 + a.phase) : T(d.watch) ? (a.state == "turn" ? 0 : a.state == "horn" ? Floor(s.t * 12) : fr) : T(a.state) ? 0 : fr;   // a vulture's slow wingbeat
+          if (slowed && T(SLOW_RING[a.slowBy]) && !T(d.dive) && !d.@float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + (double)sz.h / 2 - 1, Max(4, Round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
+          if (d.thief && !ice) glow(sx, sy + bob, 16, "rgba(255,214,90,A)", 0.22 + Sin(s.t * 8) * 0.08);   // the hoard glints
+          if (T(d.sap) && (a.state == "light" || a.state == "run") && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
+            var fx0 = sx + (flip ? -6 : 6); var fy0 = sy + bob - 4;
+            l.globalCompositeOperation = "lighter"; glow(fx0, fy0, 8, "rgba(255,190,80,A)", 0.5 + Sin(s.t * 40) * 0.2); l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 3; i++) {
+              var q = (s.t * 3 + (double)i / 3 + a.phase) % 1;
+              l.fillStyle = q < 0.4 ? "#fff0b0" : "#ff8a3a";
+              l.fillRect(Round(fx0 + (hash(i, Floor(s.t * 12)) - 0.5) * 6 * q), Round(fy0 - q * 6), 1, 1);
+            }
+          }
+          if (T(d.egg) && !ice) {   // Жаркое яйцо: the heat throbs round it, quicker and brighter as it nears hatching
+            double k = Max(0, 1 - a.hatchT / d.egg.hatch);
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy + 1, 7 + 7 * k, "rgba(255,110,30,A)", (0.25 + 0.45 * k) * (0.75 + 0.25 * Sin(s.t * (4 + 18 * k) + a.phase)));
+            l.globalCompositeOperation = "source-over";
+          } else if (T(d.lay) && !ice) {   // Пепельная наседка: her craw glows, brightest while she squats
+            l.globalCompositeOperation = "lighter";
+            glow(sx + (flip ? -4 : 4), sy + 3, a.state == "squat" ? 14 : 9, "rgba(255,120,40,A)", a.state == "squat" ? 0.5 : 0.25);
+            l.globalCompositeOperation = "source-over";
+          } else if (T(d.blast) && !ice) {   // Жаробрюх: its belly glows through the cracks; swelling, hotter and faster to throb
+            var q = a.state == "swell" ? 1 - a.stateT / d.blast.fuse : 0;
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy - 1, 9 + 12 * q, "rgba(255,110,30,A)", (0.2 + 0.45 * q) * (0.8 + 0.2 * Sin(s.t * (5 + 30 * q) + a.phase)));
+            l.globalCompositeOperation = "source-over";
+          }
+          if (T(d.slam) && a.rage && !ice) {   // Страж в ярости: a red heat throbs round it and cinders rise off its shoulders
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy - 2, sz.w * 1.3, "rgba(255,70,40,A)", 0.34 + Sin(s.t * 10) * 0.1);
+            l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 9; i++) {
+              var q = (s.t * 1.2 + (double)i / 9 + a.phase) % 1; var big = q < 0.55;
+              l.fillStyle = big ? "#ffb04a" : "#ff5a2a";
+              l.fillRect(Round(sx - sz.w * 0.4 + ((i * 7) % Max(1, Round(sz.w * 0.8)))), Round(sy - sz.h * 0.3 - q * sz.h * 0.8), big ? 2 : 1, big ? 2 : 1);
+            }
+          }
+          double fade = d.lord != null && a.state == "fade" ? 1 - 0.85 * (1 - a.stateT / d.lord.step.fade) : d.lord != null && a.state == "emerge" ? 0.15 + 0.85 * (1 - a.stateT / d.lord.step.emerge) : double.NaN;
+          if (!double.IsNaN(fade)) {   // melting into the dark or stepping out of it: wisps rise off him
+            l.globalCompositeOperation = "lighter"; glow(sx, sy, 30, "rgba(150,90,230,A)", 0.3 * (1 - fade) + 0.1); l.globalCompositeOperation = "source-over";
+            l.fillStyle = "#2a1640";
+            for (int i = 0; i < 6; i++) { var q = (s.t * 1.7 + (double)i / 6) % 1; l.fillRect(Round(sx - 12 + ((i * 9) % 24)), Round(sy + 14 - q * 34), 2, 3); }
+          }
+          var heave = T(d.roll) && a.state == "heave" && !ice; var rooting = T(d.snare) && a.state == "root" && !ice; var rearing = T(d.sting) && a.state == "sting" && !ice;
+          var swelling = T(d.blast) && a.state == "swell" && !ice;   // Жаробрюх puffing up: a bigger body, frame by how far the fuse has burnt
+          var rear = rearing ? Round((double)(SP["scorpionSting"][0].h - sz.h) / 2) : swelling ? Round((double)(SP["bloaterSwell"][0].h - sz.h) / 2) : 0;   // the taller pose keeps its feet where they were
+          var curled = T(d.quills) && a.state == "curl" && !ice;   // Колючий ёж: rays mark where each quill will fly, growing out to their reach
+          if (curled) {
+            var Q = d.quills; double k = Min(1, 1 - a.stateT / Q.tell); var reach = Q.speed * Q.life * PPU; var oy = sy - 3 * PPU;
+            for (int i = 0; i < Q.n; i++) {
+              var an = a.phase + i / Q.n * PI * 2; double c = Cos(an); double sn = Sin(an);
+              for (int r = 9; r < 9 + (reach - 9) * k; r += 7) {
+                l.fillStyle = ("rgba(255," + JsNum.ToString((150 - Round(r / reach * 60))) + ",90," + JsNum.ToString((0.55 - 0.3 * r / reach)) + ")");
+                l.fillRect(Round(sx + c * r) - 1, Round(oy + sn * r) - 1, 2, 2);
+              }
+            }
+          }
+          var pose = heave ? "yetiHeave" : rooting ? "rootlingCast" : rearing ? "scorpionSting" : swelling ? "bloaterSwell" : curled ? "hedgehogCurl" : T(d.dive) && a.state == "dive" && !ice ? "vultureDive" : T(d.watch) && a.state == "horn" && !ice ? "sentryHorn" : body;
+          var pfr = a.state == "slam" ? 0 : swelling ? Min(2, Floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Floor(s.t * 6) : rooting ? Floor(s.t * 10) : rearing ? Floor(s.t * 8) : d.whirl && (a.state == "whirl" || a.state == "wind") && !ice ? Floor(s.t * (a.state == "whirl" ? 10 : 5)) : afr; var py = sy + bob - lift - raise - rear;
+          var hard = a.flash > 0 && !a.soft; var alpha = !double.IsNaN(fade) ? fade : d.ghost ? 0.85 : a.restless && !ice ? 0.72 : double.NaN;
+          if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
+            double kv = Hypot(a.kbx, a.kby); var P = CONFIG.hero.paw;
+            if (kv > P.min) {
+              var ux = a.kbx / kv; var uy = a.kby / kv; var cx = sx + jit - ux * sz.w * 0.35; var cy = py - uy * sz.h * 0.2; double len = Min(22, 6 + kv * 0.06);
+              l.fillStyle = "#efe6d2";
+              foreach (var (o, f) in new (double o, double f)[] { (-0.28, 0.7), (0, 1), (0.28, 0.8) }) for (int i = 0; i < len * f; i++) {
+                l.globalAlpha = Min(0.9, (kv - P.min) / 90 + 0.45) * (1 - i / (len * f));
+                l.fillRect(Round(cx - ux * i - uy * o * sz.h), Round(cy - uy * i + ux * o * sz.h), 1, 1);
+              }
+              l.globalAlpha = 1;
+            }
+          }
+          if (T(d.chainBall)) convictBall(a, X, Y, sx + jit, py, (double)sz.h / 2, flip, false);
+          spr(pose, pfr, sx + jit, py, flip, hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
+          // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
+          // standing in the flame round the hero doesn't pulse into a white cloud every tick
+          if (a.flash > 0 && a.soft) spr(pose, pfr, sx + jit, py, flip, true, (double.IsNaN(alpha) ? 1 : alpha) * 0.4 * Min(1, a.flash / 0.1));
+          if (a.restless && !ice && !hard) {   // «Неупокоенные»: a pale shade: a cold wash over it, a chill glow, motes of grave-light drifting up off it
+            spr(pose, pfr, sx + jit, py, flip, true, 0.24 + Sin(s.t * 3 + a.id) * 0.06);
+            l.globalCompositeOperation = "lighter"; glow(sx, py, Max(10, sz.w * 0.8), "rgba(140,200,255,A)", 0.16); l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 3; i++) {
+              var q = (s.t * 0.9 + (double)i / 3 + a.id * 0.137) % 1;
+              l.fillStyle = q < 0.5 ? "rgba(220,240,255,0.8)" : ("rgba(150,200,255," + ((0.9 * (1 - q)).toFixed(2)) + ")");
+              l.fillRect(Round(sx - sz.w * 0.3 + ((i * 5 + a.id) % Max(1, Round(sz.w * 0.6))) + Sin(q * 6 + i) * 1.5), Round(py + sz.h * 0.2 - q * sz.h * 0.9), 1, q < 0.3 ? 2 : 1);
+            }
+          }
+          if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
+          if (T(d.chainBall)) {
+            convictBall(a, X, Y, sx + jit, py, (double)sz.h / 2, flip, true);
+            if (a.state == "dizzy" && !ice) {   // reeling after the whirl: three little stars wheel round his head
+              for (int i = 0; i < 3; i++) {
+                var an = s.t * 5 + (double)i / 3 * PI * 2; double x = Round(sx + Cos(an) * 7); double y = Round(py - (double)sz.h / 2 - 1 + Sin(an) * 2);
+                l.fillStyle = Sin(an) > 0 ? "#ffe08a" : "#c9a640";
+                l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+              }
+            }
+          }
+          if (T(d.slam) && a.state == "heft" && !ice) {   // Глыба стража: a boulder tears out of the ground at its feet and goes up over its head
+            double k = Min(1, 1 - a.stateT / CONFIG.guardThrow.heft); var gy = sy + Round((double)sz.h / 2) - 1; var top = py - Round((double)sz.h / 2) - 7;
+            var up = k < 0.3 ? 0 : (k - 0.3) / 0.7; var e2 = 1 - (1 - up) * (1 - up); var side = flip ? -1 : 1;
+            var bx = sx + jit + side * Round((1 - e2) * 11); var by = k < 0.3 ? gy - 6 + Round((1 - k / 0.3) * 14) : Round(gy - 6 - (gy - 6 - top) * e2);
+            var hx = sx + side * 11;
+            if (k < 0.7) {   // the ground breaks open where it comes out, clods and dust kick up
+              var q = k / 0.7; var Tr = BOULDER_TINT[a.type] ?? BOULDER_TINT["golem"];
+              pxEllipse(l, hx, gy + 1, 12, 3.5, ("rgba(20,14,10," + ((0.55 * (1 - q * 0.6)).toFixed(3)) + ")"));
+              l.fillStyle = ("rgba(20,14,10," + ((0.7 * (1 - q)).toFixed(3)) + ")");
+              for (int i = 0; i < 4; i++) { var ca = i * 1.6 + 0.3; for (int r = 9; r < 15; r++) l.fillRect(Round(hx + Cos(ca) * r), Round(gy + 1 + Sin(ca) * r * 0.3), 1, 1); }
+              for (int i = 0; i < 9; i++) {
+                var dxp = (i - 4) * (2 + q * 4); double hh = Sin(Min(1, q * 1.4) * PI) * (6 + (i % 3) * 4);
+                l.globalAlpha = 1 - q * 0.7; l.fillStyle = i % 3 == 2 ? Tr[2] : T(i % 2) ? Tr[0] : Tr[1];
+                l.fillRect(Round(hx + dxp), Round(gy - hh), T(i % 3) ? 2 : 3, T(i % 3) ? 2 : 3);
+              }
+              l.globalAlpha = 1;
+            }
+            if (k < 0.3) { l.save(); l.beginPath(); l.rect(bx - 12, by - 12, 24, gy + 1 - (by - 12)); l.clip(); drawBoulder(bx, by, a.type, 0); l.restore(); }
+            else drawBoulder(bx, by, a.type, 0);
+          }
+          if (T(d.song) && (a.state == "wake" || a.state == "sing") && !ice) {   // Поющий лик: its eyes and the sign on its brow kindle
+            l.globalCompositeOperation = "lighter";
+            foreach (var ox in new double[] { -3.5, 3.5 }) glow(sx + ox, sy, 4, "rgba(255,214,90,A)", 0.5);
+            glow(sx, sy - 6, 6, "rgba(255,214,90,A)", 0.4 + Sin(s.t * 12) * 0.15);
+            l.globalCompositeOperation = "source-over";
+          }
+          if (T(d.chain) && a.head && !ice) {   // Жильный многоног: the head's eyes glow like its veins
+            l.globalCompositeOperation = "lighter"; glow(sx + (flip ? -4 : 4), sy + 1, 5, "rgba(86,216,226,A)", 0.3 + Sin(s.t * 7 + a.phase) * 0.1); l.globalCompositeOperation = "source-over";
+          }
+          if (rearing) {   // venom gathers on the raised sting
+            l.globalCompositeOperation = "lighter";
+            glow(sx + (flip ? -5 : 5), sy - rear - 6, 6, "rgba(190,255,80,A)", 0.25 + 0.4 * (1 - a.stateT / d.sting.windup));
+            l.globalCompositeOperation = "source-over";
+          }
+          if (T(d.eat) && a.belly > 0 && !ice) {   // Рудоед: the gems in his sac glow, brighter the more he has swallowed
+            l.globalCompositeOperation = "lighter";
+            glow(sx + jit + (flip ? 1 : -1) * Round(sz.w * 0.06), sy + bob - lift - Round(sz.h * 0.1), Round(sz.w * 0.4), "rgba(120,170,255,A)", Min(0.55, 0.15 + a.belly * 0.015) + Sin(s.t * 5 + a.phase) * 0.05);
+            l.globalCompositeOperation = "source-over";
+          }
+          if (T(d.lamp) && !ice) {   // the dead miner's lamp still burns on his helmet; a sentry's lantern, held low while he blows
+            var lp = T(d.watch) && a.state == "horn" ? new double[] { 4, 7 } : d.lamp; var dim = a.restT > 0 ? 0.45 : 1;
+            l.globalCompositeOperation = "lighter";
+            glow(sx + jit + (flip ? -lp[0] : lp[0]), sy + bob - lift + lp[1], 7, "rgba(255,214,120,A)", (0.4 + Sin(s.t * 9 + a.phase * 6) * 0.08) * dim);
+            l.globalCompositeOperation = "source-over";
+          }
+          if (T(d.watch) && !ice) {   // Мёртвый дозорный: an eye-bar over his hat fills while the hero stands in his light; a red «!» as he blows
+            double tx = Round(sx + jit); double ty = Round(sy + bob - lift - (double)sz.h / 2) - 4;
+            if (a.state == "horn") {
+              if (Floor(s.t * 8) % 2 == 0) { l.fillStyle = "#1a1020"; l.fillRect(tx - 2, ty - 10, 4, 10); l.fillStyle = "#ff5a4a"; l.fillRect(tx - 1, ty - 9, 2, 5); l.fillRect(tx - 1, ty - 3, 2, 2); }
+            } else if (a.eye > 0) {
+              double k = Min(1, a.eye / d.watch.spot);
+              l.fillStyle = "#1a1020"; l.fillRect(tx - 7, ty - 4, 14, 4);
+              l.fillStyle = k > 0.6 ? "#ff8a4a" : "#ffd27a"; l.fillRect(tx - 6, ty - 3, Max(1, Round(12 * k)), 2);
+            }
+          }
+          if (a.psnT > 0 && !ice) {   // Гриб-пылевик: poisoned, it stands in a sickly haze and green bubbles rise off it, one a layer (five at most)
+            var n = Min(5, Or(a.psn, 1)); double fa = Min(1, a.psnT / 0.5); var top = sy + bob - lift - raise;
+            pxEllipse(l, sx, sy + (double)sz.h / 2 - 1, Max(4, Round(sz.w * 0.42)), 1.8, ("rgba(150,205,60," + ((0.45 * fa).toFixed(2)) + ")"));
+            for (int i = 0; i < n; i++) {
+              var q = (s.t * 0.7 + i / n + a.phase * 0.31) % 1; double x = Round(sx + jit + (hash(i, Floor(a.phase * 97)) - 0.5) * sz.w * 0.8); double y = Round(top + sz.h * 0.25 - q * sz.h * 0.85);
+              l.globalAlpha = fa * (q < 0.8 ? 1 : (1 - q) * 5);
+              l.fillStyle = "#26360c"; l.fillRect(x - 1, y - 1, 4, 4);
+              l.fillStyle = q < 0.5 ? "#8fcf34" : "#b8e65a"; l.fillRect(x, y, 2, 2);
+              l.fillStyle = "#f0ffc0"; l.fillRect(x, y, 1, 1);
+            }
+            l.globalAlpha = 1;
+          }
+          if (a.burnT > 0 && !ice) {   // set alight by the holy flame: small tongues of fire lick up off it
+            var n = sz.w > 40 ? 3 : sz.w > 22 ? 2 : 1; double fa = Min(1, a.burnT / 0.4);
+            for (int i = 0; i < n; i++) {
+              var ox = n == 1 ? 0 : ((double)i / (n - 1) - 0.5) * sz.w * 0.5; var oy = -sz.h * (0.15 + 0.12 * ((i + 1) % 2));
+              spr("flame", Floor(s.t * 10 + a.phase * 7 + i * 2), sx + jit + ox, sy + bob - lift - raise + oy, i % 2 == 1, false, 0.85 * fa);
+            }
+          }
+          if (heave) heldSnowball(a, d, sx, sy - Floor((double)sz.h / 2), 1);
+          if (T(d.ring) && a.state == "tell" && !ice) {   // Кварцевый звонарь: the raised fork rings, white light swelling at its prongs
+            var q = 1 - a.stateT / d.ring.tell; var fy = sy + bob - Floor((double)sz.h / 2) + 2; var fx = sx + (flip ? -1 : 1);
+            l.globalCompositeOperation = "lighter"; glow(fx, fy, 8 + q * 8, "rgba(190,160,255,A)", 0.35 + q * 0.5); l.globalCompositeOperation = "source-over";
+            l.strokeStyle = ("rgba(230,220,255," + ((0.3 + 0.6 * q).toFixed(2)) + ")"); l.lineWidth = 1;
+            foreach (var k in new double[] { 0, 1 }) { var rr = 4 + ((s.t * 14 + k * 4) % 8); l.beginPath(); l.arc(fx, fy, rr, PI * 1.1, PI * 1.9); l.stroke(); }
+          }
+          if (T(d.muck) && a.state == "gather" && !ice) muckBlob(sx, sy + bob - Floor((double)sz.h / 2) - 3, 1 - a.stateT / d.muck.windup, s.t);   // Кикимора gathers her clump of mire
+          if (T(d.hook) && a.state != "reel") lureBulb(sx + (flip ? -1 : 1) * Round(d.hook.lure[0] * PPU), sy + bob + Round(d.hook.lure[1] * PPU), ice ? 0 : a.state == "lure" ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
+          if (a.state == "raise" && !ice) {   // the skull on the staff blazes while the priest calls
+            var k = 1 - a.stateT / d.raise.windup; double ox = d.raise.hand[0], oy = d.raise.hand[1];
+            l.globalCompositeOperation = "lighter";
+            glow(sx + (flip ? -ox : ox), sy + bob + oy, 5 + k * 10, "rgba(120,255,110,A)", 0.4 + k * 0.45);
+            l.globalCompositeOperation = "source-over";
+          }
+          if ((a.state == "cast" || a.state == "spin") && !ice) {
+            var k = a.state == "spin" ? 0.8 : 1 - a.stateT / (d.ranged != null ? d.ranged.windup : d.lord.windup);
+            var hand = d.lord != null ? new double[] { 14, -21 } : d.ranged.hand ?? new double[] { 6, -10 }; var ox = hand[0]; var oy = hand[1];
+            l.globalCompositeOperation = "lighter";
+            glow(sx + (flip ? -ox : ox), sy + bob + oy, (T(d.lord) ? 8 : 4) + k * (T(d.lord) ? 14 : 8), T(d.ranged) && d.ranged.arrow ? "rgba(255,200,120,A)" : T(d.ranged) && d.ranged.hex ? "rgba(150,215,255,A)" : "rgba(255,60,110,A)", (T(d.ranged) && d.ranged.arrow ? 0.25 : 0.5) + k * 0.4);
+            l.globalCompositeOperation = "source-over";
+            if (T(d.ranged) && d.ranged.hex) snowflake(Round(sx + (flip ? -ox : ox)), Round(sy + bob + oy), 1.5 + k * 3, s.t * (3 + k * 6), 0.6 + 0.4 * k);   // Ледяная ворожея: the hex spins up on her staff
+          }
+          }
+        }
+    }
+}

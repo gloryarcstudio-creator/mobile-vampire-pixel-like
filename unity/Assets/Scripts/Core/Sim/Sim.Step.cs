@@ -1,0 +1,260 @@
+// core.js lines 309–535: the dash, the main step (stepGame) and the run's trace.
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+
+#pragma warning disable IDE1006   // lower-case names, as in core.js
+namespace Twilight.Core
+{
+    public static partial class Sim
+    {
+        // Перо буревестника: a dash cuts each foe it passes once, and throws it aside, away from its line
+        internal static void dashCut(Game s, Hero h)
+        {
+            var F = CONFIG.dash.feather; var cut = h.cut ??= new List<double>(); string src = s.dmgSrc;
+            s.dmgSrc = null;   // not a weapon: stays out of the damage report
+            forEnemiesNear(s, h.x, h.y, F.r, e =>
+            {
+                if (e.prop || Has(cut, e.id)) return;
+                cut.Add(e.id);
+                double side = (e.x - h.x) * -h.dashY + (e.y - h.y) * h.dashX >= 0 ? 1 : -1;
+                damageEnemy(s, e, F.cut * s.stats.feather, -h.dashY * side, h.dashX * side, F.kb);
+                for (int i = 0; i < 3; i++) addFx(s, new Fx { type = "spark", x = e.x, y = e.y - 2, vx = (h.dashX * 60 + (s.rng() - 0.5) * 40), vy = (h.dashY * 60 - 20 + (s.rng() - 0.5) * 30), c = i != 0 ? "#d6deef" : "#ffffff", t = 0, life = 0.3 });
+                s.events.Add("cut");
+            });
+            s.dmgSrc = src;
+        }
+
+        // Рывок: a short dash along the stick, or where the hero faces when it is let go; the hero cannot be hurt meanwhile
+        public static bool dashHero(Game s, double ix, double iy)
+        {
+            var h = s.hero; var D = CONFIG.dash; bool spare = s.dashCd > 0 && s.dashSpare > 0;   // Ветер в сапогах: the dash held in store
+            if ((s.dashCd > 0 && !spare) || h.dashT > 0) return false;
+            double l = Hypot(ix, iy);
+            if (l < 0.2) { ix = h.moving ? h.dirX : Or(h.facing, 1); iy = h.moving ? h.dirY : 0; l = Or(Hypot(ix, iy), 1); }
+            h.dashX = ix / l; h.dashY = iy / l; h.dashT = D.dur;
+            h.iframes = Max(h.iframes, D.iframes);
+            double cd = D.cd * (1 - D.feather.cd * s.stats.feather);
+            if (spare) { s.dashSpare--; s.spareUsed = Or(s.spareUsed, 0) + 1; if (!(s.spareCd > 0)) s.spareCd = s.spareMax = cd; }   // it comes back on its own
+            else s.dashCd = s.dashMax = cd;
+            s.dashes = Or(s.dashes, 0) + 1;
+            h.cut = new List<double>();   // Перо буревестника: who this dash has cut already
+            if (Abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
+            addFx(s, new Fx { type = "puff", x = h.x, y = h.y + 8, r = 4, t = 0, life = 0.35 });
+            s.events.Add(spare ? "dash2" : "dash");
+            return true;
+        }
+
+        // ---------- main step ----------
+
+        public static void stepGame(Game s, double dt, Input input)
+        {
+            if (s.over) return;
+            s.t += dt;
+            if (T(s.streak) && s.t - s.streakAt > CONFIG.streak.gap) streakEnd(s);
+            var h = s.hero; var st = s.stats;
+
+            // hero movement
+            double ix = Or(input.x, 0), iy = Or(input.y, 0);
+            double il = Hypot(ix, iy);
+            if (il > 1) { ix /= il; iy /= il; }
+            if (h.chillT > 0) h.chillT -= dt;
+            h.wade = T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot)));   // knee-deep in the mire (or in a puddle a Кикимора threw)
+            var B = CONFIG.omen.beast; bool beast = hasOmen(s, "beast") && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
+            if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.Add("beast"); }   // the growl, not again while health hovers at the line
+            s.beastOn = beast;
+            if (beast) s.beastT += dt;
+            double sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - Or(s.latchSlow, 0))   // Лесной клещ: ticks weigh him down
+                * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES["trapper"].rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1);   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
+            if (s.dashCd > 0) s.dashCd -= dt;
+            if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore)
+            {   // Ветер в сапогах: a stored dash is back
+                s.dashSpare++; s.events.Add("dashback");
+                if (s.dashSpare < st.dashMore) s.spareCd += s.spareMax;   // and the next one starts to fill (two in store: the herald with the boots)
+            }
+            double grip = iceGrip(s);
+            Foe puller = null;
+            if (h.pullT > 0)
+            {   // on a marsh angler's line: a dash tears free, and so does his death
+                puller = s.enemies.Find(e => e.id == h.pullBy && !e.dead);
+                if (puller == null || (input.dash && (s.dashCd <= 0 || s.dashSpare > 0) && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.Add("unhook"); }
+            }
+            bool riding = s.sail != null && s.sail.ride && !T(s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
+            if (input.dash && !riding) dashHero(s, ix, iy);
+            if (h.dashT > 0 && T(s.latchN)) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
+            if (h.snareT > 0)
+            {   // held by a Корнехват's roots: a dash tears free
+                if (h.dashT > 0) { h.snareT = 0; s.events.Add("unroot"); addFx(s, new Fx { type = "puff", x = h.x, y = h.y + 8, r = 6, t = 0, life = 0.4 }); }
+                else h.snareT -= dt;
+            }
+            if (riding) sailMove(s, h, ix, iy, dt);
+            else if (puller != null)
+            {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
+                var P = ENEMIES[puller.type].hook; double px = puller.x - h.x, py = puller.y - h.y, pd = Or(Hypot(px, py), 1);
+                double step = Min(P.pull * dt, Max(0, pd - P.to));
+                h.x += px / pd * step; h.y += py / pd * step; h.pullT -= dt;
+                if (Abs(px) > 1) h.facing = px > 0 ? 1 : -1;
+                if (pd - step <= P.to + 0.5) h.pullT = 0;
+                if (Floor(h.pullT / 0.06) != Floor((h.pullT + dt) / 0.06)) addFx(s, new Fx { type = "puff", x = h.x, y = h.y + 8, r = 3, t = 0, life = 0.35 });
+                if (T(grip)) h.vx = h.vy = h.slip = 0;
+            }
+            else if (h.dashT > 0)
+            {   // mid-dash the stick, the mire and the wind do not count
+                var D = CONFIG.dash; double k = Min(dt, h.dashT), v = h.fly != null ? h.fly.v : D.dist / D.dur;   // Гейзеры: thrown by the steam, slower and longer
+                h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
+                if (T(grip)) { h.vx = h.dashX * sp; h.vy = h.dashY * sp; h.slip = 0; }   // on ice the dash goes on as a skid
+                if (s.stats.feather > 0 && h.fly == null) dashCut(s, h);
+                if (h.fly == null && Floor(h.dashT / 0.04) != Floor((h.dashT + dt) / 0.04)) addFx(s, new Fx { type = "dashGhost", x = h.x, y = h.y, flip = h.dashX < 0, t = 0, life = 0.25 });
+            }
+            else if (!(h.snareT > 0))
+            {
+                double vx = ix * sp, vy = iy * sp;
+                if (T(grip))
+                {   // «Гололёд»: the speed eases toward the stick; `slip` is how hard he skids (fast, and not where he is steered)
+                    bool go = vx * h.vx + vy * h.vy >= h.vx * h.vx + h.vy * h.vy;   // the stick asks for more of the same way
+                    double k = 1 - Exp(-(go ? chMod(s, "gripGo", grip, MaxOf) : grip) * dt), @base = CONFIG.hero.speed * st.speed;
+                    h.vx += (vx - h.vx) * k; h.vy += (vy - h.vy) * k;
+                    h.slip = Min(Hypot(h.vx, h.vy), Hypot(h.vx - vx, h.vy - vy)) / @base;
+                    if (h.slip > 0.5 && !(s.t - Nz(s.skidAt, -9) < 1)) { s.skidAt = s.t; s.events.Add("skid"); }
+                    vx = h.vx; vy = h.vy;
+                }
+                h.x += vx * dt + Or(s.wind, 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
+            }
+            else if (T(grip)) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
+            if (s.mounds.Count > 0 && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
+            if (s.vein != null) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
+            h.moving = il > 0.05 || riding;
+            s.stillT = h.moving || h.dashT > 0 || (T(grip) && Hypot(h.vx, h.vy) > 5) ? 0 : Or(s.stillT, 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
+            bool lull = hasOmen(s, "lull") && s.stillT >= CONFIG.omen.lull.still;
+            if (lull && !s.lullOn) s.events.Add("lull");
+            s.lullOn = lull;
+            if (riding) { h.dirX = Cos(s.sail.a); h.dirY = Sin(s.sail.a); if (Abs(h.dirX) > 0.1) h.facing = h.dirX > 0 ? 1 : -1; }
+            else
+            {
+                if (h.moving) { h.dirX = ix / Max(il, 1e-6); h.dirY = iy / Max(il, 1e-6); }
+                if (Abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
+            }
+            if (h.iframes > 0) h.iframes -= dt;
+            if (h.hurt > 0) h.hurt -= dt;
+            if (st.regen > 0) h.hp = Min(h.maxHp, h.hp + st.regen * dt);
+            if (s.freezeT > 0) s.freezeT = Max(0, s.freezeT - dt);
+            if (s.drumT > 0 && (s.drumT = Max(0, s.drumT - dt)) == 0) s.events.Add("drumend");
+            if (s.foxT > 0) s.foxT = Max(0, s.foxT - dt);
+            if (s.ropeT > 0) { s.ropeTime += Min(dt, s.ropeT); if ((s.ropeT = Max(0, s.ropeT - dt)) == 0) s.events.Add("ropefree"); }
+            if (s.numbT > 0) { s.numbTime += Min(dt, s.numbT); if ((s.numbT = Max(0, s.numbT - dt)) == 0) s.events.Add("numbend"); }   // Ледяная ворожея: the hands thaw
+            if (s.wardT > 0 && (s.wardT = Max(0, s.wardT - dt)) == 0) { if (T(s.wardN)) s.events.Add("wardend"); s.wardN = 0; }
+
+            heelSystem(s, dt);
+            closingSystem(s, dt);
+            moonSystem(s);
+            if (s.challenges.Count > 0 && seasonedOn(s)) seasonSystem(s, dt);
+            hungerSystem(s, dt);
+            if (s.kitLeft > 0) kitSystem(s);
+            spawnSystem(s, dt);
+            propSystem(s, dt);
+            if (s.charms.Count > 0) charmSystem(s, dt);
+            if (s.gyres.Count > 0) gyreSystem(s, dt);
+            altarSystem(s, dt);
+            omenSystem(s, dt);
+            traderSystem(s, dt);
+            starfallSystem(s, dt);
+            meteorSystem(s, dt);
+            if (s.rift != null || s.t >= s.riftT) riftSystem(s, dt);
+            if (s.thunder != null || s.t >= s.thunderT) thunderSystem(s, dt);
+            blizzardSystem(s, dt);
+            avalancheSystem(s, dt);
+            tideSystem(s, dt);
+            if (s.murk != null || s.t >= s.murkT) murkSystem(s, dt);
+            alarmSystem(s, dt);
+            buildGrid(s);
+            herdSystem(s, dt);
+            caveSystem(s, dt);
+            if (s.gas.Count > 0 || s.t >= s.gasT) gasSystem(s, dt);
+            if (s.vein != null || s.t >= s.veinT) veinSystem(s, dt);
+            if (s.geysers.Count > 0 || s.t >= s.geyserT || s.hero.fly != null) geyserSystem(s, dt);
+            if (s.spring != null || s.t >= s.springT) springSystem(s, dt);
+            funnelSystem(s, dt);
+            if (s.sail != null || s.t >= s.sailT) sailSystem(s, dt);
+            fairySystem(s, dt);
+            wispSystem(s, dt);
+            if (s.watch != null || s.t >= s.watchT) watchSystem(s, dt);
+            if (s.stats.dread > 0) dreadSystem(s);
+            enemySystem(s, dt);
+            if (s.shackle != null) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
+            if (s.chalk != null) chalkSystem(s, dt);
+            if (s.mill != null || s.t >= s.millT) millSystem(s, dt);
+            if (s.mirage != null) mirageSystem(s, dt);
+            if (st.mark > 0 || !Undef(s.markId)) markSystem(s);
+            weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
+            if (s.fliesT > 0) fliesSystem(s, dt);
+            if (s.cache != null) cacheSystem(s, dt);
+            captiveSystem(s, dt);
+            projectileSystem(s, dt);
+            if (s.jolts.Count > 0) joltSystem(s, dt);   // Искра в склянке
+            burnSystem(s, dt);
+            if (s.psnOn) poisonSystem(s, dt);
+            hazardSystem(s, dt);
+            pickupSystem(s, dt);
+            fxSystem(s, dt);
+            traceRun(s);
+
+            // cleanup
+            if (s.enemies.Exists(e => e.dead)) s.enemies = s.enemies.FindAll(e => !e.dead);
+            if (s.hazards.Exists(z => z.dead)) s.hazards = s.hazards.FindAll(z => !z.dead);
+            if (s.boss != null && s.boss.dead) s.boss = null;
+            if (s.won && !s.endless) { s.over = true; return; }
+
+            if (s.god) h.hp = h.maxHp;
+            if (h.hp <= 0 && s.revivesUsed < s.stats.revives)
+            {
+                s.revivesUsed++;
+                h.hp = h.maxHp * 0.5; h.iframes = 2.5;
+                for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+                    if (e.boss || e.sleep) continue;
+                    double dx = e.x - h.x, dy = e.y - h.y, d = Or(Hypot(dx, dy), 1);
+                    if (d < 90) { e.kbx += dx / d * 420; e.kby += dy / d * 420; }
+                }
+                addFx(s, new Fx { type = "ring", x = h.x, y = h.y, r = 90, c = "#ffffff", t = 0, life = 0.7 });
+                clearHazards(s, h.x, h.y, 90);
+                s.events.Add("revive"); markRun(s, "revive"); s.brink = false;
+            }
+            if (h.hp <= 0)
+            {
+                h.hp = 0; s.over = true; s.events.Add("gameover");
+                clearHazards(s, h.x, h.y, 1e9);
+                for (int i = 0; i < 30; i++)
+                {
+                    double a = s.rng() * PI * 2, v = 20 + s.rng() * 70;
+                    addFx(s, new Fx { type = "spark", x = h.x, y = h.y, vx = Cos(a) * v, vy = Sin(a) * v - 30, c = i % 3 != 0 ? "#e0433f" : "#4b84e6", t = 0, life = 0.6 + s.rng() * 0.6 });
+                }
+            }
+        }
+
+        // Ход забега, for the chart in the results: the lowest share of health in each stretch of CONFIG.trace.every
+        // seconds (a long night halves the detail), and how many times the hero fell below the brink and got back
+        internal static void traceRun(Game s)
+        {
+            var h = s.hero; var Tr = CONFIG.trace; double pct = Max(0, h.hp) / h.maxHp;
+            if (pct < s.traceLow) s.traceLow = pct;
+            if (!s.brink && pct < Tr.brink) s.brink = true;
+            else if (s.brink && pct >= Tr.safe) { s.brink = false; s.brinks++; }
+            if (s.t < s.traceT) return;
+            s.trace.Add(new[] { Round(s.t), Round(s.traceLow * 100) });
+            s.traceLow = pct; s.traceT += s.traceEvery;
+            if (s.trace.Count >= Tr.max)
+            {
+                var @out = new List<double[]>();
+                for (int i = 0; i < s.trace.Count; i += 2) { var a = s.trace[i]; var b = i + 1 < s.trace.Count ? s.trace[i + 1] : null; @out.Add(b != null ? new[] { b[0], Min(a[1], b[1]) } : a); }
+                s.trace = @out; s.traceEvery *= 2; s.traceT = s.trace[s.trace.Count - 1][0] + s.traceEvery;
+            }
+        }
+        // its turning points: a guardian wakes ('boss', with its type) and falls ('down'), the Lord comes and falls,
+        // a weapon evolves (with the new id), the hero rises again
+        public static void markRun(Game s, string k, string id = null)
+        {
+            if (s.marks.Count < CONFIG.trace.marks) s.marks.Add(new Mark { t = Round(s.t), k = k, id = T(id) ? id : null });
+        }
+    }
+}

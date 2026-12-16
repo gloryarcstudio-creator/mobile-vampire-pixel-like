@@ -1,0 +1,1742 @@
+// The state of a run: what createGame makes and stepGame changes, field for field as core.js has it.
+// Written from the fields 56 bot runs of the JavaScript game were seen to hold (unity/Tests/Parity/js/schema.js), then
+// kept by hand. A number the JavaScript code may leave unset starts as NaN (its `undefined`), see Js.cs.
+using System;
+using System.Collections.Generic;
+
+#pragma warning disable IDE1006   // lower-case names, as in core.js
+namespace Twilight.Core
+{
+    // s
+    public sealed partial class Game
+    {
+        public double ticksShook = double.NaN;   // clinging ticks shaken off by a dash (set only then)
+        public double dashMax = double.NaN, dashes = double.NaN;   // Рывок: the cooldown it started with, dashes made
+        public double t = double.NaN;
+        public Func<double> rng;
+        public double bogSeed = double.NaN;
+        public bool god;
+        public string look;
+        public JsMap<double> meta;
+        public double gold = double.NaN;
+        public double revivesUsed = double.NaN;
+        public double rerollsUsed = double.NaN;
+        public double banishesUsed = double.NaN;
+        public List<string> banned;
+        public List<Choice> offer;
+        public string heroId;
+        public string mapId;
+        public List<string> challenges;
+        public string daily;
+        public bool dailyBonus;
+        public View view;
+        public Hero hero;
+        public double level = double.NaN;
+        public double xp = double.NaN;
+        public double xpNext = double.NaN;
+        public List<Weapon> weapons;
+        public JsMap<double> passives;
+        public JsMap<double> boons;
+        public List<string> omens;
+        public List<string> omenOffer;
+        public double omenN = double.NaN;
+        public double lampFinds = double.NaN;
+        public double omenKills = double.NaN;
+        public double stormT = double.NaN;
+        public double trophies = double.NaN;
+        public double poiseT = double.NaN;
+        public double poise = double.NaN;
+        public double poiseBest = double.NaN;
+        public double poiseBreaks = double.NaN;
+        public double thickT = double.NaN;
+        public double thick = double.NaN;
+        public double thickBest = double.NaN;
+        public double thickFulls = double.NaN;
+        public double thickFullAt = double.NaN;
+        public double thickSum = double.NaN;
+        public double thickHeld = double.NaN;
+        public double rimeT = double.NaN;
+        public double rimes = double.NaN;
+        public double rimeSlowed = double.NaN;
+        public double rushT = double.NaN;
+        public double rush = double.NaN;
+        public double rushBest = double.NaN;
+        public double rushFulls = double.NaN;
+        public double rushDrops = double.NaN;
+        public double rushSum = double.NaN;
+        public double rushHeld = double.NaN;
+        public List<UmbraPt> umbraPath;
+        public double umbraHits = double.NaN;
+        public double umbraKills = double.NaN;
+        public double umbraDmg = double.NaN;
+        public double umbraCue = double.NaN;
+        public bool moonUp;
+        public double moonWarn = double.NaN;
+        public double moons = double.NaN;
+        public double moonXp = double.NaN;
+        public Stats stats;
+        public List<Foe> enemies;
+        public List<Shot> projectiles;
+        public List<Hazard> hazards;
+        public List<Gem> gems;
+        public List<Pickup> pickups;
+        public List<Fx> fx;
+        public List<Riser> risers;
+        public double thiefT = double.NaN;
+        public double thievesCaught = double.NaN;
+        public List<Foe> props;
+        public double propT = double.NaN;
+        public double propsBroken = double.NaN;
+        public double freezeT = double.NaN;
+        public double drumT = double.NaN;
+        public double closeX = double.NaN;
+        public double closeY = double.NaN;
+        public double closeR = double.NaN;
+        public double closeStep = double.NaN;   // null in JS: NaN
+        public bool closeOut;
+        public double closeOutT = double.NaN;
+        public double closeOutRun = double.NaN;
+        public double closeBurnAt = double.NaN;
+        public double closeBurns = double.NaN;
+        public double numbT = double.NaN;
+        public double numbRate = double.NaN;
+        public double numbs = double.NaN;
+        public double numbTime = double.NaN;
+        public double fliesT = double.NaN;
+        public double fliesA = double.NaN;
+        public List<double> fliesCd;
+        public double flyStings = double.NaN;
+        public double wardT = double.NaN;
+        public double wardN = double.NaN;
+        public double wardsPicked = double.NaN;
+        public double wardBlocks = double.NaN;
+        public Cache cache;
+        public double keys = double.NaN;
+        public double cachesOpened = double.NaN;
+        public double cachesLost = double.NaN;
+        public Chalk chalk;
+        public double chalks = double.NaN;
+        public double chalkFoes = double.NaN;
+        public double chalkShots = double.NaN;
+        public double chalkSear = double.NaN;
+        public double chalkKills = double.NaN;
+        public double chalkFlung = double.NaN;
+        public Mirage mirage;
+        public double mirages = double.NaN;
+        public double mirageMost = double.NaN;
+        public double mirageSlowed = double.NaN;
+        public Trader trader;
+        public Shop shop;
+        public double traderT = double.NaN;
+        public double traderN = double.NaN;
+        public double traderBuys = double.NaN;
+        public double whets = double.NaN;
+        public double markId = double.NaN;
+        public double markT = double.NaN;
+        public double huntMarks = double.NaN;
+        public double huntDown = double.NaN;
+        public double huntHeal = double.NaN;
+        public double bindLinks = double.NaN;
+        public double bindSnaps = double.NaN;
+        public double bindPassed = double.NaN;
+        public double twinPops = double.NaN;
+        public double twinSwaps = double.NaN;
+        public double gluttonMeals = double.NaN;
+        public double gluttonSpills = double.NaN;
+        public double gluttonXp = double.NaN;
+        public double lagShots = double.NaN;
+        public Captive captive;
+        public double captiveT = double.NaN;
+        public double captiveN = double.NaN;
+        public double captivesFreed = double.NaN;
+        public double allyShots = double.NaN;
+        public double allyKills = double.NaN;
+        public double starT = double.NaN;
+        public double starN = double.NaN;
+        public Star star;
+        public double shards = double.NaN;
+        public Altar altar;
+        public Vow vow;
+        public double altarT = double.NaN;
+        public double altarN = double.NaN;
+        public double vowsKept = double.NaN;
+        public double kps = double.NaN;
+        public double killsSeen = double.NaN;
+        public List<string> eliteKinds;
+        public double alarmT = double.NaN;
+        public bool alarmOn;
+        public double alarmEnd = double.NaN;
+        public double alarm = double.NaN;
+        public double tollT = double.NaN;
+        public double alarms = double.NaN;
+        public double alarmEv = double.NaN;
+        public double alarmBest = double.NaN;
+        public double caveT = double.NaN;
+        public Cave cave;
+        public List<Mound> mounds;
+        public double caves = double.NaN;
+        public double caveEv = double.NaN;
+        public double caveBest = double.NaN;
+        public double caveHits = double.NaN;
+        public double caveKills = double.NaN;
+        public double veinT = double.NaN;
+        public Foe vein;
+        public double veinN = double.NaN;
+        public double veinChips = double.NaN;
+        public double veinDug = double.NaN;
+        public double veinXp = double.NaN;
+        public double veinDone = double.NaN;
+        public double veinLost = double.NaN;
+        public double veinBest = double.NaN;
+        public double gasT = double.NaN;
+        public List<GasCloud> gas;
+        public double gasN = double.NaN;
+        public double gasUps = double.NaN;
+        public double gasBooms = double.NaN;
+        public double gasEv = double.NaN;
+        public double gasBest = double.NaN;
+        public double gasHits = double.NaN;
+        public double gasKills = double.NaN;
+        public double ropeT = double.NaN;
+        public double ropeHits = double.NaN;
+        public double ropeTime = double.NaN;
+        public double ropePairs = double.NaN;
+        public double ropeDrops = double.NaN;
+        public double springT = double.NaN;
+        public Spring spring;
+        public double springN = double.NaN;
+        public double springHeal = double.NaN;
+        public double springTime = double.NaN;
+        public double springThaw = double.NaN;
+        public double springMelt = double.NaN;
+        public double springKills = double.NaN;
+        public double springSlowed = double.NaN;
+        public double geyserT = double.NaN;
+        public List<Geyser> geysers;
+        public double geyserN = double.NaN;
+        public double geyserBlows = double.NaN;
+        public double geyserFlights = double.NaN;
+        public double geyserScalds = double.NaN;
+        public double geyserKills = double.NaN;
+        public double geyserLandHits = double.NaN;
+        public double eggsLaid = double.NaN;
+        public double eggsHatched = double.NaN;
+        public double blasts = double.NaN;
+        public double blastHits = double.NaN;
+        public double blastsFelled = double.NaN;
+        public double blastKills = double.NaN;
+        public double fairyT = double.NaN;
+        public Fairy fairy;
+        public double fairyGrown = double.NaN;
+        public double fairyDone = double.NaN;
+        public double wispT = double.NaN;
+        public Wisps wisps;
+        public double wispN = double.NaN;
+        public double wispCaught = double.NaN;
+        public double wispChains = double.NaN;
+        public double wispOut = double.NaN;
+        public double wispBurnt = double.NaN;
+        public double wispKills = double.NaN;
+        public double murkT = double.NaN;
+        public Murk murk;
+        public double murkN = double.NaN;
+        public double murks = double.NaN;
+        public double murkLost = double.NaN;
+        public double murkFound = double.NaN;
+        public double murkBest = double.NaN;
+        public double murkCue = double.NaN;
+        public double ravenDives = double.NaN;
+        public double ravenPecks = double.NaN;
+        public double ravenExec = double.NaN;
+        public double ravenGems = double.NaN;
+        public double ravenSage = double.NaN;
+        public double ravenChains = double.NaN;
+        public double kiteCuts = double.NaN;
+        public double kiteFrights = double.NaN;
+        public double kiteSlowed = double.NaN;
+        public double watchT = double.NaN;
+        public Watch watch;
+        public double watchN = double.NaN;
+        public double watchHeld = double.NaN;
+        public double watchLost = double.NaN;
+        public double watchBurnt = double.NaN;
+        public double watchKills = double.NaN;
+        public double watchWarm = double.NaN;
+        public double millT = double.NaN;
+        public Mill mill;
+        public double millN = double.NaN;
+        public double millPushes = double.NaN;
+        public double millKills = double.NaN;
+        public double millBest = double.NaN;
+        public double millHits = double.NaN;
+        public double sailT = double.NaN;
+        public Sail sail;
+        public double sailN = double.NaN;
+        public double sailRides = double.NaN;
+        public double sailRams = double.NaN;
+        public double sailKills = double.NaN;
+        public double sailBest = double.NaN;
+        public double sailGone = double.NaN;
+        public double funnelT = double.NaN;
+        public Funnel funnel;
+        public double funnels = double.NaN;
+        public double funnelEv = double.NaN;
+        public double funnelBest = double.NaN;
+        public double funnelHits = double.NaN;
+        public double funnelKills = double.NaN;
+        public double herdT = double.NaN;
+        public double herdLeft = double.NaN;
+        public double herdNext = double.NaN;
+        public Herd herd;
+        public double herdN = double.NaN;
+        public double herds = double.NaN;
+        public double herdEv = double.NaN;
+        public double herdBest = double.NaN;
+        public double trampled = double.NaN;
+        public double tideT = double.NaN;
+        public bool tideOn;
+        public double tideEnd = double.NaN;
+        public double tide = double.NaN;
+        public double tides = double.NaN;
+        public bool tideWet;
+        public double tidesDry = double.NaN;
+        public double windT = double.NaN;
+        public bool windOn;
+        public double windEnd = double.NaN;
+        public double windDir = double.NaN;
+        public double wind = double.NaN;
+        public double winds = double.NaN;
+        public double windEv = double.NaN;
+        public double windBest = double.NaN;
+        public double avalT = double.NaN;
+        public Aval aval;
+        public double avalN = double.NaN;
+        public double avalanches = double.NaN;
+        public double avalHits = double.NaN;
+        public double avalDry = double.NaN;
+        public double avalBest = double.NaN;
+        public double buried = double.NaN;
+        public double riftT = double.NaN;
+        public Rift rift;
+        public double riftN = double.NaN;
+        public double rifts = double.NaN;
+        public double riftHits = double.NaN;
+        public double riftDry = double.NaN;
+        public double riftKills = double.NaN;
+        public double riftBest = double.NaN;
+        public double frights = double.NaN;
+        public double frightCue = double.NaN;
+        public double seasonRanks = double.NaN;
+        public double seasonTop = double.NaN;
+        public double seasonFelled = double.NaN;
+        public double restlessDue = double.NaN;
+        public double restlessUp = double.NaN;
+        public double restlessDown = double.NaN;
+        public double sapPlanted = double.NaN;
+        public double sapTrips = double.NaN;
+        public double sapBursts = double.NaN;
+        public double sapHits = double.NaN;
+        public double sapFoes = double.NaN;
+        public double sapKills = double.NaN;
+        public double sapGas = double.NaN;
+        public double lastSap = double.NaN;
+        public double quarrelShots = double.NaN;
+        public double quarrelHits = double.NaN;
+        public double quarrelFoes = double.NaN;
+        public double quarrelKills = double.NaN;
+        public double quarrelGrazes = double.NaN;
+        public double lastQuarrel = double.NaN;
+        public List<Foe> gyres;
+        public double gyreUp = double.NaN;
+        public double gyreChips = double.NaN;
+        public double gyreBroken = double.NaN;
+        public double gyreRegrown = double.NaN;
+        public double gyreHits = double.NaN;
+        public Shackle shackle;
+        public double shackles = double.NaN;
+        public double shackMiss = double.NaN;
+        public double shackSnaps = double.NaN;
+        public double shackOpen = double.NaN;
+        public double shackFall = double.NaN;
+        public double shackDrag = double.NaN;
+        public double shackTaut = double.NaN;
+        public double shackHeld = double.NaN;
+        public List<Foe> charms;
+        public double charmsUp = double.NaN;
+        public double charmsTouched = double.NaN;
+        public double charmsChipped = double.NaN;
+        public double charmsFaded = double.NaN;
+        public double charmGlances = double.NaN;
+        public double charmCut = double.NaN;
+        public double thunderT = double.NaN;
+        public Thunder thunder;
+        public double thunderN = double.NaN;
+        public double thunders = double.NaN;
+        public double thunderHits = double.NaN;
+        public double thunderBurns = double.NaN;
+        public double thunderDry = double.NaN;
+        public double thunderKills = double.NaN;
+        public double thunderBest = double.NaN;
+        public double thunderBolts = double.NaN;
+        public double thunderCells = double.NaN;
+        public double rainT = double.NaN;
+        public bool raining;
+        public double rainEnd = double.NaN;
+        public double rainAcc = double.NaN;
+        public bool rainHit;
+        public double rains = double.NaN;
+        public double rainsDry = double.NaN;
+        public double kills = double.NaN;
+        public double pendingLevels = double.NaN;
+        public double pendingChests = double.NaN;
+        public List<string> chestQ;
+        public double bossKills = double.NaN;
+        public double evolutions = double.NaN;
+        public double firstHurt = double.NaN;
+        public HurtFrom hurtFrom;
+        public double dashCd = double.NaN;
+        public double dashSpare = double.NaN;
+        public double spareCd = double.NaN;
+        public double spareMax = double.NaN;
+        public double spareUsed = double.NaN;
+        public JsMap<double> hurtBy;
+        public string lastHurt;
+        public double dodges = double.NaN;
+        public double blown = double.NaN;
+        public double wellsOpened = double.NaN;
+        public double abyssGems = double.NaN;
+        public double wellHealed = double.NaN;
+        public double rallied = double.NaN;
+        public double revenges = double.NaN;
+        public double revengeDmg = double.NaN;
+        public double shellTurned = double.NaN;
+        public double bumps = double.NaN;
+        public double bumpDmg = double.NaN;
+        public double bowlBest = double.NaN;
+        public double beeStings = double.NaN;
+        public double beeHops = double.NaN;
+        public double sageDoubles = double.NaN;
+        public double sageXp = double.NaN;
+        public double sageFxAt = double.NaN;
+        public double flintLit = double.NaN;
+        public double flintFxAt = double.NaN;
+        public double tempers = double.NaN;
+        public double temperBest = double.NaN;
+        public double temperFxAt = double.NaN;
+        public double foxT = double.NaN;
+        public double foxAt = double.NaN;
+        public double foxSide = double.NaN;
+        public double foxDodges = double.NaN;
+        public double soulsCaught = double.NaN;
+        public double soulVolleys = double.NaN;
+        public double soulFlames = double.NaN;
+        public double soulFxAt = double.NaN;
+        public double soulFxN = double.NaN;
+        public double threadPegs = double.NaN;
+        public double threadTwangs = double.NaN;
+        public double threadHits = double.NaN;
+        public bool psnOn;
+        public double sporePuffs = double.NaN;
+        public double sporeLayers = double.NaN;
+        public double sporeFull = double.NaN;
+        public double poisonDmg = double.NaN;
+        public double poisonKills = double.NaN;
+        public double streak = double.NaN;
+        public double streakAt = double.NaN;
+        public double streakMark = double.NaN;
+        public double streakBest = double.NaN;
+        public double streakMarks = double.NaN;
+        public double streaks = double.NaN;
+        public double blocked = double.NaN;
+        public List<Jolt> jolts;
+        public double joltN = double.NaN;
+        public double joltDmg = double.NaN;
+        public double joltKills = double.NaN;
+        public double joltLost = double.NaN;
+        public double joltBest = double.NaN;
+        public double joltHop = double.NaN;
+        public bool pureHit;
+        public double gathered = double.NaN;
+        public double stillT = double.NaN;
+        public bool lullOn;
+        public bool beastOn;
+        public double beastAt = double.NaN;
+        public double beastT = double.NaN;
+        public double shadeBlinks = double.NaN;
+        public double cones = double.NaN;
+        public double coneHops = double.NaN;
+        public double coneHits = double.NaN;
+        public double coneHopHits = double.NaN;
+        public double lastCone = double.NaN;
+        public double boulders = double.NaN;
+        public double boulderHits = double.NaN;
+        public double lastMuck = double.NaN;
+        public double mucks = double.NaN;
+        public double muckHits = double.NaN;
+        public double lastDam = double.NaN;
+        public double damId = double.NaN;
+        public double dams = double.NaN;
+        public double damLogs = double.NaN;
+        public double damBumpT = double.NaN;
+        public double damFoeT = double.NaN;
+        public double lastRing = double.NaN;
+        public double rings = double.NaN;
+        public double ringHits = double.NaN;
+        public double ringGaps = double.NaN;
+        public double lastBlow = double.NaN;
+        public double blows = double.NaN;
+        public double blowHits = double.NaN;
+        public double blownBy = double.NaN;
+        public double blownAt = double.NaN;
+        public double lastWhirl = double.NaN;
+        public double whirls = double.NaN;
+        public double whirlHits = double.NaN;
+        public double whirlFoes = double.NaN;
+        public double flailHits = double.NaN;
+        public double vineLatches = double.NaN;
+        public double vineSips = double.NaN;
+        public double vineHealed = double.NaN;
+        public double discThrows = double.NaN;
+        public double discGlances = double.NaN;
+        public double discPearls = double.NaN;
+        public List<double[]> trail;
+        public Heel heel;
+        public double heelFrom = double.NaN;
+        public double heelHits = double.NaN;
+        public bool heelWarn;
+        public double fatePick = double.NaN;   // null in JS: NaN
+        public double fated = double.NaN;
+        public double full = double.NaN;
+        public double starveT = double.NaN;
+        public double starved = double.NaN;
+        public double starveDmg = double.NaN;
+        public double fed = double.NaN;
+        public double melted = double.NaN;
+        public List<double[]> trace;
+        public double traceLow = double.NaN;
+        public double traceEvery = double.NaN;
+        public double traceT = double.NaN;
+        public List<Mark> marks;
+        public double brinks = double.NaN;
+        public bool brink;
+        public JsMap<double> dmgBy;
+        public string dmgSrc;
+        public JsMap<double> killsBy;
+        public JsMap<double> killsW;
+        public JsMap<double> killsWBanked;
+        public double spawnAcc = double.NaN;
+        public double nextBoss = double.NaN;
+        public double nextElite = double.NaN;
+        public double nextSwarm = double.NaN;
+        public bool dusk;
+        public bool finale;
+        public bool won;
+        public bool endless;
+        public double endlessFrom = double.NaN;
+        public double nextLord = double.NaN;
+        public double lordsDown = double.NaN;
+        public double nightMin = double.NaN;
+        public Foe boss;
+        public bool over;
+        public bool ended;   // set by the front end: the player ended the run from the pause (Завершить забег), not a fall
+        public List<string> events;
+        public double nextId = double.NaN;
+        public double buildVersion = double.NaN;
+        public Dictionary<double, List<Foe>> grid;
+        public double kitLeft = double.NaN;
+        public bool kitTurn;
+        public double rushHoldTo = double.NaN;   // Разбег: set by the front end after a panel, a card or the pause is no stop
+        public double kitsOpened = double.NaN;
+        public double latchN = double.NaN;
+        public double latchSlow = double.NaN;
+        public bool softHit;
+        public string streakCut;
+        public double mimicsDown = double.NaN;
+        public double chestGold = double.NaN;
+        public double drunk = double.NaN;
+        public double lastHeave = double.NaN;
+        public double chains = double.NaN;
+        public double crawlSplit = double.NaN;
+        public double chainsClean = double.NaN;
+        public double gulped = double.NaN;
+        public double gemsBack = double.NaN;
+        public double faces = double.NaN;
+        public double songsMissed = double.NaN;
+        public double songHits = double.NaN;
+        public double diveHits = double.NaN;
+        public double songsCut = double.NaN;
+        public double songsNipped = double.NaN;
+        public double lastHook = double.NaN;
+        public double lastRoot = double.NaN;
+        public double horns = double.NaN;
+        public double skidAt = double.NaN;
+    }
+
+    // s.view
+    public sealed partial class View
+    {
+        public double w = double.NaN;
+        public double h = double.NaN;
+    }
+
+    // s.hero
+    public sealed partial class Hero : Body
+    {
+        public double hp = double.NaN;
+        public double maxHp = double.NaN;
+        public double facing = double.NaN;
+        public double dirX = double.NaN;
+        public double dirY = double.NaN;
+        public bool moving;
+        public double iframes = double.NaN;
+        public double hurt = double.NaN;
+        public double chill = double.NaN;
+        public double chillT = double.NaN;
+        public double dashT = double.NaN;
+        public double dashX = double.NaN;
+        public double dashY = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double slip = double.NaN;
+        public bool wade;
+        public double snareT = double.NaN;
+        public double pullT = double.NaN;
+        public double pullBy = double.NaN;
+        public HeroFly fly;
+        public List<double> cut;            // Перо буревестника: who this dash has cut already
+    }
+
+    // s.weapons[]
+    public sealed partial class Weapon
+    {
+        public string id;
+        public double level = double.NaN;
+        public double cd = double.NaN;
+        public double tick = double.NaN;
+        public WNums st;
+        public List<WeaponBlade> blades;
+        public double radius = double.NaN;
+        public List<WeaponRaven> ravens;
+        public List<WeaponWell> wells;
+        public double swingT = double.NaN;
+        public double ext = double.NaN;
+        public double swing = double.NaN;                  // orbit blades: s into their swing out (null between swings)
+        [JsName("swing")] public HammerSwing hswing;       // the war hammer: the blow being raised
+        public List<WeaponPet> pets;
+        public double flareT = double.NaN;
+        public WeaponGust gust;
+        public Dictionary<double, double> hit;
+        public double ang = double.NaN;
+        public double far = double.NaN;
+        public List<WeaponKite> kites;
+        public double hitClean = double.NaN;
+        public double hx = double.NaN;
+        public double hy = double.NaN;
+        public List<WeaponMote> motes;
+        public List<WeaponBall> balls;
+        public double turn = double.NaN;
+        public double px = double.NaN;
+        public double py = double.NaN;
+        public double L = double.NaN;
+        public bool fork;
+        public List<WeaponBeam> beams;
+        public double lx = double.NaN;
+        public double ly = double.NaN;
+        public bool flip;
+        public double souls = double.NaN;
+        public double fired = double.NaN;
+        public List<WeaponPeg> pegs;
+        public Dictionary<string, double> tw;
+        public double n = double.NaN;
+        public List<WeaponVine> vines;
+        public double cup = double.NaN;
+        public double healed = double.NaN;
+        public bool wasHurt;
+        public double rage = double.NaN;
+    }
+
+    // s.weapons[].ravens[]
+    public sealed partial class WeaponRaven
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double z = double.NaN;
+        public string mode;
+        public double cd = double.NaN;
+        public double tgt = double.NaN;
+        public double face = double.NaN;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+    }
+
+    // s.weapons[].blades[]
+    public sealed partial class WeaponBlade
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double a = double.NaN;
+        public double r = double.NaN;
+    }
+
+    // s.cache
+    public sealed partial class Cache
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double at = double.NaN;
+    }
+
+    // s.chalk
+    public sealed partial class Chalk
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double age = double.NaN;
+        public double n = double.NaN;
+        public double fxAt = double.NaN;
+        public double thrown = double.NaN;
+    }
+
+    // s.mirage
+    public sealed partial class Mirage : LureSpot
+    {
+        public double t = double.NaN;
+        public bool flip;
+        public double most = double.NaN;
+    }
+
+    // s.trader
+    public sealed partial class Trader
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double age = double.NaN;
+        public double charge = double.NaN;
+        public double n = double.NaN;
+    }
+
+    // s.captive
+    public sealed partial class Captive
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double cut = double.NaN;
+        public string state;
+        public double face = double.NaN;
+        public double n = double.NaN;
+        public double shotT = double.NaN;
+        public double aim = double.NaN;
+        public bool moving;
+        public double lx = double.NaN;   // the way he leaves by
+        public double ly = double.NaN;
+    }
+
+    // s.star
+    public sealed partial class Star
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double at = double.NaN;
+        public double n = double.NaN;
+    }
+
+    // s.altar
+    public sealed partial class Altar
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double age = double.NaN;
+        public double charge = double.NaN;
+        public double n = double.NaN;
+    }
+
+    // s.cave
+    public sealed partial class Cave
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double r = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.enemies[]
+    public sealed partial class Foe : Body
+    {
+        public bool gone;   // a whirl stone whose elite is gone
+        public double swatT = double.NaN;   // a thief swatted off a pile
+        public double ramT = double.NaN;    // when the sand yacht may ram it again
+        public double id = double.NaN;
+        public bool prop;
+        public bool vein;
+        public double n = double.NaN;
+        public double t = double.NaN;
+        public double left = double.NaN;
+        public double chips = double.NaN;
+        public double restAt = double.NaN;
+        public double digT = double.NaN;
+        public bool digging;
+        public string end;
+        public double endT = double.NaN;
+        public bool dead;
+        public bool hid;
+        public double seed = double.NaN;
+        public double stepCd = double.NaN;
+        public string type;
+        public double hp = double.NaN;
+        public double maxHp = double.NaN;
+        public double speed = double.NaN;
+        public double dmg = double.NaN;
+        public double xp = double.NaN;
+        public bool boss;
+        public double kbx = double.NaN;
+        public double kby = double.NaN;
+        public double flash = double.NaN;
+        public double orbitCd = double.NaN;
+        public double phase = double.NaN;
+        public string state;
+        public double stateT = double.NaN;
+        public double cdx = double.NaN;
+        public double cdy = double.NaN;
+        public double actCd = double.NaN;
+        public bool soft;
+        public string kbSrc;
+        public double kbHit = double.NaN;
+        public double bowl = double.NaN;
+        public double burnAcc = double.NaN;
+        public string burnSrc;
+        public double burnDmg = double.NaN;
+        public double burnT = double.NaN;
+        public double life = double.NaN;
+        public bool elite;
+        public string trait;
+        public double mendCd = double.NaN;
+        public double mendT = double.NaN;
+        public double mended = double.NaN;
+        public double shotDmg = double.NaN;
+        public double coneCd = double.NaN;
+        public string spr;
+        public bool sleep;
+        public double slamCd = double.NaN;
+        public double throwCd = double.NaN;
+        public double quillCd = double.NaN;
+        public double slowT = double.NaN;
+        public string slowBy;
+        public bool rage;
+        public List<double> twins;
+        public List<double> twinRe;
+        public double twinSlot = double.NaN;
+        public double twinCd = double.NaN;
+        public double illusion = double.NaN;
+        public bool under;
+        public double bumpT = double.NaN;
+        public double rootCd = double.NaN;
+        public double leapCd = double.NaN;
+        public double leapT = double.NaN;
+        public double ox = double.NaN;
+        public double oy = double.NaN;
+        public double wardMax = double.NaN;
+        public double ward = double.NaN;
+        public double wardT = double.NaN;
+        public double herdHit = double.NaN;
+        public double callCd = double.NaN;
+        public bool gyre;
+        public double gulpCd = double.NaN;
+        public double meals = double.NaN;
+        public double mealXp = double.NaN;
+        public double grow = double.NaN;
+        public double hp0 = double.NaN;
+        public double r0 = double.NaN;
+        public double dmg0 = double.NaN;
+        public double gulpAt = double.NaN;
+        public List<FoeLink> links;
+        public double bindCd = double.NaN;
+        public double bindHit = double.NaN;
+        public double bound = double.NaN;
+        public double boundBy = double.NaN;
+        public double charm = double.NaN;
+        public double glanceAt = double.NaN;
+        public double stage = double.NaN;
+        public double summonCd = double.NaN;
+        public double farT = double.NaN;
+        public double actN = double.NaN;
+        public bool enraged;
+        public double stepA = double.NaN;
+        public double chalkN = double.NaN;
+        public double chalkAt = double.NaN;
+        public double shackCd = double.NaN;
+        public double shackT = double.NaN;
+        public double wx = double.NaN;
+        public double wy = double.NaN;
+        public double legLeft = double.NaN;
+        public double legs = double.NaN;
+        public double bx = double.NaN;
+        public double by = double.NaN;
+        public double whirlCd = double.NaN;
+        public double siegeCd = double.NaN;
+        public double siegeShots = double.NaN;
+        public double aimA = double.NaN;
+        public bool aimLock;
+        public double rallyT = double.NaN;
+        public double rally = double.NaN;
+        public double raiseCd = double.NaN;
+        public List<FoeRune> runes;
+        public double master = double.NaN;
+        public double riseMax = double.NaN;
+        public double riseT = double.NaN;
+        public double eye = double.NaN;
+        public bool risen;
+        public double spinA = double.NaN;
+        public double spinDir = double.NaN;
+        public double spinT = double.NaN;
+        public double dreadAt = double.NaN;
+        public double mate = double.NaN;
+        [JsSave] internal bool mateLost;   // Снежные ловчие: the mate fell (JS `mate = null`, not `undefined`): no new one is called
+        public double side = double.NaN;
+        public bool warned;
+        public double shield = double.NaN;
+        public double rollCd = double.NaN;
+        public double avalHit = double.NaN;
+        public double fearT = double.NaN;
+        public bool frostIn;
+        public double psn = double.NaN;
+        public double psnT = double.NaN;
+        public double psnTox = double.NaN;
+        public string psnSrc;
+        public double psnFrail = double.NaN;
+        public double psnAcc = double.NaN;
+        public double shadeCd = double.NaN;
+        public FoeBlink blink;
+        public double sapCd = double.NaN;
+        public double chain = double.NaN;
+        public bool head;
+        public double lead = double.NaN;
+        public bool split;
+        public double ringCd = double.NaN;
+        public double eatT = double.NaN;
+        public Gem gem;
+        public double ringOff = double.NaN;
+        public double belly = double.NaN;
+        public double fed = double.NaN;
+        public bool marked;
+        public double markAt = double.NaN;
+        public double orbA = double.NaN;
+        public double orbDir = double.NaN;
+        public double flameT = double.NaN;
+        public double layCd = double.NaN;
+        public double hatchT = double.NaN;
+        public double mother = double.NaN;
+        public bool hatched;
+        public double lagShots = double.NaN;
+        public double gyHit = double.NaN;
+        public double tossAt = double.NaN;
+        public double tossDur = double.NaN;
+        public double stingCd = double.NaN;
+        public double restT = double.NaN;
+        public double ang = double.NaN;
+        public double spin = double.NaN;
+        public double hx = double.NaN;
+        public double hy = double.NaN;
+        public double ang0 = double.NaN;
+        public double singCd = double.NaN;
+        public bool songHit;
+        public double blowCd = double.NaN;
+        public double diveCd = double.NaN;
+        public double diveLen = double.NaN;
+        public double diveT0 = double.NaN;
+        public double blowA = double.NaN;
+        public bool blowHit;
+        public double dives = double.NaN;
+        public double joltT = double.NaN;
+        public FoeLost lost;
+        public double lostAt = double.NaN;
+        public double foundAt = double.NaN;
+        public double damCd = double.NaN;
+        public FoeDam dam;
+        public double muckCd = double.NaN;
+        public double hookCd = double.NaN;
+        public double umbraAt = double.NaN;
+        public bool called;
+        public double stx = double.NaN;
+        public double sty = double.NaN;
+        public double lungeV = double.NaN;
+        public double ropeAt = double.NaN;
+        public double passT = double.NaN;
+        public double pdx = double.NaN;
+        public double pdy = double.NaN;
+        public double age = double.NaN;
+        public FoeVb vb;
+        public double vet = double.NaN;
+        public double whirlA = double.NaN;
+        public double whirlR0 = double.NaN;
+        public double whirlDir = double.NaN;
+        public List<double> whirlHit;
+        public bool restless;
+        public double funT = double.NaN;
+        public double gulped = double.NaN;
+        public bool burst;
+        public bool swallowed;
+        public double gyreOf = double.NaN;
+        public double i = double.NaN;
+        public double a = double.NaN;
+        public double hits = double.NaN;
+        public double upAt = double.NaN;
+        public double charmOf = double.NaN;
+    }
+
+    // s.spring
+    public sealed partial class Spring
+    {
+        public double n = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double seed = double.NaN;
+        public double meltAt = double.NaN;
+        public bool @in;
+        public double healAt = double.NaN;
+        public double left = double.NaN;
+    }
+
+    // s.fairy
+    public sealed partial class Fairy
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double charge = double.NaN;
+        public double lit = double.NaN;
+        public double seed = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+    }
+
+    // s.wisps
+    public sealed partial class Wisps
+    {
+        public double n = double.NaN;
+        public List<WispsPt> pts;
+        public double k = double.NaN;
+        public double t = double.NaN;
+        public double fly = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+        public WispFlare flare;
+        public double seed = double.NaN;
+    }
+
+    // s.murk
+    public sealed partial class Murk
+    {
+        public double n = double.NaN;
+        public double t = double.NaN;
+        public double k = double.NaN;
+        public double sight = double.NaN;
+        public double lost = double.NaN;
+        public double most = double.NaN;
+        public double now = double.NaN;
+        public bool thin;
+    }
+
+    // s.watch
+    public sealed partial class Watch : LureSpot
+    {
+        public double hp = double.NaN;
+        public double t = double.NaN;
+        public double n = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+        public double seed = double.NaN;
+        public double hit = double.NaN;
+    }
+
+    // s.mill
+    public sealed partial class Mill
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double rot = double.NaN;
+        public double t = double.NaN;
+        public List<double> hit;
+        public double pushes = double.NaN;
+        public double kills = double.NaN;
+        public double run = double.NaN;
+        public double dust = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.sail
+    public sealed partial class Sail
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double a = double.NaN;
+        public double t = double.NaN;
+        public bool ride;
+        public double rt = double.NaN;
+        public double rams = double.NaN;
+        public double kills = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.funnel
+    public sealed partial class Funnel
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double seed = double.NaN;
+        public double ev = double.NaN;
+    }
+
+    // s.herd
+    public sealed partial class Herd
+    {
+        public double id = double.NaN;
+        public double y = double.NaN;
+        public double dir = double.NaN;
+        public double go = double.NaN;
+        public List<HerdDeer> deer;
+        public bool hit;
+        public double x0 = double.NaN;
+        public double x1 = double.NaN;
+    }
+
+    // s.aval
+    public sealed partial class Aval
+    {
+        public double id = double.NaN;
+        public double t = double.NaN;
+        public double x0 = double.NaN;
+        public double x1 = double.NaN;
+        public double y0 = double.NaN;
+        public double y1 = double.NaN;
+        public List<AvalCrag> crags;
+        public double wy = double.NaN;
+        public bool hit;
+        public double hitT = double.NaN;
+        public double ev = double.NaN;
+    }
+
+    // s.rift
+    public sealed partial class Rift
+    {
+        public double id = double.NaN;
+        public double t = double.NaN;
+        public List<double[] /*num*/> pts;
+        public double from = double.NaN;
+        public bool hit;
+        public bool open;
+        public double acc = double.NaN;
+        public double kills = double.NaN;
+    }
+
+    // w.swing of the war hammer
+    public sealed class HammerSwing
+    {
+        public double t, a;
+        public bool hit;
+    }
+
+    // geyserPhase(v): where a vent is in its round
+    public sealed class GeyserPhase
+    {
+        public double k, q;
+        public bool tell, blow;
+    }
+
+    // s.shackle
+    public sealed partial class Shackle
+    {
+        public double by = double.NaN;
+        public double L = double.NaN;
+        public double t = double.NaN;
+        public bool taut;
+        public double tautT = double.NaN;
+        public double age = double.NaN;
+        public double dust = double.NaN;
+    }
+
+    // s.thunder
+    public sealed partial class Thunder
+    {
+        public double id = double.NaN;
+        public double t = double.NaN;
+        public List<ThunderBolt> bolts;
+        public JsMap<ThunderCell> cells;
+        public List<string> front;
+        public double acc = double.NaN;
+        public double heat = double.NaN;
+        public double next = double.NaN;
+        public bool hit;
+        public double kills = double.NaN;
+        public double @out = double.NaN;
+    }
+
+    // s.hurtFrom
+    public sealed partial class HurtFrom
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+    }
+
+    // s.heel
+    public sealed partial class Heel
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double age = double.NaN;
+        public double face = double.NaN;
+        public bool moving;
+    }
+
+    // s.weapons[].swing
+    public sealed partial class WeaponSwing
+    {
+        public double t = double.NaN;
+        public double a = double.NaN;
+        public bool hit;
+    }
+
+    // s.projectiles[]
+    public sealed partial class Shot : LureSpot
+    {
+        public double a0 = double.NaN;   // a whirling axe's start angle
+        public double chipT = double.NaN;   // a beckoning idol's chip-spark timer
+        public double leechT = double.NaN;  // last time a leeching shot healed
+        public bool ally;                   // an arrow of the Пленный стрелок
+        public string kind;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double dmg = double.NaN;
+        public double pierce = double.NaN;
+        public double life = double.NaN;
+        public HashSet<double> hit;
+        public double kb = double.NaN;
+        public double homing = double.NaN;
+        public bool star;
+        public double seek = double.NaN;
+        public string src;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+        public double slow = double.NaN;
+        public double size = double.NaN;
+        public double sp0 = double.NaN;
+        public double dmg0 = double.NaN;
+        public double edge = double.NaN;
+        public double maxLife = double.NaN;
+        public double rot = double.NaN;
+        public double spin = double.NaN;
+        public Dictionary<double, double> hitT;
+        public double glances = double.NaN;
+        public double flash = double.NaN;
+        public double mirror = double.NaN;
+        public bool pearl;
+        public bool big;
+        public double acc = double.NaN;
+        public double vmax = double.NaN;
+        public bool back;
+        public double vacuum = double.NaN;
+        public bool lagSeen;
+        public bool lag;
+        public double g = double.NaN;
+        public double speed = double.NaN;
+        public Foe target;
+        public double bounces = double.NaN;
+        public double hop = double.NaN;
+        public double ramp = double.NaN;
+        public bool lucky;
+        public double root = double.NaN;
+        public double leech = double.NaN;
+        public double seed = double.NaN;
+        public bool lagged;
+        public double R = double.NaN;
+        public double arm = double.NaN;
+        public double armMax = double.NaN;
+        public double charges = double.NaN;
+        public double rearm = double.NaN;
+        public bool gold;
+        public double born = double.NaN;
+        public double fuse = double.NaN;
+        public double tempered = double.NaN;
+        public double burn = double.NaN;
+        public double tick = double.NaN;
+        public bool lagFree;
+        public double fan = double.NaN;
+        public double dartPierce = double.NaN;
+        public double rate = double.NaN;
+        public double range = double.NaN;
+        public double age = double.NaN;
+        public double shot = double.NaN;
+        public bool lure;
+        public double ox = double.NaN;
+        public double oy = double.NaN;
+    }
+
+    // s.gems[]
+    public sealed partial class Gem : Loot
+    {
+        public double v = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double born = double.NaN;
+        public bool raven;
+        public bool spat;
+        public bool gone;
+    }
+
+    // s.fx[]
+    public sealed partial class Fx
+    {
+        public double lv = double.NaN;
+        public bool starve;
+        public string icon;
+        public string type;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double v = double.NaN;
+        public bool crit;
+        public bool ward;
+        public bool charm;
+        public bool bound;
+        public bool plate;
+        public bool jolt;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public string how;
+        public string sprite;
+        public bool flip;
+        public bool elite;
+        public double r = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public string c;
+        public double face = double.NaN;
+        public double seed = double.NaN;
+        public bool deep;
+        public double foe = double.NaN;     // the foe's id
+        [JsName("foe")] public bool foeHit; // quarrelhit: the bolt struck a foe
+        public bool tick;
+        public double hot = double.NaN;
+        public bool gold;
+        public double a = double.NaN;
+        public bool big;
+        [JsName("big")] public double bigN = double.NaN;   // flailhit: how hard
+        public double r0 = double.NaN;
+        public double n = double.NaN;
+        public double tier = double.NaN;
+        public string trait;
+        public double hop = double.NaN;
+        public bool hit;
+        public string by;
+        public double nx = double.NaN;
+        public double ny = double.NaN;
+        public bool arrow;
+        public bool full;
+        public double ex = double.NaN;
+        public double ey = double.NaN;
+        public bool dark;
+        public bool moon;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+        public bool phx;
+        public double dx = double.NaN;
+        public double dy = double.NaN;
+        public double side = double.NaN;
+        public bool pearl;
+        public bool snow;
+        public double arc = double.NaN;
+        public bool ring;
+        public bool dragon;
+        public bool heart;
+        public bool dig;
+        public bool smoke;
+        public bool omen;
+        public double fromX = double.NaN;
+        public double fromY = double.NaN;
+        public bool evo;
+        public bool safe;
+        public bool rage;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+        public double heat = double.NaN;
+        public bool sand;
+        public bool fire;
+        public double x2 = double.NaN;
+        public double y2 = double.NaN;
+        public bool heal;
+        public double k = double.NaN;
+    }
+
+    // s.weapons[].wells[]
+    public sealed partial class WeaponWell
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double R = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double tick = double.NaN;
+        public double spin = double.NaN;
+    }
+
+    // s.pickups[]
+    public sealed partial class Pickup : Loot
+    {
+        public string kind;
+        public double v = double.NaN;
+        public double life = double.NaN;
+        public double maxLife = double.NaN;
+        public bool big;
+    }
+
+    // s.hazards[]
+    public sealed partial class Hazard
+    {
+        public string kind;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double h0 = double.NaN;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double hop = double.NaN;
+        public string by;
+        public double seed = double.NaN;
+        public bool dead;
+        public bool quill;
+        public double dx = double.NaN;
+        public double dy = double.NaN;
+        public double len = double.NaN;
+        public double speed = double.NaN;
+        public double warn = double.NaN;
+        public double up = double.NaN;
+        public double hold = double.NaN;
+        public bool arrow;
+        public bool close;
+        public bool grazed;
+        public double ox = double.NaN;
+        public double oy = double.NaN;
+        public double foeDmg = double.NaN;
+        public double kb = double.NaN;
+        public double from = double.NaN;
+        public List<double> hit;            // ids already struck
+        [JsName("hit")] public bool hitB;   // struck the hero already
+        public bool struck;
+        public double slow = double.NaN;
+        public EnemyDefNumb numb;
+        public double crush = double.NaN;
+        public bool sap;
+        public bool lit;
+        public double trip = double.NaN;
+        public double R = double.NaN;
+        public double off = double.NaN;
+        public double n = double.NaN;
+        public double gw = double.NaN;
+        public double band = double.NaN;
+        public bool slip;
+        public bool trail;
+        public bool safe;
+        public string mode;
+        public bool sprung;
+    }
+
+    // s.thunder.bolts[]
+    public sealed partial class ThunderBolt
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double at = double.NaN;
+        public bool hit;
+        public double R = double.NaN;
+    }
+
+    // s.herd.deer[]
+    public sealed partial class HerdDeer
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double ph = double.NaN;
+    }
+
+    // s.enemies[].links[]
+    public sealed partial class FoeLink
+    {
+        public double id = double.NaN;
+        public double t = double.NaN;
+    }
+
+    // s.weapons[].pets[]
+    public sealed partial class WeaponPet
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double cd = double.NaN;
+        public double tgt = double.NaN;
+        public double face = double.NaN;
+        public double bite = double.NaN;
+        public bool run;
+        public WeaponPetLeap leap;
+        public double hop = double.NaN;
+        public double lcd = double.NaN;
+    }
+
+    // s.weapons[].pets[].leap
+    public sealed partial class WeaponPetLeap
+    {
+        public double id = double.NaN;
+        public double k = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+    }
+
+    // s.weapons[].gust
+    public sealed partial class WeaponGust
+    {
+        public double t = double.NaN;
+        public double R = double.NaN;
+        public HashSet<double> hit;
+    }
+
+    // s.enemies[].runes[]
+    public sealed partial class FoeRune
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
+    // s.aval.crags[]
+    public sealed partial class AvalCrag
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
+    // s.weapons[].kites[]
+    public sealed partial class WeaponKite
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double fxT = double.NaN;
+    }
+
+    // s.enemies[].blink
+    public sealed partial class FoeBlink
+    {
+        public string phase;
+        public double t = double.NaN;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+    }
+
+    // s.mounds[]
+    public sealed partial class Mound
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double r = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double seed = double.NaN;
+        public double dam = double.NaN;
+        public double ax = double.NaN;
+        public double ay = double.NaN;
+        public double i = double.NaN;
+    }
+
+    // s.gas[]
+    public sealed partial class GasCloud
+    {
+        public double id = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double r = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public bool lit;
+        public double fuse = double.NaN;
+        public double sx = double.NaN;
+        public double sy = double.NaN;
+        public double seed = double.NaN;
+        public double fuse0 = double.NaN;
+    }
+
+    // s.weapons[].motes[]
+    public sealed partial class WeaponMote
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public string st;
+        public double cd = double.NaN;
+        public double tgt = double.NaN;
+        public double hops = double.NaN;
+        public List<double> hit;
+        public double face = double.NaN;
+    }
+
+    // s.geysers[]
+    public sealed partial class Geyser
+    {
+        public double id = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double start = double.NaN;
+        public double blows = double.NaN;
+        public double last = double.NaN;
+        public double told = double.NaN;
+        public double flung = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.weapons[].balls[]
+    public sealed partial class WeaponBall
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double f = double.NaN;
+        public double fxT = double.NaN;
+    }
+
+    // s.weapons[].beams[]
+    public sealed partial class WeaponBeam
+    {
+        public double a0 = double.NaN;
+        public double a1 = double.NaN;
+        public double a = double.NaN;
+        public double t = double.NaN;
+        public bool done;
+        public HashSet<double> hit;
+        public double hits = double.NaN;
+        public double forked = double.NaN;
+    }
+
+    // s.jolts[]
+    public sealed partial class Jolt
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public Foe o;
+        public double dmg = double.NaN;
+        public double t = double.NaN;
+        public double hop = double.NaN;
+        public string src;
+        public double n = double.NaN;
+        public bool re;
+    }
+
+    // s.risers[]
+    public sealed partial class Riser
+    {
+        public double t = double.NaN;
+        public Foe e;
+    }
+
+    // s.enemies[].lost
+    public sealed partial class FoeLost
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double wait = double.NaN;
+    }
+
+    // s.enemies[].dam
+    public sealed partial class FoeDam
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double ax = double.NaN;
+        public double ay = double.NaN;
+        public List<FoeDamLog> logs;
+        public double id = double.NaN;
+    }
+
+    // s.enemies[].dam.logs[]
+    public sealed partial class FoeDamLog
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
+    // s.wisps.pts[]
+    // s.wisps.flare: the flame running back along the path
+    public sealed class WispFlare
+    {
+        public double d, len;
+        public List<WispsPt> pts;
+        public HashSet<double> hit;
+    }
+
+    public sealed partial class WispsPt
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
+    // s.weapons[].pegs[]
+    public sealed partial class WeaponPeg
+    {
+        public double n = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double age = double.NaN;
+        public double life = double.NaN;
+    }
+
+    // s.weapons[].vines[]
+    public sealed partial class WeaponVine
+    {
+        public double id = double.NaN;
+        public double k = double.NaN;
+        public double tick = double.NaN;
+        public double sips = double.NaN;
+        public double rest = double.NaN;
+        public double fall = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double at = double.NaN;
+        public double sipT = double.NaN;
+        public double fk = double.NaN;
+    }
+
+    // s.enemies[].vb
+    public sealed partial class FoeVb
+    {
+        public double hp = double.NaN;
+        public double speed = double.NaN;
+        public double dmg = double.NaN;
+        public double xp = double.NaN;
+    }
+
+    // s.hero.fly
+    public sealed partial class HeroFly
+    {
+        public double v = double.NaN;
+        public double t0 = double.NaN;
+        public double air = double.NaN;
+    }
+}

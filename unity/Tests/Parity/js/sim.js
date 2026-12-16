@@ -1,0 +1,51 @@
+// Loads the JavaScript simulation (src/config.js + src/core.js) headless, as tools/balance.js does, and a plain bot to
+// drive it: runs from the gems it wants and the foes near it, takes the first card, the first omen, never shops.
+'use strict';
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..', '..', '..');
+
+function loadSim() {
+  const src = ['config', 'core'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
+  const names = [...src.matchAll(/^(?:const|function|let) ([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+  return new Function(src + '\nreturn {' + [...new Set(names)].join(',') + '};')();
+}
+
+// a deterministic bot: flee foes within 80, drift toward the nearest gem
+function botInput(s) {
+  const h = s.hero;
+  let fx = 0, fy = 0;
+  for (const e of s.enemies) {
+    if (e.sleep || e.state === 'hide' || e.state === 'sky') continue;
+    const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) + 1;
+    if (d < 80) { fx += dx / d / d; fy += dy / d / d; }
+  }
+  let gx = 0, gy = 0, gd = 1e9;
+  for (const g of s.gems) {
+    const d = Math.hypot(g.x - h.x, g.y - h.y);
+    if (d < gd) { gd = d; gx = (g.x - h.x) / d; gy = (g.y - h.y) / d; }
+  }
+  fx = fx * 40 + gx * 0.6; fy = fy * 40 + gy * 0.6;
+  const l = Math.hypot(fx, fy);
+  return l > 0.05 ? { x: fx / l, y: fy / l } : { x: 0, y: 0 };
+}
+
+// what the driver does between steps, as a list of actions the C# side replays: ['up', i] takes card i of
+// getUpgradeChoices(s, n), ['evo'] the first evolution, ['omen', i], ['shop'] closes the shop, ['night'] enters endless
+function settle(S, s, acts) {
+  if (s.shop) { S.closeShop(s); acts.push(['shop']); }
+  while (s.pendingLevels || s.pendingChests) {
+    if (s.pendingLevels) {
+      const n = s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3;
+      acts.push(['up', n]);
+      S.applyUpgrade(s, S.getUpgradeChoices(s, n)[0]); s.pendingLevels--; s.kitTurn = false;
+    } else {
+      const ev = S.getEvolutions(s);
+      if (ev.length) { acts.push(['evo']); S.applyUpgrade(s, ev[0]); }
+      else { acts.push(['up', 3]); S.applyUpgrade(s, S.getUpgradeChoices(s, 3)[0]); }
+      s.pendingChests--;
+    }
+  }
+  if (s.omenOffer) { acts.push(['omen', 0]); S.takeOmen(s, 0); }
+}
+
+module.exports = { loadSim, botInput, settle, ROOT };

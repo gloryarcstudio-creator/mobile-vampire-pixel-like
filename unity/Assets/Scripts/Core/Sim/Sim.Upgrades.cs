@@ -1,0 +1,428 @@
+// core.js lines 6716–7108: omens, level-up offers, chests, rerolls and banishes, evolutions, applying a card, the damage report
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+
+#pragma warning disable IDE1006   // lower-case names, as in core.js
+namespace Twilight.Core
+{
+    public static partial class Sim
+    {
+        // Иней: frost runs out from the hero's feet; every foe within `r` that walks the ground or flies low is slowed (a guardian
+        // or the Lord only for a moment); a foe hidden in the grass, a vulture up in the sky and a lantern asleep are let be
+        internal static void rimeBurst(Game s)
+        {
+          var R = CONFIG.omen.rime; var h = s.hero;
+          s.rimeT = 0; s.rimes++;
+          double n = 0;
+          forEnemiesNear(s, h.x, h.y, R.r, e => {
+            if (e.prop || e.sleep || e.state == "hide" || e.state == "sky") return;
+            e.slowT = Max(Or(e.slowT, 0), e.boss ? R.boss : R.slow); e.slowBy = "ice"; n++;
+          });
+          s.rimeSlowed += n;
+          addFx(s, new Fx { type = "rime", x = h.x, y = h.y, t = 0, life = 0.9, seed = s.rimes });
+          s.events.Add("rime");
+        }
+        internal static void omenSystem(Game s, double dt)
+        {
+          var O = CONFIG.omen;
+          var at = new List<double>();   // Звездочёт reads the first sign at 1:30
+          if (O.at.Length > 0 && T(s.stats.omenEarly)) at.Add(O.early);
+          at.AddRange(O.at);
+          if (s.omenOffer == null && s.omenN < at.Count && s.t >= at[(int)s.omenN]) {
+            s.omenN++;
+            var pool = new List<string>(OMENS.Keys).FindAll(id => !s.omens.Contains(id));
+            if (!s.finale && pool.Count > 0) {
+              s.omenOffer = new List<string>();
+              while (s.omenOffer.Count < O.offer + s.stats.omenPick && pool.Count > 0) s.omenOffer.Add(TakeAt(pool, (int)Floor(s.rng() * pool.Count)));
+              s.events.Add("omen");
+              addFx(s, new Fx { type = "flash", c = "170,130,255", t = 0, life = 0.7 });
+            }
+          }
+          if (hasOmen(s, "poise") && !s.over) {   // Без царапины: one more step for every `every` s since the last wound
+            var P = O.poise; var n = Min(P.cap, Floor((s.poiseT += dt) / P.every));
+            if (n > s.poise) {
+              s.poise = n; s.poiseBest = Max(s.poiseBest, n); recalcStats(s);
+              addFx(s, new Fx { type = "poiseup", n = n, full = n >= P.cap, t = 0, life = n >= P.cap ? 0.8 : 0.45 });
+              s.events.Add(n >= P.cap ? "poisefull" : "poiseup");
+            }
+          }
+          if (hasOmen(s, "thick") && !s.over) {   // В гуще: every `every` s count the foes within `r` (a foe hidden in the grass,
+            var Tr = O.thick; var h = s.hero;     // a vulture up in the sky and a lantern not yet awake don't count); each one is +`step` damage
+            s.thickSum += s.thick * dt; s.thickHeld += dt;
+            if ((s.thickT -= dt) <= 0) {
+              s.thickT = Tr.every;
+              double n = 0;
+              forEnemiesNear(s, h.x, h.y, Tr.r, e => { if (!e.prop && !e.sleep && e.state != "hide" && e.state != "sky" && ++n >= Tr.cap) return false; return true; });
+              if (n != s.thick) {
+                var was = s.thick;
+                s.thick = n; s.thickBest = Max(s.thickBest, n); recalcStats(s);
+                if (n >= Tr.cap && was < Tr.cap && s.t - s.thickFullAt >= Tr.cue) {   // packed in all round: a roar, at most once in `cue` s
+                  s.thickFullAt = s.t; s.thickFulls++; s.events.Add("thickfull");
+                  addFx(s, new Fx { type = "thickfull", t = 0, life = 0.6 });
+                }
+              }
+            }
+          }
+          if (hasOmen(s, "rime") && !s.over && (s.rimeT += dt) >= (T(s.rimes) ? O.rime.every : O.rime.first)) rimeBurst(s);
+          if (hasOmen(s, "rush") && !s.over) {   // Разбег: a step for every `every` s run without a stop; a stop past `grace` s loses them all
+            var R = O.rush; var h = s.hero;
+            if (s.stillT > R.grace && !(s.t < Or(s.rushHoldTo, 0))) { s.rushT = 0; if (T(s.rush)) rushDrop(s); }   // (rushHoldTo: main.js, after a panel)
+            else if (s.stillT == 0 && !(h.snareT > 0) && !(h.pullT > 0)) {   // a breath's pause, or held by roots or a hook line: he keeps what he has
+              var n = Min(R.cap, Floor((s.rushT += dt) / R.every));
+              if (n > s.rush) {
+                s.rush = n; s.rushBest = Max(s.rushBest, n); recalcStats(s);
+                if (n >= R.cap) { s.rushFulls++; s.events.Add("rushfull"); addFx(s, new Fx { type = "rushfull", x = h.x, y = h.y, dx = h.moving ? h.dirX : h.facing, dy = h.moving ? h.dirY : 0, t = 0, life = 0.6 }); }
+                else s.events.Add("rushup");
+              }
+            }
+            s.rushSum += s.rush * dt; s.rushHeld += dt;
+          }
+          if (hasOmen(s, "umbra") && !s.over) umbraStep(s);
+          if (hasOmen(s, "storm") && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
+            var h = s.hero;
+            Foe best = null;
+            for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (!e.dead && !e.under && !e.sleep && !e.prop && Abs(e.x - h.x) < s.view.w / 2 && Abs(e.y - h.y) < s.view.h / 2 && (!T(best) || e.hp > best.hp)) best = e; }
+            if (!T(best)) { s.stormT = 0.5; return; }
+            s.stormT = O.storm.every;
+            var src = s.dmgSrc; var x = best.x; var y = best.y;
+            s.dmgSrc = null;   // not a weapon: stays out of the damage report
+            addFx(s, new Fx { type = "zap", x = x, y = y, t = 0, life = 0.3, seed = Floor(s.rng() * 1e6), omen = true });
+            forEnemiesNear(s, x, y, O.storm.r, e => damageEnemy(s, e, O.storm.dmg, 0, 0, 0));
+            s.dmgSrc = src;
+            s.events.Add("zap");
+          }
+        }
+        // Тень-спутница: where the hero was `lag` s ago (his way kept as [t, x, y, facing left, moving] since the omen came),
+        // between the two marks around that moment; at first, before he has been anywhere that long, where the way begins
+        internal static UmbraPt umbraAt(Game s)
+        {
+          var P = s.umbraPath; var t = s.t - CONFIG.omen.umbra.lag;
+          if (P.Count == 0) return null;
+          int i = 0;
+          while (i < P.Count - 1 && P[i + 1].t <= t) i++;
+          var a = P[i]; var b = i + 1 < P.Count ? P[i + 1] : a; var k = b.t > a.t ? Max(0, Min(1, (t - a.t) / (b.t - a.t))) : 0;
+          return new UmbraPt { x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, flip = a.flip, moving = a.moving };
+        }
+        // the shadow walks on: a foe it touches is struck (not a weapon's blow: it stays out of the damage report)
+        internal static void umbraStep(Game s)
+        {
+          var U = CONFIG.omen.umbra; var h = s.hero; var P = s.umbraPath;
+          P.Add(new UmbraPt { t = s.t, x = h.x, y = h.y, flip = h.facing < 0, moving = h.moving });
+          while (P.Count > 2 && P[1].t <= s.t - U.lag) P.RemoveAt(0);
+          var sh = umbraAt(s); var src = s.dmgSrc;
+          s.dmgSrc = null;
+          forEnemiesNear(s, sh.x, sh.y, U.r + 12, e => {
+            if (e.dead || e.prop || e.sleep || e.under || (Or(e.umbraAt, 0)) > s.t || Hypot(e.x - sh.x, e.y - sh.y) >= U.r + e.r) return;
+            e.umbraAt = s.t + U.every;
+            var hp0 = e.hp;
+            damageEnemy(s, e, U.dmg * enemyHpMul(s) * (e.boss ? U.boss : 1), 0, 0, 0);   // (damageEnemy adds the might)
+            s.umbraHits++; s.umbraDmg += Max(0, hp0 - Max(0, e.hp)); if (e.dead) s.umbraKills++;
+            addFx(s, new Fx { type = "umbrahit", x = e.x, y = e.y, flip = e.x < sh.x, t = 0, life = 0.3 });
+            if (s.t - s.umbraCue >= 0.15) { s.umbraCue = s.t; s.events.Add("umbrahit"); }
+          });
+          s.dmgSrc = src;
+        }
+        // a wound: the steps fall away (they scatter off the ring at his feet) and the count starts again from nothing
+        // Разбег: the hero stood still too long: the steps are gone (a gust of dust at his feet when it was worth noticing)
+        internal static void rushDrop(Game s)
+        {
+          var h = s.hero; var n = s.rush;
+          s.rush = 0; s.rushDrops++; recalcStats(s);
+          if (n >= CONFIG.omen.rush.cue) { addFx(s, new Fx { type = "rushdrop", x = h.x, y = h.y, n = n, t = 0, life = 0.5 }); s.events.Add("rushdrop"); }
+        }
+        internal static void poiseBreak(Game s)
+        {
+          var n = s.poise; var h = s.hero;
+          s.poiseT = 0;
+          if (!T(n)) return;
+          s.poise = 0; s.poiseBreaks++; recalcStats(s);
+          addFx(s, new Fx { type = "poisebreak", x = h.x, y = h.y, n = n, t = 0, life = 0.55, seed = Floor(s.t * 977) % 1000 });
+          s.events.Add("poisebreak");
+        }
+        internal static void omenKill(Game s, Foe e)
+        {
+          var O = CONFIG.omen;
+          if (hasOmen(s, "wrath") && s.kills % O.wrath.per == 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
+          if (hasOmen(s, "reap") && ++s.omenKills % O.reap.every == 0) {   // Жатва: this one bursts
+            var src = s.dmgSrc;
+            s.dmgSrc = null;
+            forEnemiesNear(s, e.x, e.y, O.reap.r * s.stats.area, o => {
+              if (o == e) return;
+              var d = Or(Hypot(o.x - e.x, o.y - e.y), 1);
+              damageEnemy(s, o, O.reap.dmg, (o.x - e.x) / d, (o.y - e.y) / d, 60);
+            });
+            s.dmgSrc = src;
+            addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = O.reap.r * s.stats.area, c = "#c99cff", t = 0, life = 0.45 });
+            s.events.Add("reap");
+          }
+        }
+        // Охотничий азарт: a felled elite is a trophy; the first `cap` of them each add `step` damage to the end of the run.
+        // The trophy flies from where the elite fell to the hero
+        internal static void huntTrophy(Game s, Foe e)
+        {
+          var H = CONFIG.omen.hunt;
+          s.trophies++;
+          if (s.trophies <= H.cap) recalcStats(s);
+          addFx(s, new Fx { type = "trophy", x = e.x, y = e.y - e.r, n = s.trophies, full = s.trophies >= H.cap, t = 0, life = H.fly + 0.5 });
+          s.events.Add(s.trophies <= H.cap ? "trophy" : "trophyfull");
+        }
+        public static bool takeOmen(Game s, int i)
+        {
+          var id = s.omenOffer != null && i >= 0 && i < s.omenOffer.Count ? s.omenOffer[i] : null;
+          if (!T(id)) return false;
+          s.omens.Add(id); s.omenOffer = null; s.buildVersion++;
+          if (id == "storm") s.stormT = 1;
+          if (id == "lamps") s.propT = Min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
+          if (id == "hunt") s.nextElite = s.t + Max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
+          recalcStats(s);
+          s.events.Add("omenTaken");
+          return true;
+        }
+
+        // ---------- level-up choices ----------
+
+        // `avoid`: ids to keep out while the pool has enough else (a reroll shows new cards); `strict` keeps them out always.
+        public static List<Choice> getUpgradeChoices(Game s, double n = 3, HashSet<string> avoid = null, bool strict = false)
+        {
+          var pool = new List<Choice>(); var kit = s.kitTurn;   // Походный мешок: new items only
+          var banned = new HashSet<string>(s.banned ?? new List<string>());
+          var owned = new HashSet<string>();
+          for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; owned.Add(w.id); var f = WEAPONS[w.id].from; if (f != null) owned.Add(f); }
+          if (!kit) for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (w.level < WEAPONS[w.id].max && !banned.Contains(w.id)) pool.Add(new Choice { kind = "weapon", id = w.id, level = w.level + 1, weight = 10 }); }
+          if (!kit && s.weapons.Count < chMod(s, "weapons", CONFIG.maxWeapons, Min))   // «Аскет»: one weapon only
+            foreach (var id in WEAPONS.Keys) if (!owned.Contains(id) && !WEAPONS[id].evolved && !banned.Contains(id)) pool.Add(new Choice { kind = "weapon", id = id, level = 1, weight = 8 });
+          double pCount = 0;   // `free` items take no slot
+          foreach (var id in s.passives.Keys) if (!PASSIVES[id].free) pCount++;
+          foreach (var id in PASSIVES.Keys) {
+            var P = PASSIVES[id]; var lvl = Or(s.passives[id], 0);
+            if (lvl >= P.max || banned.Contains(id) || (kit && T(lvl))) continue;
+            if (lvl == 0 && !P.free && pCount >= CONFIG.maxPassives + chMod(s, "passives", 0, (x, v) => x + v)) continue;   // …and a fifth item
+            if (lvl == 0 && P.with != null && !Array.Exists(P.with, w => owned.Contains(w))) continue;   // companion item: only beside its weapon(s)
+            if (lvl == 0 && Or(s.dashes, 0) < Or(P.dashes, 0)) continue;   // a dash item only for one who dashes
+            if (lvl == 0 && s.rerollsUsed + s.banishesUsed < Or(P.tweaks, 0)) continue;   // the clover only for one who weighs his cards
+            pool.Add(new Choice { kind = "passive", id = id, level = lvl + 1, weight = T(lvl) ? 8 : 6 });
+          }
+          var dry = pool.Count == 0;   // no weapon or item can grow any more
+          var @out = new List<Choice>();
+          void draw(List<Choice> list, double lim)
+          {
+            while (@out.Count < lim && list.Count > 0) {
+              double total = 0; for (var (l_c, i_c) = (list, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; total += c.weight; }
+              var r = s.rng() * total; int i = 0;
+              for (; i < list.Count; i++) if ((r -= list[i].weight) <= 0) break;
+              @out.Add(TakeAt(list, Math.Min(i, list.Count - 1)));
+            }
+          }
+          if (avoid != null) {
+            draw(pool.FindAll(c => !avoid.Contains(c.id)), n);
+            if (!strict) draw(pool.FindAll(c => avoid.Contains(c.id)), n);
+          } else draw(pool, n);
+          // Сверх предела: boons fill the cards the items leave empty; with no item left the bread keeps the last place
+          if (@out.Count < n && !(kit && @out.Count > 0)) {
+            var boons = boonPool(s); var lim = n - (dry && !strict ? 1 : 0);
+            if (avoid != null) {
+              draw(boons.FindAll(c => !avoid.Contains(c.id)), lim);
+              if (!strict) draw(boons.FindAll(c => avoid.Contains(c.id)), lim);
+            } else draw(boons, lim);
+            if (dry && !strict) @out.Add(new Choice { kind = "heal" });
+          }
+          if (@out.Count == 0 && !strict) @out.Add(new Choice { kind = "heal" });
+          return @out;
+        }
+
+        internal static List<Choice> boonPool(Game s)
+        {
+          var @out = new List<Choice>(); var banned = new HashSet<string>(s.banned ?? new List<string>());
+          foreach (var id in BOONS.Keys) {
+            var lv = Or(s.boons[id], 0);
+            if (!banned.Contains(id) && lv < Or(BOONS[id].max, double.PositiveInfinity)) @out.Add(new Choice { kind = "boon", id = id, level = lv + 1, weight = 1 });
+          }
+          return @out;
+        }
+
+        // Evolutions available right now: a maxed weapon whose partner passive is owned
+        public static List<Choice> getEvolutions(Game s)
+        {
+          var @out = new List<Choice>();
+          for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
+            if (w.level < WEAPONS[w.id].max) continue;
+            foreach (var id in WEAPONS_EVOLVED.Keys) {
+              var ev = WEAPONS_EVOLVED[id];
+              if (ev.from == w.id && T(s.passives[ev.needs])) @out.Add(new Choice { kind = "evolve", id = id, from = w.id });
+            }
+          }
+          return @out;
+        }
+
+        // A chest evolves a weapon when it can, otherwise it offers normal upgrades
+        internal static List<Choice> getChestChoices(Game s, double n = 3)
+        {
+          var ev = getEvolutions(s);
+          return ev.Count > 0 ? ev : getUpgradeChoices(s, n);
+        }
+        // Четырёхлистник: how many cards this choice deals (the rng is only asked when the hero has the clover)
+        internal static double offerSize(Game s) => s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3;
+
+        // ---------- the cards on screen: Переброс and Изгнание ----------
+        // The cards of a level-up or chest stay in s.offer until one is taken, so a reload shows the same ones.
+        public static bool isChestTurn(Game s) => s.pendingChests > 0 && s.pendingLevels == 0;
+        // what the chest now being opened is: 'big' (a guardian's, its first reward), 'more' (the same chest's next one, no
+        // scene) or 'plain'. s.chestQ holds one entry per pending chest reward; whatever took chests off without it is trimmed
+        public static string chestTurn(Game s)
+        {
+          if (s.chestQ == null) s.chestQ = new List<string>();
+          if (s.chestQ.Count > s.pendingChests) s.chestQ.RemoveRange(0, s.chestQ.Count - (int)s.pendingChests);
+          return s.chestQ.Count == s.pendingChests ? Or(s.chestQ.Count > 0 ? s.chestQ[0] : null, "plain") : "plain";
+        }
+        public static List<Choice> currentOffer(Game s)
+        {
+          if (s.offer == null) {
+            var n = offerSize(s); s.offer = isChestTurn(s) ? getChestChoices(s, n) : getUpgradeChoices(s, n);
+            s.fatePick = fateOn(s) ? fateDraw(s, s.offer) : double.NaN;
+          }
+          return s.offer;
+        }
+        // «Жребий»: which of the cards the run gets, drawn as they are dealt (so a reload shows the same): an evolution if one
+        // is there, else any of them alike
+        public static bool fateOn(Game s) => chMod(s, "fate", 0, Max) > 0;
+        internal static double fateDraw(Game s, List<Choice> offer)
+        {
+          var ev = offer.FindIndex(c => c.kind == "evolve");
+          return ev >= 0 ? ev : Min(offer.Count - 1, Floor(s.rng() * offer.Count));
+        }
+        public static double rerollsLeft(Game s) => Max(0, s.stats.rerolls - s.rerollsUsed);
+        public static double banishesLeft(Game s) => Max(0, s.stats.banishes - s.banishesUsed);
+        // evolutions and the last-resort heal can't be rerolled or banished (the bread beside boons can't be banished either)
+        public static bool offerTweakable(Game s) => !fateOn(s) && s.offer != null && s.offer.Exists(c => c.kind != "heal") && s.offer.TrueForAll(c => c.kind == "weapon" || c.kind == "passive" || c.kind == "boon" || c.kind == "heal");
+        // Сверх предела, late on: when the cards hold nothing but a handful of coins and the bread, there is nothing to weigh.
+        // The run takes the bread if the hero has lost most of what it gives back, else the coins, and goes on without a pause.
+        // Returns the card to take, or -1 when the choice is a real one
+        public static int plainOffer(Game s)
+        {
+          var o = currentOffer(s);
+          if (o.Count == 0 || !o.TrueForAll(c => c.kind == "heal" || (c.kind == "boon" && T(BOONS[c.id].gold)))) return -1;
+          int hi = o.FindIndex(c => c.kind == "heal"), gi = o.FindIndex(c => c.kind == "boon");
+          if (hi < 0 || gi < 0) return Math.Max(hi, gi);
+          return s.hero.maxHp - s.hero.hp >= HEAL_OPTION.heal * 0.75 ? hi : gi;
+        }
+        public static bool takeOffer(Game s, int i)
+        {
+          var o = currentOffer(s); var c = i >= 0 && i < o.Count ? o[i] : null;
+          if (c == null) return false;
+          applyUpgrade(s, c);
+          s.offer = null; s.fatePick = double.NaN; s.kitTurn = false;
+          if (fateOn(s)) s.fated++;
+          if (s.pendingLevels > 0) s.pendingLevels--; else if (s.pendingChests > 0) { chestTurn(s); s.pendingChests--; if (s.chestQ.Count > 0) s.chestQ.RemoveAt(0); }
+          return true;
+        }
+        // a fresh set of cards, other than the ones just shown while the pool allows it
+        public static bool rerollOffer(Game s)
+        {
+          if (!offerTweakable(s) || rerollsLeft(s) <= 0) return false;
+          s.rerollsUsed++;
+          s.offer = getUpgradeChoices(s, s.offer.Count, new HashSet<string>(s.offer.ConvertAll(c => c.id)));
+          return true;
+        }
+        // the card's item never comes again this run; a new card takes its place if the pool has one
+        public static bool banishOffer(Game s, int i)
+        {
+          var c = s.offer != null && i >= 0 && i < s.offer.Count ? s.offer[i] : null;
+          if (c == null || c.kind == "heal" || !offerTweakable(s) || banishesLeft(s) <= 0) return false;
+          s.banishesUsed++;
+          s.banned.Add(c.id);
+          var picks = getUpgradeChoices(s, 1, new HashSet<string>(s.offer.ConvertAll(o => o.id)), true);
+          if (picks.Count > 0) s.offer[i] = picks[0]; else s.offer.RemoveAt(i);
+          if (s.offer.Count == 0) s.offer.Add(new Choice { kind = "heal" });
+          return true;
+        }
+
+        public static WeaponDef evolutionOf(string weaponId)
+        {
+          foreach (var id in WEAPONS_EVOLVED.Keys) if (WEAPONS_EVOLVED[id].from == weaponId) return WEAPONS_EVOLVED[id];
+          return null;
+        }
+
+        // what a card says: its name, icon, the badge over it, the text and a hint under it
+        public static ChoiceView describeChoice(Choice c, Game s)
+        {
+          if (c.kind == "heal") return new ChoiceView { name = HEAL_OPTION.name, icon = HEAL_OPTION.icon, badge = "", text = HEAL_OPTION.text };
+          if (c.kind == "boon") {
+            var b = BOONS[c.id]; var had = s != null ? Or(s.boons[c.id], 0) : 0;
+            return new ChoiceView { name = b.name, icon = b.icon, badge = "Дар", text = b.text, hint = T(had) ? "Взято: " + JsNum.ToString(had) + (T(b.max) ? " из " + JsNum.ToString(b.max) : "") : "" };
+          }
+          if (c.kind == "evolve") {
+            var d = WEAPONS[c.id];
+            return new ChoiceView { name = d.name, icon = d.icon, badge = "Эволюция", text = d.desc };
+          }
+          string name, icon, text, hint = "";
+          if (c.kind == "weapon") {
+            var def = WEAPONS[c.id]; name = def.name; icon = def.icon;
+            text = c.level == 1 ? def.desc : def.levels[(int)c.level - 2].text;
+            var ev = evolutionOf(c.id);
+            if (ev != null) hint = "Эволюция: максимум + «" + PASSIVES[ev.needs].name + "»";
+          } else {
+            var def = PASSIVES[c.id]; name = def.name; icon = def.icon;
+            text = def.text;
+            if (s != null) for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
+              var ev = evolutionOf(w.id);
+              if (ev != null && ev.needs == c.id) { hint = "Ключ к эволюции «" + WEAPONS[w.id].name + "»"; break; }
+            }
+          }
+          return new ChoiceView { name = name, icon = icon, badge = c.level == 1 ? "Новое" : "Ур. " + JsNum.ToString(c.level), text = text, hint = hint };
+        }
+
+        public static void applyUpgrade(Game s, Choice c)
+        {
+          var h = s.hero;
+          if (c.kind == "heal") {
+            var hp0 = h.hp; h.hp = Min(h.maxHp, h.hp + HEAL_OPTION.heal);
+            if (h.hp > hp0) addFx(s, new Fx { type = "num", x = h.x, y = h.y - 14, v = Round(h.hp - hp0), heal = true, t = 0, life = 0.7 });
+            return;
+          }
+          if (c.kind == "boon") {
+            var b = BOONS[c.id];
+            s.boons[c.id] = Or(s.boons[c.id], 0) + 1;
+            s.buildVersion++;
+            if (T(b.gold)) addGold(s, b.gold);
+            if (T(b.stat)) recalcStats(s);
+            if (b.stat == "maxHp") h.hp = Min(h.maxHp, h.hp + b.per);
+            s.events.Add("boon");
+            return;
+          }
+          if (c.kind == "evolve") {
+            var w = s.weapons.Find(x => x.id == c.from);
+            if (w != null) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = new List<WeaponBlade>(); s.buildVersion++; }
+            s.evolutions++;
+            s.events.Add("evolve"); markRun(s, "evo", c.id);
+            return;
+          }
+          if (c.kind == "weapon") {
+            var w = s.weapons.Find(x => x.id == c.id);
+            if (w == null) addWeapon(s, c.id);
+            else { w.level = c.level; restat(s, w); s.buildVersion++; }
+          } else {
+            s.passives[c.id] = c.level;
+            s.buildVersion++;
+            recalcStats(s);
+            if (c.id == "heart") h.hp = Min(h.maxHp, h.hp + 20);
+            if (PASSIVES[c.id].stat == "amount") for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; restat(s, w); w.blades = new List<WeaponBlade>(); }
+          }
+        }
+
+        // Damage per weapon the hero holds now; an evolved weapon also counts what its base form dealt.
+        public static DamageReport damageReport(Game s)
+        {
+          var rows = s.weapons.ConvertAll(w => {
+            var from = WEAPONS[w.id].from;
+            return new DamageRow { id = w.id, level = w.level, dmg = Round(Or(s.dmgBy[w.id], 0) + (T(from) ? Or(s.dmgBy[from], 0) : 0)) };
+          });
+          double total = 0; for (var (l_r, i_r) = (rows, 0); i_r < l_r.Count; i_r++) { var r = l_r[i_r]; total += r.dmg; }
+          for (var (l_r, i_r) = (rows, 0); i_r < l_r.Count; i_r++) { var r = l_r[i_r]; r.share = T(total) ? r.dmg / total : 0; }
+          StableSort(rows, (a, b) => Cmp(b.dmg - a.dmg));
+          return new DamageReport { rows = rows, total = total, dps = s.t > 0 ? total / s.t : 0 };
+        }
+    }
+}

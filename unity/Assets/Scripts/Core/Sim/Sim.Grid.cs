@@ -1,0 +1,138 @@
+// core.js lines 1073–1170: the mire pools of Туманная топь, the spatial grid, the standard-bearer's rally and the dread
+// mask's frights.
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+
+#pragma warning disable IDE1006   // lower-case names, as in core.js
+namespace Twilight.Core
+{
+    public sealed class BogPool { public double x, y, r, seed; }
+
+    public static partial class Sim
+    {
+        // ---------- mire (Туманная топь) ----------
+
+        // Pools of mire are fixed for the run: at most one per cell of CONFIG.bog.cell, kept inside its cell,
+        // none near the starting point. The hero wades through them slowly; the locals do not care.
+        internal static double bogHash(double a, double b, double c)
+        {
+            double h0 = (double)Imul(a, 374761393) + Imul(b, 668265263) + Imul(c, 1442695041);
+            int h = Imul(ToInt32(h0) ^ (int)(ToUint32(h0) >> 13), 1274126177);
+            return unchecked((uint)(h ^ (int)((uint)h >> 16))) / 4294967296.0;
+        }
+        internal static BogPool bogPool(Game s, double cx, double cy)
+        {
+            var B = CONFIG.bog; double k = ToInt32(s.bogSeed);
+            if (bogHash(cx, cy, k) >= B.chance) return null;
+            double r = B.r[0] + bogHash(cy, cx, k + 1) * (B.r[1] - B.r[0]);
+            double x = cx * B.cell + r + bogHash(cx + 7, cy, k) * (B.cell - 2 * r);
+            double y = cy * B.cell + r + bogHash(cx, cy + 7, k) * (B.cell - 2 * r);
+            if (Hypot(x, y) < B.safe + r) return null;
+            return new BogPool { x = x, y = y, r = r, seed = bogHash(cx, cy, k + 2) };
+        }
+        public static BogPool bogAt(Game s, double x, double y)
+        {
+            if (!MAPS[s.mapId].bog) return null;
+            var B = CONFIG.bog; double cx = Floor(x / B.cell), cy = Floor(y / B.cell), m = 1 + CONFIG.tide.grow * Or(s.tide, 0);
+            int n = m > 1 ? 1 : 0;   // a swollen pool can spill over into the next cell
+            for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++)
+                {
+                    var p = bogPool(s, cx + i, cy + j);
+                    if (p == null) continue;
+                    double dx = (x - p.x) / (p.r * m), dy = (y - p.y) / (p.r * m * B.flat);
+                    if (dx * dx + dy * dy < 1) return p;
+                }
+            return null;
+        }
+
+        // ---------- spatial grid ----------
+
+        internal static double gkey(double cx, double cy) => (cx + 32768) * 65536 + (cy + 32768);
+
+        internal static void gridAdd(Dictionary<double, List<Foe>> g, Foe e)
+        {
+            double k = gkey(Floor(e.x / GRID_CELL), Floor(e.y / GRID_CELL));
+            if (!g.TryGetValue(k, out var a)) { a = new List<Foe>(); g[k] = a; }
+            a.Add(e);
+        }
+
+        internal static void buildGrid(Game s)
+        {
+            var g = s.grid;
+            g.Clear();
+            for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+                if (T(e.under)) continue;   // a worm under the ash: nothing can reach it
+                gridAdd(g, e);
+            }
+            // lanterns share the grid, so every weapon that hits enemies can break them too (and chip a charm stone)
+            void put(Foe p) { if (!p.dead && !p.hid) gridAdd(g, p); }
+            for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; put(p); }
+            if (s.charms.Count > 0 || s.gyres.Count > 0 || s.vein != null)
+            {
+                for (var (l_p, i_p) = (s.charms, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; put(p); }
+                for (var (l_p, i_p) = (s.gyres, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; put(p); }
+                if (s.vein != null) put(s.vein);
+            }
+        }
+
+        // calls cb for each foe (or lantern, stone, vein) whose body reaches within r of (x, y); cb returning false stops it
+        public static void forEnemiesNear(Game s, double x, double y, double r, Func<Foe, bool> cb)
+        {
+            double c0x = Floor((x - r - 12) / GRID_CELL), c1x = Floor((x + r + 12) / GRID_CELL);
+            double c0y = Floor((y - r - 12) / GRID_CELL), c1y = Floor((y + r + 12) / GRID_CELL);
+            for (double cx = c0x; cx <= c1x; cx++) for (double cy = c0y; cy <= c1y; cy++)
+                {
+                    if (!s.grid.TryGetValue(gkey(cx, cy), out var a)) continue;
+                    for (int i = 0; i < a.Count; i++)
+                    {
+                        var e = a[i];
+                        if (e.dead || T(e.under)) continue;   // a worm that went under since the grid was built
+                        double rr = r + e.r;
+                        double dx = e.x - x, dy = e.y - y;
+                        if (dx * dx + dy * dy <= rr * rr) { if (!cb(e)) return; }
+                    }
+                }
+        }
+        public static void forEnemiesNear(Game s, double x, double y, double r, Action<Foe> cb) => forEnemiesNear(s, x, y, r, e => { cb(e); return true; });
+
+        // ---------- enemies ----------
+
+        // Павший знаменосец: every foe within his banner's reach (not a guardian, a false lantern or another bannerman) is
+        // rallied for a moment, and marches `speed` times as fast while it lasts (enemySystem); s.rallied counts the moments
+        internal static void rally(Game s, Foe b)
+        {
+            var B = ENEMIES[b.type].banner;
+            forEnemiesNear(s, b.x, b.y, B.r, o =>
+            {
+                if (o == b || o.boss || o.prop || o.sleep || T(ENEMIES[o.type].banner)) return;
+                double ex = (o.x - b.x) / B.r, ey = (o.y - b.y) / (B.r * B.flat);
+                if (ex * ex + ey * ey > 1) return;   // the ellipse the render draws on the ground
+                if (!(o.rallyT > 0)) s.rallied++;
+                o.rallyT = 0.25; o.rally = B.speed;
+            });
+        }
+        // Страшная личина: a plain foe that has come right up to the hero may take fright (one try every `every` s while it is that
+        // near; rng only when the item is held): it runs from him for `t` s (enemySystem) and cannot be scared again for `rest` s
+        internal static bool dreadable(Foe e, EnemyDef d) => !e.dead && !e.boss && !e.elite && !e.prop && !e.sleep && !T(e.illusion) && !T(e.under) && !T(e.blink) && !(e.riseT > 0)
+            && !T(e.state) && Undef(e.chain) && !T(d.thief) && !T(d.song) && !T(d.egg) && !T(d.chain) && !T(d.final) && !T(d.watch);
+        internal static void dreadSystem(Game s)
+        {
+            var D = CONFIG.hero.dread; var h = s.hero; double p = s.stats.dread;
+            for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+                if (e.fearT > 0 || Or(e.dreadAt, 0) > s.t) continue;
+                var d = ENEMIES[e.type];
+                if (!dreadable(e, d) || Hypot(h.x - e.x, h.y - e.y) >= e.r + h.r + D.reach) continue;
+                if (s.rng() < p)
+                {
+                    e.fearT = D.t; e.dreadAt = s.t + D.t + D.rest; s.frights++;
+                    addFx(s, new Fx { type = "fright", x = e.x, y = e.y, r = e.r, foe = e.id, t = 0, life = 0.5 });
+                    if (!(s.t - s.frightCue < 0.25)) { s.frightCue = s.t; s.events.Add("fright"); }
+                }
+                else e.dreadAt = s.t + D.every;
+            }
+        }
+    }
+}

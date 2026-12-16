@@ -1,0 +1,381 @@
+// render.js lines 2175–2521: the chalk veil, trappers' ropes, beaver dams, the sail, thick ground, the millstone, the boat, the watch fire, the captive, the hero's shade, the avalanche, shade elites, snowballs, lures
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+using static Twilight.Core.Sim;
+
+#pragma warning disable IDE1006   // lower-case names, as in render.js
+namespace Twilight.Core
+{
+    public static partial class Render
+    {
+        static void chalkVeil(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.props.chalk; var c = s.chalk; var R = C.r * PPU; var ry = R * C.squash; var cx = X(c.x); var cy = Y(c.y);
+          if (cx < -R - 8 || cy < -ry - 30 || cx > W + R + 8 || cy > H + ry + 8) return;
+          var late = c.t < C.warn ? 1 - c.t / C.warn : 0; var blink = T(late) ? 0.6 + 0.4 * Cos(c.t * (8 + late * 16)) : 1;
+          var k = blink * Min(1, c.t / 0.3) * Min(1, c.age / 0.35);
+          l.globalCompositeOperation = "lighter";
+          l.globalAlpha = 0.2 * k; l.strokeStyle = "#fff2c8"; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, PI * 2); l.stroke();
+          l.fillStyle = "#fff6d8";
+          for (int i = 0; i < 16; i++) {   // motes rising off the line
+            var q = (s.t * 0.6 + hash(i, c.n + 5)) % 1; var a = (double)i / 16 * PI * 2 + c.n;
+            l.globalAlpha = k * 0.75 * Sin(PI * q);
+            l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * ry - q * 16), 1, q < 0.5 ? 2 : 1);
+          }
+          l.globalCompositeOperation = "source-over"; l.globalAlpha = 1;
+        }
+        // Снежные ловчие: the rope hangs between the pair's hands, sagging the more the closer they are; taut it glints, a glint
+        // running along it; past the most it holds it hangs slack and dim (it catches no one); the moment it catches, it flashes
+        static void trapperRopes(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var K = ENEMIES["trapper"].rope;
+          for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+            if (e.dead || e.side != 1 || double.IsNaN(e.mate) || !T(ENEMIES[e.type].rope)) continue;
+            var m = trapperMate(s, e);
+            if (!T(m)) continue;
+            double md = Hypot(m.x - e.x, m.y - e.y); var slack = md > K.max;
+            var ax = X(e.x) + (m.x > e.x ? 5 : -5); var ay = Y(e.y) + 1; var bx = X(m.x) + (e.x > m.x ? 5 : -5); var by = Y(m.y) + 1;
+            if (Max(ax, bx) < -10 || Min(ax, bx) > W + 10 || Max(ay, by) < -10 || Min(ay, by) > H + 30) continue;
+            var sag = slack ? 10 : 2 + Max(0, K.span - md) * PPU * 0.18; var cx = (ax + bx) / 2; var cy = (ay + by) / 2 + sag * 2;
+            var hit = s.t - (Nz(e.ropeAt, -1e9)) < 0.25;
+            l.globalAlpha = slack ? 0.45 : 1;
+            l.strokeStyle = "rgba(16,30,52,0.75)"; l.lineWidth = hit ? 4 : 3;
+            l.beginPath(); l.moveTo(ax, ay + 1); l.quadraticCurveTo(cx, cy + 1, bx, by + 1); l.stroke();
+            l.strokeStyle = hit ? "#ffffff" : "#bfe6ff"; l.lineWidth = hit ? 2 : 1;
+            l.beginPath(); l.moveTo(ax, ay); l.quadraticCurveTo(cx, cy, bx, by); l.stroke();
+            if (!slack) {   // frost glints running along it
+              l.fillStyle = "#ffffff";
+              for (int i = 0; i < 2; i++) {
+                var q = (s.t * 0.7 + i * 0.5 + e.phase) % 1; var x = (1 - q) * (1 - q) * ax + 2 * q * (1 - q) * cx + q * q * bx; var y = (1 - q) * (1 - q) * ay + 2 * q * (1 - q) * cy + q * q * by;
+                l.fillRect(Round(x), Round(y) - 1, 1, 1); l.fillRect(Round(x) - 1, Round(y), 3, 1);
+              }
+            }
+            l.globalAlpha = 1;
+          }
+        }
+        static void damGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var by = new SortedDictionary<double, List<Mound>>();   // a JS object keyed by dam id: walked in rising order
+          for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; if (T(m.dam)) { if (!by.TryGetValue(m.dam, out var ml)) by[m.dam] = ml = new List<Mound>(); ml.Add(m); } }
+          foreach (var id in by.Keys) {
+            var L = by[id]; StableSort(L, (a, b) => Cmp(a.i - b.i)); var m0 = L[0]; double up = Min(1, m0.t / 0.2);
+            double sink = Max(0, Min(1, (m0.life - m0.t) / ENEMIES["beaver"].dam.sink));
+            l.globalAlpha = up * sink;
+            for (int i = 1; i < L.Count; i++) {
+              var a = L[i - 1]; var b = L[i]; var ax = X(a.x); var ay = Y(a.y); var bx = X(b.x); var bly = Y(b.y);
+              if (Max(ax, bx) < -20 || Min(ax, bx) > W + 20 || Max(ay, bly) < -20 || Min(ay, bly) > H + 20) continue;
+              l.strokeStyle = "#2a1c10"; l.lineWidth = 9; l.lineCap = "round"; l.beginPath(); l.moveTo(ax, ay); l.lineTo(bx, bly); l.stroke();
+              l.strokeStyle = "#4a3420"; l.lineWidth = 5; l.beginPath(); l.moveTo(ax, ay - 1); l.lineTo(bx, bly - 1); l.stroke(); l.lineCap = "butt";
+              var mx = (ax + bx) / 2; var my = (ay + bly) / 2; var nx = (bly - ay); var ny = -(bx - ax); var nl = Or(Hypot(nx, ny), 1);
+              l.strokeStyle = "#7a5a34"; l.lineWidth = 1;   // a stick laid across the gap
+              l.beginPath(); l.moveTo(mx - (bx - ax) * 0.35 + nx / nl * 2, my - (bly - ay) * 0.35 + ny / nl * 2); l.lineTo(mx + (bx - ax) * 0.3 - nx / nl, my + (bly - ay) * 0.3 - ny / nl); l.stroke();
+            }
+            l.globalAlpha = 1;
+          }
+        }
+        static void damShadow(Game s, Foe e, Func<double, double> X, Func<double, double> Y)
+        {
+          var D = e.dam; var K = ENEMIES[e.type].dam; var k = 1 - Max(0, e.stateT) / K.windup; var R = K.log * PPU;
+          var blink = k > 0.7 ? (T(Floor(s.t * 14) % 2) ? 1 : 0.6) : 1; var a = (0.55 + 0.45 * k) * blink;
+          var p0 = D.logs[0]; var p1 = D.logs[D.logs.Count - 1];
+          l.strokeStyle = ("rgba(20,12,6," + ((a * 0.8).toFixed(3)) + ")"); l.lineWidth = 4;   // a dark under-stroke, or it is lost on the green mire
+          l.beginPath(); l.moveTo(X(p0.x), Y(p0.y)); l.lineTo(X(p1.x), Y(p1.y)); l.stroke();
+          l.strokeStyle = ("rgba(240,214,160," + (a.toFixed(3)) + ")"); l.lineWidth = 1; l.setLineDash(new double[] { 3, 3 }); l.lineDashOffset = -s.t * 20;
+          l.beginPath(); l.moveTo(X(p0.x), Y(p0.y)); l.lineTo(X(p1.x), Y(p1.y)); l.stroke(); l.setLineDash(new double[] {  });
+          for (var (l_g, i_g) = (D.logs, 0); i_g < l_g.Count; i_g++) { var g = l_g[i_g];
+            var cx = X(g.x); var cy = Y(g.y); var r = R * (0.55 + 0.45 * k);
+            pxEllipse(l, cx, cy, r, r * CONFIG.cavein.squash, ("rgba(30,20,10," + ((0.35 + 0.3 * k).toFixed(3)) + ")"));
+            l.strokeStyle = ("rgba(20,12,6," + ((a * 0.7).toFixed(3)) + ")"); l.lineWidth = 3;
+            l.beginPath(); l.ellipse(cx, cy, r, r * CONFIG.cavein.squash, 0, 0, PI * 2); l.stroke();
+            l.strokeStyle = ("rgba(250,224,168," + (a.toFixed(3)) + ")"); l.lineWidth = 1;
+            l.beginPath(); l.ellipse(cx, cy, r, r * CONFIG.cavein.squash, 0, 0, PI * 2); l.stroke();
+            double sh = Round(3 + 9 * k);   // the stake's ghost growing up out of its ring
+            l.fillStyle = ("rgba(250,224,168," + ((a * 0.45).toFixed(3)) + ")"); l.fillRect(Round(cx) - 1, Round(cy) - sh, 3, sh);
+            var q = (s.t * 1.6 + g.x * 0.01) % 1;   // a ripple going out from each spot
+            l.strokeStyle = ("rgba(200,220,200," + ((0.35 * (1 - q) * k).toFixed(3)) + ")");
+            l.beginPath(); l.ellipse(cx, cy, r + q * 8, (r + q * 8) * CONFIG.cavein.squash, 0, 0, PI * 2); l.stroke();
+          }
+        }
+        static void sailGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var b = s.sail; var C = CONFIG.sail;
+          if (b.ride || T(b.end)) return;
+          var cx = X(b.x); var cy = Y(b.y); var R = (C.board + 3) * PPU * (1 + 0.06 * Sin(s.t * 5)); var ry = R * 0.8;
+          if (cx < -80 || cy < -60 || cx > W + 80 || cy > H + 60) return;
+          double fade = Min(1, b.t / 0.4);
+          for (int i = 0; i < 28; i++) {
+            var a = (double)i / 28 * PI * 2 - s.t * 0.6;
+            l.fillStyle = ("rgba(255,226,140," + ((0.85 * fade).toFixed(2)) + ")");
+            l.fillRect(Round(cx + Cos(a) * R) - 1, Round(cy + Sin(a) * ry), 2, 1);
+          }
+          double q = Max(0, 1 - b.t / C.wait);
+          l.strokeStyle = "rgba(40,24,10,0.55)"; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, 0, PI * 2); l.stroke();
+          l.strokeStyle = q < 0.25 ? "#ff9a5a" : "#ffd36a"; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, -PI / 2, -PI / 2 + q * PI * 2); l.stroke();
+          l.lineWidth = 1;
+        }
+        // В гуще: the circle round the hero where foes count, as a gauge of `cap` arcs lit from the top clockwise, one for each foe
+        // inside it now; all lit, the gauge turns gold and breathes, with a faint warm glow inside. Unlit arcs are only a dim trace
+        static void thickGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var Tr = CONFIG.omen.thick; var h = s.hero; var cx = X(h.x); var cy = Y(h.y); var R = Tr.r * PPU; var n = Or(s.thick, 0); var full = n >= Tr.cap;
+          var seg = PI * 2 / Tr.cap; var span = seg * 0.72; var b = 0.5 + 0.5 * Sin(s.t * 5);
+          if (full) { l.globalCompositeOperation = "lighter"; glow(cx, cy, R * 0.95, "rgba(255,150,60,A)", 0.07 + 0.04 * b); l.globalCompositeOperation = "source-over"; }
+          for (int i = 0; i < Tr.cap; i++) {
+            var a0 = -PI / 2 + i * seg + (seg - span) / 2; var a1 = a0 + span; var lit = i < n;
+            if (lit) {
+              l.strokeStyle = "rgba(40,10,4,0.5)"; l.lineWidth = 4; l.beginPath(); l.arc(cx, cy, R, a0, a1); l.stroke();   // a dark bed, so it shows on snow and sand
+              l.strokeStyle = full ? ("rgba(255," + JsNum.ToString((210 + Round(30 * b))) + ",110," + ((0.75 + 0.2 * b).toFixed(3)) + ")") : "rgba(255,128,56,0.8)"; l.lineWidth = 2;
+            } else { l.strokeStyle = "rgba(255,170,120,0.22)"; l.lineWidth = 1; }
+            l.beginPath(); l.arc(cx, cy, R, a0, a1); l.stroke();
+          }
+          l.lineWidth = 1;
+        }
+        // the yacht itself, beached among the actors: the sail up and flapping, a gold chevron bobbing over it; left to the wind,
+        // it sinks into the sand, the sail furled; under the hero (drawn with him, see the hero) under full sail
+        // Жернов: the stone on its edge, turning as it rolls; at rest with the hero near, pale chevrons on the ground show which
+        // way a push sends it; cracks run over its face in its last seconds
+        static void drawMill(Game s, Mill m, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.mill; var h = s.hero; var cx = X(m.x); var gy = Y(m.y); double v = Hypot(m.vx, m.vy);
+          var drop = m.t < 0.22 ? Round(Pow(1 - m.t / 0.22, 2) * 34) : 0;
+          shadow(cx, gy, 30 - Min(14, drop * 0.4));
+          var hx = h.x; var hy = h.y + CONFIG.bog.foot; var dx = m.x - hx; var dy = m.y - hy; double d = Hypot(dx, dy);
+          if (v < C.crush && d < 80 && d > 0.1 && !T(drop)) {   // which way it would go
+            var ux = dx / d; var uy = dy / d * 0.8; var a0 = 0.5 + 0.45 * Max(0, 1 - (d - 20) / 60);
+            for (int i = 0; i < 3; i++) {   // three chevrons drifting outward
+              var q = (s.t * 1.4 + (double)i / 3) % 1; var o = 24 + (i + q) * 11; var px = cx + ux * o; var py = gy + uy * o; var sx = -uy; var sy = ux; var al = a0 * Sin(PI * (i + q) / 3);
+              var pts = new (double, double)[] { (0, 0), (-2, -2.5), (-4, -5), (-2, 2.5), (-4, 5) };
+              foreach (var (col, ody, aa) in new (string, double, double)[] { ("20,14,10", 1, 0.6), ("236,226,200", 0, 1) }) {
+                l.fillStyle = ("rgba(" + (col) + "," + ((al * aa).toFixed(2)) + ")");
+                foreach (var (a, b) in pts) l.fillRect(Round(px + ux * a + sx * b), Round(py + uy * a + sy * b) + ody, 2, 2);
+              }
+            }
+          }
+          var turn = ((Floor(m.rot / (PI / 16)) % 4) + 4) % 4; var top = gy - 16 - drop;
+          spr("millstone", turn, cx, top);
+          var left = C.life - m.t;
+          if (left < C.crack) {   // cracks run out from the eye, turning with it
+            var k = 1 - left / C.crack;
+            for (int i = 0; i < 4; i++) {
+              if (k < i * 0.2) continue;
+              var a = m.rot + i * 1.7 + m.seed * 6; double len = Min(13, 3 + (k - i * 0.2) * 22);
+              foreach (var (col, o) in new (string, double)[] { ("#e8dcc0", 1), ("#120c08", 0) }) {   // a dark split with a pale lip
+                l.strokeStyle = col; l.lineWidth = T(o) ? 1 : 2;
+                l.beginPath(); l.moveTo(Round(cx + Cos(a) * 3) + o, Round(top + Sin(a) * 3) + o);
+                for (int j = 1; j <= 3; j++) { var r = 3 + len * j / 3; var b = a + (T(j % 2) ? 0.2 : -0.14); l.lineTo(Round(cx + Cos(b) * r) + o, Round(top + Sin(b) * r) + o); }
+                l.stroke();
+              }
+            }
+          }
+          if (v >= C.crush) {   // fast enough to crush: grit flies off its tread
+            l.fillStyle = "#b9ab92";
+            for (int i = 0; i < 3; i++) { var q = (s.t * 9 + (double)i / 3) % 1; l.fillRect(Round(cx - m.vx / v * (14 + q * 10) + (i - 1) * 4), Round(gy - 3 - q * 8), 1, 1); }
+          }
+        }
+        static void drawSailBoat(Game s, Sail b, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.sail; var cx = X(b.x); var cy = Y(b.y); var flip = Cos(b.a) < 0;
+          if (b.end == "gone") {
+            double k = Min(1, b.endT / C.fade);
+            shadow(cx, cy + 5, 30 * (1 - k));
+            l.save(); l.beginPath(); l.rect(cx - 30, cy - 60, 60, 60 + 6); l.clip();   // sinks below the sand line
+            spr("sailBoat", 0, cx, cy - 12 + Round(k * 26), flip, false, 1 - k * 0.6); l.restore();
+            return;
+          }
+          if (T(b.end) || b.ride) return;
+          shadow(cx, cy + 5, 34);
+          spr("sailBoat", 1 + Floor(s.t * 2.5) % 2, cx, cy - 12, flip);   // the sail up, flapping slowly in the wind
+          double bob = Round(Sin(s.t * 6) * 2); var ay = cy - 42 + bob;   // step aboard here
+          l.fillStyle = "#2a1608"; for (int i = 0; i < 4; i++) l.fillRect(cx - 4 + i, ay + i - 1, 9 - 2 * i, 3);
+          l.fillStyle = "#ffd36a"; for (int i = 0; i < 4; i++) l.fillRect(cx - 3 + i, ay + i, 7 - 2 * i, 1);
+        }
+        // the fire itself, among the actors: the hearth, the flame as big as it is strong (it gutters and smokes when low and
+        // throws sparks while the dead stamp on it), a strength bar over it; trampled out, a heap of smoke; held, a tall flame
+        static void drawWatch(Game s, Watch f, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.watch; double cx = Round(X(f.x)); double cy = Round(Y(f.y));
+          if (cx < -40 || cy < -60 || cx > W + 40 || cy > H + 30) return;
+          var fade = T(f.end) ? 1 - Min(1, f.endT / C.fade) : 1; var k = f.hp / C.hp; var rise = T(f.end) ? 1 : Min(1, f.t / 0.4);
+          spr("watchHearth", 0, cx, cy - 2, false, false, T(f.end) ? fade : 1);
+          if (f.end == "out") {   // smoke rising off the dead coals
+            for (int i = 0; i < 12; i++) {
+              var u = (f.endT * 0.8 + (double)i / 12) % 1; var r = 1.5 + u * 4;
+              l.fillStyle = ("rgba(" + (T(i % 3) ? "120,118,126" : "170,166,160") + "," + ((0.7 * (1 - u) * fade).toFixed(2)) + ")");
+              l.beginPath(); l.arc(Round(cx + Sin(i * 2.1 + f.endT * 3) * (2 + u * 6)), Round(cy - 6 - u * 30), r, 0, PI * 2); l.fill();
+            }
+            foreach (var (x, y) in new (double, double)[] { (-4, -3), (2, -2), (5, -4), (-1, -5) }) { l.fillStyle = T(Floor(s.t * 3 + x) % 2) ? "#c83c18" : "#6e180c"; l.fillRect(cx + x, cy + y, 1, 1); }   // a last few embers
+            return;
+          }
+          var size = f.end == "held" ? 0 : k > 0.6 ? 0 : k > 0.3 ? 1 : 2; double fr = Floor(s.t * 10 + f.seed * 7) % 4;
+          var low = !T(f.end) && k <= 0.3 && Floor(s.t * 8) % 3 == 0;
+          l.globalCompositeOperation = "lighter"; glow(cx, cy - 10, f.end == "held" ? 30 : 12 + 10 * k, "rgba(255,150,50,A)", (T(f.end) ? 0.8 : 0.35 + 0.3 * k) * fade); l.globalCompositeOperation = "source-over";
+          var sp = SP["watchFlame"][size * 4 + fr]; var tall = f.end == "held" ? 1 + 0.6 * Sin(Min(1, f.endT / 0.3) * PI / 2) : rise;
+          l.globalAlpha = fade * (low ? 0.6 : 1);
+          l.drawImage(sp.n, cx - Round((double)sp.w / 2), Round(cy - 3 - sp.h * tall), sp.w, Round(sp.h * tall));
+          l.globalAlpha = 1;
+          if (f.n > 0 && !T(f.end)) for (int i = 0; i < 4; i++) {   // sparks kicked up by the stamping feet
+            var u = (s.t * 2.6 + (double)i / 4) % 1; var a = f.seed * 7 + i * 1.9 + Floor(s.t * 2.6 + (double)i / 4) * 2.3;
+            l.fillStyle = T(i % 2) ? "#ffc54a" : "#ff7a24"; l.globalAlpha = 1 - u;
+            l.fillRect(Round(cx + Cos(a) * (4 + u * 12)), Round(cy - 4 - u * 14 + u * u * 8), 1, 1);
+            l.globalAlpha = 1;
+          }
+          if (!T(f.end)) {   // its strength, over the flame
+            double bw = 22; var bx = cx - bw / 2; var by = cy - 34;
+            l.fillStyle = "#120a1c"; l.fillRect(bx - 1, by - 1, bw + 2, 4);
+            l.fillStyle = "#4a1a0a"; l.fillRect(bx, by, bw, 2);
+            l.fillStyle = k > 0.3 || T(Floor(s.t * 6) % 2) ? "#ff9a3a" : "#ff4a2a"; l.fillRect(bx, by, Round(bw * k), 2);
+            l.fillStyle = "#ffd890"; l.fillRect(bx, by, Round(bw * k), 1);
+          }
+        }
+
+        static void drawCaptive(Game s, Captive c, Func<double, double> X, Func<double, double> Y)
+        {
+          double sx = Round(X(c.x)); double sy = Round(Y(c.y)) - 11;
+          if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 30) return;
+          shadow(sx, sy + 11, 9);
+          if (c.state == "tied") {
+            var shake = c.cut > 0 ? Round(Sin(s.t * 40)) : 0; var tug = Floor(s.t * 1.3 + c.n) % 4 == 0 ? Floor(s.t * 8) % 2 : 0;
+            spr("captiveTied", tug, sx + shake, sy, c.face < 0);
+            double bob = Round(Sin(s.t * 4) * 1.5);
+            if (!(c.cut > 0)) { l.fillStyle = "#1a1020"; l.fillRect(sx - 1, sy - 22 + bob, 3, 7); l.fillStyle = "#9fe07a"; l.fillRect(sx, sy - 21 + bob, 1, 4); l.fillRect(sx, sy - 16 + bob, 1, 1); }
+            return;
+          }
+          var fade = c.state == "leave" ? Max(0, 1 - c.t / 1.2) : 1;
+          var fr = c.aim > 0 ? 0 : c.moving ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2;
+          spr(c.aim > 0 ? "bowmanShoot" : "bowman", fr, sx, sy, c.face < 0, false, fade);
+        }
+        // «Тень по пятам»: the hero's shadow walking his path. It rises out of the ground when it sets out, a dark pool at
+        // its feet and dark smoke curling off it; when it is about to reach a hero who stands still it flares cold lilac
+        static void drawHeel(Game s, Heel e, Func<double, double> X, Func<double, double> Y)
+        {
+          double sx = Round(X(e.x)); double sy = Round(Y(e.y));
+          if (sx < -30 || sy < -40 || sx > W + 30 || sy > H + 40) return;
+          var C = CONFIG.heels; double up = Min(1, e.age / C.rise); var lag = heelLag(s); var tt = s.t - lag;
+          var list = SP[heroSprite(s)]; var sp = list[(e.moving ? Floor(tt * 9) % 4 : 4 + Floor(tt * 1.6) % 2) % list.Count];
+          var img = shady(e.face < 0 ? sp.f : sp.n); var gy = sy + Round((double)sp.h / 2); double hgt = Max(1, Round(sp.h * (1 - (1 - up) * (1 - up))));
+          var flare = s.heelWarn ? 0.5 + 0.5 * Sin(s.t * 14) : 0;
+          pxEllipse(l, sx, gy - 1, 7 + 4 * up, 2.2 + up, "rgba(6,3,14,0.6)");
+          glow(sx, sy, 16, "rgba(140,120,255,A)", up < 1 ? 0.12 + 0.3 * (1 - up) : 0.12 + 0.22 * flare);
+          l.globalAlpha = 0.86;
+          l.drawImage(img, 0, 0, sp.w, hgt, sx - Round((double)sp.w / 2), gy - hgt, sp.w, hgt);   // the head comes up first
+          l.globalAlpha = 1;
+          l.fillStyle = "#1c1530";   // dark smoke curling up off it
+          for (int i = 0; i < 5; i++) {
+            var q = (s.t * 0.9 + (double)i / 5) % 1; var x = sx - 6 + ((i * 7) % 13) + Round(Sin(q * 6 + i) * 2);
+            l.globalAlpha = 0.7 * (1 - q) * up; l.fillRect(x, Round(gy - 6 - q * (sp.h + 4)), 2, 2);
+          }
+          l.globalAlpha = 1;
+          if (up < 1) {   // rising: the ground gives way round it
+            l.fillStyle = "#8f84d8";
+            for (int i = 0; i < 6; i++) { var a = (double)i / 6 * PI * 2; l.globalAlpha = 1 - up; l.fillRect(Round(sx + Cos(a) * (6 + up * 8)), Round(gy - 1 + Sin(a) * (2 + up * 3)), 1, 1); }
+            l.globalAlpha = 1;
+          }
+        }
+        // Лавина: the wall of snow rolling down the screen, column by column: haze off its back, a packed body, a rolling
+        // white front of lumps with a shadow under it, spray thrown ahead. In a crag's lee it stops at the rock
+        static void avalWall(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var v = s.aval; var A = CONFIG.avalanche; var t = s.t;
+          var yb = Y(v.wy); var yt = Y(v.wy - A.depth); double xa = Max(0, Floor(X(v.x0))); double xb = Min(W, Ceil(X(v.x1)));
+          if (yb < -14 || yt > H + 14) return;
+          var lees = v.crags.ConvertAll(c => (a: X(c.x - A.lee / 2), b: X(c.x + A.lee / 2), cy: Y(c.y) + 2));
+          for (double x = xa; x < xb; x += 2) {
+            double n = Sin(x * 0.23 + t * 8) * 2.5 + Sin(x * 0.071 - t * 3.1) * 3.5;
+            double front = Round(yb + n); double back = Round(yt + n * 0.4);
+            var ci = lees.FindIndex(c => x + 1 >= c.a && x <= c.b && c.cy < front);
+            if (ci >= 0) { var cut = lees[ci]; if (cut.cy <= back) continue; front = Round(cut.cy); }   // the snow piles against the rock and goes round it
+            l.fillStyle = "rgba(235,243,255,0.5)"; l.fillRect(x, back - 8, 2, 10);   // haze off its back
+            l.fillStyle = "#d2ddf2"; l.fillRect(x, back, 2, Max(0, front - back - 8));
+            l.fillStyle = "#aebfe0";   // lumps rolling in the body
+            for (double y = back + ((Floor(t * 30) + (ToInt32(x) >> 1) * 3) % 7); y < front - 12; y += 7) l.fillRect(x, y, 2, 1);
+            l.fillStyle = "#f0f5ff"; l.fillRect(x, front - 11, 2, 8);
+            l.fillStyle = (x + Floor(t * 20)) % 6 < 2 ? "#ffffff" : "#f8fbff"; l.fillRect(x, front - 11, 2, 2);
+            l.fillStyle = "#7d90bb"; l.fillRect(x, front - 3, 2, 3);   // the underside of the rolling front
+            l.fillStyle = "rgba(30,45,95,0.35)"; l.fillRect(x, front, 2, 4);   // its shadow on the snow ahead
+          }
+          l.fillStyle = "#ffffff";
+          for (int i = 0; i < 46; i++) {   // spray thrown ahead and up
+            var x = xa + hash(i, 91) * (xb - xa); var q = (t * 2.2 + hash(i, 93)) % 1;
+            if (lees.Exists(c => x >= c.a && x <= c.b && c.cy < yb)) continue;
+            l.globalAlpha = 1 - q; l.fillRect(Round(x + Sin(i + t * 5) * 3), Round(yb - 6 + q * 10 - q * q * 22), T(i % 3) ? 1 : 2, T(i % 3) ? 1 : 2);
+          }
+          l.globalAlpha = 1;
+        }
+
+        // Теневая элита (a.blink): going down into a pool of shadow, gone (a dark mark where it will come up, its eyes opening
+        // in the mark near the end), coming up out of the mark. Drawn at the elite's size, only what is above the ground
+        static void shadeBlink(Game s, Foe a, EnemyDef d, double sx, double sy)
+        {
+          var Tr = CONFIG.elite.traits["shade"]; var B = a.blink; var t = s.t; var k = eliteScale(d.sprite); var list = SP[d.sprite]; var im = list[(int)(Floor(t * 5 + a.phase) % list.Count)];
+          double dw = Round(im.w * k); double dh = Round(im.h * k); double gy = Round(sy + dh / 2 - (k - 1) * 4) - 2;
+          var q = Min(1, B.t / (B.phase == "sink" ? Tr.sink : B.phase == "hide" ? Tr.warn : Tr.rise));
+          double full = Round(dw * 0.42) + 4; var rx = Round(B.phase == "sink" ? 5 + Min(1, q / 0.35) * (full - 5) : B.phase == "hide" ? 3 + q * (full - 3) : full);
+          double ry = Max(2, Round(rx * 0.36)); var hot = B.phase == "hide" ? q : 1;
+          l.globalCompositeOperation = "lighter";
+          glow(sx, gy - 2, rx + 12, "rgba(165,100,255,A)", 0.12 + hot * 0.25 + (B.phase == "hide" ? Sin(t * 14) * 0.06 * q : 0));
+          l.globalCompositeOperation = "source-over";
+          void lip()
+          {
+            pxEllipse(l, sx, gy, rx + 2, ry + 1, B.phase == "hide" && q > 0.5 && Sin(t * 16) > 0 ? "#8a5ad0" : "#4a2678");
+            pxEllipse(l, sx, gy, rx, ry, "#0c0614");
+          }
+          lip();
+          if (B.phase == "hide" && q > 0.5 && (t * 3 + a.phase) % 1 > 0.12) {   // two eyes look up out of the dark (a blink now and then)
+            l.fillStyle = "#ff7ad8"; l.fillRect(Round(sx - 4), gy - 1, 2, 1); l.fillRect(Round(sx + 2), gy - 1, 2, 1);
+            l.fillStyle = "#ffe0f6"; l.fillRect(Round(sx - 4), gy - 1, 1, 1); l.fillRect(Round(sx + 2), gy - 1, 1, 1);
+          }
+          if (B.phase != "hide") {
+            var r = B.phase == "sink" ? 1 - q : q; var e = r * r * (3 - 2 * r); var flip = s.hero.x < a.x; double top = Round(gy + 2 - dh + (1 - e) * (dh - 3));
+            l.save(); l.beginPath(); l.rect(sx - dw, gy - dh * 2, dw * 2, dh * 2); l.clip();   // only what is above the ground
+            l.globalAlpha = 0.35 + 0.65 * e; l.drawImage(flip ? im.f : im.n, Round(sx - dw / 2), top, dw, dh); l.globalAlpha = 1;
+            l.restore();
+            l.save(); l.beginPath(); l.rect(sx - rx - 3, gy, rx * 2 + 6, ry + 3); l.clip(); lip(); l.restore();   // the near half of the pool over it
+          }
+          l.fillStyle = "#2a1640";   // wisps of the dark rising off the pool
+          for (int i = 0; i < 5; i++) { var w = (t * 1.6 + (double)i / 5) % 1; l.globalAlpha = 1 - w; l.fillRect(Round(sx - rx + 2 + ((i * 7) % (rx * 2 - 2))), Round(gy - 2 - w * 18 * hot), 2, 3); }
+          l.globalAlpha = 1;
+        }
+
+        // a snowball: an outlined ball shaded from the upper left; flecks of packed snow roll round it as it goes (phase)
+        static void snowball(double cx, double cy, double r, double phase = double.NaN, double ux = double.NaN, double uy = double.NaN)
+        {
+          cx = Round(cx); cy = Round(cy);
+          pxEllipse(l, cx, cy, r + 1, r + 1, "#1c2448");
+          pxEllipse(l, cx, cy, r, r, "#6b7fae");
+          pxEllipse(l, cx - r * 0.12, cy - r * 0.14, r * 0.86, r * 0.86, "#a6b8da");
+          pxEllipse(l, cx - r * 0.28, cy - r * 0.3, r * 0.6, r * 0.6, "#dde7f6");
+          if (r >= 4) pxEllipse(l, cx - r * 0.42, cy - r * 0.44, r * 0.24, r * 0.2, "#ffffff");
+          if (double.IsNaN(phase) || r < 4) return;
+          for (int i = 0; i < 6; i++) {   // flecks on the rolling surface, only on the near side
+            var a = phase + i * 1.047; var side = (double)((i * 5) % 7) / 7 - 0.45;
+            if (Cos(a) < 0.15) continue;
+            double along = Sin(a) * r * 0.78; var across = side * r * 1.2;
+            l.fillStyle = T(i % 2) ? "#7c90bc" : "#ffffff";
+            l.fillRect(Round(cx + ux * along - uy * across), Round(cy + uy * along + ux * across), T(i % 3) ? 1 : 2, 1);
+          }
+        }
+
+        // an angler's lure: a glowing bead that pulses (ph), and blazes up (k 0..1) while he winds up a cast
+        static void lureBulb(double x, double y, double k, double ph)
+        {
+          x = Round(x); y = Round(y);
+          l.globalCompositeOperation = "lighter";
+          glow(x, y, 5 + k * 9, "rgba(210,255,110,A)", 0.35 + Sin(ph) * 0.08 + k * 0.5);
+          l.globalCompositeOperation = "source-over";
+          l.fillStyle = "#bede40"; l.fillRect(x - 1, y - 1, 3, 3);
+          l.fillStyle = "#fbffd8"; l.fillRect(x - 1, y - 1, 2, 2);
+        }
+
+        // the snowball a yeti holds over its head while it heaves, swelling to the size it will roll at
+        static void heldSnowball(Foe a, EnemyDef d, double sx, double top, double k)
+        {
+          var Rl = d.roll; var q = 1 - a.stateT / Rl.windup; double r = Max(2, Round((2 + (Rl.r[0] * PPU - 2) * Min(1, q * 1.4)) * k));
+          snowball(sx + Round(k), top - r + Round(3 * k), r);
+        }
+
+    }
+}
