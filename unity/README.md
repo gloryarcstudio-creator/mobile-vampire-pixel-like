@@ -55,22 +55,18 @@ HTML-версии), на iOS свайп от верхнего и нижнего 
 
 ### Сборка на GitHub
 
-APK для Android собирает GitHub Actions (`.github/workflows/unity-android.yml`, редактор Unity в Docker-образе
-GameCI): сам, после каждого изменения в `unity/` на этой ветке или в `main`, или по кнопке Run workflow на вкладке
-Actions (кнопка появится после слияния в `main`). Готовый `Twilight.apk` лежит в разделе Artifacts внизу страницы
-запуска (вкладка Actions → запуск «Unity Android build»), его можно скачать с телефона, войдя в GitHub. Сборка идёт
-около получаса (первая дольше: качается образ редактора).
+APK для Android собирает GitHub Actions (`.github/workflows/unity-android.yml`): `buildalon/unity-setup` ставит на
+машину GitHub Unity 6.7 с модулем Android, `buildalon/activate-unity-license` входит в аккаунт Unity (бесплатной
+лицензии Personal хватает почты и пароля), дальше Unity собирает проект (`ProjectSetup.SetUp`, затем
+`ProjectSetup.BuildCi`). Сборка идёт сама после каждого изменения в `unity/` на этой ветке или в `main`, или по кнопке
+Run workflow на вкладке Actions (кнопка появится после слияния в `main`). Готовый `Twilight.apk` лежит в разделе
+Artifacts внизу страницы запуска (вкладка Actions → запуск «Unity Android build»), его можно скачать с телефона, войдя в
+GitHub.
 
-Один раз нужна лицензия Unity (бесплатная Personal), без неё сборка пропускается:
-
-1. Поставить Unity Hub (сам редактор не нужен), войти в аккаунт Unity (или завести его).
-2. В Unity Hub: Settings (шестерёнка) → Licenses → Add → Get a free personal license. Нажать Add, даже если лицензия
-   уже есть: так появится файл лицензии.
-3. Найти файл `Unity_lic.ulf`: на Windows `C:\ProgramData\Unity\Unity_lic.ulf` (папка скрытая), на Mac
-   `/Library/Application Support/Unity/Unity_lic.ulf`.
-4. В репозитории на GitHub: Settings → Secrets and variables → Actions → New repository secret, три секрета:
-   `UNITY_LICENSE` — весь текст файла `Unity_lic.ulf`, `UNITY_EMAIL` — почта аккаунта Unity, `UNITY_PASSWORD` — его
-   пароль. Секреты видит только GitHub Actions, в логах они скрыты, а сборки из чужих форков их не получают.
+Нужны два секрета репозитория (Settings → Secrets and variables → Actions → New repository secret): `UNITY_EMAIL`
+(или `UNITY_USERNAME`) — почта аккаунта Unity и `UNITY_PASSWORD` — его пароль. Без них сборка пропускается. Если на
+аккаунте включена двухфакторная проверка, вход по паролю не пройдёт. Секреты видит только GitHub Actions, в логах они
+скрыты, а сборки из чужих форков их не получают.
 
 Без своего ключа подписи каждая сборка подписана новым отладочным ключом, поэтому новый APK встанет только после
 удаления старого (сохранения при этом пропадут). Чтобы обновлять игру поверх, нужен постоянный ключ: секреты

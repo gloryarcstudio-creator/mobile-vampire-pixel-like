@@ -108,12 +108,14 @@ namespace Twilight.EditorTools
         [MenuItem("Twilight/Build iOS (Xcode project)")]
         public static void BuildIos() => Build(BuildTarget.iOS, "Builds/iOS");
 
-        // ---------- the GitHub build (game-ci/unity-builder) ----------
+        // ---------- the GitHub build (.github/workflows/unity-android.yml) ----------
         // The workflow runs Unity twice: SetUp alone first (a fresh checkout has no ProjectSettings.asset, and the input
-        // handling SetUp switches on takes a restart to count), then this. The builder passes -customBuildTarget,
-        // -customBuildPath, -buildVersion, -androidVersionCode, -androidExportType and the keystore (-androidKeystoreName,
-        // a file it wrote into the project, -androidKeystorePass, -androidKeyaliasName, -androidKeyaliasPass), all of them
-        // every time, empty when not set. Without a keystore Unity signs with a debug key made afresh in each container.
+        // handling SetUp switches on takes a restart to count), then this, with -customBuildTarget, -customBuildPath,
+        // -buildVersion, -androidVersionCode, -androidExportType (the names game-ci/unity-builder uses too). The keystore
+        // (a file in the project) comes as -androidKeystoreName, -androidKeystorePass, -androidKeyaliasName,
+        // -androidKeyaliasPass or, kept off the command line, as the environment's ANDROID_KEYSTORE_NAME,
+        // ANDROID_KEYSTORE_PASS, ANDROID_KEYALIAS_NAME, ANDROID_KEYALIAS_PASS. Without one Unity signs with a debug key
+        // made afresh on each machine.
         public static void BuildCi()
         {
             var a = CommandLine();
@@ -124,14 +126,14 @@ namespace Twilight.EditorTools
             if (target == BuildTarget.Android)
             {
                 if (int.TryParse(Arg(a, "androidVersionCode", ""), out int code) && code > 0) PlayerSettings.Android.bundleVersionCode = code;
-                string keystore = Arg(a, "androidKeystoreName", "");
+                string keystore = Arg(a, "androidKeystoreName", Env("ANDROID_KEYSTORE_NAME"));
                 PlayerSettings.Android.useCustomKeystore = keystore != "";
                 if (keystore != "")
                 {
                     PlayerSettings.Android.keystoreName = keystore;
-                    PlayerSettings.Android.keystorePass = Arg(a, "androidKeystorePass", "");
-                    PlayerSettings.Android.keyaliasName = Arg(a, "androidKeyaliasName", "");
-                    PlayerSettings.Android.keyaliasPass = Arg(a, "androidKeyaliasPass", "");
+                    PlayerSettings.Android.keystorePass = Arg(a, "androidKeystorePass", Env("ANDROID_KEYSTORE_PASS"));
+                    PlayerSettings.Android.keyaliasName = Arg(a, "androidKeyaliasName", Env("ANDROID_KEYALIAS_NAME"));
+                    PlayerSettings.Android.keyaliasPass = Arg(a, "androidKeyaliasPass", Env("ANDROID_KEYALIAS_PASS"));
                 }
                 EditorUserBuildSettings.buildAppBundle = Arg(a, "androidExportType", "androidPackage") == "androidAppBundle";
             }
@@ -154,6 +156,7 @@ namespace Twilight.EditorTools
         }
         static string Arg(Dictionary<string, string> a, string name, string fallback) =>
             a.TryGetValue(name, out var v) && v != "" ? v : fallback;
+        static string Env(string name) => Environment.GetEnvironmentVariable(name) ?? "";
 
         static void Build(BuildTarget target, string path)
         {
