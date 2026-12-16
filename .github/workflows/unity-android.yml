@@ -61,7 +61,10 @@ jobs:
       - name: Install Unity with the Android module
         uses: buildalon/unity-setup@v3
         with:
-          version-file: unity/ProjectSettings/ProjectVersion.txt
+          # ProjectVersion.txt has no changeset in it (written by hand), which the action wants from a file: the version
+          # goes in here instead, and the action looks the changeset up. Keep it equal to ProjectVersion.txt.
+          version-file: None
+          unity-version: 6000.7.0f1
           build-targets: Android
           cache-installation: true
 
