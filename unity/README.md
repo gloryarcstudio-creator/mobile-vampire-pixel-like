@@ -53,6 +53,32 @@ HTML-версии), на iOS свайп от верхнего и нижнего 
 фон» в больших вызовах) не меняют ни одного пикселя: проверено `drawcmp` и сверкой кадров с Chromium. Проверить на
 своём телефоне: Development Build с Autoconnect Profiler (File → Build Settings) и окно Profiler.
 
+### Сборка на GitHub
+
+APK для Android собирает GitHub Actions (`.github/workflows/unity-android.yml`, редактор Unity в Docker-образе
+GameCI): сам, после каждого изменения в `unity/` на этой ветке или в `main`, или по кнопке Run workflow на вкладке
+Actions (кнопка появится после слияния в `main`). Готовый `Twilight.apk` лежит в разделе Artifacts внизу страницы
+запуска (вкладка Actions → запуск «Unity Android build»), его можно скачать с телефона, войдя в GitHub. Сборка идёт
+около получаса (первая дольше: качается образ редактора).
+
+Один раз нужна лицензия Unity (бесплатная Personal), без неё сборка пропускается:
+
+1. Поставить Unity Hub (сам редактор не нужен), войти в аккаунт Unity (или завести его).
+2. В Unity Hub: Settings (шестерёнка) → Licenses → Add → Get a free personal license. Нажать Add, даже если лицензия
+   уже есть: так появится файл лицензии.
+3. Найти файл `Unity_lic.ulf`: на Windows `C:\ProgramData\Unity\Unity_lic.ulf` (папка скрытая), на Mac
+   `/Library/Application Support/Unity/Unity_lic.ulf`.
+4. В репозитории на GitHub: Settings → Secrets and variables → Actions → New repository secret, три секрета:
+   `UNITY_LICENSE` — весь текст файла `Unity_lic.ulf`, `UNITY_EMAIL` — почта аккаунта Unity, `UNITY_PASSWORD` — его
+   пароль. Секреты видит только GitHub Actions, в логах они скрыты, а сборки из чужих форков их не получают.
+
+Без своего ключа подписи каждая сборка подписана новым отладочным ключом, поэтому новый APK встанет только после
+удаления старого (сохранения при этом пропадут). Чтобы обновлять игру поверх, нужен постоянный ключ: секреты
+`ANDROID_KEYSTORE_BASE64` (файл keystore в base64), `ANDROID_KEYSTORE_PASS`, `ANDROID_KEYALIAS_NAME`,
+`ANDROID_KEYALIAS_PASS`. Тот же ключ потом пойдёт и для Google Play.
+
+iOS на GitHub пока не собирается: для установки на iPhone нужна машина с macOS и платный аккаунт Apple Developer.
+
 ## Что уже работает (шаг 5)
 
 Забег целиком: поле, все враги и события, джойстик (палец или мышь, тянуть в любом месте поля), WASD/стрелки, рывок

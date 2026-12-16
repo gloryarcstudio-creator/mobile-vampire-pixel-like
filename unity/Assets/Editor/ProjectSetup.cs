@@ -3,6 +3,9 @@
 // itself the first time the project opens (when the scene is missing) and again from the menu Twilight → Set up
 // project; the builds are on the same menu, and on the command line:
 //   Unity -batchmode -quit -projectPath unity -executeMethod Twilight.EditorTools.ProjectSetup.BuildAndroidApk
+// GitHub builds the APK with BuildCi (.github/workflows/unity-android.yml).
+using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -104,6 +107,53 @@ namespace Twilight.EditorTools
         // an Xcode project: Xcode on a Mac signs it and puts it on an iPhone
         [MenuItem("Twilight/Build iOS (Xcode project)")]
         public static void BuildIos() => Build(BuildTarget.iOS, "Builds/iOS");
+
+        // ---------- the GitHub build (game-ci/unity-builder) ----------
+        // The workflow runs Unity twice: SetUp alone first (a fresh checkout has no ProjectSettings.asset, and the input
+        // handling SetUp switches on takes a restart to count), then this. The builder passes -customBuildTarget,
+        // -customBuildPath, -buildVersion, -androidVersionCode, -androidExportType and the keystore (-androidKeystoreName,
+        // a file it wrote into the project, -androidKeystorePass, -androidKeyaliasName, -androidKeyaliasPass), all of them
+        // every time, empty when not set. Without a keystore Unity signs with a debug key made afresh in each container.
+        public static void BuildCi()
+        {
+            var a = CommandLine();
+            SetUp();
+            var target = (BuildTarget)Enum.Parse(typeof(BuildTarget), Arg(a, "customBuildTarget", "Android"));
+            string version = Arg(a, "buildVersion", "");
+            if (version != "" && version != "none") PlayerSettings.bundleVersion = version;
+            if (target == BuildTarget.Android)
+            {
+                if (int.TryParse(Arg(a, "androidVersionCode", ""), out int code) && code > 0) PlayerSettings.Android.bundleVersionCode = code;
+                string keystore = Arg(a, "androidKeystoreName", "");
+                PlayerSettings.Android.useCustomKeystore = keystore != "";
+                if (keystore != "")
+                {
+                    PlayerSettings.Android.keystoreName = keystore;
+                    PlayerSettings.Android.keystorePass = Arg(a, "androidKeystorePass", "");
+                    PlayerSettings.Android.keyaliasName = Arg(a, "androidKeyaliasName", "");
+                    PlayerSettings.Android.keyaliasPass = Arg(a, "androidKeyaliasPass", "");
+                }
+                EditorUserBuildSettings.buildAppBundle = Arg(a, "androidExportType", "androidPackage") == "androidAppBundle";
+            }
+            Debug.Log($"Twilight: CI build {target} {PlayerSettings.bundleVersion}, keystore {(PlayerSettings.Android.useCustomKeystore ? "set" : "debug")}");
+            Build(target, Arg(a, "customBuildPath", "Builds/" + target));
+        }
+
+        // "-name value" pairs of the command line; a name followed by another name (or by nothing) has an empty value
+        static Dictionary<string, string> CommandLine()
+        {
+            var args = Environment.GetCommandLineArgs();
+            var d = new Dictionary<string, string>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (!args[i].StartsWith("-")) continue;
+                bool hasValue = i + 1 < args.Length && !args[i + 1].StartsWith("-");
+                d[args[i].Substring(1)] = hasValue ? args[++i] : "";
+            }
+            return d;
+        }
+        static string Arg(Dictionary<string, string> a, string name, string fallback) =>
+            a.TryGetValue(name, out var v) && v != "" ? v : fallback;
 
         static void Build(BuildTarget target, string path)
         {
