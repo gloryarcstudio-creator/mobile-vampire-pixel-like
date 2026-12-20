@@ -110,7 +110,7 @@ namespace Twilight.EditorTools
             {
                 try
                 {
-                    foreach (var kind in PlayerSettings.GetSupportedIconKindsForPlatform(target))
+                    foreach (var kind in PlayerSettings.GetSupportedIconKindsForPlatform(Group(target)))   // it takes only the old group
                     {
                         var icons = PlayerSettings.GetPlatformIcons(target, kind);
                         // two layers is Android's adaptive icon: background first, then foreground
@@ -122,6 +122,11 @@ namespace Twilight.EditorTools
             }
         }
 
+#if UNITY_2021_2_OR_NEWER
+        static BuildTargetGroup Group(NamedBuildTarget t) => t.ToBuildTargetGroup();
+#else
+        static BuildTargetGroup Group(BuildTargetGroup t) => t;
+#endif
         static Texture2D[] Fill(Texture2D t, int n) { var a = new Texture2D[Math.Max(1, n)]; for (int i = 0; i < a.Length; i++) a[i] = t; return a; }
 
         // pixel art: no compression and no mipmaps, so the launcher's sizes come from the picture itself
