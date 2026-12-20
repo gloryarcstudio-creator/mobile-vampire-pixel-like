@@ -120,10 +120,41 @@ jobs:
 
       # what the launcher gets: the adaptive icon's layers (a mostly clear foreground PNG is the small one) and its XML
       - name: App icon in the APK
+        # the launcher icons as they went into the APK: each picture's size and its mean colour (the game's icon is a dark
+        # violet night sky; Unity's own is grey and white), so the log shows whether the game's icon made it in
         run: |
-          res=unity/Library/Bee/Android/Prj/IL2CPP/Gradle/launcher/src/main/res
-          ls -la "$res"/mipmap-xxxhdpi "$res"/mipmap-anydpi-v26 || true
-          cat "$res"/mipmap-anydpi-v26/*.xml || true
+          python3 - <<'PY'
+          import zipfile, struct, zlib
+          z = zipfile.ZipFile('build/Android/Twilight.apk')
+          for n in sorted(z.namelist()):
+              if 'mipmap' not in n and 'app_icon' not in n and 'ic_launcher' not in n: continue
+              b = z.read(n)
+              if not b.startswith(b'\x89PNG'): print(n, len(b), 'bytes'); continue
+              w, h, depth, ctype = struct.unpack('>IIBB', b[16:26])
+              data, i = b'', 8
+              while i < len(b):
+                  ln, tp = struct.unpack('>I4s', b[i:i + 8]); data += b[i + 8:i + 8 + ln] if tp == b'IDAT' else b''; i += 12 + ln
+              ch = {2: 3, 6: 4}.get(ctype)
+              if depth != 8 or not ch: print(n, w, 'x', h, 'type', ctype); continue
+              raw, rows, prev, st = zlib.decompress(data), [], bytearray(w * ch), w * ch
+              for y in range(h):
+                  f, line = raw[y * (st + 1)], bytearray(raw[y * (st + 1) + 1:(y + 1) * (st + 1)])
+                  for x in range(st):
+                      a = line[x - ch] if x >= ch else 0; up = prev[x]; c = prev[x - ch] if x >= ch else 0
+                      if f == 1: line[x] = (line[x] + a) & 255
+                      elif f == 2: line[x] = (line[x] + up) & 255
+                      elif f == 3: line[x] = (line[x] + (a + up) // 2) & 255
+                      elif f == 4:
+                          p = a + up - c; pa, pb, pc = abs(p - a), abs(p - up), abs(p - c)
+                          line[x] = (line[x] + (a if pa <= pb and pa <= pc else up if pb <= pc else c)) & 255
+                  rows.append(line); prev = line
+              px = [(r[x], r[x + 1], r[x + 2], r[x + 3] if ch == 4 else 255) for r in rows for x in range(0, st, ch)]
+              seen = [p for p in px if p[3] > 0]
+              mean = tuple(sum(p[k] for p in seen) // max(1, len(seen)) for k in range(3))
+              print(n, w, 'x', h, 'opaque', len(seen), 'of', len(px), 'mean rgb', mean)
+          for n in z.namelist():
+              if n.endswith('.xml') and ('anydpi' in n): print(n, len(z.read(n)), 'bytes (binary xml)')
+          PY
 
       - uses: actions/upload-artifact@v7
         with:

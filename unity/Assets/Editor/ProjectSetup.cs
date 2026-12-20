@@ -113,8 +113,10 @@ namespace Twilight.EditorTools
                     foreach (var kind in PlayerSettings.GetSupportedIconKindsForPlatform(Group(target)))   // it takes only the old group
                     {
                         var icons = PlayerSettings.GetPlatformIcons(target, kind);
-                        // two layers is Android's adaptive icon: background first, then foreground
-                        foreach (var pi in icons) pi.SetTextures(pi.maxLayerCount >= 2 ? new[] { back, fore } : Fill(icon, pi.maxLayerCount));
+                        // Android's adaptive icon: background, foreground, then (Unity 6: three layers) the monochrome one a
+                        // themed launcher tints, for which the hero's silhouette on the clear foreground serves
+                        foreach (var pi in icons)
+                            pi.SetTextures(pi.maxLayerCount >= 3 ? new[] { back, fore, fore } : pi.maxLayerCount == 2 ? new[] { back, fore } : Fill(icon, pi.maxLayerCount));
                         PlayerSettings.SetPlatformIcons(target, kind, icons);
                     }
                 }
