@@ -63,6 +63,7 @@ namespace Twilight.Core
             if (s.stakes == null) s.stakes = new List<Stake>();
             if (double.IsNaN(s.stakeTwins)) s.stakeTwins = 0;   // and before Порубежник (C223)
             if (double.IsNaN(s.trapAt)) { s.trapAt = 0; s.trapsSet = 0; s.trapsSprung = 0; s.trapsHeld = 0; s.trapsRusted = 0; s.trapKills = 0; }   // and before Волчий капкан (C224)
+            if (double.IsNaN(s.snaresLaid)) { s.snaresLaid = 0; s.snaresHero = 0; s.snaresFoes = 0; s.snareKills = 0; }   // and before «Забытые капканы» (C225)
             if (s.traps == null) s.traps = new List<Trap>();
             // and before Призрачный караван (C219)
             if (double.IsNaN(s.caravanT)) {

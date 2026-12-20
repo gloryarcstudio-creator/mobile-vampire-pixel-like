@@ -57,7 +57,7 @@ function createGame(seed, opts = {}) {
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
-    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -199,6 +199,8 @@ function moonSystem(s) {
 // bite and crystal, all counted off what it came with
 // «Неупокоенные»: some of the fallen get up once more, as pale shades, quicker than before, that leave no crystal (CONFIG.restless)
 function restlessOn(s) { return chMod(s, 'restless', 0, (a, v) => Math.max(a, v)) > 0; }
+// «Забытые капканы»: old traps lie about the field and catch the hero and the foes alike (trapSystem, CONFIG.snares)
+function snaresOn(s) { return chMod(s, 'snares', 0, (a, v) => Math.max(a, v)) > 0; }
 function restlessOk(e) {
   if (e.boss || e.elite || e.prop || e.restless || e.swallowed || e.chain != null) return false;
   const d = ENEMIES[e.type];
@@ -467,7 +469,7 @@ function stepGame(s, dt, input) {
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   if (s.stats.dread > 0) dreadSystem(s);
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
-  if (s.stats.trap > 0 || s.traps.length) trapSystem(s, dt);   // Волчий капкан
+  if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   enemySystem(s, dt);
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
@@ -1183,42 +1185,71 @@ function dreadSystem(s) {
 // lasts; a guardian only wounded). A sprung trap stays shut on its foe and opens once the foe is free, fallen or knocked out
 const trapWalker = (e, d) => !e.dead && !e.prop && !e.sleep && !e.under && !e.illusion && !e.blink && !(e.riseT > 0) && !d.float && !d.wobble && !d.ghost && !d.dive && !d.egg;
 function trapSystem(s, dt) {
-  const C = CONFIG.hero.trap, h = s.hero, lv = s.stats.trap, fy = h.y + CONFIG.bog.foot;
+  const C = CONFIG.hero.trap, S = CONFIG.snares, h = s.hero, lv = s.stats.trap, fy = h.y + CONFIG.bog.foot;
   if (lv > 0 && h.moving && !h.fly && s.t >= s.trapAt) {
     const x = h.x - h.dirX * C.back, y = fy - h.dirY * C.back;
-    if (s.traps.some(k => k.armed && Math.hypot(k.x - x, k.y - y) < C.gap)) s.trapAt = s.t + 0.25;   // one lies here already: a little further on
+    if (s.traps.some(k => k.armed && !k.wild && Math.hypot(k.x - x, k.y - y) < C.gap)) s.trapAt = s.t + 0.25;   // one lies here already: a little further on
     else {
       s.trapAt = s.t + C.every + C.everyPer * (lv - 1);
       s.traps.push({ x, y, t: 0, armed: true, foe: null, shut: 0, open: 0, bites: 0, dmg: C.dmg + C.dmgPer * (lv - 1), hold: C.hold + C.holdPer * (lv - 1), seed: s.rng() });
       s.trapsSet++; s.events.push('trapset');
-      const armed = s.traps.filter(k => k.armed);
+      const armed = s.traps.filter(k => k.armed && !k.wild);
       if (armed.length > C.max) armed[0].dead = true;   // the oldest is gone
+    }
+  }
+  const wild = snaresOn(s), R0 = Math.hypot(s.view.w, s.view.h) / 2 + S.edge, R1 = R0 + S.ring;
+  if (wild) {   // «Забытые капканы»: one more old trap out of sight while too few lie round about
+    let n = 0;
+    for (const k of s.traps) if (k.wild && k.armed && !k.dead) n++;
+    if (n < S.n) {
+      const a = s.rng() * Math.PI * 2, r = Math.sqrt(R0 * R0 + s.rng() * (R1 * R1 - R0 * R0)), x = h.x + Math.cos(a) * r, y = fy + Math.sin(a) * r;
+      if (!s.traps.some(k => !k.dead && Math.hypot(k.x - x, k.y - y) < S.gap)) {
+        s.traps.push({ x, y, t: 0, armed: true, wild: true, foe: null, shut: 0, open: 0, bites: 0, dmg: S.foeDmg, hold: S.foeHold, seed: s.rng() });
+        s.snaresLaid++;
+      }
     }
   }
   let gone = false;
   for (const k of s.traps) {
     if (k.dead) { gone = true; continue; }
     k.t += dt;
+    if (k.wild) {
+      const dx = k.x - h.x, dy = k.y - fy;
+      if (dx * dx + dy * dy > (R1 + S.drop) * (R1 + S.drop)) { k.dead = true; gone = true; continue; }   // left far behind
+      if (!s.snareSeen && Math.abs(dx) < s.view.w / 2 - 8 && Math.abs(k.y - h.y) < s.view.h / 2 - 8) { s.snareSeen = true; s.events.push('snaresee'); }
+      if (k.armed && !h.fly && !(h.dashT > 0) && Math.hypot(dx, dy) < S.r + h.r * 0.5) {   // the hero has stepped on it: held fast, hurt
+        k.armed = false; k.shut = s.t; k.hero = true; k.x = h.x; k.y = fy; s.snaresHero++;   // the jaws shut on his leg
+        h.snareT = Math.max(h.snareT || 0, S.hold); h.pullT = 0;
+        if (h.iframes <= 0) hurtHero(s, S.dmg, 'snares', k.x, k.y);
+        addFx(s, { type: 'trapsnap', x: k.x, y: k.y, t: 0, life: 0.35, seed: k.seed });
+        s.events.push('snarehero');
+        continue;
+      }
+    }
     if (k.armed) {
-      if (k.t >= C.life) { k.dead = true; gone = true; s.trapsRusted++; continue; }
+      if (!k.wild && k.t >= C.life) { k.dead = true; gone = true; s.trapsRusted++; continue; }
       let hit = null, best = 1e9;
       forEnemiesNear(s, k.x, k.y, C.r + 12, e => {
         if (!trapWalker(e, ENEMIES[e.type])) return;
         const d = Math.hypot(e.x - k.x, e.y + e.r * 0.6 - k.y);
-        if (d < C.r + e.r * 0.6 && d < best) { best = d; hit = e; }
+        if (d < (k.wild ? S.r : C.r) + e.r * 0.6 && d < best) { best = d; hit = e; }
       });
       if (!hit) continue;
-      k.armed = false; k.shut = s.t; k.foe = hit.id; s.trapsSprung++;
+      k.armed = false; k.shut = s.t; k.foe = hit.id; k.x = hit.x; k.y = hit.y + hit.r * 0.6;   // the jaws shut on its feet (a big one slipped out at once before)
+      if (k.wild) s.snaresFoes++; else s.trapsSprung++;
       const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = null;   // not a weapon: stays out of the damage report
       damageEnemy(s, hit, k.dmg, 0, 0, 0);
-      s.dmgSrc = src; s.trapKills += s.kills - k0;
-      if (!hit.boss && !hit.dead) { hit.trapT = Math.max(hit.trapT || 0, k.hold); k.held = true; s.trapsHeld++; }   // then held fast
+      s.dmgSrc = src;
+      if (k.wild) s.snareKills += s.kills - k0; else s.trapKills += s.kills - k0;
+      if (!hit.boss && !hit.dead && k.hold > 0) { hit.trapT = Math.max(hit.trapT || 0, k.hold); k.held = true; if (!k.wild) s.trapsHeld++; }   // then held fast
       addFx(s, { type: 'trapsnap', x: k.x, y: k.y, t: 0, life: 0.35, seed: k.seed });
       s.events.push('trapsnap');
-    } else if (!k.open) {   // shut on its foe: opens once the foe is free, fallen or out of its jaws
+    } else if (!k.open) {   // shut on its catch: opens once it is free, fallen or out of its jaws (the hero: once he is loose)
+      if (k.hero) { if (!(h.snareT > 0)) k.open = s.t; continue; }
       const e = s.enemies.find(o => o.id === k.foe);
       if (!e || e.dead || !(e.trapT > 0) || Math.hypot(e.x - k.x, e.y + e.r * 0.6 - k.y) > C.slip) { k.open = s.t; if (e && !e.dead) e.trapT = 0; }
-    } else if (s.t - k.open >= C.open) {   // open again: set once more while it has bites left, else gone
+    } else if (k.wild) { if (s.t - k.open >= S.open) { k.dead = true; gone = true; } }   // an old one is spent: it lies shut a moment and is gone
+    else if (s.t - k.open >= C.open) {   // open again: set once more while it has bites left, else gone
       if (++k.bites < C.bites) { k.armed = true; k.foe = null; k.shut = 0; k.open = 0; k.held = false; k.t = Math.min(k.t, C.life - C.reset); }
       else { k.dead = true; gone = true; }
     }
@@ -7641,7 +7672,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || [];
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
@@ -7681,7 +7712,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

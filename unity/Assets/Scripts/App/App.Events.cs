@@ -142,6 +142,7 @@ namespace Twilight.App
             ["moonwarn"] = ("moon", 0.3),
             ["rankup"] = ("seasoned", 0.5),
             ["restless"] = ("restless", 0.8),
+            ["snaresee"] = ("snares", 0.6),
             ["hungerlow"] = ("hunger", 0.3),
             ["starving"] = ("hunger", 0.3),
             ["heave"] = ("yeti", 0.2),

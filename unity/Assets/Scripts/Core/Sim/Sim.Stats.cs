@@ -75,6 +75,8 @@ namespace Twilight.Core
         // bite and crystal, all counted off what it came with
         // «Неупокоенные»: some of the fallen get up once more, as pale shades, quicker than before, that leave no crystal (CONFIG.restless)
         public static bool restlessOn(Game s) => chMod(s, "restless", 0, MaxOf) > 0;
+        // «Забытые капканы»: old traps lie about the field and catch the hero and the foes alike (trapSystem, CONFIG.snares)
+        public static bool snaresOn(Game s) => chMod(s, "snares", 0, MaxOf) > 0;
         internal static bool restlessOk(Foe e)
         {
             if (e.boss || e.elite || e.prop || e.restless || e.swallowed || !Undef(e.chain)) return false;

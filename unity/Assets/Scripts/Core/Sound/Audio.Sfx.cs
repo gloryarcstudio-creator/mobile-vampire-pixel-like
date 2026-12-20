@@ -80,6 +80,7 @@ namespace Twilight.Core.Sound
                 ["stakeup"] = (180, () => { tone(150, 70, 0.07, "square", 0.012); puff(0.08, 0.012); tone(420, 300, 0.03, "triangle", 0.004, 0.02); }),   // Частокол: the stakes thump up out of the ground
                 ["trapset"] = (300, () => { tone(2200, 1800, 0.015, "square", 0.003); tone(900, 700, 0.03, "triangle", 0.004, 0.025); }),   // Волчий капкан: a trap is set behind the hero, a soft iron click
                 ["trapsnap"] = (90, () => { tone(1800, 900, 0.02, "square", 0.012); scrape(0.04, 0.012); tone(320, 160, 0.06, "square", 0.008, 0.01); }),   // its jaws snap shut on a foe: a hard clack
+                ["snarehero"] = (300, () => { tone(1500, 700, 0.03, "square", 0.022); scrape(0.07, 0.02); tone(260, 90, 0.16, "square", 0.02, 0.01); tone(140, 60, 0.2, "sawtooth", 0.016, 0.03); }),   // «Забытые капканы»: old jaws bite on the hero's leg: a heavy iron clang and a thud
                 ["stakehit"] = (120, () => { tone(520, 380, 0.03, "triangle", 0.006); scrape(0.03, 0.006); }),   // a foe runs onto a stake: a dull knock of wood
                 ["stakebreak"] = (140, () => { scrape(0.09, 0.016); tone(300, 120, 0.08, "sawtooth", 0.005); }),   // a stake snaps
                 ["splinter"] = (160, () => { puff(0.1, 0.014); tone(1400, 600, 0.08, "sawtooth", 0.004); tone(900, 300, 0.1, "square", 0.003, 0.02); }),   // Калёный острог: a hot stake bursts into splinters

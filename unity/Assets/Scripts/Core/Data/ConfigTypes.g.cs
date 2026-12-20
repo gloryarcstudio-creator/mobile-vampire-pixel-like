@@ -54,6 +54,7 @@ namespace Twilight.Core
         public CfgMoon moon;
         public CfgSeasoned seasoned;
         public CfgRestless restless;
+        public CfgSnares snares;
         public CfgStreak streak;
         public CfgHunger hunger;
         public CfgRift rift;
@@ -683,6 +684,23 @@ namespace Twilight.Core
         public double rise = double.NaN;
         public double hp = double.NaN;
         public double speed = double.NaN;
+    }
+
+    public sealed partial class CfgSnares
+    {
+        public double n = double.NaN;
+        public double edge = double.NaN;
+        public double ring = double.NaN;
+        public double gap = double.NaN;
+        public double drop = double.NaN;
+        public double r = double.NaN;
+        public double hold = double.NaN;
+        public double dmg = double.NaN;
+        public double foeDmg = double.NaN;
+        public double foeHold = double.NaN;
+        public double slip = double.NaN;
+        public double open = double.NaN;
+        public double rise = double.NaN;
     }
 
     public sealed partial class CfgStreak
@@ -2736,9 +2754,10 @@ namespace Twilight.Core
         public double moon = double.NaN;
         public double seasoned = double.NaN;
         public double restless = double.NaN;
+        public double snares = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -2766,6 +2785,7 @@ namespace Twilight.Core
                     case "moon": return moon;
                     case "seasoned": return seasoned;
                     case "restless": return restless;
+                    case "snares": return snares;
                     default: return double.NaN;
                 }
             }
@@ -2792,6 +2812,7 @@ namespace Twilight.Core
                     case "moon": moon = value; return;
                     case "seasoned": seasoned = value; return;
                     case "restless": restless = value; return;
+                    case "snares": snares = value; return;
                     default: throw new System.ArgumentException("ChalDefMods has no field " + key);
                 }
             }

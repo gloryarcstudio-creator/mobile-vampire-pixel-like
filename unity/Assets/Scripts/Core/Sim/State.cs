@@ -271,6 +271,11 @@ namespace Twilight.Core
         public double trapsHeld = double.NaN;
         public double trapsRusted = double.NaN;
         public double trapKills = double.NaN;
+        public double snaresLaid = double.NaN;             // «Забытые капканы» (C225)
+        public double snaresHero = double.NaN;
+        public double snaresFoes = double.NaN;
+        public double snareKills = double.NaN;
+        public bool snareSeen;
         public double watchT = double.NaN;
         public Watch watch;
         public double watchN = double.NaN;
@@ -1673,6 +1678,8 @@ namespace Twilight.Core
         public double seed = double.NaN;
         public bool held;
         public bool dead;
+        public bool wild;     // «Забытые капканы»: an old one laid by the trial
+        public bool hero;     // shut on the hero's leg
     }
 
     // s.stakes[] (Частокол)

@@ -558,18 +558,21 @@ namespace Twilight.Core
         }
 
         // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts
-        // away; a sprung one stands shut round its foe's feet, and opens and fades once the foe is free
+        // away; a sprung one stands shut round its foe's feet, and opens and fades once the foe is free.
+        // «Забытые капканы»: the old ones are rust-brown (frames 2–3), come up out of the ground and lie till sprung; spent, they lie shut and fade
         if (s.traps.Count > 0) {
-          var C = CONFIG.hero.trap;
+          var C = CONFIG.hero.trap; var S = CONFIG.snares;
           foreach (var k in s.traps) {
             if (k.dead) continue;
             double cx = X(k.x), cy = Y(k.y);
             if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
-            double a = k.armed ? Min(1, Min((C.life - k.t) / 1.5, k.t / 0.15)) : T(k.open) ? Max(0, 1 - (s.t - k.open) / C.open) : 1;
+            double a = k.wild ? (k.armed ? Min(1, k.t / S.rise) : T(k.open) ? Max(0, 1 - (s.t - k.open) / S.open) : 1)
+              : k.armed ? Min(1, Min((C.life - k.t) / 1.5, k.t / 0.15)) : T(k.open) ? Max(0, 1 - (s.t - k.open) / C.open) : 1;
             l.globalAlpha = 0.35 * a; pxEllipse(l, Round(cx), Round(cy) + 2, 7, 2, "#0e0a08"); l.globalAlpha = 1;
-            bool open = k.armed || T(k.open);
-            spr("trap", open ? 0 : 1, cx, cy - (open ? 0 : 2), false, false, a);
-            if (k.armed && (k.t + k.seed * 3) % 1.6 < 0.12) { l.globalAlpha = a; l.fillStyle = "#ffffff"; l.fillRect(Round(cx) - 4 + Floor(((k.t + k.seed * 3) % 1.6) / 0.12 * 8), Round(cy) - 3, 1, 1); l.globalAlpha = 1; }
+            bool open = k.armed || (T(k.open) && !k.wild);   // an old one, once sprung, lies shut while it fades
+            spr("trap", (open ? 0 : 1) + (k.wild ? 2 : 0), cx, cy - (open ? 0 : 2), false, false, a);
+            double gp = k.wild ? 2.2 : 1.6, gt = (k.t + k.seed * 3) % gp;
+            if (k.armed && gt < 0.12) { l.globalAlpha = a; l.fillStyle = k.wild ? "#ffe2b8" : "#ffffff"; l.fillRect(Round(cx) - 4 + Floor(gt / 0.12 * 8), Round(cy) - 3, 1, 1); l.globalAlpha = 1; }
           }
         }
 

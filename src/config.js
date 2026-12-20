@@ -272,6 +272,14 @@ const CONFIG = {
   // health with half a crystal gave forest 45 of 96 (as without the trial), with no crystal and 60% health 46; a third
   // rising at full health 37
   restless: { chance: 0.3, wait: 0.5, rise: 0.9, hp: 1, speed: 1.15 },
+  // «Забытые капканы»: old traps lie about the field. While fewer than `n` armed ones lie within the ring round the hero,
+  // one more is laid out of sight: `edge` past the corner of the view, at most `ring` further, never within `gap` of
+  // another; one beyond the ring and `drop` more is gone. The hero's feet on one (a dash or a flight passes over): held
+  // `hold` s (a dash tears free) and hurt `dmg`. A walker's feet on one: wounded `foeDmg` (not a weapon) and held
+  // `foeHold` s, if any. A sprung trap is spent: it lies shut once its catch is free and is gone `open` s later.
+  // Forest 48: holding the foes (2.5 s, 24 dmg) made the trial a gift to a bot that never steps on one (26 wins with
+  // 40 traps against 23 without the trial): now they are only wounded. 40 traps, 1.5 s, 15: careful bot 22, blind 19
+  snares: { n: 40, edge: 10, ring: 120, gap: 34, drop: 60, r: 4.5, hold: 1.5, dmg: 15, foeDmg: 12, foeHold: 0, slip: 7, open: 1, rise: 0.4 },
   // Испытание «Голодный край»: fullness counts seconds of food (`max` at the start). From `from` s it melts a second a
   // second; each fallen foe feeds `kill` s, less as the horde grows (divided by run time / `fade` once past it: there
   // are ever more foes to eat), an elite `elite` s, a guardian `boss`. Potions heal but don't feed: at 1.2% a foe they
@@ -1743,6 +1751,7 @@ const TIPS = {
   closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
   seasoned: { run: true, text: 'Матёрые: враг, что прожил двадцать секунд, крепнет. Красные шевроны над головой: чем их больше, тем он крепче, быстрее и больнее бьёт, зато и опыта с него больше. Не води толпу за собой подолгу: бей её' },
   restless: { run: true, text: 'Неупокоенные: почти каждый третий павший враг встаёт из земли бледной тенью. Тень быстрее прежнего, кристалла не оставляет, а второй раз не встанет.' },
+  snares: { run: true, text: 'Забытые капканы: по полю разбросаны старые ржавые капканы. Наступишь, и капкан схватит за ногу на полторы секунды; рывок вырвет сразу. Враги тоже наступают на капканы: те ранят их, но не держат.' },
   moon: { run: true, text: 'Кровавая луна восходит раз в минуту с небольшим: пока она в небе, враги бегут быстрее и бьют вдвое больнее, а кристаллы падают крупнее. Держись и собирай' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
@@ -1855,6 +1864,7 @@ const ACHIEVEMENTS = {
   wonMoon:   { name: 'Под кровавой луной', text: 'Победи Владыку в испытании «Кровавая луна»', stat: 'wonMoon', goal: 1, gold: 200 },
   wonSeasoned: { name: 'Гроза матёрых', text: 'Победи Владыку в испытании «Матёрые»', stat: 'wonSeasoned', goal: 1, gold: 200 },
   wonRestless: { name: 'Упокоитель', text: 'Победи Владыку в испытании «Неупокоенные»', stat: 'wonRestless', goal: 1, gold: 200 },
+  wonSnares: { name: 'Лёгкая поступь', text: 'Победи Владыку в испытании «Забытые капканы»', stat: 'wonSnares', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -1932,5 +1942,7 @@ const CHALLENGES = {
   seasoned: { name: 'Матёрые',        text: 'Кто из врагов долго жив, тот крепче и быстрее', gold: 0.3, mods: { seasoned: 1 } },
   // `restless`: some of the fallen climb out of the ground once more, as pale shades (CONFIG.restless)
   restless: { name: 'Неупокоенные', text: 'Каждый третий павший враг встаёт снова', gold: 0.3, mods: { restless: 1 } },
+  // `snares`: old traps lie all over the field; they catch the hero and the foes alike (CONFIG.snares)
+  snares: { name: 'Забытые капканы', text: 'Повсюду лежат старые капканы: смотри под ноги', gold: 0.3, mods: { snares: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

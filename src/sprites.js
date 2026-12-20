@@ -5494,18 +5494,21 @@ function mkStake(v, hot) {
 
 // Волчий капкан: an iron jaw trap lying on the ground. Frame 0, set: its two toothed jaws open flat in a ring, the round
 // pan in the middle, a flat spring out to each side, a few links of chain and the peg it is staked down with. Frame 1,
-// sprung: the jaws stand up shut, their teeth locked in a zigzag along the seam, the springs pressed in
+// sprung: the jaws stand up shut, their teeth locked in a zigzag along the seam, the springs pressed in.
+// Frames 2–3: the same, old and rusted through («Забытые капканы»), the teeth dull, flakes of rust brighter on them
 const TRAPIRON = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];
+const TRAPOLD = ['#16100e', '#30251f', '#4e3f36', '#6e5a4c', '#9a8676', '#dcd0bc'];
 const TRAPRUST = '#7a3e1e';
-function mkTrap(v) {
-  const p = PF.create(17, 10), I = TRAPIRON;
+function mkTrap(f) {
+  const p = PF.create(17, 10), old = f >= 2, I = old ? TRAPOLD : TRAPIRON, v = f % 2, RUST = old ? '#b4561e' : TRAPRUST;
   if (!v) {
     PF.line(p, 1, 5, 4, 5, I[2]); PF.line(p, 12, 5, 15, 5, I[2]);   // the springs
     PF.px(p, 0, 5, I[3]); PF.px(p, 1, 4, I[3]); PF.px(p, 16, 5, I[3]); PF.px(p, 15, 4, I[3]);   // their bent ends
     PF.fill(p, 3, 1, 14, 9, (x, y) => { const d = Math.hypot((x - 8.5) / 5.2, (y - 5) / 3.4); return d <= 1 && d > 0.62 ? [(x - 8.5) / 6, (y - 5) / 4, 0.8] : null; }, I.slice(1, 4), { bias: 0.45, rim: false });   // the open jaws
     for (const [x, y] of [[5, 3], [7, 2], [10, 2], [12, 3], [5, 7], [7, 8], [10, 8], [12, 7], [4, 5], [13, 5]]) PF.px(p, x, y, I[5]);   // teeth, pointing in
     PF.ellipse(p, 8.5, 5, 1.6, 1, I.slice(2, 5), { rim: false });   // the pan
-    PF.px(p, 3, 7, TRAPRUST); PF.px(p, 13, 3, TRAPRUST);
+    PF.px(p, 3, 7, RUST); PF.px(p, 13, 3, RUST);
+    if (old) { PF.px(p, 6, 8, RUST); PF.px(p, 11, 2, RUST); PF.px(p, 2, 5, RUST); PF.px(p, 4, 6, '#8a3c14'); PF.px(p, 12, 4, '#8a3c14'); PF.px(p, 9, 8, RUST); }
     for (const [x, y] of [[14, 7], [15, 8]]) PF.px(p, x, y, I[3]);   // the chain to its peg
     PF.px(p, 16, 9, I[1]);
   } else {
@@ -5513,7 +5516,8 @@ function mkTrap(v) {
     PF.line(p, 2, 7, 4, 7, I[2]); PF.line(p, 13, 7, 15, 7, I[2]);   // the springs, pressed in
     PF.fill(p, 2, 0, 15, 8, (x, y) => { const d = Math.hypot((x - 8.5) / 5.6, (y - 7.4) / 6.4); return d <= 1 && d > 0.66 && y <= 7.6 ? [(x - 8.5) / 6, (y - 7.4) / 7, 0.7] : null; }, I.slice(1, 5), { bias: 0.5 });   // the jaws, shut, standing up in an arch
     for (const [x, y] of [[5, 5], [6, 4], [7, 3], [8, 4], [9, 3], [10, 4], [11, 5], [5, 6], [12, 6]]) PF.px(p, x, y, I[5]);   // the teeth locked in a zigzag under it
-    PF.px(p, 4, 4, TRAPRUST); PF.px(p, 12, 2, TRAPRUST);
+    PF.px(p, 4, 4, RUST); PF.px(p, 12, 2, RUST);
+    if (old) { PF.px(p, 9, 1, RUST); PF.px(p, 6, 6, RUST); }
     for (const [x, y] of [[14, 8], [15, 9]]) PF.px(p, x, y, I[3]);
   }
   return PF.outline(p, { ink: '#0a080c' });
@@ -6159,7 +6163,7 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
-  trap: { n: 2, make: mkTrap },   // Волчий капкан
+  trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
   millstone: { n: 4, make: v => mkMillstone(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },

@@ -3212,18 +3212,22 @@ function createRenderer(canvas) {
       }
     }
 
-    // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts
+    // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts.
+    // «Забытые капканы»: the old ones are rust-brown (frames 2–3), come up out of the ground and lie till sprung; spent, they lie shut and fade
     // away; a sprung one stands shut round its foe's feet, and opens and fades once the foe is free
     if (s.traps.length) {
-      const C = CONFIG.hero.trap;
+      const C = CONFIG.hero.trap, S = CONFIG.snares;
       for (const k of s.traps) {
         if (k.dead) continue;
         const cx = X(k.x), cy = Y(k.y);
         if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
-        const a = k.armed ? Math.min(1, (C.life - k.t) / 1.5, k.t / 0.15) : k.open ? Math.max(0, 1 - (s.t - k.open) / C.open) : 1;
+        const a = k.wild ? (k.armed ? Math.min(1, k.t / S.rise) : k.open ? Math.max(0, 1 - (s.t - k.open) / S.open) : 1)
+          : k.armed ? Math.min(1, (C.life - k.t) / 1.5, k.t / 0.15) : k.open ? Math.max(0, 1 - (s.t - k.open) / C.open) : 1;
+        const up = k.armed || (k.open && !k.wild);   // an old one, once sprung, lies shut while it fades
         l.globalAlpha = 0.35 * a; pxEllipse(l, Math.round(cx), Math.round(cy) + 2, 7, 2, '#0e0a08'); l.globalAlpha = 1;
-        spr('trap', k.armed || k.open ? 0 : 1, cx, cy - (k.armed || k.open ? 0 : 2), false, false, a);
-        if (k.armed && (k.t + k.seed * 3) % 1.6 < 0.12) { l.globalAlpha = a; l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx) - 4 + Math.floor(((k.t + k.seed * 3) % 1.6) / 0.12 * 8), Math.round(cy) - 3, 1, 1); l.globalAlpha = 1; }
+        spr('trap', (up ? 0 : 1) + (k.wild ? 2 : 0), cx, cy - (up ? 0 : 2), false, false, a);
+        const gp = k.wild ? 2.2 : 1.6, gt = (k.t + k.seed * 3) % gp;
+        if (k.armed && gt < 0.12) { l.globalAlpha = a; l.fillStyle = k.wild ? '#ffe2b8' : '#ffffff'; l.fillRect(Math.round(cx) - 4 + Math.floor(gt / 0.12 * 8), Math.round(cy) - 3, 1, 1); l.globalAlpha = 1; }
       }
     }
 
@@ -4038,7 +4042,7 @@ function createRenderer(canvas) {
           l.fillStyle = '#fff3b8'; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + s.t * 3; l.fillRect(Math.round(sx + Math.cos(a) * R), Math.round(sy + 1 + Math.sin(a) * R * 0.92), 1, 1); }
           l.globalAlpha = 1;
         }
-        if (h.snareT > 0) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains
+        if (h.snareT > 0 && !s.traps.some(k => k.hero && !k.open && !k.dead)) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains (an old trap shows itself)
           const tw = Math.floor(s.t * 8) % 4 === 0 ? 1 : 0;
           for (let i = 0; i < 4; i++) {
             const y0 = sy + 12 - i * 2.5, w = 7 - i * 0.5;
@@ -4048,6 +4052,7 @@ function createRenderer(canvas) {
           l.fillStyle = '#8c6040'; l.fillRect(sx - 8, sy + 8, 1, 4); l.fillRect(sx + 7, sy + 7, 1, 5); l.fillRect(sx - 2, sy + 5, 1, 2);
           l.fillStyle = '#3a8a48'; l.fillRect(sx + 7, sy + 6, 2, 1);
         }
+        for (const k of s.traps) if (k.hero && !k.open && !k.dead) spr('trap', 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
         if (s.ropeT > 0) {   // Снежные ловчие: loops of the ice rope round his legs, frost glinting; they loosen in the last half second
           const k = Math.min(1, s.ropeT / 0.5);
           l.globalAlpha = k;
@@ -4679,6 +4684,9 @@ function createRenderer(canvas) {
         }
       }
       if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
+      if (a.trapT > 0 && s.traps.length) {   // Волчий капкан, «Забытые капканы»: the shut jaws on its feet, in front of it
+        for (const k of s.traps) if (k.foe === a.id && !k.armed && !k.open && !k.dead) { spr('trap', k.wild ? 3 : 1, X(k.x), Y(k.y) - 2); break; }
+      }
       if (d.chainBall) {
         convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
         if (a.state === 'dizzy' && !ice) {   // reeling after the whirl: three little stars wheel round his head

@@ -4901,6 +4901,52 @@ const META = {
   check('Неупокоенные: трое из десяти павших через полсекунды встают из земли бледной тенью с полным здоровьем, в 1,15 раза быстрее; добитая тень не оставляет кристалла и не встаёт; страж и элита не встают никогда; без испытания не встаёт никто',
     restT.due >= 90 && restT.due <= 150 && restT.mark && restT.up === restT.due && restT.alive === restT.due && restT.ev && restT.upAt >= 0.49 && restT.upAt <= 0.53 && restT.fx
       && restT.rising && restT.hp === 1 && restT.full && restT.sp === '1.15' && restT.gems === 0 && restT.down === restT.due && restT.again === 0 && restT.never === 0 && restT.none && restT.won && restT.icon, JSON.stringify(restT));
+  // Забытые капканы: old traps are laid out of sight (beyond the corner of the view, within the ring, apart from one
+  // another) till 40 lie round about; the hero's feet on one: held 1.5 s and hurt 15, then it opens and is gone; a dash
+  // tears free and passes over one; a walker on one is wounded, not held (a guardian too, a bat never);
+  // left far behind they go and new ones are laid round where he is; with no trial there are none
+  const oldTrapT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.snares, F = S.CONFIG.bog.foot;
+    const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = g.thunderT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; return g; };
+    const g = mk(['snares']), h = g.hero, r = {}, step = (n, inp) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); } };
+    const wild = () => g.traps.filter(k => k.wild && !k.dead);
+    step(300);
+    const R0 = Math.hypot(g.view.w, g.view.h) / 2 + C.edge, R1 = R0 + C.ring, fy = () => h.y + F, w = wild();
+    r.laid = w.length; r.armed = w.every(k => k.armed);
+    r.ring = w.every(k => { const d = Math.hypot(k.x - h.x, k.y - fy()); return d >= R0 - 0.01 && d <= R1 + 0.01; });
+    let gap = 1e9; for (const a of w) for (const b of w) if (a !== b) gap = Math.min(gap, Math.hypot(a.x - b.x, a.y - b.y)); r.gap = gap >= C.gap;
+    g.traps.length = 0; C.n = 0;   // no more of them while staged
+    const put = (x, y) => { const k = { x, y, t: 1, armed: true, wild: true, foe: null, shut: 0, open: 0, bites: 0, dmg: C.foeDmg, hold: C.hold, seed: 0.3 }; k.hold = C.foeHold; g.traps.push(k); return k; };
+    let seen = false; put(h.x + 30, fy()); g.snareSeen = false; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); seen = g.events.includes('snaresee'); r.seen = seen; g.traps.length = 0;
+    h.iframes = 0; const hurt0 = (g.hurtBy.snares || 0), k1 = put(h.x, fy());
+    g.events.length = 0; S.stepGame(g, 1 / 60, { x: 1, y: 0 });
+    r.caught = [g.snaresHero, k1.hero === true, !k1.armed, g.events.includes('snarehero'), +h.snareT.toFixed(2), Math.round((g.hurtBy.snares || 0) - hurt0)].join();
+    const x0 = h.x; step(60, { x: 1, y: 0 }); r.held = +(h.x - x0).toFixed(2);
+    step(40, { x: 1, y: 0 }); r.free = [h.snareT > 0, k1.open > 0, h.x - x0 > 2].join();
+    step(70); r.gone = !g.traps.includes(k1);
+    g.dashCd = 0; h.iframes = 0; const k2 = put(h.x, fy()); step(1, { x: 1, y: 0 }); const held2 = h.snareT > 0;
+    g.events.length = 0; S.stepGame(g, 1 / 60, { x: 1, y: 0, dash: true }); r.dash = [held2, h.snareT > 0, g.events.includes('unroot')].join(); step(2, { x: 1, y: 0 }); r.dashOpen = k2.open > 0;
+    g.traps.length = 0; g.dashCd = 0; S.stepGame(g, 1 / 60, { x: 1, y: 0, dash: true }); const k3 = put(h.x, fy()); step(1, { x: 1, y: 0 }); r.over = k3.armed && g.snaresHero === 2;
+    step(70); g.traps.length = 0;
+    const e = S.spawnEnemy(g, 'skeleton', h.x + 60, h.y); e.hp = e.maxHp = 1000; const hp0 = e.hp; e.speed = 0; e.dmg = 0; step(1);
+    const k4 = put(e.x, e.y + e.r * 0.6); step(1);
+    r.foe = [g.snaresFoes, k4.foe === e.id, !(e.trapT > 0), Math.round(hp0 - e.hp) >= 10 && Math.round(hp0 - e.hp) <= 14].join();
+    step(1); r.foeOpen = k4.open > 0; step(70); r.foeGone = !g.traps.includes(k4); S.damageEnemy(g, e, 1e6, 1, 0, 0);
+    const boss = S.spawnEnemy(g, 'golem', h.x - 90, h.y); boss.speed = 0; boss.dmg = 0; boss.hp = boss.maxHp = 1e5; step(1);
+    const k5 = put(boss.x, boss.y + boss.r * 0.6); step(1); r.boss = [k5.armed, boss.hp < 1e5, !(boss.trapT > 0)].join();
+    const bat = S.spawnEnemy(g, 'bat', h.x, h.y - 90); bat.speed = 0; bat.dmg = 0; step(1);
+    const k6 = put(bat.x, bat.y + bat.r * 0.6); step(1); r.bat = k6.armed;
+    C.n = 40; step(300); const near = wild().length;
+    h.x += 2000; step(1); r.far = wild().filter(k => Math.hypot(k.x - h.x, k.y - fy()) > R1 + C.drop + 1).length; step(300);
+    r.again = [near, wild().length, wild().every(k => Math.hypot(k.x - h.x, k.y - fy()) <= R1 + 0.01)].join();
+    const n = mk([]); for (let i = 0; i < 120; i++) S.stepGame(n, 1 / 60, { x: 0, y: 0 }); r.none = n.traps.length;
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['snares'] }), { won: true }), { ach: [], gold: 0 }).includes('wonSnares');
+    return r;
+  });
+  check('Забытые капканы: 40 старых капканов лежат за краем вида, в кольце, не теснее 34; герой в капкане стоит 1,5 секунды и ранен на 15, потом капкан раскрывается и пропадает; рывок вырывает и проносит над капканом; пеший враг и страж только ранены, летучую мышь капкан не трогает; далеко позади капканы пропадают и ложатся новые; без испытания капканов нет',
+    oldTrapT.laid === 40 && oldTrapT.armed && oldTrapT.ring && oldTrapT.gap && oldTrapT.seen && oldTrapT.caught === '1,true,true,true,1.5,15' && oldTrapT.held < 0.5
+      && oldTrapT.free === 'false,true,true' && oldTrapT.gone && oldTrapT.dash === 'true,false,true' && oldTrapT.dashOpen && oldTrapT.over && oldTrapT.foe === '1,true,true,true' && oldTrapT.foeOpen && oldTrapT.foeGone
+      && oldTrapT.boss === 'false,true,true' && oldTrapT.bat && oldTrapT.far === 0 && /^40,40,true$/.test(oldTrapT.again) && oldTrapT.none === 0 && oldTrapT.won, JSON.stringify(oldTrapT));
 
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;

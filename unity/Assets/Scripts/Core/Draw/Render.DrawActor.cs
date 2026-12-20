@@ -103,7 +103,7 @@ namespace Twilight.Core
               l.fillStyle = "#fff3b8"; for (int i = 0; i < 4; i++) { var an = i * PI / 2 + s.t * 3; l.fillRect(Round(sx + Cos(an) * R), Round(sy + 1 + Sin(an) * R * 0.92), 1, 1); }
               l.globalAlpha = 1;
             }
-            if (h.snareT > 0) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains
+            if (h.snareT > 0 && !s.traps.Exists(k => k.hero && !T(k.open) && !k.dead)) {   // held by roots: they coil round the legs, a twitch now and then as the hero strains (an old trap shows itself)
               var tw = Floor(s.t * 8) % 4 == 0 ? 1 : 0;
               for (int i = 0; i < 4; i++) {
                 var y0 = sy + 12 - i * 2.5; var w = 7 - i * 0.5;
@@ -113,6 +113,7 @@ namespace Twilight.Core
               l.fillStyle = "#8c6040"; l.fillRect(sx - 8, sy + 8, 1, 4); l.fillRect(sx + 7, sy + 7, 1, 5); l.fillRect(sx - 2, sy + 5, 1, 2);
               l.fillStyle = "#3a8a48"; l.fillRect(sx + 7, sy + 6, 2, 1);
             }
+            foreach (var k in s.traps) if (k.hero && !T(k.open) && !k.dead) spr("trap", 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
             if (s.ropeT > 0) {   // Снежные ловчие: loops of the ice rope round his legs, frost glinting; they loosen in the last half second
               double k = Min(1, s.ropeT / 0.5);
               l.globalAlpha = k;
@@ -744,6 +745,9 @@ namespace Twilight.Core
             }
           }
           if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
+          if (a.trapT > 0 && s.traps.Count > 0) {   // Волчий капкан, «Забытые капканы»: the shut jaws on its feet, in front of it
+            foreach (var k in s.traps) if (k.foe == a.id && !k.armed && !T(k.open) && !k.dead) { spr("trap", k.wild ? 3 : 1, X(k.x), Y(k.y) - 2); break; }
+          }
           if (T(d.chainBall)) {
             convictBall(a, X, Y, sx + jit, py, (double)sz.h / 2, flip, true);
             if (a.state == "dizzy" && !ice) {   // reeling after the whirl: three little stars wheel round his head

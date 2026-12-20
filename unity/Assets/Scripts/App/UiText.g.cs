@@ -67,10 +67,12 @@ namespace Twilight.App
             ["funnel"] = new[] { "Воронка", "ripple" },
             ["ember"] = new[] { "Тлеющее пятно", "cinder" },
             ["powder"] = new[] { "Пороховой заряд", "flame" },
+            ["snares"] = new[] { "Забытые капканы", "trap" },
         };
         // a word of advice when one foe or event took a good share of the health
         public static readonly Dictionary<string, string> HURT_TIP = new Dictionary<string, string>
         {
+            ["snares"] = "Старые капканы лежат по всему полю: смотри под ноги и обходи их. Попался, рывком вырвешься сразу",
             ["herd"] = "Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль",
             ["thunder"] = "Огонь бежит от удара молнии во все стороны: уходи на выгоревшую золу или проскочи пламя рывком",
             ["avalanche"] = "Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней",
@@ -124,7 +126,7 @@ namespace Twilight.App
             ("Забег", new[] { "survive5", "survive10", "nohit", "rich", "kills1000", "kills5000", "level30", "evolve", "evolve2", "boss", "win", "night20" }),
             ("Карты", new[] { "winPass", "winAsh", "winMarsh", "winRuins", "winMines", "winDunes", "rainDry", "trample", "caveCrush", "gasBlast", "veinHeart", "funnelFeast", "sailRam", "fairyRings", "wildfire", "alarmReap", "watchHeld", "tideDry", "wispChains", "murkGhost", "windGems", "avalDry" }),
             ("Враги и находки", new[] { "magpie3", "shookTicks", "untouched", "quiet", "unpricked", "headFirst", "offKey", "windEars", "calm", "elites4", "starfall", "vows3", "trader", "bestiary", "witness" }),
-            ("Мастерство", new[] { "allHeroes", "armory4", "trial", "wonDark", "wonLone", "wonPowder", "wonMelt", "wonIce", "wonHeels", "wonHunger", "wonFate", "wonClosing", "wonMoon", "wonSeasoned", "wonRestless", "daily3" }),
+            ("Мастерство", new[] { "allHeroes", "armory4", "trial", "wonDark", "wonLone", "wonPowder", "wonMelt", "wonIce", "wonHeels", "wonHunger", "wonFate", "wonClosing", "wonMoon", "wonSeasoned", "wonRestless", "wonSnares", "daily3" }),
         };
         // each goal's picture: an icon, a sprite (s:), a map chip (m:) or an elite gift (g:)
         public static readonly Dictionary<string, string> ACH_PIC = new Dictionary<string, string>
@@ -138,8 +140,8 @@ namespace Twilight.App
             ["untouched"] = "s:vulture", ["quiet"] = "s:sentry", ["headFirst"] = "s:crawler", ["offKey"] = "s:face", ["windEars"] = "s:hex", ["elites4"] = "s:chestOpen",
             ["starfall"] = "s:starshard", ["vows3"] = "s:altarGem", ["trader"] = "s:trader", ["bestiary"] = "iBook", ["allHeroes"] = "s:hero", ["armory4"] = "iPhoenix",
             ["trial"] = "iSeal", ["wonDark"] = "iEclipse", ["wonLone"] = "iSickle", ["wonPowder"] = "s:flame", ["wonMelt"] = "s:gemRed", ["wonIce"] = "iIce",
-            ["wonHeels"] = "s:heelShade", ["wonClosing"] = "iClosing", ["wonMoon"] = "iBloodMoon", ["wonSeasoned"] = "iRank", ["wonRestless"] = "iRestless", ["wonHunger"] = "iBread",
-            ["wonFate"] = "iDice", ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily", ["witness"] = "g:frost",
+            ["wonHeels"] = "s:heelShade", ["wonClosing"] = "iClosing", ["wonMoon"] = "iBloodMoon", ["wonSeasoned"] = "iRank", ["wonRestless"] = "iRestless", ["wonSnares"] = "s:trap",
+            ["wonHunger"] = "iBread", ["wonFate"] = "iDice", ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily", ["witness"] = "g:frost",
         };
         // what a weapon card's numbers are called: shared, then by weapon (an empty name leaves the number out)
         public static readonly Dictionary<string, string> W_NUM = new Dictionary<string, string>

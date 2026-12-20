@@ -381,6 +381,22 @@ namespace Twilight.Core
                 moon = new CfgMoon { first = 60.0, every = 75.0, dur = 15.0, warn = 4.0, speed = 1.4, xp = 1.5, dmg = 2.0 },
                 seasoned = new CfgSeasoned { every = 20.0, max = 3.0, hp = 0.5, speed = 0.1, dmg = 0.5, xp = 0.2, cap = 0.92 },
                 restless = new CfgRestless { chance = 0.3, wait = 0.5, rise = 0.9, hp = 1.0, speed = 1.15 },
+                snares = new CfgSnares
+                {
+                    n = 40.0,
+                    edge = 10.0,
+                    ring = 120.0,
+                    gap = 34.0,
+                    drop = 60.0,
+                    r = 4.5,
+                    hold = 1.5,
+                    dmg = 15.0,
+                    foeDmg = 12.0,
+                    foeHold = 0.0,
+                    slip = 7.0,
+                    open = 1.0,
+                    rise = 0.4,
+                },
                 streak = new CfgStreak { gap = 2.0, show = 10.0, marks = new double[] { 100.0, 250.0, 500.0, 1000.0, 2500.0, 5000.0, 10000.0 } },
                 hunger = new CfgHunger { max = 30.0, from = 15.0, kill = 1.0, fade = 33.0, elite = 8.0, boss = 20.0, warn = 10.0, starve = 4.0, tick = 0.5 },
                 rift = new CfgRift
@@ -4624,6 +4640,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Неупокоенные: почти каждый третий павший враг встаёт из земли бледной тенью. Тень быстрее прежнего, кристалла не оставляет, а второй раз не встанет.",
                 } },
+                { "snares", new TipDef
+                {
+                    run = true,
+                    text = "Забытые капканы: по полю разбросаны старые ржавые капканы. Наступишь, и капкан схватит за ногу на полторы секунды; рывок вырвет сразу. Враги тоже наступают на капканы: те ранят их, но не держат.",
+                } },
                 { "moon", new TipDef
                 {
                     run = true,
@@ -5064,6 +5085,14 @@ namespace Twilight.Core
                 } },
                 { "wonSeasoned", new AchDef { name = "Гроза матёрых", text = "Победи Владыку в испытании «Матёрые»", stat = "wonSeasoned", goal = 1.0, gold = 200.0 } },
                 { "wonRestless", new AchDef { name = "Упокоитель", text = "Победи Владыку в испытании «Неупокоенные»", stat = "wonRestless", goal = 1.0, gold = 200.0 } },
+                { "wonSnares", new AchDef
+                {
+                    name = "Лёгкая поступь",
+                    text = "Победи Владыку в испытании «Забытые капканы»",
+                    stat = "wonSnares",
+                    goal = 1.0,
+                    gold = 200.0,
+                } },
                 { "magpie3", new AchDef { name = "Ловец сорок", text = "Догони трёх сорок-воровок", stat = "magpies", goal = 3.0, gold = 120.0 } },
                 { "elites4", new AchDef
                 {
@@ -5315,6 +5344,13 @@ namespace Twilight.Core
                     text = "Каждый третий павший враг встаёт снова",
                     gold = 0.3,
                     mods = new ChalDefMods { restless = 1.0 },
+                } },
+                { "snares", new ChalDef
+                {
+                    name = "Забытые капканы",
+                    text = "Повсюду лежат старые капканы: смотри под ноги",
+                    gold = 0.3,
+                    mods = new ChalDefMods { snares = 1.0 },
                 } },
             };
         }
