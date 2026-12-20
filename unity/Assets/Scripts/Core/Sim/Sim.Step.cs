@@ -177,6 +177,7 @@ namespace Twilight.Core
             if (s.spring != null || s.t >= s.springT) springSystem(s, dt);
             funnelSystem(s, dt);
             if (s.sail != null || s.t >= s.sailT) sailSystem(s, dt);
+            if (s.caravan != null || s.t >= s.caravanT) caravanSystem(s, dt);
             fairySystem(s, dt);
             wispSystem(s, dt);
             if (s.watch != null || s.t >= s.watchT) watchSystem(s, dt);

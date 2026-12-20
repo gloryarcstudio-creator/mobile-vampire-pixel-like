@@ -753,6 +753,9 @@ const MAP_EVENTS = {
   sail:     { name: 'Песчаная ладья', map: 'dunes', sprite: 'sailIcon', ev: 'sailup',
               text: 'Ветер пригоняет к герою песчаную ладью на полозьях и ждёт 25 секунд. Встань на неё, и 12 секунд она мчит тебя по дюнам вдвое быстрее, чем ты бегаешь. Остановить её нельзя, а рывок ждёт, зато нос таранит каждого врага на пути и отбрасывает в сторону. Потом парус рвётся, и ладья рассыпается на доски.',
               tip: 'Рули джойстиком прямо в толпу: таран бьёт сильнее, чем кажется. Только не правь на стража' },
+  caravan:  { name: 'Призрачный караван', map: 'dunes', sprite: 'camel', ev: 'caravanup',
+              text: 'Мимо тебя по дюнам бредёт призрачный караван: четыре верблюда, на каждом пять тюков. Иди сквозь верблюдов, и тюки посыплются: из тюка выпадает кристалл, монета или зелье. Оружие проходит сквозь призраков. Тебя они пропускают, а пешие враги упираются в караван и обходят его.',
+              tip: 'Перейди караван, и толпа застрянет по ту сторону. Иди рядом, пока сыплются тюки' },
 };
 const EV_MET = Object.fromEntries(Object.entries(MAP_EVENTS).map(([id, E]) => [E.ev, id]));
 function evPic(id, dark = false, box = 44) {
@@ -2142,6 +2145,7 @@ function updateHud() {
     : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
     : g.spring ? ['hotspring', 'Источник', g.t - g.spring.t + CONFIG.hotspring.life, CONFIG.hotspring.life]   // Горячий источник: how long it steams yet
     : g.vein && !g.vein.end ? ['vein', `Жила ${g.vein.left}/${CONFIG.vein.n}`, g.t - g.vein.t + CONFIG.vein.life, CONFIG.vein.life]   // Самоцветная жила: crystals left, how long before it sinks
+    : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
@@ -2308,6 +2312,8 @@ const BANNERS = {
   veingone: ['Жила ушла под землю', ''],
   springgone: ['Источник затянуло льдом', ''],
   sailgone: ['Ветер унёс ладью', ''],
+  caravanup: ['По дюнам бредёт призрачный караван: пройди сквозь верблюдов', 'good'],
+  caravangone: ['Караван растаял в дюнах', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
   watchout: ['Мертвецы затоптали костёр', ''],
   trader: ['Пришёл торговец! Ищи стрелку', 'good'],
@@ -2472,6 +2478,8 @@ function handleEvents() {
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'watchup') wantTip('watch', 0.6);
     else if (ev === 'sailup') wantTip('sail', 0.6);
+    else if (ev === 'caravanup') wantTip('caravan', 0.6);
+    else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
     else if (ev === 'millup') wantTip('mill', 0.6);
     else if (ev === 'riftcrack') wantTip('rift', 0.3);
     else if (ev === 'raiseup') wantTip('necro', 0.6);

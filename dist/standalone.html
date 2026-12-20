@@ -159,7 +159,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1108,6 +1108,19 @@ const CONFIG = {
   // and it falls to planks. Placed by a hash of the run's seed, not s.rng: a run that never boards one plays as before
   sail: { first: 210, every: 150, dist: [55, 75], wait: 25, board: 9, ride: 12, hoist: 0.5, speed: 112, turn: 2.6,
           front: 8, reach: 13, dmg: 30, perMin: 6, elite: 0.6, boss: 0.3, kb: 150, again: 0.6, spray: 0.06, fade: 1.2 },
+  // Поющие пески: Призрачный караван. From `first` s, every `every` s, a ghost caravan of `n` camels, `gap` apart, walks
+  // across the field at `speed` (the hero walks 58) on a level lane `side` [min, max] above or below the hero's feet,
+  // from `out` past one edge of the view to `out` past the other. The ghosts let the hero through, but not the crowd:
+  // walkers bump into a camel (an ellipse `r` × `r`·`squash` round its feet) and must go round, so the caravan screens
+  // whoever walks beside it (fliers, ghosts, dust and guardians pass). Each camel carries `packs` bundles: the hero walking
+  // into it (within `reach` of the ellipse) knocks one off every `brush` s; weapons pass through the ghosts. A bundle
+  // spills, by `loot` weight, a gem worth `gem` of a level, a coin of `coin`
+  // [min, max] gold or a potion, `fling` [min, max] past the ellipse. Past the far edge the camels fade over `fade` s
+  // with what they still carry. While one is in view the lead camel's bell rings every `bell` s. Placed and its loot
+  // drawn by a hash of the run's seed, not s.rng
+  caravan: { first: 270, every: 150, n: 4, gap: 30, speed: 15, side: [30, 46], out: 30, r: 11, squash: 0.55, packs: 5,
+             brush: 0.45, reach: 3, fling: [8, 16], loot: [['gem', 70], ['coin', 27], ['potion', 3]], gem: 0.045,
+             coin: [1, 3], fade: 1.2, bell: 1.6 },
   // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
   // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
   // Падающая звезда: every `every` s (from `first`) a star falls `beyond` past the edge of the view, ahead of the
@@ -2145,7 +2158,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'vein', 'funnel', 'sail'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'vein', 'funnel', 'sail', 'caravan'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
@@ -2193,10 +2206,10 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Порой мимо бредёт призрачный караван: тебя призраки пропускают, а толпу нет, и с верблюдов можно сбить тюки с добычей. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
     roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower', 'lensman'], from: { wraith: 160, troll: 250 },
-    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true,
+    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true, caravan: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', prints: ['#86622f', '#d9b67e'], ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
             patch: 'duneShade', decor: [['ripple', 0], ['ripple', 1], ['sandRock', 0], ['sandRock', 1], ['statue', 0], ['ripple', 0], ['pillar', 0], ['hornSkull', 0],
@@ -2433,6 +2446,7 @@ const TIPS = {
   thunder: { run: true, text: 'Сухая гроза: молния подожжёт траву там, где темнеет пятно. Огонь бежит во все стороны. Не стой в пламени: уходи на чёрную золу, она уже не горит. Враги в огне горят тоже' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
   sail:   { run: true, text: 'Песчаная ладья! Встань на неё: 12 секунд она мчит тебя по дюнам и таранит врагов. Рули джойстиком, остановить её нельзя' },
+  caravan: { run: true, text: 'Призрачный караван! Пройди сквозь верблюда, и с него упадёт тюк с добычей. Тебя призраки пропускают, а толпу нет: перейди караван, и враги застрянут за ним' },
   mill:   { run: true, text: 'Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
@@ -7123,6 +7137,45 @@ function mkLensman(f, pose) {
   }
   return PF.outline(p, { color: '#120a06' });
 }
+// Призрачный караван: a ghost camel, one hump, walking right; pale sea-green and half see-through in the game. Its
+// bundles are drawn on it by the renderer (camelPack), so it can shed them one by one. Feet at the bottom row
+const CAMEL_GHOST = ['#173a44', '#2e6470', '#5a9aa2', '#97d0cc', '#d6f6ec'];
+const CAMEL_CLOTH = ['#3a1a2c', '#6a2c44', '#9a4a5a'];
+function mkCamel(f) {
+  const p = PF.create(46, 38), ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 2.6, b = Math.abs(Math.sin(ph)) > 0.7 ? 0 : 1;
+  // long thin legs, knobbly at the knee, wide pads for feet; the far pair first, a shade darker
+  const leg = (x, swing, pal) => {
+    const kx = x + swing * 0.45;
+    PF.capsule(p, x, 18 + b, kx, 27.4, 1.5, 1.1, pal); PF.capsule(p, kx, 27.4, x + swing, 35.6, 1.05, 0.9, pal);
+    PF.ellipse(p, kx, 27.4, 1.3, 1.2, pal); PF.ellipse(p, x + swing + 0.7, 36.2, 1.9, 0.9, pal);
+  };
+  leg(14, -sw, CAMEL_GHOST.slice(0, 3)); leg(27.6, sw, CAMEL_GHOST.slice(0, 3));
+  // the barrel of the body and its one hump; a striped blanket over the hump
+  PF.ellipse(p, 20.4, 15 + b, 12.6, 5.8, CAMEL_GHOST, { bias: 0.55 });
+  PF.ellipse(p, 18.4, 9.2 + b, 6.8, 5.2, CAMEL_GHOST, { bias: 0.62 });
+  PF.poly(p, [[13.8, 8.6 + b], [23, 8.6 + b], [25.2, 17.6 + b], [11.8, 17.6 + b]], CAMEL_CLOTH, { vShade: 0.35 });
+  PF.line(p, 12.4, 15.8 + b, 24.6, 15.8 + b, '#c99a4a'); PF.line(p, 13.2, 11.8 + b, 23.8, 11.8 + b, '#c99a4a');
+  for (let x = 12.4; x < 25; x += 3) PF.px(p, x, 18.4 + b, '#c99a4a');   // the fringe
+  // the tail
+  PF.line(p, 7.8, 13 + b, 6.8, 19.6 + b, CAMEL_GHOST[2]); PF.px(p, 6.6, 20.4 + b, CAMEL_GHOST[1]); PF.px(p, 7.4, 20.4 + b, CAMEL_GHOST[1]);
+  // the long neck, low and forward, then up to the head; a hollow eye with a cold spark; a bell under the jaw
+  PF.capsule(p, 29.4, 14 + b, 34.6, 12.4 + b, 3.4, 2.5, CAMEL_GHOST, { bias: 0.6 });
+  PF.capsule(p, 34.2, 12.8 + b, 37, 6 + b, 2.5, 2, CAMEL_GHOST, { bias: 0.62 });
+  PF.ellipse(p, 38.6, 4.8 + b, 3.3, 2.4, CAMEL_GHOST, { bias: 0.65 });
+  PF.capsule(p, 39.4, 5.4 + b, 43.4, 6.2 + b, 1.9, 1.5, CAMEL_GHOST, { bias: 0.6 });
+  PF.px(p, 37.2, 2 + b, CAMEL_GHOST[3]); PF.px(p, 37.6, 1.6 + b, CAMEL_GHOST[2]); PF.px(p, 44, 6.8 + b, CAMEL_GHOST[1]);
+  PF.px(p, 39, 4 + b, '#0a1c22'); PF.px(p, 39.4, 3.8 + b, '#9ff7ff'); PF.px(p, 39.4, 4.2 + b, '#0a1c22');
+  PF.line(p, 36.6, 7.6 + b, 36.6, 9.8 + b, R.leather[1]); PF.ellipse(p, 36.6, 11.2 + b, 1.5, 1.5, R.gold.slice(1), { rim: false });
+  leg(17, sw, CAMEL_GHOST.slice(1)); leg(30.6, -sw, CAMEL_GHOST.slice(1));
+  return PF.outline(p, { color: '#08161a' });
+}
+function mkCaravanPack(f) {   // a bundle tied with rope: red, ochre or indigo
+  const pal = [['#3c0e12', '#7a2424', '#b8463a', '#e2745a'], ['#3e2608', '#7a5016', '#b88a2e', '#e8c05a'], ['#141238', '#2c2a6a', '#4a4aa0', '#7e7ed2']][f];
+  const p = PF.create(7, 7);
+  PF.poly(p, [[1.2, 1.6], [5.8, 1.6], [6.2, 5.8], [0.8, 5.8]], pal, { vShade: 0.4, sideShade: 0.5 });
+  PF.line(p, 0.8, 3.4, 6.2, 3.4, '#d8b878'); PF.px(p, 3.4, 0.6, '#d8b878'); PF.px(p, 3.4, 1.4, '#d8b878');
+  return PF.outline(p, { color: '#120a06' });
+}
 function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
   const p = PF.create(v ? 18 : 13, v ? 20 : 14);
   const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
@@ -8637,6 +8690,8 @@ const SPRITES = {
   blowerBlow: { n: 1, make: () => mkBlower(0, 'blow') },
   lensman: { n: 4, make: f => mkLensman(f) },
   lensmanSet: { n: 2, make: f => mkLensman(f, 'set') },
+  camel: { n: 4, make: f => mkCamel(f) },   // Призрачный караван
+  camelPack: { n: 3, make: f => mkCaravanPack(f) },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
   boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },
@@ -8925,6 +8980,8 @@ function createGame(seed, opts = {}) {
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
+    caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
+    caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
@@ -8989,6 +9046,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
   if (MAPS[s.mapId].mill) s.millT = CONFIG.mill.first;
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
+  if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
@@ -9322,6 +9380,7 @@ function stepGame(s, dt, input) {
   if (s.spring || s.t >= s.springT) springSystem(s, dt);
   funnelSystem(s, dt);
   if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
+  if (s.caravan || s.t >= s.caravanT) caravanSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -10284,6 +10343,7 @@ function enemySystem(s, dt) {
     }
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
+    if (s.caravan && !s.caravan.end && !def.float && !def.wobble && !def.ghost && !def.dive && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && e.caravanHeld !== s.caravan.n) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
     if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
 
     // contact damage
@@ -10958,6 +11018,76 @@ function veinSystem(s, dt) {
   v.digging = v.t >= C.rise && h.hp > 0 && !s.over && !(h.dashT > 0) && !h.fly && veinIn(v, h.x, h.y + foot, h.r + C.reach);
   if (v.digging) { if ((v.digT += dt) >= C.dig) { v.digT -= C.dig; veinChip(s, v, 'dig'); } }
   else v.digT = 0;
+}
+// Призрачный караван (maps with `caravan`): a ghost caravan walks past the hero on a level lane, from beyond one edge of
+// the view to beyond the other. The ghosts let the hero through but not the crowd. The hero walking into a laden camel
+// knocks a bundle off it, one every `brush` s; weapons pass through ghosts. Placed, and its loot drawn, by a hash of the
+// run's seed, not s.rng
+function caravanIn(c, x, y, pad) { const C = CONFIG.caravan; return Math.hypot(x - c.x, (y - c.y) / C.squash) < C.r + pad; }
+function caravanPush(s, o, foot, pad) {   // the camels and the halter ropes between them make one wall along the lane:
+  // a band as tall as a camel from the first to the last, rounded off by their ellipses at the two ends
+  const C = CONFIG.caravan, v = s.caravan, a = v.camels[0], b = v.camels[v.camels.length - 1];
+  const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x), R = C.r + pad, dy = (o.y + foot - v.y) / C.squash;
+  if (o.x >= lo && o.x <= hi) {
+    if (Math.abs(dy) >= R) return false;
+    o.y = v.y + (dy < 0 ? -R : R) * C.squash - foot;
+    return true;
+  }
+  const c = (o.x < lo) === (a.x < b.x) ? a : b, dx = o.x - c.x, d2 = dx * dx + dy * dy;
+  if (d2 >= R * R) return false;
+  const k = R / Math.sqrt(d2);
+  o.x = c.x + dx * k; o.y = v.y + dy * k * C.squash - foot;
+  return true;
+}
+function caravanKnock(s, c) {   // the hero walked into it: a bundle falls off
+  const C = CONFIG.caravan, v = s.caravan;
+  if (!v || v.end || c.packs <= 0) return;
+  c.packs--; v.knocked++; s.caravanPacks++; c.knockAt = s.t;
+  const u = k => bogHash(s.bogSeed, 3300 + v.n * 97 + v.knocked, k), a = u(0) * Math.PI * 2, d = C.r + C.fling[0] + u(1) * (C.fling[1] - C.fling[0]);
+  const x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d * C.squash, foot = CONFIG.bog.foot;
+  let r = u(2) * C.loot.reduce((n, l) => n + l[1], 0), kind = C.loot[0][0];
+  for (const l of C.loot) { if ((r -= l[1]) < 0) { kind = l[0]; break; } }
+  if (kind === 'gem') { const val = Math.max(1, Math.round(CONFIG.xpForLevel(s.level) * C.gem)); dropGem(s, x, y - foot, val); s.caravanXp += val; }
+  else if (kind === 'coin') { const g = C.coin[0] + Math.floor(u(3) * (C.coin[1] - C.coin[0] + 1)); s.pickups.push({ kind: 'coin', x, y: y - foot, v: g }); s.caravanGold += g; }
+  else { s.pickups.push({ kind: 'potion', x, y: y - foot }); s.caravanPotions++; }
+  addFx(s, { type: 'packdrop', x: c.x, y: c.y, tx: x, ty: y, kind, seed: u(4), t: 0, life: 0.45 });
+  if (v.knocked >= v.total) { s.caravanFull++; s.events.push('caravanfull'); } else s.events.push('caravanpack');
+}
+function caravanSystem(s, dt) {
+  const C = CONFIG.caravan, h = s.hero, foot = CONFIG.bog.foot;
+  if (s.t >= s.caravanT) {
+    s.caravanT = s.t + C.every;
+    if (!(s.finale && !s.endless) && !s.caravan) {
+      const n = ++s.caravanN, u = k => bogHash(s.bogSeed, 3200 + n * 13, k);
+      const dir = u(0) < 0.5 ? 1 : -1, side = (u(1) < 0.5 ? -1 : 1) * (C.side[0] + u(2) * (C.side[1] - C.side[0]));
+      const x0 = h.x - dir * (s.view.w / 2 + C.out), y = h.y + foot + side, camels = [];
+      for (let i = 0; i < C.n; i++) camels.push({ i, x: x0 - dir * i * C.gap, y, packs: C.packs, knockAt: -1e9, dead: false });
+      s.caravan = { n, dir, x0, y, t: 0, D: s.view.w + 2 * C.out + (C.n - 1) * C.gap, camels, knocked: 0, total: C.n * C.packs, brushT: 0, brushing: false, end: false, endT: 0, bellT: 0, seed: u(3) };
+      s.events.push('caravanup');
+    }
+  }
+  const v = s.caravan;
+  if (!v) return;
+  v.t += dt;
+  if (v.end) { if ((v.endT += dt) >= C.fade) s.caravan = null; return; }
+  const lead = v.x0 + v.dir * C.speed * v.t;
+  for (const c of v.camels) c.x = lead - v.dir * c.i * C.gap;
+  if (C.speed * v.t >= v.D) {   // past the far edge: the ghosts fade with what they still carry
+    v.end = true;
+    for (const c of v.camels) { c.dead = true; s.caravanLost += c.packs; }
+    s.caravanBest = Math.max(s.caravanBest, v.knocked);
+    s.events.push('caravangone');
+    return;
+  }
+  let at = null;   // the hero walking into a camel knocks a bundle off it
+  if (h.hp > 0 && !s.over && !(h.dashT > 0) && !h.fly) for (const c of v.camels) if (c.packs > 0 && caravanIn(c, h.x, h.y + foot, h.r + C.reach)) { at = c; break; }
+  v.brushing = !!at;
+  if (at) { if ((v.brushT += dt) >= C.brush) { v.brushT -= C.brush; caravanKnock(s, at); } }
+  else v.brushT = 0;
+  if ((v.bellT -= dt) <= 0) {   // the lead camel's bell, while some camel is in view
+    v.bellT = C.bell;
+    if (v.camels.some(c => Math.abs(c.x - h.x) < s.view.w / 2 + 10 && Math.abs(c.y - h.y) < s.view.h / 2 + 10)) s.events.push('caravanbell');
+  }
 }
 // Горячий источник (maps with `hotspring`): a hot spring breaks out of the snow near the hero, steams a while and ices
 // over. The hero standing in it heals and his frozen hands thaw; ice-born foes that wade in melt. Placed by a hash of the
@@ -16125,6 +16255,8 @@ function loadRun(json) {
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed']) s[k] = s[k] || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
+  s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;
+  for (const k of ['caravanN', 'caravanPacks', 'caravanGold', 'caravanXp', 'caravanPotions', 'caravanLost', 'caravanBest', 'caravanFull', 'caravanHeld']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
@@ -20255,6 +20387,7 @@ function createRenderer(canvas) {
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
+    if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
@@ -20486,6 +20619,33 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.heel) { drawHeel(s, a.heel, X, Y); continue; }
+      if (a.camelS) {   // Призрачный караван: a ghost camel on its lane, half see-through, its bundles (solid goods) on its back
+        const c = a.camelS, v = s.caravan, C = CONFIG.caravan, sx = X(c.x), sy = Y(c.y);
+        if (!v || sx < -50 || sy < -50 || sx > W + 50 || sy > H + 30) continue;
+        const fade = v.end ? Math.max(0, 1 - v.endT / C.fade) : Math.min(1, v.t / 0.8), flip = v.dir < 0, fr = Math.floor(v.t * 5 + c.i * 1.3) % 4;
+        const sh = s.t - c.knockAt < 0.15 ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0, ox = sx - 23 + sh, oy = sy - 37;
+        pxEllipse(l, sx, sy, 17, 3.5, `rgba(10,34,38,${(0.22 * fade).toFixed(3)})`);
+        const ahead = v.camels[c.i - 1];
+        if (ahead) {   // the halter rope to the tail of the camel ahead, sagging
+          const ax = X(ahead.x) + (flip ? 16 : -16), ay = Y(ahead.y) - 21, bx = sx + (flip ? -20 : 20), by = sy - 30;
+          l.globalAlpha = 0.85 * fade; l.fillStyle = '#5a3a1e';
+          for (let i = 0; i <= 12; i++) { const k = i / 12; l.fillRect(Math.round(ax + (bx - ax) * k), Math.round(ay + (by - ay) * k + Math.sin(k * Math.PI) * 3), 1, 1); }
+          l.globalAlpha = 1;
+        }
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 18, 26, 'rgba(110,220,200,A)', (0.1 + Math.sin(s.t * 2 + c.i) * 0.03) * fade);
+        l.globalCompositeOperation = 'source-over';
+        spr('camel', fr, sx + sh, sy - 18, flip, false, 0.74 * fade);
+        const PACK_AT = [[14.6, 13.4], [22.2, 13.4], [18.4, 7.6], [10.8, 17], [26, 17]];
+        for (let k = 0; k < c.packs; k++) { const [px, py] = PACK_AT[k]; spr('camelPack', (c.i + k) % 3, ox + (flip ? 46 - px : px), oy + py, flip, false, fade); }
+        if (!v.end) for (let i = 0; i < 3; i++) {   // ghost dust lifting off its feet
+          const q = (s.t * 0.8 + i / 3 + c.i * 0.37) % 1;
+          l.globalAlpha = 0.5 * (1 - q) * fade; l.fillStyle = '#c4f2e6';
+          l.fillRect(Math.round(sx + (flip ? 1 : -1) * (8 + i * 6 + q * 6)), Math.round(sy - 1 - q * 10), 1, 1);
+        }
+        l.globalAlpha = 1;
+        continue;
+      }
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
         const v = a.veinS, C = CONFIG.vein, sx = X(v.x), sy = Y(v.y);
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -21183,7 +21343,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.camelS) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -21568,6 +21728,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
+        if (s.caravan) { const v = s.caravan, fd = v.end ? Math.max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; for (const c of v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly
         if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
         if (s.heel) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
         if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
@@ -22153,6 +22314,16 @@ function createRenderer(canvas) {
           l.fillStyle = i % 3 ? '#4c475e' : '#6a6480'; l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.55 - hop), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'packdrop') {   // Призрачный караван: a bundle knocked off a camel tumbles to the sand and bursts there
+        const k = Math.min(1, f.t / (f.life * 0.7)), x0 = X(f.x), y0 = Y(f.y) - 24, x1 = X(f.tx), y1 = Y(f.ty) - 2;
+        if (f.t < f.life * 0.7) spr('camelPack', f.kind === 'gem' ? 2 : f.kind === 'coin' ? 1 : 0, Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 9));
+        else {   // a puff of sand and a glint where it burst
+          const q = (f.t - f.life * 0.7) / (f.life * 0.3);
+          l.globalAlpha = 1 - q; l.fillStyle = '#e8d2a0';
+          for (let i = 0; i < 6; i++) { const an = i * 1.05 + f.seed * 6; l.fillRect(Math.round(x1 + Math.cos(an) * (2 + q * 7)), Math.round(y1 + Math.sin(an) * (1 + q * 3) - q * 2), 1, 1); }
+          l.fillStyle = f.kind === 'gem' ? '#9fe8ff' : f.kind === 'coin' ? '#ffe48a' : '#ff8a8a'; l.fillRect(x1 - 2, y1 - 3, 5, 1); l.fillRect(x1, y1 - 5, 1, 5);
+          l.globalAlpha = 1;
+        }
       } else if (f.type === 'veinchip') {   // a crystal knocked out of the vein flies in a low arc to where it lands, a sparkle where it broke off
         const k = Math.min(1, f.t / (f.life * 0.8)), x0 = X(f.x), y0 = Y(f.y) - 12, x1 = X(f.tx), y1 = Y(f.ty), x = Math.round(x0 + (x1 - x0) * k), y = Math.round(y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 10);
         if (f.t < f.life * 0.8) {
@@ -23516,6 +23687,11 @@ function createRenderer(canvas) {
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
     if (s.vein && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, '#b89cff', 30, 'vein');   // Самоцветная жила off screen
+    if (s.caravan && !s.caravan.end && !s.over) {   // Призрачный караван off screen: toward the nearest camel still laden
+      let best = null, bd = 1e9;
+      for (const c of s.caravan.camels) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
+      if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
+    }
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
@@ -24327,6 +24503,13 @@ function createAudio() {
     sunlit:  [300, () => { tone(2637, 2637, 0.6, 'sine', 0.012); tone(3951, 3940, 0.4, 'sine', 0.006, 0.03); puff(0.3, 0.006); }],
     sunburn: [250, () => { scrape(0.25, 0.022); tone(1900, 1300, 0.2, 'sawtooth', 0.005); tone(300, 180, 0.1, 'triangle', 0.016); }],
     sunfoe:  [160, () => { scrape(0.1, 0.012); tone(2400, 1800, 0.06, 'square', 0.003); }],
+    // Призрачный караван: small brass camel bells far off over the wind; the lead camel's bell as it walks; a bundle thumping
+    // into the sand with a jingle; the last one off; the bells fading into the dunes
+    caravanup: [1500, () => { puff(1.4, 0.012); [[880, 0], [990, 0.32], [880, 0.55], [1175, 0.9], [990, 1.15]].forEach(([f, d]) => { tone(f, f * 0.996, 0.7, 'sine', 0.012, d); tone(f * 2.76, f * 2.75, 0.25, 'sine', 0.003, d); }); }],
+    caravanbell: [700, () => { const f = 880 + Math.random() * 40; tone(f, f * 0.996, 0.55, 'sine', 0.007); tone(f * 2.76, f * 2.75, 0.18, 'sine', 0.002); tone(f * 5.4, f * 5.4, 0.08, 'sine', 0.001); }],
+    caravanpack: [90, () => { tone(150, 70, 0.08, 'triangle', 0.02); puff(0.12, 0.012); const f = 1600 + Math.random() * 500; tone(f, f, 0.05, 'triangle', 0.004, 0.05); }],
+    caravanfull: [400, () => { [1175, 1397, 1760, 2093].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.01, i * 0.07)); }],
+    caravangone: [900, () => { [0, 0.4, 0.9].forEach((d, i) => tone(880, 876, 0.8, 'sine', 0.008 / (i + 1), d)); puff(0.9, 0.008); }],
     // Гоблин-подрывник: a match struck and a fuse catching (a scratch, a hiss), then the thump of the charge set down
     saplit:   [400, () => { scrape(0.06, 0.01); puff(0.35, 0.006); tone(5200, 4800, 0.3, 'sine', 0.0015, 0.05); }],
     sapplant: [250, () => { tone(160, 90, 0.08, 'triangle', 0.02); tone(2600, 2400, 0.04, 'square', 0.003, 0.05); }],
@@ -24732,7 +24915,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -25857,6 +26040,9 @@ const MAP_EVENTS = {
   sail:     { name: 'Песчаная ладья', map: 'dunes', sprite: 'sailIcon', ev: 'sailup',
               text: 'Ветер пригоняет к герою песчаную ладью на полозьях и ждёт 25 секунд. Встань на неё, и 12 секунд она мчит тебя по дюнам вдвое быстрее, чем ты бегаешь. Остановить её нельзя, а рывок ждёт, зато нос таранит каждого врага на пути и отбрасывает в сторону. Потом парус рвётся, и ладья рассыпается на доски.',
               tip: 'Рули джойстиком прямо в толпу: таран бьёт сильнее, чем кажется. Только не правь на стража' },
+  caravan:  { name: 'Призрачный караван', map: 'dunes', sprite: 'camel', ev: 'caravanup',
+              text: 'Мимо тебя по дюнам бредёт призрачный караван: четыре верблюда, на каждом пять тюков. Иди сквозь верблюдов, и тюки посыплются: из тюка выпадает кристалл, монета или зелье. Оружие проходит сквозь призраков. Тебя они пропускают, а пешие враги упираются в караван и обходят его.',
+              tip: 'Перейди караван, и толпа застрянет по ту сторону. Иди рядом, пока сыплются тюки' },
 };
 const EV_MET = Object.fromEntries(Object.entries(MAP_EVENTS).map(([id, E]) => [E.ev, id]));
 function evPic(id, dark = false, box = 44) {
@@ -27246,6 +27432,7 @@ function updateHud() {
     : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
     : g.spring ? ['hotspring', 'Источник', g.t - g.spring.t + CONFIG.hotspring.life, CONFIG.hotspring.life]   // Горячий источник: how long it steams yet
     : g.vein && !g.vein.end ? ['vein', `Жила ${g.vein.left}/${CONFIG.vein.n}`, g.t - g.vein.t + CONFIG.vein.life, CONFIG.vein.life]   // Самоцветная жила: crystals left, how long before it sinks
+    : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
@@ -27412,6 +27599,8 @@ const BANNERS = {
   veingone: ['Жила ушла под землю', ''],
   springgone: ['Источник затянуло льдом', ''],
   sailgone: ['Ветер унёс ладью', ''],
+  caravanup: ['По дюнам бредёт призрачный караван: пройди сквозь верблюдов', 'good'],
+  caravangone: ['Караван растаял в дюнах', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
   watchout: ['Мертвецы затоптали костёр', ''],
   trader: ['Пришёл торговец! Ищи стрелку', 'good'],
@@ -27576,6 +27765,8 @@ function handleEvents() {
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'watchup') wantTip('watch', 0.6);
     else if (ev === 'sailup') wantTip('sail', 0.6);
+    else if (ev === 'caravanup') wantTip('caravan', 0.6);
+    else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
     else if (ev === 'millup') wantTip('mill', 0.6);
     else if (ev === 'riftcrack') wantTip('rift', 0.3);
     else if (ev === 'raiseup') wantTip('necro', 0.6);

@@ -70,6 +70,7 @@ namespace Twilight.Core
         public CfgFunnel funnel;
         public CfgMill mill;
         public CfgSail sail;
+        public CfgCaravan caravan;
         public CfgStarfall starfall;
         public CfgCaptive captive;
         public CfgTrader trader;
@@ -988,6 +989,34 @@ namespace Twilight.Core
         public double again = double.NaN;
         public double spray = double.NaN;
         public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgCaravan
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double n = double.NaN;
+        public double gap = double.NaN;
+        public double speed = double.NaN;
+        public double[] side;
+        public double @out = double.NaN;
+        public double r = double.NaN;
+        public double squash = double.NaN;
+        public double packs = double.NaN;
+        public double brush = double.NaN;
+        public double reach = double.NaN;
+        public double[] fling;
+        public CfgCaravanLoot[] loot;
+        public double gem = double.NaN;
+        public double[] coin;
+        public double fade = double.NaN;
+        public double bell = double.NaN;
+    }
+
+    public sealed partial class CfgCaravanLoot
+    {
+        public string _0;
+        public double _1 = double.NaN;
     }
 
     public sealed partial class CfgStarfall
@@ -2452,6 +2481,7 @@ namespace Twilight.Core
         public bool vein;
         public bool funnel;
         public bool sail;
+        public bool caravan;
     }
 
     public sealed partial class MapDefLook

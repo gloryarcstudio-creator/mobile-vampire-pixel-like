@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, caravan: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 34' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 35' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 20,Дары элиты · 1 из 14' && evCodex.cards === 20 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 21,Дары элиты · 1 из 14' && evCodex.cards === 21 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -3619,6 +3619,73 @@ const META = {
       && lensT.creep > 25 && lensT.creep <= 30 && lensT.lost === Math.round(lensT.dmg) && lensT.inT >= 0.35 && lensT.inT <= 0.4 && lensT.gap >= 0.49 && lensT.gap <= 0.52 && lensT.burns >= 7
       && lensT.foe >= 12 * 5 && lensT.out >= 0.3 && lensT.out <= 0.4 && lensT.scorch && lensT.sear && lensT.singed && lensT.walk.endsWith(',0') && +lensT.walk.split(',')[0] >= 1
       && lensT.dash === 0 && lensT.reach >= 185 && lensT.reach <= 191 && lensT.fell && lensT.fellGone && lensT.cap === 2 && lensT.where === 'dunes' && lensT.spr === '30,30', JSON.stringify(lensT));
+  // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
+  // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
+  // knocks a bundle off every 0.45 s (a gem, a coin or a potion); weapons don't; past the far edge it fades with the rest
+  const caravanT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.caravan, foot = S.CONFIG.bog.foot, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'dunes' });
+      r.first = g.caravanT;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.hero.maxHp = g.hero.hp = 1e6;
+      g.caravanT = g.t;
+      return g;
+    };
+    { // it comes, walks, holds the crowd, lets the hero through
+      const g = mk(), h = g.hero, hx = h.x, hy = h.y;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = hx; h.y = hy;
+      const v = g.caravan;
+      r.came = !!v && v.camels.length === C.n && v.camels.every(c => c.packs === C.packs) && v.total === C.n * C.packs;
+      r.lane = +Math.abs(v.y - (hy + foot)).toFixed(1); r.edge = Math.round(Math.abs(v.camels[0].x - hx) - (g.view.w / 2 + C.out));
+      r.from = Math.sign(v.camels[0].x - hx) === -v.dir; r.gap = Math.round(Math.abs(v.camels[1].x - v.camels[0].x));
+      const x0 = v.camels[0].x;
+      for (let i = 0; i < 120; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = hx; h.y = hy; }
+      r.walk = +(Math.abs(v.camels[0].x - x0) / 2).toFixed(1);
+      // a skeleton beyond the lane, the hero this side: it cannot cross while the camels pass
+      while (Math.abs(v.camels[1].x - hx) > 6) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = hx; h.y = hy; }
+      const side = Math.sign(v.y - (hy + foot)), sk = S.spawnEnemy(g, 'skeleton', hx, v.y + side * 22 - foot); sk.hp = sk.maxHp = 1e5;
+      let crossed = false, minD = 1e9;
+      for (let i = 0; i < 90; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = hx; h.y = hy; const d = (sk.y + foot - v.y) * side; minD = Math.min(minD, d); if (d < 0) crossed = true; }
+      r.held = !crossed && g.caravanHeld >= 1; r.heldAt = +minD.toFixed(1);
+      // the hero walks onto the lane among the camels: nothing pushes him
+      const c = v.camels[2]; h.x = c.x; h.y = v.y - foot; const px = h.x, py = h.y;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      r.through = Math.abs(h.x - px) < 0.01 && Math.abs(h.y - py) < 0.01;
+    }
+    { // walking into a camel knocks its bundles off; weapons don't
+      const g = mk(), h = g.hero; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const v = g.caravan, c = v.camels[1], ev = {}, gems0 = g.gems.length, pick0 = g.pickups.length; let t0 = -1;
+      h.x = c.x; h.y = v.y - foot;
+      for (let i = 0; i < 140; i++) {
+        h.x = c.x; h.y = v.y - foot; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        for (const e of g.events) ev[e] = (ev[e] || 0) + 1;
+        if (ev.caravanpack && t0 < 0) t0 = g.t;
+      }
+      r.knocked = c.packs; r.packs = ev.caravanpack || 0; r.firstAt = t0 > 0 ? +(t0 - (g.t - 140 / 60)).toFixed(2) : -1;
+      r.loot = g.caravanXp > 0 || g.caravanGold > 0 || g.caravanPotions > 0; r.fx = g.fx.some(f => f.type === 'packdrop');
+      r.gemVal = Math.max(1, Math.round(S.CONFIG.xpForLevel(g.level) * C.gem));
+      const st = c.packs, sk = S.spawnEnemy(g, 'skeleton', c.x, v.y + 16 - foot); sk.hp = sk.maxHp = 1e5; let shots = 0;   // the hero just off the lane, his weapon at a skeleton beyond the camel: nothing falls
+      for (let i = 0; i < 90; i++) { h.x = c.x; h.y = v.y - foot - 16; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); shots += g.events.filter(e => e === 'hit' || e === 'shoot').length; }
+      r.weapons = c.packs === st && shots > 0;
+      // all of them off: emptied
+      for (const o of v.camels) for (let i = 0; i < 400 && o.packs > 0; i++) { h.x = o.x; h.y = v.y - foot; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (g.events.includes('caravanfull')) r.fullEv = true; }
+      r.full = g.caravanFull;
+    }
+    { // past the far edge it fades with what it still carries
+      const g = mk(), h = g.hero; let gone = -1, nulled = -1;
+      for (let i = 0; i < 60 * 40; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (g.events.includes('caravangone')) gone = g.t; if (gone > 0 && !g.caravan && nulled < 0) nulled = g.t; }
+      r.dur = +gone.toFixed(1); r.fade = +(nulled - gone).toFixed(2); r.lost = g.caravanLost;
+      r.durOk = Math.abs(gone - (g.view.w + 2 * C.out + (C.n - 1) * C.gap) / C.speed) < 0.1;
+    }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.caravan).map(([id]) => id).join();
+    r.spr = ['camel', 'camelPack'].map(n => S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Призрачный караван: приходит в 4:30, по ровной полосе в 30–46 от ног героя, из-за края экрана; идёт 15 в секунду; героя пропускает, а скелета по ту сторону держит; кто идёт сквозь верблюда, сбивает тюк раз в 0,45 с, оружие нет; за дальним краем тает с остатком; только в песках',
+    caravanT.first === 270 && caravanT.came && caravanT.lane >= 30 && caravanT.lane <= 46 && caravanT.edge === 0 && caravanT.from && caravanT.gap === 30 && caravanT.walk >= 14.8 && caravanT.walk <= 15.2
+      && caravanT.held && caravanT.through && caravanT.knocked === 0 && caravanT.packs === 5 && caravanT.firstAt >= 0.44 && caravanT.firstAt <= 0.48 && caravanT.loot && caravanT.fx && caravanT.weapons
+      && caravanT.fullEv && caravanT.full === 1 && caravanT.durOk && caravanT.fade >= 1.15 && caravanT.fade <= 1.25 && caravanT.lost === 20 && caravanT.where === 'dunes' && caravanT.spr === '38,7', JSON.stringify(caravanT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {

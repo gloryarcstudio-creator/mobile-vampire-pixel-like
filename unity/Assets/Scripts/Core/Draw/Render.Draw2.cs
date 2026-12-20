@@ -175,7 +175,7 @@ namespace Twilight.Core
           var fr = seenHero.fr; var sx = seenHero.sx; var sy = seenHero.sy; var blink = seenHero.blink; var hi = actors.IndexOf(heroActor);
           double over = 0;
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
-            var a = actors[i]; if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS)) continue;
+            var a = actors[i]; if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || a.camelS != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
             if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -572,6 +572,7 @@ namespace Twilight.Core
             for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "meteor") { var q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); } }
             if (T(s.chalk)) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
             if (T(s.vein) && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
+            if (s.caravan != null) { var v = s.caravan; var fd = v.end ? Max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; foreach (var c in v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly
             if (T(s.spring)) { var w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
             if (T(s.heel)) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
             if (s.fliesT > 0) for (int i = 0; i < CONFIG.props.flies.n; i++) { var (x, y) = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero

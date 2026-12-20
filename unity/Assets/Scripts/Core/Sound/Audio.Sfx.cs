@@ -19,17 +19,17 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit",
-            "sapplant", "saptrip", "restless", "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck",
-            "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow", "conebounce", "conerest", "blast",
-            "twang", "soulin", "flint", "millcrush", "twinpop", "sagedouble", "ram", "beego",
-            "bsting", "salamander", "hit", "crithit", "kill", "powder", "gem", "shoot",
-            "coin", "rune", "runeburst", "flare", "zap", "cast", "castup", "draw",
-            "loose", "throw", "bite", "leap", "pounce", "cut", "clank", "crush",
-            "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp", "reap",
-            "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust", "blowoff",
-            "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch",
-            "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
+            "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot",
+            "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip", "gyrebreak", "ravendive",
+            "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow", "conebounce", "conerest",
+            "blast", "twang", "soulin", "flint", "millcrush", "twinpop", "sagedouble", "ram",
+            "beego", "bsting", "salamander", "hit", "crithit", "kill", "powder", "gem",
+            "shoot", "coin", "rune", "runeburst", "flare", "zap", "cast", "castup",
+            "draw", "loose", "throw", "bite", "leap", "pounce", "cut", "clank",
+            "crush", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp",
+            "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust",
+            "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot",
+            "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -184,6 +184,13 @@ namespace Twilight.Core.Sound
                 ["sunlit"] = (300, () => { tone(2637, 2637, 0.6, "sine", 0.012); tone(3951, 3940, 0.4, "sine", 0.006, 0.03); puff(0.3, 0.006); }),
                 ["sunburn"] = (250, () => { scrape(0.25, 0.022); tone(1900, 1300, 0.2, "sawtooth", 0.005); tone(300, 180, 0.1, "triangle", 0.016); }),
                 ["sunfoe"] = (160, () => { scrape(0.1, 0.012); tone(2400, 1800, 0.06, "square", 0.003); }),
+                // Призрачный караван: small brass camel bells far off over the wind; the lead camel's bell as it walks; a bundle thumping
+                // into the sand with a jingle; the last one off; the bells fading into the dunes
+                ["caravanup"] = (1500, () => { puff(1.4, 0.012); Each(new[] { new double[] { 880, 0 }, new double[] { 990, 0.32 }, new double[] { 880, 0.55 }, new double[] { 1175, 0.9 }, new double[] { 990, 1.15 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 0.996, 0.7, "sine", 0.012, d); tone(f * 2.76, f * 2.75, 0.25, "sine", 0.003, d); }); }),
+                ["caravanbell"] = (700, () => { double f = 880 + Rand() * 40; tone(f, f * 0.996, 0.55, "sine", 0.007); tone(f * 2.76, f * 2.75, 0.18, "sine", 0.002); tone(f * 5.4, f * 5.4, 0.08, "sine", 0.001); }),
+                ["caravanpack"] = (90, () => { tone(150, 70, 0.08, "triangle", 0.02); puff(0.12, 0.012); double f = 1600 + Rand() * 500; tone(f, f, 0.05, "triangle", 0.004, 0.05); }),
+                ["caravanfull"] = (400, () => { Each(new double[] { 1175, 1397, 1760, 2093 }, (f, i) => tone(f, f, 0.18, "triangle", 0.01, i * 0.07)); }),
+                ["caravangone"] = (900, () => { Each(new double[] { 0, 0.4, 0.9 }, (d, i) => tone(880, 876, 0.8, "sine", 0.008 / (i + 1), d)); puff(0.9, 0.008); }),
                 // Гоблин-подрывник: a match struck and a fuse catching (a scratch, a hiss), then the thump of the charge set down
                 ["saplit"] = (400, () => { scrape(0.06, 0.01); puff(0.35, 0.006); tone(5200, 4800, 0.3, "sine", 0.0015, 0.05); }),
                 ["sapplant"] = (250, () => { tone(160, 90, 0.08, "triangle", 0.02); tone(2600, 2400, 0.04, "square", 0.003, 0.05); }),

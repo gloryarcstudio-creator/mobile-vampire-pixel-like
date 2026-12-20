@@ -264,6 +264,86 @@ namespace Twilight.Core
           if (v.digging) { if ((v.digT += dt) >= C.dig) { v.digT -= C.dig; veinChip(s, v, "dig"); } }
           else v.digT = 0;
         }
+        // Призрачный караван (maps with `caravan`): a ghost caravan walks past the hero on a level lane, from beyond one edge of
+        // the view to beyond the other. The ghosts let the hero through but not the crowd. The hero walking into a laden camel
+        // knocks a bundle off it, one every `brush` s; weapons pass through ghosts. Placed, and its loot drawn, by a hash of the
+        // run's seed, not s.rng
+        internal static bool caravanIn(Camel c, double x, double y, double pad)
+        {
+          var C = CONFIG.caravan;
+          return Hypot(x - c.x, (y - c.y) / C.squash) < C.r + pad;
+        }
+        internal static bool caravanPush(Game s, Body o, double foot, double pad)
+        {   // the camels and the halter ropes between them make one wall along the lane: a band as tall as a camel from the
+            // first to the last, rounded off by their ellipses at the two ends
+          var C = CONFIG.caravan; var v = s.caravan; var a = v.camels[0]; var b = v.camels[v.camels.Count - 1];
+          var lo = Min(a.x, b.x); var hi = Max(a.x, b.x); var R = C.r + pad; var dy = (o.y + foot - v.y) / C.squash;
+          if (o.x >= lo && o.x <= hi) {
+            if (Abs(dy) >= R) return false;
+            o.y = v.y + (dy < 0 ? -R : R) * C.squash - foot;
+            return true;
+          }
+          var c = (o.x < lo) == (a.x < b.x) ? a : b; var dx = o.x - c.x; var d2 = dx * dx + dy * dy;
+          if (d2 >= R * R) return false;
+          var k = R / Sqrt(d2);
+          o.x = c.x + dx * k; o.y = v.y + dy * k * C.squash - foot;
+          return true;
+        }
+        internal static void caravanKnock(Game s, Camel c)
+        {   // the hero walked into it: a bundle falls off
+          var C = CONFIG.caravan; var v = s.caravan;
+          if (v == null || v.end || c.packs <= 0) return;
+          c.packs--; v.knocked++; s.caravanPacks++; c.knockAt = s.t;
+          double u(double k) => bogHash(s.bogSeed, 3300 + v.n * 97 + v.knocked, k);
+          var a = u(0) * PI * 2; var d = C.r + C.fling[0] + u(1) * (C.fling[1] - C.fling[0]);
+          var x = c.x + Cos(a) * d; var y = c.y + Sin(a) * d * C.squash; var foot = CONFIG.bog.foot;
+          double tot = 0; foreach (var l in C.loot) tot += l._1;
+          var r = u(2) * tot; var kind = C.loot[0]._0;
+          foreach (var l in C.loot) { if ((r -= l._1) < 0) { kind = l._0; break; } }
+          if (kind == "gem") { var val = Max(1, Round(CONFIG.xpForLevel(s.level) * C.gem)); dropGem(s, x, y - foot, val); s.caravanXp += val; }
+          else if (kind == "coin") { var g = C.coin[0] + Floor(u(3) * (C.coin[1] - C.coin[0] + 1)); s.pickups.Add(new Pickup { kind = "coin", x = x, y = y - foot, v = g }); s.caravanGold += g; }
+          else { s.pickups.Add(new Pickup { kind = "potion", x = x, y = y - foot }); s.caravanPotions++; }
+          addFx(s, new Fx { type = "packdrop", x = c.x, y = c.y, tx = x, ty = y, kind = kind, seed = u(4), t = 0, life = 0.45 });
+          if (v.knocked >= v.total) { s.caravanFull++; s.events.Add("caravanfull"); } else s.events.Add("caravanpack");
+        }
+        internal static void caravanSystem(Game s, double dt)
+        {
+          var C = CONFIG.caravan; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (s.t >= s.caravanT) {
+            s.caravanT = s.t + C.every;
+            if (!(s.finale && !s.endless) && s.caravan == null) {
+              var n = ++s.caravanN;
+              double u(double k) => bogHash(s.bogSeed, 3200 + n * 13, k);
+              double dir = u(0) < 0.5 ? 1 : -1; var side = (u(1) < 0.5 ? -1 : 1) * (C.side[0] + u(2) * (C.side[1] - C.side[0]));
+              var x0 = h.x - dir * (s.view.w / 2 + C.@out); var y = h.y + foot + side; var camels = new List<Camel>();
+              for (int i = 0; i < C.n; i++) camels.Add(new Camel { i = i, x = x0 - dir * i * C.gap, y = y, packs = C.packs, knockAt = -1e9, dead = false });
+              s.caravan = new Caravan { n = n, dir = dir, x0 = x0, y = y, t = 0, D = s.view.w + 2 * C.@out + (C.n - 1) * C.gap, camels = camels, knocked = 0, total = C.n * C.packs, brushT = 0, brushing = false, end = false, endT = 0, bellT = 0, seed = u(3) };
+              s.events.Add("caravanup");
+            }
+          }
+          var v = s.caravan;
+          if (v == null) return;
+          v.t += dt;
+          if (v.end) { if ((v.endT += dt) >= C.fade) s.caravan = null; return; }
+          var lead = v.x0 + v.dir * C.speed * v.t;
+          foreach (var c in v.camels) c.x = lead - v.dir * c.i * C.gap;
+          if (C.speed * v.t >= v.D) {   // past the far edge: the ghosts fade with what they still carry
+            v.end = true;
+            foreach (var c in v.camels) { c.dead = true; s.caravanLost += c.packs; }
+            s.caravanBest = Max(s.caravanBest, v.knocked);
+            s.events.Add("caravangone");
+            return;
+          }
+          Camel at = null;   // the hero walking into a camel knocks a bundle off it
+          if (h.hp > 0 && !s.over && !(h.dashT > 0) && !T(h.fly)) foreach (var c in v.camels) if (c.packs > 0 && caravanIn(c, h.x, h.y + foot, h.r + C.reach)) { at = c; break; }
+          v.brushing = at != null;
+          if (at != null) { if ((v.brushT += dt) >= C.brush) { v.brushT -= C.brush; caravanKnock(s, at); } }
+          else v.brushT = 0;
+          if ((v.bellT -= dt) <= 0) {   // the lead camel's bell, while some camel is in view
+            v.bellT = C.bell;
+            if (v.camels.Exists(c => Abs(c.x - h.x) < s.view.w / 2 + 10 && Abs(c.y - h.y) < s.view.h / 2 + 10)) s.events.Add("caravanbell");
+          }
+        }
         // Горячий источник (maps with `hotspring`): a hot spring breaks out of the snow near the hero, steams a while and ices
         // over. The hero standing in it heals and his frozen hands thaw; ice-born foes that wade in melt. Placed by a hash of the
         // run's seed, not s.rng

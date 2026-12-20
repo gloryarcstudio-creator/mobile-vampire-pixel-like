@@ -29,8 +29,10 @@ const sc = {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: sc.dpr });
   const errors = []; page.on('pageerror', e => errors.push(String(e)));
-  await page.addInitScript(() => { window.__now = 0; performance.now = () => window.__now; Math.random = () => 0.5; });
   await page.setContent(`<!doctype html><html><body style="margin:0"><div id="box" style="width:${size[0]}px;height:${size[1]}px"><canvas id="c"></canvas></div></body></html>`);
+  // the clock and Math.random pinned in the page itself: an addInitScript does not reach a page made by setContent, so
+  // until 2026-12-20 the renderer here read the real clock (the vulture's bob, the wind) and a real Math.random (shake)
+  await page.evaluate(() => { window.__now = 0; performance.now = () => window.__now; Math.random = () => 0.5; });
   // Chromium's Math.sin, exp, pow… differ from Node's in the last bit for 1–20% of inputs; the C# port (JsMath) follows
   // Node's V8, which computes them with fdlibm (src/base/ieee754.cc). That file built to WebAssembly (ieee754.wasm, see
   // ieee754-wasm.sh) takes their place here before the game's scripts run, so the page's sprites and simulation are Node's

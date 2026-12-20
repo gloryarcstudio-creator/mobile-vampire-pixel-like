@@ -505,6 +505,16 @@ namespace Twilight.Core
               l.fillStyle = T(i % 3) ? "#4c475e" : "#6a6480"; l.fillRect(Round(cx + Cos(an) * d), Round(cy + Sin(an) * d * 0.55 - hop), T(i % 2) ? 2 : 1, T(i % 2) ? 2 : 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "packdrop") {   // Призрачный караван: a bundle knocked off a camel tumbles to the sand and bursts there
+            double k = Min(1, f.t / (f.life * 0.7)); var x0 = X(f.x); var y0 = Y(f.y) - 24; var x1 = X(f.tx); var y1 = Y(f.ty) - 2;
+            if (f.t < f.life * 0.7) spr("camelPack", f.kind == "gem" ? 2 : f.kind == "coin" ? 1 : 0, Round(x0 + (x1 - x0) * k), Round(y0 + (y1 - y0) * k - Sin(k * PI) * 9));
+            else {   // a puff of sand and a glint where it burst
+              var q = (f.t - f.life * 0.7) / (f.life * 0.3);
+              l.globalAlpha = 1 - q; l.fillStyle = "#e8d2a0";
+              for (int i = 0; i < 6; i++) { var an = i * 1.05 + f.seed * 6; l.fillRect(Round(x1 + Cos(an) * (2 + q * 7)), Round(y1 + Sin(an) * (1 + q * 3) - q * 2), 1, 1); }
+              l.fillStyle = f.kind == "gem" ? "#9fe8ff" : f.kind == "coin" ? "#ffe48a" : "#ff8a8a"; l.fillRect(x1 - 2, y1 - 3, 5, 1); l.fillRect(x1, y1 - 5, 1, 5);
+              l.globalAlpha = 1;
+            }
           } else if (f.type == "veinchip") {   // a crystal knocked out of the vein flies in a low arc to where it lands, a sparkle where it broke off
             double k = Min(1, f.t / (f.life * 0.8)); var x0 = X(f.x); var y0 = Y(f.y) - 12; var x1 = X(f.tx); var y1 = Y(f.ty); double x = Round(x0 + (x1 - x0) * k); double y = Round(y0 + (y1 - y0) * k - Sin(k * PI) * 10);
             if (f.t < f.life * 0.8) {

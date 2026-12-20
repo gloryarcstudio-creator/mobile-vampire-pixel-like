@@ -311,6 +311,17 @@ namespace Twilight.Core
                 sailKills = 0,
                 sailBest = 0,
                 sailGone = 0,
+                caravanT = 1e9,
+                caravan = null,
+                caravanN = 0,
+                caravanPacks = 0,
+                caravanGold = 0,
+                caravanXp = 0,
+                caravanPotions = 0,
+                caravanLost = 0,
+                caravanBest = 0,
+                caravanFull = 0,
+                caravanHeld = 0,
                 funnelT = 1e9,
                 funnel = null,
                 funnels = 0,
@@ -587,6 +598,7 @@ namespace Twilight.Core
             if (M.watch) s.watchT = CONFIG.watch.first;
             if (M.mill) s.millT = CONFIG.mill.first;
             if (M.sail) s.sailT = CONFIG.sail.first;
+            if (M.caravan) s.caravanT = CONFIG.caravan.first;
             if (M.cavein) s.caveT = CONFIG.cavein.first;
             if (M.gas) s.gasT = CONFIG.gas.first;
             if (M.vein) s.veinT = CONFIG.vein.first;

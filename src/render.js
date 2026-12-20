@@ -3858,6 +3858,7 @@ function createRenderer(canvas) {
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
+    if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
@@ -4089,6 +4090,33 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.heel) { drawHeel(s, a.heel, X, Y); continue; }
+      if (a.camelS) {   // Призрачный караван: a ghost camel on its lane, half see-through, its bundles (solid goods) on its back
+        const c = a.camelS, v = s.caravan, C = CONFIG.caravan, sx = X(c.x), sy = Y(c.y);
+        if (!v || sx < -50 || sy < -50 || sx > W + 50 || sy > H + 30) continue;
+        const fade = v.end ? Math.max(0, 1 - v.endT / C.fade) : Math.min(1, v.t / 0.8), flip = v.dir < 0, fr = Math.floor(v.t * 5 + c.i * 1.3) % 4;
+        const sh = s.t - c.knockAt < 0.15 ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0, ox = sx - 23 + sh, oy = sy - 37;
+        pxEllipse(l, sx, sy, 17, 3.5, `rgba(10,34,38,${(0.22 * fade).toFixed(3)})`);
+        const ahead = v.camels[c.i - 1];
+        if (ahead) {   // the halter rope to the tail of the camel ahead, sagging
+          const ax = X(ahead.x) + (flip ? 16 : -16), ay = Y(ahead.y) - 21, bx = sx + (flip ? -20 : 20), by = sy - 30;
+          l.globalAlpha = 0.85 * fade; l.fillStyle = '#5a3a1e';
+          for (let i = 0; i <= 12; i++) { const k = i / 12; l.fillRect(Math.round(ax + (bx - ax) * k), Math.round(ay + (by - ay) * k + Math.sin(k * Math.PI) * 3), 1, 1); }
+          l.globalAlpha = 1;
+        }
+        l.globalCompositeOperation = 'lighter';
+        glow(sx, sy - 18, 26, 'rgba(110,220,200,A)', (0.1 + Math.sin(s.t * 2 + c.i) * 0.03) * fade);
+        l.globalCompositeOperation = 'source-over';
+        spr('camel', fr, sx + sh, sy - 18, flip, false, 0.74 * fade);
+        const PACK_AT = [[14.6, 13.4], [22.2, 13.4], [18.4, 7.6], [10.8, 17], [26, 17]];
+        for (let k = 0; k < c.packs; k++) { const [px, py] = PACK_AT[k]; spr('camelPack', (c.i + k) % 3, ox + (flip ? 46 - px : px), oy + py, flip, false, fade); }
+        if (!v.end) for (let i = 0; i < 3; i++) {   // ghost dust lifting off its feet
+          const q = (s.t * 0.8 + i / 3 + c.i * 0.37) % 1;
+          l.globalAlpha = 0.5 * (1 - q) * fade; l.fillStyle = '#c4f2e6';
+          l.fillRect(Math.round(sx + (flip ? 1 : -1) * (8 + i * 6 + q * 6)), Math.round(sy - 1 - q * 10), 1, 1);
+        }
+        l.globalAlpha = 1;
+        continue;
+      }
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
         const v = a.veinS, C = CONFIG.vein, sx = X(v.x), sy = Y(v.y);
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -4786,7 +4814,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.camelS) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -5171,6 +5199,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
+        if (s.caravan) { const v = s.caravan, fd = v.end ? Math.max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; for (const c of v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly
         if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
         if (s.heel) light(X(s.heel.x), Y(s.heel.y), 20, 0.5);   // «Тень по пятам»: the shadow stands dark in a cold glow, seen coming at night too
         if (s.fliesT > 0) for (let i = 0; i < CONFIG.props.flies.n; i++) { const [x, y] = flyPos(s, i); light(X(x), Y(y), 20, 0.55 * Math.min(1, s.fliesT / 1.5)); }   // the fireflies light the dark round the hero
@@ -5756,6 +5785,16 @@ function createRenderer(canvas) {
           l.fillStyle = i % 3 ? '#4c475e' : '#6a6480'; l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.55 - hop), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'packdrop') {   // Призрачный караван: a bundle knocked off a camel tumbles to the sand and bursts there
+        const k = Math.min(1, f.t / (f.life * 0.7)), x0 = X(f.x), y0 = Y(f.y) - 24, x1 = X(f.tx), y1 = Y(f.ty) - 2;
+        if (f.t < f.life * 0.7) spr('camelPack', f.kind === 'gem' ? 2 : f.kind === 'coin' ? 1 : 0, Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 9));
+        else {   // a puff of sand and a glint where it burst
+          const q = (f.t - f.life * 0.7) / (f.life * 0.3);
+          l.globalAlpha = 1 - q; l.fillStyle = '#e8d2a0';
+          for (let i = 0; i < 6; i++) { const an = i * 1.05 + f.seed * 6; l.fillRect(Math.round(x1 + Math.cos(an) * (2 + q * 7)), Math.round(y1 + Math.sin(an) * (1 + q * 3) - q * 2), 1, 1); }
+          l.fillStyle = f.kind === 'gem' ? '#9fe8ff' : f.kind === 'coin' ? '#ffe48a' : '#ff8a8a'; l.fillRect(x1 - 2, y1 - 3, 5, 1); l.fillRect(x1, y1 - 5, 1, 5);
+          l.globalAlpha = 1;
+        }
       } else if (f.type === 'veinchip') {   // a crystal knocked out of the vein flies in a low arc to where it lands, a sparkle where it broke off
         const k = Math.min(1, f.t / (f.life * 0.8)), x0 = X(f.x), y0 = Y(f.y) - 12, x1 = X(f.tx), y1 = Y(f.ty), x = Math.round(x0 + (x1 - x0) * k), y = Math.round(y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 10);
         if (f.t < f.life * 0.8) {
@@ -7119,6 +7158,11 @@ function createRenderer(canvas) {
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
     if (s.vein && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, '#b89cff', 30, 'vein');   // Самоцветная жила off screen
+    if (s.caravan && !s.caravan.end && !s.over) {   // Призрачный караван off screen: toward the nearest camel still laden
+      let best = null, bd = 1e9;
+      for (const c of s.caravan.camels) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
+      if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
+    }
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike

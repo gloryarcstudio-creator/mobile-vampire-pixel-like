@@ -4385,6 +4385,45 @@ function mkLensman(f, pose) {
   }
   return PF.outline(p, { color: '#120a06' });
 }
+// Призрачный караван: a ghost camel, one hump, walking right; pale sea-green and half see-through in the game. Its
+// bundles are drawn on it by the renderer (camelPack), so it can shed them one by one. Feet at the bottom row
+const CAMEL_GHOST = ['#173a44', '#2e6470', '#5a9aa2', '#97d0cc', '#d6f6ec'];
+const CAMEL_CLOTH = ['#3a1a2c', '#6a2c44', '#9a4a5a'];
+function mkCamel(f) {
+  const p = PF.create(46, 38), ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 2.6, b = Math.abs(Math.sin(ph)) > 0.7 ? 0 : 1;
+  // long thin legs, knobbly at the knee, wide pads for feet; the far pair first, a shade darker
+  const leg = (x, swing, pal) => {
+    const kx = x + swing * 0.45;
+    PF.capsule(p, x, 18 + b, kx, 27.4, 1.5, 1.1, pal); PF.capsule(p, kx, 27.4, x + swing, 35.6, 1.05, 0.9, pal);
+    PF.ellipse(p, kx, 27.4, 1.3, 1.2, pal); PF.ellipse(p, x + swing + 0.7, 36.2, 1.9, 0.9, pal);
+  };
+  leg(14, -sw, CAMEL_GHOST.slice(0, 3)); leg(27.6, sw, CAMEL_GHOST.slice(0, 3));
+  // the barrel of the body and its one hump; a striped blanket over the hump
+  PF.ellipse(p, 20.4, 15 + b, 12.6, 5.8, CAMEL_GHOST, { bias: 0.55 });
+  PF.ellipse(p, 18.4, 9.2 + b, 6.8, 5.2, CAMEL_GHOST, { bias: 0.62 });
+  PF.poly(p, [[13.8, 8.6 + b], [23, 8.6 + b], [25.2, 17.6 + b], [11.8, 17.6 + b]], CAMEL_CLOTH, { vShade: 0.35 });
+  PF.line(p, 12.4, 15.8 + b, 24.6, 15.8 + b, '#c99a4a'); PF.line(p, 13.2, 11.8 + b, 23.8, 11.8 + b, '#c99a4a');
+  for (let x = 12.4; x < 25; x += 3) PF.px(p, x, 18.4 + b, '#c99a4a');   // the fringe
+  // the tail
+  PF.line(p, 7.8, 13 + b, 6.8, 19.6 + b, CAMEL_GHOST[2]); PF.px(p, 6.6, 20.4 + b, CAMEL_GHOST[1]); PF.px(p, 7.4, 20.4 + b, CAMEL_GHOST[1]);
+  // the long neck, low and forward, then up to the head; a hollow eye with a cold spark; a bell under the jaw
+  PF.capsule(p, 29.4, 14 + b, 34.6, 12.4 + b, 3.4, 2.5, CAMEL_GHOST, { bias: 0.6 });
+  PF.capsule(p, 34.2, 12.8 + b, 37, 6 + b, 2.5, 2, CAMEL_GHOST, { bias: 0.62 });
+  PF.ellipse(p, 38.6, 4.8 + b, 3.3, 2.4, CAMEL_GHOST, { bias: 0.65 });
+  PF.capsule(p, 39.4, 5.4 + b, 43.4, 6.2 + b, 1.9, 1.5, CAMEL_GHOST, { bias: 0.6 });
+  PF.px(p, 37.2, 2 + b, CAMEL_GHOST[3]); PF.px(p, 37.6, 1.6 + b, CAMEL_GHOST[2]); PF.px(p, 44, 6.8 + b, CAMEL_GHOST[1]);
+  PF.px(p, 39, 4 + b, '#0a1c22'); PF.px(p, 39.4, 3.8 + b, '#9ff7ff'); PF.px(p, 39.4, 4.2 + b, '#0a1c22');
+  PF.line(p, 36.6, 7.6 + b, 36.6, 9.8 + b, R.leather[1]); PF.ellipse(p, 36.6, 11.2 + b, 1.5, 1.5, R.gold.slice(1), { rim: false });
+  leg(17, sw, CAMEL_GHOST.slice(1)); leg(30.6, -sw, CAMEL_GHOST.slice(1));
+  return PF.outline(p, { color: '#08161a' });
+}
+function mkCaravanPack(f) {   // a bundle tied with rope: red, ochre or indigo
+  const pal = [['#3c0e12', '#7a2424', '#b8463a', '#e2745a'], ['#3e2608', '#7a5016', '#b88a2e', '#e8c05a'], ['#141238', '#2c2a6a', '#4a4aa0', '#7e7ed2']][f];
+  const p = PF.create(7, 7);
+  PF.poly(p, [[1.2, 1.6], [5.8, 1.6], [6.2, 5.8], [0.8, 5.8]], pal, { vShade: 0.4, sideShade: 0.5 });
+  PF.line(p, 0.8, 3.4, 6.2, 3.4, '#d8b878'); PF.px(p, 3.4, 0.6, '#d8b878'); PF.px(p, 3.4, 1.4, '#d8b878');
+  return PF.outline(p, { color: '#120a06' });
+}
 function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
   const p = PF.create(v ? 18 : 13, v ? 20 : 14);
   const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
@@ -5899,6 +5938,8 @@ const SPRITES = {
   blowerBlow: { n: 1, make: () => mkBlower(0, 'blow') },
   lensman: { n: 4, make: f => mkLensman(f) },
   lensmanSet: { n: 2, make: f => mkLensman(f, 'set') },
+  camel: { n: 4, make: f => mkCamel(f) },   // Призрачный караван
+  camelPack: { n: 3, make: f => mkCaravanPack(f) },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
   boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },

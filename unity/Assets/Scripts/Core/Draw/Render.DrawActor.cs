@@ -19,6 +19,7 @@ namespace Twilight.Core
         for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (!p.dead) actors.Add(p); }
         for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) actors.Add(new Foe { charmS = c, x = c.x, y = c.y }); }
         if (T(s.vein)) actors.Add(new Foe { veinS = s.vein, x = s.vein.x, y = s.vein.y - 3 });   // Самоцветная жила
+        if (s.caravan != null) foreach (var c in s.caravan.camels) actors.Add(new Foe { camelS = c, x = c.x, y = c.y - CONFIG.bog.foot });   // Призрачный караван
         for (var (l_c, i_c) = (s.gyres, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead && !c.hid && !c.gone) actors.Add(new Foe { gyreS = c, x = c.x, y = c.y }); }
         for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; actors.Add(new Foe { mound = m, x = m.x, y = m.y }); }
         if (T(al)) actors.Add(new Foe { altarStone = true, x = al.x, y = al.y - 9 / PPU });
@@ -256,6 +257,32 @@ namespace Twilight.Core
             return;
           }
           if (T(a.heel)) { drawHeel(s, a.heel, X, Y); return; }
+          if (a.camelS != null) {   // Призрачный караван: a ghost camel on its lane, half see-through, its bundles (solid goods) on its back
+            var c = a.camelS; var v = s.caravan; var C = CONFIG.caravan; var sx = X(c.x); var sy = Y(c.y);
+            if (v == null || sx < -50 || sy < -50 || sx > W + 50 || sy > H + 30) return;
+            var fade = v.end ? Max(0, 1 - v.endT / C.fade) : Min(1, v.t / 0.8); var flip = v.dir < 0; double fr = Floor(v.t * 5 + c.i * 1.3) % 4;
+            double sh = s.t - c.knockAt < 0.15 ? (T(Floor(s.t * 40) % 2) ? 1 : -1) : 0; var ox = sx - 23 + sh; var oy = sy - 37;
+            pxEllipse(l, sx, sy, 17, 3.5, "rgba(10,34,38," + (0.22 * fade).toFixed(3) + ")");
+            var ahead = c.i >= 1 ? v.camels[(int)c.i - 1] : null;
+            if (ahead != null) {   // the halter rope to the tail of the camel ahead, sagging
+              var ax = X(ahead.x) + (flip ? 16 : -16); var ay = Y(ahead.y) - 21; var bx = sx + (flip ? -20 : 20); var by = sy - 30;
+              l.globalAlpha = 0.85 * fade; l.fillStyle = "#5a3a1e";
+              for (int i = 0; i <= 12; i++) { var k = i / 12.0; l.fillRect(Round(ax + (bx - ax) * k), Round(ay + (by - ay) * k + Sin(k * PI) * 3), 1, 1); }
+              l.globalAlpha = 1;
+            }
+            l.globalCompositeOperation = "lighter";
+            glow(sx, sy - 18, 26, "rgba(110,220,200,A)", (0.1 + Sin(s.t * 2 + c.i) * 0.03) * fade);
+            l.globalCompositeOperation = "source-over";
+            spr("camel", fr, sx + sh, sy - 18, flip, false, 0.74 * fade);
+            for (int k = 0; k < c.packs; k++) { var px = PACK_AT[k][0]; var py = PACK_AT[k][1]; spr("camelPack", (c.i + k) % 3, ox + (flip ? 46 - px : px), oy + py, flip, false, fade); }
+            if (!v.end) for (int i = 0; i < 3; i++) {   // ghost dust lifting off its feet
+              var q = (s.t * 0.8 + i / 3.0 + c.i * 0.37) % 1;
+              l.globalAlpha = 0.5 * (1 - q) * fade; l.fillStyle = "#c4f2e6";
+              l.fillRect(Round(sx + (flip ? 1 : -1) * (8 + i * 6 + q * 6)), Round(sy - 1 - q * 10), 1, 1);
+            }
+            l.globalAlpha = 1;
+            return;
+          }
           if (T(a.veinS)) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
             var v = a.veinS; var C = CONFIG.vein; var sx = X(v.x); var sy = Y(v.y);
             if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) return;

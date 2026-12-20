@@ -60,6 +60,8 @@ function createGame(seed, opts = {}) {
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
+    caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
+    caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
@@ -124,6 +126,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
   if (MAPS[s.mapId].mill) s.millT = CONFIG.mill.first;
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
+  if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
@@ -457,6 +460,7 @@ function stepGame(s, dt, input) {
   if (s.spring || s.t >= s.springT) springSystem(s, dt);
   funnelSystem(s, dt);
   if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
+  if (s.caravan || s.t >= s.caravanT) caravanSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -1419,6 +1423,7 @@ function enemySystem(s, dt) {
     }
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
+    if (s.caravan && !s.caravan.end && !def.float && !def.wobble && !def.ghost && !def.dive && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && e.caravanHeld !== s.caravan.n) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
     if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
 
     // contact damage
@@ -2093,6 +2098,76 @@ function veinSystem(s, dt) {
   v.digging = v.t >= C.rise && h.hp > 0 && !s.over && !(h.dashT > 0) && !h.fly && veinIn(v, h.x, h.y + foot, h.r + C.reach);
   if (v.digging) { if ((v.digT += dt) >= C.dig) { v.digT -= C.dig; veinChip(s, v, 'dig'); } }
   else v.digT = 0;
+}
+// Призрачный караван (maps with `caravan`): a ghost caravan walks past the hero on a level lane, from beyond one edge of
+// the view to beyond the other. The ghosts let the hero through but not the crowd. The hero walking into a laden camel
+// knocks a bundle off it, one every `brush` s; weapons pass through ghosts. Placed, and its loot drawn, by a hash of the
+// run's seed, not s.rng
+function caravanIn(c, x, y, pad) { const C = CONFIG.caravan; return Math.hypot(x - c.x, (y - c.y) / C.squash) < C.r + pad; }
+function caravanPush(s, o, foot, pad) {   // the camels and the halter ropes between them make one wall along the lane:
+  // a band as tall as a camel from the first to the last, rounded off by their ellipses at the two ends
+  const C = CONFIG.caravan, v = s.caravan, a = v.camels[0], b = v.camels[v.camels.length - 1];
+  const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x), R = C.r + pad, dy = (o.y + foot - v.y) / C.squash;
+  if (o.x >= lo && o.x <= hi) {
+    if (Math.abs(dy) >= R) return false;
+    o.y = v.y + (dy < 0 ? -R : R) * C.squash - foot;
+    return true;
+  }
+  const c = (o.x < lo) === (a.x < b.x) ? a : b, dx = o.x - c.x, d2 = dx * dx + dy * dy;
+  if (d2 >= R * R) return false;
+  const k = R / Math.sqrt(d2);
+  o.x = c.x + dx * k; o.y = v.y + dy * k * C.squash - foot;
+  return true;
+}
+function caravanKnock(s, c) {   // the hero walked into it: a bundle falls off
+  const C = CONFIG.caravan, v = s.caravan;
+  if (!v || v.end || c.packs <= 0) return;
+  c.packs--; v.knocked++; s.caravanPacks++; c.knockAt = s.t;
+  const u = k => bogHash(s.bogSeed, 3300 + v.n * 97 + v.knocked, k), a = u(0) * Math.PI * 2, d = C.r + C.fling[0] + u(1) * (C.fling[1] - C.fling[0]);
+  const x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d * C.squash, foot = CONFIG.bog.foot;
+  let r = u(2) * C.loot.reduce((n, l) => n + l[1], 0), kind = C.loot[0][0];
+  for (const l of C.loot) { if ((r -= l[1]) < 0) { kind = l[0]; break; } }
+  if (kind === 'gem') { const val = Math.max(1, Math.round(CONFIG.xpForLevel(s.level) * C.gem)); dropGem(s, x, y - foot, val); s.caravanXp += val; }
+  else if (kind === 'coin') { const g = C.coin[0] + Math.floor(u(3) * (C.coin[1] - C.coin[0] + 1)); s.pickups.push({ kind: 'coin', x, y: y - foot, v: g }); s.caravanGold += g; }
+  else { s.pickups.push({ kind: 'potion', x, y: y - foot }); s.caravanPotions++; }
+  addFx(s, { type: 'packdrop', x: c.x, y: c.y, tx: x, ty: y, kind, seed: u(4), t: 0, life: 0.45 });
+  if (v.knocked >= v.total) { s.caravanFull++; s.events.push('caravanfull'); } else s.events.push('caravanpack');
+}
+function caravanSystem(s, dt) {
+  const C = CONFIG.caravan, h = s.hero, foot = CONFIG.bog.foot;
+  if (s.t >= s.caravanT) {
+    s.caravanT = s.t + C.every;
+    if (!(s.finale && !s.endless) && !s.caravan) {
+      const n = ++s.caravanN, u = k => bogHash(s.bogSeed, 3200 + n * 13, k);
+      const dir = u(0) < 0.5 ? 1 : -1, side = (u(1) < 0.5 ? -1 : 1) * (C.side[0] + u(2) * (C.side[1] - C.side[0]));
+      const x0 = h.x - dir * (s.view.w / 2 + C.out), y = h.y + foot + side, camels = [];
+      for (let i = 0; i < C.n; i++) camels.push({ i, x: x0 - dir * i * C.gap, y, packs: C.packs, knockAt: -1e9, dead: false });
+      s.caravan = { n, dir, x0, y, t: 0, D: s.view.w + 2 * C.out + (C.n - 1) * C.gap, camels, knocked: 0, total: C.n * C.packs, brushT: 0, brushing: false, end: false, endT: 0, bellT: 0, seed: u(3) };
+      s.events.push('caravanup');
+    }
+  }
+  const v = s.caravan;
+  if (!v) return;
+  v.t += dt;
+  if (v.end) { if ((v.endT += dt) >= C.fade) s.caravan = null; return; }
+  const lead = v.x0 + v.dir * C.speed * v.t;
+  for (const c of v.camels) c.x = lead - v.dir * c.i * C.gap;
+  if (C.speed * v.t >= v.D) {   // past the far edge: the ghosts fade with what they still carry
+    v.end = true;
+    for (const c of v.camels) { c.dead = true; s.caravanLost += c.packs; }
+    s.caravanBest = Math.max(s.caravanBest, v.knocked);
+    s.events.push('caravangone');
+    return;
+  }
+  let at = null;   // the hero walking into a camel knocks a bundle off it
+  if (h.hp > 0 && !s.over && !(h.dashT > 0) && !h.fly) for (const c of v.camels) if (c.packs > 0 && caravanIn(c, h.x, h.y + foot, h.r + C.reach)) { at = c; break; }
+  v.brushing = !!at;
+  if (at) { if ((v.brushT += dt) >= C.brush) { v.brushT -= C.brush; caravanKnock(s, at); } }
+  else v.brushT = 0;
+  if ((v.bellT -= dt) <= 0) {   // the lead camel's bell, while some camel is in view
+    v.bellT = C.bell;
+    if (v.camels.some(c => Math.abs(c.x - h.x) < s.view.w / 2 + 10 && Math.abs(c.y - h.y) < s.view.h / 2 + 10)) s.events.push('caravanbell');
+  }
 }
 // Горячий источник (maps with `hotspring`): a hot spring breaks out of the snow near the hero, steams a while and ices
 // over. The hero standing in it heals and his frozen hands thaw; ice-born foes that wade in melt. Placed by a hash of the
@@ -7260,6 +7335,8 @@ function loadRun(json) {
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed']) s[k] = s[k] || 0;
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
+  s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;
+  for (const k of ['caravanN', 'caravanPacks', 'caravanGold', 'caravanXp', 'caravanPotions', 'caravanLost', 'caravanBest', 'caravanFull', 'caravanHeld']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;

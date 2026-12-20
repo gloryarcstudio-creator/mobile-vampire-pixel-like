@@ -277,6 +277,17 @@ namespace Twilight.Core
         public double sailKills = double.NaN;
         public double sailBest = double.NaN;
         public double sailGone = double.NaN;
+        public double caravanT = double.NaN;
+        public Caravan caravan;
+        public double caravanN = double.NaN;
+        public double caravanPacks = double.NaN;
+        public double caravanGold = double.NaN;
+        public double caravanXp = double.NaN;
+        public double caravanPotions = double.NaN;
+        public double caravanLost = double.NaN;
+        public double caravanBest = double.NaN;
+        public double caravanFull = double.NaN;
+        public double caravanHeld = double.NaN;
         public double funnelT = double.NaN;
         public Funnel funnel;
         public double funnels = double.NaN;
@@ -885,6 +896,7 @@ namespace Twilight.Core
         public double siegeCd = double.NaN;
         public double siegeShots = double.NaN;
         public double lensCd = double.NaN;
+        public double caravanHeld = double.NaN;
         public double aimA = double.NaN;
         public bool aimLock;
         public double rallyT = double.NaN;
@@ -1075,6 +1087,37 @@ namespace Twilight.Core
         public double run = double.NaN;
         public double dust = double.NaN;
         public double seed = double.NaN;
+    }
+
+    // s.caravan: Призрачный караван
+    public sealed partial class Caravan
+    {
+        public double n = double.NaN;
+        public double dir = double.NaN;
+        public double x0 = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double D = double.NaN;
+        public List<Camel> camels;
+        public double knocked = double.NaN;
+        public double total = double.NaN;
+        public double brushT = double.NaN;
+        public bool brushing;
+        public bool end;
+        public double endT = double.NaN;
+        public double bellT = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // one camel of s.caravan
+    public sealed partial class Camel
+    {
+        public double i = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double packs = double.NaN;
+        public double knockAt = double.NaN;
+        public bool dead;
     }
 
     // s.sail
@@ -1307,6 +1350,7 @@ namespace Twilight.Core
         public bool starve;
         public string icon;
         public string type;
+        public string kind;   // packdrop: what the bundle held
         public double x = double.NaN;
         public double y = double.NaN;
         public double v = double.NaN;

@@ -73,6 +73,8 @@ namespace Twilight.App
             ["geyserup"] = new[] { "Из трещин встали гейзеры: встань на бурлящий", "good" },
             ["springup"] = new[] { "Из-под снега забил горячий источник: войди в воду, она лечит", "good" },
             ["veinup"] = new[] { "Из пола встала самоцветная жила: бей её или копай", "good" },
+            ["caravanup"] = new[] { "По дюнам бредёт призрачный караван: пройди сквозь верблюдов", "good" },
+            ["caravangone"] = new[] { "Караван растаял в дюнах", "" },
             ["veingone"] = new[] { "Жила ушла под землю", "" },
             ["springgone"] = new[] { "Источник затянуло льдом", "" },
             ["sailgone"] = new[] { "Ветер унёс ладью", "" },
@@ -124,6 +126,7 @@ namespace Twilight.App
             ["alarm"] = ("alarm", 1.5),
             ["watchup"] = ("watch", 0.6),
             ["sailup"] = ("sail", 0.6),
+            ["caravanup"] = ("caravan", 0.6),
             ["millup"] = ("mill", 0.6),
             ["riftcrack"] = ("rift", 0.3),
             ["raiseup"] = ("necro", 0.6),
@@ -212,6 +215,7 @@ namespace Twilight.App
                 else if (ev == "blizzard") showBanner("Метель! Ветер дует " + (game.windDir > 0 ? "вправо" : "влево"), "boss");
                 else if (ev == "vow" && game.vow != null) showBanner("Обет: победи " + JsNum.ToString(game.vow.need) + " врагов за " + JsNum.ToString(CONFIG.altar.time) + " с", "boss");
                 if (ev == "veinheart") showBanner("Жила выработана до сердца", "good");
+                if (ev == "caravanfull") showBanner("Караван опустел: все тюки твои", "good");
                 else if (ev == "elite") wantTip(tipSeen("elite") ? "gifts" : "elite", 2.8);
                 else if (EV_TIP.TryGetValue(ev, out var tp)) wantTip(tp.id, tp.delay);
                 if (ev == "gem") xpGlintAt = Now();
