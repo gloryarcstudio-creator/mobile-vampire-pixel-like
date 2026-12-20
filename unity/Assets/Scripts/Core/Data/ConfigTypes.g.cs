@@ -1771,6 +1771,7 @@ namespace Twilight.Core
         public EnemyDefLay lay;
         public EnemyDefEgg egg;
         public EnemyDefBlast blast;
+        public EnemyDefJet jet;
         public EnemyDefHook hook;
         public EnemyDefMuck muck;
         public EnemyDefDam dam;
@@ -2019,6 +2020,24 @@ namespace Twilight.Core
         public double boss = double.NaN;
         public double kb = double.NaN;
         public double late = double.NaN;
+    }
+
+    public sealed partial class EnemyDefJet
+    {
+        public double near = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double gap = double.NaN;
+        public double set = double.NaN;
+        public double sweep = double.NaN;
+        public double cool = double.NaN;
+        public double arc = double.NaN;
+        public double start = double.NaN;
+        public double len = double.NaN;
+        public double w = double.NaN;
+        public double dmg = double.NaN;
+        public double foe = double.NaN;
+        public double max = double.NaN;
     }
 
     public sealed partial class EnemyDefHook

@@ -204,6 +204,7 @@ namespace Twilight.App
             if (d.blast != null) traits.Add(("Взрыв", "через " + num1(d.blast.fuse) + " с, тебе " + JsNum.ToString(d.blast.hurt) + ", врагам рядом " + JsNum.ToString(d.blast.foe) + "; убитый раньше, тебя не тронет"));
             if (d.lob != null) traits.Add(("Шишка", "бьёт на " + JsNum.ToString(d.lob.dmg) + ", отскакивает на " + JsNum.ToString(d.lob.hop) + " шагов дальше; бросок раз в " + num1(d.lob.every) + " с"));
             if (d.lens != null) traits.Add(("Солнце", "пятно жжёт на " + JsNum.ToString(d.lens.dmg) + " каждые " + num1(d.lens.tick) + " с, врагов в нём на " + JsNum.ToString(d.lens.foe) + "; ползёт медленнее тебя"));
+            if (d.jet != null) traits.Add(("Струя", "обжигает на " + JsNum.ToString(d.jet.dmg) + ", врагов в веере на " + JsNum.ToString(d.jet.foe) + "; длиной " + JsNum.ToString(d.jet.len) + " шагов"));
             if (d.siege != null) traits.Add(("Болт", "бьёт на " + JsNum.ToString(d.siege.dmg) + " по красной линии и пробивает врагов на " + JsNum.ToString(d.siege.foe) + "; " + JsNum.ToString(d.siege.shots) + " выстрела с одной рогатины"));
             if (d.sap != null) traits.Add(("Заряд", "тлеет, пока не подойдёшь; тогда через " + num1(d.sap.fuse) + " с бьёт на " + JsNum.ToString(d.sap.dmg) + ", врагов в круге на " + JsNum.ToString(d.sap.foeDmg)));
             if (d.muck != null) traits.Add(("Тина", "ком бьёт на " + JsNum.ToString(d.muck.dmg) + ", лужа держит " + JsNum.ToString(d.muck.life) + " секунд"));

@@ -143,6 +143,39 @@ function createRenderer(canvas) {
     }
     l.globalCompositeOperation = 'source-over';
   }
+  // Горнодув's jet of flame: a tongue of fire out from his nozzle along the sweep's angle, widest at its middle, a hot
+  // yellow core, ragged red edges flickering; embers left hanging behind it in the swept fan
+  function drawJet(s, z, X, Y) {
+    const J = ENEMIES[z.by].jet, cx = X(z.x), cy = Y(z.y), L = J.len * PPU, S0 = J.start * PPU, ux = Math.cos(z.a), uy = Math.sin(z.a);
+    if (cx < -L || cy < -L || cx > W + L || cy > H + L) return;
+    const fl = Math.floor(s.t * 30), on = Math.min(1, z.t / 0.08);
+    l.globalCompositeOperation = 'lighter';
+    for (let i = 1; i <= 3; i++) glow(cx + ux * L * i / 3.6, cy + uy * L * i / 3.6, 9 + i * 2, 'rgba(255,140,50,A)', 0.32 * on);
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 9; i++) {   // embers hanging in the fan behind the jet
+      const q = (i * 0.618 + z.seed + fl * 0.031) % 1, ang = z.a - z.dir * (0.04 + i * 0.03), rr = S0 + (L - S0) * q;
+      l.globalAlpha = 1 - i / 9; l.fillStyle = i % 2 ? '#ffb43a' : '#e2461e';
+      l.fillRect(Math.round(cx + Math.cos(ang) * rr), Math.round(cy + Math.sin(ang) * rr - i * 0.6), 1, 1);
+    }
+    l.globalAlpha = 1;
+    const reach = S0 + (L - S0) * on, cols = ['#a8240f', '#f0641c', '#ffb43a', '#fff4c4'];
+    for (let pass = 0; pass < 4; pass++) {   // the flame in four layers, dark edge first, white-hot core last
+      l.fillStyle = cols[pass];
+      for (let d = S0; d <= reach; d += 1.5) {
+        const q = (d - S0) / (L - S0), w = 0.8 + q * 2.8 - pass * (0.7 + q * 0.5);
+        if (w < 0 || (pass === 3 && q > 0.55) || (pass === 2 && q > 0.85)) continue;
+        if (q > 0.78 && (fl + Math.round(d * 0.7)) % 3 === 0) continue;   // the ragged tip
+        const j = Math.sin(d * 0.9 + fl * 2.3) * q * 1.8, px = Math.round(cx + ux * d - uy * j), py = Math.round(cy + uy * d + ux * j), r = Math.round(w);
+        l.fillRect(px - r, py - r, r * 2 + 1, r * 2 + 1);
+      }
+    }
+    for (let i = 0; i < 3; i++) {   // smoke rolling off the tip
+      const q = (s.t * 2.2 + i / 3) % 1, tx = cx + ux * (L + q * 6), ty = cy + uy * (L + q * 6) - q * 8;
+      l.globalAlpha = (1 - q) * 0.6 * on; l.fillStyle = '#5a4e48';
+      l.fillRect(Math.round(tx + (i - 1) * 2), Math.round(ty), 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
   function drawQuarrel(s, z, X, Y) {
     const x = X(z.x), y = Y(z.y), v = Math.hypot(z.vx, z.vy) || 1, dx = z.vx / v, dy = z.vy / v, back = Math.min(30, Math.hypot(z.x - z.ox, z.y - z.oy) * PPU);
     if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
@@ -3124,6 +3157,24 @@ function createRenderer(canvas) {
       }
       l.globalAlpha = 1;
     }
+    // Горнодув: the fan of ash his jet will sweep glows as he pumps the bellows; as the jet sweeps it, the part behind it
+    // lies scorched and the part ahead still glows
+    const fanFill = (cx, cy, r0, r1, a0, a1, col) => {
+      l.fillStyle = col; l.beginPath(); l.arc(cx, cy, r1, Math.min(a0, a1), Math.max(a0, a1)); l.arc(cx, cy, r0, Math.max(a0, a1), Math.min(a0, a1), true); l.closePath(); l.fill();
+    };
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'pump' || !ENEMIES[e.type].jet) continue;
+      const J = ENEMIES[e.type].jet, cx = X(e.x), cy = Y(e.y), L = J.len * PPU, k = 1 - e.stateT / J.set;
+      if (cx < -L || cy < -L || cx > W + L || cy > H + L) continue;
+      fanFill(cx, cy, J.start * PPU, L, e.jetA - J.arc / 2, e.jetA + J.arc / 2, `rgba(255,120,40,${(0.06 + 0.12 * k).toFixed(3)})`);
+    }
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'jet') continue;
+      const J = ENEMIES[z.by].jet, cx = X(z.x), cy = Y(z.y), L = J.len * PPU, a2 = z.a0 + z.dir * J.arc;
+      if (cx < -L || cy < -L || cx > W + L || cy > H + L) continue;
+      fanFill(cx, cy, J.start * PPU, L, z.a0, z.a, 'rgba(40,14,6,0.22)');
+      fanFill(cx, cy, J.start * PPU, L, z.a, a2, 'rgba(255,120,40,0.16)');
+    }
 
     // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
     // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
@@ -4450,11 +4501,11 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
+        : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       if (d.sap && (a.state === 'light' || a.state === 'run') && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
@@ -4531,6 +4582,11 @@ function createRenderer(canvas) {
       if (d.lens && (a.state === 'lift' || a.state === 'focus') && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
         const [lx, ly] = lensAt(a, sx + jit, py, flip), k = a.state === 'focus' ? 1 : 1 - a.stateT / d.lens.set;
         l.globalCompositeOperation = 'lighter'; glow(lx, ly, 5 + 6 * k, 'rgba(255,230,140,A)', (0.35 + 0.45 * k) * (0.85 + 0.15 * Math.sin(s.t * 20))); l.globalCompositeOperation = 'source-over';
+      }
+      if (d.jet && (a.state === 'pump' || a.state === 'blow') && !ice && !a.elite && pose === 'bellowsSet') {   // Горнодув: the nozzle's mouth heats as he pumps
+        const sp = SP.bellowsSet[0], nx = Math.round(sx + jit - sp.w / 2) + (flip ? sp.w - 1 - BELLOWS_TIP[0] : BELLOWS_TIP[0]) + 0.5, ny = Math.round(py - sp.h / 2) + BELLOWS_TIP[1] + 0.5;
+        const k = a.state === 'blow' ? 1 : 1 - a.stateT / d.jet.set;
+        l.globalCompositeOperation = 'lighter'; glow(nx, ny, 3 + 5 * k, 'rgba(255,160,60,A)', 0.3 + 0.5 * k); l.globalCompositeOperation = 'source-over';
       }
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
@@ -4709,6 +4765,13 @@ function createRenderer(canvas) {
         const k = 1 - e.stateT / (d.lord ? d.lord.rush.windup : d.dive.aim), len = (d.lord ? d.lord.rush.len : e.diveLen) * PPU, ex = X(e.x), ey = Y(e.y) + 6;
         const a = Math.atan2(e.cdy, e.cdx);
         if (onScreen(ex, ey, len)) edges(ex, ey, Math.cos(a), Math.sin(a), 0, len, (e.r + h.r) * PPU, d.lord ? '255,90,120' : '255,170,80', 0.35 + 0.5 * k, [6, 4], -s.t * 30);
+      } else if (e.state === 'pump' && d.jet) {   // Горнодув: the rim of the fan his jet will sweep; the edge it starts from bright, blinking at the last
+        const J = d.jet, k = 1 - e.stateT / J.set, len = J.len * PPU, r0 = J.start * PPU, ex = X(e.x), ey = Y(e.y), b0 = e.jetA - e.jetDir * J.arc / 2, b1 = e.jetA + e.jetDir * J.arc / 2;
+        if (onScreen(ex, ey, len)) {
+          arcRim(ex, ey, len, Math.min(b0, b1), Math.max(b0, b1), '255,150,60', 0.3 + 0.45 * k, [4, 3], -s.t * 20);
+          lane(ex + Math.cos(b1) * r0, ey + Math.sin(b1) * r0, ex + Math.cos(b1) * len, ey + Math.sin(b1) * len, '255,150,60', 0.3 + 0.45 * k, [4, 3], -s.t * 20);
+          lane(ex + Math.cos(b0) * r0, ey + Math.sin(b0) * r0, ex + Math.cos(b0) * len, ey + Math.sin(b0) * len, k > 0.7 && Math.floor(s.t * 16) % 2 ? '255,244,200' : '255,90,40', 0.5 + 0.5 * k, [], 0);
+        }
       }
       if (e.trait === 'shackle' && e.shackT > 0) {   // Кандальная элита winding up: a red line runs from it to the hero, as far as the chain will reach (grey and short of him once he is out of reach)
         const T = CONFIG.elite.traits.shackle, k = 1 - e.shackT / T.windup, dx = h.x - e.x, dy = h.y - e.y, dd = Math.hypot(dx, dy) || 1, out = dd > T.near * 1.15;
@@ -5195,7 +5258,8 @@ function createRenderer(canvas) {
           }
         }
         for (const z of s.hazards) if (!z.dead && z.kind === 'sun') light(X(z.x), Y(z.y), z.r * PPU + 14, z.out >= 0 ? 0.4 : 0.85);   // Солнцелов's spot: sunlight in the night
-        for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (const z of s.hazards) if (!z.dead && z.kind === 'jet') { const L = ENEMIES[z.by].jet.len, ux = Math.cos(z.a), uy = Math.sin(z.a); for (let i = 1; i <= 3; i++) light(X(z.x + ux * L * i / 3.5), Y(z.y + uy * L * i / 3.5), 22, 0.75); }   // Горнодув's jet lights the night
+        for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun' && z.kind !== 'jet') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -5364,6 +5428,7 @@ function createRenderer(canvas) {
     }
     l.globalCompositeOperation = 'source-over';
     for (const z of s.hazards) if (!z.dead && z.kind === 'sun') drawSunBeam(s, z, X, Y);
+    for (const z of s.hazards) if (!z.dead && z.kind === 'jet') drawJet(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'quarrel') drawQuarrel(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);

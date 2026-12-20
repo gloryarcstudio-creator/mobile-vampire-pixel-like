@@ -70,6 +70,13 @@ namespace Twilight.Core
             var k = 1 - e.stateT / (T(d.lord) ? d.lord.rush.windup : d.dive.aim); var len = (T(d.lord) ? d.lord.rush.len : e.diveLen) * PPU; var ex = X(e.x); var ey = Y(e.y) + 6;
             double a = Atan2(e.cdy, e.cdx);
             if (T(onScreen(ex, ey, len))) edges(ex, ey, Cos(a), Sin(a), 0, len, (e.r + h.r) * PPU, T(d.lord) ? "255,90,120" : "255,170,80", 0.35 + 0.5 * k, new double[] { 6, 4 }, -s.t * 30);
+          } else if (e.state == "pump" && T(d.jet)) {   // Горнодув: the rim of the fan his jet will sweep; the edge it starts from bright, blinking at the last
+            var J = d.jet; var k = 1 - e.stateT / J.set; var len = J.len * PPU; var r0 = J.start * PPU; var ex = X(e.x); var ey = Y(e.y); var b0 = e.jetA - e.jetDir * J.arc / 2; var b1 = e.jetA + e.jetDir * J.arc / 2;
+            if (T(onScreen(ex, ey, len))) {
+              arcRim(ex, ey, len, Min(b0, b1), Max(b0, b1), "255,150,60", 0.3 + 0.45 * k, new double[] { 4, 3 }, -s.t * 20);
+              lane(ex + Cos(b1) * r0, ey + Sin(b1) * r0, ex + Cos(b1) * len, ey + Sin(b1) * len, "255,150,60", 0.3 + 0.45 * k, new double[] { 4, 3 }, -s.t * 20);
+              lane(ex + Cos(b0) * r0, ey + Sin(b0) * r0, ex + Cos(b0) * len, ey + Sin(b0) * len, k > 0.7 && T(Floor(s.t * 16) % 2) ? "255,244,200" : "255,90,40", 0.5 + 0.5 * k, new double[0], 0);
+            }
           }
           if (e.trait == "shackle" && e.shackT > 0) {   // Кандальная элита winding up: a red line runs from it to the hero, as far as the chain will reach (grey and short of him once he is out of reach)
             var Tr = CONFIG.elite.traits["shackle"]; var k = 1 - e.shackT / Tr.windup; var dx = h.x - e.x; var dy = h.y - e.y; var dd = Or(Hypot(dx, dy), 1); var @out = dd > Tr.near * 1.15;
@@ -568,7 +575,8 @@ namespace Twilight.Core
               }
             }
             for (var (l_y, i_y) = (s.hazards, 0); i_y < l_y.Count; i_y++) { var z = l_y[i_y]; if (!z.dead && z.kind == "sun") light(X(z.x), Y(z.y), z.r * PPU + 14, z.@out >= 0 ? 0.4 : 0.85); }   // Солнцелов's spot: sunlight in the night
-            for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && T(z.kind) && z.kind != "meteor" && z.kind != "sun") light(X(z.x), Y(z.y), z.r * PPU + (z.kind == "ember" ? 8 : 2), z.kind == "ember" ? 0.7 : 0.3); }   // orbs glow on top anyway
+            for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "jet") { var JL = ENEMIES[z.by].jet.len; var jux = Cos(z.a); var juy = Sin(z.a); for (int i = 1; i <= 3; i++) light(X(z.x + jux * JL * i / 3.5), Y(z.y + juy * JL * i / 3.5), 22, 0.75); } }   // Горнодув's jet lights the night
+            for (var (l_jz, i_jz) = (s.hazards, 0); i_jz < l_jz.Count; i_jz++) { var z = l_jz[i_jz]; if (!z.dead && T(z.kind) && z.kind != "meteor" && z.kind != "sun" && z.kind != "jet") light(X(z.x), Y(z.y), z.r * PPU + (z.kind == "ember" ? 8 : 2), z.kind == "ember" ? 0.7 : 0.3); }   // orbs glow on top anyway
             for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "meteor") { var q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); } }
             if (T(s.chalk)) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
             if (T(s.vein) && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -740,6 +748,7 @@ namespace Twilight.Core
         }
         l.globalCompositeOperation = "source-over";
         for (var (l_y, i_y) = (s.hazards, 0); i_y < l_y.Count; i_y++) { var z = l_y[i_y]; if (!z.dead && z.kind == "sun") drawSunBeam(s, z, X, Y); }
+        foreach (var z in s.hazards) if (!z.dead && z.kind == "jet") drawJet(s, z, X, Y);
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "quarrel") drawQuarrel(s, z, X, Y); }
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && !T(z.kind)) {
           if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);

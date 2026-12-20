@@ -89,6 +89,7 @@ namespace Twilight.Core
             if (z.kind == "hook") { hookStep(s, z, dt); continue; }
             if (z.kind == "quarrel") { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
             if (z.kind == "sun") { sunStep(s, z, dt); continue; }   // Солнцелов's spot of sunlight, creeping after the hero
+            if (z.kind == "jet") { jetStep(s, z, dt); continue; }   // Горнодув's jet of flame, sweeping its fan
             if (z.kind == "roots") { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
             if (z.kind == "rootline") { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
             if (z.kind == "powder") { if (z.sap && !z.lit) sapWait(s, z); else if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns

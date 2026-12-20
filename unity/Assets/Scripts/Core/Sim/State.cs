@@ -362,6 +362,11 @@ namespace Twilight.Core
         public double lensFoes = double.NaN;
         public double lensKills = double.NaN;
         public double lastLens = double.NaN;
+        public double jetSweeps = double.NaN;
+        public double jetBurns = double.NaN;
+        public double jetFoes = double.NaN;
+        public double jetKills = double.NaN;
+        public double lastJet = double.NaN;
         public List<Foe> gyres;
         public double gyreUp = double.NaN;
         public double gyreChips = double.NaN;
@@ -896,6 +901,7 @@ namespace Twilight.Core
         public double siegeCd = double.NaN;
         public double siegeShots = double.NaN;
         public double lensCd = double.NaN;
+        public double jetCd = double.NaN, jetA = double.NaN, jetDir = double.NaN;   // Горнодув
         public double caravanHeld = double.NaN;
         public double aimA = double.NaN;
         public bool aimLock;
@@ -1487,6 +1493,8 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double from = double.NaN;
         public List<double> hit;            // ids already struck
+        public double a0 = double.NaN, a = double.NaN, dir = double.NaN;   // Горнодув's jet: first edge, angle now, which way it turns
+        public bool hitHero;
         [JsName("hit")] public bool hitB;   // struck the hero already
         public bool struck;
         public double slow = double.NaN;

@@ -88,6 +88,7 @@ namespace Twilight.Core
                 if (e.actCd > 0) e.actCd -= dt;
                 if ((e.fearT > 0 || e.lost != null) && T(def.siege) && T(e.state)) { e.state = null; e.spr = null; e.siegeCd = def.siege.every; }   // a crossbowman scared off (or lost) leaves his stand
                 if ((e.fearT > 0 || e.lost != null) && T(def.lens) && T(e.state)) { e.state = null; e.spr = null; e.lensCd = def.lens.every; }   // a lens-bearer scared off (or lost) drops the light
+                if ((e.fearT > 0 || e.lost != null) && T(def.jet) && T(e.state)) { e.state = null; e.spr = null; e.jetCd = def.jet.every; }   // so does a smith his nozzle
                 if (e.fearT > 0)
                 {   // Страшная личина: scared, it runs from the hero and does nothing else
                     e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
@@ -147,6 +148,7 @@ namespace Twilight.Core
                 else if (T(def.chainBall)) (vx, vy) = convictAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.siege)) (vx, vy) = arbalistAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.lens)) (vx, vy) = lensmanAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.jet)) (vx, vy) = bellowsAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.hook)) (vx, vy) = anglerAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.sting)) (vx, vy) = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
                 else if (T(def.snare)) (vx, vy) = rootAct(s, e, dt, dx, dy, d, spd);

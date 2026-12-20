@@ -55,6 +55,8 @@ namespace Twilight.Core
             s.jolts = new List<Jolt>(); s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
             // a save from before Солнцелов (C218) lacks his counts
             if (double.IsNaN(s.lastLens)) { s.lastLens = -1e9; s.lensSpots = 0; s.lensBurns = 0; s.lensFoes = 0; s.lensKills = 0; }
+            // and before Горнодув (C220)
+            if (double.IsNaN(s.lastJet)) { s.lastJet = -1e9; s.jetSweeps = 0; s.jetBurns = 0; s.jetFoes = 0; s.jetKills = 0; }
             // and before Призрачный караван (C219)
             if (double.IsNaN(s.caravanT)) {
                 s.caravanT = MAPS[s.mapId].caravan ? s.t + 30 : 1e9;

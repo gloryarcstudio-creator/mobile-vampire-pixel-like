@@ -4385,6 +4385,59 @@ function mkLensman(f, pose) {
   }
   return PF.outline(p, { color: '#120a06' });
 }
+// Горнодув: a stocky smith of the ash, sooty leather apron over a rust shirt, a leather cap and brass goggles, great forge
+// bellows on his back with a hose over his shoulder to an iron nozzle held in both hands, its mouth aglow. Walking right;
+// set (two frames, pumping): his feet planted wide, the nozzle level, the bellows squeezed (0) or drawn open (1)
+const BELLOWS_SOOT = ['#120d0c', '#241c1a', '#3a2e2a', '#56443c'];
+const BELLOWS_SHIRT = ['#3e1610', '#6e2a1a', '#9a4228', '#c25e36'];
+const BELLOWS_SKIN = ['#3e2a22', '#6a4a3a', '#94705a', '#b89076'];
+const BELLOWS_IRON = ['#1a1c22', '#33363f', '#555b68', '#8a93a4'];
+const BELLOWS_TIP = [24, 15.5];   // the nozzle's mouth in his set sprite (26 wide), facing right
+function mkBellows(f, pose) {
+  const p = PF.create(26, 26), set = pose === 'set';
+  const ph = f / 4 * Math.PI * 2, sw = set ? 0 : Math.sin(ph) * 1.4, b = set ? 0 : f % 2 ? 1 : 0, lean = set ? 1 : 0;
+  const open = set ? f === 1 : true;
+  // the bellows on his back, nose down at his shoulder, wide end up behind his head: the leather of its sides shows
+  // below the board when it is drawn open; two handles stick up off the wide end
+  const bx = 4.6, by = 5.4 + b;
+  if (open) { PF.ellipse(p, bx + 0.4, by + 2.2, 3.8, 4.4, R.leather, { bias: 0.4 }); PF.poly(p, [[bx - 3, by + 3], [bx + 3.4, by + 4], [9.4, 12.4 + b], [8, 13 + b]], R.leather); }
+  PF.poly(p, [[bx - 3.2, by + 1], [bx + 2.6, by - 1.2], [9.6, 10.6 + b], [8.6, 11.8 + b]], R.wood.slice(1), { vShade: 0.3 });
+  PF.ellipse(p, bx, by, 3.4, 3.6, R.wood.slice(1), { bias: 0.65 });
+  PF.line(p, bx - 1.6, by - 1, bx + 1.6, by + 1.6, R.wood[2]); PF.line(p, bx + 2, by + 2.6, 8.4, 10 + b, R.wood[2]);   // the grain
+  PF.px(p, bx + 0.4, by + 0.2, R.gold[2]); PF.px(p, 7, 8.6 + b, R.gold[2]);   // brass studs
+  PF.line(p, bx - 2.4, by - 2.2, bx - 3.8, by - 3.8, R.wood[3]); PF.px(p, bx - 4, by - 4.2, R.wood[4]);   // the handle
+  PF.ellipse(p, 9.4, 12 + b, 1.1, 1.1, R.gold.slice(0, 3), { rim: false });   // its brass nose
+  // boots and short legs: walking they swing; set they are planted wide
+  const fx0 = set ? 7.4 : 9 + sw, fx1 = set ? 16.4 : 14.4 - sw;
+  PF.capsule(p, 10, 18, fx0 + 0.4, 23, 1.7, 1.4, BELLOWS_SOOT.slice(0, 3)); PF.capsule(p, 13.6, 18, fx1 - 0.4, 23, 1.7, 1.4, BELLOWS_SOOT.slice(1, 4));
+  PF.ellipse(p, fx0 + 0.6, 24.2, 2.4, 1.3, BELLOWS_IRON); PF.ellipse(p, fx1 + 0.4, 24.2, 2.4, 1.3, BELLOWS_IRON);
+  // the barrel of his body, rust shirt, the sooty apron down the front with its strap
+  PF.poly(p, [[8 + lean, 9.4 + b], [16 + lean, 9.4 + b], [17.4, 19.6], [7.6, 19.6]], BELLOWS_SHIRT, { vShade: 0.4, sideShade: 0.5 });
+  PF.poly(p, [[11.6 + lean, 11.4 + b], [16.8 + lean, 11 + b], [17.8, 20.6], [11.8, 20.6]], BELLOWS_SOOT, { vShade: 0.35, sideShade: 0.5 });
+  PF.line(p, 11.6 + lean, 11.4 + b, 15 + lean, 9.4 + b, BELLOWS_SOOT[3]);
+  PF.px(p, 14.4, 15.6, '#6a5a50'); PF.px(p, 16, 18.2, '#6a5a50');   // scorch marks on the apron
+  // the head: ashen face, a short black beard, a leather cap; brass goggles over the eyes, the near glass glowing orange
+  PF.ellipse(p, 14.2 + lean, 6.6 + b, 3.4, 3.3, BELLOWS_SKIN, { bias: 0.6 });
+  PF.poly(p, [[11.8 + lean, 8.2 + b], [17.6 + lean, 7.8 + b], [16.8 + lean, 10.8 + b], [13 + lean, 11 + b]], BELLOWS_SOOT.slice(0, 3));   // the beard
+  PF.poly(p, [[10.8 + lean, 5.6 + b], [11.8 + lean, 3 + b], [14.4 + lean, 2.4 + b], [16.8 + lean, 3.4 + b], [17 + lean, 4.6 + b], [11 + lean, 5.6 + b]], R.leather, { vShade: 0.3 });
+  PF.line(p, 11 + lean, 6 + b, 17.6 + lean, 6 + b, BELLOWS_SOOT[1]);   // the goggles' strap
+  PF.ellipse(p, 16.2 + lean, 6.2 + b, 1.5, 1.4, R.gold.slice(0, 3), { rim: false });
+  PF.px(p, 16.2 + lean, 6.2 + b, '#ff9a2a'); PF.px(p, 16.6 + lean, 5.8 + b, '#ffe08a');
+  PF.px(p, 17.8 + lean, 7.4 + b, BELLOWS_SKIN[2]);   // the nose
+  // the hose from the bellows' nose over his shoulder down to the nozzle
+  PF.line(p, 8.6, 9.6 + b, 10.4 + lean, 8.4 + b, BELLOWS_IRON[1]); PF.line(p, 10.4 + lean, 8.4 + b, 12.6 + lean, 13.4 + b, BELLOWS_IRON[1]);
+  // the iron nozzle in both hands: walking it hangs low; set it is level, aimed ahead, its mouth white-hot
+  const [tx, ty] = set ? BELLOWS_TIP : [23, 18.4 + b], nx = set ? 13.4 : 13, ny = set ? 15.4 : 15.2 + b;
+  PF.line(p, nx, ny, tx - 1, ty, BELLOWS_IRON[2]); PF.line(p, nx, ny + 1, tx - 1, ty + 1, BELLOWS_IRON[0]);
+  PF.ellipse(p, tx - 0.4, ty + 0.4, 1.4, 1.4, BELLOWS_IRON.slice(1), { rim: false });
+  PF.px(p, tx, ty, set ? '#fff2b0' : '#ff8a2a'); if (set) PF.px(p, tx, ty + 1, '#ffb43a');
+  // the arms: the back one on the nozzle (set: back on the bellows' handle, pumping), the near one forward on the pipe
+  if (set) PF.capsule(p, 10.4 + lean, 10.6, open ? 3.4 : 5.6, open ? 4 : 7.4, 1.4, 1.2, BELLOWS_SHIRT.slice(0, 3));
+  else PF.capsule(p, 10.6, 10.8 + b, 15.8, 15.6 + b, 1.4, 1.2, BELLOWS_SHIRT.slice(0, 3));
+  PF.capsule(p, 14.4 + lean, 10.6 + b, set ? 18.8 : 18.4, set ? 15.4 : 16.2 + b, 1.5, 1.2, BELLOWS_SHIRT.slice(1));
+  PF.ellipse(p, set ? 19 : 18.6, set ? 15.4 : 16.4 + b, 1.3, 1.2, BELLOWS_SKIN);
+  return PF.outline(p, { color: '#0c0606' });
+}
 // Призрачный караван: a ghost camel, one hump, walking right; pale sea-green and half see-through in the game. Its
 // bundles are drawn on it by the renderer (camelPack), so it can shed them one by one. Feet at the bottom row
 const CAMEL_GHOST = ['#173a44', '#2e6470', '#5a9aa2', '#97d0cc', '#d6f6ec'];
@@ -5939,6 +5992,8 @@ const SPRITES = {
   lensman: { n: 4, make: f => mkLensman(f) },
   lensmanSet: { n: 2, make: f => mkLensman(f, 'set') },
   camel: { n: 4, make: f => mkCamel(f) },   // Призрачный караван
+  bellows: { n: 4, make: f => mkBellows(f) },   // Горнодув
+  bellowsSet: { n: 2, make: f => mkBellows(f, 'set') },
   camelPack: { n: 3, make: f => mkCaravanPack(f) },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },

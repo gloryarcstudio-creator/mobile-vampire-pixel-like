@@ -501,6 +501,25 @@ namespace Twilight.Core
           }
           l.globalAlpha = 1;
         }
+        // Горнодув: the fan of ash his jet will sweep glows as he pumps the bellows; as the jet sweeps it, the part behind it
+        // lies scorched and the part ahead still glows
+        void fanFill(double cx, double cy, double r0, double r1, double a0, double a1, string col)
+        {
+          l.fillStyle = col; l.beginPath(); l.arc(cx, cy, r1, Min(a0, a1), Max(a0, a1)); l.arc(cx, cy, r0, Max(a0, a1), Min(a0, a1), true); l.closePath(); l.fill();
+        }
+        foreach (var e in s.enemies) {
+          if (e.dead || e.state != "pump" || ENEMIES[e.type].jet == null) continue;
+          var J = ENEMIES[e.type].jet; var cx = X(e.x); var cy = Y(e.y); var L = J.len * PPU; var k = 1 - e.stateT / J.set;
+          if (cx < -L || cy < -L || cx > W + L || cy > H + L) continue;
+          fanFill(cx, cy, J.start * PPU, L, e.jetA - J.arc / 2, e.jetA + J.arc / 2, "rgba(255,120,40," + (0.06 + 0.12 * k).toFixed(3) + ")");
+        }
+        foreach (var z in s.hazards) {
+          if (z.dead || z.kind != "jet") continue;
+          var J = ENEMIES[z.by].jet; var cx = X(z.x); var cy = Y(z.y); var L = J.len * PPU; var a2 = z.a0 + z.dir * J.arc;
+          if (cx < -L || cy < -L || cx > W + L || cy > H + L) continue;
+          fanFill(cx, cy, J.start * PPU, L, z.a0, z.a, "rgba(40,14,6,0.22)");
+          fanFill(cx, cy, J.start * PPU, L, z.a, a2, "rgba(255,120,40,0.16)");
+        }
 
         // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
         // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)

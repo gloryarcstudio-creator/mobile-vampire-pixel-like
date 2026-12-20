@@ -120,6 +120,41 @@ namespace Twilight.Core
           }
           l.globalCompositeOperation = "source-over";
         }
+        // Горнодув's jet of flame: a tongue of fire out from his nozzle along the sweep's angle, widest at its middle, a hot
+        // yellow core, ragged red edges flickering; embers left hanging behind it in the swept fan
+        static readonly string[] JET_COLS = { "#a8240f", "#f0641c", "#ffb43a", "#fff4c4" };
+        static void drawJet(Game s, Hazard z, Func<double, double> X, Func<double, double> Y)
+        {
+          var J = ENEMIES[z.by].jet; var cx = X(z.x); var cy = Y(z.y); var L = J.len * PPU; var S0 = J.start * PPU; var ux = Cos(z.a); var uy = Sin(z.a);
+          if (cx < -L || cy < -L || cx > W + L || cy > H + L) return;
+          var fl = Floor(s.t * 30); var on = Min(1, z.t / 0.08);
+          l.globalCompositeOperation = "lighter";
+          for (int i = 1; i <= 3; i++) glow(cx + ux * L * i / 3.6, cy + uy * L * i / 3.6, 9 + i * 2, "rgba(255,140,50,A)", 0.32 * on);
+          l.globalCompositeOperation = "source-over";
+          for (int i = 0; i < 9; i++) {   // embers hanging in the fan behind the jet
+            var q = (i * 0.618 + z.seed + fl * 0.031) % 1; var ang = z.a - z.dir * (0.04 + i * 0.03); var rr = S0 + (L - S0) * q;
+            l.globalAlpha = 1 - i / 9.0; l.fillStyle = T(i % 2) ? "#ffb43a" : "#e2461e";
+            l.fillRect(Round(cx + Cos(ang) * rr), Round(cy + Sin(ang) * rr - i * 0.6), 1, 1);
+          }
+          l.globalAlpha = 1;
+          var reach = S0 + (L - S0) * on;
+          for (int pass = 0; pass < 4; pass++) {   // the flame in four layers, dark edge first, white-hot core last
+            l.fillStyle = JET_COLS[pass];
+            for (double d = S0; d <= reach; d += 1.5) {
+              var q = (d - S0) / (L - S0); var w = 0.8 + q * 2.8 - pass * (0.7 + q * 0.5);
+              if (w < 0 || (pass == 3 && q > 0.55) || (pass == 2 && q > 0.85)) continue;
+              if (q > 0.78 && (fl + Round(d * 0.7)) % 3 == 0) continue;   // the ragged tip
+              var j = Sin(d * 0.9 + fl * 2.3) * q * 1.8; var px = Round(cx + ux * d - uy * j); var py = Round(cy + uy * d + ux * j); var r = Round(w);
+              l.fillRect(px - r, py - r, r * 2 + 1, r * 2 + 1);
+            }
+          }
+          for (int i = 0; i < 3; i++) {   // smoke rolling off the tip
+            var q = (s.t * 2.2 + i / 3.0) % 1; var tx = cx + ux * (L + q * 6); var ty = cy + uy * (L + q * 6) - q * 8;
+            l.globalAlpha = (1 - q) * 0.6 * on; l.fillStyle = "#5a4e48";
+            l.fillRect(Round(tx + (i - 1) * 2), Round(ty), 2, 2);
+          }
+          l.globalAlpha = 1;
+        }
         // Самострельщик's quarrel: a pale rush of air behind, a thick dark shaft, red fletching, an iron head with a bright tip
         static void drawQuarrel(Game s, Hazard z, Func<double, double> X, Func<double, double> Y)
         {

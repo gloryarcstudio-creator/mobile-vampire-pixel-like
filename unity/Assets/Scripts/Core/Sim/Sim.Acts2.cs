@@ -636,6 +636,71 @@ namespace Twilight.Core
             addFx(s, new Fx { type = "sunscorch", x = z.x, y = z.y, r = z.r * 0.55, seed = (z.from * 0.618 + z.t * 3.7) % 1, t = 0, life = 2.4 });
           }
         }
+        // Горнодув: walks at the hero; near him (on screen, his `every` s past, `gap` s after anyone's last) he plants his feet and
+        // pumps the bellows ('pump': the fan he will sweep shows on the ground, centred on where the hero stood), sweeps the jet
+        // through it ('blow': the jet is a hazard of its own, see jetStep) and lowers the nozzle ('cool'). He stands all the while
+        internal static (double, double) bellowsAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var J = ENEMIES[e.type].jet;
+          if (double.IsNaN(e.jetCd)) e.jetCd = J.first;
+          if (T(e.spr) && !Has(new[] { "pump", "blow", "cool" }, e.state)) e.spr = null;   // knocked out of his business by something else
+          if (e.state == "pump" || e.state == "blow" || e.state == "cool") {
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            if (e.state == "pump") {   // the fire comes out of the nozzle at the first edge of the fan
+              var a0 = e.jetA - e.jetDir * J.arc / 2;
+              s.hazards.Add(new Hazard { kind = "jet", x = e.x, y = e.y, vx = 0, vy = 0, r = J.len, a0 = a0, a = a0, dir = e.jetDir, dmg = e.shotDmg, foeDmg = J.foe,
+                by = e.type, from = e.id, t = 0, life = J.sweep, hitHero = false, hit = new List<double>(), seed = (e.id * 0.618 + s.jetSweeps * 0.37) % 1, dead = false });
+              e.state = "blow"; e.stateT = J.sweep; s.jetSweeps++; s.events.Add("jetfire");
+            } else if (e.state == "blow") { e.state = "cool"; e.stateT = J.cool; e.spr = "bellows"; }
+            else { e.state = null; e.spr = null; e.jetCd = J.every * (0.85 + (e.id % 4) * 0.1); }
+            return (0, 0);
+          }
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if ((e.jetCd -= dt) <= 0 && d < J.near && seen && s.t - s.lastJet >= J.gap) {
+            e.state = "pump"; e.stateT = J.set; e.spr = "bellowsSet"; s.lastJet = s.t;
+            e.jetA = Atan2(dy, dx); e.jetDir = T((e.id + s.jetSweeps) % 2) ? 1 : -1; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0;
+            s.events.Add("jetup");
+            return (0, 0);
+          }
+          return (dx / d * spd, dy / d * spd);
+        }
+        // is a body of radius r at (x, y) in the part of the fan the jet swept this step, from angle a0 to a1?
+        internal static bool jetCross(Hazard z, EnemyDefJet J, double a0, double a1, double x, double y, double r)
+        {
+          var rx = x - z.x; var ry = y - z.y; var rh = Hypot(rx, ry);
+          if (rh > J.len + r || rh < J.start - r) return false;
+          var da = Atan2(ry, rx) - a0;
+          while (da > PI) da -= PI * 2;
+          while (da <= -PI) da += PI * 2;
+          var hw = (r + J.w / 2) / Max(rh, 1); var dd = da * z.dir; var span = (a1 - a0) * z.dir;
+          return dd >= -hw && dd <= span + hw;
+        }
+        // the jet of flame: it turns from the fan's first edge to the other in `sweep` s; whoever it passes over burns, once a
+        // sweep: the hero (not dashing or flying), every foe in its way but the smith himself. It goes out when he stops blowing
+        internal static void jetStep(Game s, Hazard z, double dt)
+        {
+          var J = ENEMIES[z.by].jet; var h = s.hero; var o = s.enemies.Find(e => e.id == z.from);
+          if (o == null || o.dead || o.state != "blow") { z.dead = true; return; }
+          z.x = o.x; z.y = o.y;
+          var a0 = z.a; var a1 = z.a0 + z.dir * J.arc * Min(1, z.t / z.life);
+          z.a = a1;
+          if (!z.hitHero && !(h.dashT > 0) && h.fly == null && h.iframes <= 0 && jetCross(z, J, a0, a1, h.x, h.y, h.r)) {
+            z.hitHero = true;
+            if (hurtHero(s, z.dmg, z.by, z.x, z.y) != false) { s.jetBurns++; s.events.Add("jetburn"); }
+            addFx(s, new Fx { type = "sunsear", x = h.x, y = h.y + CONFIG.bog.foot, t = 0, life = 0.5 });
+          }
+          var src = s.dmgSrc; var k0 = s.kills; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          double n = 0;
+          forEnemiesNear(s, z.x, z.y, J.len + 10, e => {
+            if (e.id == z.from || e.boss || e.prop || e.sleep || z.hit.Contains(e.id) || !jetCross(z, J, a0, a1, e.x, e.y, e.r)) return;
+            z.hit.Add(e.id); s.jetFoes++; n++;
+            damageEnemy(s, e, z.foeDmg, 0, 0, 0);
+            addFx(s, new Fx { type = "sunsear", x = e.x, y = e.y + e.r * 0.5, foeHit = true, t = 0, life = 0.4 });
+          });
+          s.dmgSrc = src; s.jetKills += s.kills - k0;
+          if (T(n)) s.events.Add("jetfoe");
+          if (z.t >= z.life) z.dead = true;
+        }
         // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
         // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
         internal static (double, double) convictAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)

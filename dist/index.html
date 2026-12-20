@@ -1915,6 +1915,14 @@ const ENEMIES = {
   // Felled before that, it bursts all the same `late` s later, but only on the foes: the fuse had not caught. Elites never swell
   bloater:  { name: 'Жаробрюх', sprite: 'bloater', hp: 100, speed: 22, dmg: 6, r: 6, xp: 4, from: 230, weight: 1.2,
               blast: { far: 70, rush: 1.7, near: 24, fuse: 1.1, r: 30, hurt: 18, foe: 40, boss: 0.25, kb: 120, late: 0.12 } },
+  // Горнодув (C220): a stocky smith of the waste, forge bellows on his back, an iron nozzle in his hands. He walks at the
+  // hero; within `near` of him (on screen, his `every` s past, `gap` s after anyone's last) he plants his feet and pumps
+  // (`set` s: the fan of ground he will sweep shows on the ash), then sweeps a jet of flame from `start` to `len` long
+  // through `arc` radians, centred where the hero stood, from one edge to the other in `sweep` s, and lowers the nozzle
+  // (`cool`). The jet burns the hero it passes over once a sweep (`dmg`, `w` its width; dashing or flying, not), and every
+  // foe in its way once (`foe`). No more than `max` of them alive
+  bellows:  { name: 'Горнодув', sprite: 'bellows', hp: 56, speed: 22, dmg: 6, r: 6, xp: 6, from: 320, weight: 1.1,
+              jet: { near: 84, first: 2.5, every: 6.5, gap: 2.5, set: 0.9, sweep: 1.2, cool: 0.8, arc: 1.3, start: 6, len: 80, w: 4, dmg: 10, foe: 16, max: 2 } },
   // Misty marsh
   mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
@@ -2117,6 +2125,7 @@ const LORE = {
   salamander: 'Ящерица с огненным гребнем, в горячем пепле ей тепло. Забегает вокруг героя дугой, и позади неё загорается дорожка огоньков. Наступишь — обожжёт, но огоньки скоро гаснут.',
   brooder: 'Чешуйчатая тварь пустоши с горячим зобом. Ходит медленно и вразвалку, а время от времени присаживается и оставляет позади жаркое яйцо.',
   bloater: 'Раздутая тварь пустоши: в брюхе у неё, как в горне, тлеют угли, и шкура на нём потрескалась от жара. Подобравшись, замирает, раздувается и лопается огнём, обжигая всех вокруг, и своих тоже. Срази его раньше, и огонь достанется только тем, кто стоит рядом с ним.',
+  bellows: 'Коренастый кузнец пустоши, чёрный от сажи. За спиной у него кузнечные мехи, в руках железное сопло. Говорят, он раздувал горн, в котором ковали ворота заставы, и с тех пор не может остановиться. Подойдя, упирается ногами в пепел и качает мехи, а потом ведёт огненную струю веером. Где она пройдёт, видно на земле заранее. Враги в веере горят тоже.',
   emberEgg: 'Кладка пепельной наседки. Пока цело, просто греется, но с каждой секундой горячее, а под конец трескается. Не разбил вовремя, и из него выкатятся три уголька.',
   ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
@@ -2173,9 +2182,9 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Горнодув ведёт огненную струю веером: выйди из веера, пока он качает мехи. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
     cost: 400, unlockAt: 720,
-    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater'], from: { wraith: 160, troll: 230 },
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater', 'bellows'], from: { wraith: 160, troll: 230 },
     swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
@@ -2411,6 +2420,7 @@ const TIPS = {
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   brooder: { run: true, text: 'Пепельная наседка кладёт жаркие яйца. Разбей яйцо, пока не треснуло, иначе из него выкатятся три уголька' },
+  bellows: { run: true, text: 'Горнодув качает мехи: на пепле видно, где пройдёт огненная струя. Выйди из веера или отойди дальше струи, а рывок проносит сквозь огонь' },
   bloater: { run: true, text: 'Жаробрюх раздувается и лопается огнём: выйди из красного круга. Убитый раньше, он взорвётся среди врагов, а тебя не тронет' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
@@ -7136,6 +7146,59 @@ function mkLensman(f, pose) {
   }
   return PF.outline(p, { color: '#120a06' });
 }
+// Горнодув: a stocky smith of the ash, sooty leather apron over a rust shirt, a leather cap and brass goggles, great forge
+// bellows on his back with a hose over his shoulder to an iron nozzle held in both hands, its mouth aglow. Walking right;
+// set (two frames, pumping): his feet planted wide, the nozzle level, the bellows squeezed (0) or drawn open (1)
+const BELLOWS_SOOT = ['#120d0c', '#241c1a', '#3a2e2a', '#56443c'];
+const BELLOWS_SHIRT = ['#3e1610', '#6e2a1a', '#9a4228', '#c25e36'];
+const BELLOWS_SKIN = ['#3e2a22', '#6a4a3a', '#94705a', '#b89076'];
+const BELLOWS_IRON = ['#1a1c22', '#33363f', '#555b68', '#8a93a4'];
+const BELLOWS_TIP = [24, 15.5];   // the nozzle's mouth in his set sprite (26 wide), facing right
+function mkBellows(f, pose) {
+  const p = PF.create(26, 26), set = pose === 'set';
+  const ph = f / 4 * Math.PI * 2, sw = set ? 0 : Math.sin(ph) * 1.4, b = set ? 0 : f % 2 ? 1 : 0, lean = set ? 1 : 0;
+  const open = set ? f === 1 : true;
+  // the bellows on his back, nose down at his shoulder, wide end up behind his head: the leather of its sides shows
+  // below the board when it is drawn open; two handles stick up off the wide end
+  const bx = 4.6, by = 5.4 + b;
+  if (open) { PF.ellipse(p, bx + 0.4, by + 2.2, 3.8, 4.4, R.leather, { bias: 0.4 }); PF.poly(p, [[bx - 3, by + 3], [bx + 3.4, by + 4], [9.4, 12.4 + b], [8, 13 + b]], R.leather); }
+  PF.poly(p, [[bx - 3.2, by + 1], [bx + 2.6, by - 1.2], [9.6, 10.6 + b], [8.6, 11.8 + b]], R.wood.slice(1), { vShade: 0.3 });
+  PF.ellipse(p, bx, by, 3.4, 3.6, R.wood.slice(1), { bias: 0.65 });
+  PF.line(p, bx - 1.6, by - 1, bx + 1.6, by + 1.6, R.wood[2]); PF.line(p, bx + 2, by + 2.6, 8.4, 10 + b, R.wood[2]);   // the grain
+  PF.px(p, bx + 0.4, by + 0.2, R.gold[2]); PF.px(p, 7, 8.6 + b, R.gold[2]);   // brass studs
+  PF.line(p, bx - 2.4, by - 2.2, bx - 3.8, by - 3.8, R.wood[3]); PF.px(p, bx - 4, by - 4.2, R.wood[4]);   // the handle
+  PF.ellipse(p, 9.4, 12 + b, 1.1, 1.1, R.gold.slice(0, 3), { rim: false });   // its brass nose
+  // boots and short legs: walking they swing; set they are planted wide
+  const fx0 = set ? 7.4 : 9 + sw, fx1 = set ? 16.4 : 14.4 - sw;
+  PF.capsule(p, 10, 18, fx0 + 0.4, 23, 1.7, 1.4, BELLOWS_SOOT.slice(0, 3)); PF.capsule(p, 13.6, 18, fx1 - 0.4, 23, 1.7, 1.4, BELLOWS_SOOT.slice(1, 4));
+  PF.ellipse(p, fx0 + 0.6, 24.2, 2.4, 1.3, BELLOWS_IRON); PF.ellipse(p, fx1 + 0.4, 24.2, 2.4, 1.3, BELLOWS_IRON);
+  // the barrel of his body, rust shirt, the sooty apron down the front with its strap
+  PF.poly(p, [[8 + lean, 9.4 + b], [16 + lean, 9.4 + b], [17.4, 19.6], [7.6, 19.6]], BELLOWS_SHIRT, { vShade: 0.4, sideShade: 0.5 });
+  PF.poly(p, [[11.6 + lean, 11.4 + b], [16.8 + lean, 11 + b], [17.8, 20.6], [11.8, 20.6]], BELLOWS_SOOT, { vShade: 0.35, sideShade: 0.5 });
+  PF.line(p, 11.6 + lean, 11.4 + b, 15 + lean, 9.4 + b, BELLOWS_SOOT[3]);
+  PF.px(p, 14.4, 15.6, '#6a5a50'); PF.px(p, 16, 18.2, '#6a5a50');   // scorch marks on the apron
+  // the head: ashen face, a short black beard, a leather cap; brass goggles over the eyes, the near glass glowing orange
+  PF.ellipse(p, 14.2 + lean, 6.6 + b, 3.4, 3.3, BELLOWS_SKIN, { bias: 0.6 });
+  PF.poly(p, [[11.8 + lean, 8.2 + b], [17.6 + lean, 7.8 + b], [16.8 + lean, 10.8 + b], [13 + lean, 11 + b]], BELLOWS_SOOT.slice(0, 3));   // the beard
+  PF.poly(p, [[10.8 + lean, 5.6 + b], [11.8 + lean, 3 + b], [14.4 + lean, 2.4 + b], [16.8 + lean, 3.4 + b], [17 + lean, 4.6 + b], [11 + lean, 5.6 + b]], R.leather, { vShade: 0.3 });
+  PF.line(p, 11 + lean, 6 + b, 17.6 + lean, 6 + b, BELLOWS_SOOT[1]);   // the goggles' strap
+  PF.ellipse(p, 16.2 + lean, 6.2 + b, 1.5, 1.4, R.gold.slice(0, 3), { rim: false });
+  PF.px(p, 16.2 + lean, 6.2 + b, '#ff9a2a'); PF.px(p, 16.6 + lean, 5.8 + b, '#ffe08a');
+  PF.px(p, 17.8 + lean, 7.4 + b, BELLOWS_SKIN[2]);   // the nose
+  // the hose from the bellows' nose over his shoulder down to the nozzle
+  PF.line(p, 8.6, 9.6 + b, 10.4 + lean, 8.4 + b, BELLOWS_IRON[1]); PF.line(p, 10.4 + lean, 8.4 + b, 12.6 + lean, 13.4 + b, BELLOWS_IRON[1]);
+  // the iron nozzle in both hands: walking it hangs low; set it is level, aimed ahead, its mouth white-hot
+  const [tx, ty] = set ? BELLOWS_TIP : [23, 18.4 + b], nx = set ? 13.4 : 13, ny = set ? 15.4 : 15.2 + b;
+  PF.line(p, nx, ny, tx - 1, ty, BELLOWS_IRON[2]); PF.line(p, nx, ny + 1, tx - 1, ty + 1, BELLOWS_IRON[0]);
+  PF.ellipse(p, tx - 0.4, ty + 0.4, 1.4, 1.4, BELLOWS_IRON.slice(1), { rim: false });
+  PF.px(p, tx, ty, set ? '#fff2b0' : '#ff8a2a'); if (set) PF.px(p, tx, ty + 1, '#ffb43a');
+  // the arms: the back one on the nozzle (set: back on the bellows' handle, pumping), the near one forward on the pipe
+  if (set) PF.capsule(p, 10.4 + lean, 10.6, open ? 3.4 : 5.6, open ? 4 : 7.4, 1.4, 1.2, BELLOWS_SHIRT.slice(0, 3));
+  else PF.capsule(p, 10.6, 10.8 + b, 15.8, 15.6 + b, 1.4, 1.2, BELLOWS_SHIRT.slice(0, 3));
+  PF.capsule(p, 14.4 + lean, 10.6 + b, set ? 18.8 : 18.4, set ? 15.4 : 16.2 + b, 1.5, 1.2, BELLOWS_SHIRT.slice(1));
+  PF.ellipse(p, set ? 19 : 18.6, set ? 15.4 : 16.4 + b, 1.3, 1.2, BELLOWS_SKIN);
+  return PF.outline(p, { color: '#0c0606' });
+}
 // Призрачный караван: a ghost camel, one hump, walking right; pale sea-green and half see-through in the game. Its
 // bundles are drawn on it by the renderer (camelPack), so it can shed them one by one. Feet at the bottom row
 const CAMEL_GHOST = ['#173a44', '#2e6470', '#5a9aa2', '#97d0cc', '#d6f6ec'];
@@ -8690,6 +8753,8 @@ const SPRITES = {
   lensman: { n: 4, make: f => mkLensman(f) },
   lensmanSet: { n: 2, make: f => mkLensman(f, 'set') },
   camel: { n: 4, make: f => mkCamel(f) },   // Призрачный караван
+  bellows: { n: 4, make: f => mkBellows(f) },   // Горнодув
+  bellowsSet: { n: 2, make: f => mkBellows(f, 'set') },
   camelPack: { n: 3, make: f => mkCaravanPack(f) },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
@@ -8988,7 +9053,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -9506,6 +9571,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].sap && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].sap.max) continue;   // so many sappers about at once
     if (ENEMIES[type].siege && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].siege.max) continue;   // so many crossbows on the walls at once
     if (ENEMIES[type].lens && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].lens.max) continue;   // so many lenses about at once
+    if (ENEMIES[type].jet && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jet.max) continue;   // so many nozzles about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -9979,7 +10045,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap || d.siege || d.lens;
+  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap || d.siege || d.lens || d.jet;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
@@ -10159,6 +10225,7 @@ function enemySystem(s, dt) {
     if (e.actCd > 0) e.actCd -= dt;
     if ((e.fearT > 0 || e.lost) && def.siege && e.state) { e.state = null; e.spr = null; e.siegeCd = def.siege.every; }   // a crossbowman scared off (or lost) leaves his stand
     if ((e.fearT > 0 || e.lost) && def.lens && e.state) { e.state = null; e.spr = null; e.lensCd = def.lens.every; }   // a lens-bearer scared off (or lost) drops the light
+    if ((e.fearT > 0 || e.lost) && def.jet && e.state) { e.state = null; e.spr = null; e.jetCd = def.jet.every; }   // so does a smith his nozzle
     if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
@@ -10220,6 +10287,8 @@ function enemySystem(s, dt) {
       [vx, vy] = arbalistAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lens) {
       [vx, vy] = lensmanAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.jet) {
+      [vx, vy] = bellowsAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -12735,6 +12804,68 @@ function sunStep(s, z, dt) {
     addFx(s, { type: 'sunscorch', x: z.x, y: z.y, r: z.r * 0.55, seed: (z.from * 0.618 + z.t * 3.7) % 1, t: 0, life: 2.4 });
   }
 }
+// Горнодув: walks at the hero; near him (on screen, his `every` s past, `gap` s after anyone's last) he plants his feet and
+// pumps the bellows ('pump': the fan he will sweep shows on the ground, centred on where the hero stood), sweeps the jet
+// through it ('blow': the jet is a hazard of its own, see jetStep) and lowers the nozzle ('cool'). He stands all the while
+function bellowsAct(s, e, dt, dx, dy, d, spd) {
+  const J = ENEMIES[e.type].jet;
+  if (e.jetCd === undefined) e.jetCd = J.first;
+  if (e.spr && !['pump', 'blow', 'cool'].includes(e.state)) e.spr = null;   // knocked out of his business by something else
+  if (e.state === 'pump' || e.state === 'blow' || e.state === 'cool') {
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    if (e.state === 'pump') {   // the fire comes out of the nozzle at the first edge of the fan
+      const a0 = e.jetA - e.jetDir * J.arc / 2;
+      s.hazards.push({ kind: 'jet', x: e.x, y: e.y, vx: 0, vy: 0, r: J.len, a0, a: a0, dir: e.jetDir, dmg: e.shotDmg, foeDmg: J.foe,
+        by: e.type, from: e.id, t: 0, life: J.sweep, hitHero: false, hit: [], seed: (e.id * 0.618 + s.jetSweeps * 0.37) % 1, dead: false });
+      e.state = 'blow'; e.stateT = J.sweep; s.jetSweeps++; s.events.push('jetfire');
+    } else if (e.state === 'blow') { e.state = 'cool'; e.stateT = J.cool; e.spr = 'bellows'; }
+    else { e.state = null; e.spr = null; e.jetCd = J.every * (0.85 + (e.id % 4) * 0.1); }
+    return [0, 0];
+  }
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if ((e.jetCd -= dt) <= 0 && d < J.near && seen && s.t - s.lastJet >= J.gap) {
+    e.state = 'pump'; e.stateT = J.set; e.spr = 'bellowsSet'; s.lastJet = s.t;
+    e.jetA = Math.atan2(dy, dx); e.jetDir = (e.id + s.jetSweeps) % 2 ? 1 : -1; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0;
+    s.events.push('jetup');
+    return [0, 0];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+// is a body of radius r at (x, y) in the part of the fan the jet swept this step, from angle a0 to a1?
+function jetCross(z, J, a0, a1, x, y, r) {
+  const rx = x - z.x, ry = y - z.y, rh = Math.hypot(rx, ry);
+  if (rh > J.len + r || rh < J.start - r) return false;
+  let da = Math.atan2(ry, rx) - a0;
+  while (da > Math.PI) da -= Math.PI * 2;
+  while (da <= -Math.PI) da += Math.PI * 2;
+  const hw = (r + J.w / 2) / Math.max(rh, 1), d = da * z.dir, span = (a1 - a0) * z.dir;
+  return d >= -hw && d <= span + hw;
+}
+// the jet of flame: it turns from the fan's first edge to the other in `sweep` s; whoever it passes over burns, once a
+// sweep: the hero (not dashing or flying), every foe in its way but the smith himself. It goes out when he stops blowing
+function jetStep(s, z, dt) {
+  const J = ENEMIES[z.by].jet, h = s.hero, o = s.enemies.find(e => e.id === z.from);
+  if (!o || o.dead || o.state !== 'blow') { z.dead = true; return; }
+  z.x = o.x; z.y = o.y;
+  const a0 = z.a, a1 = z.a0 + z.dir * J.arc * Math.min(1, z.t / z.life);
+  z.a = a1;
+  if (!z.hitHero && !(h.dashT > 0) && !h.fly && h.iframes <= 0 && jetCross(z, J, a0, a1, h.x, h.y, h.r)) {
+    z.hitHero = true;
+    if (hurtHero(s, z.dmg, z.by, z.x, z.y) !== false) { s.jetBurns++; s.events.push('jetburn'); }
+    addFx(s, { type: 'sunsear', x: h.x, y: h.y + CONFIG.bog.foot, t: 0, life: 0.5 });
+  }
+  const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  let n = 0;
+  forEnemiesNear(s, z.x, z.y, J.len + 10, e => {
+    if (e.id === z.from || e.boss || e.prop || e.sleep || z.hit.includes(e.id) || !jetCross(z, J, a0, a1, e.x, e.y, e.r)) return;
+    z.hit.push(e.id); s.jetFoes++; n++;
+    damageEnemy(s, e, z.foeDmg, 0, 0, 0);
+    addFx(s, { type: 'sunsear', x: e.x, y: e.y + e.r * 0.5, foe: true, t: 0, life: 0.4 });
+  });
+  s.dmgSrc = src; s.jetKills += s.kills - k0;
+  if (n) s.events.push('jetfoe');
+  if (z.t >= z.life) z.dead = true;
+}
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
@@ -13086,6 +13217,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'quarrel') { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
     if (z.kind === 'sun') { sunStep(s, z, dt); continue; }   // Солнцелов's spot of sunlight, creeping after the hero
+    if (z.kind === 'jet') { jetStep(s, z, dt); continue; }   // Горнодув's jet of flame, sweeping its fan
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.sap && !z.lit) sapWait(s, z); else if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
@@ -14528,7 +14660,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -16227,7 +16359,8 @@ function loadRun(json) {
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
-  s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9;
+  s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
@@ -16670,6 +16803,39 @@ function createRenderer(canvas) {
       l.fillRect(Math.round(x0 + (x1 - x0) * q), Math.round(y0 + (y1 - y0) * q), 1, 1);
     }
     l.globalCompositeOperation = 'source-over';
+  }
+  // Горнодув's jet of flame: a tongue of fire out from his nozzle along the sweep's angle, widest at its middle, a hot
+  // yellow core, ragged red edges flickering; embers left hanging behind it in the swept fan
+  function drawJet(s, z, X, Y) {
+    const J = ENEMIES[z.by].jet, cx = X(z.x), cy = Y(z.y), L = J.len * PPU, S0 = J.start * PPU, ux = Math.cos(z.a), uy = Math.sin(z.a);
+    if (cx < -L || cy < -L || cx > W + L || cy > H + L) return;
+    const fl = Math.floor(s.t * 30), on = Math.min(1, z.t / 0.08);
+    l.globalCompositeOperation = 'lighter';
+    for (let i = 1; i <= 3; i++) glow(cx + ux * L * i / 3.6, cy + uy * L * i / 3.6, 9 + i * 2, 'rgba(255,140,50,A)', 0.32 * on);
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 9; i++) {   // embers hanging in the fan behind the jet
+      const q = (i * 0.618 + z.seed + fl * 0.031) % 1, ang = z.a - z.dir * (0.04 + i * 0.03), rr = S0 + (L - S0) * q;
+      l.globalAlpha = 1 - i / 9; l.fillStyle = i % 2 ? '#ffb43a' : '#e2461e';
+      l.fillRect(Math.round(cx + Math.cos(ang) * rr), Math.round(cy + Math.sin(ang) * rr - i * 0.6), 1, 1);
+    }
+    l.globalAlpha = 1;
+    const reach = S0 + (L - S0) * on, cols = ['#a8240f', '#f0641c', '#ffb43a', '#fff4c4'];
+    for (let pass = 0; pass < 4; pass++) {   // the flame in four layers, dark edge first, white-hot core last
+      l.fillStyle = cols[pass];
+      for (let d = S0; d <= reach; d += 1.5) {
+        const q = (d - S0) / (L - S0), w = 0.8 + q * 2.8 - pass * (0.7 + q * 0.5);
+        if (w < 0 || (pass === 3 && q > 0.55) || (pass === 2 && q > 0.85)) continue;
+        if (q > 0.78 && (fl + Math.round(d * 0.7)) % 3 === 0) continue;   // the ragged tip
+        const j = Math.sin(d * 0.9 + fl * 2.3) * q * 1.8, px = Math.round(cx + ux * d - uy * j), py = Math.round(cy + uy * d + ux * j), r = Math.round(w);
+        l.fillRect(px - r, py - r, r * 2 + 1, r * 2 + 1);
+      }
+    }
+    for (let i = 0; i < 3; i++) {   // smoke rolling off the tip
+      const q = (s.t * 2.2 + i / 3) % 1, tx = cx + ux * (L + q * 6), ty = cy + uy * (L + q * 6) - q * 8;
+      l.globalAlpha = (1 - q) * 0.6 * on; l.fillStyle = '#5a4e48';
+      l.fillRect(Math.round(tx + (i - 1) * 2), Math.round(ty), 2, 2);
+    }
+    l.globalAlpha = 1;
   }
   function drawQuarrel(s, z, X, Y) {
     const x = X(z.x), y = Y(z.y), v = Math.hypot(z.vx, z.vy) || 1, dx = z.vx / v, dy = z.vy / v, back = Math.min(30, Math.hypot(z.x - z.ox, z.y - z.oy) * PPU);
@@ -19652,6 +19818,24 @@ function createRenderer(canvas) {
       }
       l.globalAlpha = 1;
     }
+    // Горнодув: the fan of ash his jet will sweep glows as he pumps the bellows; as the jet sweeps it, the part behind it
+    // lies scorched and the part ahead still glows
+    const fanFill = (cx, cy, r0, r1, a0, a1, col) => {
+      l.fillStyle = col; l.beginPath(); l.arc(cx, cy, r1, Math.min(a0, a1), Math.max(a0, a1)); l.arc(cx, cy, r0, Math.max(a0, a1), Math.min(a0, a1), true); l.closePath(); l.fill();
+    };
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'pump' || !ENEMIES[e.type].jet) continue;
+      const J = ENEMIES[e.type].jet, cx = X(e.x), cy = Y(e.y), L = J.len * PPU, k = 1 - e.stateT / J.set;
+      if (cx < -L || cy < -L || cx > W + L || cy > H + L) continue;
+      fanFill(cx, cy, J.start * PPU, L, e.jetA - J.arc / 2, e.jetA + J.arc / 2, `rgba(255,120,40,${(0.06 + 0.12 * k).toFixed(3)})`);
+    }
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'jet') continue;
+      const J = ENEMIES[z.by].jet, cx = X(z.x), cy = Y(z.y), L = J.len * PPU, a2 = z.a0 + z.dir * J.arc;
+      if (cx < -L || cy < -L || cx > W + L || cy > H + L) continue;
+      fanFill(cx, cy, J.start * PPU, L, z.a0, z.a, 'rgba(40,14,6,0.22)');
+      fanFill(cx, cy, J.start * PPU, L, z.a, a2, 'rgba(255,120,40,0.16)');
+    }
 
     // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
     // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
@@ -20978,11 +21162,11 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
+        : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       if (d.sap && (a.state === 'light' || a.state === 'run') && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
@@ -21059,6 +21243,11 @@ function createRenderer(canvas) {
       if (d.lens && (a.state === 'lift' || a.state === 'focus') && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
         const [lx, ly] = lensAt(a, sx + jit, py, flip), k = a.state === 'focus' ? 1 : 1 - a.stateT / d.lens.set;
         l.globalCompositeOperation = 'lighter'; glow(lx, ly, 5 + 6 * k, 'rgba(255,230,140,A)', (0.35 + 0.45 * k) * (0.85 + 0.15 * Math.sin(s.t * 20))); l.globalCompositeOperation = 'source-over';
+      }
+      if (d.jet && (a.state === 'pump' || a.state === 'blow') && !ice && !a.elite && pose === 'bellowsSet') {   // Горнодув: the nozzle's mouth heats as he pumps
+        const sp = SP.bellowsSet[0], nx = Math.round(sx + jit - sp.w / 2) + (flip ? sp.w - 1 - BELLOWS_TIP[0] : BELLOWS_TIP[0]) + 0.5, ny = Math.round(py - sp.h / 2) + BELLOWS_TIP[1] + 0.5;
+        const k = a.state === 'blow' ? 1 : 1 - a.stateT / d.jet.set;
+        l.globalCompositeOperation = 'lighter'; glow(nx, ny, 3 + 5 * k, 'rgba(255,160,60,A)', 0.3 + 0.5 * k); l.globalCompositeOperation = 'source-over';
       }
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
@@ -21237,6 +21426,13 @@ function createRenderer(canvas) {
         const k = 1 - e.stateT / (d.lord ? d.lord.rush.windup : d.dive.aim), len = (d.lord ? d.lord.rush.len : e.diveLen) * PPU, ex = X(e.x), ey = Y(e.y) + 6;
         const a = Math.atan2(e.cdy, e.cdx);
         if (onScreen(ex, ey, len)) edges(ex, ey, Math.cos(a), Math.sin(a), 0, len, (e.r + h.r) * PPU, d.lord ? '255,90,120' : '255,170,80', 0.35 + 0.5 * k, [6, 4], -s.t * 30);
+      } else if (e.state === 'pump' && d.jet) {   // Горнодув: the rim of the fan his jet will sweep; the edge it starts from bright, blinking at the last
+        const J = d.jet, k = 1 - e.stateT / J.set, len = J.len * PPU, r0 = J.start * PPU, ex = X(e.x), ey = Y(e.y), b0 = e.jetA - e.jetDir * J.arc / 2, b1 = e.jetA + e.jetDir * J.arc / 2;
+        if (onScreen(ex, ey, len)) {
+          arcRim(ex, ey, len, Math.min(b0, b1), Math.max(b0, b1), '255,150,60', 0.3 + 0.45 * k, [4, 3], -s.t * 20);
+          lane(ex + Math.cos(b1) * r0, ey + Math.sin(b1) * r0, ex + Math.cos(b1) * len, ey + Math.sin(b1) * len, '255,150,60', 0.3 + 0.45 * k, [4, 3], -s.t * 20);
+          lane(ex + Math.cos(b0) * r0, ey + Math.sin(b0) * r0, ex + Math.cos(b0) * len, ey + Math.sin(b0) * len, k > 0.7 && Math.floor(s.t * 16) % 2 ? '255,244,200' : '255,90,40', 0.5 + 0.5 * k, [], 0);
+        }
       }
       if (e.trait === 'shackle' && e.shackT > 0) {   // Кандальная элита winding up: a red line runs from it to the hero, as far as the chain will reach (grey and short of him once he is out of reach)
         const T = CONFIG.elite.traits.shackle, k = 1 - e.shackT / T.windup, dx = h.x - e.x, dy = h.y - e.y, dd = Math.hypot(dx, dy) || 1, out = dd > T.near * 1.15;
@@ -21723,7 +21919,8 @@ function createRenderer(canvas) {
           }
         }
         for (const z of s.hazards) if (!z.dead && z.kind === 'sun') light(X(z.x), Y(z.y), z.r * PPU + 14, z.out >= 0 ? 0.4 : 0.85);   // Солнцелов's spot: sunlight in the night
-        for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (const z of s.hazards) if (!z.dead && z.kind === 'jet') { const L = ENEMIES[z.by].jet.len, ux = Math.cos(z.a), uy = Math.sin(z.a); for (let i = 1; i <= 3; i++) light(X(z.x + ux * L * i / 3.5), Y(z.y + uy * L * i / 3.5), 22, 0.75); }   // Горнодув's jet lights the night
+        for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun' && z.kind !== 'jet') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -21892,6 +22089,7 @@ function createRenderer(canvas) {
     }
     l.globalCompositeOperation = 'source-over';
     for (const z of s.hazards) if (!z.dead && z.kind === 'sun') drawSunBeam(s, z, X, Y);
+    for (const z of s.hazards) if (!z.dead && z.kind === 'jet') drawJet(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'quarrel') drawQuarrel(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
@@ -24502,6 +24700,12 @@ function createAudio() {
     sunlit:  [300, () => { tone(2637, 2637, 0.6, 'sine', 0.012); tone(3951, 3940, 0.4, 'sine', 0.006, 0.03); puff(0.3, 0.006); }],
     sunburn: [250, () => { scrape(0.25, 0.022); tone(1900, 1300, 0.2, 'sawtooth', 0.005); tone(300, 180, 0.1, 'triangle', 0.016); }],
     sunfoe:  [160, () => { scrape(0.1, 0.012); tone(2400, 1800, 0.06, 'square', 0.003); }],
+    // Горнодув: the bellows drawn and squeezed (a husky wheeze, the boards creaking); the jet roaring out (a long hiss of
+    // fire over a low rumble); the hero caught in it (a hot sizzle); foes caught (a short crackle)
+    jetup:   [450, () => { puff(0.4, 0.02); tone(110, 78, 0.14, 'triangle', 0.018); tone(240, 170, 0.07, 'square', 0.004, 0.32); tone(72, 60, 0.3, 'sawtooth', 0.005, 0.36); }],
+    jetfire: [500, () => { scrape(0.9, 0.018); puff(1.1, 0.03); tone(92, 58, 1.0, 'sawtooth', 0.01); tone(180, 120, 0.8, 'triangle', 0.008, 0.05); }],
+    jetburn: [250, () => { scrape(0.25, 0.024); tone(1700, 1100, 0.2, 'sawtooth', 0.005); tone(260, 150, 0.12, 'triangle', 0.018); }],
+    jetfoe:  [160, () => { scrape(0.08, 0.012); tone(2000, 1500, 0.05, 'square', 0.003); }],
     // Призрачный караван: small brass camel bells far off over the wind; the lead camel's bell as it walks; a bundle thumping
     // into the sand with a jingle; the last one off; the bells fading into the dunes
     caravanup: [1500, () => { puff(1.4, 0.012); [[880, 0], [990, 0.32], [880, 0.55], [1175, 0.9], [990, 1.15]].forEach(([f, d]) => { tone(f, f * 0.996, 0.7, 'sine', 0.012, d); tone(f * 2.76, f * 2.75, 0.25, 'sine', 0.003, d); }); }],
@@ -24914,7 +25118,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -25952,6 +26156,7 @@ function showBeast(id, back) {
     ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
     ...(d.lob ? [['Шишка', `бьёт на ${d.lob.dmg}, отскакивает на ${d.lob.hop} шагов дальше; бросок раз в ${String(d.lob.every).replace('.', ',')} с`]] : []),
     ...(d.lens ? [['Солнце', `пятно жжёт на ${d.lens.dmg} каждые ${String(d.lens.tick).replace('.', ',')} с, врагов в нём на ${d.lens.foe}; ползёт медленнее тебя`]] : []),
+    ...(d.jet ? [['Струя', `обжигает на ${d.jet.dmg}, врагов в веере на ${d.jet.foe}; длиной ${d.jet.len} шагов`]] : []),
     ...(d.siege ? [['Болт', `бьёт на ${d.siege.dmg} по красной линии и пробивает врагов на ${d.siege.foe}; ${d.siege.shots} выстрела с одной рогатины`]] : []),
     ...(d.sap ? [['Заряд', `тлеет, пока не подойдёшь; тогда через ${String(d.sap.fuse).replace('.', ',')} с бьёт на ${d.sap.dmg}, врагов в круге на ${d.sap.foeDmg}`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
@@ -26873,6 +27078,7 @@ const HURT_TIP = {
   emberEgg: 'Яйцо не ранит само: бей его, пока не треснуло',
   blower: 'Ветродуй дует по светлому клину на песке: пока он надувает щёки, уйди из клина вбок или проскочи порыв рывком',
   lensman: 'Пятно солнца ползёт за тобой медленнее шага: не стой в нём и не кружи через него. Сразишь Солнцелова, и свет погаснет',
+  bellows: 'Пока Горнодув качает мехи, на пепле видно, где пройдёт струя: выйди за край веера или дальше струи. Рывок проносит сквозь огонь',
   arbalist: 'Самострельщик бьёт болтом по красной линии: когда она замрёт, шагни вбок, а не назад. Убегая по линии, ты так и останешься под болтом',
   convict: 'Каторжник раскручивает ядро по красному кругу: отойди за круг или прижмись к нему вплотную, а когда он зашатается, бей',
   dusklord: 'Владыка замирает перед броском напролом: отойди вбок с его пути',
@@ -27795,6 +28001,7 @@ function handleEvents() {
     else if (ev === 'whirlup') wantTip('convict', 0.1);
     else if (ev === 'siegeaim') wantTip('arbalist', 0.1);
     else if (ev === 'sunlit') wantTip('lensman', 0.1);
+    else if (ev === 'jetup') wantTip('bellows', 0.1);
     else if (ev === 'lay') wantTip('brooder', 0.6);
     else if (ev === 'swellup') wantTip('bloater', 0.1);
     else if (ev === 'conethrow') wantTip('squirrel', 0.1);

@@ -3619,6 +3619,56 @@ const META = {
       && lensT.creep > 25 && lensT.creep <= 30 && lensT.lost === Math.round(lensT.dmg) && lensT.inT >= 0.35 && lensT.inT <= 0.4 && lensT.gap >= 0.49 && lensT.gap <= 0.52 && lensT.burns >= 7
       && lensT.foe >= 12 * 5 && lensT.out >= 0.3 && lensT.out <= 0.4 && lensT.scorch && lensT.sear && lensT.singed && lensT.walk.endsWith(',0') && +lensT.walk.split(',')[0] >= 1
       && lensT.dash === 0 && lensT.reach >= 185 && lensT.reach <= 191 && lensT.fell && lensT.fellGone && lensT.cap === 2 && lensT.where === 'dunes' && lensT.spr === '30,30', JSON.stringify(lensT));
+  // Горнодув: near the hero he pumps the bellows (0,9 s), the fan pointed where the hero stood, then sweeps a jet of flame
+  // through it in 1,2 s: it burns a hero standing in the fan once, a skeleton in it once; a hero who steps out of the fan
+  // (back past its length or off its side), or dashes, is not burnt; felling the smith puts the jet out; two at most
+  const bellowsT = await game(() => {
+    const S = window.__sr, J = S.ENEMIES.bellows.jet, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'ash' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    // one sweep at a hero who stands, or does `move(g, h, e)` once the smith starts pumping (each step after)
+    const run = (move, foeAt) => {
+      const g = mk(), h = g.hero, hx = h.x, hy = h.y, e = S.spawnEnemy(g, 'bellows', hx + 50, hy), ex = e.x, ey = e.y;
+      e.jetCd = 0; e.speed = 0;
+      const foe = foeAt ? S.spawnEnemy(g, 'skeleton', hx + foeAt[0], hy + foeAt[1]) : null;
+      if (foe) { foe.speed = 0; foe.dmg = 0; foe.hp = foe.maxHp = 500; }
+      const seen = [], ev = new Set(); let last = null, hp0 = h.hp, pumped = false;
+      for (let i = 0; i < 4 * 60; i++) {
+        g.events.length = 0; h.iframes = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); e.x = ex; e.y = ey;
+        if (foe) { foe.x = hx + foeAt[0]; foe.y = hy + foeAt[1]; }
+        if (e.state === 'pump') pumped = true;
+        if (pumped && move) move(g, h, e); else { h.x = hx; h.y = hy; }
+        if ((e.state || '-') !== last) { last = e.state || '-'; seen.push(last + '@' + g.t.toFixed(2)); }
+        for (const k of g.events) ev.add(k);
+      }
+      return { g, e, seen, ev, lost: Math.round(hp0 - h.hp), foe: foe ? Math.round(500 - foe.hp) : 0 };
+    };
+    { const o = run(null, [25, 4]), t = o.seen.map(x => +x.split('@')[1]);
+      r.states = o.seen.slice(0, 4).map(x => x.split('@')[0]).join(' '); r.set = +(t[1] - t[0]).toFixed(2); r.sweep = +(t[2] - t[1]).toFixed(2);
+      r.aim = +Math.abs(o.e.jetA).toFixed(2); r.dmg = +o.e.shotDmg.toFixed(1); r.lost = o.lost; r.foe = o.foe;
+      r.cnt = [o.g.jetSweeps, o.g.jetBurns, o.g.jetFoes].join(); r.ev = ['jetup', 'jetfire', 'jetburn', 'jetfoe'].filter(k => o.ev.has(k)).join(); }
+    r.back = run((g, h, e) => { h.x = e.x - J.len - 12; h.y = e.y; }).lost;   // stepped back past the jet's length
+    r.side = run((g, h, e) => { const a = e.jetA + J.arc / 2 + 0.35; h.x = e.x + Math.cos(a) * 45; h.y = e.y + Math.sin(a) * 45; }).lost;   // off the fan's side
+    r.dash = run((g, h, e) => { h.x = e.x - 50; h.y = e.y; h.dashT = 0.3; h.dashX = 0; h.dashY = 0; }).lost;
+    { const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'bellows', h.x + 50, h.y); e.jetCd = 0; e.speed = 0;
+      while (e.state !== 'blow' && g.t < 3) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const z = g.hazards.find(q => q.kind === 'jet' && !q.dead); r.jet = !!z;
+      e.dead = true; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.out = !!z && z.dead; }
+    { const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.bellows; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = g3.enemies.filter(o => !o.dead && o.type === 'bellows').length; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('bellows')).map(([id]) => id).join();
+    r.spr = ['bellows', 'bellowsSet'].map(n => S.renderer.sprite(n, 0).width + 'x' + S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Горнодув: качает мехи 0,9 с, веер туда, где стоял герой; струя проходит веер за 1,2 с и обжигает стоящего героя один раз, скелета в веере один раз; кто отошёл дальше струи, вбок из веера или в рывке, цел; павший кузнец гасит струю; не больше двух сразу', 
+    bellowsT.states === 'pump blow cool -' && bellowsT.set >= 0.88 && bellowsT.set <= 0.93 && bellowsT.sweep >= 1.18 && bellowsT.sweep <= 1.23 && Math.abs(bellowsT.aim - Math.PI) < 0.01
+      && bellowsT.lost === Math.round(bellowsT.dmg) && bellowsT.foe >= 16 && bellowsT.foe <= 20 && bellowsT.cnt === '1,1,1' && bellowsT.ev === 'jetup,jetfire,jetburn,jetfoe'
+      && bellowsT.back === 0 && bellowsT.side === 0 && bellowsT.dash === 0 && bellowsT.jet && bellowsT.out && bellowsT.cap === 2 && bellowsT.where === 'ash' && bellowsT.spr === '26x26,26x26', JSON.stringify(bellowsT));
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
   // knocks a bundle off every 0.45 s (a gem, a coin or a potion); weapons don't; past the far edge it fades with the rest

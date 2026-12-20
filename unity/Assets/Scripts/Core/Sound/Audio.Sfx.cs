@@ -19,17 +19,18 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot",
-            "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip", "gyrebreak", "ravendive",
-            "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow", "conebounce", "conerest",
-            "blast", "twang", "soulin", "flint", "millcrush", "twinpop", "sagedouble", "ram",
-            "beego", "bsting", "salamander", "hit", "crithit", "kill", "powder", "gem",
-            "shoot", "coin", "rune", "runeburst", "flare", "zap", "cast", "castup",
-            "draw", "loose", "throw", "bite", "leap", "pounce", "cut", "clank",
-            "crush", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp",
-            "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust",
-            "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot",
-            "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
+            "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut",
+            "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip", "gyrebreak",
+            "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow", "conebounce",
+            "conerest", "blast", "twang", "soulin", "flint", "millcrush", "twinpop", "sagedouble",
+            "ram", "beego", "bsting", "salamander", "hit", "crithit", "kill", "powder",
+            "gem", "shoot", "coin", "rune", "runeburst", "flare", "zap", "cast",
+            "castup", "draw", "loose", "throw", "bite", "leap", "pounce", "cut",
+            "clank", "crush", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow",
+            "gulp", "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns",
+            "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish",
+            "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip",
+            "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -184,6 +185,12 @@ namespace Twilight.Core.Sound
                 ["sunlit"] = (300, () => { tone(2637, 2637, 0.6, "sine", 0.012); tone(3951, 3940, 0.4, "sine", 0.006, 0.03); puff(0.3, 0.006); }),
                 ["sunburn"] = (250, () => { scrape(0.25, 0.022); tone(1900, 1300, 0.2, "sawtooth", 0.005); tone(300, 180, 0.1, "triangle", 0.016); }),
                 ["sunfoe"] = (160, () => { scrape(0.1, 0.012); tone(2400, 1800, 0.06, "square", 0.003); }),
+                // Горнодув: the bellows drawn and squeezed (a husky wheeze, the boards creaking); the jet roaring out (a long hiss of
+                // fire over a low rumble); the hero caught in it (a hot sizzle); foes caught (a short crackle)
+                ["jetup"] = (450, () => { puff(0.4, 0.02); tone(110, 78, 0.14, "triangle", 0.018); tone(240, 170, 0.07, "square", 0.004, 0.32); tone(72, 60, 0.3, "sawtooth", 0.005, 0.36); }),
+                ["jetfire"] = (500, () => { scrape(0.9, 0.018); puff(1.1, 0.03); tone(92, 58, 1.0, "sawtooth", 0.01); tone(180, 120, 0.8, "triangle", 0.008, 0.05); }),
+                ["jetburn"] = (250, () => { scrape(0.25, 0.024); tone(1700, 1100, 0.2, "sawtooth", 0.005); tone(260, 150, 0.12, "triangle", 0.018); }),
+                ["jetfoe"] = (160, () => { scrape(0.08, 0.012); tone(2000, 1500, 0.05, "square", 0.003); }),
                 // Призрачный караван: small brass camel bells far off over the wind; the lead camel's bell as it walks; a bundle thumping
                 // into the sand with a jingle; the last one off; the bells fading into the dunes
                 ["caravanup"] = (1500, () => { puff(1.4, 0.012); Each(new[] { new double[] { 880, 0 }, new double[] { 990, 0.32 }, new double[] { 880, 0.55 }, new double[] { 1175, 0.9 }, new double[] { 990, 1.15 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 0.996, 0.7, "sine", 0.012, d); tone(f * 2.76, f * 2.75, 0.25, "sine", 0.003, d); }); }),
