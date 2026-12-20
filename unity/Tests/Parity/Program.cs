@@ -19,7 +19,8 @@ namespace Twilight.Parity
             if (args.Length >= 1 && args[0] == "soundperf") return SoundCheck.Perf(args.Length >= 2 ? double.Parse(args[1]) : 20);
             if (args.Length >= 2 && args[0] == "sound") return SoundCheck.Check(args[1], args.Length >= 3 ? args[2] : null);
             if (args.Length >= 2 && args[0] == "frames") return Frames.Check(args[1], args.Length >= 3 ? args[2] : null);
-            Console.WriteLine("usage: math <file> | data <file> | run <trace.json> [dumpStep] | save <trace.json> [every] [playOn] | meta <trace.json> <metacheck.json> | canvas <scene.json> <ref.json> [out.png] | frames <frames.json> [outdir] | sound <sound.json> [outdir] | soundperf [seconds] | drawperf [steps] [seed] [map] [out] | drawcmp <outA> <outB>");
+            if (args.Length >= 2 && args[0] == "appicon") return Icon.Write(args[1], args.Length >= 3 ? args[2] : "hero");
+            Console.WriteLine("usage: math <file> | data <file> | run <trace.json> [dumpStep] | save <trace.json> [every] [playOn] | meta <trace.json> <metacheck.json> | canvas <scene.json> <ref.json> [out.png] | frames <frames.json> [outdir] | sound <sound.json> [outdir] | soundperf [seconds] | drawperf [steps] [seed] [map] [out] | drawcmp <outA> <outB> | appicon <outdir> [hero]");
             return 2;
         }
 

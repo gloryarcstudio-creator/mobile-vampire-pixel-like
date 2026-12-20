@@ -134,7 +134,8 @@ namespace Twilight.Parity
             Png(file, W, H, img);
         }
 
-        public static void Png(string file, int w, int h, byte[] rgba)
+        // alpha false: an RGB file (the alpha bytes of rgba are dropped), as the stores want an opaque app icon
+        public static void Png(string file, int w, int h, byte[] rgba, bool alpha = true)
         {
             using var ms = new MemoryStream();
             void Chunk(string type, byte[] data)
@@ -146,12 +147,17 @@ namespace Twilight.Parity
             ms.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
             var ihdr = new byte[13];
             void Be(int v, int at) { ihdr[at] = (byte)(v >> 24); ihdr[at + 1] = (byte)(v >> 16); ihdr[at + 2] = (byte)(v >> 8); ihdr[at + 3] = (byte)v; }
-            Be(w, 0); Be(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+            Be(w, 0); Be(h, 4); ihdr[8] = 8; ihdr[9] = (byte)(alpha ? 6 : 2);
             Chunk("IHDR", ihdr);
             using (var raw = new MemoryStream())
             {
                 using (var z = new ZLibStream(raw, CompressionLevel.Fastest, true))
-                    for (int y = 0; y < h; y++) { z.WriteByte(0); z.Write(rgba, y * w * 4, w * 4); }
+                    for (int y = 0; y < h; y++)
+                    {
+                        z.WriteByte(0);
+                        if (alpha) z.Write(rgba, y * w * 4, w * 4);
+                        else for (int x = 0; x < w; x++) z.Write(rgba, (y * w + x) * 4, 3);
+                    }
                 Chunk("IDAT", raw.ToArray());
             }
             Chunk("IEND", Array.Empty<byte>());

@@ -85,8 +85,59 @@ namespace Twilight.EditorTools
                     Debug.LogWarning("Twilight: Active Input Handling set to Both (the keys and the gamepad use the old Input Manager). Restart the editor.");
                 }
             }
+            SetIcons();
             AssetDatabase.SaveAssets();
             Debug.Log("Twilight: project set up (scene " + SCENE + ", id " + APP_ID + ")");
+        }
+
+        // ---------- the app icon (Assets/Art/Icon, drawn by Core/Draw/AppIcon.cs: `Parity appicon`) ----------
+        // AppIcon.png (1024, opaque) is the default icon, so iOS and Android's legacy and round icons; Android 8 and
+        // later take the adaptive one: AdaptiveBack.png (the scene) under AdaptiveFore.png (the hero), 432 each.
+        const string ICONS = "Assets/Art/Icon/";
+
+        static void SetIcons()
+        {
+            var icon = IconTexture("AppIcon.png"); var back = IconTexture("AdaptiveBack.png"); var fore = IconTexture("AdaptiveFore.png");
+            if (icon == null || back == null || fore == null) { Debug.LogWarning("Twilight: the icons in " + ICONS + " are missing"); return; }
+#if UNITY_2021_2_OR_NEWER
+            var all = NamedBuildTarget.Unknown; var android = NamedBuildTarget.Android; var ios = NamedBuildTarget.iOS;
+            PlayerSettings.SetIcons(all, Fill(icon, PlayerSettings.GetIconSizes(all, IconKind.Any).Length), IconKind.Any);
+#else
+            var all = BuildTargetGroup.Unknown; var android = BuildTargetGroup.Android; var ios = BuildTargetGroup.iOS;
+            PlayerSettings.SetIconsForTargetGroup(all, Fill(icon, PlayerSettings.GetIconSizesForTargetGroup(all, IconKind.Any).Length), IconKind.Any);
+#endif
+            foreach (var target in new[] { android, ios })
+            {
+                try
+                {
+                    foreach (var kind in PlayerSettings.GetSupportedIconKindsForPlatform(target))
+                    {
+                        var icons = PlayerSettings.GetPlatformIcons(target, kind);
+                        // two layers is Android's adaptive icon: background first, then foreground
+                        foreach (var pi in icons) pi.SetTextures(pi.maxLayerCount >= 2 ? new[] { back, fore } : Fill(icon, pi.maxLayerCount));
+                        PlayerSettings.SetPlatformIcons(target, kind, icons);
+                    }
+                }
+                catch (Exception e) { Debug.Log("Twilight: no " + target + " icons set (" + e.Message + ")"); }   // its module is not installed
+            }
+        }
+
+        static Texture2D[] Fill(Texture2D t, int n) { var a = new Texture2D[Math.Max(1, n)]; for (int i = 0; i < a.Length; i++) a[i] = t; return a; }
+
+        // pixel art: no compression and no mipmaps, so the launcher's sizes come from the picture itself
+        static Texture2D IconTexture(string file)
+        {
+            string path = ICONS + file;
+            if (AssetImporter.GetAtPath(path) is TextureImporter ti &&
+                (ti.textureCompression != TextureImporterCompression.Uncompressed || ti.mipmapEnabled || ti.npotScale != TextureImporterNPOTScale.None || !ti.alphaIsTransparency))
+            {
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.mipmapEnabled = false;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.alphaIsTransparency = true;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         // ---------- builds (into unity/Builds/, which git leaves out) ----------
